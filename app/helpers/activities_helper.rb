@@ -88,7 +88,7 @@ module ActivitiesHelper
   # The particulars an entry's Detalhes never shows, by the record's type: a folder's path, which a screen never shows
   # (L-07, ADR-0017 item 7), though a repository's removal keeps it for its undo, and a moved file's capture the place it
   # goes back to. An older event that still has it is shown without it too.
-  HIDDEN_PARTICULARS = { "Repository" => %w[ path ], "Original" => %w[ moved_from moved moved_back move_back_refused ] }.freeze
+  HIDDEN_PARTICULARS = { "Repository" => %w[ path ], "Backup::Restore" => %w[ words left ], "Original" => %w[ moved_from moved moved_back move_back_refused ] }.freeze
 
   def activity_fields(event)
     particulars = event.particulars.except(*HIDDEN_PARTICULARS.fetch(event.eventable_type, []))

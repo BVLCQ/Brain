@@ -306,15 +306,14 @@ class Source < ApplicationRecord
     self
   end
 
-  # Read no more until he turns it on: the system's own step after a restore (Backup::Restore::Closing), nobody else's.
-  def stand_down(source:)
+  # As a restore is to leave it, read or not: the system's own step (Backup::Restore::Closing), nobody else's.
+  def keep(source:, **chosen)
     require_owner_gate(:revised, :owner_only) unless Current.voice == "system"
 
     transaction do
-      if enabled
-        update!(enabled: false)
-        track_event :revised, source:, particulars: { kind:, key:, before: { enabled: true }, after: { enabled: false } }
-      end
+      before = state.slice(*chosen.keys.map(&:to_s))
+      update!(**chosen)
+      track_event :revised, source:, particulars: { kind:, key:, before:, after: state.slice(*before.keys) }
     end
   end
 

@@ -2,10 +2,24 @@
 # what its ticket binds, and what then starts (ADR-0003, as Opportunity#promotion). Whatever of it changes while the dialog is
 # open asks again; nothing else does.
 class Backup::Restore::Plan
-  # What a Brain has that he would miss, by table: its type in the history, and which rows count. The words are the locale's.
-  COUNTED = { "tasks" => "Task", "decisions" => "Decision", "originals" => "Original", "goals" => "Goal", "projects" => "Project", "deliverables" => "Deliverable",
-    "people" => "Person", "questions" => "Question", "proposals" => "Proposal", "wins" => "Win", "task_notes" => nil, "conversations" => "Conversation" }.freeze
-  ONLY = { "conversations" => "discarded_at IS NULL" }.freeze
+  # Every table is here once (rule A, ADR-0025 item 26; test/static/restore_coverage_test.rb): counted, by its type in the
+  # history; said together, under a name of theirs; or left out, for a reason. The words are the locale's.
+  COUNTED = %w[ tasks decisions originals goals projects deliverables people questions proposals wins task_notes conversations ].freeze
+  TOGETHER = {
+    "profile" => %w[ profiles ], "areas" => %w[ areas ], "routine" => %w[ shifts ], "narratives" => %w[ narratives ], "artifacts" => %w[ artifacts artifact_people ],
+    "links" => %w[ doc_links ], "agents" => %w[ harnesses ], "keys" => %w[ credentials ], "egress" => %w[ egress_entries ],
+    "details" => %w[ person_aliases involvements deciders evidences task_blocks closures plan_changes progress_declarations duplicate_pairs conversation_turns question_messages ]
+  }.freeze
+  LEFT_OUT = {
+    "openings" => %w[ door_settings extensions sources repositories access_tokens memory_setups approvals ],
+    "compared by its columns" => %w[ preferences ], "told by the record it speaks of" => %w[ events ],
+    "a file's own row, told by its document" => %w[ active_storage_attachments active_storage_blobs active_storage_variant_records ],
+    "Brain's own work, or made again from the records" => %w[ runs run_steps connections_probes doors_attempts memory_documents memory_usages search_records id_sequences ]
+  }.freeze
+  # A conversation he deleted is not his any more (P-14); memory's keys go with its settings.
+  ONLY = { "conversations" => "discarded_at IS NULL", "credentials" => "key NOT LIKE 'memory.%'" }.freeze
+  # The history's types that are no table.
+  NO_RECORD = %w[ Backup::Restore Uninstall Update::Apply Health::Fix ].freeze
 
   attr_reader :origin
 
@@ -21,15 +35,14 @@ class Backup::Restore::Plan
 
   def back? = origin.is_a?(Backup::Restore::FromKept)
 
-  # What the ticket binds: all the lines say, and the last restore, so one that ran takes every ticket before it along.
+  # What the ticket binds: all the lines say, what is open after, and the last restore, so one that ran takes every ticket
+  # before it along.
   def to_h
-    { "from" => name, "seal" => seal, "newest" => newest&.name, "gone" => @gone, "changed" => @changed, "stays_closed" => @stays_closed.keys,
-      "reconnect" => @reconnect, "after" => Backup::Restore.job.read&.dig("id") }
+    { "from" => name, "seal" => seal, "lines" => lines, "openings" => Backup::Restore::Side.mark_of(@openings.rows), "after" => Backup::Restore.job.read&.dig("id") }
   end
 
   def lines
-    [ say(back? ? :kept : :copy, name:, at: origin.plan["at"]), newer_copy, gone, changed, stays_closed, stays_set, reconnect,
-      say(:keeps), say(:restarts), (keys unless back?) ].compact
+    @lines ||= [ say(back? ? :kept : :copy, name:, at: origin.plan["at"]), newer_copy, incomplete, *losses, *switches, say(:keeps), say(:restarts), (keys unless back?) ].compact
   end
 
   def start(by:)
@@ -63,23 +76,41 @@ class Backup::Restore::Plan
     def name = origin.plan.values_at("copy", "files_from").compact.first
 
     def compare(live, other)
-      since = live.parted_from(other)
-      @gone, there, new_here = {}, {}, {}
-      tables.each do |table, type|
-        here, there[type] = live.records(table, only: ONLY[table]), other.records(table)
-        new_here[type] = here.reject { |id, made| there[type][id] == made }
-        @gone[table] = new_here[type].size if new_here[type].any?
+      @openings = Backup::Restore::Openings.new(other.remember, live, back: back?)
+      @gone, @returns, changed, @together = {}, 0, Set.new, Set.new
+      said = live.spoken_of(since: live.parted_from(other)).group_by { |type, _| table_of(type) }.transform_values { |of| of.map(&:last) }
+
+      (counted + TOGETHER.values.flatten).each do |table|
+        here, there = live.records(table, only: ONLY[table]), other.records(table, only: ONLY[table])
+        fresh = here.reject { |id, (made, _)| there[id]&.first == made }.keys
+        missing = there.reject { |id, (made, _)| here[id]&.first == made }.keys
+        altered = (here.keys - fresh).select { here[it] != there[it] || said[table]&.include?(it) }
+        if (group = TOGETHER.find { |_, tables| tables.include?(table) }&.first)
+          @together << group if (fresh + missing + altered).any? || said.key?(table)
+        else
+          @gone[table] = fresh.size if fresh.any?
+          @returns += missing.size
+          changed.merge(altered.map { [ table, it ] })
+          @moved = Original.where(id: fresh, origin: "movido").count if table == "originals"
+        end
       end
-      types = tables.values.compact
-      @changed = live.spoken_of(types, since:).count { |type, id| there[type].key?(id) && !new_here[type].key?(id) }
-      @stays_closed = Backup::Restore::Closing.of(other, live.last_words(since:)).to_h { |key, _| [ key, other.agents[key] ] }
-      @reconnect = live.open.keys.grep(/\Atoken:/).reject { other.open.key?(it) }.map { live.agents[it] }.uniq.sort
+      @changed = changed.size
+      @together << "appearance" if live.preferences != other.preferences
+      @together << "sources" if @openings.sources_differ?
+      @together << "others" if said.key?(nil)
+    end
+
+    # nil for what nothing here knows, which is said all the same.
+    def table_of(type)
+      return "none" if NO_RECORD.include?(type)
+
+      type.to_s.safe_constantize.try(:table_name).then { it if (counted + TOGETHER.values.flatten + LEFT_OUT.values.flatten).include?(it) }
     end
 
     # The Core's records and those of the extensions that registered a type.
-    def tables
-      @tables ||= COUNTED.merge(Brain::Extensions.registry.entries(:record_type).to_h { [ Extension::RecordTable.new(it).name, it.attributes[:model] ] })
-        .select { |table, _| ApplicationRecord.with_connection { |connection| connection.data_source_exists?(table) } }
+    def counted
+      @counted ||= COUNTED + Brain::Extensions.registry.entries(:record_type).map { Extension::RecordTable.new(it).name }
+        .select { |table| ApplicationRecord.with_connection { it.data_source_exists?(table) } }
     end
 
     def newest
@@ -93,26 +124,35 @@ class Backup::Restore::Plan
       say(:newer_copy, at: newest.moment.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M"))
     end
 
-    # The Core's by name, the extensions' together: their words are their own.
-    def gone
-      return say(:nothing_gone) if @gone.empty?
+    # What the copy itself is without, and altered.
+    def incomplete = (say(:incomplete, count: origin.copy.incomplete) if !back? && origin.copy.incomplete.positive?)
 
-      core, others = @gone.partition { |table, _| COUNTED.key?(table) }.map(&:to_h)
+    # The Core's by name, the extensions' together: their words are their own. "Nothing" is said only when no table differs.
+    def losses
+      return ([ say(:nothing_gone) ] unless incomplete) if @gone.empty? && @returns.zero? && @changed.zero? && @together.empty? && @openings.goes_off.empty?
+
+      core, others = @gone.partition { |table, _| COUNTED.include?(table) }.map(&:to_h)
       parts = core.map { |table, count| say("records.#{table}", count:) }
       parts << say("records.others", count: others.values.sum) if others.any?
-      say(:gone, what: parts.to_sentence)
+      [ (say(:gone, what: parts.to_sentence) if parts.any?), (say(:moved, count: @moved) if @moved.to_i.positive?), (say(:changed, count: @changed) if @changed.positive?),
+        (say(:returns, count: @returns) if @returns.positive?),
+        (say(:together, what: @together.sort.map { say("together_names.#{it}") }.to_sentence) if @together.any?) ]
     end
 
-    def changed = (say(:changed, count: @changed) if @changed.positive?)
-
-    def stays_closed
-      closed = @stays_closed.except(Backup::Restore::Closing::SETTINGS)
-      say(:stays_closed, what: Backup::Restore::Closing.names(closed).to_sentence) if closed.any?
+    # An agent whose token only today's Brain knows is connected again, not turned on.
+    def switches
+      agents, off = @openings.goes_off.partition { |key, _| key.start_with?("token:") }.map(&:to_h)
+      [ *{ stays_off: @openings.stays_off, goes_off: off, comes_on: @openings.comes_on, stays_set: @openings.kept }
+        .map { |line, names| say(line, what: Backup::Restore::Openings.say(names).to_sentence) if names.any? },
+        (say(:reconnect, agents: agents.values.uniq.sort.to_sentence) if agents.any?) ]
     end
 
-    def stays_set = (say(:stays_set) if @stays_closed.key?(Backup::Restore::Closing::SETTINGS))
-    def reconnect = (say(:reconnect, agents: @reconnect.to_sentence) if @reconnect.any?)
-    def keys = say(origin.copy.own? ? :keys : :keys_of_another)
+    # Memory's keys go with its settings: today's, when he has any.
+    def keys
+      return say(:keys_today) if @openings.kept_keys?
+
+      say(origin.copy.own? ? :keys : :keys_of_another)
+    end
 
     def say(key, **) = I18n.t(key, scope: "restores.gate", **)
 end

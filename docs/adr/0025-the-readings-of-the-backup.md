@@ -203,28 +203,32 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       again, and no restore starts beside a backup: both look under the same lock.
     - *Fallback:* a button that lets them go, beside the one that lets the kept Brain go (P6-05d).
 
-25. **What he closed stays closed** (P6-05c; `Backup::Restore::Closing`). One rule for all that works or leaves this computer by
-    itself: doors and their approvals, Auto-sync with its times, sources, extensions, memory with what runs for it, developer mode,
-    agents' tokens. The two histories are the same up to one event. What the Brain that leaves said after it is his last word: what
-    it closed, or narrowed, is closed in the one that comes, and what it said nothing of comes as it was. So a restore opens nothing
-    he had closed, and the way back turns off nothing he had on.
+25. **What is open after a switch** (P6-05c; `Backup::Restore::Side#openings`, `Backup::Restore::Openings`). An opening is what makes
+    Brain read, send, run or answer by itself: a door and a yes to its payload, Auto-sync, the weekly copy, a source, a repository,
+    an extension, memory with its mental models, developer mode, an agent's token. One table has them all, with his settings of each,
+    and `test/static/restore_coverage_test.rb` fails for an event, a command or a yes-or-no column that is not in it.
+    - **Off today: off**, whatever the copy says. **On in both: on, with today's settings** (hours, a source's window, a door's
+      consent, memory's providers with their keys as stored, so no key meets another provider). **On today and off in the copy: off**,
+      and he is told, with that reason. The copies' folder and hours, and memory's settings, are always today's. What today's Brain
+      never set, as on a new computer, comes off and with the copy's settings.
+    - **The way back is exact.** The restore's event (`restore_kept_closed`) keeps a mark of each opening as it left them. Going back,
+      only one that differs from its mark now was changed since, and goes along; a second restore carries it. What the restore wrote
+      itself is therefore never read as his word.
     - It runs at the first start on those databases (`Backup::Restore.arrive`), in one transaction with what closes the runs that
-      waited, before a request or a job, by the domain's own methods, with their events. When
-      it fails, Brain does not start, and the switch goes back. When the Brain that left cannot be read, everything closes.
-    - Its event keeps those last words, so a second restore, of another copy, still knows them.
-    - A narrowed opening is closed whole, not narrowed: he turns it on again and sees what it is. Memory is closed by its
-      extension's switch, the one he has.
-    - The folder, the day, the time and the number of the copies are no opening, and follow the same rule: his last word stands, or the
-      next copy would go to a folder he had left. A folder that uploads asks for his yes to the weekly copy again (item 11).
+      waited, before a request or a job, by the domain's own methods. When it fails, Brain does not start, and the switch goes
+      back. When the Brain that left cannot be read, all of it is off, and he is told that reason.
     - *Fallback:* close whatever is closed in the Brain that leaves, on the way back too.
 26. **The gate has no command** (`Configurations::RestoresController::GATES`): its declaration is the controller's, so the catalog, the
     CLI and MCP have none. The ticket binds all the dialog says (ADR-0003), and the last restore's id, since the approval that
     spends it stays in the Brain that leaves.
-    - What he would lose is counted by comparing the two databases: the Core's records by kind, the extensions' together, and the
-      older records that changed.
+    - **It says all that goes or changes, or it does not say nothing is missing.** Every table of the two databases is compared, and
+      every type the history spoke of since: the main records counted, new, changed and gone since; the others by the name of their
+      group. `Plan::LEFT_OUT` has the tables it does not speak of, each with its reason, and the same static test holds the three
+      lists to the schema. It also says how many documents the copy is without, and which he had moved into Brain. A change that
+      was undone counts as a change.
     - *Fallback:* a typed word, as Desinstalar's.
-27. **The page says a kept Brain is there, its space, and Voltar, for each one kept.** What stayed closed is said for 30 days, or until
-    he turns it on.
+27. **The page says a kept Brain is there, its space, and Voltar, for each one kept.** What is off is said for 30 days, by its reason,
+    or until he turns it on.
 
 ## Consequences
 

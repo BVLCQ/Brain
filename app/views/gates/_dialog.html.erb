@@ -19,13 +19,13 @@
       <%= t("gates.dialog.destination", destination: dialog.destination) %> ·
       <%= t("gates.dialog.digest") %> <span class="font-mono" data-gate-digest><%= dialog.short_digest %></span>
     </p>
-    <ul class="max-h-72 overflow-auto rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" tabindex="0" data-gate-payload>
+    <ul class="b-more max-h-72 overflow-auto rounded-box border border-base-300 p-3 font-mono text-xs" tabindex="0" data-gate-payload>
       <% dialog.payload_lines.each do |line| %><li class="b-line whitespace-pre-wrap"><%= line %></li>
 <% end %></ul>
     <p class="text-xs text-muted"><%= t("gates.dialog.editing_cancels") %></p>
   <% elsif dialog.preview.any? %>
     <%= render "gates/lines", lines: dialog.preview, tabindex: 0, data: { gate_preview: true },
-      class: "flex max-h-[min(24rem,40dvh)] flex-col gap-1 overflow-auto rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" %>
+      class: "b-more flex max-h-[min(24rem,40dvh)] flex-col gap-1 overflow-auto rounded-box border border-base-300 p-3 font-mono text-xs" %>
   <% end %>
 
   <%= form_with url: dialog.url, method: dialog.method.downcase.to_sym, class: "flex flex-col gap-3" do |form| %>

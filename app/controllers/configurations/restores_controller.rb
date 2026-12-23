@@ -4,6 +4,9 @@
 class Configurations::RestoresController < Configurations::BaseController
   include BackupPage
 
+  # The backup's lock comes before SQLite's one write lock (through_gate), which the gate then takes itself.
+  skip_around_action :hold_gate
+
   GATES = { "copy" => "backup.restore", "kept" => "backup.go_back" }.transform_values do |name|
     Brain::Commands::Declaration.build(name, controller_path: "configurations/restores", action: "create", kind: :owner_act, gate: :confirm, irreversible: true,
       params: { copy: { type: :string, max: 60 }, kept: { type: :string, max: 60 } }, example: {}, ui: true)

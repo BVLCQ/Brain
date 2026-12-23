@@ -20,6 +20,8 @@ module MemorySetup::Configurable
   extend ActiveSupport::Concern
 
   CHOSEN = %w[ mode providers base_urls slot_models models mental_models ].freeze
+  # What a restore keeps of it (Backup::Restore::Side).
+  KEPT = [ *CHOSEN, "consents" ].freeze
   CHOICE = %w[ provider base_url model key ].freeze
 
   # The slots whose cloud provider needs the owner's typed consent, and the word he types (Approval::WORDS' first).
@@ -63,6 +65,22 @@ module MemorySetup::Configurable
     end
 
     self
+  end
+
+  # As it stands in the Brain that left, with its keys as they are stored, encrypted: one never meets another provider. The
+  # system's own step after a restore (Backup::Restore::Closing), nobody else's.
+  def keep(chosen, keys:, source:)
+    raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.nobody", action: "memory_setup_changed") unless Current.voice == "system"
+
+    transaction do
+      before = summary
+      update!(chosen)
+      Credential.where("key LIKE 'memory.%'").delete_all
+      keys.each do |key, value|
+        self.class.connection.execute(self.class.sanitize_sql([ "INSERT INTO credentials (key, value, created_at, updated_at) VALUES (?, ?, ?, ?)", key, value, Time.current, Time.current ]))
+      end
+      track_event :changed, source:, particulars: { before:, after: summary }
+    end
   end
 
   private

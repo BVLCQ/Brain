@@ -154,10 +154,10 @@ class Preference < ApplicationRecord
     write_auto_sync((after.is_a?(AutoSync::Settings) ? after : AutoSync::Settings.new(after)).state, prov:, source:)
   end
 
-  # Auto-sync off with its times as they are: the system's own step after a restore (Backup::Restore::Closing), nobody else's.
-  def stand_auto_sync_down(source:)
+  # Auto-sync as a restore is to leave it: the system's own step (Backup::Restore::Closing), nobody else's.
+  def keep_auto_sync(state, source:)
     require_owner_gate(:auto_sync_changed, :auto_sync_owner_only) unless Current.voice == "system"
-    write_auto_sync(AutoSync::Settings.new(auto_sync).with(enabled: false).state, prov: nil, source:)
+    write_auto_sync(AutoSync::Settings.new(state).state, prov: nil, source:)
   end
 
   # Backup's form (Configurações › Backup): the folder as the owner typed it, judged on the disk before anything is kept.

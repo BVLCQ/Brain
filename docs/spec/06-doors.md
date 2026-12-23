@@ -247,13 +247,13 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 - **The gate and the page, as built (P6-05c, [ADR-0025](../adr/0025-the-readings-of-the-backup.md) items 25 to 27).** "Restaurar…" on each
   copy and "Voltar para a anterior" on each kept Brain, on Configurações › Backup, only on an installed Brain and only for the
   owner in person: no command, no JSON face, no tool.
-  - The confirm gate says which copy and from when, whether there is a newer one, what only today's Brain has (counted by kind),
-    how many older records go back, what stays closed, which agents to connect again, that today's Brain is kept and how to go
-    back, that Brain restarts, and the providers' keys on another computer. Its ticket binds all of that
-    (`Backup::Restore::Plan`): any of it changed asks again.
-  - What he closed or revoked since the copy (a door, Auto-sync, the weekly copy, a source, an extension, memory, developer mode, an
-    agent's token) stays closed: `Backup::Restore::Closing` closes it at the first start, before Brain serves, and the page
-    names each with the way to turn it on. The copies' folder and hours stay as he last set them.
+  - The confirm gate says which copy and from when, whether there is a newer one, how many documents it is without, all that is only
+    in today's Brain, changed or comes back (the main records counted, the others by name), what he moved in, what stays off, goes
+    off or comes on, which agents to connect again, that today's Brain is kept and how to go back, that Brain restarts, and the
+    providers' keys. Its ticket binds all of that (`Backup::Restore::Plan`): any of it changed asks again.
+  - What is off today stays off; what is on in both stays on as he has it today; what the copy has off goes off, and he is told
+    (`Backup::Restore::Openings`). It is written at the first start, before Brain serves, and the page names each, with why and the
+    way to turn it on. The way back is exact.
   - The page follows the steps through the restart, and says so while the switch waits for a file of his on its way; then it says how it ended, in Saúde's words. A refusal is said beside its copy.
   - A kept Brain takes space until he lets it go (P6-05d); Brain never deletes it by itself.
 

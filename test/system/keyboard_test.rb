@@ -89,10 +89,11 @@ class KeyboardTest < ApplicationSystemTestCase
       assert_selector "[data-command=backup-reveal][aria-keyshortcuts]", count: 1
       assert_empty unkeyed_commands(YAML.load_file(ALLOWLIST))
 
-      # `r` is Restaurar… of the copy the keys are on, and `v` Voltar of the Brain kept last: each opens its gate.
+      # `r` is Restaurar… of the copy the keys are on, and `v` Voltar of the kept Brain they are on: each opens its gate.
       press "r"
       assert_selector "dialog#gate-dialog[open] [data-gate-preview]", text: older
       page.current_window.resize_to(390, 844)
+      assert_match(/local/, page.evaluate_script("getComputedStyle(document.querySelector('[data-gate-preview]')).backgroundAttachment"), "a box that scrolls shades the edge with more to read")
       assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), "nothing runs over a phone's width"
       page.current_window.resize_to(*self.class::DESKTOP)
       press :escape
@@ -100,6 +101,12 @@ class KeyboardTest < ApplicationSystemTestCase
       focus_page
       press "v"
       assert_selector "dialog#gate-dialog[open]", text: "Voltar para o Brain anterior"
+      press :escape
+      assert_no_selector "dialog#gate-dialog"
+      page.execute_script("document.querySelector('[data-restore-kept] button').focus()")
+      press "j"
+      assert_selector "[data-restore-kept]:last-child[data-selected] [data-command=restore-back][aria-keyshortcuts=v]"
+      assert_selector "[data-command=restore-back]", count: 2
     end
   end
 
@@ -327,8 +334,10 @@ class KeyboardTest < ApplicationSystemTestCase
         Backup::Work.new(folder: Backup::Folder.default.prepare, token: SecureRandom.hex(8), why: Backup::ASKED, clock: -> { at }).shelve
       end
       available, Backup::Restore.availability = Backup::Restore.availability, -> { true }
-      kept = Backup::Restore.directory.join("kept-ab12").tap { it.join("storage").mkpath; it.join("files").mkpath }
-      Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ kept.join("storage", Backup::Restore::Preparation.primary).to_s ]) }
+      %w[ kept-ab12 kept-cd34 ].each do |name|
+        kept = Backup::Restore.directory.join(name).tap { it.join("storage").mkpath; it.join("files").mkpath }
+        Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ kept.join("storage", Backup::Restore::Preparation.primary).to_s ]) }
+      end
       yield shown
     ensure
       Backup::Restore.availability = available if available

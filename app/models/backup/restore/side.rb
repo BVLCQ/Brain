@@ -1,23 +1,13 @@
 # One of the two Brains of a restore, read and never written: the one that runs (`live`), or one in a file, a copy's or a kept
-# one's (`at`), whose schema may be older. It answers what it has, what it has open, and what was said last of each opening.
+# one's (`at`), whose schema may be older. It answers its records, what was said of them, and its openings.
 #
-# An opening is what works, or leaves this computer, by itself once he said yes: a door, Auto-sync, a source it reads, an
-# extension, memory, developer mode, an agent's token, a door's approval. Each has a key both Brains know it by, and how far it
-# opens (`how`: a door's consent, a token's scopes, the hosts memory sends to), so a narrower one is not the same one.
+# **An opening is what makes Brain read, send, run or answer by itself once he said yes.** `openings` is the one table of them
+# (rule B, ADR-0025 item 25): each has a key both Brains know it by, whether it is on, and his settings of it. A new switch goes
+# in here, or test/static/restore_coverage_test.rb fails.
 class Backup::Restore::Side
-  # The events that say something of an opening, and the key of the opening each speaks of.
-  SOURCE = ->(said) { "source:#{(said["source"].is_a?(Hash) ? said["source"] : said).values_at("kind", "key").join("/")}" }
-  SPEAKS = {
-    "door_setting_enabled" => ->(said) { "door:#{said["door"]}" }, "door_setting_disabled" => ->(said) { "door:#{said["door"]}" },
-    "preference_backup_changed" => ->(_) { Backup::Restore::Closing::SETTINGS },
-    "preference_auto_sync_changed" => ->(_) { "auto_sync" },
-    "preference_developer_mode_enabled" => ->(_) { "developer_mode" }, "preference_developer_mode_disabled" => ->(_) { "developer_mode" },
-    **Extension::SWITCHES.index_with { ->(said) { "extension:#{said["extension"]}" } },
-    "memory_setup_changed" => ->(_) { "memory" },
-    **%w[ source_added source_listed source_revised source_removed ].index_with { SOURCE }
-  }.freeze
-  # Those that speak of a row, by its id.
-  OF_ROWS = %w[ access_token_revoked approval_withdrawn ].freeze
+  ON = [ 1, true ].freeze
+  # The tables whose rows never change, and so have no `updated_at`.
+  WRITTEN_ONCE = %w[ evidences egress_entries ].freeze
 
   class << self
     def live = new { |sql| ApplicationRecord.with_connection { it.select_all(sql).to_a } }
@@ -33,17 +23,25 @@ class Backup::Restore::Side
       end
     end
 
-    # What tells a token from another, which says nothing of the token.
-    def mark_of(digest) = Digest::SHA256.hexdigest("restore/#{digest}").first(16)
+    # What tells a value from another, and says nothing of it: a token, a folder, a key.
+    def mark_of(value) = Digest::SHA256.hexdigest("restore/#{value.is_a?(Hash) ? JSON.generate(Approval.canonical(value)) : value}").first(16)
   end
 
   def initialize(&query)
     @query = query
   end
 
-  # The records of a table, each by its id and when it was made: after two Brains part, the same id is another record.
+  # The records of a table: when each was made and last written, by id. After two Brains part, the same id is another record.
   def records(table, only: nil)
-    rows("SELECT id, created_at FROM #{table}#{" WHERE #{only}" if only}").to_h { [ it["id"], it["created_at"] ] }
+    rows("SELECT id, created_at, #{WRITTEN_ONCE.include?(table) ? "created_at" : "updated_at"} AS written FROM #{table}#{" WHERE #{only}" if only}")
+      .to_h { [ it["id"], it.values_at("created_at", "written") ] }
+  end
+
+  # The theme, the keys and whatever else is on the preferences' row that is no opening.
+  def preferences
+    @preferences ||= rows("SELECT * FROM preferences ORDER BY id LIMIT 1").first.to_h.then do |row|
+      { "theme" => row["theme"] || "auto", "number_keys" => bag(row["number_keys"]), "export_defaults" => bag(row["export_defaults"]).except(Backup::Settings::KEY) }
+    end
   end
 
   # The last event both have. A history is only added to (ADR-0001), so two of them are the same up to where they part.
@@ -56,32 +54,32 @@ class Backup::Restore::Side
     low
   end
 
-  # The records of these types something was said of after this event: [ type, id ].
-  def spoken_of(types, since:)
-    rows("SELECT DISTINCT eventable_type, eventable_id FROM events WHERE id > ? AND eventable_type IN (?)", since, types).map(&:values)
+  # What something was said of after this event: [ type, id ].
+  def spoken_of(since:)
+    rows("SELECT DISTINCT eventable_type, eventable_id FROM events WHERE id > ?", since).map(&:values)
   end
 
-  # What is open now: how far, by key.
-  def open
-    @open ||= { **doors, **switches, **extensions, **memory, **sources, **tokens, **approvals }
+  # In the order they are written: the folder of the copies before the consent to it.
+  def openings
+    @openings ||= { **settings, **doors, **extensions, **sources, **repositories, **tokens, **approvals }
   end
 
-  # What was said last, after this event, of each opening: how far it stands open now, nil for one that is closed. One that only
-  # the Brain before this one spoke of comes with what that one said (Closing), unless it was spoken of here since.
-  def last_words(since:)
-    rows("SELECT action, eventable_id, particulars FROM events WHERE id > ? AND action IN (?) ORDER BY id", since, [ *SPEAKS.keys, *OF_ROWS, Backup::Restore::Closing::ACTION ])
-      .each_with_object({}) do |event, words|
-        said = bag(event["particulars"])
-        if event["action"] == Backup::Restore::Closing::ACTION
-          words.merge!(said["words"].to_h)
-        elsif (key = OF_ROWS.include?(event["action"]) ? closed_rows[[ event["action"], event["eventable_id"] ]] : SPEAKS.fetch(event["action"]).call(said))
-          words[key] = open[key]
-        end
-      end
+  # The name of each one whose key does not say it.
+  def names
+    @names ||= token_rows.to_h { [ "token:#{self.class.mark_of(it["token_digest"])}", it["agent"].presence || it["name"] ] }
+      .merge(repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", File.basename(it["path"]) ] })
   end
 
-  # Whose token it is: the agent's name.
-  def agents = @agents ||= token_rows.to_h { [ "token:#{self.class.mark_of(it["token_digest"])}", it["agent"].presence || it["name"] ] }
+  # Memory's keys as they are stored, encrypted: they go with its settings, so no key ever meets another provider.
+  def memory_keys = @memory_keys ||= rows("SELECT key, value FROM credentials WHERE key LIKE 'memory.%'").to_h(&:values)
+
+  # What the last restore that went live here wrote (Closing), or nil.
+  def last_closing
+    (@last_closing ||= bag(rows("SELECT particulars FROM events WHERE action = ? ORDER BY id DESC LIMIT 1", Backup::Restore::Closing::ACTION).first.to_h["particulars"])).presence
+  end
+
+  # Read whole while its file is open.
+  def remember = tap { [ openings, names, memory_keys, last_closing ] }
 
   protected
     def last_event = @last_event ||= rows("SELECT COALESCE(MAX(id), 0) AS id FROM events").first.to_h["id"].to_i
@@ -89,7 +87,7 @@ class Backup::Restore::Side
     def event_up_to(id) = rows("SELECT id, action, created_at FROM events WHERE id <= ? ORDER BY id DESC LIMIT 1", id)
 
   private
-    def rows(sql, *values) = @query.call(ApplicationRecord.sanitize_sql([ sql, *values ]))
+    def rows(sql, *values) = @query.call(values.any? ? ApplicationRecord.sanitize_sql([ sql, *values ]) : sql)
 
     def bag(text)
       JSON.parse(text.to_s)
@@ -97,49 +95,54 @@ class Backup::Restore::Side
       {}
     end
 
-    def on(table) = rows("SELECT * FROM #{table} WHERE enabled")
+    def switch(row, on = row["enabled"], **settings) = { "on" => ON.include?(on), **settings.stringify_keys }
 
-    def doors = on("door_settings").to_h { [ "door:#{it["door"]}", [ it["declaration_fingerprint"] ].compact ] }
-
-    def switches
-      preference = rows("SELECT * FROM preferences ORDER BY id LIMIT 1").first.to_h
-      auto_sync = AutoSync::Settings.new(bag(preference["auto_sync"]))
-      { "auto_sync" => ([ *auto_sync.times, ("catch_up" if auto_sync.catch_up?) ].compact if auto_sync.enabled?),
-        "developer_mode" => ([] if preference["developer_mode"] == 1),
-        Backup::Restore::Closing::SETTINGS => [ JSON.generate(Backup::Settings.new(bag(preference["export_defaults"])[Backup::Settings::KEY]).state) ] }.compact
+    # Those of one row: the copies' folder and hours, memory with its providers and mental models, Auto-sync, developer mode. One he
+    # never set is not there.
+    def settings
+      row = rows("SELECT * FROM preferences ORDER BY id LIMIT 1").first.to_h
+      auto_sync = AutoSync::Settings.new(bag(row["auto_sync"])).state
+      { "backup_settings" => { "on" => true, **Backup::Settings.new(bag(row["export_defaults"])[Backup::Settings::KEY]).state }, "memory_setup" => memory_setup,
+        "auto_sync" => ({ "on" => auto_sync.delete("enabled"), **auto_sync } if bag(row["auto_sync"]).present?),
+        "developer_mode" => switch(row, row["developer_mode"]) }.compact
     end
 
-    def extensions = on("extensions").to_h { [ "extension:#{it["name"]}", [] ] }
+    # With a provider on, or a key pasted, and nothing chosen, it is the default he has.
+    def memory_setup
+      row = rows("SELECT * FROM memory_setups ORDER BY id LIMIT 1").first
+      return unless row || memory_keys.any? || Brain::Extensions.registry.memory_providers.any? { extensions.dig("extension:#{it.extension}", "on") }
 
-    # Memory is on with a provider's extension on, in any mode but `none`; how far it opens is what runs for it, which the watch
-    # over the services starts by itself (Services::Watch), and where it sends.
-    def memory
-      return {} unless Brain::Extensions.registry.memory_providers.any? { extensions.key?("extension:#{it.extension}") }
-
-      saved = rows("SELECT * FROM memory_setups ORDER BY id LIMIT 1").first.to_h.slice(*MemorySetup::Configurable::CHOSEN)
-      setup = MemorySetup.new(saved.to_h { |name, value| [ name, value.is_a?(String) && value.start_with?("{") ? bag(value) : value ] })
-      setup.mode == "none" ? {} : { "memory" => MemorySetup::SLOTS.select { setup.runs?(it) }.map { "#{it}=#{setup.provider_of(it)}" } + setup.egress.flat_map(&:hosts).uniq }
+      saved = row.to_h.slice(*MemorySetup::KEPT).transform_values { it.is_a?(String) && it.start_with?("{") ? bag(it) : it }
+      { "on" => true, **MemorySetup.new(saved).attributes.slice(*MemorySetup::KEPT), "keys" => memory_keys.transform_values { self.class.mark_of(it) } }
     end
 
-    def sources = on("sources").to_h { [ "source:#{it["kind"]}/#{it["key"]}", Array(bag(it["read_tools"])) ] }
+    def doors
+      rows("SELECT * FROM door_settings").to_h { [ "door:#{it["door"]}", switch(it, consent: it["declaration_fingerprint"]) ] }
+    end
 
-    # An Auto-sync run's own token ends with its run.
+    def extensions = @extensions ||= rows("SELECT * FROM extensions").to_h { [ "extension:#{it["name"]}", switch(it) ] }
+
+    def sources
+      rows("SELECT * FROM sources").to_h { [ "source:#{it["kind"]}/#{it["key"]}", switch(it, window: it["window"], read_tools: Array(bag(it["read_tools"]))) ] }
+    end
+
+    def repositories = repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", { "on" => true } ] }
+
+    # An Auto-sync run's own token ends with its run. A token's scopes never change: another choice is another token.
     def tokens
       now = Time.current.utc.strftime("%Y-%m-%d %H:%M:%S")
-      token_rows.select { it["revoked_at"].nil? && it["presence"] == "agent" && (it["expires_at"].nil? || it["expires_at"] > now) }
-        .to_h { [ "token:#{self.class.mark_of(it["token_digest"])}", Array(bag(it["scopes"])) ] }
+      token_rows.select { it["presence"] == "agent" }
+        .to_h { [ "token:#{self.class.mark_of(it["token_digest"])}", switch(it, it["revoked_at"].nil? && (it["expires_at"].nil? || it["expires_at"] > now)) ] }
     end
+
+    # His yes to one exact payload of a door: it opens nothing by itself, and one he withdrew must not count again.
+    def approvals
+      rows("SELECT created_at, withdrawn_at FROM approvals WHERE approvable_type = 'DoorSetting'").to_h { [ "approval:#{it["created_at"]}", switch(it, it["withdrawn_at"].nil?) ] }
+    end
+
+    def repository_rows = @repository_rows ||= rows("SELECT path FROM repositories")
 
     def token_rows
       @token_rows ||= rows("SELECT access_tokens.*, harnesses.name AS agent FROM access_tokens LEFT JOIN harnesses ON harnesses.id = access_tokens.harness_id")
-    end
-
-    def approval_rows = @approval_rows ||= rows("SELECT id, created_at, withdrawn_at FROM approvals WHERE approvable_type = 'DoorSetting'")
-
-    def approvals = approval_rows.select { it["withdrawn_at"].nil? }.to_h { [ "approval:#{it["created_at"]}", [] ] }
-
-    def closed_rows
-      @closed_rows ||= token_rows.to_h { [ [ "access_token_revoked", it["id"] ], "token:#{self.class.mark_of(it["token_digest"])}" ] }
-        .merge(approval_rows.to_h { [ [ "approval_withdrawn", it["id"] ], "approval:#{it["created_at"]}" ] })
     end
 end

@@ -1,63 +1,40 @@
-# What he closed stays closed (P6-05c, ADR-0025 item 25). A copy is of a day when a door, Auto-sync, a source, an extension,
-# memory or an agent's token was still open; he may have closed it since. One rule for all of them: **what the Brain that leaves
-# said last of an opening, since the two parted, is what the one that comes may have open.** One it closed, or narrowed, is
-# closed here, by the domain's own methods and with their events, and he turns it on again where it lives. One it said nothing
-# of comes as it was.
+# What he closed stays closed, and what he set stays as he set it (P6-05c, ADR-0025 item 25): Backup::Restore::Openings says what
+# is to be on, and this writes it, by the domain's own methods and with their events, at the first start on the new databases,
+# before Brain serves a request or runs a job (Backup::Restore.arrive). So nothing opens for a moment either.
 #
-# It runs at the first start on the new databases, before Brain serves a request or runs a job (Backup::Restore.arrive),
-# so nothing opens for a moment either. Its event keeps what the Brain that left said, so a later restore still knows it.
-# Where and when the copies are made goes by the same rule: his last word on it stands, or the next copy of everything would go
-# to a folder he had moved away from.
+# Its event keeps a mark of each opening as it left them, and what had changed before: what a way back goes by.
 class Backup::Restore::Closing
   ACTION = "restore_kept_closed"
   SOURCE = "restauração"
-  # Not an opening, and never closed: the folder and the hours of the copies, which stay as he last set them.
-  SETTINGS = "backup_settings"
-  # How long the page says what stayed closed.
+  # How long the page says what is off.
   TOLD_FOR = 30.days
 
   class << self
-    # What of `arriving` closes, how far it was open by key, given the last words of the Brain that leaves. Of a Brain nobody
-    # can read any more there are none, and everything closes.
-    def of(arriving, words)
-      return arriving.open.except(SETTINGS) if words.nil?
-
-      arriving.open.select { |key, how| words.key?(key) && (words[key].nil? || (how - words[key]).any?) }
-    end
-
-    # Closes them, once for each restore that went live. A failure leaves the databases as they came, and raises.
+    # Once for each restore that went live. A failure leaves the databases as they came, and raises.
     def settle(state = Backup::Restore.job.read)
       return unless due?(state)
 
-      words = words_of_the_one_that_left(state)
+      leaving = the_one_that_left(state)
       Current.set(presence: "system") do
         ApplicationRecord.transaction do
-          arriving = Backup::Restore::Side.live
-          closed = of(arriving, words)
-          closed.each_key { it == SETTINGS ? Preference.current.keep_backup(JSON.parse(words.fetch(it).first), source: SOURCE) : close(it) }
-          tell state, words, closed.keys.to_h { [ it, arriving.agents[it] ] }
+          openings = Backup::Restore::Openings.new(Backup::Restore::Side.live.remember, leaving, back: state.dig("plan", "files_from").present?)
+          changed = openings.to_write
+          # The consent to the copies' folder is today's too, whatever moving the folder made of it.
+          changed["door:#{Backup::KIND}"] = openings.rows["door:#{Backup::KIND}"] if changed.key?("backup_settings")
+          changed.compact.each { |key, row| write(key, row, leaving) }
+          tell state, openings, unread: leaving.nil?
         end
       end
     end
 
-    # Each opening in his words, the agent's name for a token.
-    def names(keys)
-      keys.map do |key, agent|
-        kind, name = key.split(":", 2)
-        name = { "door" => -> { DoorSetting.new(door: name).title }, "extension" => -> { Brain::Extensions.registry.manifest(name)&.title || name },
-          "source" => -> { name.split("/", 2).last }, "token" => -> { agent } }[kind]&.call
-        I18n.t(kind, scope: "restores.openings", name:)
-      end.uniq
-    end
-
-    # What the last restore closed and is closed still, for a while after it: key => the agent's name for a token.
+    # What the last restore left off and is off still, for a while after it, by why: stays_off, goes_off, unread.
     def standing
-      open = Backup::Restore::Side.live.open if told.any?
-      told.reject { |key, _| open.key?(key) }
+      open = Backup::Restore::Side.live.openings if told.any?
+      told.slice("stays_off", "goes_off", "unread").transform_values { |names| names.reject { |key, _| open.dig(key, "on") } }.compact_blank
     end
 
-    # What the last one kept as he had left it, for that while.
-    def told = last.then { it&.created_at&.after?(TOLD_FOR.ago) ? it.particulars["closed"].to_h : {} }
+    # What the last one said, for that while.
+    def told = last.then { it&.created_at&.after?(TOLD_FOR.ago) ? it.particulars : {} }
 
     # The event of the last one, or nil.
     def last = Event.where(action: ACTION).order(:id).last
@@ -65,37 +42,42 @@ class Backup::Restore::Closing
     private
       def due?(state) = Backup::Restore.arrived?(state) && last&.particulars.to_h["restore"] != state["id"]
 
-      def words_of_the_one_that_left(state)
-        left = Backup::Restore.directory.join("kept-#{state["id"]}", "storage", Backup::Restore::Preparation.primary)
-        Backup::Restore::Side.at(left) { it.last_words(since: it.parted_from(Backup::Restore::Side.live)) }
+      def the_one_that_left(state)
+        Backup::Restore::Side.at(Backup::Restore.directory.join("kept-#{state["id"]}", "storage", Backup::Restore::Preparation.primary), &:remember)
       rescue SQLite3::Exception, SystemCallError => error
         Rails.error.report(error, handled: true)
         nil
       end
 
-      def close(key)
+      # A kind with no settings is written only to close it.
+      def write(key, row, leaving)
         kind, name = key.split(":", 2)
+        on, chosen, source = row["on"], row.except("on"), SOURCE
         case kind
-        when "door" then DoorSetting.find_by!(door: name).turn_off(source: SOURCE)
-        when "auto_sync" then Preference.current.stand_auto_sync_down(source: SOURCE)
-        when "developer_mode" then Preference.current.turn_off_developer_mode(source: SOURCE)
+        when "backup_settings" then Preference.current.keep_backup(chosen, source:)
+        when "auto_sync" then Preference.current.keep_auto_sync(chosen.merge("enabled" => on), source:)
+        when "developer_mode" then Preference.current.turn_off_developer_mode(source:)
+        when "memory_setup" then MemorySetup.current.keep(chosen.except("keys"), keys: leaving.memory_keys, source:)
+        when "door" then DoorSetting.find_by!(door: name).keep(on:, consent: chosen["consent"], source:)
         when "extension" then turn_off name
-        # It has no switch of its own on a page: its extension's is the one he turns on again.
-        when "memory" then turn_off Memory.provider&.extension
-        when "source" then Source.find_by!(**%i[ kind key ].zip(name.split("/", 2)).to_h).stand_down(source: SOURCE)
-        when "token" then AccessToken.active.find { Backup::Restore::Side.mark_of(it.token_digest) == name }&.revoke
-        when "approval" then Approval.active.find { it.created_at_before_type_cast.to_s == name }&.withdraw(source: SOURCE)
+        when "source" then Source.find_by!(**%i[ kind key ].zip(name.split("/", 2)).to_h).keep(enabled: on, **chosen.symbolize_keys, source:)
+        when "repository" then Repository.find { Backup::Restore::Side.mark_of(it.path) == name }.remove(source:)
+        when "token" then AccessToken.active.find { Backup::Restore::Side.mark_of(it.token_digest) == name }.revoke(source:)
+        when "approval" then Approval.active.find { it.created_at_before_type_cast.to_s == name }.withdraw(source:)
         end
       end
 
+      # One that depended on another may be off already.
       def turn_off(extension)
         row = Extension.on.find_by(name: extension) or return
         row.native? ? Extension::Natives.turn_off(row.name, source: SOURCE) : row.turn_off(source: SOURCE)
       end
 
-      def tell(state, words, closed)
+      def tell(state, openings, unread:)
+        off = { (unread ? :unread : :stays_off) => openings.stays_off, goes_off: openings.goes_off }
         Event.create! action: ACTION, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
-          presence: "system", actor_kind: "system", particulars: { restore: state["id"], closed:, words: words.to_h, any: closed.any? }
+          presence: "system", actor_kind: "system", particulars: { restore: state["id"], **off, kept: openings.kept.keys, any: off.values.any?(&:any?),
+            words: openings.words, left: Backup::Restore::Side.live.openings.transform_values { Backup::Restore::Side.mark_of(it) } }
       end
   end
 end

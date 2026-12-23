@@ -183,6 +183,17 @@ class DoorSetting < ApplicationRecord
     end
   end
 
+  # As a restore is to leave it, with the consent he gave in the Brain that left: the system's own step
+  # (Backup::Restore::Closing), nobody else's. It never opens one.
+  def keep(on:, consent:, source:)
+    raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.nobody", action: "door_setting_disabled") unless Current.voice == "system"
+
+    transaction do
+      turn_off(source:) unless on
+      update_columns(declaration_fingerprint: consent)
+    end
+  end
+
   private
     def declares? = extension.present? || door == Backup::KIND
 

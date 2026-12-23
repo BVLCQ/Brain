@@ -46,14 +46,18 @@ module Restoring
   def in_person(&) = Current.set(presence: "owner", via: "ui", &)
   def choose(path) = in_person { Preference.current.arrange_backup({ "folder" => path.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
 
-  # From the page to the end, as the owner asks for it.
+  OPENINGS = %w[ door_settings extensions sources repositories memory_setups credentials preferences access_tokens approvals ].freeze
+
+  # From the page to the end, as the owner asks for it: what is open in this process is what is open in the Brain that leaves.
   def restore(copy)
+    write_rows data.join("storage", primary), OPENINGS
     in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) }
     perform_enqueued_jobs
     Backup::Restore.job.read
   end
 
   def go_back(name = Backup::Restore.kept.first.name)
+    write_rows data.join("storage", primary), OPENINGS
     in_person { Backup::Restore.back_to(name, by: Backup::InPerson.now) }
     perform_enqueued_jobs
     Backup::Restore.job.read
@@ -142,9 +146,14 @@ module Restoring
 
   def write_brain(at)
     Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ at.to_s ]) }
+    Backup::Source.open(at, readonly: false) { |file| file.execute("SELECT name FROM sqlite_schema WHERE type = 'trigger'").flatten.each { file.execute("DROP TRIGGER #{it}") } }
+    write_rows at, ActiveRecord::Base.connection.tables.grep_v(/\A(?:schema_migrations|ar_internal_metadata|search_)/)
+  end
+
+  # This process's rows, uncommitted ones too, in the place of the file's.
+  def write_rows(at, tables)
     Backup::Source.open(at, readonly: false) do |file|
-      file.execute("SELECT name FROM sqlite_schema WHERE type = 'trigger'").flatten.each { file.execute("DROP TRIGGER #{it}") }
-      %w[ events door_settings preferences access_tokens harnesses extensions memory_setups sources approvals runs tasks decisions originals task_notes ].each do |table|
+      tables.each do |table|
         file.execute("DELETE FROM #{table}")
         ApplicationRecord.connection.select_all("SELECT * FROM #{table}").each do |row|
           file.execute("INSERT INTO #{table} (#{row.keys.map { "\"#{it}\"" }.join(", ")}) VALUES (#{([ "?" ] * row.size).join(", ")})", row.values)
@@ -153,11 +162,24 @@ module Restoring
     end
   end
 
+  # A file's openings in this process's Brain, until the transaction around it is undone.
+  def become(file)
+    connection = ApplicationRecord.connection
+    Backup::Source.open(file) do |brain|
+      OPENINGS.each do |table|
+        connection.execute("DELETE FROM #{table}")
+        brain.prepare("SELECT * FROM #{table}") { it.execute.each_hash.to_a }.each do |row|
+          connection.raw_connection.execute("INSERT INTO #{table} (#{row.keys.join(", ")}) VALUES (#{([ "?" ] * row.size).join(", ")})", row.values)
+        end
+      end
+    end
+  end
+
   # A restore that went live, whose kept Brain is this file.
-  def switched_from(file, id: SecureRandom.hex(6))
+  def switched_from(file, id: SecureRandom.hex(6), back: false)
     kept = restores.join("kept-#{id}").tap { it.join("storage").mkpath; it.join("files").mkpath }
     FileUtils.cp(file, kept.join("storage", primary)) if file
-    { "id" => id, "status" => "running", "journal" => "current_swapped", "plan" => {} }
+    { "id" => id, "status" => "running", "journal" => "current_swapped", "plan" => (back ? { "files_from" => "kept-ab" } : { "copy" => "x" }) }
   end
 
   # A copy with two documents, from a Brain that says another name.

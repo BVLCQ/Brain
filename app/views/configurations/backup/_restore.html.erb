@@ -1,5 +1,5 @@
 <%# The last restore (Backup::Restore::Told): its steps while it runs, followed through the restart by the updater's poll; then
-    how it ended, what stayed closed with the way to each, and the Brains there are to go back to, the newest with the key. %>
+    how it ended, what stayed closed with the way to each, and the Brains there are to go back to. %>
 <% if restore.running? %>
   <%= tag.section class: "card border border-base-300 bg-base-100", aria: { labelledby: "restore-job" }, data: { restore_job: true, controller: "update-job",
     update_job_url_value: settings_backup_path(format: :json), update_job_signature_value: restore_signature(restore) } do %>
@@ -28,25 +28,31 @@
       <% if restore.finding && !in_list %>
         <p class="flex items-start gap-2 break-words" data-restore-outcome><%= settings_level_dot(restore.finding.level) %> <span><%= restore.finding.cause %></span></p>
       <% end %>
-      <% if restore.closed.any? %>
-        <div data-restore-closed>
-          <p><%= t(".closed") %></p>
+      <% restore.closed.each do |why, names| %>
+        <div data-restore-closed="<%= why %>">
+          <p><%= t(".closed.#{why}") %></p>
           <ul class="list-disc pl-5">
-            <% restore.closed.each do |key, agent| %>
-              <li><%= link_to Backup::Restore::Closing.names({ key => agent }).first.upcase_first, restore_opening_path(key), class: "link" %></li>
+            <% names.each do |key, name| %>
+              <li class="break-words"><%= link_to Backup::Restore::Openings.say({ key => name }).first.upcase_first, restore_opening_path(key), class: "link" %></li>
             <% end %>
           </ul>
         </div>
       <% end %>
-      <% if restore.settings_kept? %><p data-restore-settings-kept><%= t(".settings_kept") %></p><% end %>
-      <% restore.kept.each_with_index do |kept, index| %>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft pt-3" data-restore-kept="<%= kept.name %>">
-          <p class="min-w-0 flex-1 basis-56"><%= t(".kept", at: kept.plan["at"], size: backup_size(restore.size_of(kept))) %></p>
-          <% if restore.available? %>
-            <%= hotkey_button_to t(".back"), settings_backup_restore_path, key: ("v" if index.zero?), params: { kept: kept.name }, class: "btn btn-sm", form: { class: "contents" },
-              aria: { label: t(".back_named", at: kept.plan["at"]) }, disabled: busy, data: { command: ("restore-back" if index.zero?) } %>
+      <% if restore.set.any? %><p class="break-words" data-restore-set><%= t(".set", what: Backup::Restore::Openings.say(restore.set).to_sentence) %></p><% end %>
+      <% if restore.kept.any? %>
+        <%# As the copies below: the keys walk them once the focus is in the list, and the newest starts selected. %>
+        <ul class="flex flex-col gap-3" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate" data-navigable-list-selection-attribute-value="data-selected"
+          data-navigable-list-focus-on-selection-value="false" data-navigable-list-auto-scroll-value="false">
+          <% restore.kept.each do |kept| %>
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft pt-3" id="<%= kept.name %>" data-card="<%= kept.name %>" data-navigable-list-target="item" data-restore-kept="<%= kept.name %>">
+              <p class="min-w-0 flex-1 basis-56"><%= t(".kept", at: kept.plan["at"], size: backup_size(restore.size_of(kept))) %></p>
+              <% if restore.available? %>
+                <%= button_to t(".back"), settings_backup_restore_path, params: { kept: kept.name }, class: "btn btn-sm", form: { class: "contents" }, disabled: busy,
+                  aria: { label: t(".back_named", at: kept.plan["at"]) }, data: { command: "restore-back", **row_hotkey_data("v") } %>
+              <% end %>
+            </li>
           <% end %>
-        </div>
+        </ul>
       <% end %>
     </div>
   </section>

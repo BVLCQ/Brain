@@ -42,7 +42,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-restore=done] [data-restore-outcome]", text: /Este Brain é o de #{at(copy.moment)}.*continua guardado inteiro/m
     kept = Backup::Restore.kept.sole
     assert_select "[data-restore-kept='#{kept.name}']", text: /até #{at(kept.moment)}. Ocupa \d/ do
-      assert_select "button[data-command=restore-back][aria-keyshortcuts=v]", text: "Voltar para a anterior"
+      assert_select "button[data-command=restore-back][data-row-key=v]", text: "Voltar para a anterior"
     end
     assert_no_broken_text
 
@@ -64,6 +64,8 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     {
       "a task more" => -> { in_person { Task.open(title: "mais uma", list: "mine") } },
       "an older record changed" => -> { in_person { tasks(:vitrine).edit(title: "Outra vitrine") } },
+      "the profile written again" => -> { in_person { Profile.current.revise(name: "Dona da padaria", about: "Padeira") } },
+      "Auto-sync turned on" => -> { in_person { Preference.current.change_auto_sync(enabled: true) } },
       "a source turned off" => -> { in_person { Source.find_by!(key: "padaria").revise(enabled: false) } },
       "a newer copy" => -> { make_copy },
       "the copy written over" => -> { copy.path.join("manifest.json").open("a") { it.write(" ") } },
@@ -79,9 +81,9 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     end
 
     open_gate copy: copy.name
-    assert_includes shown, I18n.t("restores.gate.stays_closed", what: "a fonte padaria")
+    assert_includes shown, "Continua desligado, como está hoje: a fonte padaria."
     ticket = ticket_shown
-    in_person { Preference.current.set_theme("brain-dark") }
+    Run.create!(kind: "backup", status: "concluido", presence: "owner", actor_kind: "owner")
     get settings_backup_path
     submit({ copy: copy.name }, ticket)
     assert_redirected_to settings_backup_path
@@ -90,6 +92,62 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     submit({ copy: copy.name }, ticket)
     assert_response :unprocessable_entity
     assert_equal 1, Event.where(action: "restore_started").count, "a ticket serves once"
+  end
+
+  # What each act since the copy makes the gate say. "Nada falta" only when nothing is.
+  SAID = {
+    "nothing" => [ -> { }, "Nenhum registro seu falta nele nem muda" ],
+    "his own run of a job" => [ -> { Run.create!(kind: "backup", status: "concluido", presence: "owner", actor_kind: "owner") }, "Nenhum registro seu falta nele nem muda" ],
+    "the profile" => [ -> { Profile.current.revise(name: "Dona da padaria", about: "Padeira") }, "Também volta ao que era: o perfil." ],
+    "an area" => [ -> { Area.add(name: "Confeitaria nova") }, "Também volta ao que era: as áreas." ],
+    "a shift" => [ -> { Shift.first.remove }, "Também volta ao que era: os horários da rotina." ],
+    "a shift added and taken off" => [ -> { Shift.add(days: "todos", start_time: "02:00", end_time: "03:00").each(&:remove) }, "Também volta ao que era: os horários da rotina." ],
+    "a narrative" => [ -> { Narrative.write(kind: Narrative::KINDS.first, body: "Um texto da semana") }, "os textos escritos para você" ],
+    "an alias" => [ -> { Person.where(owner: false).first.revise(aliases: [ "Apelido Novo" ]) }, "detalhes dos registros" ],
+    "the theme" => [ -> { Preference.current.set_theme("brain-dark") }, "Também volta ao que era: o tema e as teclas." ],
+    "a key of no provider of memory" => [ -> { Credential.create!(key: "github", value: "abc") }, "as chaves coladas que não são da memória" ],
+    "a key of memory's, which stays" => [ -> { Credential.create!(key: "memory.llm", value: "abc") }, "a memória, com os provedores e as chaves dela" ],
+    "a source listed and off" => [ -> { Source.add(kind: "slack", key: "forno").revise(enabled: false) }, "a lista de fontes desligadas" ],
+    "a source listed" => [ -> { Source.add(kind: "slack", key: "forno") }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: a fonte forno." ],
+    "Auto-sync turned on" => [ -> { Preference.current.change_auto_sync(enabled: true) }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: o Auto-sync." ],
+    "a change undone" => [ -> { tasks(:vitrine).edit(title: "Outra"); Event.order(:id).last.undo }, "1 registro que mudou depois volta a ser como era." ],
+    "a conversation deleted" => [ -> { Conversation.where(discarded_at: nil).first.discard }, "Volta 1 registro que hoje não existe mais." ],
+    "a type nothing here knows" => [ -> { Event.create!(action: "x_y", eventable_type: "Mystery", eventable_id: 1, prov: "sistema", source: "x", occurred_on: Date.current, presence: "owner", actor_kind: "owner") },
+      "registros que esta versão não sabe nomear" ],
+    "a file moved in" => [ -> { Original.where(id: Original.capture(io: StringIO.new("x"), filename: "x.md")).update_all(origin: "movido") }, "1 desses documentos você moveu para o Brain: depois da troca, o arquivo só existe no Brain guardado" ]
+  }.freeze
+
+  test "says what each thing he did since would lose, and that nothing is missing only when nothing is" do
+    copy = with_a_copy
+    SAID.each do |what, (act, words)|
+      ApplicationRecord.transaction(requires_new: true) do
+        in_person { instance_exec(&act) }
+        said = Backup::Restore::Plan.of(copy: copy.name).lines.join("\n")
+        assert_includes said, words, what
+        assert_equal words.match?(/\A(Nenhum|a memória)/), said.include?("Nenhum registro seu falta"), what
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
+  test "says how many documents a copy is without, and never that nothing is missing" do
+    source
+    add_file("2026/11/ata.md", "da cópia")
+    add_file("2026/11/perdida.md", nil)
+    copy = make_copy(at: 2.days.ago)
+    open_gate copy: copy.name
+    assert_includes shown, "Esta cópia está sem 1 documento, que faltava ou estava mudado quando ela foi feita."
+    assert_no_match(/Nenhum registro seu falta/, shown.join)
+  end
+
+  test "says on the way back what comes on again" do
+    restore with_a_copy
+    first_start
+    kept = Backup::Restore.kept.sole
+    Backup::Source.open(kept.folder.join("storage", primary), readonly: false) { it.execute("INSERT INTO door_settings (door, enabled, destinations, created_at, updated_at) VALUES ('exports', 1, '[]', '2026-12-01', '2026-12-01')") }
+    Backup::Restore::Closing.settle(Backup::Restore.job.read)
+    open_gate kept: kept.name
+    assert_includes shown, "Está desligado hoje e volta ligado, como estava nesse Brain: a porta Exportações para o Drive."
   end
 
   test "is the owner's in person: no token on any face, no command, no tool" do
@@ -169,38 +227,50 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
   test "says it is waiting for a file of his on its way, and why, while the program waits, and the page draws itself again" do
     with_a_copy
     sign_in_as_owner
-    Backup::Restore.job.start({ "at" => "01/12/2026 09:00" })
-    %w[ check safety build migrate ].each { Backup::Restore.job.step(it, :done) }
-    before = polled
     lock = data.join(Brain::Updater::Restore::Moves::LOCKS, "0123456789abcdef").tap { it.dirname.mkpath }
-    lock.open(File::RDWR | File::CREAT) do |held|
-      held.flock(File::LOCK_EX)
-      assert_not_equal before, polled
+    Backup::Restore.job.start({ "at" => "01/12/2026 09:00" })
+    [ -> { Backup::Restore.job.step("check", :running) }, -> { %w[ check safety build migrate ].each { Backup::Restore.job.step(it, :done) } } ].each do |reach|
+      reach.call
+      before = polled
+      lock.open(File::RDWR | File::CREAT) do |held|
+        held.flock(File::LOCK_EX)
+        assert_not_equal before, polled
+        get settings_backup_path
+        assert_select "[data-restore-waiting]", text: /um arquivo seu está a caminho do Brain.*em um minuto, ela desiste/
+      end
+      assert_equal before, polled
       get settings_backup_path
-      assert_select "[data-restore-waiting]", text: /um arquivo seu está a caminho do Brain.*em um minuto, ela desiste/
+      assert_select "[data-restore-waiting]", 0
     end
-    assert_equal before, polled
-    get settings_backup_path
-    assert_select "[data-restore-waiting]", 0
   end
 
   test "says what stayed closed, with the way to turn each on, until it is on; and offers nothing where there is no install" do
     with_a_copy
     in_person { Preference.current.change_auto_sync(enabled: true); DoorSetting.of([ "exports" ]).first.turn_on }
-    left = another_brain { in_person { Preference.current.change_auto_sync(enabled: false); DoorSetting.find_by!(door: "exports").turn_off; Preference.current.change_backup(folder: folder.to_s, weekday: "3", time: "05:00", keep: "8") } }
+    left = another_brain do
+      in_person do
+        Preference.current.change_auto_sync(enabled: false)
+        DoorSetting.find_by!(door: "exports").turn_off
+        DoorSetting.of([ "focus" ]).first.turn_on
+        Preference.current.change_backup(folder: folder.to_s, weekday: "3", time: "05:00", keep: "8")
+      end
+    end
     Backup::Restore::Closing.settle(switched_from(left))
     sign_in_as_owner
     get settings_backup_path
-    assert_select "[data-restore-closed] a", 2
-    assert_select "[data-restore-settings-kept]", 1
-    assert_select "[data-restore-closed] a[href='#{settings_doors_path(porta: "exports")}']", text: /A porta /
-    assert_select "[data-restore-closed] a[href='#{settings_routine_path}']", text: "O Auto-sync"
+    assert_select "[data-restore-closed=stays_off] a", 2
+    assert_select "[data-restore-closed=stays_off] a[href='#{settings_doors_path(porta: "exports")}']", text: /A porta /
+    assert_select "[data-restore-closed=stays_off] a[href='#{settings_routine_path}']", text: "O Auto-sync"
+    assert_select "[data-restore-closed=goes_off]", text: /Estava ligado antes da troca/ do
+      assert_select "a[href$='porta=focus']", text: "A porta Foco na agenda"
+    end
+    assert_select "[data-restore-set]", text: /a pasta e o horário das cópias/
     get "/atividade"
-    assert_match "Manteve desligado, depois da troca, o que você tinha desligado", response.body
+    assert_match "Conferiu, depois da troca, o que fica ligado, e deixou algo desligado", response.body
 
     in_person { Preference.current.change_auto_sync(enabled: true) }
     get settings_backup_path
-    assert_select "[data-restore-closed] a", 1
+    assert_select "[data-restore-closed=stays_off] a", 1
 
     Backup::Restore.availability = -> { false }
     get settings_backup_path

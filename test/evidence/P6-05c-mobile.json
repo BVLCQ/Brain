@@ -19,7 +19,7 @@
     {"wait_for": "[data-restore-job]", "timeout": 20000},
     {"screenshot": "p6-05c-em-andamento"},
     {"wait_for": "[data-restore=done]", "timeout": 180000},
-    {"expect_text": "Continua desligado"},
+    {"expect_text": "Desligado antes da troca, continua desligado."},
     {"screenshot": "p6-05c-restaurado"}
   ]
 }

@@ -10,10 +10,11 @@ class Backup::Restore::Told
   def available? = Backup::Restore.availability.call
   def running? = state.present? && Backup::Restore.under_way?
   def steps = Brain::Updater::Restore::Job::STEPS.map { [ it, state.dig("steps", it, "state") || "pending" ] }
-  # The detached program is waiting for a file of his on its way into Brain, or back, before it stops anything (Switcher).
+  # It is waiting for a file of his on its way into Brain, or back: before it prepares anything (Preparation), or before it stops
+  # Brain (Switcher).
   def waiting_for_a_move?
     states = steps.to_h
-    running? && states["migrate"] == "done" && states["stop"] == "pending" && Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
+    running? && (states["check"] == "running" || states.values_at("migrate", "stop") == %w[ done pending ]) && Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
   end
 
   def at = state.dig("plan", "at")
@@ -31,6 +32,6 @@ class Backup::Restore::Told
   def kept = @kept ||= Backup::Restore.kept
   # The space a kept Brain takes, which only he lets go.
   def size_of(kept) = kept.folder.find.sum { it.lstat.file? ? it.lstat.size : 0 }
-  def settings_kept? = Backup::Restore::Closing.told.key?(Backup::Restore::Closing::SETTINGS)
+  def set = Array(Backup::Restore::Closing.told["kept"]).index_with(nil)
   def closed = @closed ||= Backup::Restore::Closing.standing
 end

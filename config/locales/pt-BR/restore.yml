@@ -20,7 +20,7 @@ pt-BR:
       copy_hostile: "A cópia escolhida aponta para arquivos que não são dela, e foi recusada."
       kept_gone: "O Brain anterior não está mais guardado neste computador."
       kept_damaged: "O Brain anterior não passou na checagem."
-      newer: "Ele foi escrito por uma versão mais nova do Brain. Atualize este Brain primeiro e tente de novo."
+      newer: "Ela foi escrita por uma versão mais nova do Brain. Atualize este Brain primeiro e tente de novo."
       copy_rules: "O banco de dados da cópia escolhida tem regras que não são do Brain, e ela foi recusada. Uma extensão sua pode tê-las posto ali, e isso o Brain não aceita."
       linked: "Uma das pastas de dados do Brain (storage ou files) é um atalho para outro lugar, e a troca não conseguiria guardar inteiro o Brain de hoje. Traga a pasta de volta para dentro da pasta de dados do Brain e tente de novo."
       moving: "Um arquivo seu estava a caminho do Brain, ou voltando dele, e a troca não o corta no meio. Espere ele chegar e tente de novo. Se ficou algum pela metade, Saúde diz qual é."
@@ -50,9 +50,11 @@ pt-BR:
       auto_sync: "o Auto-sync"
       developer_mode: "o modo desenvolvedor"
       extension: "a extensão %{name}"
-      memory: "a memória"
+      memory_setup: "a memória, com os provedores e as chaves dela"
       source: "a fonte %{name}"
+      repository: "o repositório %{name}"
       token: "o acesso de %{name}"
+      backup_settings: "a pasta e o horário das cópias"
     # What the gate says, a line each (Backup::Restore::Plan).
     gate:
       act: "Pôr o Brain desta cópia no lugar do de hoje"
@@ -61,16 +63,43 @@ pt-BR:
       copy: "A cópia: %{name}, de %{at}."
       kept: "O Brain anterior, como estava em %{at}."
       newer_copy: "Há uma cópia mais nova que esta, de %{at}."
-      nothing_gone: "Nada do Brain de hoje falta nele."
+      incomplete:
+        one: "Esta cópia está sem 1 documento, que faltava ou estava mudado quando ela foi feita."
+        other: "Esta cópia está sem %{count} documentos, que faltavam ou estavam mudados quando ela foi feita."
+      nothing_gone: "Nenhum registro seu falta nele nem muda. Só o histórico do que o Brain rodou desde então fica de fora."
       gone: "O Brain de hoje tem e ele não: %{what}."
+      moved:
+        one: "1 desses documentos você moveu para o Brain: depois da troca, o arquivo só existe no Brain guardado e na cópia feita antes dela."
+        other: "%{count} desses documentos você moveu para o Brain: depois da troca, os arquivos só existem no Brain guardado e na cópia feita antes dela."
       changed:
         one: "1 registro que mudou depois volta a ser como era."
         other: "%{count} registros que mudaram depois voltam a ser como eram."
-      stays_closed: "Continua desligado, porque você desligou ou restringiu depois: %{what}. Você liga de novo quando quiser."
-      stays_set: "A pasta, o dia, a hora e o número das cópias continuam como estão hoje."
+      returns:
+        one: "Volta 1 registro que hoje não existe mais."
+        other: "Voltam %{count} registros que hoje não existem mais."
+      together: "Também volta ao que era: %{what}."
+      together_names:
+        agents: "a lista de agentes"
+        appearance: "o tema e as teclas"
+        areas: "as áreas"
+        artifacts: "o que foi extraído de documentos"
+        details: "detalhes dos registros, como participantes, bloqueios, evidências e respostas"
+        egress: "a lista do que saiu do computador"
+        keys: "as chaves coladas que não são da memória"
+        links: "os documentos ligados a processos e oportunidades"
+        narratives: "os textos escritos para você"
+        others: "registros que esta versão não sabe nomear"
+        profile: "o perfil"
+        routine: "os horários da rotina"
+        sources: "a lista de fontes desligadas"
+      stays_off: "Continua desligado, como está hoje: %{what}."
+      goes_off: "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: %{what}. Você liga de novo quando quiser."
+      comes_on: "Está desligado hoje e volta ligado, como estava nesse Brain: %{what}."
+      stays_set: "Continua do jeito que está hoje, e não como era nesse Brain: %{what}."
       reconnect: "Estes agentes ele não conhece, e você conecta de novo em Agentes: %{agents}."
       keeps: "Antes da troca, o Brain faz uma cópia do de hoje. Depois dela, o de hoje fica guardado inteiro neste computador, e o botão Voltar para a anterior, nesta tela, o traz de volta."
       restarts: "No fim o Brain fecha e abre sozinho, e esta tela espera por ele. O que estiver em andamento para."
+      keys_today: "As chaves de provedores da memória continuam as de hoje. Em outro computador, você cola as chaves e conecta os agentes de novo."
       keys: "As chaves de provedores que estão na cópia abrem neste computador. Em outro, você cola as chaves e conecta os agentes de novo."
       keys_of_another: "Esta cópia é de outro Brain: as chaves de provedores dela não abrem aqui. Depois da troca, cole as chaves e conecte os agentes de novo."
       records:
@@ -101,7 +130,7 @@ pt-BR:
     variants:
       restore_kept_closed:
         any:
-          "true": "manteve desligado, depois da troca, o que você tinha desligado"
+          "true": "conferiu, depois da troca, o que fica ligado, e deixou algo desligado"
       run_canceled:
         restored:
           "true": "fechou %{record}: ele era do dia da cópia, e a restauração não deixa nada antigo rodar sozinho"
@@ -112,7 +141,7 @@ pt-BR:
       restore_applied: "trocou o Brain pelo de %{at}"
       restore_rolled_back: "não completou a troca pelo Brain de %{at} e voltou para o que estava aqui"
       restore_failed: "não trocou o Brain pelo de %{at}: nada mudou"
-      restore_kept_closed: "conferiu, depois da troca, o que você tinha desligado"
+      restore_kept_closed: "conferiu, depois da troca, o que fica ligado"
   health:
     labels:
       restore: "Restauração"
@@ -153,8 +182,11 @@ pt-BR:
           switch: "Trocar"
           start: "Abrir o Brain"
           health: "Conferir se ele está bem"
-        closed: "Continua desligado, porque você tinha desligado ou restringido. Ligue de novo se quiser:"
-        settings_kept: "A pasta, o dia, a hora e o número das cópias ficaram como você tinha deixado, e não como eram no dia da cópia."
+        closed:
+          stays_off: "Desligado antes da troca, continua desligado. Ligue de novo se quiser:"
+          goes_off: "Estava ligado antes da troca e ficou desligado, porque não estava ligado no Brain que entrou. Ligue de novo se quiser:"
+          unread: "Ficou desligado, porque não deu para ler o que estava ligado antes da troca. Ligue de novo se quiser:"
+        set: "Ficou como você tinha antes da troca, e não como era no Brain que entrou: %{what}."
         kept: "Guardado: o Brain que estava aqui até %{at}. Ocupa %{size}, e o Brain não o apaga."
         back: "Voltar para a anterior"
         back_named: "Voltar para a anterior: o Brain de até %{at}"

@@ -151,8 +151,9 @@ class Repository < ApplicationRecord
 
   # The owner stops following it. Its undo follows it again, if the folder is still a clone: the event keeps the path for
   # that alone, and the activity drawer never shows it (ActivitiesHelper::HIDDEN_PARTICULARS, ADR-0017 item 7).
+  # A restore's own step takes one off too, when he had (Backup::Restore::Closing).
   def remove(prov: nil, source: nil)
-    require_owner_gate(:removed, :owner_only)
+    require_owner_gate(:removed, :owner_only) unless Current.voice == "system"
 
     transaction do
       track_event :removed, prov:, source:, particulars: { name:, path: }

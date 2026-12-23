@@ -104,12 +104,12 @@ class AccessToken < ApplicationRecord
 
   # Irreversible: a revoked token stays revoked, and the agent is given a new one. The owner revokes in person; the
   # system revokes a run's token when the run ends.
-  def revoke
+  def revoke(source: nil)
     self.class.refuse_unless_voice "owner", "system"
 
     transaction do
       update!(revoked_at: Time.current)
-      track_event :revoked, particulars: state
+      track_event :revoked, source:, particulars: state
     end
   end
 

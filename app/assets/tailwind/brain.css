@@ -40,6 +40,18 @@
   .b-theirs-box {
     @apply rounded-field border border-l-4 border-base-content/55 bg-base-100 px-3 py-2 wrap-anywhere text-base-content;
   }
+
+  /* A box that scrolls shows a shade at the edge that has more to read: the covers scroll with the text, over the shades,
+     which stay (a gate's preview and payload). */
+  .b-more {
+    --more-shade: color-mix(in oklab, var(--color-base-content) 35%, transparent);
+    background:
+      linear-gradient(var(--color-base-200) 40%, transparent) top / 100% 3rem no-repeat local,
+      linear-gradient(transparent, var(--color-base-200) 60%) bottom / 100% 3rem no-repeat local,
+      linear-gradient(var(--more-shade), transparent) top / 100% 1rem no-repeat scroll,
+      linear-gradient(transparent, var(--more-shade)) bottom / 100% 1rem no-repeat scroll,
+      var(--color-base-200);
+  }
 }
 
 /*
