@@ -51,6 +51,8 @@ class Harness::Home
   # The file's permission bits, or nil when there is none.
   def mode(path)
     File.stat(path).mode & 0o777 if present?(path)
+  rescue SystemCallError
+    raise Harness::Refused.new(:unreadable, path:)
   end
 
   # Writes `content` whole. `was` is what the caller read (nil: there was no file); the file is written only while it
@@ -111,8 +113,12 @@ class Harness::Home
   end
 
   private
+    # Only "not there" is absent. A folder closed to Brain lets nobody look, which is an error of whoever asked: what it
+    # holds may still be there (#138).
     def present?(path)
-      File.exist?(path) || File.symlink?(path)
+      File.lstat(path).present?
+    rescue Errno::ENOENT, Errno::ENOTDIR
+      false
     end
 
     def refuse_unless_plain(path)

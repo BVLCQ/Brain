@@ -17,7 +17,9 @@ class PartialRemovalTest < ActionDispatch::IntegrationTest
     "the token and an empty rules file, their folder read-only" => [ %i[ folder ], :taken ],
     "the rules and the server" => [ %i[ rules server ], :held ],
     "the server" => [ %i[ server ], :held ],
-    "the token and the server" => [ %i[ token server ], :held ]
+    "the token and the server" => [ %i[ token server ], :held ],
+    "nobody can look, as their folder is closed to Brain" => [ %i[ closed ], :held ],
+    "nobody can look, as the folder above is closed to Brain" => [ %i[ closed_above ], :held ]
   }.freeze
 
   WAYS = {
@@ -27,9 +29,13 @@ class PartialRemovalTest < ActionDispatch::IntegrationTest
     "Tirar" => -> { delete settings_agent_rule_path("claude-code"), params: { rule: RULE } }
   }.freeze
 
+  CLOSED = %i[ closed closed_above ].freeze
+
   # An undo says "Desfeito" and not that the server or the token's file stayed, while no permission did. It is true of the
   # permission, which is this matrix's question; saying the rest is an issue of its own.
   UNDO_SAYS_ONLY = "Desfeito: "
+
+  teardown { @closed&.each { File.chmod(0o700, it) if File.exist?(it) } }
 
   setup do
     @machine = @harness_machine.install("claude-code")
@@ -42,19 +48,23 @@ class PartialRemovalTest < ActionDispatch::IntegrationTest
   WAYS.each do |way, act|
     STAYS.each do |what, (parts, permission)|
       test "#{way} tells the truth of the permission when what stays is: #{what}" do
+        closed = parts.intersect?(CLOSED)
+        skip "root reads a closed folder" if closed && Process.uid.zero?
+
         prepare(permission)
         hold_back(parts) do
           instance_exec(&act)
           @toast = flash.to_h.values.join(" ")
-          @held = File.exist?(rules_path) && File.read(rules_path).include?(RULE)
+          @held = closed || (File.exist?(rules_path) && File.read(rules_path).include?(RULE))
 
           assert_equal expected_to_stay?(way, parts, permission), @held
           assert_equal permission == :taken || (permission == :held && !@held), withdrawn?, "the event"
           assert_toast way
-          assert_pages(permission, readable: parts.exclude?(:rules))
+          assert_pages(permission, readable: !closed && parts.exclude?(:rules))
         end
 
         put_right
+        assert_includes File.read(rules_path), RULE if closed
         assert_pages(permission, readable: true)
       end
     end
@@ -87,6 +97,8 @@ class PartialRemovalTest < ActionDispatch::IntegrationTest
       @links.each { File.rename(it, "#{it}.real"); File.symlink("#{it}.real", it) }
       File.write(File.join(@machine.root, ".claude.json"), "{ esquecido,") if parts.include?(:server)
 
+      @closed = { closed: File.dirname(rules_path), closed_above: File.dirname(rules_path, 2) }.slice(*parts).values.each { File.chmod(0, it) }
+
       parts.include?(:folder) ? refusing_in(File.dirname(rules_path), &) : yield
     end
 
@@ -104,13 +116,14 @@ class PartialRemovalTest < ActionDispatch::IntegrationTest
       real.each { |name, method| Harness::Home.define_method(name, method) }
     end
 
-    # He takes the link away, and puts the file it hid back.
+    # He opens the folder, or takes the link away and puts the file it hid back.
     def put_right
+      @closed.each { File.chmod(0o700, it) }
       @links.each { File.delete(it) if File.symlink?(it); File.rename("#{it}.real", it) if File.exist?("#{it}.real") }
     end
 
     def expected_to_stay?(way, parts, permission)
-      permission == :held && (parts.include?(:rules) || parts.include?(:folder))
+      permission == :held && parts.intersect?([ :rules, :folder, *CLOSED ])
     end
 
     def assert_toast(way)
