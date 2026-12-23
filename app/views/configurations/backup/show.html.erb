@@ -8,9 +8,21 @@
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
 <% unless @standing.weekly? %>
-  <div role="note" class="alert alert-soft alert-warning text-sm" data-backup-weekly="off">
-    <span class="flex-1"><%= t(".weekly_off") %></span>
-    <%= hotkey_link_to t(".weekly_on"), settings_doors_path(porta: Backup::KIND), key: "l", class: "btn btn-sm" %>
+  <div role="note" class="alert alert-soft alert-warning text-sm" data-backup-weekly="<%= @standing.awaiting_consent? ? "waiting" : "off" %>">
+    <span class="flex-1"><%= @standing.awaiting_consent? ? t("backups.consent.waiting") : t(".weekly_off") %></span>
+    <%= hotkey_link_to @standing.awaiting_consent? ? t(".weekly_authorize") : t(".weekly_on"), settings_doors_path(porta: Backup::KIND), key: "l", class: "btn btn-sm" %>
+  </div>
+<% end %>
+<% if @standing.incomplete? %>
+  <div role="alert" class="alert alert-soft alert-warning text-sm" data-backup-incomplete>
+    <span class="flex-1"><%= t(".incomplete", count: last.incomplete) %>
+      <%= @standing.last_whole ? t(".last_whole", at: settings_time(@standing.last_whole.moment)) : t(".no_whole") %></span>
+    <%= link_to t(".see_health"), settings_health_path, class: "link shrink-0 whitespace-nowrap" %>
+  </div>
+<% end %>
+<% if @standing.leftovers.any? %>
+  <div role="alert" class="alert alert-soft alert-warning text-sm" data-backup-leftovers>
+    <span class="break-words"><%= t("backups.leftovers", count: @standing.leftovers.size, names: @standing.leftovers.to_sentence) %></span>
   </div>
 <% end %>
 <% if (problem = folder.problem) %>
@@ -46,11 +58,12 @@
   <%= render "runs/run", run: @run %>
 <% end %>
 
-<%= tag.details class: "collapse collapse-arrow border border-base-300 bg-base-100", open: @refusal.present?, data: { backup_settings: true } do %>
-  <summary class="collapse-title font-medium">
+<%# Salvar's key is there only while the form is (card_keys). %>
+<%= tag.details class: "collapse collapse-arrow border border-base-300 bg-base-100", open: @refusal.present?, data: { backup_settings: true, controller: "card-keys" } do %>
+  <%= tag.summary class: "collapse-title font-medium", **hotkey_options("o") do %>
     <%= t(".where_when") %>
     <span class="block break-all font-mono text-xs font-normal text-muted"><%= folder %></span>
-  </summary>
+  <% end %>
   <div class="collapse-content">
     <%= render "settings_form", folder:, settings: @settings_now, typed: @typed, refusal: @refusal %>
   </div>
@@ -60,9 +73,12 @@
   <div class="card-body gap-3">
     <h2 id="backup-copies" class="text-lg font-semibold"><%= t(".copies", count: @standing.kept, keep: @settings_now.keep) %></h2>
     <% if @standing.copies.any? %>
-      <ul class="flex flex-col" data-backup-copies>
+      <%# The keys walk the copies once the focus is in the list; the newest starts selected, so `p` shows it at once. %>
+      <ul class="flex flex-col" data-backup-copies data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate"
+        data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-focus-on-selection-value="false" data-navigable-list-auto-scroll-value="false">
         <% @standing.copies.each do |copy| %>
-          <li class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft py-2 first:border-t-0" data-backup-copy="<%= copy.name %>">
+          <li class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft py-2 first:border-t-0 data-selected:bg-base-200" data-backup-copy="<%= copy.name %>"
+            id="<%= copy.name %>" data-card="<%= copy.name %>" data-navigable-list-target="item">
             <div class="min-w-0 flex-1 basis-56">
               <p class="break-all font-mono text-sm"><%= copy.name %></p>
               <p class="text-xs text-muted">
@@ -71,13 +87,14 @@
             </div>
             <%= backup_copy_badge(copy) %>
             <%= button_to t(".reveal"), settings_backup_reveal_path, params: { name: copy.name }, class: "btn btn-ghost btn-xs", form: { class: "contents" },
-              aria: { label: t(".reveal_named", name: copy.name) }, data: { command: "backup-reveal" } %>
+              aria: { label: t(".reveal_named", name: copy.name) }, data: { command: "backup-reveal", **row_hotkey_data("p") } %>
           </li>
         <% end %>
       </ul>
     <% else %>
       <%= empty_state t(".empty"), @standing.weekly? ? t(".empty_next", at: settings_time(@standing.next_at)) : t(".empty_next_off") %>
     <% end %>
+    <% if @standing.away.positive? %><p class="text-sm text-muted" data-backup-away><%= t(".away", count: @standing.away) %></p><% end %>
     <div class="flex flex-col gap-2 text-sm text-muted" data-backup-contents>
       <p><%= t(".goes_in") %></p>
       <p><%= t(".stays_out") %></p>

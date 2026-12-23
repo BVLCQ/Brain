@@ -6,8 +6,10 @@ class Backup::Copy
   FORMAT = 1
   NAME = /\Abrain-backup-\d{4}-\d{2}-\d{2}-\d{6}(?:-\d{1,2})?\z/
   MANIFEST, DATABASE, EVENTS, SETTINGS, FILES = "manifest.json", "brain.sqlite3", "historico.jsonl", "configuracao.json", "arquivos"
-  # What systems drop by themselves in a folder somebody looked at, or beside each file on a disk not their own.
-  LITTER = /\A(?:\.DS_Store|\._.*|Icon\r|desktop\.ini|Thumbs\.db)\z/i
+  # What systems drop by themselves in a folder somebody looked at. macOS also keeps a `._name` beside each `name` on a disk
+  # not its own; one with no such neighbour is somebody's file.
+  LITTER = /\A(?:\.DS_Store|Icon\r|desktop\.ini|Thumbs\.db)\z/i
+  BESIDE = /\A\._(?=.)/
   # A list longer than this is no list of Brain's.
   MANIFEST_MAX = 64.megabytes
   WHYS = [ Backup::WEEKLY, Backup::ASKED ].freeze
@@ -55,6 +57,10 @@ class Backup::Copy
   def bytes = summary["bytes"]
   def files = summary["files"]
   def incomplete = summary["missing"].to_i
+  # Every original its database names is in it, as Brain keeps it.
+  def whole? = ok? && incomplete.zero?
+  # Its date has not come yet: it was made while the clock was wrong. It counts for no week, and is the first to go.
+  def ahead?(now = Current.time) = moment.present? && moment > now + Backup::AHEAD
 
   # Reads the whole copy back: what is on the disk is exactly what the list says, byte for byte, and the database opens,
   # sound, with the rows and the history the list counted. Raises Backup::Refused, which names for the log what did not match.
@@ -62,9 +68,10 @@ class Backup::Copy
     list = manifest or mismatch("no list")
     mismatch "the files are not the list's" unless on_disk == listed
 
-    list["entries"].each do |entry|
+    # What did not match is named by its place in the list: the log never carries a document's name.
+    list["entries"].each.with_index(1) do |entry, position|
       file = path.join(entry["path"])
-      mismatch "#{entry["path"]} changed" unless file.size == entry["size"] && Digest::SHA256.file(file).hexdigest == entry["sha256"]
+      mismatch "entry #{position} changed" unless file.size == entry["size"] && Digest::SHA256.file(file).hexdigest == entry["sha256"]
     end
 
     database = path.join(DATABASE)
@@ -73,17 +80,36 @@ class Backup::Copy
     mismatch "the rows" unless Backup::Export.rows(database) == list["rows"]
 
     self
-  rescue Errno::ENOENT => gone
-    mismatch gone.message
+  rescue Errno::ENOENT
+    mismatch "a file left while it was read"
   end
 
   # Whether the folder holds what Brain wrote and nothing else, by names and sizes: the owner's own file in it, or one he
-  # changed, makes it his.
-  def untouched?
+  # changed, makes it his. With `every_byte`, by each digest too, but for a file whose bytes a cloud took away, which reading
+  # would bring all back.
+  def untouched?(every_byte: false)
     list = manifest
-    !!list && on_disk == listed && list["entries"].all? { path.join(it["path"]).size == it["size"] }
+    !!list && on_disk == listed && list["entries"].all? do |entry|
+      file = path.join(entry["path"])
+      stat = file.lstat
+      stat.size == entry["size"] && (!every_byte || in_the_cloud?(stat) || Digest::SHA256.file(file).hexdigest == entry["sha256"])
+    end
   rescue SystemCallError, Backup::Refused
     false
+  end
+
+  # What Brain and the system put here, as the disk spells each, the only things Brain may delete: a file somebody else left
+  # is never among them. Nil when there is no list to tell by.
+  def deletable
+    if manifest
+      expected = listed.to_set
+      entries.filter_map { |entry, relative| relative if expected.include?(normal(relative)) || litter?(entry, expected) } + [ MANIFEST ]
+    end
+  end
+
+  # Whether every file of the list is still here: one half deleted is not.
+  def all_here?
+    manifest.present? && (listed - entries.map { |_, relative| normal(relative) }).empty?
   end
 
   # "Mostrar na pasta" (O-08): the copy shown in its folder by the system's file manager, as Original::InFolder shows a
@@ -162,15 +188,26 @@ class Backup::Copy
     # Every file under the folder but the list itself and the system's litter, by its path in it. Anything that is not a
     # plain file or folder, a link above all, is not a copy's.
     def on_disk
-      found, expected = [], listed.to_set
-      path.find do |entry|
-        next if entry == path || entry.lstat.directory?
+      expected = listed.to_set
+      entries.filter_map do |entry, relative|
+        relative = normal(relative)
+        mismatch "something that is no plain file" unless entry.lstat.file?
+        relative unless relative == MANIFEST || (expected.exclude?(relative) && litter?(entry, expected))
+      end.sort
+    end
 
-        relative = normal(entry.relative_path_from(path).to_s)
-        mismatch "#{relative} is no plain file" unless entry.lstat.file?
-        found << relative unless relative == MANIFEST || (entry.basename.to_s.match?(LITTER) && expected.exclude?(relative))
+    # What is under the folder and is no folder itself: each with its path in it, as the disk spells it.
+    def entries
+      path.find.filter_map { |entry| [ entry, entry.relative_path_from(path).to_s ] unless entry == path || entry.lstat.directory? }
+    end
+
+    def litter?(entry, expected)
+      name = entry.basename.to_s
+      return true if name.match?(LITTER)
+
+      name.match?(BESIDE) && entry.dirname.join(name.sub(BESIDE, "")).then do |neighbour|
+        neighbour.exist? || expected.include?(normal(neighbour.relative_path_from(path).to_s))
       end
-      found.sort
     end
 
     def listed

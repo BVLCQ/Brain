@@ -201,14 +201,19 @@ module Health::Checks
   end
 
   # The backup's age (C-11, spec/06 §6), as Configurações › Backup says it (Backup::Standing): a warning while the last one
-  # did not end, the weekly one is late, or its folder takes no copy. Off is the owner's choice, and is said, not warned.
+  # did not end or misses originals, the weekly one is late, waits for his consent or was turned off by somebody else, its
+  # folder takes no copy, or the disk kept one Brain deleted. Off by the owner is his choice, and is said, not warned.
   def backup
     standing = Backup::Standing.new
     last, at = standing.last, (backup_time(standing.last.moment) if standing.last)
 
     if standing.failed_run then finding :backup, "aviso", :failed, link: "backup"
     elsif standing.weekly? && (problem = standing.folder.problem) then finding :backup, "aviso", :folder, problem:, link: "backup"
+    elsif standing.incomplete? then finding :backup, "aviso", :incomplete, at:, count: last.incomplete, link: "backup"
+    elsif standing.awaiting_consent? then finding :backup, "aviso", :consent, link: "backup"
+    elsif standing.turned_off_by_another? then finding :backup, "aviso", :off_by_another, link: "backup"
     elsif standing.late? then finding :backup, "aviso", :late, at:, days: standing.age, link: "backup"
+    elsif (names = standing.leftovers).any? then finding :backup, "aviso", :leftovers, count: names.size, names: names.to_sentence, link: "backup"
     elsif last && !standing.weekly? then finding :backup, "ok", :off_with_copy, at:
     elsif last then finding :backup, "ok", last.cloud? ? :cloud : :ok, at:
     elsif standing.weekly? then finding :backup, "ok", :none, at: backup_time(standing.next_at)

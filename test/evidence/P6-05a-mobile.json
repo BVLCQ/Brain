@@ -1,6 +1,6 @@
 {
   "name": "P6-05a-mobile",
-  "description": "P6-05a at a phone's width (390): the last copy, the folder's form open and the copies, with no sideways scroll.",
+  "description": "P6-05a at a phone's width (390): the last copy, the folder's form open, the copies and the gate of the weekly copy's door, with no sideways scroll.",
   "seed": "After P6-05a.json, on the same demo and server: one copy is there.",
   "viewports": ["mobile"],
   "themes": ["light"],
@@ -13,6 +13,11 @@
     {"screenshot": "p6-05a-ultimo-backup"},
     {"click": "[data-backup-settings] summary"},
     {"wait_for": "input[name='backup[folder]']"},
-    {"screenshot": "p6-05a-onde-e-quando"}
+    {"screenshot": "p6-05a-onde-e-quando"},
+    {"goto": "/configuracoes/portas?porta=backup"},
+    {"click": "button[data-command=door-on]"},
+    {"wait_for": "dialog#gate-dialog[open]"},
+    {"expect_text": "Nenhuma cópia espera a sua aprovação."},
+    {"screenshot": "p6-05a-porta-portao"}
   ]
 }

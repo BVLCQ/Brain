@@ -29,7 +29,13 @@ class Backup::Source
   # Whether the live database still names this file: a row gone, or one that names another place, says the file left on
   # purpose since the snapshot was taken.
   def names?(blob)
-    self.class.open(database) { it.get_first_value("SELECT key FROM active_storage_blobs WHERE id = ?", [ blob["id"] ]) } == blob["key"]
+    now(blob) == blob.slice("key", "service_name")
+  end
+
+  # Where the live database says this file is now, or nil when its row is gone.
+  def now(blob)
+    row = self.class.open(database) { it.get_first_row("SELECT key, service_name FROM active_storage_blobs WHERE id = ?", [ blob["id"] ]) }
+    { "key" => row.first, "service_name" => row.last } if row
   end
 
   # Where a stored file is, or nil when its service is unknown, its key leaves the folder, or a link stands in its place:

@@ -139,8 +139,20 @@ class Extension::DoorConsentTest < ActiveSupport::TestCase
     restore_declaration(old) if old
   end
 
-  test "a door of the Core declares nothing, and its consent is the switch alone" do
+  test "the Core's backup declares the folder it goes to, as it runs with nobody asked, and its consent is to that" do
     door = DoorSetting.new(door: "backup")
+    assert_equal({ terms: Backup::TERMS, folder: Backup::Folder.current.to_s, uploads: nil }, door.declaration)
+    assert_not door.consented?
+
+    acting_as(:owner) { door.turn_on }
+    assert door.open?
+    door.update!(declaration_fingerprint: "0" * 64)
+    assert door.consent_changed?
+    assert_not door.open?
+  end
+
+  test "another door of the Core declares nothing, and its consent is the switch alone" do
+    door = DoorSetting.new(door: "exports")
 
     assert_nil door.declaration
     assert_nil door.fingerprint

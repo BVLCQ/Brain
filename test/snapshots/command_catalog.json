@@ -4213,7 +4213,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/configuracoes/portas/:door/chave",
-      "summary": "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato.",
+      "summary": "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato; só o backup, depois de ligado, roda sozinho toda semana.",
       "kind": "owner_act",
       "gate": "confirm",
       "requires": "write",

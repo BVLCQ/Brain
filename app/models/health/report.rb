@@ -1,6 +1,7 @@
 # The last run of Saúde's checks (spec/08 §6): every finding with the time it ran, kept in the cache so the page, the
 # Visão geral line, `brain health --json` and `brain_health` read one run, and "Checar de novo" or a fix runs them again.
-# A run older than MAX_AGE runs again on the next read.
+# A run older than MAX_AGE runs again on the next read, and so does one from before the last copy ended or its door or folder
+# changed: a copy that misses originals is never "ok" here, not even for a quarter of an hour.
 class Health::Report
   CACHE_KEY = "health/report"
   MAX_AGE = 15.minutes
@@ -9,7 +10,10 @@ class Health::Report
 
   class << self
     def current
-      if (rows = Rails.cache.read(CACHE_KEY)) && rows.first&.dig(:checked_at)&.after?(MAX_AGE.ago)
+      rows = Rails.cache.read(CACHE_KEY)
+      at = rows&.first&.dig(:checked_at)
+
+      if at&.after?(MAX_AGE.ago) && !Backup.changed_since?(at)
         new(rows.map { Health::Checks::Finding.new(**it) })
       else
         run

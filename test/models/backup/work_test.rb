@@ -150,12 +150,68 @@ class Backup::WorkTest < ActiveSupport::TestCase
     leaving.define_singleton_method(:bytes) { base.bytes }
     leaving.define_singleton_method(:path_of) { |_| nil }
     leaving.define_singleton_method(:names?) { |_| false }
+    leaving.define_singleton_method(:now) { |_| nil }
     leaving.define_singleton_method(:snapshot) { |target| base.snapshot(target).tap { snapshots += 1 } }
 
     copy = Backup::Work.new(folder:, token: "cd" * 8, why: Backup::ASKED, source: leaving).shelve
 
     assert_equal Backup::Work::SNAPSHOTS, snapshots
     assert_equal 3, copy.incomplete
+  end
+
+  # A document that changes folder is moved on the disk and then in its row, again and again while the copy runs.
+  test "never leaves out a file Brain still has, however often it moves" do
+    source
+    add_file("anda", "o documento")
+    add_file("fica")
+    copy = Backup::Work.new(folder:, token: "cd" * 8, why: Backup::ASKED, source: restless("anda", moves: 9)).shelve
+
+    assert_equal 0, copy.incomplete
+    kept = Backup::Source.open(copy.path.join("brain.sqlite3")) { it.execute("SELECT key FROM active_storage_blobs ORDER BY id").flatten }
+    assert_equal kept.map { File.basename(it) }.sort, names_in(copy).sort, "under the names its own rows have"
+    assert_includes copy.path.join("arquivos").find.select(&:file?).map(&:read), "o documento"
+  end
+
+  test "makes no copy rather than one without a file that never stops moving" do
+    source
+    add_file("anda", "o documento")
+    error = assert_raises(Backup::Refused) { Backup::Work.new(folder:, token: "cd" * 8, why: Backup::ASKED, source: restless("anda", moves: 10_000)).shelve }
+
+    assert_equal :files_moving, error.reason
+    assert_empty folder.path.children
+  end
+
+  test "waits for the bytes of a document added a moment ago" do
+    source
+    add_file("chegando", nil, created_at: Time.current)
+    writing { |live| live.execute("UPDATE active_storage_blobs SET byte_size = 5, checksum = ?", [ Digest::MD5.base64digest("bytes") ]) }
+    going = work
+    test = self
+    waits = []
+    # They come at the third look, later than the one short wait any lost file gets.
+    going.define_singleton_method(:sleep) { |seconds| test.stored_path("chegando").tap { it.dirname.mkpath }.binwrite("bytes") if (waits << seconds).size == 3 }
+
+    assert_equal 0, going.shelve.incomplete
+  end
+
+  test "reads the copy again when another process checked it, and only then" do
+    source
+    add_file("um")
+    checks = 0
+    original = Backup::Copy.instance_method(:verify)
+    Backup::Copy.define_method(:verify) { checks += 1; original.bind_call(self) }
+    work(token: "0e" * 8).shelve
+    assert_equal 1, checks, "once, when one process does it all"
+
+    before = work(token: "0f" * 8)
+    before.through(:check)
+    File.truncate(before.place.join("brain.sqlite3"), 4096)
+    Backup::Work.instance_variable_set(:@here, [ Process.pid, "outro" ])
+    assert_raises(Backup::Refused) { work(token: "0f" * 8).shelve }
+    assert_equal 1, shelf.copies.size
+    assert_equal 1, folder.path.children.size
+  ensure
+    Backup::Copy.define_method(:verify, original)
   end
 
   test "keeps names with accents and odd spaces readable, and each event on one line" do
@@ -289,6 +345,22 @@ class Backup::WorkTest < ActiveSupport::TestCase
 
     def keys_in(copy)
       Backup::Source.open(copy.path.join("brain.sqlite3")) { it.execute("SELECT key FROM active_storage_blobs ORDER BY id").flatten }
+    end
+
+    # The live store, where a file goes to another folder at each look for it, up to `moves` times.
+    def restless(key, moves:)
+      test, base, places = self, source, [ key ]
+      Backup::Source.new(database: live_path, services: { "test" => store }).tap do |moving|
+        moving.define_singleton_method(:path_of) do |blob|
+          if places.include?(blob["key"]) && places.size <= moves
+            places << "#{key}-#{places.size}"
+            test.stored_path(places.last).dirname.mkpath
+            test.stored_path(places[-2]).rename(test.stored_path(places.last))
+            test.writing { it.execute("UPDATE active_storage_blobs SET key = ? WHERE key = ?", places.last(2).reverse) }
+          end
+          base.path_of(blob)
+        end
+      end
     end
 
     # The same copy made by another process, which is killed with SIGKILL at the point.

@@ -1,6 +1,7 @@
 # A door's switch on Portas (spec/06 §2): turning it on is the owner's consent, an owner act he confirms in the gate's
 # dialog (P3-04), and each run through it is still approved on its exact payload; turning it off, anyone present may.
-# The door's destinations arrive with each door in Phase 6.
+# The door's destinations arrive with each door in Phase 6. The backup is the one that then runs alone, so it is turned on
+# in words of its own (Backup::Consent).
 class Configurations::DoorSwitchesController < Configurations::BaseController
   include RefusedOnPage
 
@@ -18,12 +19,12 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
     # gate, and the words say it was a new consent, not a first turning on.
     renewed = @door.consent_void?
     @door.turn_on(**provenance)
-    respond_with(renewed ? t("configurations.door_switches.create.renewed", door: @door.title) : t("configurations.door_switches.create.done", door: @door.title))
+    respond_with(consent&.turned_on || t(renewed ? "renewed" : "done", scope: "configurations.door_switches.create", door: @door.title))
   end
 
   def destroy
     @door.turn_off(**provenance)
-    respond_with t("configurations.door_switches.destroy.done", door: @door.title)
+    respond_with(consent&.turned_off || t("configurations.door_switches.destroy.done", door: @door.title))
   end
 
   private
@@ -44,8 +45,21 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
       end
     end
 
+    # What the owner says yes to is what stands when he says it: a folder changed since the dialog opened asks again.
+    def gate_payload
+      super.merge("declaration" => @door.fingerprint).compact
+    end
+
     # What the gate's dialog shows: the door, what it does, and that each run is still approved on its payload.
     def gate_preview
-      [ t("configurations.door_switches.gate.door", door: @door.title, does: @door.purpose), t("configurations.door_switches.gate.runs") ]
+      consent&.lines || [ t("configurations.door_switches.gate.door", door: @door.title, does: @door.purpose), t("configurations.door_switches.gate.runs") ]
+    end
+
+    def gate_words
+      consent ? { act: consent.act, when_text: consent.when_text } : super
+    end
+
+    def consent
+      Backup::Consent.new if @door.door == Backup::KIND
     end
 end

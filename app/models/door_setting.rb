@@ -63,7 +63,12 @@ class DoorSetting < ApplicationRecord
   # restriction hands the agent has no order the owner consented to — a reorder is no change, a tool added or taken
   # out is. The runner runs by this registration, so the hashed shape and the enforced shape cannot drift; a field the
   # door runner takes over later (P6-02's `unattended:`) joins the registration and so the fingerprint with it.
+  #
+  # Of the Core's, the backup alone declares (Backup.declaration): it runs with nobody asked, so the consent is to the folder
+  # its copies go to.
   def declaration
+    return Backup.declaration if door == Backup::KIND
+
     entry&.attributes&.slice(:via, :tools, :approval)&.merge(extension: entry.extension, tools: Array(tools).sort)
   end
 
@@ -72,10 +77,10 @@ class DoorSetting < ApplicationRecord
   end
 
   # Whether the consent in force matches the declaration now (P6-01c): a null fingerprint is no consent (P4-12), and
-  # one that no longer matches is void — the declaration changed since the owner said yes. A door of the Core
-  # declares nothing, so its consent is the switch alone.
+  # one that no longer matches is void — the declaration changed since the owner said yes. The Core's other
+  # doors declare nothing, so their consent is the switch alone.
   def consented?
-    return true unless extension
+    return true unless declares?
 
     declaration_fingerprint.present? && declaration_fingerprint == fingerprint
   end
@@ -83,7 +88,7 @@ class DoorSetting < ApplicationRecord
   # A consent the declaration left behind: the door is switched on, its extension on, and the stored fingerprint no
   # longer matches (a change asks for consent again), or never existed (no consent at all).
   def consent_void?
-    enabled && extension.present? && Brain::Extensions.on?(extension) && !consented?
+    enabled && declares? && (extension.nil? || Brain::Extensions.on?(extension)) && !consented?
   end
 
   def consent_changed?
@@ -111,7 +116,7 @@ class DoorSetting < ApplicationRecord
   # Whether a run may pass: the owner's consent on the declaration in force (a changed declaration voids it), and the
   # door's extension on. A door neither the Core's nor a loaded extension's is closed.
   def open?
-    enabled && (extension ? Brain::Extensions.on?(extension) && consented? : DOORS.include?(door))
+    enabled && consented? && (extension ? Brain::Extensions.on?(extension) : DOORS.include?(door))
   end
 
   # The owner's consent, written here alone (reading 19): a door not yet on takes the fingerprint of the declaration
@@ -139,6 +144,16 @@ class DoorSetting < ApplicationRecord
     end
   end
 
+  # The owner, in person, moved the backup's folder: the consent that stood for the folder before stands for the new one, as
+  # long as his documents reach no account he did not say yes to. Otherwise it is left behind, and Portas asks again. Part of
+  # that act, whose event has both folders; the switch is as it was, so its date is too.
+  def carry_consent(from:, to:)
+    if declaration_fingerprint == Approval.digest(from) && to[:uploads].in?([ nil, from[:uploads] ])
+      self.declaration_fingerprint = Approval.digest(to)
+      save!(touch: false)
+    end
+  end
+
   def turn_off(prov: nil, source: nil)
     transaction do
       if enabled
@@ -149,6 +164,8 @@ class DoorSetting < ApplicationRecord
   end
 
   private
+    def declares? = extension.present? || door == Backup::KIND
+
     # The door's registration (P4-12): the manifest's alone, read from the registry.
     def entry
       Brain::Extensions.registry.entries(:door).find { it.key == door }

@@ -1,6 +1,8 @@
 # Backup's words (spec/06 §6): when a copy was made, as the calendar says it, and its size.
 module BackupsHelper
   def backup_age(moment)
+    return t("backups.ahead") if moment > Current.time + Backup::AHEAD
+
     days = (Current.today - moment.in_time_zone(Current.zone).to_date).to_i.clamp(0..)
     t("backups.age", count: days)
   end

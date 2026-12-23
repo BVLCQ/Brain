@@ -174,6 +174,132 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-step-message]", text: I18n.t("backups.refusals.folder_missing")
   end
 
+  PROMISES = [ "Cada envio", "dentro do Brain", "conteúdo exato", "tem Desfazer", "nenhuma envia sem você" ].freeze
+
+  test "the door says what he consents to, before and after: alone every week, into which folder, readable, the oldest deleted" do
+    choose @workspace.join("Google Drive/Brain").tap(&:mkpath)
+    sign_in_as_owner
+    seen = []
+
+    get settings_doors_path(porta: "backup")
+    seen << css_select("main").text
+    post settings_door_switch_path("backup")
+    seen << css_select("dialog").text
+    post settings_door_switch_path("backup"), params: { gate: { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }
+    seen << flash[:notice]
+
+    dialog = seen.second.squish
+    [ "sozinho, toda semana", "Google Drive/Brain", "sobe para a sua conta do Google Drive", "não são cifrados", "apaga as cópias mais antigas" ].each { assert_includes dialog, it }
+    seen.each { |text| PROMISES.each { |promise| assert_not_includes text.squish, promise } }
+    assert_predicate Backup, :weekly?
+  end
+
+  test "a folder changed while the dialog is open asks him again, and so does a yes given before the words were these" do
+    choose folder
+    sign_in_as_owner
+    post settings_door_switch_path("backup")
+    ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
+    choose @workspace.join("Dropbox/b").tap(&:mkpath)
+
+    post settings_door_switch_path("backup"), params: { gate: { ticket: } }
+    assert_response :unprocessable_content
+    assert_not_predicate Backup, :weekly?
+
+    DoorSetting.create!(door: "backup", enabled: true)
+    assert_not_predicate Backup, :weekly?, "a consent with no declaration is none"
+    choose folder
+    assert_not_predicate Backup, :weekly?, "and a change of folder gives none"
+    assert_equal %w[ aviso consent ], standing_on_health
+  end
+
+  test "his consent goes with the folder he chooses, unless the new one goes up to an account he did not say yes to" do
+    choose folder
+    door = acting_as(:owner) { DoorSetting.new(door: "backup").tap(&:turn_on) }
+    since = door.reload.updated_at
+    travel 1.day
+
+    choose @workspace.join("disco").tap(&:mkpath)
+    assert_predicate Backup, :weekly?
+    assert_equal since, door.reload.updated_at, "the switch is as it was"
+
+    choose(drive = @workspace.join("Google Drive/a").tap(&:mkpath))
+    assert_not_predicate Backup, :weekly?
+    assert_equal %w[ aviso consent ], standing_on_health
+    assert_equal [ "aviso", "o backup semanal espera a sua autorização" ], [ overview_line.level, overview_line.summary ]
+    sign_in_as_owner
+    get settings_backup_path
+    assert_select "[data-backup-weekly=waiting] a[aria-keyshortcuts=l]", text: "Autorizar em Portas"
+    get settings_doors_path(porta: "backup")
+    assert_select "[data-door-consent=changed]", text: I18n.t("backups.consent.changed")
+    assert_select "button[data-command=door-on]", text: "Autorizar de novo"
+
+    acting_as(:owner) { door.reload.turn_on }
+    assert_predicate Backup, :weekly?
+    choose drive.dirname.join("b").tap(&:mkpath)
+    assert_predicate Backup, :weekly?, "the same account"
+    choose @workspace.join("Dropbox/b").tap(&:mkpath)
+    assert_not_predicate Backup, :weekly?, "another account"
+
+    acting_as(:owner) { Event.where(action: "preference_backup_changed").last.undo }
+    assert_predicate Backup, :weekly?, "back in the folder he had said yes to"
+  end
+
+  test "says when the weekly copy was turned off by somebody else, and not when it was he" do
+    { %i[ agent unattended ] => %w[ aviso off_by_another ], %i[ owner relay ] => %w[ ok off ] }.each do |voices, standing|
+      voices.each do |who|
+        door = DoorSetting.find_or_initialize_by(door: "backup")
+        acting_as(:owner) { door.turn_on }
+        acting_as(who) { door.turn_off(prov: "observado", source: "SRC-0001") }
+        assert_equal standing, standing_on_health, who
+      end
+    end
+  end
+
+  test "a copy without all the originals is a warning on the page, on Saúde and on Visão geral, and says which one has them" do
+    source
+    choose folder
+    add_file("um")
+    whole = make_copy(at: 2.days.ago)
+    stored_path("um").delete
+    make_copy
+
+    assert_equal %w[ aviso incomplete ], standing_on_health
+    assert_equal [ "aviso", "o último backup ficou sem 1 original" ], [ overview_line.level, overview_line.summary ]
+    sign_in_as_owner
+    get settings_backup_path
+    assert_select "[data-backup-incomplete]", text: /sem um original.*#{Regexp.escape(whole.moment.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M"))}/m
+    assert_select "[data-backup-incomplete] a[href='#{settings_health_path}']"
+
+    FileUtils.rm_rf(whole.path)
+    get settings_backup_path
+    assert_select "[data-backup-incomplete]", text: /Nenhuma das cópias desta pasta tem todos os originais/
+  end
+
+  test "names what the disk did not let go, and one dated ahead of the clock" do
+    source
+    choose folder
+    make_copy
+    make_copy(at: 2.years.from_now)
+    left = folder.path.join(".brain-backup-saindo-#{Backup.mark.first(8)}-aa11").tap(&:mkpath)
+
+    assert_equal %w[ aviso leftovers ], standing_on_health
+    sign_in_as_owner
+    get settings_backup_path
+    assert_select "[data-backup-leftovers]", text: /#{left.basename}/
+    assert_select "[data-backup-last]", text: /Hoje/
+    assert_select "[data-backup-copy]", text: /Com data no futuro/, count: 1
+  end
+
+  test "says all that is not in a copy, the agents' tokens and the extensions he is writing too" do
+    sign_in_as_owner
+    get settings_backup_path
+
+    text = css_select("[data-backup-contents]").text
+    [ "chaves que você colou", "tokens dos seus agentes", "extensões que você está criando", "índice da memória" ].each { assert_includes text, it }
+    adr = Rails.root.join("docs/adr/0025-the-readings-of-the-backup.md").read
+    [ "pasted keys", "agents' tokens", "extensions-dev", "memory server's index" ].each { assert_includes adr, it }
+  end
+
   test "Auto-sync's step asks the weekly copy's own question" do
     step = -> { AutoSync::Steps.backup }
     assert_equal I18n.t("auto_sync.steps.backup.off"), assert_raises(Run::Skipped) { step.call }.message

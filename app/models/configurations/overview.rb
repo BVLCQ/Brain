@@ -110,7 +110,8 @@ class Configurations::Overview
     end
 
     def doors
-      [ "ok", summary(:doors, :on, count: DoorSetting.where(door: DoorSetting::LISTED, enabled: true).count, total: DoorSetting::LISTED.size) ]
+      on = DoorSetting.where(door: DoorSetting::LISTED, enabled: true).pluck(:door)
+      [ "ok", summary(:doors, on.include?(Backup::KIND) ? :on_with_backup : :on, count: on.size, total: DoorSetting::LISTED.size) ]
     end
 
     def privacy
@@ -122,7 +123,9 @@ class Configurations::Overview
 
       if standing.failed_run then [ "aviso", summary(:backup, :failed) ]
       elsif standing.weekly? && standing.folder.problem then [ "aviso", summary(:backup, :folder) ]
+      elsif standing.awaiting_consent? then [ "aviso", summary(:backup, :consent) ]
       elsif standing.last.nil? then [ "falta", summary(:backup, :none) ]
+      elsif standing.incomplete? then [ "aviso", summary(:backup, :incomplete, count: standing.last.incomplete) ]
       elsif standing.late? then [ "aviso", summary(:backup, :late, count: standing.age) ]
       else [ "ok", summary(:backup, :last, count: standing.age) ]
       end

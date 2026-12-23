@@ -37,12 +37,19 @@
             yes — or whose consent is not registered — cannot run until he authorizes it again. The same switch, the
             same gate; the act is recorded again. %>
         <% if @door.consent_changed? %>
-          <p class="text-sm text-warning" role="note" data-door-consent="changed"><%= t(".consent_changed") %></p>
+          <p class="text-sm text-warning" role="note" data-door-consent="changed"><%= @door.door == Backup::KIND ? t("backups.consent.changed") : t(".consent_changed") %></p>
         <% elsif void %>
           <p class="text-sm text-warning" role="note" data-door-consent="missing"><%= t(".consent_missing") %></p>
         <% end %>
-        <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>
-        <p class="text-sm text-muted"><%= t(".contract") %></p>
+        <%# The backup runs alone once it is on, so its contract is its own (Backup::Consent), the one its gate shows. %>
+        <% if @door.door == Backup::KIND %>
+          <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-muted" data-door-contract="backup">
+            <% Backup::Consent.new.lines.each do |line| %><li class="break-words"><%= line %></li><% end %>
+          </ul>
+        <% else %>
+          <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>
+          <p class="text-sm text-muted"><%= t(".contract") %></p>
+        <% end %>
         <div class="flex flex-wrap gap-2">
           <% if void || !@door.enabled %>
             <%= hotkey_button_to void ? t(".turn_on_again") : t(".turn_on"), settings_door_switch_path(@door.door), key: "l", class: "btn btn-sm btn-primary", form: { class: "contents" },

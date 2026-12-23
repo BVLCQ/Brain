@@ -8,9 +8,9 @@ class Gate::Dialog
 
   # `id` and `act` are the styleguide's, which shows every gate's dialog on one page with its own words. `tickets` are a
   # batch's, one per item it approves (P3-08: a ticket approves one approvable), in place of the one `ticket`.
-  def initialize(gate, ticket:, params:, scope:, url:, method:, back:, preview:, refusal: nil, id: "gate-dialog", act: nil, tickets: nil)
+  def initialize(gate, ticket:, params:, scope:, url:, method:, back:, preview:, refusal: nil, id: "gate-dialog", act: nil, when_text: nil, tickets: nil)
     @gate, @ticket, @params, @scope, @url, @method, @back, @preview, @refusal = gate, ticket, params, scope, url, method, back, preview, refusal
-    @id, @act, @tickets = id, act, tickets
+    @id, @act, @when_text, @tickets = id, act, when_text, tickets
   end
 
   def title
@@ -18,7 +18,7 @@ class Gate::Dialog
   end
 
   def when_text
-    I18n.t("gates.kinds.#{kind}.when")
+    @when_text || I18n.t("gates.kinds.#{kind}.when")
   end
 
   # The act, as the owner reads it: the command's own words for the dialog, else its summary.

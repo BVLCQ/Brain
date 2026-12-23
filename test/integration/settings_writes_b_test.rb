@@ -353,7 +353,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     post settings_door_switch_path("backup"), headers: PAGE.merge("Referer" => "http://127.0.0.1/configuracoes/portas?porta=backup")
     assert_response :unprocessable_content
     assert_match %r{data-gate="confirm"}, response.body
-    assert_match "Cada envio por ela ainda espera a sua aprovação do conteúdo exato.", response.body
+    assert_match "Nenhuma cópia espera a sua aprovação.", response.body
     assert_not DoorSetting.find_by(door: "backup")&.enabled
 
     post settings_door_switch_path("backup"), params: { gate: { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }, headers: PAGE
@@ -363,7 +363,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
 
     delete settings_door_switch_path("backup")
     assert_not DoorSetting.find_by!(door: "backup").enabled
-    assert_equal "Backup desligada.", flash[:notice]
+    assert_equal "Backup desligado. As cópias já feitas ficam onde estão.", flash[:notice]
   end
 
   test "authorizes a door again from Portas behind the same confirm gate, in words of its own, and sends an agent alone to the owner" do

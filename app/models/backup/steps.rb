@@ -55,9 +55,10 @@ class Backup::Steps
       size = ActiveSupport::NumberHelper.number_to_human_size(copy.bytes, locale: :"pt-BR")
       done = I18n.t("backups.steps.shelve", size:)
       pruned = prune(copy)
-      raise Run::Warning, "#{done} #{I18n.t("backups.steps.older_stay")}" if pruned.nil? || pruned[:kept].positive?
+      gone = (I18n.t("backups.steps.pruned", count: pruned.removed) if pruned&.removed.to_i.positive?)
+      raise Run::Warning, [ done, gone, *what_stayed(pruned) ].compact.join(" ") if pruned.nil? || pruned.kept.positive? || pruned.stuck.any?
 
-      [ done, (I18n.t("backups.steps.pruned", count: pruned[:removed]) if pruned[:removed].positive?) ].compact.join(" ")
+      [ done, gone ].compact.join(" ")
     end
   end
 
@@ -93,13 +94,23 @@ class Backup::Steps
       nil
     end
 
+    def what_stayed(pruned)
+      return [ I18n.t("backups.steps.prune_failed") ] if pruned.nil?
+
+      [ (I18n.t("backups.steps.older_stay", count: pruned.kept) if pruned.kept.positive?),
+        (I18n.t("backups.steps.stuck", count: pruned.stuck.size, names: pruned.stuck.to_sentence) if pruned.stuck.any?) ]
+    end
+
+    # A copy canceled while a step worked takes what it left with it; one canceled between two steps waits for the look
+    # (Backup::Schedule.tick). What went wrong is logged by its kind alone: the system's message carries the path, and so a
+    # document's name.
     def speak
-      yield
+      yield.tap { work.discard if run.class.where(id: run.id, status: Run::STATUSES[:canceled]).exists? }
     rescue Backup::Refused => refused
       Rails.logger.warn("backup run #{run.id}: #{refused.reason} #{refused.details[:what]}")
       raise Run::Failure, refused.message
     rescue SystemCallError, IOError, SQLite3::Exception => error
-      Rails.logger.warn("backup run #{run.id}: #{error.class}: #{error.message}")
+      Rails.logger.warn("backup run #{run.id}: #{error.class}")
       raise Run::Failure, Backup::Refused.new(reason_of(error)).message
     end
 

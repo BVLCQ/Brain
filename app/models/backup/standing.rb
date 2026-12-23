@@ -11,7 +11,24 @@ class Backup::Standing
   def folder = shelf.folder
   def copies = shelf.copies
   # One a cloud keeps away from this disk still counts: it is a copy, only not readable now.
-  def last = shelf.newest || copies.find { it.cloud? && it.moment }
+  def last = shelf.newest || copies.find { it.cloud? && it.moment && !it.ahead?(now) }
+  # The last copy misses originals Brain had lost by then, and the newest one that has them all, if any is left.
+  def incomplete? = last.present? && last.incomplete.positive?
+  def last_whole = shelf.newest_whole
+  # Copies whose list a cloud keeps away: they count for nothing, and Brain does not delete them.
+  def away = copies.count(&:cloud?)
+  def leftovers = shelf.leftovers
+  def door = @door ||= Backup.door_setting
+  # Switched on, and the folder is not the one the owner said yes to.
+  def awaiting_consent? = !!door&.consent_void?
+
+  # The weekly copy is off by somebody's hand that was not the owner's, his own words relayed aside.
+  def turned_off_by_another?
+    return false if door.nil? || door.enabled
+
+    off = Event.where(eventable: door, action: "door_setting_disabled").order(:id).last
+    off.present? && off.presence != "owner" && off.quote.blank?
+  end
   def weekly? = schedule.on?
   def next_at = schedule.next_at(now)
 

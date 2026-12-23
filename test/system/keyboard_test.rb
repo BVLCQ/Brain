@@ -50,6 +50,39 @@ class KeyboardTest < ApplicationSystemTestCase
     assert_equal [ "probe-unkeyed" ], unkeyed_commands(allowlist.merge("probe-allowed" => "a reason"))
   end
 
+  # Configurações › Backup has other controls once a copy is there, and more once its folder's form is open.
+  test "gives Backup's controls their keys with a copy on the page and the form open" do
+    with_two_backups do |shown|
+      visit settings_backup_path
+      focus_page
+      assert_selector "[data-backup-copy]", count: 2
+      assert_empty unkeyed_commands(YAML.load_file(ALLOWLIST))
+      assert_equal keyed_controls.size, keyed_controls.count { it["visible"] }
+
+      press "o"
+      assert_field "backup[folder]"
+      assert_empty unkeyed_commands(YAML.load_file(ALLOWLIST))
+      shortcuts = keyed_controls.flat_map { it["keys"].split }
+      assert_equal shortcuts.uniq, shortcuts
+      assert_equal keyed_controls.size, keyed_controls.count { it["visible"] }
+
+      focus_page
+      press "s"
+      assert_selector "#toasts", text: I18n.t("configurations.backup.update.done")
+      focus_page
+      newest, older = all("[data-backup-copy]").map { it["data-backup-copy"] }
+      press "p"
+      assert_selector "#toasts", text: I18n.t("backups.reveal.shown")
+      assert_equal newest, File.basename(shown.sole.last)
+
+      page.execute_script("document.querySelector('[data-command=backup-reveal]').focus()")
+      press "j"
+      assert_selector "[data-backup-copy='#{older}'][data-selected] [aria-keyshortcuts=p]"
+      assert_selector "[data-command=backup-reveal][aria-keyshortcuts]", count: 1
+      assert_empty unkeyed_commands(YAML.load_file(ALLOWLIST))
+    end
+  end
+
   # 3. Key equals click, one sample per family: an area (a number key), the activity drawer (`), the jump menu (⌘K)
   # and the cheat sheet (?).
   test "makes each key do what clicking its control does" do
@@ -266,6 +299,19 @@ class KeyboardTest < ApplicationSystemTestCase
       page.driver.browser.action
     end
 
+    # Two copies in a data folder of the test's own, and a file manager that only takes note.
+    def with_two_backups
+      machine, launcher, shown = Health::Checks.machine, Original::InFolder.launcher, []
+      Health::Checks.machine, Original::InFolder.launcher = FakeHealthMachine.new, ->(command) { shown << command }
+      [ 1.day.ago, Time.current ].each do |at|
+        Backup::Work.new(folder: Backup::Folder.default.prepare, token: SecureRandom.hex(8), why: Backup::ASKED, clock: -> { at }).shelve
+      end
+      yield shown
+    ensure
+      Health::Checks.machine.remove
+      Health::Checks.machine, Original::InFolder.launcher = machine, launcher
+    end
+
     # What the jump menu lists with nothing typed: the screens, then Perguntar ao Brain (P5-05), then the extensions'
     # actions (P2-12).
     def jump_results_size
@@ -317,9 +363,14 @@ class KeyboardTest < ApplicationSystemTestCase
       JS
     end
 
+    # A control that carries a key of its row or its fold (card_keys) has it while the row is selected or the fold open: it
+    # counts as keyed in a closed fold, and in a row while another row's same control holds the key.
     def unkeyed_commands(allowlist)
       page.evaluate_script(<<~JS).reject { allowlist.key?(it) }
-        [...document.querySelectorAll("[data-command]:not([aria-keyshortcuts])")].map((element) => element.dataset.command)
+        [...document.querySelectorAll("[data-command]:not([aria-keyshortcuts])")].filter((element) => {
+          const held = document.querySelector(`[data-command="${element.dataset.command}"][aria-keyshortcuts="${element.dataset.rowKey}"]`)
+          return !(element.dataset.rowKey && (element.closest("details:not([open])") || held))
+        }).map((element) => element.dataset.command)
       JS
     end
 

@@ -2,6 +2,9 @@
 # a copy the owner deleted is gone, and one another computer put there is shown and never touched.
 class Backup::Shelf
   LOCK = "backup-shelf"
+  # What came of the old copies: how many are gone from the disk, how many stayed because they hold something of the owner's,
+  # and the names of those the disk did not let go whole.
+  Pruned = Data.define(:removed, :kept, :stuck)
 
   attr_reader :folder
 
@@ -15,33 +18,105 @@ class Backup::Shelf
       .sort_by { [ it.moment&.to_f || 0, it.name ] }.reverse
   end
 
-  def newest = copies.find(&:own?)
+  # This Brain's own, newest first. One dated ahead of the clock was made while it was wrong: it goes after all the others.
+  def own = copies.select(&:own?).partition { !it.ahead? }.flatten
+
+  def newest = own.find { !it.ahead? }
+
+  # The newest of this Brain's copies with every original in it.
+  def newest_whole = own.find(&:whole?)
 
   def find(name) = copies.find { it.name == name }
 
   # Keeps this Brain's newest `keep` copies, `latest` always among them whatever the clock says, and takes away the older
-  # ones: a copy of this Brain's own mark that holds only what Brain put in it. Answers how many went, and how many had to
-  # stay because they hold something of the owner's. A copy leaves by a rename first, so one half deleted never looks whole.
+  # ones that hold only what Brain put in them.
+  #
+  # Brain never deletes its newest whole copy while the newer ones miss originals: when a disk loses documents, that copy is
+  # the only place they are left, and four weeks later it would be the oldest.
   def prune(keep:, latest:)
-    old = copies.select { it.own? && it.name != latest.name }.drop(keep - 1)
-    mine, touched = old.partition(&:untouched?)
-    mine.each { remove(it.path) }
+    others = own.reject { it.name == latest.name }
+    spared = [ latest, *others ].find(&:whole?)
+    outcomes = others.drop(keep - 1).reject { it.name == spared&.name }.to_h { [ it.name, take_away(it) ] }
     @copies = nil
-    { removed: mine.size, kept: touched.size }
+
+    Pruned.new(removed: outcomes.values.count(:gone), kept: outcomes.values.count(:kept), stuck: outcomes.select { |_, came| came == :stuck }.keys)
   end
 
-  # What copies cut short left behind, but for the runs still under way (`busy`, their tokens). Only names Brain alone makes,
-  # with this Brain's mark, and by a rename first too: a run taken up again meanwhile finds nothing and starts over, never
-  # half of what it had.
+  # What copies cut short left behind, but for the runs still under way (`busy`, their tokens), and what an earlier deletion
+  # could not finish. Only names Brain alone makes, with this Brain's mark, and by a rename first too: a run taken up again
+  # meanwhile finds nothing and starts over, never half of what it had.
   def sweep(busy: [])
-    pattern = /\A(?:#{Regexp.escape(Backup::Work::PARTIAL)}|#{Regexp.escape(Backup::Work::LEAVING)})-#{Backup.mark.first(8)}-(\h+)\z/
-    names.each do |name|
-      token = name[pattern, 1]
-      remove(folder.path.join(name)) if token && busy.exclude?(token) && real_folder?(folder.path.join(name))
-    end
+    ours(Backup::Work::PARTIAL).each { |path, token| discard(path) unless busy.include?(token) }
+    ours(Backup::Work::LEAVING).each { |path, _| finish(path) }
+  end
+
+  # The hidden folders of copies Brain could not delete whole, for Saúde to name.
+  def leftovers = ours(Backup::Work::LEAVING).map { |path, _| path.basename.to_s }
+
+  # Takes what a copy left half made off the disk. Answers whether nothing of it stayed; what did, the next sweep tries again.
+  def discard(path)
+    finish(aside(path)).zero?
+  end
+
+  # A free name for a copy of this moment.
+  def free_place(moment)
+    base = "brain-backup-#{moment.in_time_zone(Current.zone).strftime("%Y-%m-%d-%H%M%S")}"
+    [ base, *(2..99).map { "#{base}-#{it}" } ].map { folder.path.join(it) }.find { !it.exist? && !it.symlink? } or
+      raise Backup::Refused.new(:check_failed, what: "no free name")
   end
 
   private
+    # A copy leaves by a rename first, so one half deleted never looks whole, and is read again there, where nobody has it
+    # open by its name: a note added or a file changed since the first look puts it back.
+    def take_away(copy)
+      return :kept unless copy.untouched?
+
+      leaving = aside(copy.path)
+      if Backup::Copy.new(leaving).untouched?(every_byte: true)
+        erase(leaving).zero? ? :gone : :stuck
+      else
+        put_back(leaving, copy.path)
+        :kept
+      end
+    end
+
+    # What a rename set aside and nobody finished. A copy still whole in there, with something of the owner's in it, was cut
+    # between the rename and the second look: it goes back.
+    def finish(leaving)
+      copy = Backup::Copy.new(leaving)
+
+      if copy.all_here? && !copy.untouched?(every_byte: true)
+        put_back(leaving, free_place(copy.moment))
+        0
+      else
+        erase(leaving)
+      end
+    end
+
+    # A copy's folder has a list of what is Brain's; one half made, or that lost its list, has what Brain writes, by its names.
+    def erase(leaving)
+      Backup::Eraser.new(leaving, only: Backup::Copy.new(leaving).deletable || half_made(leaving)).call
+    end
+
+    def half_made(folder)
+      folder.find.filter_map { it.relative_path_from(folder).to_s }.select { it.split("/").first.in?(Backup::Work::HALF_MADE) || it.match?(Backup::Copy::LITTER) }
+    end
+
+    def put_back(leaving, place)
+      place = free_place(Backup::Copy.new(leaving).moment) if place.exist?
+      durable.rename(leaving, place)
+    end
+
+    def aside(path)
+      folder.path.join("#{Backup::Work::LEAVING}-#{Backup.mark.first(8)}-#{SecureRandom.hex(8)}").tap { durable.rename(path, it) }
+    end
+
+    # The real folders of a name only this Brain makes, each with its token.
+    def ours(kind)
+      pattern = /\A#{Regexp.escape(kind)}-#{Backup.mark.first(8)}-(\h+)\z/
+      names.filter_map { |name| [ folder.path.join(name), name[pattern, 1] ] if name.match?(pattern) && real_folder?(folder.path.join(name)) }
+    end
+
     def names
       folder.path.children(false).map(&:to_s).select(&:valid_encoding?)
     rescue SystemCallError
@@ -54,9 +129,5 @@ class Backup::Shelf
       false
     end
 
-    def remove(path)
-      leaving = folder.path.join("#{Backup::Work::LEAVING}-#{Backup.mark.first(8)}-#{SecureRandom.hex(8)}")
-      Brain::Updater::Durable.new.rename(path, leaving)
-      FileUtils.rm_rf(leaving)
-    end
+    def durable = Brain::Updater::Durable.new
 end

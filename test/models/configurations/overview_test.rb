@@ -47,10 +47,10 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
   end
 
   test "counts the doors that are on, leaving out the dropped feedback door" do
-    DoorSetting.create!(door: "backup", enabled: true)
+    acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
     DoorSetting.create!(door: "feedback", enabled: true)
 
-    assert_equal [ "ok", "1 de 4 ligada · cada envio passa por você" ], level_and_summary("doors")
+    assert_equal [ "ok", "1 de 4 ligada · o backup roda sozinho" ], level_and_summary("doors")
     assert_equal [ "falta", "nenhum backup ainda" ], level_and_summary("backup")
   end
 

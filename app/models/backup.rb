@@ -11,6 +11,12 @@ module Backup
   # Why a copy was made, as its manifest keeps it.
   WEEKLY, ASKED = "semanal", "sob-demanda"
 
+  # How far ahead of the clock a date may be before it is taken for one made while the clock was wrong.
+  AHEAD = 1.hour
+  # What the owner is told when he turns the weekly copy on (Backup::Consent). Words that ask for more than these take a new
+  # number, and his consent again.
+  TERMS = 1
+
   # What stops a copy, by a key the owner's words are under (`backups.refusals`), and the values they name.
   class Refused < StandardError
     attr_reader :reason, :details
@@ -69,13 +75,30 @@ module Backup
       Run.includes(:steps).where(kind: KIND).order(id: :desc).first
     end
 
-    # Whether the weekly copy is on: the door's switch (Portas).
+    # Whether the weekly copy is on: the door's switch (Portas), with the owner's consent to the folder it goes to now.
     def weekly?
       weekly_door.present?
     end
 
     def weekly_door
-      DoorSetting.find_by(door: KIND, enabled: true)
+      door_setting if door_setting&.open?
+    end
+
+    def door_setting
+      DoorSetting.find_by(door: KIND)
+    end
+
+    # What the consent to the weekly copy is of (DoorSetting#declaration): the terms, the folder, and the account it goes up
+    # to, if any.
+    def declaration(settings = Settings.current)
+      folder = Folder.current(settings)
+      { terms: TERMS, folder: folder.to_s, uploads: folder.synced }
+    end
+
+    # Whether a copy ended, or its door or the owner's preferences changed, from this moment to now.
+    def changed_since?(moment)
+      since = moment..Time.current
+      [ Run.where(kind: KIND, finished_at: since), DoorSetting.where(door: KIND, updated_at: since), Preference.where(updated_at: since) ].any?(&:exists?)
     end
 
     # This Brain's own mark on its copies, so it never deletes one another computer keeps in the same folder. Derived from

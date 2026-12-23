@@ -13,6 +13,8 @@
 class Backup::Work
   STAGES = %w[ database files events settings manifest check ].freeze
   PARTIAL, LEAVING = ".brain-backup-parcial", ".brain-backup-saindo"
+  # What is in the folder of a copy half made, and in one that lost its list.
+  HALF_MADE = [ "copia", "progress.json", "progress.novo", Backup::Copy::DATABASE, Backup::Copy::EVENTS, Backup::Copy::SETTINGS, Backup::Copy::FILES ].freeze
   # How many times a file that left makes Brain take the database again; past them the copy names it as missing.
   SNAPSHOTS = 3
   # Room left on the disk beyond what a copy takes.
@@ -23,8 +25,16 @@ class Backup::Work
   # waits these seconds and looks again.
   JUST_ADDED = 10.minutes
   class_attribute :patience, default: [ 0.5, 1.5 ]
+  # How many times a file that keeps moving is followed to where its row says it is.
+  FOLLOWS = 50
 
   attr_reader :folder
+
+  # This process, as a check remembers who made it: a pid may be another process's by now.
+  def self.here
+    @here = [ Process.pid, SecureRandom.hex(8) ] unless @here&.first == Process.pid
+    @here.join("-")
+  end
 
   def initialize(folder:, token:, why:, source: Backup::Source.new, durable: Brain::Updater::Durable.new, clock: -> { Time.current })
     raise ArgumentError, "a copy's token is hexadecimal" unless token.to_s.match?(/\A\h{8,64}\z/)
@@ -40,20 +50,25 @@ class Backup::Work
     progress
   end
 
-  # Puts the checked copy in its place, by one rename flushed with its folder. Answers the copy.
+  # Puts the checked copy in its place, by one rename flushed with its folder. A check another process made says nothing of
+  # the disk now (a run taken up after a crash, hours later), so the copy is read back again. Answers the copy.
   def shelve
     shelved || begin
       through(:check)
-      @durable.rename(place, free_name)
-      discard
+      unless progress.dig("check", "by") == self.class.here
+        forget "check"
+        through(:check)
+      end
+      @durable.rename(place, shelf.free_place(Time.iso8601(progress.dig("database", "moment"))))
+      give_back
       shelved || raise(Backup::Refused.new(:check_failed, what: "not found in its place"))
     end
   end
 
-  # What this copy left half made goes away.
+  # What this copy left half made goes away. What the disk does not let go stays under another name, for the next sweep.
   def discard
     @progress = nil
-    FileUtils.rm_rf(partial) if partial.directory? && !partial.symlink?
+    shelf.discard(partial) if partial.directory? && !partial.symlink?
   end
 
   def partial = folder.path.join("#{PARTIAL}-#{Backup.mark.first(8)}-#{@token}")
@@ -119,25 +134,47 @@ class Backup::Work
     end
 
     # Copies every file the snapshot names. Answers what went in, or nil when one left meanwhile and there is another round.
+    # On the last one a file that moved is followed to where its row says it is now, and kept under the snapshot's name: a
+    # document Brain still has is never left out.
     def copy_files(last:)
-      FileUtils.rm_rf(place.join(Backup::Copy::FILES))
+      raise Errno::EIO if place.join(Backup::Copy::FILES).exist? && Backup::Eraser.new(place.join(Backup::Copy::FILES)).call.positive?
       report = { "entries" => [], "missing" => [], "changed" => [] }
+      wanting = []
 
       blobs.each do |blob|
         entry = copy_file(blob)
-        if entry && entry.delete("whole")
-          report["entries"] << entry
-        elsif !last && !@source.names?(blob)
-          return nil
-        elsif entry
-          report["entries"] << entry
-          report["changed"] << blob["key"]
-        else
-          report["missing"] << blob["key"]
+        if entry && entry["whole"] then report["entries"] << entry.except("whole")
+        elsif !last && !@source.names?(blob) then return nil
+        else wanting << blob
         end
       end
 
+      # A move changes the file's place and its row one after the other: a look a moment later sees both.
+      sleep patience.first if wanting.any?
+      wanting.each do |blob|
+        return nil unless last || @source.names?(blob)
+
+        entry = follow(blob)
+        report["entries"] << entry.except("whole") if entry
+        report[entry ? "changed" : "missing"] << blob["key"] unless entry && entry["whole"]
+      end
+
       report
+    end
+
+    # The file from wherever its live row says it is, until it is read whole or it stops moving. Answers the last reading, or
+    # nil when there is none, or its row is gone. One that never stops is no copy rather than a copy without it.
+    def follow(blob)
+      before = nil
+      FOLLOWS.times do
+        now = @source.now(blob) or return
+        entry = copy_once(blob, from: now)
+        return entry if now == before || (entry && entry["whole"])
+
+        before = now
+        sleep patience.first
+      end
+      raise Backup::Refused, :files_moving
     end
 
     def blobs
@@ -165,13 +202,13 @@ class Backup::Work
       @clock.call - Time.find_zone("UTC").parse(blob["created_at"]) < JUST_ADDED
     end
 
-    def copy_once(blob)
-      return unless (from = @source.path_of(blob))
+    def copy_once(blob, from: blob)
+      return unless (from = @source.path_of(from))
 
       relative = File.join(Backup::Copy::FILES, @source.relative_path_of(blob))
       to = place.join(relative)
       to.dirname.mkpath(mode: 0o700)
-      to.delete if to.exist?
+      Backup::Eraser.delete(to) if to.exist?
       sha256, md5, size = write_copy(from, to)
 
       { "path" => relative, "size" => size, "sha256" => sha256, "whole" => size == blob["byte_size"] && (blob["checksum"].nil? || md5 == blob["checksum"]) }
@@ -230,7 +267,7 @@ class Backup::Work
     # The copy, read back from the disk against its own list before anyone hears of it.
     def check
       Backup::Copy.new(place).verify
-      { "at" => @clock.call.utc.iso8601 }
+      { "at" => @clock.call.utc.iso8601, "by" => self.class.here }
     end
 
     def fresh(name)
@@ -244,14 +281,10 @@ class Backup::Work
 
     # The copy this work already put in its place, found by its token.
     def shelved
-      @shelved ||= Backup::Shelf.new(folder).copies.find { it.own? && it.token == @token }
+      @shelved ||= shelf.copies.find { it.own? && it.token == @token }
     end
 
-    def free_name
-      base = "brain-backup-#{Time.iso8601(progress.dig("database", "moment")).in_time_zone(Current.zone).strftime("%Y-%m-%d-%H%M%S")}"
-      names = [ base, *(2..99).map { "#{base}-#{it}" } ].map { folder.path.join(it) }
-      names.find { !it.exist? && !it.symlink? } or raise Backup::Refused.new(:check_failed, what: "no free name")
-    end
+    def shelf = Backup::Shelf.new(folder)
 
     def progress
       @progress ||= read_progress

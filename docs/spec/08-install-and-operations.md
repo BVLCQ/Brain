@@ -404,8 +404,9 @@ them, the live job's steps, how the last update ended, and Novidades.
   - the update (P8-05): a newer version waits, or the last update was switched back (a warning), or its switch-back could
     not finish (an error); it reads the files the check and the updater keep, never the network.
 
-  The backup's row (P6-05a, [`06`](06-doors.md) §6) warns when the last copy did not end, the weekly one is over eight days
-  old, or its folder takes none; the weekly copy being off is said, not warned.
+  The backup's row (P6-05a, [`06`](06-doors.md) §6) warns when the last copy did not end or misses originals, the weekly
+  one is over eight days old, waits for the owner's consent or was turned off by somebody else, its folder takes none, or a
+  disk kept what Brain deleted; the weekly copy being off by the owner is said, not warned.
 
   Then come the extensions' checks. The Hindsight and Google-tools rows arrive with the tasks that build those
   parts, through the same list or an extension's `health_check`.

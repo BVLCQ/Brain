@@ -29,7 +29,7 @@
     <%= form.select :keep, Backup::Settings::KEEPS.map { [ t(".copies", count: it), it ] }, { selected: value.(:keep, settings.keep).to_i }, class: "select w-full" %>
   </label>
   <div class="flex flex-wrap items-center gap-3 md:col-span-3">
-    <%= form.button t(".save"), name: nil, class: "btn btn-sm", data: { command: "backup-settings" } %>
+    <%= form.button t(".save"), name: nil, class: "btn btn-sm", data: { command: "backup-settings", **row_hotkey_data("s") } %>
     <p class="flex-1 text-xs text-muted"><%= t(".prune_note") %></p>
   </div>
 <% end %>

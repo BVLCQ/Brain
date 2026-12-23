@@ -3528,7 +3528,7 @@ pt-BR:
         source_remove: "Tira uma fonte da lista: ela não é mais lida."
         repository_add: "Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia."
         repository_remove: "Para de acompanhar um repositório."
-        door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato."
+        door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato; só o backup, depois de ligado, roda sozinho toda semana."
         door_off: "Desliga uma porta; qualquer presença pode desligar."
         egress: "Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou."
         theme_set: "Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro)."
@@ -3964,6 +3964,9 @@ pt-BR:
           "on":
             one: "1 de %{total} ligada · cada envio passa por você"
             other: "%{count} de %{total} ligadas · cada envio passa por você"
+          on_with_backup:
+            one: "1 de %{total} ligada · o backup roda sozinho"
+            other: "%{count} de %{total} ligadas · o backup roda sozinho"
         privacy:
           left:
             zero: "nada saiu da máquina nos últimos 30 dias"
@@ -4537,7 +4540,7 @@ pt-BR:
         missing_tools: "%{door}: o conector não tem mais %{tools}. Sonde de novo em Conexões › Google: nada foi iniciado."
       show:
         title: "Portas"
-        purpose: "Cada porta leva algo para fora da máquina; nenhuma envia sem você."
+        purpose: "O que o Brain pode levar para fora ou copiar, porta por porta. Nenhuma funciona antes de você ligar."
         doors: "Portas"
         names:
           focus: "Foco na agenda"
@@ -4547,7 +4550,7 @@ pt-BR:
         does:
           focus: "Cria os blocos de foco da semana na sua agenda."
           exports: "Grava relatórios e a pasta de cada objetivo também numa pasta do Drive."
-          backup: "Faz uma cópia do Brain toda semana, na pasta que você escolhe na tela Backup."
+          backup: "Faz uma cópia do Brain sozinho, toda semana, na pasta que você escolhe na tela Backup."
           opportunity_drive: "Cria e mantém uma pasta e um one-pager no Drive para cada oportunidade."
         destinations:
           zero: "nenhum destino"

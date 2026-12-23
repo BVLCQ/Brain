@@ -22,6 +22,27 @@ class Health::ReportTest < ActiveSupport::TestCase
     assert_equal Time.current, Health::Report.current[:instance].checked_at
   end
 
+  test "runs the checks again once a copy ended, or its door or its folder changed, and not for one dated ahead of the clock" do
+    ended = ->(at) { Run.create!(kind: "backup", status: Run::STATUSES[:succeeded], presence: "system", actor_kind: "system", attempts: 1, arguments: {}, finished_at: at) }
+    changes = { ended: -> { ended.(Time.current) }, door: -> { acting_as(:owner) { DoorSetting.new(door: "backup").turn_on } },
+      folder: -> { Preference.current.update!(updated_at: Time.current) } }
+
+    changes.each do |what, change|
+      travel 1.minute
+      before = Health::Report.run
+      travel 1.minute
+      assert_equal before[:backup].checked_at, Health::Report.current[:backup].checked_at, what
+      change.call
+      assert_equal Time.current, Health::Report.current[:backup].checked_at, what
+    end
+
+    travel 1.minute
+    before = Health::Report.run
+    ended.(2.years.from_now)
+    travel 1.minute
+    assert_equal before[:backup].checked_at, Health::Report.current[:backup].checked_at
+  end
+
   test "lists the problems worst first, and the rest apart" do
     connect_agent
     @health_machine.mode = 0o755

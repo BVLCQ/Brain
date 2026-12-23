@@ -7,6 +7,8 @@ class Backup::Schedule
   RETRY = 24.hours
   # A weekly copy older than this is late.
   LATE = 8.days
+  # How many of the last copies' folders the look clears.
+  LOOK_BACK = 50
 
   attr_reader :settings
 
@@ -22,20 +24,37 @@ class Backup::Schedule
         next if Backup.active_run
 
         folder = Backup::Folder.current(schedule.settings)
-        Backup::Shelf.new(folder).sweep
+        sweep(folder)
         Backup.start(why: Backup::WEEKLY, folder:, prov: "sistema") if schedule.due?(now)
       end
     end
+
+    private
+      # The folder of now and those the last copies went to: a copy canceled before the owner changed the folder left its
+      # half in the old one.
+      def sweep(folder)
+        before = Run.where(kind: Backup::KIND).order(id: :desc).limit(LOOK_BACK).filter_map { it.arguments["folder"] }
+        [ folder.to_s, *before ].uniq.each do |path|
+          Backup::Shelf.new(Backup::Folder.new(path)).sweep if File.directory?(path) && File.realpath(path) == path
+        rescue SystemCallError, Backup::Refused => error
+          Rails.logger.warn("backup sweep: #{error.class}")
+        end
+      end
   end
 
   def on? = @door.present?
 
-  # The owner's hour passed since he set it, no copy was made after it, and none was tried in the last day.
+  # The owner's hour passed since he set it with no copy made after it in his folder, or his folder is a new one that has none
+  # yet; and none was tried there in the last day. A run dated ahead of the clock says nothing.
   def due?(now)
-    return false unless on? && (slot = last_slot(now)) && slot >= set_at
+    return false unless on?
 
-    runs = Run.where(kind: Backup::KIND, created_at: slot..)
-    runs.where(status: Run::STATUSES[:succeeded]).none? && runs.where(created_at: (now - RETRY)..).none?
+    here = runs.where("json_extract(arguments, '$.folder') = ?", Backup::Folder.current(settings).to_s).where(created_at: ..(now + Backup::AHEAD))
+    return false if here.exists?(created_at: (now - RETRY)..)
+
+    made = here.where(status: Run::STATUSES[:succeeded])
+    slot = last_slot(now)
+    (slot && slot >= set_at && !made.exists?(created_at: slot..)) || (made.none? && runs.exists?(status: Run::STATUSES[:succeeded]))
   end
 
   # The owner's last hour up to now, and his next one.
@@ -50,6 +69,8 @@ class Backup::Schedule
   end
 
   private
+    def runs = Run.where(kind: Backup::KIND)
+
     def slots(now, dates)
       dates.select { it.cwday == settings.weekday }.map { Current.zone.parse("#{it.iso8601} #{settings.time}") }
     end

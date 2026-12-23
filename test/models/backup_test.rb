@@ -37,6 +37,31 @@ class BackupTest < ActiveSupport::TestCase
     assert_no_match %r{/|sqlite|Errno}i, said.values.compact.join(" ")
   end
 
+  test "leaves nothing behind when he cancels while a step works" do
+    run = acting_as(:owner) { Backup.start_now }
+    steps = Backup::Steps.new(run)
+    going = steps.send(:work)
+    going.define_singleton_method(:through) { |stage| super(stage).tap { Run.find(run.id).then { |it| Current.set(presence: "owner", via: "ui") { it.cancel } } if stage == :files } }
+    run.definition[:database].work.call(run)
+    steps.files
+
+    assert_predicate run.reload, :canceled?
+    assert_empty Backup::Folder.current.path.children
+  end
+
+  test "logs what went wrong by its kind, never with a document's name" do
+    log = StringIO.new
+    previous, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
+    steps = Backup::Steps.new(acting_as(:owner) { Backup.start_now })
+    steps.define_singleton_method(:through) { |_| raise Errno::ENOENT, "/casa/contrato secreto.md" }
+    assert_raises(Run::Failure) { steps.database }
+
+    assert_match "Errno::ENOENT", log.string
+    assert_no_match(/secreto/, log.string)
+  ensure
+    Rails.logger = previous
+  end
+
   test "makes one at a time, and not from a folder that takes none" do
     acting_as(:owner) { Backup.start_now }
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Backup.start_now } }

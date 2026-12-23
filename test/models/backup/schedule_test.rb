@@ -110,6 +110,61 @@ class Backup::ScheduleTest < ActiveSupport::TestCase
     assert_not_predicate left, :exist?
   end
 
+  test "one made while the clock was years ahead stops no weekly copy" do
+    made(at(SUNDAY - 7, "03:00"))
+    made(at(SUNDAY, "03:00") + 2.years)
+
+    [ 1, 10, 60 ].each { |weeks| assert schedule.due?(at(SUNDAY + (7 * weeks), "03:00")), "#{weeks} weeks later" }
+    made(at(SUNDAY + 7, "03:00"))
+    assert_not schedule.due?(at(SUNDAY + 7, "03:05"))
+  end
+
+  test "a new folder gets its first copy at the next look, without waiting for the week" do
+    made(at(SUNDAY, "03:00"))
+    wednesday = at(SUNDAY + 3, "12:00")
+    assert_not schedule.due?(wednesday)
+
+    acting_as(:owner) { Preference.current.arrange_backup({ "folder" => folder.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
+    assert schedule.on?, "his consent went along with the folder"
+    assert schedule.due?(wednesday)
+    assert_equal wednesday, schedule.next_at(wednesday)
+
+    made(wednesday, status: :failed)
+    assert_not schedule.due?(wednesday + 5.minutes), "one that failed is not tried every five minutes"
+    made(wednesday, folder:)
+    assert_not schedule.due?(wednesday + 2.days)
+    assert schedule.due?(at(SUNDAY + 7, "03:00"))
+  end
+
+  test "a folder he had to authorize again gets its first copy at once too, not a week later" do
+    made(at(SUNDAY, "03:00"))
+    wednesday = at(SUNDAY + 3, "12:00")
+    acting_as(:owner) { Preference.current.arrange_backup({ "folder" => folder.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
+    @door.reload.update_columns(updated_at: wednesday)
+
+    assert schedule.due?(wednesday + 5.minutes)
+  end
+
+  test "with no copy anywhere yet, the first waits for his hour" do
+    @door.update_columns(updated_at: at(SUNDAY, "09:00"))
+    assert_not schedule.due?(at(SUNDAY, "09:05"))
+  end
+
+  test "the look clears the folder a canceled copy went to before he changed it, and nothing of a copy under way" do
+    parts = ->(folder) { folder.path.children(false).map(&:to_s).grep(/\A\.brain-backup/) }
+    choose = ->(path) { acting_as(:owner) { Preference.current.arrange_backup({ "folder" => path.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) } }
+    choose.(folder)
+    run = acting_as(:owner) { Backup.start_now }
+    Backup::Steps.new(run).database
+    Backup::TickJob.perform_now
+    assert_equal 1, parts.(folder).size, "under way"
+
+    acting_as(:owner) { run.cancel }
+    choose.(@workspace.join("outra").tap(&:mkpath))
+    Backup::TickJob.perform_now
+    assert_empty parts.(folder)
+  end
+
   test "is on the app's schedule" do
     assert_equal({ "class" => "Backup::TickJob", "schedule" => "every 5 minutes" }, YAML.load_file(Rails.root.join("config/recurring.yml"), aliases: true).dig("production", "backup_tick"))
   end
@@ -119,8 +174,8 @@ class Backup::ScheduleTest < ActiveSupport::TestCase
 
     def at(date, time) = Current.zone.parse("#{date.iso8601} #{time}")
 
-    def made(moment, status: :succeeded)
-      Run.create!(kind: "backup", status: Run::STATUSES[status], presence: "system", actor_kind: "system", attempts: 1, arguments: {}, created_at: moment)
+    def made(moment, status: :succeeded, folder: Backup::Folder.current)
+      Run.create!(kind: "backup", status: Run::STATUSES[status], presence: "system", actor_kind: "system", attempts: 1, arguments: { "folder" => folder.to_s }, created_at: moment)
     end
 
     def with_zone(zone)

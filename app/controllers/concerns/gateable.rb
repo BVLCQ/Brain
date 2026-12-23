@@ -110,6 +110,11 @@ module Gateable
       nil
     end
 
+    # The act and when it asks, for a command whose own words are false for one of its records (`act:`, `when_text:`).
+    def gate_words
+      {}
+    end
+
     # The owner's page answers the gate with its dialog; his JSON face, and anyone else's call, with the refusal.
     def gate_page?
       Current.presence == "owner" && form_post?
@@ -117,7 +122,7 @@ module Gateable
 
     def show_gate(gate, refusal: nil)
       @gate = Gate::Dialog.new(gate, ticket: gate.ticket, params: @checked_params.except("reason"), scope: declared_command.scope,
-        url: request.path, method: request.request_method, back: gate_back, preview: gate_preview, refusal:)
+        url: request.path, method: request.request_method, back: gate_back, preview: gate_preview, refusal:, **gate_words)
 
       respond_to do |format|
         format.turbo_stream { render turbo_stream: turbo_stream.update("gate", partial: "gates/dialog", locals: { dialog: @gate }), status: :unprocessable_entity }

@@ -15,13 +15,22 @@ class Backup::Folder
   MAX_LENGTH = Harness::ConfigFolder::MAX_LENGTH
   UNPRINTABLE = Harness::ConfigFolder::UNPRINTABLE
 
-  # The services that keep a folder in step with an account, by where they put it.
+  # The services that keep a folder in step with an account, by a folder's name in the address: `Dropbox (Pessoal)`, a volume
+  # called `GoogleDrive`. Better a warning too many than documents that go up unsaid.
   SYNCED = {
-    "iCloud" => %r{/library/mobile documents(/|\z)},
-    "Google Drive" => %r{/library/cloudstorage/googledrive|/google drive(/|\z)|/my drive(/|\z)|/meu drive(/|\z)},
-    "Dropbox" => %r{/library/cloudstorage/dropbox|/dropbox(/|\z)},
-    "OneDrive" => %r{/library/cloudstorage/onedrive|/onedrive[^/]*(/|\z)}
+    "iCloud" => /\A(?:mobile documents|com~apple~clouddocs|icloud ?drive.*)\z/,
+    "Google Drive" => /\A(?:google ?drive.*|my drive|meu drive)\z/,
+    "Dropbox" => /\Adropbox(?:\W.*)?\z/,
+    "OneDrive" => /\Aonedrive.*\z/,
+    "Box" => /\Abox(?: sync|-box)?\z/,
+    "Proton Drive" => /\Aproton ?drive.*\z/,
+    "Nextcloud" => /\Anextcloud.*\z/,
+    "ownCloud" => /\Aowncloud.*\z/,
+    "MEGA" => /\Amega(?:sync.*)?\z/,
+    "pCloud" => /\Apcloud.*\z/
   }.freeze
+  # Where macOS keeps every cloud's folder, one per account: `<service>-<account>`.
+  CLOUD_STORAGE = %r{/library/cloudstorage/([^/]+)}i
 
   attr_reader :path
 
@@ -116,7 +125,9 @@ class Backup::Folder
 
   # The service that syncs it, or nil.
   def synced
-    SYNCED.find { |_, where| to_s.downcase.match?(where) }&.first
+    folders = to_s.scrub.split("/")
+    known = SYNCED.find { |_, name| folders.any? { it.downcase.match?(name) } }&.first
+    known || to_s.scrub[CLOUD_STORAGE, 1]&.split("-")&.first
   end
 
   # Whether it is on the disk of the data folder, where the loss of one is the loss of both.

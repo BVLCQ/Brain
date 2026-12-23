@@ -59,6 +59,28 @@ class Backup::CopyTest < ActiveSupport::TestCase
     assert_raises(Backup::Refused) { Backup::Copy.new(@copy.path).verify }
   end
 
+  test "refuses a list whose rows are not the database's" do
+    file = @copy.path.join("manifest.json")
+    list = JSON.parse(file.read)
+    file.write(JSON.generate(list.merge("rows" => list["rows"].merge("tasks" => list["rows"]["tasks"] + 1))))
+
+    assert_match "the rows", assert_raises(Backup::Refused) { Backup::Copy.new(@copy.path).verify }.details[:what]
+  end
+
+  test "names no document when it does not match" do
+    add_file("contrato secreto.md")
+    copy = make_copy
+    file = copy.path.join("arquivos").find.find { it.basename.to_s == "contrato secreto.md" }
+    said = -> { assert_raises(Backup::Refused) { Backup::Copy.new(copy.path).verify }.details[:what] }
+
+    file.binwrite("X" * file.size)
+    assert_match(/\Aentry \d+ changed\z/, said.call)
+    file.delete
+    assert_no_match(/secreto/, said.call)
+    file.make_symlink(@copy.path)
+    assert_no_match(/secreto/, said.call)
+  end
+
   test "takes the system's own litter for nothing" do
     @copy.path.join(".DS_Store").write("x")
     @copy.path.join("arquivos/._um").write("x")

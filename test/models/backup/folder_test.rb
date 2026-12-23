@@ -88,7 +88,11 @@ class Backup::FolderTest < ActiveSupport::TestCase
   test "knows the folders a cloud service keeps in step" do
     { "/casa/Library/Mobile Documents/com~apple~CloudDocs/Brain" => "iCloud", "/casa/Library/CloudStorage/GoogleDrive-x@y.z/Meu Drive/Brain" => "Google Drive",
       "/casa/Google Drive/Brain" => "Google Drive", "/casa/Dropbox" => "Dropbox", "/casa/OneDrive - Empresa/b" => "OneDrive",
-      "/casa/Documents/dropboxes" => nil, "/Volumes/Disco/Brain" => nil }.each do |path, service|
+      "/Volumes/GoogleDrive/Brain" => "Google Drive", "/casa/Dropbox (Pessoal)/b" => "Dropbox", "/casa/Box/b" => "Box", "/casa/Box Sync" => "Box",
+      "/casa/Library/CloudStorage/Box-Box/b" => "Box", "/casa/Library/CloudStorage/ProtonDrive-x@y.z-folder/b" => "Proton Drive", "/casa/Proton Drive/b" => "Proton Drive",
+      "/casa/Nextcloud/b" => "Nextcloud", "/casa/MEGA/b" => "MEGA", "/casa/MEGAsync" => "MEGA", "/Volumes/pCloudDrive/b" => "pCloud", "/casa/pCloud Drive" => "pCloud",
+      "/casa/library/cloudstorage/Egnyte-empresa/b" => "Egnyte", "/casa/GOOGLE DRIVE/b" => "Google Drive", "/casa/iCloudDrive/b" => "iCloud",
+      "/casa/Boxes/b" => nil, "/casa/omega/b" => nil, "/casa/caixa\xFF/b" => nil, "/casa/Documents/dropboxes" => nil, "/Volumes/Disco/Brain" => nil }.each do |path, service|
       service ? assert_equal(service, Backup::Folder.new(path).synced, path) : assert_nil(Backup::Folder.new(path).synced, path)
     end
   end
