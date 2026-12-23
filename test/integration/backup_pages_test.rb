@@ -114,9 +114,12 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     acting_as(:owner) { Backup.start_now }.execute_now
     copy = Backup::Shelf.new.newest
 
-    post settings_backup_reveal_path, params: { name: copy.name }
-    assert_equal I18n.t("backups.reveal.shown"), flash[:notice]
-    assert_match folder_of(copy), calls.sole.last
+    { "apple_silicon" => [ "open", "-R", copy.path.to_s ], "linux" => [ "xdg-open", folder_of(copy) ] }.each do |kind, command|
+      calls.clear
+      Brain::Platform.as(kind) { post settings_backup_reveal_path, params: { name: copy.name } }
+      assert_equal I18n.t("backups.reveal.shown"), flash[:notice]
+      assert_equal [ command ], calls, kind
+    end
     [ "../..", "/etc", "", copy.path.to_s ].each do |name|
       post settings_backup_reveal_path, params: { name: }
       assert_equal I18n.t("backups.reveal.gone"), flash[:alert], name

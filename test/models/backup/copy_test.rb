@@ -98,15 +98,31 @@ class Backup::CopyTest < ActiveSupport::TestCase
     assert_equal "broken", Backup::Copy.new(nonsense).state
   end
 
-  test "shows itself in its folder through one fixed command" do
+  test "shows itself through each system's own file manager: selected on a Mac, by its folder on Linux and on Windows" do
     calls = []
-    launcher = Original::InFolder.launcher
-    Original::InFolder.launcher = ->(command) { calls << command }
-    @copy.reveal(platform: Struct.new(:kind).new("apple_silicon"))
-    @copy.reveal(platform: Struct.new(:kind).new("linux"))
+    launcher, distro = Original::InFolder.launcher, ENV["WSL_DISTRO_NAME"]
+    Original::InFolder.launcher, ENV["WSL_DISTRO_NAME"] = ->(command) { calls << command }, "Debian"
 
-    assert_equal [ [ "open", "-R", @copy.path.to_s ], [ "xdg-open", folder.to_s ] ], calls
+    { "apple_silicon" => [ "open", "-R", @copy.path.to_s ], "intel_mac" => [ "open", "-R", @copy.path.to_s ], "linux" => [ "xdg-open", folder.to_s ],
+      "wsl2" => [ "explorer.exe", "\\\\wsl.localhost\\Debian#{folder.to_s.tr("/", "\\")}" ] }.each do |kind, command|
+      calls.clear
+      @copy.reveal(platform: Brain::Platform.new(kind))
+      assert_equal [ command ], calls, kind
+      calls.clear
+      Brain::Platform.as(kind) { @copy.reveal }
+      assert_equal [ command ], calls, kind
+    end
   ensure
-    Original::InFolder.launcher = launcher
+    Original::InFolder.launcher, ENV["WSL_DISTRO_NAME"] = launcher, distro
+  end
+
+  test "takes a file with no bytes on the disk for one in a cloud on a Mac, and nowhere else" do
+    away, here, empty = [ [ 10, 0 ], [ 10, 8 ], [ 0, 0 ] ].map { Struct.new(:size, :blocks).new(*it) }
+
+    { "arm64-darwin25" => [ true, false, false ], "x86_64-linux" => [ false, false, false ] }.each do |platform, answers|
+      stub_const(Object, :RUBY_PLATFORM, platform) do
+        assert_equal answers, [ away, here, empty ].map { @copy.send(:in_the_cloud?, it) }, platform
+      end
+    end
   end
 end

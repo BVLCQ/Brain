@@ -69,11 +69,19 @@ class KeyboardTest < ApplicationSystemTestCase
       focus_page
       press "s"
       assert_selector "#toasts", text: I18n.t("configurations.backup.update.done")
-      focus_page
       newest, older = all("[data-backup-copy]").map { it["data-backup-copy"] }
-      press "p"
-      assert_selector "#toasts", text: I18n.t("backups.reveal.shown")
-      assert_equal newest, File.basename(shown.sole.last)
+      folder = Backup::Folder.current.to_s
+      # `p` is "Mostrar na pasta" of the copy the keys are on: a Mac's Finder selects it, Linux opens its folder.
+      { "apple_silicon" => [ "open", "-R", File.join(folder, newest) ], "linux" => [ "xdg-open", folder ] }.each do |kind, command|
+        shown.clear
+        on_platform(kind) do
+          visit settings_backup_path
+          focus_page
+          press "p"
+          assert_selector "#toasts", text: I18n.t("backups.reveal.shown")
+        end
+        assert_equal [ command ], shown, kind
+      end
 
       page.execute_script("document.querySelector('[data-command=backup-reveal]').focus()")
       press "j"
@@ -310,6 +318,16 @@ class KeyboardTest < ApplicationSystemTestCase
     ensure
       Health::Checks.machine.remove
       Health::Checks.machine, Original::InFolder.launcher = machine, launcher
+    end
+
+    # Runs the block with the whole app on another machine: `Brain::Platform.as` reaches only the test's own thread, and the
+    # page is served by the server's.
+    def on_platform(kind)
+      here = Brain::Platform.current
+      Brain::Platform.instance_variable_set(:@current, Brain::Platform.new(kind))
+      yield
+    ensure
+      Brain::Platform.instance_variable_set(:@current, here)
     end
 
     # What the jump menu lists with nothing typed: the screens, then Perguntar ao Brain (P5-05), then the extensions'
