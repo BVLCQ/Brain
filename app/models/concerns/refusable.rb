@@ -25,9 +25,20 @@ module Refusable
         raise Brain::Error::GateRequired.new(I18n.t(key, scope: refusal_scope, action:, code:), review_code: code)
       end
     end
+
+    # What the owner decided, which nobody else changes (his ruling of 2026-12-22): an agent alone gets `gate_required`
+    # and an unattended run `forbidden_presence`, in the same words, which say what to do instead.
+    def refuse_over_owner(verb, key, code: nil, **interpolations)
+      message = I18n.t(key, scope: refusal_scope, action: "#{model_name.element}_#{verb}", code:, **interpolations)
+      raise Current.presence == "unattended" ? Brain::Error::ForbiddenPresence.new(message) : Brain::Error::GateRequired.new(message, review_code: code)
+    end
   end
 
   private
+    def refuse_over_owner(verb, key, **interpolations)
+      self.class.refuse_over_owner(verb, key, code: try(:code), **interpolations)
+    end
+
     def refuse_to(verb, key, field: nil, **interpolations)
       raise self.class.refusal(verb, key, field:, code: try(:code), **interpolations)
     end

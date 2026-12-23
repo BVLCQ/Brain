@@ -46,23 +46,6 @@ so P6-05c waits for this answer.
 **Default until the owner answers:** none is built. A restore on this computer opens everything; on another one, you paste
 the providers' keys again (D's behaviour, with nothing decided). The page says so.
 
-### Q-39 May an agent replace a value you confirmed? (2026-12-22)
-
-You confirm an ICE score or a due date, and later an agent, alone, gives the opportunity new scores or suggests another
-date. Today its value takes the place of yours, marked as a suggestion until you confirm it, and yours stays only in the
-history. An agent may also clear a firm date or set another one. spec/02 allows all of it as written (`rate`,
-`suggest_due`, `set_due`, `clear_due`). Issue #55 closed the way around through Desfazer: undoing or redoing what you
-confirmed takes your voice. It did not touch these commands, which are yours to rule on.
-
-| Option | Trade-off |
-|---|---|
-| **A** Your value stays until you change it: an agent's new score or date waits beside it as a suggestion, which you accept or dismiss | nothing you confirmed moves without you, and you still hear the new idea; needs a place to keep and show the waiting suggestion ← **recommended** |
-| **B** As today: the agent's value replaces yours as a suggestion, and you confirm it or undo it | nothing to build; the matrix and the late list change before you see it |
-| **C** The agent is refused, and told to bring you a proposal (`PROP-…`) in Revisão | the smallest change that protects your word; one more item in the queue for each idea |
-| **D** As today, but with a notice in Revisão each time a confirmed value was replaced | you find out soon; your value is still gone until you put it back |
-
-**Default until the owner answers:** B, what the spec says today.
-
 ### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
 
 ADR-0003 class 3 names dropping **or reopening with a reason** as the gated, undoable owner act, and mandates that its
@@ -158,6 +141,26 @@ They stand as accepted ADRs; a ruling still wins over any of them.
 on-demand copy is dropped), so there was nothing left to nod to.
 
 ## Answered
+
+### Q-39 May an agent replace a value you confirmed? (2026-12-22)
+
+You confirm an ICE score or a due date, and later an agent, alone, gives the opportunity new scores or suggests another
+date. Today its value takes the place of yours, marked as a suggestion until you confirm it, and yours stays only in the
+history. An agent may also clear a firm date or set another one. spec/02 allows all of it as written (`rate`,
+`suggest_due`, `set_due`, `clear_due`). Issue #55 closed the way around through Desfazer: undoing or redoing what you
+confirmed takes your voice. It did not touch these commands, which are yours to rule on.
+
+| Option | Trade-off |
+|---|---|
+| **A** Your value stays until you change it: an agent's new score or date waits beside it as a suggestion, which you accept or dismiss | nothing you confirmed moves without you, and you still hear the new idea; needs a place to keep and show the waiting suggestion ← **recommended** |
+| **B** As today: the agent's value replaces yours as a suggestion, and you confirm it or undo it | nothing to build; the matrix and the late list change before you see it |
+| **C** The agent is refused, and told to bring you a proposal (`PROP-…`) in Revisão | the smallest change that protects your word; one more item in the queue for each idea |
+| **D** As today, but with a notice in Revisão each time a confirmed value was replaced | you find out soon; your value is still gone until you put it back |
+
+**Answer: A (owner, 2026-12-22).** Asked "May an agent acting alone change back something you confirmed, discarded or
+turned off?", he answered "No": his value stays, and an agent's new one waits beside it as a suggestion that he accepts
+or dismisses. Built for due dates in #69 (a `mudar-prazo` proposal); the scores are #61. An unattended run is held to the
+same, and the owner's own word, in person or relayed, still changes his value in one step.
 
 ### Q-36 Does the icon's click apply an update, or only look for one? (2026-12-16)
 

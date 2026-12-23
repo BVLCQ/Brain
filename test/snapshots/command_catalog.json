@@ -367,7 +367,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/tarefas",
-      "summary": "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.",
+      "summary": "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -441,6 +441,10 @@
           "link": {
             "type": "string",
             "maxLength": 2000
+          },
+          "due_reason": {
+            "type": "string",
+            "maxLength": 1000
           },
           "prov": {
             "type": "string",
@@ -613,7 +617,7 @@
       "owner": "core",
       "method": "PATCH",
       "path": "/tarefas/:id",
-      "summary": "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro.",
+      "summary": "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -687,6 +691,10 @@
           "link": {
             "type": "string",
             "maxLength": 2000
+          },
+          "due_reason": {
+            "type": "string",
+            "maxLength": 1000
           },
           "prov": {
             "type": "string",
@@ -3228,7 +3236,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/revisao/:proposal_id/aceite",
-      "summary": "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.",
+      "summary": "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar, mudar o prazo). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.",
       "kind": "owner_act",
       "gate": "confirm",
       "requires": "write",

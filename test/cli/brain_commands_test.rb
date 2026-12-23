@@ -29,7 +29,7 @@ class BrainCommandsTest < ActiveSupport::TestCase
     with_server do |url|
       save_config(url:, token: @token)
 
-      status, out, err = brain("actions", "open", "Separar o fermento natural", "--due", "sex", "--priority", "alta", *PROV)
+      status, out, err = brain("actions", "open", "Separar o fermento natural", "--due", "sex", "--due-reason", "a massa leva dois dias", "--priority", "alta", *PROV)
 
       assert status.success?, out + err
       envelope = JSON.parse(out)

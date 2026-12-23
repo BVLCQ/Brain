@@ -69,6 +69,59 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # #69: the date of nobody's word is a suggestion, and over the owner's it waits beside it, on every call.
+  { agent: "gate_required", unattended: "forbidden_presence" }.each do |who, refusal|
+    test "takes a date from #{who} as a suggestion with its reason, and never in the place of the owner's" do
+      call({ path: "/tarefas", body: { title: "Assar a broa de milho", due: "20/12" } }, who)
+      assert_equal [ "validation", "due_reason" ], response.parsed_body["error"].values_at("code", "field")
+
+      call({ path: "/tarefas", body: { title: "Assar a broa de milho", due: "20/12", due_reason: "a festa é no dia 21" } }, who)
+      assert_equal [ "2026-12-20", true, "a festa é no dia 21", [] ], response.parsed_body.dig("data", "task").values_at("due_on", "due_suggested", "due_reason", "due_proposals")
+
+      call({ verb: :patch, path: "/tarefas/TASK-0903", body: { due: "2026-12-16" } }, who)
+      assert_equal [ "2026-12-16", true ], response.parsed_body.dig("data", "task").values_at("due_on", "due_suggested"), "the suggested date, sent again"
+
+      call({ verb: :patch, path: "/tarefas/TASK-0901", body: { due: "" } }, who)
+      assert_equal refusal, response.parsed_body.dig("error", "code")
+
+      call({ verb: :patch, path: "/tarefas/TASK-0901", body: { due: "21/12", due_reason: "a lenha chega no dia 20" } }, who)
+      assert_response :success
+      proposal = Proposal.find_by!(kind: "mudar-prazo")
+      assert_equal [ "2026-12-18", false, [ { "code" => proposal.code, "due_on" => "2026-12-21", "reason" => "a lenha chega no dia 20" } ] ],
+        response.parsed_body.dig("data", "task").values_at("due_on", "due_suggested", "due_proposals")
+      assert_equal [ "o prazo de TASK-0901 é do dono e ficou como está; a data 21/12/2026 espera por ele em #{proposal.code}, para aceitar ou rejeitar em Revisão" ],
+        response.parsed_body["warnings"]
+    end
+  end
+
+  test "sets a firm date in one step from the owner and from a relay of his words, over a suggestion or his own" do
+    %w[ TASK-0903 TASK-0901 ].product(%i[ owner relay ]).each_with_index do |(code, who), index|
+      call({ verb: :patch, path: "/tarefas/#{code}", body: { due: "2026-12-#{24 + index}" } }, who)
+
+      assert_equal [ "2026-12-#{24 + index}", false ], response.parsed_body.dig("data", "task").values_at("due_on", "due_suggested"), "#{who} #{code}"
+      assert_nil response.parsed_body["warnings"]
+    end
+  end
+
+  test "shows the date an agent proposed beside the owner's, and the way to decide it" do
+    acting_as(:agent) { tasks(:forno).suggest_due("2026-12-21", reason: "a lenha <b>chega</b>\u2028no dia 20", **PROVENANCE) }
+    code = tasks(:forno).due_proposals.sole.code
+    get "/dev/session"
+    get "/tarefas/TASK-0901"
+
+    assert_select "[data-fields] [data-due-proposal=#{code}]" do
+      assert_select ".text-sug-date", text: "o agente sugere seg 21/12"
+      assert_select "span", text: /a lenha <b>chega<\/b>/
+      assert_select "a[aria-keyshortcuts=c][href=?]", "/revisao/#{code}", text: "Decidir em #{code}"
+    end
+    assert_select "[aria-keyshortcuts=c]", count: 1
+
+    get "/revisao/#{code}"
+    assert_select "dd", text: "mudar o prazo"
+    assert_select "[data-review-actions]", text: /Aceitar/
+    assert_no_broken_text
+  end
+
   # -- The owner's page --------------------------------------------------------------------------------------------------
 
   test "moves a card from the board and comes back to it with a toast that offers Desfazer" do

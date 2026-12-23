@@ -212,21 +212,21 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `drop` | `task_dropped` (an owner act) | `reopen` |
   | `reopen` | `task_reopened` (an owner act), with the status, closure (how, outcome, `closed_on`), drop reason and duplicate before it | `close` or `drop` back to that before (`restore_before_reopen`) |
   | `park` / `unpark` | `task_parked` / `task_unparked` | each other |
-  | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after | `restore_due(event)` (`task_due_restored`); the owner's voice when the due that stands or the one restored is firm (#55) |
+  | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after; `suggest_due` over a firm due records no task event and opens a `mudar-prazo` proposal (#69) | `restore_due(event)` (`task_due_restored`); the owner's voice when the due that stands or the one restored is firm (#55), or when the change undone was his (#69) |
   | `add_blocker` / `remove_blocker` | `task_blocked` / `task_unblocked` | each other |
   | `involve` / `uninvolve` | `task_involved` / `task_uninvolved` | each other |
   | `add_note` / `remove_note` | `task_noted` / `task_note_removed` | each other |
   | `merge(into:)` / `unmerge` (on the duplicate) | `task_merged` / `task_unmerged` on the task that stays, plus `task_dropped` / `task_reopened` on the duplicate | each other |
   | `not_duplicate(other, reason:)` / `retract_not_duplicate(other)` | `task_not_duplicate` / `task_not_duplicate_retracted` | each other |
-  | `revise(changes)` (P3-03, P3-07: `edit` with the due date, the people and the blockers, as Editar sends them) | `edit`'s, `set_due`'s or `clear_due`'s, and one `involve` / `uninvolve` / `add_blocker` / `remove_blocker` per person or blocker that comes or goes, in one transaction; an empty list takes them all off | each event's own |
+  | `revise(changes)` (P3-03, P3-07: `edit` with the due date, the people and the blockers, as Editar sends them) | `edit`'s, `set_due`'s, `clear_due`'s or, from an agent alone, `suggest_due`'s, and one `involve` / `uninvolve` / `add_blocker` / `remove_blocker` per person or blocker that comes or goes, in one transaction; an empty list takes them all off | each event's own |
   | `move_to(column)` (P3-07, the board's drag; Brain 2's dropPlan) | to `depois` a `park` (and a doing task's `edit` back to `aberta`); out of it an `unpark`; then the column's status by `edit` (`aguardando` for Bloqueada / aguardando); a move to the column the task is in records nothing. Refused for a task off the owner's list, a closed or dropped one, a column that is not `depois`, `aberta`, `fazendo` or `aguardando`, and for `aberta` or `fazendo` while a blocker is open ("segue bloqueada por") | each event's own |
 
   Who may call each one (every method × every presence):
   - the owner, and an agent relaying the owner, may call all of them except `suggest_due`;
   - an agent alone states its provenance, and a source for `open` and `close`; it may not `park`, `unpark`,
-    `confirm_due` or `restore_due` a firm due;
-  - an unattended run may not `drop`, `reopen`, `park`, `unpark`, `confirm_due` or `restore_due` a firm due
-    (`forbidden_presence`, D-10);
+    `set_due`, `confirm_due`, or `clear_due` or `restore_due` a firm due;
+  - an unattended run may not `drop`, `reopen`, `park`, `unpark`, `set_due`, `confirm_due`, or `clear_due` or
+    `restore_due` a firm due (`forbidden_presence`, D-10);
   - the system may not `park`, `unpark`, `suggest_due`, `confirm_due` or `restore_due` a firm due;
   - `merge` and `unmerge` are the owner's, in person or relayed: an agent alone, an unattended run or the system get
     `gate_required`. An agent alone merges through `merge_or_propose`, on the decider's yes (G-08, P5-08, below);
@@ -241,8 +241,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   the task's; the outcome as its result; the impact; the signal's place and the documents as its evidence), or revises
   the task's latest one, before its own event, which names it (`win`, `win_event_id`). Undoing the close takes back that
   win's event too, while it still stands and nothing changed the win since.
-- **Due dates (G-09).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`. Any due
-  the owner gives, typed or relayed, is firm. The owner confirms a pending suggestion, which turns firm and keeps its
+- **Due dates (G-09, #69, Q-39).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`.
+  Any due the owner gives, typed or relayed, is firm; any an agent alone or an unattended run gives, on open or on edit,
+  is a suggestion. The suggested date sent again stays a suggestion. A firm due is the owner's: an agent alone or an
+  unattended run neither replaces nor clears it. Its date waits beside it as a `mudar-prazo` proposal, one at a time
+  (the newer takes the older's place, unless the owner had put that one back in the queue), and the task keeps his. A
+  date he took off or replaced does not come back for the same reason (`validation`). The owner confirms a pending suggestion, which turns firm and keeps its
   reason; a reason without a suggestion is refused when a task is opened. `clear_due` is the only way to remove a
   due: an empty one is refused (R01-07). Dates are read on the server by `DueDate.parse` (Brain 2's
   `dates.parse_due`: an ISO date, `hoje`, `amanhã`, `+3d`, `20/10`, `20/10/2027`, or a weekday, which is its next
@@ -466,20 +470,21 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 ### Review
 
 - `Proposal` (`PROP-`) has: kind (Brain 2's `schema.PROPOSAL_KINDS`: `fechar-acao`, `atualizar-acao`,
-  `descartar-acao`, `unificar-acao`, `mudar-plano`, `reestimar`, `framework`, `outro`), summary, target, into,
+  `descartar-acao`, `unificar-acao`, `mudar-plano`, `reestimar`, `framework`, `outro`, and Brain 3's `mudar-prazo`), summary, target, into,
   evidence, status (`aberta`, `aceita`, `rejeitada`, `obsoleta`), reason, and for `framework` the public issue title
   and body. Opening one is a fact: an agent names its source.
-  - **Target.** The task kinds (`fechar-acao`, `atualizar-acao`, `descartar-acao`, `unificar-acao`, `reestimar`) aim
+  - **Target.** The task kinds (`fechar-acao`, `atualizar-acao`, `mudar-prazo`, `descartar-acao`, `unificar-acao`, `reestimar`) aim
     at a task, and a task code given to any kind finds its task. Any other target (a plan node until P1-13) is kept as
     its code (`target_code`). `into`, the task that stays, belongs to the duplicate kinds only: they name two
     different open tasks (a check constraint keeps them apart), and a pair has one open duplicate proposal at a time.
+    A `mudar-prazo` carries the date it proposes (`due_on`), which its `proposal_opened` event keeps.
   - A rejected proposal is not proposed again without new evidence: the same kind, target and `into` (or, with no
     target, the same folded summary) is refused while a rejected one had the same folded evidence from the same
     source.
   - **Accept** is the owner's (class 3): his session is his approval, as Brain 2's implicit approval (#21), or an
     agent relays his words. It applies the effect on the task in the same transaction: `fechar-acao` closes it (`how`
     defaults to the summary), `descartar-acao` drops it as a duplicate of `into`, `unificar-acao` merges it into
-    `into`, `reestimar` sets the effort given. The other kinds record the acceptance only (a plan change still goes
+    `into`, `reestimar` sets the effort given, `mudar-prazo` makes its date the firm one. The other kinds record the acceptance only (a plan change still goes
     through the structural gate; a `framework` issue through its door). A proposal whose task is closed is refused.
   - **Reject** is the owner's too, and needs a reason. **Expire** is anyone's, with a reason, and leaves it
     `obsoleta`. **Reopen**, the owner's, is the inverse of both and of the sweep, never of his own acceptance: an
@@ -488,7 +493,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     task that the owner settled by acting himself, and `Proposal.sweep` catches up on any left behind. The system
     records `proposal_superseded` with the reason and the outcome: `fechar-acao` is `aceita` when the task closed,
     else `rejeitada` (dropped, or changed by the owner and left open); `atualizar-acao` is `aceita` when the owner
-    changed it, `rejeitada` when it closed first; a duplicate kind is `aceita` when the duplicate was dropped (merged
+    changed it, `rejeitada` when it closed first; `mudar-prazo` is settled by the owner's change of the date alone,
+    `aceita` when he gave that date and `rejeitada` otherwise; a duplicate kind is `aceita` when the duplicate was dropped (merged
     included), `rejeitada` when it closed or the task that stays closed first. An agent's own change settles nothing.
     `Proposal.settled_by` answers, by the same rule and before anything is written, what an act will settle: a merge's
     plan lists those proposals, each with how it ends, and settles no other (#102).

@@ -9,6 +9,12 @@ json.task do
   json.priority task.priority
   json.due_on task.due_on
   json.due_suggested task.due_suggested?
+  json.due_reason task.due_reason
+  json.due_proposals task.due_proposals do |proposal|
+    json.code proposal.code
+    json.due_on proposal.due_on
+    json.reason proposal.evidence
+  end
   json.effort_minutes task.effort_minutes
   json.project task.project&.code
   json.deliverable task.deliverable&.code

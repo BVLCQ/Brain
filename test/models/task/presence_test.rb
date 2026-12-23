@@ -19,10 +19,11 @@ class Task::PresenceTest < ActiveSupport::TestCase
     reopen: [ :farinha, ->(task, p) { task.reopen(reason: "faltou", **p) }, %i[ owner relay system ] ],
     park: [ :forno, ->(task, p) { task.park(**p) }, %i[ owner relay ] ],
     unpark: [ :centeio, ->(task, p) { task.unpark(**p) }, %i[ owner relay ] ],
-    set_due: [ :forno, ->(task, p) { task.set_due("2026-12-21", **p) }, ALL ],
-    suggest_due: [ :forno, ->(task, p) { task.suggest_due("2026-12-21", reason: "a lenha chega no dia 20", **p) }, %i[ agent unattended ] ],
+    set_due: [ :forno, ->(task, p) { task.set_due("2026-12-21", **p) }, %i[ owner relay system ] ],
+    suggest_due: [ :orcamento_forno, ->(task, p) { task.suggest_due("2026-12-21", reason: "a lenha chega no dia 20", **p) }, %i[ agent unattended ] ],
     confirm_due: [ :orcamento_forno, ->(task, p) { task.confirm_due(**p) }, %i[ owner relay ] ],
-    clear_due: [ :forno, ->(task, p) { task.clear_due(**p) }, ALL ],
+    clear_due: [ :forno, ->(task, p) { task.clear_due(**p) }, %i[ owner relay system ] ],
+    clear_suggested_due: [ :orcamento_forno, ->(task, p) { task.clear_due(**p) }, ALL ],
     add_blocker: [ :forno, ->(task, p) { task.add_blocker(tasks(:das), **p) }, ALL ],
     remove_blocker: [ :forno_novo, ->(task, p) { task.remove_blocker(tasks(:orcamento_forno), **p) }, ALL ],
     involve: [ :forno, ->(task, p) { task.involve("heitor-demo", **p) }, ALL ],
@@ -33,7 +34,7 @@ class Task::PresenceTest < ActiveSupport::TestCase
 
   # What an agent alone is refused with where it needs the owner or a hard signal (ADR-0003); everywhere else, an
   # unattended run gets `forbidden_presence` and an agent a `validation`.
-  GATED = %i[ close_without_evidence drop reopen ].product([ :agent ]) + [ [ :close_without_evidence, :unattended ] ]
+  GATED = %i[ close_without_evidence drop reopen set_due clear_due ].product([ :agent ]) + [ [ :close_without_evidence, :unattended ] ]
 
   METHODS.each do |method, (fixture, call, allowed)|
     ALL.each do |who|

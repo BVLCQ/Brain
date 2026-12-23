@@ -552,7 +552,7 @@ Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain most
 
 ### `brain_review.accept`
 
-Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.
+Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar, mudar o prazo). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
@@ -968,11 +968,11 @@ Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicad
 
 ### `brain_tasks.open`
 
-Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.
+Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason).
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `title` (texto, obrigatório), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `title` (texto, obrigatório), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `due_reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.park`
 
@@ -1000,8 +1000,8 @@ Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele.
 
 ### `brain_tasks.update`
 
-Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro.
+Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `due_reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)

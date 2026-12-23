@@ -143,8 +143,7 @@ with no owner at all. The interpretation, which the owner can overrule:
 4. **What it leaves alone.** An inverse that only withdraws a consent stays open to any presence, as the command it
    mirrors is: turning a door or developer mode off, turning an extension off. So do the records anyone may write and
    change by name (a note, a mark on a deliverable, a decision, dropping or reopening a question). And an agent's plain
-   `rate`, `suggest_due` or `clear_due` over a confirmed value is still allowed, as spec/02 says; whether it should be is
-   Q-39.
+   `rate` over a confirmed ICE is still allowed until #61 builds the answer to Q-39; a date is #69, below.
 
 ## Amendment (#60, interpretation, 2026-12-22)
 
@@ -184,3 +183,18 @@ merge took the duplicate's link, due date, people and blockers. The interpretati
    them unsaid again, as those do.
 4. **The act's transaction starts before the record is read**, not after, for every gated command.
 5. **`people.merge`, `plan.add_project` and `questions.resume` still bind their params only**: part 2 of #102.
+
+## Amendment (#69, the owner's ruling of 2026-12-22)
+
+Every date an agent set was firm, and the suggested date sent again became firm with nobody confirming it. The owner ruled
+that an agent alone never changes back what he confirmed (Q-39, A). How it is read for a task's date:
+
+1. **Only the owner's word makes a date firm**, in person or relayed. A date from an agent alone, an unattended run or an
+   extension is a suggestion and says its reason, whatever the call says of it.
+2. **A firm date is his, whoever set it.** Before this, an agent could set one; nothing tells those apart for sure, so in
+   doubt the date is the owner's.
+3. **An agent's other date waits as a proposal** (`mudar-prazo`), one at a time. It is refused only when it would take the
+   date off (`gate_required`, or `forbidden_presence` when nobody is present), and the refusal says what to do instead.
+4. **What he turned down does not come back for the same reason**: the suggestion he took off or replaced, and the
+   proposal he rejected. A new reason may be put to him. If overruled: any date may be suggested again.
+5. **The system's own steps are not an agent's**: they may still set a date, as before. Nothing does today.

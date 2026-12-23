@@ -12,8 +12,10 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
   class << self
     def plan(duplicate, keep, title:, reason:, deciding: [])
       from, into = side(duplicate), side(keep)
+      result = result(from, into, title)
+      dues = Task::DUE_FIELDS.map(&:to_sym).all? { result[it] == into[it] } ? {} : { keep => result[:due_on] }
 
-      new(from:, into:, result: result(from, into, title), leaving: duplicate.status, reason:, settles: settles(duplicate, keep, except: deciding))
+      new(from:, into:, result:, leaving: duplicate.status, reason:, settles: settles(duplicate, keep, dues, except: deciding))
     end
 
     private
@@ -24,18 +26,19 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
       end
 
       # The merge records an event on the task that stays, on the duplicate it drops, and on each task whose blocker moves.
-      def settles(duplicate, keep, except:)
+      def settles(duplicate, keep, dues, except:)
         tasks = [ duplicate, keep, *duplicate.unblocks.active.excluding(keep) ]
 
-        Proposal.settled_by(tasks, leaving: { duplicate => "descartada" }, touching: [ keep ], except:).map do |proposal, outcome|
-          { code: proposal.code, effect: proposal.effect, summary: proposal.summary, ends: ending(proposal, outcome, duplicate, keep) }
+        Proposal.settled_by(tasks, leaving: { duplicate => "descartada" }, touching: [ keep ], dues:, except:).map do |proposal, outcome|
+          { code: proposal.code, effect: proposal.effect, summary: proposal.summary, ends: ending(proposal, outcome, duplicate, keep, dues) }
         end
       end
 
-      # An accepted proposal is not one whose change was made, unless it asked for this very merge.
-      def ending(proposal, outcome, duplicate, keep)
+      # An accepted proposal is not one whose change was made, unless it asked for this very merge, or for the date the
+      # merge gives.
+      def ending(proposal, outcome, duplicate, keep, dues)
         if outcome == "rejeitada" then :rejected
-        elsif [ proposal.target, proposal.into ] == [ duplicate, keep ] then :made
+        elsif [ proposal.target, proposal.into ] == [ duplicate, keep ] || (proposal.kind == "mudar-prazo" && dues.key?(proposal.target)) then :made
         else :accepted
         end
       end

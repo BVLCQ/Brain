@@ -88,6 +88,15 @@
               <%= hotkey_button_to t("tasks.show.actions.confirm_due"), task_due_confirmation_path(@task), key: "c", class: "btn btn-xs mt-1",
                 form: { class: "block" }, data: { command: "task-confirm-due" } %>
             <% end %>
+            <% @page.due_proposals.each_with_index do |proposal, index| %>
+              <span class="mt-1 block text-xs" data-due-proposal="<%= proposal.code %>">
+                <span class="text-sug-date"><%= t("tasks.show.due_proposed", day: day_label(proposal.due_on)) %></span>
+                <span class="block text-muted wrap-anywhere"><%= proposal.evidence %></span>
+                <%= hotkey_link_to proposal_path(proposal), key: ("c" if index.zero? && !@task.due_suggested?), class: "btn btn-xs mt-1", data: { command: "task-due-proposal" } do %>
+                  <%= t("tasks.show.actions.decide_due", code: proposal.code) %>
+                <% end %>
+              </span>
+            <% end %>
           <% end %>
           <% if @task.list == "mine" %>
             <%= render "tasks/field", label: t(".fields.effort") do %><%= tasks_effort(@task.effort_minutes) %><% end %>

@@ -5,13 +5,14 @@
 # is never an acceptance or a rejection of his.
 #
 #   fechar-acao     task closed → aceita · dropped → rejeitada · the owner changed it and left it open → rejeitada
+#   mudar-prazo     the owner gave the task that date → aceita · gave another, took it off, closed or dropped it → rejeitada
 #   atualizar-acao  the owner changed it → aceita · closed or dropped first → rejeitada
 #   descartar-acao / unificar-acao (target = the duplicate, into = the one that stays)
 #                   duplicate dropped → aceita · closed → rejeitada · the one that stays closed first → rejeitada
 module Proposal::Sweepable
   extend ActiveSupport::Concern
 
-  SWEPT_KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao ].freeze
+  SWEPT_KINDS = %w[ fechar-acao atualizar-acao mudar-prazo descartar-acao unificar-acao ].freeze
 
   included do
     acts :superseded, as: :fact, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
@@ -25,13 +26,13 @@ module Proposal::Sweepable
 
     # What an act about to run will settle, by the sweep's own rule and written nowhere (Task::Merge): each open proposal
     # about the tasks it records an event on, with the outcome it will have. `leaving` is the status the act leaves a task
-    # in, and `touching` the tasks it changes, which counts only when the owner is the one who acts. `except` are the codes
-    # of those already decided by then.
-    def settled_by(tasks, leaving: {}, touching: [], except: [])
-      touching = [] unless Current.owner_voice?
+    # in, `touching` the tasks it changes and `dues` the date it leaves each task whose date it changes with, both of which
+    # count only when the owner is the one who acts. `except` are the codes of those already decided by then.
+    def settled_by(tasks, leaving: {}, touching: [], dues: {}, except: [])
+      touching, dues = [], {} unless Current.owner_voice?
 
       swept(about(tasks)).where.not(code: except).filter_map do |proposal|
-        outcome = proposal.outcome(leaving:, touching:)
+        outcome = proposal.outcome(leaving:, touching:, dues:)
         [ proposal, outcome ] if outcome
       end
     end
@@ -59,13 +60,13 @@ module Proposal::Sweepable
 
   # How the sweep ends this proposal, or nil when nothing settled it: the one rule, for the tasks as they stand or as an act
   # about to run will leave them (`settled_by`).
-  def outcome(leaving: {}, touching: [])
+  def outcome(leaving: {}, touching: [], dues: {})
     ends, stays = [ target, into ].map { leaving.fetch(it, it.status) if it }
 
     if kind.in?(Proposal::DUPLICATE_KINDS)
       duplicate_outcome(ends, stays) if ends && stays
     elsif kind.in?(SWEPT_KINDS) && ends
-      task_outcome(ends, touching)
+      task_outcome(ends, touching, dues)
     end
   end
 
@@ -78,11 +79,20 @@ module Proposal::Sweepable
       end
     end
 
-    def task_outcome(ends, touching)
+    def task_outcome(ends, touching, dues)
       if !ends.in?(Task::OPEN_STATUSES)
         kind == "fechar-acao" && ends == "fechada" ? "aceita" : "rejeitada"
+      elsif kind == "mudar-prazo"
+        date_outcome(dues)
       elsif owner_touch || (opening && target.in?(touching))
         kind == "atualizar-acao" ? "aceita" : "rejeitada"
+      end
+    end
+
+    # Only what the owner does to the date settles a proposed date: accepted when it is that very one.
+    def date_outcome(dues)
+      if owner_touch || (opening && dues.key?(target))
+        dues.fetch(target, target.due_on) == due_on ? "aceita" : "rejeitada"
       end
     end
 
@@ -99,12 +109,11 @@ module Proposal::Sweepable
       end
     end
 
-    # The owner's latest change to the target since the proposal was opened: in his session, or relayed with his words.
-    # An agent's own change, or the system's, settles nothing.
+    # The owner's latest change to the target since the proposal was opened, or to its date for one about the date. An
+    # agent's own change, or the system's, settles nothing.
     def owner_touch
       if opening
-        later = target.events.where(id: opening.succ..)
-        later.where(presence: "owner").or(later.where(presence: "agent").where.not(quote: [ nil, "" ])).order(:id).last
+        (kind == "mudar-prazo" ? target.owner_due_changes(since: opening) : target.owner_events(since: opening)).last
       end
     end
 

@@ -13,9 +13,10 @@ class Proposal < ApplicationRecord
 
   self.code_prefix = "PROP"
 
-  # Brain 2's schema.PROPOSAL_KINDS.
-  KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao mudar-plano reestimar framework outro ].freeze
-  TASK_KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao reestimar ].freeze
+  # Brain 2's schema.PROPOSAL_KINDS, and Brain 3's `mudar-prazo`: an agent's date for a task whose date is the owner's
+  # (Q-39), which waits here beside his (Task::Dueable#suggest_due opens it).
+  KINDS = %w[ fechar-acao atualizar-acao mudar-prazo descartar-acao unificar-acao mudar-plano reestimar framework outro ].freeze
+  TASK_KINDS = %w[ fechar-acao atualizar-acao mudar-prazo descartar-acao unificar-acao reestimar ].freeze
   DUPLICATE_KINDS = %w[ descartar-acao unificar-acao ].freeze
   # The kinds whose acceptance records the owner's yes and changes nothing by itself (spec/02): an update, a plan change
   # (which still goes through the structural gate) and anything else.
@@ -42,10 +43,12 @@ class Proposal < ApplicationRecord
       pending.order(:code).map(&:brief)
     end
 
-    # Brain 2's `proposal add`. The target and `into` are given as tasks or as any form of their codes.
-    def propose(kind:, summary:, target: nil, into: nil, evidence: nil, issue_title: nil, issue_body: nil, prov: nil, source: nil,
+    # Brain 2's `proposal add`. The target and `into` are given as tasks or as any form of their codes. `due_on` is the
+    # date a `mudar-prazo` proposes, and only it.
+    def propose(kind:, summary:, target: nil, into: nil, evidence: nil, issue_title: nil, issue_body: nil, due_on: nil, prov: nil, source: nil,
       occurred_on: nil)
       raise refusal(:opened, :kind_invalid, field: :kind, value: kind) unless kind.in?(KINDS)
+      raise ArgumentError, "a mudar-prazo proposal carries its date, and no other kind has one" if (kind == "mudar-prazo") != due_on.present?
       refuse_issue_texts(kind, issue_title, issue_body)
       target, target_code = target_for(kind, target)
       into = into_for(kind, target, into)
@@ -54,7 +57,7 @@ class Proposal < ApplicationRecord
       transaction do
         proposal = create!(kind:, summary:, target:, target_code:, into:, evidence:, issue_title:, issue_body:,
           proposed_on: occurred_on || Current.today)
-        event = proposal.track_event :opened, prov:, source:, occurred_on:, particulars: { after: proposal.state }
+        event = proposal.track_event :opened, prov:, source:, occurred_on:, particulars: { after: { **proposal.state, due_on: }.compact }
         proposal.tap { it.update!(prov: event.prov, source: event.source) }
       end
     end
@@ -123,6 +126,13 @@ class Proposal < ApplicationRecord
     status == "aberta"
   end
 
+  # The date a `mudar-prazo` proposes: its opening event keeps it, which nothing changes (ADR-0001).
+  def due_on
+    if kind == "mudar-prazo"
+      @due_on ||= events.where(action: "proposal_opened").order(:id).first&.particulars&.dig("after", "due_on")&.to_date
+    end
+  end
+
   # A proposal that opens an issue in public leaves the machine: it is a door, approved alone (D-08).
   def door?
     kind == "framework"
@@ -139,6 +149,7 @@ class Proposal < ApplicationRecord
     when "descartar-acao" then target && effect_text(into ? :drop_duplicate : :drop)
     when "unificar-acao" then target && into && effect_text(:merge)
     when "atualizar-acao", "reestimar" then target && effect_text(:update)
+    when "mudar-prazo" then target && effect_text(target.due_on ? :due_instead : :due)
     when "mudar-plano" then effect_text(:plan)
     when "framework" then effect_text(:issue)
     end || summary
@@ -176,6 +187,6 @@ class Proposal < ApplicationRecord
   private
     def effect_text(key)
       I18n.t(key, scope: "proposals.effects", target: target && I18n.t("proposals.effects.task", code: target.code, title: target.title),
-        into: into&.code, summary:, title: issue_title, body: issue_body)
+        into: into&.code, summary:, title: issue_title, body: issue_body, due: target&.due_on&.strftime("%d/%m/%Y"))
     end
 end

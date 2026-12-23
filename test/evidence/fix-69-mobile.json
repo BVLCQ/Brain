@@ -1,0 +1,22 @@
+{
+  "name": "fix-69-mobile",
+  "seed": "As fix-69.json, on the same server, after it.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/tarefas/TASK-0011" },
+    { "wait_for": "[data-due-proposal] a[aria-keyshortcuts=c]" },
+    { "expect_text": "o agente sugere" },
+    { "expect_text": "o fornecedor só responde na semana que vem" },
+    { "screenshot": "fix-69-prazo-do-dono-e-sugestao" },
+    { "click": "css=[data-due-proposal] a" },
+    { "wait_for": "[data-review-actions]" },
+    { "expect_text": "no lugar de" },
+    { "screenshot": "fix-69-decidir-a-data" }
+  ]
+}

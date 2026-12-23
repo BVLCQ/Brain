@@ -42,6 +42,12 @@ class Task::Page
     @notes ||= task.notes.order(:created_at, :id).to_a
   end
 
+  # The dates an agent proposed, which wait beside the owner's own (Task::Dueable#due_proposals): each asks its event for
+  # the date, and one waits at a time.
+  def due_proposals
+    @due_proposals ||= task.open? ? task.due_proposals.to_a : []
+  end
+
   # Every event of the task, oldest first: the history the page tells.
   def history
     @history ||= Event.where(eventable_type: "Task", eventable_id: task.id).order(:created_at, :id).to_a

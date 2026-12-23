@@ -30,13 +30,18 @@ class Task < ApplicationRecord
   class << self
     # Brain 2's `action open`. People are given by any name they answer to ("eu" is the owner), blockers by any form
     # of their code. A task too like another is refused with the candidates (G-08), unless the caller judged them
-    # different and lists them in `not_duplicate_of`. The task keeps the provenance its opening was recorded with.
+    # different and lists them in `not_duplicate_of`. The task keeps the provenance its opening was recorded with. The due
+    # an agent alone or an unattended run gives is its suggestion, whatever it says of it, and needs its `due_reason`.
     def open(title:, owner: nil, list: nil, people: [], blocked_by: [], unblocks: [], due_on: nil, due_suggested: false,
       due_reason: nil, priority: "normal", effort: nil, link: nil, origin: nil, project: nil, deliverable: nil, not_duplicate_of: [],
       prov: nil, source: nil, occurred_on: nil)
       transaction do
         owner = owner.nil? ? Person.owner : Person.resolve(owner)
+        due_on = DueDate.parse(due_on)
         raise refusal(:opened, :suggest_agent_only) if due_suggested && !Current.agent_voice?
+        due_suggested ||= due_on.present? && Current.agent_voice?
+        raise refusal(:opened, :due_reason_required, field: :due_reason) if due_suggested && due_reason.blank?
+        raise refusal(:opened, :due_reason_suggests, field: :due_reason) if due_reason.present? && !due_suggested
 
         people = Array(people).map { Person.resolve(it) }
         project, deliverable = plan_nodes_for(:opened, project, deliverable)
@@ -44,7 +49,7 @@ class Task < ApplicationRecord
         refuse_duplicates(Task::Similarity::Profile.new(title:, link:, project: project&.code, deliverable: deliverable&.code,
           people: people.map(&:slug)), judged:)
 
-        task = create!(title:, owner:, list: list_for(owner, list), due_on: DueDate.parse(due_on), due_suggested:, due_reason:,
+        task = create!(title:, owner:, list: list_for(owner, list), due_on:, due_suggested:, due_reason:,
           priority:, effort_minutes: Effort.parse(effort), link:, origin:, project:, deliverable:, opened_on: occurred_on || Current.today)
         people.each { task.involvements.create!(person: it) }
         Array(blocked_by).each { task.blocker_links.create!(blocker: find_task(it)) }
@@ -84,20 +89,22 @@ class Task < ApplicationRecord
   end
 
   # `edit` with the due date, the people and the blockers, as the form that edits them all sends it (spec/04, U11): only
-  # what is given changes, a key that is absent stays and one that is blank clears (the effort, the project, the due date;
-  # an empty list of people or of blockers takes them all off). The due date goes through its own verbs (G-09), so it is
-  # one `task_due_set` or `task_due_cleared` event beside the `task_updated` of the rest; each person and each blocker that
-  # comes or goes is its own `task_involved` or `task_blocked` and their inverses (G-10). All in one transaction, and what
-  # is already as given records nothing.
+  # what is given changes, a key that is absent stays and one that is blank clears (the effort, the project, the due
+  # date; an empty list of people or of blockers takes them all off). The due date goes through its own verbs (G-09):
+  # firm from the owner, a suggestion with its `due_reason` from an agent alone, so it is one `task_due_set`,
+  # `task_due_suggested` or `task_due_cleared` event, or a proposal over a firm one, beside the `task_updated` of the
+  # rest; each person and each blocker that comes or goes is its own `task_involved` or `task_blocked` and their
+  # inverses (G-10). All in one transaction, and what is already as given records nothing.
   def revise(changes, **provenance)
     changes = changes.to_h.symbolize_keys
-    lists = changes.extract!(:due, :people, :blocked)
+    lists = changes.extract!(:due, :due_reason, :people, :blocked)
 
     transaction do
       edit(**changes, **provenance) if changes.any?
       revise_people(lists[:people], **provenance) if lists.key?(:people)
       revise_blockers(lists[:blocked], **provenance) if lists.key?(:blocked)
-      lists.key?(:due) ? revise_due(lists[:due], **provenance) : self
+      revise_due(lists[:due], reason: lists[:due_reason], **provenance) if lists.key?(:due) || lists[:due_reason].present?
+      self
     end
   end
 
@@ -146,15 +153,17 @@ class Task < ApplicationRecord
       (wanted - current).each { add_blocker(it, **provenance) }
     end
 
-    def revise_due(text, **provenance)
+    def revise_due(text, reason:, **provenance)
       date = DueDate.parse(text)
+      refuse_to(:due_set, :due_reason_suggests, field: :due_reason) if reason.present? && (date.nil? || !Current.agent_voice?)
 
       if date.nil?
         clear_due(**provenance) unless due_on.nil?
+      elsif Current.agent_voice?
+        suggest_due(date, reason:, **provenance)
       elsif date != due_on || due_suggested?
         set_due(date, **provenance)
       end
-      self
     end
 
     def assign_edit(changes)

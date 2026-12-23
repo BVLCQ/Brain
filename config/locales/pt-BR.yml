@@ -1009,6 +1009,8 @@ pt-BR:
       none: "sem prazo"
       suggested: "%{day} · sugerido"
       closed: "feita %{day}"
+      proposal: "Mudar o prazo de %{code} para %{day}"
+      proposal_replaced: "o agente sugeriu outra data depois"
     age:
       today: "mexida hoje"
       days:
@@ -1025,6 +1027,7 @@ pt-BR:
       in_project: "projeto %{code}"
       dropped: "Descartada. Motivo: %{reason}."
       not_recorded: "não consta"
+      due_proposed: "o agente sugere %{day}"
       duplicate_of: "Duplicada de"
       link_closed: "feita"
       actions:
@@ -1034,6 +1037,7 @@ pt-BR:
         unpark: "Tirar de Depois"
         drop: "Descartar"
         confirm_due: "Confirmar prazo"
+        decide_due: "Decidir em %{code}"
       fields:
         label: "Campos"
         list: "Lista"
@@ -1081,6 +1085,7 @@ pt-BR:
       block_moved_back: "bloqueio voltou de %{from} para %{to} (unificação desfeita)"
     warnings:
       list_owned_by_owner: "%{list} com você como dono — confira se não é da lista mine"
+      due_waits: "o prazo de %{task} é do dono e ficou como está; a data %{day} espera por ele em %{code}, para aceitar ou rejeitar em Revisão"
       list_owned_by_owner_page: "Atenção: ela está em %{list} com você como dono — confira se não é sua, da lista Minhas."
     acts:
       closed: "Tarefa %{code} concluída."
@@ -1109,8 +1114,13 @@ pt-BR:
       not_parked: "%{action}: %{code} não está em \"Depois\""
       suggest_agent_only: "%{action}: só o agente sugere prazo; prazo do dono é declaração, firme"
       confirm_owner_only: "%{action}: confirmar o prazo é só do dono e só vale com prazo sugerido pendente"
-      restore_due_owner_only: "%{action}: desfazer ou refazer a mudança de um prazo firme de %{code} é do dono, na sessão dele ou repassado com a fala dele"
+      restore_due_owner_only: "%{action}: desfazer ou refazer a mudança de um prazo firme de %{code}, ou o que o dono fez com o prazo, é do dono, na sessão dele ou repassado com a fala dele"
       due_required: "%{action}: informe o prazo; para tirá-lo, limpe o prazo"
+      set_due_owner_only: "%{action}: prazo firme de %{code} é só do dono — sugira a data com o motivo (due_reason), ou repasse a fala literal dele (quote)"
+      clear_due_owner_only: "%{action}: o prazo firme de %{code} é do dono e só ele o tira — sugira outra data com o motivo (due_reason), pergunte a ele, ou repasse a fala literal dele (quote)"
+      due_reason_required: "%{action}: a data que o agente dá é uma sugestão e precisa do motivo (due_reason) — se foi o dono que disse a data, repasse a fala literal dele (quote)"
+      due_reason_suggests: "%{action}: o motivo (due_reason) acompanha a data que o agente sugere — mande os dois juntos; a data dita pelo dono é firme e vai sem motivo"
+      due_turned_down: "%{action}: o dono já não quis %{day} por este motivo em %{code} — só sugira de novo com um motivo novo, ou pergunte a ele"
       self_block: "%{action}: %{code} não pode bloquear a si mesma"
       not_blocked_by: "%{action}: %{code} não é bloqueada por %{blocker}"
       not_involved: "%{action}: %{person} não está envolvida em %{code}"
@@ -1789,6 +1799,8 @@ pt-BR:
       drop_duplicate: "Descartar %{target} como duplicada de %{into}"
       merge: "Unificar %{target} em %{into}"
       update: "Atualizar %{target}: %{summary}"
+      due: "%{summary} (hoje sem prazo) · %{target}"
+      due_instead: "%{summary}, no lugar de %{due} · %{target}"
       plan: "Mudar plano: %{summary}"
       issue: "Abrir issue pública: %{title}\n%{body}"
       recorded: "só registra o seu sim, nada muda por aqui (a proposta: %{effect})"
@@ -1840,6 +1852,7 @@ pt-BR:
       kinds:
         fechar-acao: "fechar a tarefa"
         atualizar-acao: "atualizar a tarefa"
+        mudar-prazo: "mudar o prazo"
         descartar-acao: "descartar a tarefa"
         unificar-acao: "unificar duas tarefas"
         mudar-plano: "mudar o plano"
@@ -3588,7 +3601,7 @@ pt-BR:
         models_refresh: "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
     summaries:
       proposals:
-        accept: "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui."
+        accept: "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar, mudar o prazo). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui."
         reject: "Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono."
       questions:
         answer: "Responde uma pergunta do agente, com uma das opções ou com as palavras do dono (resposta livre). Só o dono responde; o Auto-sync nunca."
@@ -3600,8 +3613,8 @@ pt-BR:
       actions:
         merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono."
         not_dup: "Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas."
-        open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada."
-        update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro."
+        open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
+        update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita."
         close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
         reopen: "Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele."
         drop: "Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele."

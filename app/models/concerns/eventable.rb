@@ -93,6 +93,14 @@ module Eventable
       presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: (Current.quote if self.class.keeps_quotes)
   end
 
+  # What the owner did to this record, the oldest first: in person or through an agent with his words (Event#by_owner?),
+  # of these actions, or of any. The one place a rule asks what his word on a record was (his ruling of 2026-12-22, #69).
+  def owner_events(*actions, since: 0)
+    scope = events.where(id: since.succ..)
+    scope = scope.where(action: actions) if actions.any?
+    scope.order(:id).select(&:by_owner?)
+  end
+
   private
     def refuse_without_owner(verb, action)
       if Current.presence == "unattended" && (Current.actor_kind == "owner" || self.class.owner_act_verbs.include?(verb.to_s))

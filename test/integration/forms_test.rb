@@ -284,12 +284,12 @@ class FormsTest < ActionDispatch::IntegrationTest
   test "opens a task by the JSON face the way an agent does, with its source, and shows it only to an agent with the write scope" do
     Brain::BearerAuth.with_tokens(TOKENS) do
       reset!
-      post tasks_path(format: :json), params: { title: "Ligar para a farinheira", due: "sex", effort: "30m", source: "conversa de 14/12", prov: "declarado" }.to_json,
+      post tasks_path(format: :json), params: { title: "Ligar para a farinheira", due: "sex", due_reason: "a farinheira fecha no sábado", effort: "30m", source: "conversa de 14/12", prov: "declarado" }.to_json,
         headers: { "Authorization" => "Bearer escrita", "Content-Type" => "application/json" }
 
       assert_response :created
       assert_equal "TASK", response.parsed_body.dig("data", "task", "code")[0, 4]
-      assert_equal [ "2026-12-18", 30 ], response.parsed_body["data"]["task"].values_at("due_on", "effort_minutes")
+      assert_equal [ "2026-12-18", true, "a farinheira fecha no sábado", 30 ], response.parsed_body["data"]["task"].values_at("due_on", "due_suggested", "due_reason", "effort_minutes")
       assert_equal [ "conversa de 14/12", "declarado", "agent" ], Task.order(:id).last.then { [ it.source, it.prov, it.events.sole.presence ] }
 
       reset!

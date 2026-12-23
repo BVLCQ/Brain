@@ -46,7 +46,8 @@ The tools enforce these rules, so a prompt cannot skip them:
 - `mine` is only for the owner;
 - another person's new task is `waiting`;
 - an agent opportunity is `ideia`;
-- agent ICE scores and due dates are suggestions with a reason, and a due date needs a base in context;
+- agent ICE scores and due dates are suggestions with a reason, and a due date needs a base in context; a date the text
+  itself says is one too, and over the owner's firm date it waits as a proposal (#69);
 - "não consta" is a valid result of every read.
 
 ## 3. Autonomy (D-01, D-02, D-03, G-07, G-08)

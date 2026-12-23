@@ -234,21 +234,26 @@ class DemoContent
     # descartada), with one blocked, one parked, one late and one whose due date the agent suggested.
     def create_tasks
       as_agent do
-        Task.open title: "Enviar projeto executivo para a Marina-demo", due_on: day(-9), effort: 90, deliverable: "PROJ-1.1",
-          people: %w[ marina-demo ], occurred_on: day(-12), **observed("vistoria-imovel")
-        Task.open title: "Montar cardápio com precificação", due_on: day(4), effort: 180, deliverable: "PROJ-2.2", priority: "alta",
-          people: %w[ marina-demo ], occurred_on: day(-6), **observed("1a1-marina-demo")
+        Task.open title: "Enviar projeto executivo para a Marina-demo", due_on: day(-9), due_reason: "a Marina-demo pediu para aquela semana", effort: 90,
+          deliverable: "PROJ-1.1", people: %w[ marina-demo ], occurred_on: day(-12), **observed("vistoria-imovel")
+        Task.open title: "Montar cardápio com precificação", due_on: day(4), due_reason: "antes da degustação com os produtores", effort: 180,
+          deliverable: "PROJ-2.2", priority: "alta", people: %w[ marina-demo ], occurred_on: day(-6), **observed("1a1-marina-demo")
         Task.open title: "Comprar bancada fria da confeitaria", effort: 60, occurred_on: day(-12), **observed("vistoria-imovel")
-        Task.open title: "Agendar degustação com os produtores", deliverable: "PROJ-4.1", effort: 45, due_on: day(12), due_suggested: true,
+        Task.open title: "Agendar degustação com os produtores", deliverable: "PROJ-4.1", effort: 45, due_on: day(12),
           due_reason: "antes do entregável PROJ-4.1", occurred_on: day(-6), **observed("1a1-marina-demo")
-        Task.open title: "Entregar fechamento mensal revisado", owner: "sonia-demo", due_on: day(3), people: %w[ sonia-demo ],
-          occurred_on: day(-6), **observed("1a1-marina-demo")
+        Task.open title: "Entregar fechamento mensal revisado", owner: "sonia-demo", due_on: day(3), due_reason: "a Sônia-demo prometeu no 1:1",
+          people: %w[ sonia-demo ], occurred_on: day(-6), **observed("1a1-marina-demo")
         Task.open title: "Concluir alvenaria da esquina", project: "PROJ-1", people: %w[ caio-demo ], occurred_on: day(-12),
           **observed("vistoria-imovel")
-        Task.open title: "Aprovar as 8 receitas novas para escala", owner: "marina-demo", due_on: day(2), project: "PROJ-2",
-          unblocks: %w[ TASK-0002 ], occurred_on: day(-6), **observed("1a1-marina-demo")
-        Task.open title: "Revisar orçamento da reforma da galeria", owner: "caio-demo", due_on: day(-1), deliverable: "PROJ-1.3",
-          people: %w[ caio-demo ], occurred_on: day(-3), **observed("reuniao-numeros")
+        Task.open title: "Aprovar as 8 receitas novas para escala", owner: "marina-demo", due_on: day(2), due_reason: "o cardápio espera por elas",
+          project: "PROJ-2", unblocks: %w[ TASK-0002 ], occurred_on: day(-6), **observed("1a1-marina-demo")
+        Task.open title: "Revisar orçamento da reforma da galeria", owner: "caio-demo", due_on: day(-1), due_reason: "o Caio-demo disse que fechava nesse dia",
+          deliverable: "PROJ-1.3", people: %w[ caio-demo ], occurred_on: day(-3), **observed("reuniao-numeros")
+      end
+
+      # The owner made firm every date the agent suggested but one, TASK-0004's, which waits for him.
+      { "TASK-0001" => -12, "TASK-0002" => -6, "TASK-0005" => -6, "TASK-0007" => -6, "TASK-0008" => -3 }.each do |code, on|
+        task(code).confirm_due occurred_on: day(on)
       end
 
       Task.open title: "Novo regulamento de exaustão da prefeitura", list: "watching", occurred_on: day(-5)

@@ -59,9 +59,10 @@ decida no lugar do dono o que é dele.
 - A lista: `mine` se é do dono do Brain, `waiting` se é de outra pessoa que deve a ele, `watching` se é só contexto.
 - Ligue o que bloqueia e o que destrava quando o texto ligar uma tarefa a outra, o projeto ou o entregável quando o
   assunto casar, e o esforço quando alguém disse um tempo.
-- **O prazo de toda tarefa nova `mine` ou `waiting` é decisão sua.** O texto diz o prazo: prazo firme. Não diz: sugira
-  pelo contexto, marcado como sugerido e com o porquê (o método está no prompt `todo`, em *Sugerir prazo*). Sem base
-  nenhuma: sem prazo, com o motivo. `watching` não leva prazo.
+- **O prazo de toda tarefa nova `mine` ou `waiting` é decisão sua.** O texto diz o prazo: é essa a data, e o `due_reason`
+  é o que o texto diz. Não diz: sugira pelo contexto (o método está no prompt `todo`, em *Sugerir prazo*). Nos dois
+  casos o Brain a guarda como sugerida até o dono confirmar; só a fala dele, no `quote`, faz um prazo firme, e o que já
+  é firme fica (a sua data espera como proposta). Sem base nenhuma: sem prazo, com o motivo. `watching` não leva prazo.
 - **Não feche** uma tarefa porque o texto "parece" resolvê-la: proponha o fecho com `brain_review.propose`, com a
   evidência. Só um sinal forte fecha sozinho (abaixo).
 

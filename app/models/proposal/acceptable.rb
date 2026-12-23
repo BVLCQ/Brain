@@ -1,9 +1,9 @@
-# Accepting a proposal is the owner's act (ADR-0003 class 3): in his session, which is his approval (Brain 2's
-# implicit approval, #21), or through an agent relaying his words. It applies the proposal's effect on its task in the
-# same transaction: `fechar-acao` closes it, `descartar-acao` drops it as a duplicate, `unificar-acao` merges it, and
-# `reestimar` sets the new effort. The other kinds record the acceptance only: a plan change still goes through the
-# structural gate (P1-13), and a `framework` issue through its door. The effect is undone by its task's own inverse
-# (reopen, unmerge, edit back).
+# Accepting a proposal is the owner's act (ADR-0003 class 3): in his session, which is his approval (Brain 2's implicit
+# approval, #21), or through an agent relaying his words. It applies the proposal's effect on its task in the same
+# transaction: `fechar-acao` closes it, `descartar-acao` drops it as a duplicate, `unificar-acao` merges it, and
+# `reestimar` sets the new effort, and `mudar-prazo` makes its date the task's firm one. The other kinds record the
+# acceptance only: a plan change still goes through the structural gate (P1-13), and a `framework` issue through its
+# door. The effect is undone by its task's own inverse (reopen, unmerge, edit back).
 #
 # Batch accept (D-08) takes proposals only, never a door or an item that needs its own decision, and accepts each one
 # alone: one event per item, and a refused item does not stop the others.
@@ -118,6 +118,7 @@ module Proposal::Acceptable
       when "fechar-acao" then target&.close(how: how.presence || summary, **provenance)
       when "descartar-acao" then target&.drop(reason: summary, duplicate_of: into, **provenance)
       when "unificar-acao" then target&.merge(into:, reason: summary, **provenance)
+      when "mudar-prazo" then target&.set_due(due_on, **provenance)
       when "reestimar" then target&.edit(effort:, **provenance) if effort.present?
       end
     end
