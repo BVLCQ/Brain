@@ -27,12 +27,17 @@ class Events::UndosController < ApplicationController
     end
 
     @not_returned = Original.not_returned(@undone)
+    @still_allowed = Harness.still_allowed(@undone).to_sentence.presence
     @what = events.sort_by(&:id).reverse.map { helpers.activity_what(it) }.to_sentence
 
     respond_to do |format|
-      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, notice: t(".done", what: @what)) }
+      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, (@still_allowed ? :alert : :notice) => undone_line) }
       format.json
     end
+  end
+
+  helper_method def undone_line
+    @still_allowed ? t("events.undos.create.still_allowed", what: @what, agent: @still_allowed) : t("events.undos.create.done", what: @what)
   end
 
   private

@@ -102,7 +102,7 @@ module Harness::Connectable
   # (pitfall 43), then the token is revoked
   # and its unfinished jobs stop, in one change with the event. A part the home will not give up (an agent's config the
   # owner left unparseable, a link in the way) stays, and its flag with it, so Desconectar can be pressed again once he
-  # fixes it; the token is revoked all the same, as that is Desconectar's promise. Answers the refusals of what stayed.
+  # fixes it; the token is revoked all the same, as that is Desconectar's promise. Answers each part that stayed, with its refusal.
   def disconnect
     AccessToken.refuse_unless_voice "owner"
     refuse_while_running
@@ -115,7 +115,7 @@ module Harness::Connectable
       update!(mcp_registered: kept.include?(:server), cli_installed: false, skill_installed: kept.include?(:skill), hook_installed: kept.include?(:hook))
       track_event :disconnected, particulars: { agent: name, kept: kept.include?(:rules_file) ? "rules" : KEPT_WORDS[kept.sort] }.compact
     end
-    refusals.values
+    refusals
   end
 
   # The connected agent's scopes (F-03), changed by a new token with them in its file and the old one revoked, as

@@ -267,6 +267,10 @@ daily and reports drift.
 - **Desconectar** removes Brain's server, the recall hook (the script Brain owns whatever the settings do, and the
   entry), the token file and the skill, then revokes the token and stops the agent's unfinished jobs.
   - A part the agent's files will not give up stays, and the owner is told why. The token is revoked all the same.
+  - What he is told of a permission is what the agent's rules file holds, whatever else stayed: when he allowed something
+    and it stayed, the toast says so and where to take it, after Desconectar and after undoing Conectar alike, and no event
+    says it was taken. With the token's file alone left, it says that nothing is allowed any more
+    (`PartialRemovalTest`: what stays × how it was removed).
   - Conectar's undo is Desconectar, and Desconectar is irreversible, as its token stays revoked.
 - **The scopes**: on a connected agent, the Retransmitir and Escrita switches issue a token with the new scopes, write
   it to the token file, and revoke the old one.

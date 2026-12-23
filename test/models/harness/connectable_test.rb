@@ -101,7 +101,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
 
     kept = acting_as(:owner) { harness.disconnect }
 
-    assert_equal [ :unparseable ], kept.map(&:reason)
+    assert_equal [ :unparseable ], kept.values.map(&:reason)
     assert harness.access_tokens.all?(&:revoked?)
     assert_equal broken, File.binread(settings), "the owner's file is left as he left it"
     assert harness.reload.hook_installed, "the entry stayed, so Desconectar is offered again"
@@ -291,7 +291,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
 
     kept = acting_as(:owner) { harness.disconnect }
 
-    assert_equal [ :unparseable ], kept.map(&:reason)
+    assert_equal [ :unparseable ], kept.values.map(&:reason)
     assert token.reload.revoked?, "Desconectar's promise: the token is revoked"
     assert_not File.exist?(token_path("cursor"))
     assert_not File.exist?(File.join(@home, ".cursor/skills/brain3"))
@@ -323,7 +323,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
 
     kept = acting_as(:owner) { harness.disconnect }
 
-    assert_equal [ :link ], kept.map(&:reason)
+    assert_equal [ :link ], kept.values.map(&:reason)
     assert harness.access_tokens.all?(&:revoked?)
     assert_not harness.reload.connected?, "the token file has no flag of its own"
     assert_equal "token_file", harness.events.find_by!(action: "harness_disconnected").particulars["kept"]

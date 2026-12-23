@@ -156,7 +156,7 @@ class Harness::PermissibleTest < ActiveSupport::TestCase
     @harness.rules_file.write([ RULE ])
     refusing = ->(*) { raise Harness::Refused.new(:unwritable) }
 
-    replacing_in_rules_file(:delete, refusing) { assert_equal [ :unwritable ], acting_as(:owner) { @harness.disconnect }.map(&:reason) }
+    replacing_in_rules_file(:delete, refusing) { assert_equal [ :unwritable ], acting_as(:owner) { @harness.disconnect }.values.map(&:reason) }
     replacing_in_rules_file(:remove, refusing) do
       assert_raises(Brain::Error::Validation) { acting_as(:owner) { @harness.withdraw_rule(RULE) } }
       @harness.touch
@@ -202,7 +202,7 @@ class Harness::PermissibleTest < ActiveSupport::TestCase
     File.symlink("#{path}.real", path)
 
     refusals = acting_as(:owner) { @harness.disconnect }
-    assert_equal [ :link ], refusals.map(&:reason)
+    assert_equal [ :link ], refusals.values.map(&:reason)
     assert_equal "rules", @harness.events.find_by!(action: "harness_disconnected").particulars["kept"]
     assert_empty @harness.events.where(action: "harness_rules_withdrawn"), "nothing was withdrawn, so nothing says so"
   end

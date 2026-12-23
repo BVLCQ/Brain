@@ -60,13 +60,22 @@ module Harness::Permissible
       .transform_values { |events| events.drop(events.rindex { !it.particulars["rule_held"] } || 0) }
   end
 
+  class_methods do
+    # The agents that kept what he had allowed them after these events, a Desconectar's or the undo of a Conectar.
+    def still_allowed(events)
+      events.select { it.action == "harness_disconnected" && it.particulars["kept"] == "rules" }.map { it.particulars["agent"] }.uniq
+    end
+  end
+
   private
-    # The file goes whole, with any line Brain would not run with.
+    # The file goes whole, with any line Brain would not run with. One that will not go and holds no rule allows nothing.
     def withdraw_every_rule
       taking_from_the_file do
         withdraw_rules(allow_rules)
         rules_file.delete
       end
+    rescue Harness::Refused
+      raise if readable_rules != []
     end
 
     def withdraw_rules(rules, **provenance)
@@ -78,9 +87,10 @@ module Harness::Permissible
     end
 
     # The event says a rule was taken only when it was. A refusal rolls it back, and forgets it: it is still on the
-    # association, and the harness's next save (Desconectar's own) would write it.
+    # association, and the harness's next save (Desconectar's own) would write it. Undoing Conectar has a transaction open
+    # already, so this one is always its own.
     def taking_from_the_file(&)
-      transaction(&)
+      transaction(requires_new: true, &)
     rescue Harness::Refused
       events.reset
       raise

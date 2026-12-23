@@ -372,6 +372,7 @@ pt-BR:
     undos:
       create:
         done: "Desfeito: %{what}."
+        still_allowed: "Desfeito: %{what}. Mas o que você liberou para %{agent} sempre continua no arquivo: tire em Configurações › Agentes."
         not_returned:
           one: "Desfeito, mas 1 arquivo não voltou ao lugar: a cópia dele está no Brain, em %{codes}."
           other: "Desfeito, mas %{count} arquivos não voltaram ao lugar: as cópias estão no Brain, em %{codes}."
@@ -4617,6 +4618,8 @@ pt-BR:
         done: "%{agent} desconectado: servidor, skill e arquivo do token tirados, token revogado, nada mais liberado."
         partial: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas nem tudo saiu: %{why} Depois de corrigir, desconecte de novo."
         rules_left: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas o que você liberou para ele sempre continua no arquivo: %{why} Depois de corrigir, tire em Liberado sempre, nesta tela."
+        rules_and_more_left: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas nem tudo saiu, e o que você liberou para ele sempre continua no arquivo: %{why} Depois de corrigir, desconecte de novo."
+        token_left: "%{agent} desconectado, token revogado, nada mais liberado. Só o arquivo do token ficou, e ele não serve para mais nada: %{why}"
     agent_rules:
       destroy:
         done: "Tirado: o %{agent} não tem mais essa permissão. Uma execução que já começou termina com o que tinha; a próxima já não a tem."

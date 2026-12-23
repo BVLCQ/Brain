@@ -12,15 +12,25 @@ class Configurations::AgentConnectionsController < Configurations::BaseControlle
   # The token is revoked whatever stays behind; what the home would not give up is said, so the owner can fix it and
   # press Desconectar again.
   def destroy
-    if (kept = @harness.persisted? ? @harness.disconnect : []).any?
-      # With only the rules left there is no Desconectar to press again: Tirar takes them.
-      back_to_agent alert: t(@harness.connected? ? "configurations.agent_connections.destroy.partial" : "configurations.agent_connections.destroy.rules_left", agent: @harness.name, why: Harness::Kinds.message_for(kept.first))
+    if (kept = @harness.persisted? ? @harness.disconnect : {}).any?
+      back_to_agent alert: t(outcome_of(kept.keys), scope: "configurations.agent_connections.destroy", agent: @harness.name,
+        why: kept.values.map { Harness::Kinds.message_for(it) }.uniq.join(" "))
     else
       back_to_agent notice: t("configurations.agent_connections.destroy.done", agent: @harness.name)
     end
   end
 
   private
+    # What stayed decides what he is told, and where he is sent: there is a Desconectar to press again only while the agent
+    # holds something of Brain's of its own, and what he allowed is then taken by Tirar.
+    def outcome_of(parts)
+      if parts.include?(:rules_file)
+        @harness.connected? ? :rules_and_more_left : :rules_left
+      else
+        @harness.connected? ? :partial : :token_left
+      end
+    end
+
     # Reading is always given; relaying and writing are the owner's ticks (F-03). Nothing else is a scope here.
     def chosen?(scope)
       params.expect(connection: %i[ relay write ])[scope] == "1"
