@@ -176,6 +176,13 @@ class DocsWritesMobileTest < MobileSystemTestCase
     seen = page.evaluate_script("(() => { const s = document.querySelector('[role=listbox] [data-option-label]'); const box = s.closest('[role=option]').getBoundingClientRect(); return { cut: s.scrollWidth > s.clientWidth, display: getComputedStyle(s).display, overflow: getComputedStyle(s).textOverflow, inside: s.getBoundingClientRect().right <= box.right } })()")
     assert_equal({ "cut" => true, "display" => "block", "overflow" => "ellipsis", "inside" => true }, seen, "a long address ends in an ellipsis, which only a block draws")
 
+    find("[role=listbox] [role=option]").click
+    find("[data-field=title] input").set("Custos do forno")
+    find("dialog[open] button[type=submit]").click
+    assert_selector "#toasts .alert", text: "no lugar do que já estava lá"
+    outside = page.evaluate_script("[...document.querySelectorAll('#toasts .alert, #toasts .alert *')].filter((e) => { const box = e.getBoundingClientRect(); return box.width && (box.left < 0 || box.right > innerWidth) }).length")
+    assert_equal 0, outside, "the toast names what left inside the screen, however long its address"
+
     visit "/documentos/desligar/OPP-0091?#{{ ref: long }.to_query}"
     assert_selector "dialog[open] h2", text: "Desligar o documento de OPP-0091"
     assert_equal true, page.evaluate_script("(() => { const box = document.querySelector('dialog[open] .modal-box'); return box.scrollWidth <= box.clientWidth })()"),

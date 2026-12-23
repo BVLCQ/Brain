@@ -90,6 +90,64 @@
     },
     {
       "screenshot": "p3-11c-mobile-endereco-longo"
+    },
+    {
+      "goto": "/documentos/ligar/OPP-0002"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "fill": "[data-field=ref] input[role=combobox]",
+      "value": "https://docs.google.com/document/d/1PadariaDemoCustosDoFornoNovoXyz/view"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "Custos do forno"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "goto": "/documentos/ligar/OPP-0002"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "fill": "[data-field=ref] input[role=combobox]",
+      "value": "https://docs.google.com/document/d/1PadariaDemoCustosDoFornoNovoXyz/edit?usp=sharing"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "Custos do forno novo"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "no lugar do que já estava lá"
+    },
+    {
+      "screenshot": "p3-11c-mobile-no-lugar-de"
     }
   ],
   "assertions_note": "Each shot waits for its own state and asserts page text before the capture, so the capture judges itself."
