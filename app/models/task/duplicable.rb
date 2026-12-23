@@ -14,8 +14,10 @@ module Task::Duplicable
   DUE_FIELDS = %w[ due_on due_suggested due_reason ].freeze
 
   # The decider's verdict on a pair, or nil and why there is none (no decider on, or one that did not decide), with what it
-  # was asked about.
-  Judgement = Data.define(:verdict, :why, :asked)
+  # was asked about. `asked_nobody` says there was no decider to ask.
+  Judgement = Data.define(:verdict, :why, :asked, :asked_nobody) do
+    def initialize(asked_nobody: false, **) = super
+  end
 
   included do
     acts :merged, as: :owner_act, decided: true,
@@ -130,7 +132,7 @@ module Task::Duplicable
     if decider.available?
       Judgement.new(verdict: decider.same_task?(self, keep), why: nil, asked:)
     else
-      Judgement.new(verdict: nil, why: I18n.t("memory.decider.none"), asked:)
+      Judgement.new(verdict: nil, why: I18n.t("memory.decider.none"), asked:, asked_nobody: true)
     end
   rescue Memory::Decider::Unavailable => error
     Judgement.new(verdict: nil, why: error.message, asked:)

@@ -17,7 +17,9 @@ class Tasks::MergesController < ApplicationController
     result = @task.merge_or_propose(into: @into, title: params[:title].presence, reason: params[:reason].presence, judgement: @judgement, **provenance)
 
     if result.is_a?(Proposal)
-      respond_with_review t("tasks.merges.create.proposed", code: @task.code, into: @into.code, proposal: result.code), { code: @task.code, into: @into.code, proposal: result.code }
+      # The pair's open proposal may be an older one, the other way round or to drop one of the two: it is said as it is.
+      respond_with_review t(@judgement.asked_nobody ? :none : :undecided, scope: "tasks.merges.create.proposed", proposal: result.code, effect: result.effect),
+        { code: result.target.code, into: result.into.code, proposal: result.code }
     else
       respond_with_review t("tasks.merges.create.merged", code: @task.code, into: @into.code), { code: @task.code, into: @into.code, status: @task.reload.status }
     end

@@ -891,6 +891,7 @@ pt-BR:
       import_not_fresh: "Brain 2: a importação só entra num banco novo, e este já tem dados. O Brain 2 e o Brain 3 nunca dividem dados."
       import_check_inside_repository: "Brain 2: a conferência não grava dentro do repositório. Aponte %{variable} para uma pasta fora dele."
       outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
+      outbound_in_command: "Extensão %{extension}: o comando '%{command}' não pode falar com outro computador enquanto grava. Nada saiu."
       extension_off: "Extensão %{extension}: está desligada. Nada saiu."
       secret_foreign: "Extensão %{extension}: a chave de '%{slot}' não vale para '%{purpose}'. Nada saiu."
       secret_missing: "Extensão %{extension}: falta a chave de '%{slot}' — informe-a em Configurações › Memória. Nada saiu."
@@ -923,7 +924,9 @@ pt-BR:
     merges:
       create:
         merged: "%{code} entrou em %{into}, que fica."
-        proposed: "Sem decisor ligado: %{proposal} pede ao dono para unir %{code} em %{into}."
+        proposed:
+          none: "Sem decisor ligado: %{proposal} pede ao dono: %{effect}."
+          undecided: "O decisor não decidiu: %{proposal} pede ao dono: %{effect}."
     not_duplicates:
       create:
         kept: "%{code} × %{other}: par julgado como tarefas diferentes; não volta na varredura."

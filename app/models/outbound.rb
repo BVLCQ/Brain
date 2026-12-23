@@ -35,6 +35,12 @@ module Outbound
   # A redirect chain that does not end.
   class TooManyRedirects < StandardError; end
 
+  # How a call to a host that does not answer as it should fails on the way, for a caller that goes on without it: refused,
+  # reset or timed out, a certificate or a handshake that failed, an answer that is no HTTP or cannot be unpacked, and a
+  # redirect chain that does not end. A refusal of the policy (Refused) is not one.
+  NETWORK_ERRORS = [ Timeout::Error, SystemCallError, SocketError, IOError, OpenSSL::SSL::SSLError, Net::ProtocolError, Net::HTTPBadResponse,
+    Net::HTTPHeaderSyntaxError, Zlib::Error, TooManyRedirects ].freeze
+
   # A body that grew past the limit the caller set: the read stops there, so a huge answer never fills the disk or memory.
   class TooLarge < StandardError; end
 

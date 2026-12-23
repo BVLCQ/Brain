@@ -1,7 +1,8 @@
 # What merging a duplicate into the task that stays writes, worked out before anything is written
 # (Task::Duplicable#merge_plan), frozen: the two tasks as they stand (title, link, due, owner, people, blockers and what
-# they block), what the one that stays ends up with, the status the duplicate leaves, the reason it is dropped for, and the
-# other open proposals the merge settles, as the sweep will (Proposal::Sweepable), but the one being accepted. It is the one source of the three things that must agree (ADR-0003, #102): `lines` is what the gate shows, `to_h` is what
+# they block), what the one that stays ends up with, the status the duplicate leaves, the reason it is dropped for, and
+# the other open proposals the merge settles, as the sweep will (Proposal::Sweepable), but the one being accepted. It is
+# the one source of the three things that must agree (ADR-0003, #102): `lines` is what the gate shows, `to_h` is what
 # the owner's ticket binds, and `merge` writes these values and no others. A task's other fields (its effort, priority,
 # list, notes) are no part of a merge, so they are neither shown nor bound.
 class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settles)

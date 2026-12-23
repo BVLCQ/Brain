@@ -14,9 +14,6 @@ class Memory::Decider
 
   MemoryProvider = Brain::Extensions::MemoryProvider
 
-  # How a call fails on the way: the connection refused or reset, a timeout, a closed socket.
-  NETWORK_ERRORS = [ Timeout::Error, SystemCallError, SocketError, IOError ].freeze
-
   # The two demo tasks the runtime's verify step asks about (Memory::Runtime::Kinds), by their titles' keys in
   # memory.decider.check: one real judgement, with nothing of the owner's in it.
   CHECK_SUBJECTS = { "TASK-0001" => "first", "TASK-0002" => "second" }.freeze
@@ -62,7 +59,7 @@ class Memory::Decider
           end
         rescue Brain::Extensions::Refused, Outbound::Refused => error
           raise Unavailable, I18n.t("memory.decider.unavailable", reason: error.message)
-        rescue MemoryProvider::Unavailable, Run::Failure, *NETWORK_ERRORS => error
+        rescue MemoryProvider::Unavailable, Run::Failure, *Outbound::NETWORK_ERRORS => error
           Memory::Usage.record_decider_failure(model: slot_model, price: price_of(provider_class, slot_model), at: Current.time)
           raise Unavailable, I18n.t("memory.decider.unavailable", reason: error.message)
         end

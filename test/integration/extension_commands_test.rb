@@ -119,6 +119,30 @@ class ExtensionCommandsTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("brain.errors.read_command_wrote", command: "batches.list"), response.parsed_body.dig("error", "message")
   end
 
+  test "refuses a command that calls out, a write, a read or a plan, before anything is sent, listed or written" do
+    turn_on_test_extension
+    extensions(:hindsight).update!(enabled: true)
+    sent = stub_request(:any, /.*/)
+    calls_out = ->(_params) { Batches::Batch.count && Brain::Extensions.request("hindsight", "memory.server", "http://127.0.0.1:8890/health", payload_class: "none") && {} }
+    refusal = ->(command) { I18n.t("extensions.refusals.outbound_in_command", extension: "hindsight", command:) }
+    with_handler(Batches::Bake, &calls_out)
+    with_handler(Batches::Listing, &calls_out)
+
+    assert_no_difference([ -> { Batches::Batch.count }, -> { EgressEntry.count }, -> { Event.count } ]) do
+      post "/batches/bake.json", params: { title: "x", prov: "declarado", source: "s" }.to_json, headers: WRITE
+      assert_equal [ "validation", refusal.("batches.bake") ], response.parsed_body["error"].values_at("code", "message")
+      get "/batches/list.json", headers: READ
+      assert_equal refusal.("batches.list"), response.parsed_body.dig("error", "message")
+
+      Batches::Discard.define_singleton_method(:plan, &calls_out)
+      error = assert_raises(Brain::Extensions::Refused) { ExtensionCommand.served.find { it.name == "batches.discard" }.plan({}) }
+      assert_equal refusal.("batches.discard"), error.message
+    end
+    assert_not_requested sent
+  ensure
+    Batches::Discard.singleton_class.remove_method(:plan)
+  end
+
   test "undoes what a handler wrote when it fails, and refuses a result that is not a Hash" do
     turn_on_test_extension
     with_handler(Batches::Bake) { |_params| Batches::Batch.bake(title: "meio", prov: "declarado", source: "s") && "feito" }

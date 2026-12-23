@@ -258,15 +258,21 @@ module Brain
       # call made once it has passed raises DeadlinePassed before anything is sent or listed. Each wait is bounded, not
       # the whole call: a server that drips its answer can keep one call past the deadline, by up to the time left per
       # read.
+      # A command cannot call out: it runs in the transaction of its act (or, a read or a `plan`, where nothing may be
+      # written), so the call's row in the register would not outlive it (#125). It is refused before anything is sent.
       def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {}, secret: nil, timeout: nil)
         manifest = registry.manifest(extension)
         raise Refused.new(:not_loaded, field: "name", extension: extension.to_s) unless manifest
         refuse_undeclared_purpose(manifest, purpose)
         refuse_off(manifest)
+        refuse_in_command(manifest)
         headers = headers.reject { |name, _| name.to_s.casecmp?("authorization") }.merge(authorization(manifest, purpose, url, secret)) if secret
 
         ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout))
       end
+
+      # How a `request` fails when the host does not answer as it should, for the caller to rescue.
+      def network_errors = ::Outbound::NETWORK_ERRORS
 
       # Runs the block with a deadline `seconds` from now for every `request` made inside it (a recall leg's, spec/05
       # §4): each call's connect, read and write waits at most the time left, and a call made after it is refused. An
@@ -366,6 +372,14 @@ module Brain
         def refuse_off(manifest)
           unless ::Extension.on.exists?(name: manifest.name)
             raise Refused.new(:extension_off, field: "name", extension: manifest.name)
+          end
+        end
+
+        # A command's call runs in a transaction, and a read or a plan where every write is refused; a routine, which `run`
+        # names a command too, runs in neither.
+        def refuse_in_command(manifest)
+          if ::Current.command && (ActiveRecord::Base.current_transaction.open? || ActiveRecord::Base.connection.preventing_writes?)
+            raise Refused.new(:outbound_in_command, field: "command", extension: manifest.name, command: ::Current.command)
           end
         end
 

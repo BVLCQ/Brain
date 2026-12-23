@@ -34,9 +34,6 @@ class Memory::CostMeter
 
   MemoryProvider = Brain::Extensions::MemoryProvider
 
-  # How a call fails on the way: the connection refused or reset, a timeout, a closed socket.
-  NETWORK_ERRORS = [ Timeout::Error, SystemCallError, SocketError, IOError ].freeze
-
   attr_reader :month, :mode, :state, :rows, :retention_days, :complete
 
   def initialize(setup: MemorySetup.current, provider: Memory.provider, now: Current.time)
@@ -146,7 +143,7 @@ class Memory::CostMeter
 
       @retention_days, @complete, @live_rows, @live_read = log.retention_days, log.complete, log.rows, true
       @live_cut = log.trimmed?(live_period, now: @now)
-    rescue MemoryProvider::Unavailable, Brain::Extensions::Refused, Outbound::Refused, *NETWORK_ERRORS => error
+    rescue MemoryProvider::Unavailable, Brain::Extensions::Refused, Outbound::Refused, *Outbound::NETWORK_ERRORS => error
       Rails.error.report(error, handled: true, context: { cost_meter: true })
       @complete = false
     end

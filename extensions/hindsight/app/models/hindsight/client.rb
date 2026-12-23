@@ -21,8 +21,8 @@ module Hindsight
     # A path separator, a parent step, or a control character: C0, DEL, C1 (U+0085 among them), U+2028 and U+2029.
     UNSAFE_ID = %r{/|\.\.|[\u0000-\u001f\u007f-\u009f\u2028\u2029]}
 
-    # How a call fails on the way: the connection refused or reset, a timeout, a closed socket.
-    NETWORK_ERRORS = [ Timeout::Error, SystemCallError, SocketError, IOError ].freeze
+    # How a call fails on the way, as the Core lists it.
+    NETWORK_ERRORS = Brain::Extensions.network_errors
 
     class Error < StandardError; end
 

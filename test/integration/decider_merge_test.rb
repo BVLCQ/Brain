@@ -24,7 +24,10 @@ class DeciderMergeTest < ActionDispatch::IntegrationTest
     "neither yes nor no" => [ ->(stub) { stub.to_return(body: DeciderMergeTest.answer("talvez")) }, :proposed ],
     "a failure" => [ ->(stub) { stub.to_return(status: 500) }, :proposed ],
     "a timeout" => [ ->(stub) { stub.to_timeout }, :proposed ],
-    "a refused connection" => [ ->(stub) { stub.to_raise(Errno::ECONNREFUSED) }, :proposed ]
+    **[ Errno::ECONNREFUSED, OpenSSL::SSL::SSLError, Net::ProtocolError, Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, Zlib::DataError ].to_h { |error|
+      [ "a call that fails with #{error}", [ ->(stub) { stub.to_raise(error) }, :proposed ] ]
+    },
+    "a redirect that never ends" => [ ->(stub) { stub.to_return(status: 307, headers: { "Location" => SYSTEMONE }) }, :proposed ]
   }.freeze
 
   def self.answer(word) = JSON.generate(answers: { same_task: { answer: word, reason: "a mesma vistoria" } })
@@ -35,12 +38,26 @@ class DeciderMergeTest < ActionDispatch::IntegrationTest
 
       assert_listed { merge_over_mcp }
       assert_equal outcome, outcome_now
+      assert_match(/\AO decisor não decidiu: PROP-\d+ pede ao dono: Unificar TASK-0904 \(.+\) em TASK-0902\.\z/, @body["summary"]) if outcome == :proposed
       next if outcome == :merged
 
       assert_listed { merge_over_json }
       assert_equal outcome, outcome_now
       assert_response(outcome == :refused ? :unprocessable_content : :success)
     end
+  end
+
+  test "says there is no decider only when there is none, and names the open proposal as it is, not as it was asked" do
+    stub_request(:post, SYSTEMONE).to_return(status: 500)
+    acting_as(:agent) { Proposal.propose(kind: "descartar-acao", summary: "Repetida", target: @keep, into: @dup, prov: "observado", source: "SRC-0001") }
+
+    merge_over_mcp
+    assert_match(/\AO decisor não decidiu: (PROP-\d+) pede ao dono: Descartar TASK-0902 \(.+\) como duplicada de TASK-0904\.\z/, @body["summary"])
+    assert_equal %w[ TASK-0902 TASK-0904 ], @body["data"].values_at("code", "into")
+
+    MemorySetup.sole.destroy!
+    merge_over_mcp
+    assert_match(/\ASem decisor ligado: PROP-\d+ pede ao dono: Descartar TASK-0902/, @body["summary"])
   end
 
   test "asks with no transaction open" do

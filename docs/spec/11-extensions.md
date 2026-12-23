@@ -269,7 +269,9 @@ rules of its point:
 `Net::HTTP` and its kind out of `extensions/`. It calls `Brain::Extensions.request(extension, purpose, url,
 payload_class:, method:, body:, headers:, timeout:)`, which refuses (`Refused`, nothing sent or listed) a purpose the manifest's
 `outbound` does not declare (`outbound_undeclared`), an extension that is not loaded (`not_loaded`), and one that is
-off or not installed (`extension_off`). Otherwise it hands the call to `Outbound.request`, whose policy, egress row,
+off or not installed (`extension_off`). A command cannot call out: one that tries, in its `call`, its `plan` or a read, is
+refused too (`outbound_in_command`), because the call's row in the egress register would not outlive the transaction it
+runs in (#125). A routine, a job or a memory provider makes the call, and a command writes what it brought. Otherwise it hands the call to `Outbound.request`, whose policy, egress row,
 refusal (`Outbound::Refused`) and network errors reach the caller unchanged; the extension reads the answer's `code`
 and `body`. The first user is the `hindsight` extension's client, with `outbound: [memory.server]`
 ([`05`](05-memory.md) §1). `timeout:` bounds each wait of the call, in seconds: the connection, then each read and
