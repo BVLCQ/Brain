@@ -342,6 +342,51 @@ class DocLinkTest < ActiveSupport::TestCase
     assert_equal [ fragment, page ].sort, DocLink.pluck(:ref).sort
   end
 
+  # An agent's own link, and a look-alike the owner took off: his word is about the other one.
+  test "lets an agent change its own link when what he took off only looks like it, and says why it may not link that one" do
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://app.padaria.com/#pedido-2") }
+    acting_as(:agent) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://app.padaria.com/#pedido-1", **provenance_of(:agent)) }
+    acting_as(:owner) { DocLink.find_by!(ref: "https://app.padaria.com/#pedido-2").unlink }
+
+    acting_as(:agent) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://app.padaria.com/#pedido-1", title: "Pedido 1", **provenance_of(:agent)) }
+    assert_equal "Pedido 1", DocLink.sole.title
+    error = assert_raises(Brain::Error::GateRequired) do
+      acting_as(:agent) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://app.padaria.com/#pedido-3", **provenance_of(:agent)) }
+    end
+    assert_match(/o dono desligou este documento deste registro, ou um que pode ser ele/, error.message)
+  end
+
+  # Brain 2's agent linked again what the owner had taken off: the link stands, and he never made it.
+  test "says that he took the document off, of a standing link he had taken off before" do
+    link = DocLink.create!(target_code: "PROC-0091", kind: "outro", ref: "SRC-0901", linked_on: Current.today)
+    { "v2_doc_unlinked" => "owner", "v2_doc_linked" => "agent" }.each do |action, by|
+      Event.create!(action:, eventable: link, code: "PROC-0091", occurred_on: Current.today, presence: "owner", actor_kind: "import", actor_name: "brain2_import",
+        particulars: { "v2" => { "by" => by, "data" => { "target" => "PROC-0091", "ref" => "SRC-0901" } } })
+    end
+
+    error = assert_raises(Brain::Error::GateRequired) do
+      acting_as(:agent) { DocLink.link(target: "PROC-0091", kind: "planilha", ref: "SRC-0901", **provenance_of(:agent)) }
+    end
+    assert_match(/o dono desligou/, error.message)
+  end
+
+  # He took a page off and linked it again, written another way: his last word on it is the link, for its look-alikes too.
+  test "reads his last word on a document whatever way he wrote it each time" do
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://padaria.com/quadro").unlink }
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://padaria.com/%71uadro") }
+
+    assert acting_as(:agent) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://padaria.com/quadro#fim", **provenance_of(:agent)) }.persisted?
+  end
+
+  test "asks for his word to link back an Outlook message by another of its hosts" do
+    message = "AAMkAGI2TG93AAA0bcdefghijkl"
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://outlook.office.com/mail/inbox/id/#{message}").unlink }
+
+    %W[ https://outlook.office365.com/owa/?ItemID=#{message}&exvsurl=1&viewmodel=ReadMessageItem https://outlook.cloud.microsoft/mail/inbox/id/#{message} ].each do |ref|
+      assert_kept(ref) { |by| DocLink.link(target: "PROC-0091", kind: "outro", ref:, **by) }
+    end
+  end
+
   test "says what a link took the place of, and nothing when it took no other's" do
     acting_as(:owner) do
       assert_nil DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0901", title: "Manual").replaced

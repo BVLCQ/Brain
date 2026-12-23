@@ -128,14 +128,19 @@ overrule:
       a page counts as the page, as do `www.`, `http` or no scheme, a last slash, the query's order, `utm_*` and the
       other click marks, any escaping, a code on any host's `/documentos/`, and any address that carries a Drive
       document's.
-    - Gmail, Keep and Outlook keep many documents under one address, so there the message's or note's id is compared,
-      wherever it is filed (`MAILBOXES`, a short list in one place). Only ids of one form are compared: Gmail writes a
-      message in two ways, and Brain cannot turn one into the other, so across forms, or with no id it can read, it is in
-      doubt.
+    - Gmail, Google Chat, Keep and Outlook keep many documents under one address, so there the message's, space's or
+      note's id is compared, wherever it is filed (`MAILBOXES`, a short list in one place). Each entry holds every host
+      and path the same item opens under (`outlook.office.com`, `office365.com`, `live.com`, `cloud.microsoft`), and an
+      address that carries one of those, as a mail filter writes it, counts as the one it carries. Only ids of one form are
+      compared: Gmail writes a message in several ways, and Brain cannot turn one into another, so across forms, or with no
+      id it can read, it is in doubt. So is a Gmail window opened apart with no thread in its address.
+    - Text that is no address, a bare Drive id included, is compared without its case.
+    - A link that stands is asked about by the first question alone: that he took off one that looks like it neither
+      closes it nor is given as the reason.
     - What Brain cannot know without asking the outside is another document by both questions: a shortener or another
-      site's redirector, a Drive shortcut, a copy, a message against its conversation in Gmail, and a host in punycode
-      against the same one in Unicode.
-    - *Fallback:* without the list, every fragment of those three is the same page to the second question, and an agent
+      site's redirector, a Drive shortcut, a copy, a Gmail message against its conversation when both ids are of one form,
+      a company's own Outlook server, and a host in punycode against the same one in Unicode.
+    - *Fallback:* without the list, every fragment of those four is the same page to the second question, and an agent
       asks before linking another email of a record the owner took one off.
 20. **An imported watched link is read by the source Brain 2 pointed at it.** Brain 2 kept one source for a record's
     watched links of one kind (`playbook-proc-0003`), so the newest is tied to it. An older one keeps `watch`, as Brain 2

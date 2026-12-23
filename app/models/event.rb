@@ -33,9 +33,10 @@ class Event < ApplicationRecord
   end
 
   # Whether the owner did it: in person, or through an agent with his words. An extension speaks for itself under whatever
-  # presence drove it (R7), and a Brain 2 event in the voice it had there (`by`), whoever ran the import.
+  # presence drove it (R7), and a Brain 2 event in the voice it had there (`by`), whoever ran the import. Only the
+  # import's own events carry that voice: anywhere else, a `v2` is what somebody wrote.
   def by_owner?
-    if (imported = particulars["v2"])
+    if actor_kind == "import" && (imported = particulars["v2"])
       imported["by"] == "owner"
     else
       actor_kind != "extension" && (presence == "owner" || (presence == "agent" && quote.present?))

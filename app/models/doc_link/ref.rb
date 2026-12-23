@@ -16,7 +16,7 @@ module DocLink::Ref
   DRIVE_PATH = %r{/(?:d|folders)/([A-Za-z0-9_-]{10,})(?=/|\z)}
   DRIVE_OPENERS = %r{/(?:open|uc|download|thumbnail|viewer|folderview|leaf)\z}
   # The same, read broadly: anywhere in the text, in any case, in any parameter.
-  DRIVE_ANYWHERE = %r{(?<![\w.-])#{DRIVE_HOST}\.?(?::\d+)?/.*?(?:/(?:d|folders)/+|[?&;#](?:src)?id=)([A-Za-z0-9_-]{10,})}i
+  DRIVE_ANYWHERE = %r{(?<![\w.-])(?:#{DRIVE_HOST}|lh\d\.googleusercontent\.com)\.?(?::\d+)?(?=/).*?(?:/(?:d|folders)/+|[?&;#](?:src)?id=)([A-Za-z0-9_-]{10,})}i
 
   # The addresses that only lead to another one, whole in a parameter: where, and in which.
   REDIRECTORS = {
@@ -24,13 +24,20 @@ module DocLink::Ref
   }.freeze
 
   # Pages whose one address holds many documents, told apart by an id inside it (a message, a note), wherever it is filed.
-  # An id is compared only with one of its own form: a message has several, and Brain cannot turn one into another.
+  # `at` is every host and path under which one of them is reached, since the same item opens in all of them; `ids`, the
+  # forms its id takes. An id is compared only with one of its own form: a message has several, and Brain cannot turn one
+  # into another.
   MAILBOXES = {
-    "mail.google.com" => { token: %r{#[^?]*/([A-Za-z]{20,})/?(?=\?|\z)}, hex: %r{#[^?]*/(\h{14,18})/?(?=\?|\z)} },
-    "keep.google.com" => { server: %r{#\w+/([A-Za-z0-9_-]{20,})\z}, client: %r{#\w+/(\h+\.\d+)\z} },
-    **%w[ outlook.office.com outlook.office365.com outlook.live.com ].index_with(
-      { message: %r{(?:/id/|[?&#](?:item)?id=)(A[AQ]Mk[\w%+=-]{16,})}i, conversation: %r{(?:/id/|[?&#](?:item)?id=)(A[AQ]Qk[\w%+=-]{16,})}i }
-    )
+    "chat" => { at: %r{(?:chat\.google\.com|mail\.google\.com/(?:chat|mail/[^#]*#chat))(?![\w.-])},
+      ids: { space: %r{/(?:space|room|dm|chat)/([\w-]{8,})} } },
+    "gmail" => { at: %r{(?:mail\.google|(?:(?:www|mail)\.)?(?:gmail|googlemail))\.com(?![\w.-])},
+      ids: { token: %r{#[^?]*/([A-Za-z]{20,})/?(?=\?|\z)}, hex: %r{(?:#[^?]*/|[?&](?:th|message_id)=)(\h{14,18})(?!\w)},
+        thread: /thread-[af](?::|%3A)([\w-]{6,})/i } },
+    "keep" => { at: %r{(?:keep\.google\.com|drive\.google\.com/keep)(?![\w.-])},
+      ids: { server: %r{#\w+/([A-Za-z0-9_-]{20,})/?\z}, client: %r{#\w+/(\h+\.\h+)/?\z} } },
+    "outlook" => { at: %r{(?:(?:www\.)?outlook\.com|outlook\.(?:office|office365|live)\.com|outlook\.cloud\.microsoft|outlook\.office365\.us)(?![\w.-])},
+      ids: { message: %r{(?:/id/|/read/|/item/|[?&#](?:item)?id=)(A[AQ]Mk[\w%+=-]{16,})}i,
+        conversation: %r{(?:/id/|/read/|/item/|[?&#](?:item)?id=)(A[AQ]Qk[\w%+=-]{16,})}i } }
   }.freeze
 
   # A page's address, in its parts; and one written without its scheme.
@@ -181,9 +188,9 @@ module DocLink::Ref
       elsif (code = code_in(text))
         whole code
       elsif (id = kind == :drive ? value : text[DRIVE_ANYWHERE, 1] || text[DRIVE_ID])
-        whole "drive:#{id}"
+        whole "drive:#{id.downcase}"
       elsif (page = PAGE.match(value) || (PAGE.match(value.sub(SCHEMELESS, "https://")) if value.match?(SCHEMELESS)))
-        in_mailbox(page, value) || whole(page_of(page))
+        in_mailbox(value) || whole(page_of(page))
       else
         whole text.downcase
       end
@@ -193,12 +200,19 @@ module DocLink::Ref
       Likeness.new(page:, form: nil, item: nil)
     end
 
-    # The document of a page that holds many. One whose id is not read may be any of them.
-    def in_mailbox(page, value)
-      if (forms = MAILBOXES[page[:host].downcase])
-        form, id = forms.lazy.filter_map { |name, pattern| [ name, value[pattern, 1] ] if value.match?(pattern) }.first
-        Likeness.new(page: page[:host].downcase, form:, item: id && readable(id).tr("-_", "+/"))
+    # The document of a page that holds many: this one, or one whose address it carries with the id (a link a mail filter
+    # rewrote). The page's own id not read, it may be any of them.
+    def in_mailbox(value)
+      [ value, value.gsub(/(?:%\h\h)+/) { |run| bytes_of(run).then { it.valid_encoding? ? it : run } } ].each do |text|
+        text.split(%r{https?://}i).compact_blank.each_with_index do |address, depth|
+          host, rest = address.match(%r{\A([^/?#]*)(.*)\z}m).captures
+          place = readable(host).downcase.split("@").last.to_s.sub(/\.?(?::\d+)?\z/, "") + rest
+          site, found = MAILBOXES.find { |_, mailbox| place.match?(/\A#{mailbox[:at]}/) }
+          form, id = found[:ids].lazy.filter_map { |name, pattern| [ name, place[pattern, 1] ] if place.match?(pattern) }.first if site
+          return Likeness.new(page: site, form:, item: id && readable(id).tr("-_", "+/").sub(/=+\z/, "")) if id || (site && depth.zero?)
+        end
       end
+      nil
     end
 
     # A page's address without what seldom tells two pages apart: the scheme, a user, `www.`, the web's ports, doubled and

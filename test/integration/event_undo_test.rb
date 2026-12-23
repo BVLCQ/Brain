@@ -125,6 +125,12 @@ class EventUndoTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "gate_required", "descartado" ], [ response.parsed_body.dig("error", "code"), original.reload.status ]
     assert_not Event.new(presence: "owner", actor_kind: "extension").by_owner?
+    # Only the import tells whose act it was in Brain 2; written by anyone else, a `v2` says nothing, either way.
+    assert Event.new(presence: "owner", actor_kind: "import", particulars: { "v2" => { "by" => "owner" } }).by_owner?
+    assert_not Event.new(presence: "owner", actor_kind: "import", particulars: { "v2" => { "by" => "agent" } }).by_owner?
+    assert_not Event.new(presence: "owner", actor_kind: "extension", particulars: { "v2" => { "by" => "owner" } }).by_owner?
+    assert_not Event.new(presence: "agent", actor_kind: "agent", particulars: { "v2" => { "by" => "owner" } }).by_owner?
+    assert Event.new(presence: "owner", actor_kind: "owner", particulars: { "v2" => { "by" => "agent" } }).by_owner?
     assert_not Event.new(presence: "agent", actor_kind: "agent").by_owner?
   end
 

@@ -170,6 +170,7 @@ class DocsWritesMobileTest < MobileSystemTestCase
       assert_selector "[data-docs-list] a", text: "Desligar"
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "a long address stays on its row of #{code}'s page"
     end
+    acting_as(:owner) { DocLink.link(target: "OPP-0091", kind: "outro", ref: long, title: "Planilha de custos do forno " * 5) }
     visit "/documentos/ligar/OPP-0091"
     find("[data-field=ref] input[role=combobox]").set(long)
     assert_selector "[role=listbox] [role=option]", text: "ligar este endereço"
@@ -182,6 +183,7 @@ class DocsWritesMobileTest < MobileSystemTestCase
     assert_selector "#toasts .alert", text: "no lugar do que já estava lá"
     outside = page.evaluate_script("[...document.querySelectorAll('#toasts .alert, #toasts .alert *')].filter((e) => { const box = e.getBoundingClientRect(); return box.width && (box.left < 0 || box.right > innerWidth) }).length")
     assert_equal 0, outside, "the toast names what left inside the screen, however long its address"
+    assert_operator page.evaluate_script("document.querySelector('#toasts .alert').offsetHeight"), :<, 844 / 3, "and leaves the page to be read"
 
     visit "/documentos/desligar/OPP-0091?#{{ ref: long }.to_query}"
     assert_selector "dialog[open] h2", text: "Desligar o documento de OPP-0091"

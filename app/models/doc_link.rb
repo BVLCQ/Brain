@@ -18,6 +18,8 @@ class DocLink < ApplicationRecord
   REF_MAX = 2_000
   # How much of it a page's line, a dialog's title or a toast shows.
   LABEL_MAX = 200
+  # The same in a toast, which covers what he is reading: the line stays under a third of a phone's height.
+  TOAST_MAX = 60
 
   # Linking again over a link puts the one it replaced back; unlinking is undone by linking it again.
   acts :linked, as: :fact, undo: ->(event, **provenance) {
@@ -158,8 +160,8 @@ class DocLink < ApplicationRecord
   # Nobody but the owner links back what he took off, nor changes the link he made (OwnerWord): they ask him, or bring his
   # words. `ref` is how the link would name the document from now on.
   def keep_owner_word(ref)
-    if !Current.owner_voice? && OwnerWord.new(target_code, ref).against_linking?((self if persisted?))
-      require_owner_gate(:linked, persisted? ? :owner_linked : :owner_unlinked)
+    if !Current.owner_voice? && (against = OwnerWord.new(target_code, ref).against_linking((self if persisted?)))
+      require_owner_gate(:linked, against)
     end
   end
 
@@ -170,7 +172,7 @@ class DocLink < ApplicationRecord
 
   # What a toast calls a link that left: its title, and where it was.
   def self.name_of(state)
-    [ state[:title], state[:ref] ].reject { Ref.unreadable?(it) }.map { one_line(it) }.join(" · ")
+    [ state[:title], state[:ref] ].reject { Ref.unreadable?(it) }.map { one_line(it).truncate(TOAST_MAX) }.join(" · ")
   end
 
   # What the events record as its state.

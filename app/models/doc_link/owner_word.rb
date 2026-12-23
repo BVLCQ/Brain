@@ -25,20 +25,31 @@ class DocLink::OwnerWord
     @target, @ref = target, ref
   end
 
-  # Whether anyone else's linking goes against what he said: he took off this document, or one that may be it, or his
-  # link stands.
-  def against_linking?(standing)
-    taken_off? || (standing.present? && against_changing?(standing))
+  # What anyone else's linking goes against, in the words of its refusal, or nil: he took off this document, or one that
+  # may be it (`owner_unlinked`), or his link stands (`owner_linked`). A link that stands is its own document: that he took
+  # off one that looks like it says nothing of it.
+  def against_linking(standing)
+    if standing
+      if last_word(own) == :unlinked then :owner_unlinked
+      elsif against_changing?(standing) then :owner_linked
+      end
+    elsif taken_off?
+      :owner_unlinked
+    end
   end
 
   # Whether anyone else's change to the standing link of this very document does: his last word on it is the link, it
   # watches (his alone to ask), or nothing says who made it.
   def against_changing?(link)
-    own = events.select { DocLink::Ref.certainly_same?(ref_of(it), @ref) }
     last_word(own) == :linked || link.watch || own.empty?
   end
 
   private
+    # What the history says of this very document.
+    def own
+      @own ||= events.select { DocLink::Ref.certainly_same?(ref_of(it), @ref) }
+    end
+
     # Each document is asked about on its own, so his link of one of two that look alike does not hide that he took off
     # the other.
     def taken_off?

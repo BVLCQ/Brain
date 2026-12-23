@@ -51,7 +51,7 @@ class Documents::DocLinksController < ApplicationController
   def destroy
     given = submitted(:destroy)
     link = find_link(given[:target], given[:ref])
-    doc, code = link.label, link.target_code
+    doc, code = link.label.truncate(DocLink::TOAST_MAX), link.target_code
     link.unlink(**provenance)
 
     respond_to do |format|
