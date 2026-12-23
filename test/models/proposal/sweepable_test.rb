@@ -26,31 +26,20 @@ class Proposal::SweepableTest < ActiveSupport::TestCase
     assert_equal [ "aberta", "aberta" ], [ @update_novo.reload.status, @close_cardapio.reload.status ]
   end
 
-  # test_owner_touch_after_proposal_supersedes
-  test "the owner changing the target after the proposal supersedes it" do
-    acting_as(:owner) { tasks(:forno_novo).edit(priority: "alta") }
-    touch = tasks(:forno_novo).events.where(action: "task_updated").sole
-
-    assert_equal [ "aceita", "o dono já mexeu em TASK-0902 depois da proposta (seq #{touch.id})" ], [ @update_novo.reload.status, @update_novo.reason ]
-    assert_equal "aberta", @close_forno.reload.status
-  end
-
-  # test_outcome_follows_what_owner_did
-  test "the outcome follows what the owner did" do
-    acting_as(:owner) do
-      tasks(:forno).drop(reason: "não era")
-      tasks(:forno_novo).close(how: "feito")
-      tasks(:cardapio).add_note("falta a sobremesa")
-    end
-
-    assert_equal %w[ rejeitada rejeitada rejeitada ], [ @close_forno, @update_novo, @close_cardapio ].map { it.reload.status }
-    assert_equal "TASK-0901 já está descartada", @close_forno.reason
-  end
-
-  test "a relay of the owner's words counts as his change" do
+  # Brain 2 took any change of his for an answer (test_owner_touch_after_proposal_supersedes, test_outcome_follows_what_owner_did);
+  # since #70 only what ends the matter settles it, so he reads the rest.
+  test "what the owner does to another matter leaves the proposal waiting for him" do
+    acting_as(:owner) { tasks(:forno_novo).edit(priority: "alta") && tasks(:cardapio).add_note("falta a sobremesa") }
     acting_as(:relay) { tasks(:cardapio).edit(priority: "normal") }
 
-    assert_equal "rejeitada", @close_cardapio.reload.status
+    assert_equal %w[ aberta aberta ], [ @update_novo, @close_cardapio ].map { it.reload.status }
+  end
+
+  test "the outcome follows what the owner did" do
+    acting_as(:owner) { tasks(:forno).drop(reason: "não era") && tasks(:forno_novo).close(how: "feito") }
+
+    assert_equal %w[ rejeitada rejeitada ], [ @close_forno, @update_novo ].map { it.reload.status }
+    assert_equal "TASK-0901 já está descartada", @close_forno.reason
   end
 
   # test_agent_touch_does_not_supersede
@@ -113,21 +102,19 @@ class Proposal::SweepableTest < ActiveSupport::TestCase
   end
 
   # The review of PR #129: what he had done before he put it back settles it no more.
-  test "keeps in the queue a proposal the owner put back there, until he acts again" do
+  test "keeps in the queue a date the owner put back there, until he acts on the date again" do
     task = tasks(:forno)
-    [ -> { task.suggest_due("2026-12-21", reason: "a lenha chega", **provenance_of(:agent)); task.due_proposals.sole },
-      -> { Proposal.propose(kind: "fechar-acao", target: task, summary: "Forno conferido", **provenance_of(:agent)) } ].each_with_index do |open, turn|
-      proposal = acting_as(:agent, &open)
-      acting_as(:owner) { task.set_due("2026-12-2#{turn + 2}") }
-      assert_equal "rejeitada", proposal.reload.status
+    acting_as(:agent) { task.suggest_due("2026-12-21", reason: "a lenha chega", **provenance_of(:agent)) }
+    proposal = task.due_proposals.sole
+    acting_as(:owner) { task.set_due("2026-12-22") }
+    assert_equal "rejeitada", proposal.reload.status
 
-      acting_as(:owner) { proposal.reopen(reason: "pensando melhor") }
-      acting_as(:agent) { task.add_note("nota #{turn}", **provenance_of(:agent)) }
-      assert_equal "aberta", proposal.reload.status, proposal.kind
+    acting_as(:owner) { proposal.reopen(reason: "pensando melhor") }
+    acting_as(:agent) { task.add_note("nota", **provenance_of(:agent)) }
+    assert_equal "aberta", proposal.reload.status
 
-      acting_as(:owner) { task.set_due("2026-12-2#{turn + 5}") }
-      assert_equal "rejeitada", proposal.reload.status, proposal.kind
-    end
+    acting_as(:owner) { task.set_due("2026-12-25") }
+    assert_equal "rejeitada", proposal.reload.status
   end
 
   test "accepting a proposal settles the other proposals its effect made obsolete" do

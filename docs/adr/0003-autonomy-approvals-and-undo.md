@@ -240,13 +240,20 @@ it is read for tasks, undo and doors (the other records and the extensions follo
    replaced, or emptying a field he filled. Another value is a change of the agent's own, as before. If overruled: a
    field he edited is his, and an agent only proposes on it.
 3. **What a record was opened with is no decision on each of its fields.** His word starts at what he then changed.
-4. **A close he took back, or rejected as a proposal, is not repeated on the same signal.** The same signal is the same
-   source or the same card, PR or commit, however written and whenever read again (`Evidence#same_signal?`). In doubt
-   it is the same, and the agent proposes. A different one still closes.
+4. **Once the owner reopened a task, or rejected closing it as a proposal, his last word is that it stays open, and an
+   agent alone or an unattended run never closes it again, whatever the signal: it proposes.** No reading of a card, a
+   link or a key closes anything, so a wrong one cannot either (`Task::Closeable#kept_open_by_owner?`). A close by him,
+   by a relay with his words, or his acceptance of a proposal is a new word and ends it; a reopening after that begins
+   it again, so new evidence reaches him as a proposal, always. If overruled: a provably different signal closes again
+   by itself.
 5. **The decider judges whether two tasks are one, never what he said of them.** An agent does not merge two he judged
-   different (on opening one included), unmerged, or refused to merge. A merge that would settle something of his is
-   proposed, and the decider is not asked: two firm dates that differ, a task on `watching`, a task he reopened. It is
-   read again as the merge is written, for what he said meanwhile.
+   different (on opening one included), unmerged, or refused to merge; nor two that would end in one task through a
+   third he merged before; nor a pair with a task on `watching`. A merge on the decider's yes writes on either task
+   what its plan says (`Task::Merge#acts`), and each change answers to his word as the task's own command does (item
+   2): a title, a link, a date, a person, a blocker. One that is his is proposed. An agent's `title:` never takes the
+   place of a title he gave. It is read before the decider is asked, so nothing leaves Brain for a pair that is his,
+   and again in the transaction that writes. If overruled: an agent's merge may give the task that stays a title of its
+   own over one he never changed.
 6. **Only his voice takes a task off `watching`**, whoever put it there (G-10).
 7. **Closing is still the safe side, so anyone closes a door, but one whose being open protects him.** Of today's doors
    that is the weekly backup alone (`DoorSetting::PROTECTIONS`): closed, he loses his copies. Foco, exports, the
@@ -255,3 +262,10 @@ it is read for tasks, undo and doors (the other records and the extensions follo
    an extension).
 8. **A refusal says the way that is open**: propose (`proposals.propose`, built here), ask (`questions.ask`), or relay
    his literal words.
+
+**Whose an extension's event is (the review of part a).** What an extension records keeps the voice it was done in: the
+caller's for its own command on its own records, so the owner's edit of an opportunity on his page is his, and a
+relay's with his words is his; the extension's own when it acts for itself, which is never his. An event from before
+this was written carries no voice: it is read by the presence that drove it, as the owner's when that was his. That is
+the safe side, since an agent then proposes. An unattended run's undo that turns the memory off stays allowed: it only
+holds back, and Saúde shows it.

@@ -80,6 +80,45 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     end
   end
 
+  test "leaves an agent its own new value on a field he gave, and keeps a field he emptied empty" do
+    acting_as(:owner) { task.revise({ link: "https://dona.example" }) }
+    acting_as(:agent) { task.revise({ link: "https://outra.example" }, **provenance_of(:agent)) }
+    assert_equal "https://outra.example", task.reload.link, "a value of its own, over one of his"
+
+    acting_as(:relay) { task.revise({ link: nil }) }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { task.revise({ link: "https://dona.example" }, **provenance_of(:agent)) } }
+    assert_nil task.reload.link
+  end
+
+  # What he said in Brain 2 counts: its imported events are read by their voice there.
+  test "reads a reopening, a close and a drop imported from Brain 2 as his word on keeping a task open" do
+    task = tasks(:forno_novo)
+    acting_as(:owner) { task.close(how: "feito") }
+    closed = task.events.order(:id).last
+    assert_not task.reload.kept_open_by_owner?, "his close ended it"
+
+    v2 = ->(action) { Event.create!(closed.attributes.except("id").merge("action" => action, "particulars" => { "v2" => { "by" => "owner" } })) }
+    v2.("v2_action_reopened")
+    assert_predicate task.reload, :kept_open_by_owner?
+
+    v2.("v2_action_closed")
+    refute task.reload.kept_open_by_owner?
+    v2.("v2_action_reopened")
+    assert_predicate task.reload, :kept_open_by_owner?
+    v2.("v2_action_dropped")
+    refute task.reload.kept_open_by_owner?
+  end
+
+  test "does not bring back a title he replaced in lower case or with a full stop" do
+    acting_as(:owner) { task.revise({ title: "Conferir o forno a lenha" }) && task.revise({ title: "Conferir a chaminé" }) }
+
+    [ "conferir o forno a lenha", "Conferir o Forno a Lenha.", "  CONFERIR   O FORNO A LENHA  " ].each do |title|
+      assert_raises(Brain::Error::GateRequired, title) { acting_as(:agent) { task.revise({ title: }, **provenance_of(:agent)) } }
+    end
+    acting_as(:agent) { task.revise({ title: "Conferir o forno a lenha e a chaminé" }, **provenance_of(:agent)) }
+    assert_equal "Conferir o forno a lenha e a chaminé", task.reload.title
+  end
+
   test "remembers a value he replaced however long ago, until he gives it again" do
     acting_as(:owner) { %w[ Chaminé Lenha ].each { |title| task.revise({ title: }) } }
     back = -> { acting_as(:agent) { task.revise({ title: "Conferir o forno a lenha" }, **provenance_of(:agent)) } }

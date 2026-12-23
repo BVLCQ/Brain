@@ -1,0 +1,61 @@
+# What an agent says for a proposal, and what it adds while the proposal waits (#70, D-11). An agent asks one thing of a kind
+# about a task at a time: asking again finds the open proposal, and what it says anew is added there, so the owner reads one
+# item and not one for each round. Each text is kept in its event, which is what tells a new reason from an old one.
+module Proposal::Evidenced
+  extend ActiveSupport::Concern
+
+  # Past this it waits for the owner as it is.
+  EVIDENCE_MAX = 6_000
+
+  included do
+    acts :evidenced, as: :fact, undo: ->(event, **provenance) { write_evidence(event.particulars.dig("before", "evidence"), **provenance) }
+  end
+
+  class_methods do
+    # What an agent alone or an unattended run proposes: the proposal, and whether this call opened it (`:proposed`), added
+    # evidence to the open one (`:added`), or said nothing new (`:standing`).
+    def ask(kind:, summary:, target: nil, into: nil, evidence: nil, **provenance)
+      transaction do
+        if (open = standing(kind:, summary:, target:, into:))
+          said = [ summary, evidence ].compact_blank.reject { open.told?(it) }
+          open.write_evidence([ open.evidence.presence, *said ].compact.join(" · "), said:, **provenance) if said.any?
+          [ open, said.any? ? :added : :standing ]
+        else
+          [ propose(kind:, summary:, target:, into:, evidence:, **provenance), :proposed ]
+        end
+      end
+    end
+
+    private
+      # The open proposal of this kind about the same task, or, about anything else, the one in the same words.
+      def standing(kind:, summary:, target:, into:)
+        about = [ target, into ].map { Codes.parse(it) || it.to_s.strip.presence }
+
+        pending.where(kind:).includes(:target, :into).order(:id).find do
+          [ it.target&.code || it.target_code, it.into&.code ] == about && (kind.in?(Proposal::TASK_KINDS) || Folding.same_words?(it.summary, summary))
+        end
+      end
+  end
+
+  # Whether it already gave the owner this reason; no reason at all is nothing new.
+  def told?(text)
+    text.blank? || reasons.any? { Folding.same_words?(it, text) }
+  end
+
+  def write_evidence(text, said: [], prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:evidenced, :not_open, status:) unless pending?
+    refuse_to(:evidenced, :evidence_full, field: :evidence, max: EVIDENCE_MAX) if text.to_s.length > EVIDENCE_MAX
+
+    transaction do
+      before = evidence
+      update!(evidence: text)
+      track_event :evidenced, particulars: { before: { evidence: before }, after: { evidence: text }, said: }.compact_blank, prov:, source:, occurred_on:
+    end
+  end
+
+  private
+    def reasons
+      kept = events.where(action: %w[ proposal_opened proposal_evidenced ]).map(&:particulars)
+      [ summary, evidence, *kept.flat_map { [ it.dig("after", "evidence"), *it["said"] ] } ].compact_blank
+    end
+end

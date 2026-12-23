@@ -91,7 +91,8 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   | agent alone | `gate_required` | yes, listed in "fez sozinho" | `gate_required` | yes | yes (the owner's words: `gate_required`), listed |
   | Auto-sync | `gate_required` | yes, listed | `forbidden_presence` | yes | yes (the owner's words: `forbidden_presence`), listed |
 - **Without a hard signal** the agent opens a proposal (`fechar-acao`, `descartar-acao`, `unificar-acao`, …) or a
-  question. A rejected proposal is not proposed again without new evidence.
+  question. A rejected proposal does not come back for the same reason, whatever the source or the wording (D-11), and an
+  agent has one open proposal of a kind about a task: new evidence is added to it.
 - **Still the owner's** (D-04): what leaves the machine, structural planning changes, deletes, and merges other than
   duplicates. These go through the gate in the UI, or through a relayed approval with the owner's quote.
 

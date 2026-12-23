@@ -137,7 +137,7 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
     assert_equal [ "aposentado", "o forno novo chega antes" ], [ process.status, process.retired_reason ]
     assert_equal [ "agent", "cli", "ok", "processes.retire" ], Approval.last.values_at(:presence, :via, :quote, :command)
     assert_equal [ "extension", "processes", "agent", "ok" ], process.events.sole.values_at(:actor_kind, :actor_name, :presence, :quote)
-    assert_equal({ "reason" => "o forno novo chega antes", "via" => "cli" }, process.events.sole.particulars, "the relayed act keeps how its yes came in")
+    assert_equal({ "reason" => "o forno novo chega antes", "via" => "cli", "voice" => "relay" }, process.events.sole.particulars, "the relayed act keeps how its yes came in")
   end
 
   test "refuses a relay whose words are not the owner's yes, or that names no reason" do
@@ -445,7 +445,7 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to "/portfolio/processos/#{process.code}"
     assert_equal [ "aposentado", "o forno novo chega antes" ], [ process.reload.status, process.retired_reason ]
-    assert_equal({ "reason" => "o forno novo chega antes" }, process.events.sole.particulars)
+    assert_equal({ "reason" => "o forno novo chega antes", "voice" => "owner" }, process.events.sole.particulars)
     assert_equal [ "owner", "ui", nil, "processes.retire" ], Approval.last.values_at(:presence, :via, :quote, :command)
     follow_redirect!
     assert_select "#toasts .alert", text: /PROC-0091 aposentado/

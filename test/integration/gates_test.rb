@@ -191,7 +191,7 @@ class GatesTest < ActionDispatch::IntegrationTest
             assert_response :redirect, path
 
             assert_empty written_since(rows).keys - columns, "#{path} writes what its answer in PARAMS_ONLY does not say"
-            unsaid = Event.where(id: last.succ..).where.not(action: "approval_granted").flat_map { texts_in(it.particulars.except("before", *columns.filter_map { |name| name[/\Aevent\.(.+)/, 1] })) }
+            unsaid = Event.where(id: last.succ..).where.not(action: "approval_granted").flat_map { texts_in(it.particulars.except("before", "voice", *columns.filter_map { |name| name[/\Aevent\.(.+)/, 1] })) }
               .reject { |text| shown.include?(text) || text == given || text.in?(STATES) }
             assert_empty unsaid, "#{path} records what its dialog does not show"
           end

@@ -46,10 +46,32 @@ class Autonomy::OwnerWord
       edits.first if edits.first&.particulars&.dig("after", field).present?
     end
 
-    # His last word on this very value, however long ago: he gave it, or he replaced it.
+    # His last word on the field, however long ago: the value he replaced does not come back, and a field he emptied is not
+    # filled over him.
     def put_back(edits, field, value)
-      his = edits.find { it.particulars.values_at("before", "after").any? { |side| side[field] == value } }
-      his if his && his.particulars["after"][field] != value
+      latest = edits.first
+      return unless latest
+
+      before, after = sides(latest, field)
+      # A field he left empty is not filled over him; one he gave a value keeps only that value from coming back.
+      after.blank? ? latest : replaced_value(edits, field, value)
+    end
+
+    def replaced_value(edits, field, value)
+      his = edits.find { sides(it, field).any? { |side| same?(side, value) } }
+      return unless his
+
+      before, after = sides(his, field)
+      his if !same?(after, value) || (before == value && after != value)
+    end
+
+    def sides(event, field)
+      event.particulars.values_at("before", "after").map { it[field] }
+    end
+
+    # However it is written: a title he replaced does not come back in lower case or with a full stop.
+    def same?(one, other)
+      one.is_a?(String) && other.is_a?(String) ? Folding.same_words?(one, other) : one == other
     end
 
     # The newest first.

@@ -125,11 +125,19 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     undo_as "agente", original.events.sole, { prov: "observado", source: "SRC-0901" }
 
     assert_equal [ "gate_required", "descartado" ], [ response.parsed_body.dig("error", "code"), original.reload.status ]
-    assert_not Event.new(presence: "owner", actor_kind: "extension").by_owner?
-    # Only the import tells whose act it was in Brain 2; written by anyone else, a `v2` says nothing, either way.
+    # An extension's event keeps the voice it was done in: the extension's own is never his; an older one, with no voice,
+    # is read by the presence that drove it, so one of his presence is his (the safe side).
+    assert_not Event.new(presence: "owner", actor_kind: "extension", particulars: { "voice" => "extension" }).by_owner?
+    assert Event.new(presence: "owner", actor_kind: "extension", particulars: { "voice" => "owner" }).by_owner?
+    assert Event.new(presence: "agent", actor_kind: "extension", particulars: { "voice" => "relay" }).by_owner?
+    assert_not Event.new(presence: "owner", actor_kind: "extension", particulars: { "voice" => "agent" }).by_owner?
+    assert Event.new(presence: "owner", actor_kind: "extension").by_owner?
+    assert_not Event.new(presence: "agent", actor_kind: "extension").by_owner?
+    # Only the import tells whose act it was in Brain 2; written by anyone else, a `v2` says nothing, and an extension's
+    # event of his presence is his by that presence alone.
     assert Event.new(presence: "owner", actor_kind: "import", particulars: { "v2" => { "by" => "owner" } }).by_owner?
     assert_not Event.new(presence: "owner", actor_kind: "import", particulars: { "v2" => { "by" => "agent" } }).by_owner?
-    assert_not Event.new(presence: "owner", actor_kind: "extension", particulars: { "v2" => { "by" => "owner" } }).by_owner?
+    assert Event.new(presence: "owner", actor_kind: "extension", particulars: { "v2" => { "by" => "owner" } }).by_owner?
     assert_not Event.new(presence: "agent", actor_kind: "agent", particulars: { "v2" => { "by" => "owner" } }).by_owner?
     assert Event.new(presence: "owner", actor_kind: "owner", particulars: { "v2" => { "by" => "agent" } }).by_owner?
     assert_not Event.new(presence: "agent", actor_kind: "agent").by_owner?

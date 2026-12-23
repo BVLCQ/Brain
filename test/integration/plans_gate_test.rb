@@ -80,11 +80,11 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       unrelated: -> { agent { tasks(:das).edit(effort: "2h", **PROV) } } },
     "actions.reopen" => { path: "/tarefas/TASK-0906/reabertura", scope: :task, params: {}, reason: true, tool: [ "brain_tasks", "reopen", { task_id: "TASK-0906" } ],
       done: -> { Task.find_by_code!("TASK-0906").open? }, shown: [ /\ATASK-0906 · .* volta a ficar aberta/ ],
-      changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0906", :applied) }, unrelated: -> { propose("TASK-0901") } },
+      changes: {}, stands: { "an agent proposed a change to it" => PROPOSED.("TASK-0906", :applied).first }, unrelated: -> { propose("TASK-0901") } },
     "actions.not_dup" => { path: "/tarefas/TASK-0904/nao-duplicada", params: { other: "TASK-0901" }, reason: true, tool: [ "brain_tasks", "not_dup", { task_id: "TASK-0904" } ],
       done: -> { tasks(:das).duplicate_pairs.exists? }, shown: [ /TASK-0904.*Conferir o DAS.*TASK-0901.*Conferir o forno/ ],
-      changes: { "an agent renamed one of the two" => [ -> { agent { tasks(:forno).revise({ title: "Título do agente" }, **PROV) } }, /Título do agente/ ],
-        "an agent proposed a change to it" => PROPOSED.("TASK-0904", :applied) }, unrelated: -> { propose("TASK-0901") } },
+      changes: { "an agent renamed one of the two" => [ -> { agent { tasks(:forno).revise({ title: "Título do agente" }, **PROV) } }, /Título do agente/ ] },
+      stands: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :applied).first }, unrelated: -> { propose("TASK-0901") } },
     "proposals.accept, a closing" => { path: "/revisao/PROP-0990/aceite", params: { how: "pago hoje" }, asks: "fechar-acao", tool: [ "brain_review", "accept", { proposal_id: "PROP-0990" } ],
       done: -> { tasks(:das).reload.closed? }, shown: [ /\ASe aceitar: Fechar TASK-0904/, /pago hoje/ ],
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) }, unrelated: -> { propose("TASK-0901") } },
@@ -93,7 +93,7 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) }, unrelated: -> { propose("TASK-0901") } },
     "proposals.accept, a reestimate" => { path: "/revisao/PROP-0990/aceite", params: { effort: "3h" }, asks: "reestimar", tool: [ "brain_review", "accept", { proposal_id: "PROP-0990" } ],
       done: -> { tasks(:das).reload.effort_minutes == 180 }, shown: [ /\ASe aceitar: Atualizar TASK-0904/, /3h/ ],
-      changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :applied) }, unrelated: -> { propose("TASK-0901") } },
+      changes: {}, stands: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :applied).first }, unrelated: -> { propose("TASK-0901") } },
     "review.accept_batch" => { path: "/revisao/aceite-em-lote", params: { codes: %w[ PROP-0990 ] }, asks: "fechar-acao", tool: [ "brain_review", "accept_batch", {} ],
       done: -> { tasks(:das).reload.closed? }, shown: [ /\APROP-0990 · Fechar TASK-0904/, "Como foi: Como a ata diz" ],
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) }, unrelated: -> { propose("TASK-0901") } }
@@ -110,6 +110,19 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       assert_difference(-> { Approval.count }, 1) { confirm command }
       assert_response :see_other
       assert instance_exec(&command[:done])
+    end
+
+    # Since #70 an update proposed to a task that stays open changes no plan: the gate shows what it showed, and the
+    # owner's answer goes through. His note is no answer to a proposal he has not read (D-11).
+    (command[:stands] || {}).each do |change, act|
+      test "keeps the gate of #{name} open, and writes what it said, when #{change} after it opened" do
+        open_gate command
+        instance_exec(&act)
+
+        assert_difference(-> { Approval.count }, 1) { confirm command }
+        assert_response :see_other
+        assert instance_exec(&command[:done])
+      end
     end
 
     command[:changes].each do |change, (act, line)|
@@ -211,7 +224,7 @@ class PlansGateTest < ActionDispatch::IntegrationTest
     other = propose("TASK-0904")
     merge = agent { Proposal.propose(kind: "unificar-acao", summary: "A mesma vistoria", target: tasks(:centeio), into: tasks(:forno), **PROV) }
     owner { Task.open(title: "Limpar o forno a lenha") }
-    # Only the owner's own touch settles what a task that stays open has, so these are told from an agent's act.
+    # Nothing settles what a task that stays open has, not the owner's own touch (#70): these are told from an agent's act.
     touched = propose("TASK-0001")
     effort = agent { Proposal.propose(kind: "reestimar", summary: "Leva mais", target: tasks(:cardapio), **PROV) }
     beside = propose(tasks(:cardapio).code)
@@ -234,8 +247,11 @@ class PlansGateTest < ActionDispatch::IntegrationTest
     end
     assert_match(/encerra também a proposta #{other.code} .* como rejeitada/, plan["PROP-0990"].last)
     assert_match(/\ATASK-0901 entra em TASK-0001, que fica/, plan.find { |code, _| code.start_with?("DUPE:") }.last.first)
-    assert_match(/proposta #{touched.code} .* sem aplicar/, plan.find { |code, _| code.start_with?("DUPE:") }.last.last)
-    assert_match(/proposta #{beside.code} .* sem aplicar/, plan.fetch(effort.code).last)
+    # The owner's touch of that open task settles nothing there (#70): no plan lists the proposal he has not read.
+    assert plan.values.compact.flatten.none? { |line| line.include?(touched.code) }, plan.inspect
+    # Nor does a reestimate's plan list an update proposed beside it, on a task that stays open.
+    assert_equal 1, plan.fetch(effort.code).size
+    assert_not plan.fetch(effort.code).last.include?(beside.code)
     assert_nil plan.fetch(door.code)
     assert_nil plan.fetch("ASK-0901")
   end

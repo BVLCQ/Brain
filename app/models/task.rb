@@ -166,9 +166,16 @@ class Task < ApplicationRecord
       end
     end
 
+    # Accepting an update records the owner's yes and changes nothing (Proposal::RECORD_ONLY_KINDS), so after one the agent is
+    # sent for his words and not to propose again.
+    def keep_watching
+      accepted = proposals.where(kind: "atualizar-acao", status: "aceita").order(:id).last
+      accepted ? refuse_over_owner(:updated, :watching_accepted, proposal: accepted.code) : refuse_over_owner(:updated, :watching_owner_only)
+    end
+
     def assign_edit(changes)
       self.owner, self.list = owner_and_list_after(changes.key?(:owner) ? Person.resolve(changes[:owner]) : nil, changes[:list])
-      refuse_over_owner(:updated, :watching_owner_only) if list_was == "watching" && list != "watching" && Current.agent_voice?
+      keep_watching if list_was == "watching" && list != "watching" && Current.agent_voice?
       self.status = settable_status(changes[:status]) if changes.key?(:status)
       self.effort_minutes = Effort.parse(changes[:effort]) if changes.key?(:effort)
       assign_plan(changes)

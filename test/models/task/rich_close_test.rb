@@ -34,7 +34,7 @@ class Task::RichCloseTest < ActiveSupport::TestCase
   end
 
   test "updates the task's own win instead of recording a second one, keeping what it already cited" do
-    acting_as(:owner) { tasks(:farinha).reopen(reason: "faltou conferir o centeio") }
+    reopened_by_system(tasks(:farinha))
 
     assert_no_difference -> { Win.count } do
       acting_as(:agent) { tasks(:farinha).close(evidence: evidences(:forno_conferido), outcome: "trigo e centeio no estoque", impact: IMPACT, prov: "doc", source: "SRC-0904") }
@@ -123,7 +123,7 @@ class Task::RichCloseTest < ActiveSupport::TestCase
   end
 
   test "takes back the revision the close made to the task's own win" do
-    acting_as(:owner) { tasks(:farinha).reopen(reason: "faltou conferir o centeio") }
+    reopened_by_system(tasks(:farinha))
     acting_as(:agent) { tasks(:farinha).close(evidence: evidences(:forno_conferido), impact: IMPACT, prov: "doc", source: "SRC-0904") }
 
     acting_as(:owner) { tasks(:farinha).events.where(action: "task_closed").sole.undo }
@@ -152,6 +152,9 @@ class Task::RichCloseTest < ActiveSupport::TestCase
   end
 
   private
+    # Reopened, and not by the owner, whose reopening an agent never closes again (#70).
+    def reopened_by_system(task) = acting_as(:system) { task.reopen(reason: "faltou conferir o centeio") }
+
     def rich_close(task, documents: %w[ SRC-0902 src-0901 ], who: :agent)
       acting_as(who) do
         task.close(how: "instalado e testado pelo Heitor-demo", outcome: "primeira fornada saiu às 5h", evidence: evidences(:forno_conferido),

@@ -3,7 +3,7 @@
 # field, and its history from the events, whatever its status.
 #
 # `proposals.propose` (the `create` face) is where an agent that may not act goes instead (ADR-0003: a guess, or what only
-# the owner changes back, D-11): it opens the proposal, or finds the open one that already asks the same.
+# the owner changes back, D-11): it opens the proposal, or adds what it says anew to the open one that asks the same.
 class ProposalsController < ApplicationController
   command "proposals.propose", on: :create, kind: :fact, agent_only: true, inverse: "events.undo", ui: false,
     params: {
@@ -21,11 +21,8 @@ class ProposalsController < ApplicationController
   end
 
   def create
-    asked = params.permit(:kind, :summary, :target, :into).to_h.symbolize_keys.compact_blank
-    standing = Proposal.standing(**asked)
-    @proposal = standing || Proposal.propose(**asked, evidence: params[:evidence].presence, **params.permit(:prov, :source).to_h.symbolize_keys.compact_blank)
-    @newly_proposed = standing.nil?
+    @proposal, @outcome = Proposal.ask(**params.permit(:kind, :summary, :target, :into, :evidence, :prov, :source).to_h.symbolize_keys.compact_blank)
 
-    render :create, layout: "command", status: (@newly_proposed ? :created : :ok)
+    render :create, layout: "command", status: (@outcome == :proposed ? :created : :ok)
   end
 end

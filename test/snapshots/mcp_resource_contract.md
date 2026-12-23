@@ -560,7 +560,7 @@ Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descarta
 
 ### `brain_review.propose`
 
-Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir ou reestimar uma tarefa, mudar o plano, outro), com a evidência: a proposta espera por ele em Revisão. A mesma proposta aberta é devolvida; uma rejeitada só volta com evidência nova. Uma data vai em actions.update.
+Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir ou reestimar uma tarefa, mudar o plano, outro), com a evidência: a proposta espera por ele em Revisão. De cada tipo há uma aberta por tarefa, e o que você diz de novo vai para a evidência dela; uma rejeitada só volta com evidência nova. Uma data vai em actions.update.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: não pode; um agente repassando o dono (quote): não pode; um agente: pode; uma rodada automática: pode
@@ -928,7 +928,7 @@ Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mesc
 
 ### `brain_tasks.close`
 
-Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem de novo pelo sinal de um fechamento que o dono desfez ou rejeitou. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa.
+Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem uma que o dono reabriu ou não quis fechar (essa ele propõe). O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa.
 
 - escopo write · autônoma, com desfazer · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com a evidência de um sinal forte; uma rodada automática: pode, com a evidência de um sinal forte

@@ -32,14 +32,18 @@ class Event < ApplicationRecord
     persisted? || super
   end
 
-  # Whether the owner did it: in person, or through an agent with his words. An extension speaks for itself under whatever
-  # presence drove it (R7), and a Brain 2 event in the voice it had there (`by`), whoever ran the import. Only the
-  # import's own events carry that voice: anywhere else, a `v2` is what somebody wrote.
+  # Whether the owner did it: in person, or through an agent with his words. What an extension records keeps the voice it
+  # was done in (Eventable#track_event): the caller's, for its own command on its own records, and the extension's when it
+  # acts for itself (R7). An older one kept no voice, so what his presence drove counts as his: the safe side, since an
+  # agent then proposes (D-11). A Brain 2 event has the voice it had there (`by`), whoever ran the import. Only the import's
+  # own events carry that voice: anywhere else, a `v2` is what somebody wrote.
   def by_owner?
     if actor_kind == "import" && (imported = particulars["v2"])
       imported["by"] == "owner"
+    elsif actor_kind == "extension" && (voice = particulars["voice"])
+      voice.in?(%w[ owner relay ])
     else
-      actor_kind != "extension" && (presence == "owner" || (presence == "agent" && quote.present?))
+      presence == "owner" || (presence == "agent" && quote.present?)
     end
   end
 

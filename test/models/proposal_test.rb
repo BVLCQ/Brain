@@ -103,17 +103,27 @@ class ProposalTest < ActiveSupport::TestCase
     error = assert_raises(Brain::Error::Validation) do
       propose(kind: "fechar-acao", summary: "Forno pronto", target: "TASK-0901", evidence: " heitor-demo  disse que acendeu o forno no SÁBADO ")
     end
-    assert_equal "proposal_opened: PROP-0903 já foi rejeitada (ainda falta conferir a chaminé) — só proponha de novo com evidência nova",
+    assert_equal "proposal_opened: PROP-0903 já foi rejeitada (ainda falta conferir a chaminé) — só proponha de novo com evidência nova; a mesma, de outra fonte ou escrita de outro jeito, não conta",
       error.message
     assert_equal "evidence", error.details[:field]
 
     with_new_text = propose(kind: "fechar-acao", summary: "Forno pronto", target: "TASK-0901", evidence: "Caio-demo conferiu a chaminé")
     acting_as(:owner) { with_new_text.reject(reason: "a chaminé ainda não foi trocada") }
-    from_new_source = propose(kind: "fechar-acao", summary: "Forno pronto", target: "TASK-0901", evidence: rejected.evidence,
-      source: "SRC-0002")
-
-    assert from_new_source.pending?
+    [ { evidence: "#{rejected.evidence}." }, { evidence: rejected.evidence.upcase, source: "SRC-0002" }, { evidence: with_new_text.evidence, summary: "Outro resumo" },
+      { summary: rejected.summary } ].each do |given|
+      assert_raises(Brain::Error::Validation, given.inspect) { propose(kind: "fechar-acao", target: "TASK-0901", **{ summary: "Forno pronto" }.merge(given)) }
+    end
     assert propose(kind: "atualizar-acao", summary: "Forno pronto", target: "TASK-0901", evidence: rejected.evidence).pending?
+  end
+
+  test "compares a rejected proposal with no target by its summary, whatever the evidence" do
+    rejected = propose(kind: "outro", summary: "Trocar a lenha de fornecedor")
+    acting_as(:owner) { rejected.reject(reason: "não") }
+
+    # The same words, with nothing new to go on them, do not come back; with new evidence they are a new reason.
+    assert_raises(Brain::Error::Validation) { propose(kind: "outro", summary: "trocar a LENHA de fornecedor.") }
+    assert propose(kind: "outro", summary: "trocar a LENHA de fornecedor.", evidence: "outro coisa").pending?
+    assert propose(kind: "outro", summary: "Comprar um forno novo", evidence: nil).pending?
   end
 
   test "compares a rejected proposal with no target by its summary" do

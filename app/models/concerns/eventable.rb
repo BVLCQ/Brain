@@ -95,6 +95,8 @@ module Eventable
     # A relayed act records how the owner's words came in (ADR-0003's `approved_via`, D-06): the CLI or MCP.
     particulars = particulars.merge(via: Current.via) if Current.voice == "relay" && Current.via
     particulars = particulars.merge(evidence_id: evidence.id) if evidence
+    # Whose act an extension's event is (Event#by_owner?): the caller of its command, or the extension itself.
+    particulars = particulars.merge(voice: Current.voice) if Current.acting_extension
     # The verdict's word rides the event; its tokens do not (P5-09b): they are the usage record's, and events
     # are immutable and go into every backup.
     particulars = particulars.merge(verdict: verdict.to_h.except(:input_tokens, :output_tokens)) if verdict
@@ -109,6 +111,12 @@ module Eventable
     scope = events.where(id: since.succ..)
     scope = scope.where(action: actions) if actions.any?
     scope.order(:id).select(&:by_owner?)
+  end
+
+  # The event of the owner's that this change would take back, were an agent to make it (Autonomy::OwnerWord), or nil.
+  def owner_word_against(verb, particulars)
+    act = self.class.declared_acts[verb.to_s]
+    Autonomy::OwnerWord.new(self, verb, act, particulars.as_json).against if act&.opposite
   end
 
   private
@@ -140,9 +148,7 @@ module Eventable
     end
 
     def refuse_against_owner_word(verb, action, particulars)
-      act = self.class.declared_acts[verb.to_s]
-
-      if act&.opposite && Current.agent_voice? && (his = Autonomy::OwnerWord.new(self, verb, act, particulars).against)
+      if Current.agent_voice? && (his = owner_word_against(verb, particulars))
         code = try(:code)
         Autonomy::Policy.refuse_over_owner(I18n.t("events.refusals.owner_word", action:, code:, event: his.id), review_code: code)
       end

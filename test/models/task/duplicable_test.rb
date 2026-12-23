@@ -370,6 +370,35 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     end
   end
 
+  # #70, the review of part a: a merge's plan answers to his word as the task's own command does, before the decider is asked.
+  # The duplicate carries what a merge would bring: a link, an earlier date, a person, and a blocker.
+  {
+    "the title he gave the task that stays, by the agent's own title" => [ ->(dup, keep) { keep.edit(title: "A dele") }, { title: "Outra" }, :refused ],
+    "a link he took off the task that stays" => [ ->(dup, keep) { dup.edit(link: "https://dona.example"); keep.edit(link: "https://outra.example") && keep.edit(link: nil) }, {}, :proposed ],
+    "a date he took off the task that stays, for the duplicate's earlier one" => [ ->(dup, keep) { dup.set_due("2026-12-10") && keep.clear_due }, {}, :proposed ],
+    "a person he took off the task that stays" => [ ->(dup, keep) { dup.involve("caio-demo"); keep.involve("caio-demo") && keep.uninvolve("caio-demo") }, {}, :proposed ],
+    "a blocker he took off the task that stays" => [ ->(dup, keep) { dup.add_blocker("TASK-0905"); keep.add_blocker("TASK-0905") && keep.remove_blocker("TASK-0905") }, {}, :proposed ],
+    "a block the merge would move to the task that stays, which he took off the task it blocks" => [
+      ->(dup, keep) { tasks(:centeio).add_blocker(dup); tasks(:centeio).add_blocker(keep) && tasks(:centeio).remove_blocker(keep) }, {}, :proposed ]
+  }.each do |name, (act, given, ends)|
+    test "holds an agent's merge, asking no decider, when it would take back #{name}" do
+      dup, keep = tasks(:forno_novo), tasks(:forno)
+      acting_as(:owner) { instance_exec(dup.reload, keep.reload, &act) }
+      before = [ dup.reload, keep.reload, tasks(:centeio).reload ].map(&:attributes)
+      merge = -> { acting_as(:agent) { dup.reload.merge_or_propose(into: keep.reload, decider: NeverAsked.new, **provenance_of(:agent), **given) } }
+
+      if ends == :refused
+        error = assert_raises(Brain::Error::GateRequired) { merge.() }
+        assert_match "o título de TASK-0901 é do dono", error.message
+      else
+        assert_equal "unificar-acao", merge.().kind
+      end
+      # Nobody present is refused a merge, and never reaches the decider.
+      assert_raises(Brain::Error::GateRequired) { acting_as(:unattended) { dup.reload.merge_or_propose(into: keep, **provenance_of(:unattended)) } }
+      assert_equal before, [ dup.reload, keep.reload, tasks(:centeio).reload ].map(&:attributes)
+    end
+  end
+
   test "keeps an agent from judging different again a pair whose judgement the owner took back" do
     dup, keep = tasks(:forno_novo), tasks(:cardapio)
     acting_as(:agent) { dup.not_duplicate(keep, reason: "uma é compra", **provenance_of(:agent)) }
@@ -386,12 +415,16 @@ class Task::DuplicableTest < ActiveSupport::TestCase
   # A merge that would take something of his away waits for him, whatever the decider would say.
   {
     "their firm dates differ" => [ ->(dup, _) { dup.set_due("2026-12-15") }, "as duas têm prazo firme e diferente (15/12/2026 na que sai, 18/12/2026 na que fica): só o dono escolhe" ],
-    "the one that leaves is on watching" => [ ->(dup, _) { dup.revise({ list: "watching" }) }, "TASK-0902 está em Observando, e só o dono a tira de lá" ],
-    "he reopened the one that leaves" => [ ->(dup, _) { dup.close && dup.reopen(reason: "falta pagar") }, "o dono reabriu TASK-0902, e uni-la a fecharia de novo" ]
+    "the one that leaves is on watching" => [ ->(dup, _) { dup.revise({ list: "watching" }) }, "TASK-0902 está em Observando, e só o dono decide por ela" ],
+    "the one that stays is on watching" => [ ->(_, keep) { keep.revise({ list: "watching" }) }, "TASK-0901 está em Observando, e só o dono decide por ela" ],
+    "he rejected closing the one that leaves" => [ ->(dup, _) { Proposal.propose(kind: "fechar-acao", target: dup, summary: "Chegou").reject(reason: "não") }, "o dono reabriu TASK-0902, ou não quis que ela fechasse, e uni-la a fecharia" ],
+    "he judged another that ended in one of them different" => [
+      ->(dup, keep) { tasks(:cardapio).then { it.not_duplicate(dup, reason: "são duas") && it.merge(into: keep) } }, "o dono já disse que TASK-0902 e TASK-0908 não são a mesma, e esta união juntaria as duas" ],
+    "he reopened the one that leaves" => [ ->(dup, _) { dup.close && dup.reopen(reason: "falta pagar") }, "o dono reabriu TASK-0902, ou não quis que ela fechasse, e uni-la a fecharia" ]
   }.each do |name, (act, why)|
     test "proposes an agent's merge when #{name}, asking no decider" do
       dup, keep = tasks(:forno_novo), tasks(:forno)
-      acting_as(:owner) { act.(dup, keep) }
+      acting_as(:owner) { instance_exec(dup, keep, &act) }
       before = [ dup.reload.attributes, keep.reload.attributes ]
 
       proposal = acting_as(:agent) { dup.merge_or_propose(into: keep, decider: NeverAsked.new, **provenance_of(:agent)) }
@@ -593,4 +626,116 @@ class Task::DuplicableTest < ActiveSupport::TestCase
       error = assert_raises(Brain::Error::Validation, &)
       assert_equal message, error.message
     end
+  # #70, the review of part a: a merge on the decider's yes writes on the task that stays what its own commands would, so each
+  # of its changes answers to his word as they do. Random changes of his, then a merge: nothing he last said is taken back.
+  class Yes
+    def available? = true
+
+    def same_task?(*)
+      Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: "a mesma", provider: "local", model: "m")
+    end
+  end
+
+  HIS_ACTS = {
+    "titled" => ->(task, random) { task.edit(title: "Título #{random.rand(9)}") },
+    "linked" => ->(task, random) { task.edit(link: "https://forno.example/#{random.rand(9)}") },
+    "dated" => ->(task, random) { task.set_due("2026-12-1#{random.rand(9)}") },
+    "undated" => ->(task, _) { task.clear_due },
+    "put a person on" => ->(task, random) { task.involve(%w[ caio-demo sonia-demo marina-demo ][random.rand(3)]) },
+    "took a person off" => ->(task, random) { task.uninvolve(%w[ caio-demo sonia-demo ][random.rand(2)]) },
+    "blocked it by" => ->(task, random) { task.add_blocker(%w[ TASK-0905 TASK-0908 ][random.rand(2)]) },
+    "unblocked it from" => ->(task, random) { task.remove_blocker(%w[ TASK-0905 TASK-0908 ][random.rand(2)]) },
+    "closed it" => ->(task, _) { task.close(how: "feito") },
+    "reopened it" => ->(task, _) { task.reopen(reason: "faltou") },
+    "rejected closing it" => ->(task, _) { Proposal.propose(kind: "fechar-acao", target: task, summary: "Fechar?").reject(reason: "não") }
+  }.freeze
+
+  { agent: 40, unattended: 6 }.each do |who, rounds|
+    test "leaves standing what the owner last said of two tasks, in #{rounds} random rounds, before a #{who}'s merge" do
+      seen = Hash.new(0)
+
+      rounds.times do |seed|
+        random = Random.new(seed)
+        ApplicationRecord.transaction(requires_new: true) do
+          # The duplicate has what a merge carries over; the third task is one its blocker moves to. Each is opened judged
+          # against every task but the other, so that a rollback leaves the duplicate check nothing to match; in half the
+          # rounds he judged the pair itself, which holds the merge whatever else he said.
+          judged = who != :unattended && random.rand < 0.5
+          things = [ "lenha", "carvão", "farinha", "açúcar", "sal", "café", "água", "luz", "gás", "ovos", "leite" ]
+          dup = acting_as(:owner) { Task.open(title: "#{who} #{%w[ Medir Untar Peneirar Sovar Descascar Coar Pesar Afiar ].sample(random:)} #{things[seed % things.size]} #{seed}", link: "https://forno.example/lenha-#{seed}", due_on: "2026-12-10", not_duplicate_of: Task.where(status: Task::OPEN_STATUSES).where.not(code: "TASK-0905")) }
+          keep = acting_as(:owner) { Task.open(title: "#{who} #{%w[ Guardar Empilhar Secar Ralar Temperar ].sample(random:)} #{things[(seed + 3) % things.size]} para a obra #{seed}",
+            not_duplicate_of: (Task.where(status: Task::OPEN_STATUSES).where.not(id: dup.id).where.not(code: "TASK-0905").to_a + [ dup ][0, judged ? 1 : 0])) }
+          third = tasks(:centeio)
+          acts = Array.new(random.rand(4)) do
+            [ dup, keep, third ].sample(random:).then do |task|
+              name = HIS_ACTS.keys.sample(random:)
+              begin
+                acting_as(:owner) { HIS_ACTS[name].(task, random) }
+                "#{task.code[-4..]} #{name}"
+              rescue Brain::Error
+                nil
+              end
+            end
+          end.compact
+          live = [ keep, third ].to_h { |task| [ task.code, words(task).select { |word| word.last.call } ] }
+
+          merged = acting_as(who) do
+            dup.reload.merge_or_propose(into: keep.reload, title: ("Outro título" if random.rand < 0.5), decider: Yes.new, **provenance_of(who))
+            dup.reload.merged?
+          rescue Brain::Error
+            false
+          end
+          seen[merged ? "merged" : "held"] += 1
+
+          next unless merged
+
+          broken = live.flat_map { |code, held| held.select { |word| !word.last.call }.map { |word| "#{code}: #{word.first}" } }
+          assert_empty broken, "seed #{seed}, after #{acts.join(", ")}"
+          raise ActiveRecord::Rollback
+        end
+      end
+
+      if who == :unattended
+        assert_equal({ "held" => rounds }, seen, "nobody present never merges")
+      else
+        assert_operator seen["merged"], :>, rounds / 3, seen.inspect
+        assert_operator seen["held"], :>, rounds / 4, seen.inspect
+      end
+    end
+  end
+
+  private
+    # His last word on each matter of the task, each with whether it stands now: the title and the link he gave, the date he
+    # set or took off, each person and blocker he put or took, and that it stays open.
+    def words(task)
+      his = task.owner_events.reverse
+
+      [ *%w[ title link ].filter_map { |field| field_word(task, his, field) },
+        *%w[ person blocked_by ].flat_map { |key| pair_words(task, his, key) },
+        due_word(task, his), (kept_open_word(task) if task.kept_open_by_owner?) ].compact
+    end
+
+    def field_word(task, his, field)
+      event = his.find { it.action == "task_updated" && it.particulars["after"].key?(field) } or return
+      [ "#{field} #{event.particulars["after"][field].inspect}", -> { task.reload[field] == event.particulars["after"][field] } ]
+    end
+
+    def pair_words(task, his, key)
+      on, off = "task_#{key == "person" ? "in" : ""}#{key == "person" ? "volved" : "blocked"}", "task_un#{key == "person" ? "involved" : "blocked"}"
+
+      his.select { it.action.in?([ on, off ]) }.map { |event| [ event.particulars[key], event.action == on ] }.group_by(&:first)
+        .filter_map { |name, (event, *)| [ "#{key} #{name} #{event ? "on" : "off"}", -> { names(task, key).include?(name) == event } ] }
+    end
+
+    def names(task, key)
+      key == "person" ? task.reload.people.map(&:slug) : task.reload.blocked_by.map(&:code)
+    end
+
+    def due_word(task, his)
+      event = his.find { it.action.in?(Task::Dueable::DUE_ACTIONS) && it.particulars.dig("after", "due_on") != it.particulars.dig("before", "due_on") } or return
+      on = event.particulars.dig("after", "due_on")
+      [ "due #{on || "off"}", -> { task.reload.due_on&.iso8601 == on } ]
+    end
+
+    def kept_open_word(task) = [ "kept open", -> { task.reload.open? } ]
 end

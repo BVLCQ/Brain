@@ -247,11 +247,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - whatever this table allows, an agent alone and an unattended run never take back the owner's last word on the same
     matter (D-11, #70): a person, a blocker or a note he put on or took off, a field he edited, a pair whose judgement he
     took back, and the list of a `watching` task.
-
-  On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonomous change, so an agent alone or an
+On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonomous change, so an agent alone or an
   unattended run closes only with an `Evidence` of a hard-signal kind (`gate_required` otherwise: it proposes), and
-  never a `watching` task (`validation`, P4-09), nor again on the signal of a close the owner reopened or rejected as
-  a proposal (`Evidence#same_signal?`: the same source, card, PR or commit, however written and whenever read; #70);
+  never a `watching` task (`validation`, P4-09), nor one the owner kept open (`kept_open_by_owner?`, D-11): once he
+  reopened it, or rejected closing it as a proposal, it stays open to an agent alone and an unattended run whatever the
+  signal, and they propose; his own close, a relay's with his words, or his acceptance of a proposal is a new word;
   `drop` and `reopen` are owner acts, so an agent alone gets `gate_required`.
 - **The rich close** (D-02, P4-09, [ADR-0021](../adr/0021-the-readings-of-hard-signals-and-the-rich-close.md)): `close`
   also takes the documents that show it (`documents:`, originals by any form of their codes, each once, at most 20, kept
@@ -297,10 +297,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
       already), whose evidence is the agent's plus why the decider did not decide; the error is visible there, in its
       `proposal_opened` event and in Revisão.
 
-    What the owner said of the pair comes first, before the decider is asked and again as the merge is written
-    (`Task::PairRuling`, D-11): two tasks he judged different, unmerged or refused to merge are not merged
-    (`gate_required`), and a merge that would settle two firm dates that differ, drop a `watching` task or close again one
-    he reopened is proposed.
+What the owner said of the pair comes first, before the decider is asked and again as the merge is written
+    (`Task::PairRuling`, D-11). Two tasks he judged different, unmerged or refused to merge are not merged
+    (`gate_required`), nor two that would end in one through a third; an agent's `title:` over a title he gave is
+    refused. What a merge would write is its plan's (`Task::Merge#acts`), and each change answers to his last word on
+    the task as its own command does: one that is his is proposed, with two firm dates that differ, a `watching` task,
+    a task he kept open and a date he cleared.
 
     What is refused whatever the decider says (the voice, a missing or closed task, a task into itself, no provenance)
     is refused before it is asked, and nothing leaves. It is asked before the transaction that writes
@@ -507,9 +509,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - An agent alone or an unattended run opens one by `proposals.propose` (`brain_review.propose`, #70): any kind but
     `mudar-prazo`, which the task's edit proposes, and `framework`. The open proposal that already says the same is
     returned (`newly_proposed: false`).
-  - A rejected proposal is not proposed again without new evidence: the same kind, target and `into` (or, with no
-    target, the same folded summary) is refused while a rejected one had the same folded evidence from the same
-    source.
+  - **A rejected proposal does not come back for the same reason** (D-11): the same kind about the same target and
+    `into` is refused while a rejected one was given the same evidence, whatever the source, the case or the
+    punctuation (`Folding.same_words?`, the one comparison, as for a date); with no evidence on either side, the same
+    folded summary is, target or no target. New evidence, or a new reason, may. **An agent alone or an unattended run has one open
+    proposal of a kind about a task**: asking again finds it, and what it says anew is added to its evidence
+    (`proposal_evidenced`, `Proposal::Evidenced`), so he reads one item; past 6,000 characters it waits as it is.
   - **Accept** is the owner's (class 3): his session is his approval, as Brain 2's implicit approval (#21), or an
     agent relays his words. It applies the effect on the task in the same transaction: `fechar-acao` closes it (`how`
     defaults to the summary), `descartar-acao` drops it as a duplicate of `into`, `unificar-acao` merges it into
@@ -520,15 +525,16 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     `obsoleta`. **Reopen**, the owner's, is the inverse of both and of the sweep, never of his own acceptance: an
     accepted proposal's effect is undone by its task's own inverse.
   - **Sweep** (Brain 2's proposals.py). Every task event sweeps, in its transaction, the open proposals about that task
-    that the owner settled by acting himself, and `Proposal.sweep` catches up on any left behind. The system records
-    `proposal_superseded` with the reason and the outcome: `fechar-acao` is `aceita` when the task closed, else
-    `rejeitada` (dropped, or changed by the owner and left open); `atualizar-acao` is `aceita` when the owner changed
-    it, `rejeitada` when it closed first; `mudar-prazo` is settled by the owner's change of the date alone, a merge of
-    his that changes it included, `aceita` when it is that very date and `rejeitada` otherwise; a duplicate kind is
-    `aceita` when the duplicate was dropped (merged included), `rejeitada` when it closed or the task that stays
-    closed first. An agent's own change settles nothing. `Proposal.settled_by` answers, by the same rule and before
-    anything is written, what an act will settle: a merge's plan lists those proposals, each with how it ends, and
-    settles no other (#102).
+    that the owner settled by acting himself, and `Proposal.sweep` catches up on any left behind. Only what ends the
+    matter settles it: what he does to another matter leaves the proposal waiting, since a note of his is no answer to
+    a close he has not read. The system records `proposal_superseded` with the reason and the outcome: `fechar-acao` is
+    `aceita` when the task closed, `rejeitada` when it was dropped; `atualizar-acao` is `rejeitada` when it closed or
+    was dropped first, and otherwise waits for him; `mudar-prazo` is settled by the owner's change of the date alone, a
+    merge of his that changes it included, `aceita` when it is that very date and `rejeitada` otherwise; a duplicate
+    kind is `aceita` when the duplicate was dropped (merged included), `rejeitada` when it closed or the task that
+    stays closed first. An agent's own change settles nothing. `Proposal.settled_by` answers, by the same rule and
+    before anything is written, what an act will settle: a merge's plan lists those proposals, each with how it ends,
+    and settles no other (#102).
   - `acceptance_plan` works out what accepting does, written nowhere (#102): the effect, and for `unificar-acao` the
     merge's plan. A proposal no longer open, or whose task is closed, is refused there, before the owner is asked.
   - Batch accept works only for proposals and writes one event per item (D-08). A door (a `framework` proposal, or

@@ -17,28 +17,35 @@ class Proposal::SettlementTest < ActiveSupport::TestCase
   # The duplicate, the one that stays, a task the duplicate blocks (its blocker moves), one apart and one closed.
   setup do
     @dup, @keep, @blocked, @apart, @closed = tasks(:das), tasks(:forno), tasks(:centeio), tasks(:cardapio), Task.find_by_code!("TASK-0906")
-    acting_as(:owner) { @blocked.add_blocker(@dup); @dup.edit(effort: "1h") }
+    # The duplicate's effort is his; who set its block is said by each round.
+    acting_as(:owner) { @dup.edit(effort: "1h") }
   end
 
-  # [ who acts, what the plan lists, the act ]
+  # [ who acts, what the plan lists, the act, the least cases the rounds must reach ]
+  #
+  # Since #70 an update proposal is settled only by what ends its task, so an act that leaves the task open settles no
+  # update: its rounds reach no case, and the check is that the plan and the sweep agree on that. What he did to another
+  # matter is no answer to a proposal he has not read.
   ACTS = {
-    "the owner's merge" => [ :owner, -> { @dup.merge_plan(into: @keep).settles }, -> { @dup.merge(into: @keep) } ],
-    "a relayed merge" => [ :relay, -> { @dup.merge_plan(into: @keep).settles }, -> { @dup.merge(into: @keep) } ],
-    "an agent's merge on the decider's yes" => [ :agent, -> { @dup.merge_plan(into: @keep).settles }, -> { @dup.merge_or_propose(into: @keep, decider: YES, **AGENT) } ],
-    "a drop" => [ :owner, -> { @dup.settled_by_dropping }, -> { @dup.drop(reason: "não precisa") } ],
-    "a drop as a duplicate" => [ :owner, -> { @dup.settled_by_dropping(duplicate_of: @keep) }, -> { @dup.drop(reason: "repetida", duplicate_of: @keep) } ],
-    "a reopening" => [ :owner, -> { @closed.settled_by_touching }, -> { @closed.reopen(reason: "voltou") } ],
-    "a pair judged different" => [ :owner, -> { @dup.settled_by_touching }, -> { @dup.not_duplicate(@keep, reason: "são duas") } ],
-    "an agent's pair judged different" => [ :agent, -> { @dup.settled_by_touching }, -> { @dup.not_duplicate(@keep, reason: "são duas", **AGENT) } ],
-    "an accepted closing" => [ :owner, -> { @asked[:close].acceptance_plan.settlements }, -> { @asked[:close].accept } ],
-    "an accepted drop" => [ :owner, -> { @asked[:drop].acceptance_plan.settlements }, -> { @asked[:drop].accept } ],
-    "an accepted reestimate" => [ :owner, -> { @asked[:effort].acceptance_plan(effort: "3h").settlements }, -> { @asked[:effort].accept(effort: "3h") } ],
-    "a reestimate to the effort it has" => [ :owner, -> { @asked[:effort].acceptance_plan(effort: "1h").settlements }, -> { @asked[:effort].accept(effort: "1h") } ],
-    "an accepted date" => [ :owner, -> { @asked[:date].acceptance_plan.settlements }, -> { @asked[:date].accept } ],
-    "an accepted record" => [ :owner, -> { @asked[:record].acceptance_plan.settlements }, -> { @asked[:record].accept } ]
+    "the owner's merge" => [ :owner, -> { @dup.merge_plan(into: @keep).settles }, -> { @dup.merge(into: @keep) }, 6 ],
+    "a relayed merge" => [ :relay, -> { @dup.merge_plan(into: @keep).settles }, -> { @dup.merge(into: @keep) }, 6 ],
+    # An agent's preview shows only what the owner's yes would do; the plan here is read as the owner reads it, since the
+    # agent's own merge does drop the duplicate, and the sweep must say so.
+    "an agent's merge on the decider's yes" => [ :agent, -> { @dup.merge_plan(into: @keep, by_owner: true).settles }, -> { @dup.merge_or_propose(into: @keep, decider: YES, **AGENT) }, 6 ],
+    "a drop" => [ :owner, -> { @dup.settled_by_dropping }, -> { @dup.drop(reason: "não precisa") }, 2 ],
+    "a drop as a duplicate" => [ :owner, -> { @dup.settled_by_dropping(duplicate_of: @keep) }, -> { @dup.drop(reason: "repetida", duplicate_of: @keep) }, 2 ],
+    "a reopening" => [ :owner, -> { @closed.settled_by_touching }, -> { @closed.reopen(reason: "voltou") }, 0 ],
+    "a pair judged different" => [ :owner, -> { @dup.settled_by_touching }, -> { @dup.not_duplicate(@keep, reason: "são duas") }, 0 ],
+    "an agent's pair judged different" => [ :agent, -> { @dup.settled_by_touching }, -> { @dup.not_duplicate(@keep, reason: "são duas", **AGENT) }, 0 ],
+    "an accepted closing" => [ :owner, -> { @asked[:close].acceptance_plan.settlements }, -> { @asked[:close].accept }, 2 ],
+    "an accepted drop" => [ :owner, -> { @asked[:drop].acceptance_plan.settlements }, -> { @asked[:drop].accept }, 2 ],
+    "an accepted reestimate" => [ :owner, -> { @asked[:effort].acceptance_plan(effort: "3h").settlements }, -> { @asked[:effort].accept(effort: "3h") }, 0 ],
+    "a reestimate to the effort it has" => [ :owner, -> { @asked[:effort].acceptance_plan(effort: "1h").settlements }, -> { @asked[:effort].accept(effort: "1h") }, 0 ],
+    "an accepted date" => [ :owner, -> { @asked[:date].acceptance_plan.settlements }, -> { @asked[:date].accept }, 1 ],
+    "an accepted record" => [ :owner, -> { @asked[:record].acceptance_plan.settlements }, -> { @asked[:record].accept }, 0 ]
   }.freeze
 
-  ACTS.each do |name, (voice, plan, act)|
+  ACTS.each do |name, (voice, plan, act, least)|
     test "settles what its plan lists, as it says, and nothing else: #{name}" do
       seen = Set.new
 
@@ -47,8 +54,19 @@ class Proposal::SettlementTest < ActiveSupport::TestCase
           # The last round's rollback took back the rows, not what these hold.
           [ @dup, @keep, @blocked, @apart, @closed ].each(&:reload)
           random = Random.new(seed)
-          # An earlier firm date than the other's goes with the merge.
-          acting_as(:owner) { Task.find(@dup.id).set_due("2026-12-15") } if random.rand < 0.5
+          # An earlier firm date than the other's goes with the merge, and two firm dates that differ are the owner's to
+          # settle (#70): so an agent's round clears the other's instead, or its merge would only ever be proposed.
+          if random.rand < 0.5
+            voice == :agent ? acting_as(:owner) { Task.find(@keep.id).clear_due } : acting_as(:owner) { Task.find(@dup.id).set_due("2026-12-15") }
+          end
+          # The duplicate is on `watching`, and a pair with a task there is the owner's to settle (#70): in an agent's round
+          # he took it off, as he would before he asked for a merge.
+          acting_as(:owner) { Task.find(@dup.id).revise({ list: "waiting", owner: "sonia-demo" }) } if voice == :agent
+          # A blocker the owner set is his word, which an agent's merge may not move (#70): so it is his in his rounds
+          # and the agent's in an agent's, that its merge may move it.
+          acting_as(voice == :agent ? :agent : :owner) { Task.find(@blocked.id).add_blocker(@dup, **(voice == :agent ? AGENT : {})) }
+          # A drop of the duplicate as a duplicate of the one that stays, which a merge and a drop settle.
+          acting_as(:agent) { Proposal.propose(kind: "descartar-acao", summary: "É repetida", target: @dup, into: @keep, **AGENT) }
           random_proposals random
           propose_the_accepted(name)
           open = Proposal.pending.pluck(:code) - @asked.values.compact.map(&:code)
@@ -56,7 +74,12 @@ class Proposal::SettlementTest < ActiveSupport::TestCase
           acting_as(voice) do
             [ @dup, @keep, @closed ].each(&:reload)
             listed = instance_exec(&plan).to_h { [ it.code, it.ends == :rejected ? "rejeitada" : "aceita" ] }
+            # A pair that is the owner's to settle is held for him (#70): a task on `watching`, a date that differs, what he
+            # said of the pair. Nothing is merged, and so nothing is settled.
+            held = voice == :agent && Task::PairRuling.new(@dup, @keep).left_to_owner
+            listed = {} if held
             instance_exec(&act)
+            assert_not_predicate @dup.reload, :merged?, "a held pair is not merged" if held
             settled = Proposal.where(code: open).where.not(status: "aberta").pluck(:code, :status).to_h
 
             assert_equal settled, listed, "seed #{seed}"
@@ -66,8 +89,8 @@ class Proposal::SettlementTest < ActiveSupport::TestCase
         end
       end
 
-      if name.match?(/record|effort it has/) then assert_empty seen
-      else assert_operator seen.size, :>=, (name.include?("merge") ? 6 : 2), "the rounds reach too few cases: #{seen}"
+      if least.zero? then assert_empty seen, "an act that leaves the task open settles no update (D-11)"
+      else assert_operator seen.size, :>=, least, "the rounds reach too few cases: #{seen}"
       end
     end
   end
@@ -118,21 +141,35 @@ class Proposal::SettlementTest < ActiveSupport::TestCase
     assert second.reload.pending?
   end
 
-  # Closing writes a note on each open task it blocked, which sweeps that one's proposals too: one he touched and reopened
-  # is settled again. Too rare for the random rounds.
-  test "lists what a closing settles about a task it blocks" do
+  # Closing writes a note on each open task it blocked, which sweeps that one's proposals too. Since #70 that settles only
+  # what ends the matter: a note about another task is no answer to an update he has not read, so the update waits.
+  test "settles nothing on a task it blocks by the note it writes there" do
     waiting = acting_as(:agent) { Proposal.propose(kind: "atualizar-acao", summary: "Mudar a farinha", target: @blocked, **AGENT) }
-    acting_as(:owner) do
-      Task.find(@blocked.id).add_note("Vi.")
-      waiting.reload.reopen(reason: "ainda vale") unless waiting.reload.pending?
-    end
     propose_the_accepted("an accepted closing")
 
     acting_as(:owner) do
-      assert_equal [ waiting.code ], @asked[:close].acceptance_plan.settles
+      assert_empty @asked[:close].acceptance_plan.settles
       @asked[:close].accept
     end
-    assert_equal "aceita", waiting.reload.status
+    assert_predicate waiting.reload, :pending?
+  end
+
+  test "settles nothing on a task it blocks that stays open, for an update or a close" do
+    [ "atualizar-acao", "fechar-acao" ].each do |kind|
+      ApplicationRecord.transaction(requires_new: true) do
+        [ @dup, @blocked ].each(&:reload)
+        waiting = acting_as(:agent) { Proposal.propose(kind:, summary: "Sobre a do centeio", target: @blocked, **AGENT) }
+        propose_the_accepted("an accepted closing")
+
+        acting_as(:owner) do
+          assert_empty @asked[:close].acceptance_plan.settles, kind
+          @asked[:close].accept
+        end
+        assert_predicate waiting.reload, :pending?, kind
+        assert_predicate @blocked.reload, :open?
+        raise ActiveRecord::Rollback
+      end
+    end
   end
 
   private

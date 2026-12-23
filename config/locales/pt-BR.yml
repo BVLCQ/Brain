@@ -1147,8 +1147,9 @@ pt-BR:
       kept_apart: "%{action}: o dono já disse que %{code} e %{into} não são a mesma: com evidência nova, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       judged_together: "%{action}: o dono já desfez o julgamento de que %{code} e %{other} são diferentes: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       watching_owner_only: "%{action}: só o dono tira %{code} de Observando: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
-      signal_taken_back: "%{action}: o dono reabriu %{code} depois de um fechamento por este mesmo sinal; outro sinal ainda a fecha. Com este, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
-      signal_rejected: "%{action}: o dono já rejeitou fechar %{code} por este mesmo sinal (%{proposal}); outro sinal ainda a fecha. Com evidência nova, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      kept_open: "%{action}: o dono reabriu %{code}, ou não quis que ela fechasse, e agora só ele a fecha, seja qual for o sinal: proponha a ele (proposals.propose, fechar-acao, com a evidência), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      watching_accepted: "%{action}: o dono aceitou %{proposal}, que só registra o sim dele: para tirar %{code} de Observando, peça e repasse a fala literal dele (quote)"
+      title_his: "%{action}: o título de %{into} é do dono: una sem o seu título, ou proponha outro a ele (proposals.propose)"
       not_merged: "%{action}: %{code} não foi unificada em outra tarefa"
       judge_pair: "%{action}: %{code} não se compara com ela mesma"
       already_judged: "%{action}: %{code} já foi julgada diferente de %{other}"
@@ -1178,8 +1179,10 @@ pt-BR:
       merge_proposed: "Unificar %{code} em %{into}"
       left_to_owner:
         dues: "as duas têm prazo firme e diferente (%{leaving} na que sai, %{staying} na que fica): só o dono escolhe"
-        watching: "%{code} está em Observando, e só o dono a tira de lá"
-        reopened: "o dono reabriu %{code}, e uni-la a fecharia de novo"
+        watching: "%{code} está em Observando, e só o dono decide por ela"
+        kept_open: "o dono reabriu %{code}, ou não quis que ela fechasse, e uni-la a fecharia"
+        through: "o dono já disse que %{one} e %{other} não são a mesma, e esta união juntaria as duas"
+        taken_back: "a união mudaria de volta o que o dono decidiu em %{code} (evento %{event})"
       decider_no_reason: "sem motivo dado"
       unmerged_reason: "unificação com %{code} desfeita"
       why:
@@ -1801,7 +1804,8 @@ pt-BR:
   proposals:
     create:
       proposed: "%{code} proposta: espera o dono em Revisão."
-      already_open: "%{code} já pede isto e espera o dono em Revisão."
+      added: "%{code} já pede isto e espera o dono em Revisão: o que você disse de novo foi acrescentado à evidência dela."
+      standing: "%{code} já pede isto, com esta mesma evidência, e espera o dono em Revisão: nada mudou."
     acceptances:
       create:
         accepted: "Proposta %{code} aceita."
@@ -1854,7 +1858,8 @@ pt-BR:
       duplicate_pair: "%{action}: %{kind}: a duplicada (alvo) e a que fica precisam ser duas tarefas existentes e diferentes"
       duplicate_open: "%{action}: %{kind}: %{target} e %{into} precisam estar abertas"
       duplicate_proposed: "%{action}: %{kind}: já há proposta aberta sobre %{target}/%{into} (%{other})"
-      rejected_before: "%{action}: %{other} já foi rejeitada (%{reason}) — só proponha de novo com evidência nova"
+      rejected_before: "%{action}: %{other} já foi rejeitada (%{reason}) — só proponha de novo com evidência nova; a mesma, de outra fonte ou escrita de outro jeito, não conta"
+      evidence_full: "%{action}: a evidência de %{code} já está no limite de %{max} caracteres: espere o dono decidir"
       owner_only: "%{action}: aprovação/gate é do dono, com a fala literal dele"
       not_open: "%{action}: proposta %{code} não está aberta (%{status})"
       already_open: "%{action}: proposta %{code} já está aberta"
@@ -3445,6 +3450,7 @@ pt-BR:
       project_removed: "removeu %{record}"
       project_revised: "editou %{record}"
       proposal_accepted: "aceitou %{record}"
+      proposal_evidenced: "acrescentou evidência a %{record}"
       proposal_expired: "deixou %{record} vencer"
       proposal_opened: "propôs %{record}"
       proposal_rejected: "rejeitou %{record}"
@@ -3667,7 +3673,7 @@ pt-BR:
         models_refresh: "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
     summaries:
       proposals:
-        propose: "Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir ou reestimar uma tarefa, mudar o plano, outro), com a evidência: a proposta espera por ele em Revisão. A mesma proposta aberta é devolvida; uma rejeitada só volta com evidência nova. Uma data vai em actions.update."
+        propose: "Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir ou reestimar uma tarefa, mudar o plano, outro), com a evidência: a proposta espera por ele em Revisão. De cada tipo há uma aberta por tarefa, e o que você diz de novo vai para a evidência dela; uma rejeitada só volta com evidência nova. Uma data vai em actions.update."
         accept: "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar, mudar o prazo). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui."
         reject: "Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono."
       questions:
@@ -3682,7 +3688,7 @@ pt-BR:
         not_dup: "Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas."
         open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
         update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita."
-        close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem de novo pelo sinal de um fechamento que o dono desfez ou rejeitou. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
+        close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem uma que o dono reabriu ou não quis fechar (essa ele propõe). O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
         reopen: "Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele."
         drop: "Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele."
         park: "Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele."

@@ -1,15 +1,15 @@
 # A guess an agent puts to the owner (`PROP-0031`; Brain 2's `proposal`): without a hard signal, the agent does not
 # act, it proposes (spec/07 §3). Opening one is a fact, so an agent names its source (C-05). The owner accepts it,
 # which applies its effect on the task, or rejects it with a reason; anyone may let it expire; and the proposals the
-# owner settled by acting himself are swept (Proposal::Sweepable). A rejected proposal is not proposed again without
-# new evidence.
+# owner settled by acting himself are swept (Proposal::Sweepable). A rejected proposal is not proposed again for the same
+# reason, and an agent has one open proposal of each kind about a task, which takes its new evidence (Proposal::Evidenced).
 #
 # The target is a task for the task kinds (and a task code given to any kind finds its task); for the others, a code
 # Brain does not hold as a task yet (a plan node until P1-13) stays as `target_code`. `into` is the task that stays,
 # for the duplicate kinds only.
 class Proposal < ApplicationRecord
   include Codeable, Eventable, Refusable
-  include Acceptable, Rejectable, Sweepable
+  include Acceptable, Evidenced, Rejectable, Sweepable
 
   self.code_prefix = "PROP"
 
@@ -56,23 +56,13 @@ class Proposal < ApplicationRecord
       target, target_code = target_for(kind, target)
       into = into_for(kind, target, into)
       # Whether a date may come back is the task's to say (Task::Dueable#due_turned_down?).
-      refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:, source:) unless kind == "mudar-prazo"
+      refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:) unless kind == "mudar-prazo"
 
       transaction do
         proposal = create!(kind:, summary:, target:, target_code:, into:, evidence:, issue_title:, issue_body:,
           proposed_on: occurred_on || Current.today)
         event = proposal.track_event :opened, prov:, source:, occurred_on:, particulars: { after: { **proposal.state, due_on: }.compact }
         proposal.tap { it.update!(prov: event.prov, source: event.source) }
-      end
-    end
-
-    # The open proposal that already asks this of the same record, in the same words, or nil: an agent's next round finds it
-    # instead of asking again.
-    def standing(kind:, summary:, target: nil, into: nil)
-      about = [ target, into ].map { Codes.parse(it) || it.to_s.strip.presence }
-
-      pending.where(kind:).includes(:target, :into).find do
-        [ it.target&.code || it.target_code, it.into&.code ] == about && Folding.fold(it.summary) == Folding.fold(summary)
       end
     end
 
@@ -124,13 +114,14 @@ class Proposal < ApplicationRecord
         end
       end
 
-      # The same proposal, rejected before, comes back only with evidence it did not have: another text, or the same
-      # text from another source. A proposal with no target is the same when its summary is.
-      def refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:, source:)
+      # What the owner rejected does not come back for the same reason (D-11): the same kind about the same record, with the
+      # evidence he was already given, whatever the source, the case or the punctuation (Folding.same_words?). A new reason
+      # may come, be it new evidence or, with none, a new summary. A proposal with no target is the same when its summary is.
+      def refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:)
         rejected = where(status: "rejeitada", kind:, target:, into:, target_code:).order(:code).to_a
-        rejected.select! { Folding.fold(it.summary) == Folding.fold(summary) } if target.nil? && target_code.nil?
+        rejected.select! { Folding.same_words?(it.summary, summary) } if target.nil? && target_code.nil?
 
-        if (same = rejected.find { it.same_evidence?(evidence, source) })
+        if (same = rejected.find { evidence.present? ? it.told?(evidence) : it.told?(summary) })
           raise refusal(:opened, :rejected_before, field: :evidence, other: same.code, reason: same.reason)
         end
       end
@@ -150,10 +141,6 @@ class Proposal < ApplicationRecord
   # A proposal that opens an issue in public leaves the machine: it is a door, approved alone (D-08).
   def door?
     kind == "framework"
-  end
-
-  def same_evidence?(evidence, source)
-    Folding.fold(self.evidence) == Folding.fold(evidence) && (source.blank? || self.source == source)
   end
 
   # What accepting it does, in plain words (Brain 2's review._proposal_diff); once accepted, what it did, as its event

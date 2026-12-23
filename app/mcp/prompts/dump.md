@@ -83,7 +83,8 @@ Com um sinal desses, e só com ele:
 1. Feche a tarefa com `brain_tasks.close`, nomeando o sinal em `signal` e o resto dele na mesma chamada. É o fechamento
    rico: como foi (`how`) e o resultado observável (`outcome`), os documentos que mostram isso (`documents`, os códigos
    dos originais) e, quando houve entrega de verdade, a conquista (`win`, o título) com o impacto (`impact`: o que isso
-   move para os objetivos). A conquista que a tarefa já tem é atualizada, não duplicada.
+   move para os objetivos). A conquista que a tarefa já tem é atualizada, não duplicada. Uma tarefa que o dono reabriu,
+   ou cujo fechamento ele recusou, ele fecha: com ela, proponha (`brain_review.propose`, `fechar-acao`) em vez de fechar.
 2. Um entregável cujo PR foi mesclado vira feito com `brain_planning.set_deliverable` (`state` feito), com o sinal.
 3. Nunca feche sozinho uma tarefa `watching`: ela é só contexto. Proponha.
 

@@ -6,4 +6,15 @@ module Folding
   def fold(text)
     text.to_s.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").gsub(/[[:space:]]+/, " ").strip.downcase
   end
+
+  # The same words, whatever their case, accents, spaces and punctuation: how Brain tells that an agent says again what the
+  # owner turned down (D-11). A symbol is a word of its own (R$ is not US$, > is not <), and so is the minus of a number (-5
+  # is not 5).
+  def same_words?(one, other)
+    words(one) == words(other)
+  end
+
+  def words(text)
+    fold(text.to_s.gsub(/\p{Cf}/, "")).gsub(/(?<![\p{L}\p{N}])[-–](?=\d)/, "−").gsub(/(?:[^\p{L}\p{N}\p{S}]|[`^~|])+/, " ").strip
+  end
 end

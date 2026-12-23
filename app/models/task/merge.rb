@@ -30,6 +30,7 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
       def settles(duplicate, keep, **act)
         tasks = [ duplicate, keep, *duplicate.unblocks.active.excluding(keep) ]
 
+        # `touching` settles an update only by ending the task: what the owner does to another matter is no answer to it (#70).
         Proposal::Settlement.of(tasks, leaving: { duplicate => "descartada" }, touching: [ keep ], into: keep, merging: true, **act)
       end
 
@@ -67,6 +68,17 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
   # the one that stays.
   def links_added
     (result[:blocked_by] - into[:blocked_by]).map { [ it[:code], into[:code] ] } + (result[:blocks] - into[:blocks]).map { [ into[:code], it[:code] ] }
+  end
+
+  # Each change to a title, a link, a person or a blocker, as the task's own command would record it ([ code, verb,
+  # particulars ]), so the owner's word is asked of a merge as it is of that command (Task::PairRuling).
+  def acts
+    edited = changes.slice(:title, :link, :due_on)
+
+    [ *([ [ into[:code], :updated, { before: into.slice(*edited.keys), after: edited } ] ] if edited.any?),
+      *joining.map { [ into[:code], :involved, { person: it } ] },
+      *links_added.map { |blocker, blocked| [ blocked, :blocked, { blocked_by: blocker } ] },
+      *links_removed.map { |blocker, blocked| [ blocked, :unblocked, { blocked_by: blocker } ] } ]
   end
 
   # The pair's own blocks go, and an open task the duplicate blocked is not blocked by it any more.

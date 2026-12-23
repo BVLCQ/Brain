@@ -99,12 +99,12 @@ module Task::Duplicable
   def merge_or_propose(into:, title: nil, reason: nil, evidence: nil, prov: nil, source: nil, occurred_on: nil, decider: nil, judgement: nil)
     if Current.voice == "agent"
       keep = self.class.find_task(into)
-      judgement ||= judge_duplicate(keep, prov:, source:, decider: decider || Memory::Decider.new)
+      judgement ||= judge_duplicate(keep, title:, prov:, source:, decider: decider || Memory::Decider.new)
       verdict = judgement.verdict
 
       transaction do
         [ self, keep ].each(&:reload)
-        refuse_merge_pair(keep)
+        refuse_merge_pair(keep, title:)
         # Read again: what he said while the decider was thinking counts, a firm date too, which `asked_about` leaves out.
         his = left_to_owner(keep)
 
@@ -127,9 +127,9 @@ module Task::Duplicable
   # Asks the decider whether this task duplicates `into`, writing nothing but the call's own rows (EgressEntry,
   # Memory::Usage). What would be refused whatever it answers, a pair that cannot be merged or a call that states no
   # provenance, is refused before anything leaves the machine, and a pair that is the owner's to settle is not asked about.
-  def judge_duplicate(into, prov: nil, source: nil, decider: Memory::Decider.new)
+  def judge_duplicate(into, title: nil, prov: nil, source: nil, decider: Memory::Decider.new)
     keep = self.class.find_task(into)
-    refuse_merge_pair(keep)
+    refuse_merge_pair(keep, title:)
     refuse_unsourced(:merged, "task_merged", prov, source)
     asked = asked_about(keep)
     his = left_to_owner(keep)
@@ -214,10 +214,11 @@ module Task::Duplicable
       end
     end
 
-    def refuse_merge_pair(keep)
+    def refuse_merge_pair(keep, title: nil)
       refuse_to(:merged, :merge_pair) if keep == self
       refuse_to(:merged, :merge_open, into: keep.code) unless open? && keep.open?
       refuse_over_owner(:merged, :kept_apart, into: keep.code) if Current.agent_voice? && Task::PairRuling.new(self, keep).apart?
+      refuse_over_owner(:merged, :title_his, into: keep.code) if Current.agent_voice? && Task::PairRuling.new(self, keep).title_his?(title)
     end
 
     # Asked before the decider, so nothing leaves the machine for a pair that is his to settle, and again as it is written.

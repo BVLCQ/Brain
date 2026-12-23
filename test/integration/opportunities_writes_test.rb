@@ -153,7 +153,7 @@ class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
     post "/opportunities/status.json", params: { code: opportunity.code, status: "em-espera", reason: "depois do Natal" }.to_json, headers: json_headers
     assert_response :success
     assert_equal "em-espera", opportunity.reload.status
-    assert_equal({ "before" => "ideia", "after" => "em-espera", "reason" => "depois do Natal" }, opportunity.events.order(:id).last.particulars)
+    assert_equal({ "before" => "ideia", "after" => "em-espera", "reason" => "depois do Natal", "voice" => "owner" }, opportunity.events.order(:id).last.particulars)
   end
 
   # The Done-when: `em-andamento` only by promotion, refused by the model on the server, not just hidden on the client.

@@ -21,5 +21,7 @@
 - **O que o dono decidiu, só ele muda de volta.** O que ele confirmou, descartou, desfez ou desligou, você não refaz
   sozinho, nem por outro comando, nem desfazendo: proponha (`brain_review.propose`) ou pergunte (`brain_review.ask`), com
   a evidência nova.
+- **Tarefa que o dono reabriu, ou cujo fechamento ele recusou, ele fecha.** Com qualquer sinal, proponha
+  (`brain_review.propose`, `fechar-acao`, com a evidência); não feche de novo sozinho.
 - Uma recusa do Brain diz o porquê. Siga o que ela diz; não a contorne por outra ferramenta, outro conector ou outra
   conexão.

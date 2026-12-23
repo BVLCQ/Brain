@@ -23,17 +23,22 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
       back: -> { [ :post, "/tarefas/TASK-0901/conclusao", CARD ] },
       instead: { kind: "fechar-acao", target: "TASK-0901", summary: "Fechar o forno de vez?", evidence: "o Heitor-demo mandou a foto da chaminé" }
     },
-    "closes again on that signal, pulled again and written another way" => {
+    "closes on another signal after he undid a close" => {
       his: -> { closed_by_agent.then { |event| acting_as(:owner) { event.undo } } },
-      back: -> {
-        again = acting_as(:agent) { Original.snapshot(key: "slack-forno-e-farinha", content: "OBRA-12 Done, às 18h", source: "slack") }
-        [ :post, "/tarefas/TASK-0901/conclusao", { **CARD, signal_original: again.code, signal_card: "https://jira.example/browse/obra-12" } ]
+      back: -> { [ :post, "/tarefas/TASK-0901/conclusao", MEETING ] },
+      instead: { kind: "fechar-acao", target: "TASK-0901", summary: "Fechar o forno de vez?", evidence: "a reunião da obra aconteceu" }
+    },
+    "closes again what he closed by a proposal and then reopened" => {
+      his: -> {
+        proposal = acting_as(:agent) { Proposal.propose(kind: "fechar-acao", target: "TASK-0901", summary: "Fechar?", evidence: "o quadro diz Done", **PROVENANCE) }
+        acting_as(:owner) { proposal.accept && Task.find_by_code!("TASK-0901").reopen(reason: "falta a chaminé") }
       },
+      back: -> { [ :post, "/tarefas/TASK-0901/conclusao", CARD ] },
       instead: { kind: "fechar-acao", target: "TASK-0901", summary: "Fechar o forno de vez?", evidence: "o Heitor-demo mandou a foto da chaminé" }
     },
-    "closes on the signal of a proposal he rejected" => {
+    "closes what he would not have closed, rejecting the proposal" => {
       his: -> {
-        proposal = acting_as(:agent) { Proposal.propose(kind: "fechar-acao", target: "TASK-0901", summary: "O card OBRA-12 está em Done", prov: "observado", source: "SRC-0904") }
+        proposal = acting_as(:agent) { Proposal.propose(kind: "fechar-acao", target: "TASK-0901", summary: "O card OBRA-12 está em Done", evidence: "o quadro", prov: "observado", source: "SRC-0904") }
         acting_as(:owner) { proposal.reject(reason: "falta a chaminé") }
       },
       back: -> { [ :post, "/tarefas/TASK-0901/conclusao", CARD ] },
@@ -116,17 +121,58 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "closes on another signal the task whose close the owner undid" do
-    REFUSED.each_key do |who|
-      Task.transaction do
-        closed_by_agent.then { |event| acting_as(:owner) { event.undo } }
-        call who, :post, "/tarefas/TASK-0901/conclusao", MEETING
+  test "closes a task the owner kept open only after a new word of his, and never once he reopens it again" do
+    task = Task.find_by_code!("TASK-0901")
+    closed_by_agent.then { |event| acting_as(:owner) { event.undo } }
+    acting_as(:relay) { task.reload.close }
+    acting_as(:system) { task.reload.reopen(reason: "a baixa falhou") }
 
-        assert_response :success, response.body
-        assert_predicate tasks(:forno).reload, :closed?
-        raise ActiveRecord::Rollback
-      end
+    call :agent, :post, "/tarefas/TASK-0901/conclusao", MEETING
+    assert_response :success, response.body
+    acting_as(:owner) { task.reload.reopen(reason: "falta a chaminé") }
+    call :agent, :post, "/tarefas/TASK-0901/conclusao", MEETING
+    assert_equal "gate_required", response.parsed_body.dig("error", "code")
+  end
+
+  # One open proposal of a kind about a task, however many rounds and wordings (the review of #70).
+  test "keeps one open proposal of a kind about a task, and adds to it what is said anew" do
+    ask = ->(**said) { call :unattended, :post, "/revisao/propostas", { kind: "fechar-acao", target: "TASK-0902", summary: "Fechar o forno?", **said } }
+    ask.(evidence: "o cartão está em Done")
+    code = response.parsed_body.dig("data", "code")
+    assert_equal [ true, false ], response.parsed_body["data"].values_at("newly_proposed", "evidence_added")
+
+    [ { evidence: "O CARTÃO está em Done." }, { evidence: "o cartão está em Done", source: "SRC-0904" }, {} ].each do |said|
+      assert_no_difference(-> { changes.count }) { ask.(**said) }
+      assert_equal [ code, false, false ], response.parsed_body["data"].values_at("code", "newly_proposed", "evidence_added"), said.inspect
+      assert_match "nada mudou", response.parsed_body["summary"]
     end
+
+    ask.(summary: "O forno já chegou?", evidence: "Heitor-demo mandou a foto")
+    assert_equal [ code, true, "o cartão está em Done · O forno já chegou? · Heitor-demo mandou a foto" ], response.parsed_body["data"].values_at("code", "evidence_added", "evidence")
+    assert_match "foi acrescentado", response.parsed_body["summary"]
+    acting_as(:unattended) { Proposal.find_by!(code:).events.last.undo(**PROVENANCE) }
+    assert_equal "o cartão está em Done", Proposal.find_by!(code:).evidence
+
+    60.times { |round| ask.(summary: "Fechar, rodada #{round}?", evidence: "rodada #{round} #{"x" * 200}") }
+    assert_equal 1, Proposal.pending.where(kind: "fechar-acao", target: tasks(:forno_novo)).count
+    assert_equal "evidence", response.parsed_body.dig("error", "field")
+
+    acting_as(:owner) { Proposal.find_by!(code:).reject(reason: "não") }
+    # What he turned down was said before, in other words or from another source: refused. What he never read may come.
+    [ "rodada 3 #{"x" * 200}!", "o cartão está em done." ].each do |evidence|
+      ask.(evidence:)
+      assert_equal "validation", response.parsed_body.dig("error", "code"), evidence
+    end
+    ask.(evidence: "A chaminé foi trocada em janeiro")
+    assert_response :created, response.body
+  end
+
+  test "asks for his literal words once he accepted taking a task off watching, which changes nothing by itself" do
+    proposal = acting_as(:agent) { Proposal.propose(kind: "atualizar-acao", target: "TASK-0904", summary: "Tirar de Observando", **PROVENANCE) }
+    acting_as(:owner) { proposal.accept }
+
+    call :agent, :patch, "/tarefas/TASK-0904", { list: "waiting", owner: "sonia-demo" }
+    assert_match(/o dono aceitou #{proposal.code}, que só registra o sim dele: .* repasse a fala literal/, response.parsed_body.dig("error", "message"))
   end
 
   test "undoes several events together or none, and says which is the owner's" do

@@ -227,10 +227,10 @@ class Task::DueableTest < ActiveSupport::TestCase
 
   test "tells reasons apart by a symbol or the sign of a number, and by no other punctuation" do
     { "abaixo de -5 graus" => "abaixo de 5 graus", "forno > 200" => "forno < 200", "deu 👍" => "deu 👎", "custa R$ 5" => "custa US$ 5" }.each do |one, other|
-      assert_not tasks(:forno).send(:same_reason?, one, other), one
+      assert_not Folding.same_words?(one, other), one
     end
     { "abaixo de -5 graus" => "Abaixo de –5 graus!", "de 10-12 sacos" => "de 10, 12 sacos", "a lenha - 21/12" => "a lenha: 21.12" }.each do |one, other|
-      assert tasks(:forno).send(:same_reason?, one, other), one
+      assert Folding.same_words?(one, other), one
     end
   end
 

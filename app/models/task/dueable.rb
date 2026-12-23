@@ -31,7 +31,7 @@ module Task::Dueable
     refuse_to(:due_suggested, :suggest_agent_only) unless Current.agent_voice?
     on = required_due(:due_suggested, on)
 
-    unless on == due_on && (!due_suggested? || reason.blank? || same_reason?(reason, due_reason))
+    unless on == due_on && (!due_suggested? || reason.blank? || Folding.same_words?(reason, due_reason))
       refuse_to(:due_suggested, :due_reason_required, field: :due_reason) if reason.blank?
       refuse_turned_down(:due_suggested, on, reason)
 
@@ -167,21 +167,11 @@ module Task::Dueable
     end
 
     def proposes?(proposal, on, reason)
-      proposal.due_on == on && same_reason?(proposal.evidence, reason)
+      proposal.due_on == on && Folding.same_words?(proposal.evidence, reason)
     end
 
     def suggestion?(due, on, reason)
-      due["due_on"] == on.iso8601 && same_reason?(due["due_reason"], reason)
-    end
-
-    # The same words, whatever their case, accents, spaces and punctuation. A symbol is a word of its own (R$ is not US$, > is
-    # not <), and so is the minus of a number (-5 is not 5).
-    def same_reason?(one, other)
-      words(one) == words(other)
-    end
-
-    def words(text)
-      Folding.fold(text.to_s.gsub(/\p{Cf}/, "")).gsub(/(?<![\p{L}\p{N}])[-–](?=\d)/, "−").gsub(/(?:[^\p{L}\p{N}\p{S}]|[`^~|])+/, " ").strip
+      due["due_on"] == on.iso8601 && Folding.same_words?(due["due_reason"], reason)
     end
 
     def required_due(verb, on)

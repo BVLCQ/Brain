@@ -11,6 +11,13 @@ module Proposal::Rejectable
     acts :reopened, as: :owner_act, undo: ->(event, **provenance) { restore_before_reopen(event, **provenance) }
   end
 
+  class_methods do
+    # The events of the owner's that rejected closing this task, of the proposals still rejected.
+    def closings_rejected(task)
+      where(kind: "fechar-acao", target: task).select(&:rejected_by_owner?).filter_map { it.events.where(action: %w[ proposal_rejected v2_proposal_rejected ]).order(:id).last }
+    end
+  end
+
   def reject(reason:, prov: nil, source: nil, occurred_on: nil)
     require_owner_gate(:rejected, :owner_only)
     refuse_to(:rejected, :reason_required, field: :reason) if reason.blank?
