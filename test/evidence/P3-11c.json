@@ -1,6 +1,6 @@
 {
   "name": "P3-11c",
-  "description": "P3-11c The document links on the bakery demo (K-02; the owner's pick A of `oportunidade` and C of `processos`): an opportunity's Arquivos section empty, Ligar documento (l) opening the Core command's form over the record's page, the picker over the inbox's and processed originals, a document linked and landed on the page with the toast and Desfazer; a process's Arquivos with the demo's playbook, Desligar naming the document it takes off, and the toast's Desfazer linking it again. The areas' screen (pick B) has no write (O-01). Writes on the way, so every pass starts from the reset demo.",
+  "description": "P3-11c The document links on the bakery demo (K-02; the owner's pick A of `oportunidade` and C of `processos`): an opportunity's Arquivos section empty, Ligar documento (l) opening the Core command's form over the record's page, the picker over the inbox's and processed originals, a document linked and landed on the page with the toast and Desfazer; a pasted Drive address linked and watched, with its source on Fontes (#71); a process's Arquivos with the demo's playbook, Desligar naming the document it takes off, and the toast's Desfazer linking it again. The areas' screen (pick B) has no write (O-01). Writes on the way, so every pass starts from the reset demo.",
   "seed": "bin/rails demo:reset (the bakery, with OPP-0001 in Ideia and no document linked, PROC-0001 with the Playbook da fornada linked, and fornos-pesquisa.md among the processed originals; the portfolio extensions are on), then start the server after the reset. P3-11c-mobile.json runs after it, on the same demo, and links another document to OPP-0001.",
   "viewports": [
     "desktop"
@@ -87,6 +87,67 @@
     },
     {
       "screenshot": "p3-11c-documento-ligado"
+    },
+    {
+      "goto": "/documentos/ligar/OPP-0001"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "fill": "[data-field=ref] input[role=combobox]",
+      "value": "https://docs.google.com/document/d/1PadariaDemoOnePagerDosFornosAbc/edit"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option][data-value='https://docs.google.com/document/d/1PadariaDemoOnePagerDosFornosAbc/edit']"
+    },
+    {
+      "expect_text": "ligar este endereço"
+    },
+    {
+      "screenshot": "p3-11c-endereco-do-drive"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "select": "[data-field=kind] select",
+      "value": "one-pager"
+    },
+    {
+      "select": "[data-field=watch] select",
+      "value": "true"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "One-pager dos fornos"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "One-pager dos fornos"
+    },
+    {
+      "expect_text": "vigiado"
+    },
+    {
+      "screenshot": "p3-11c-documento-vigiado"
+    },
+    {
+      "goto": "/configuracoes/fontes"
+    },
+    {
+      "wait_for": "[data-source='drive-doc']"
+    },
+    {
+      "expect_text": "1PadariaDemoOnePagerDosFornosAbc"
+    },
+    {
+      "screenshot": "p3-11c-fonte-do-documento"
     },
     {
       "goto": "/portfolio/processos/PROC-0001"

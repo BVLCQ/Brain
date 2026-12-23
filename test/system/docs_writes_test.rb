@@ -41,6 +41,23 @@ class DocsWritesSystemTest < ApplicationSystemTestCase
     assert_nil DocLink.find_by(ref: "SRC-0901"), "the undo of a link unlinks it"
   end
 
+  test "links a pasted Drive address, watched, and Desfazer takes the link and its source off together" do
+    address = "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit"
+    visit "/documentos/ligar/OPP-0091"
+    pick "Documento", address, /ligar este endereço/
+    assert_selector "[data-field=ref] [data-chip-label]", text: address
+    select "sim — reler quando o documento mudar", from: "Vigiar"
+    click_button "Ligar"
+
+    assert_selector "[data-doc='#{address}'] .badge", text: "vigiado"
+    assert_equal [ "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", "OPP-0091" ], Source.sole.then { [ it.key, it.events.sole.particulars["link"] ] }
+
+    within("#toasts") { click_button "Desfazer" }
+    assert_selector "#toasts .alert", text: "Desfeito"
+    assert_no_selector "[data-doc='#{address}']"
+    assert_empty Source.all
+  end
+
   test "puts the Ligar form back with the refusal beside the field when the save is refused" do
     visit "/portfolio/OPP-0091"
     focus_page

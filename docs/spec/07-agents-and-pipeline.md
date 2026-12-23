@@ -290,7 +290,8 @@ daily and reports drift.
 - Only listed sources are read. A source that is not on Fontes is never pulled, without exception.
 - Adding, editing or removing `Source` or `Repository` rows requires owner presence (`unattended` is refused). The
   one exception is the opportunity door's own two sources, which the door creates and never re-points
-  ([`06`](06-doors.md) §7). Each
+  ([`06`](06-doors.md) §7). Watching a document from its link lists a source too, so it asks for the same voice
+  ([`02`](02-domain-model.md) §Portfolio, #71). Each
   `Repository#path` must resolve to an existing git clone or worktree (never `$HOME`, filesystem root, Brain's data
   directory or sensitive directories) and is never granted as a writable directory to unattended agents.
 
@@ -352,7 +353,8 @@ daily and reports drift.
     (sha, subject, author, when), which the app-side git watcher (P4-09 part B) reads; a full read lists none.
 - **The opportunity door's own sources** reach Fontes through `Brain::Extensions::Sources.list_for_door`: only the door's
   extension, inside its own command, while the door is open, only `drive` and `drive-doc`, in any presence
-  (`source_listed`, provenance `sistema`); a source already listed is answered as it is.
+  (`source_listed`, provenance `sistema`); a source already listed is answered as it is, and one only a watched link had
+  put there records `source_listed` too, so it is the door's from then on.
 - **Not yet:** `Repository` and Repositórios moving into the `git_repos` extension (spec/02 §7; its own migration,
   ADR-0019 item 11); keeping repository folders out of an unattended agent's writable directories, which the restricted
   runner (P4-11) enforces; Auto-sync's step 2, which runs the same routine (P4-11).

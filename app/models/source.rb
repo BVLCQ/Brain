@@ -43,6 +43,11 @@ class Source < ApplicationRecord
   SLACK_TOKEN = /\bxox[a-z]-[A-Za-z0-9-]+/
   SECRET_SHOWN = "***"
 
+  # The kind of a watched document (DocLink), keyed by its Drive id, which is no short name of the owner's (KEY).
+  WATCHED_KIND = "drive-doc"
+  # The events that put a source on Fontes: the last one says whose it is.
+  LISTINGS = %w[ source_added source_listed ].freeze
+
   # The door that creates its own sources, and their kinds (spec/06 §7): the opportunity door's root folder and each
   # registered one-pager.
   DOOR_SOURCES = { "opportunity_drive" => %w[ drive drive-doc ] }.freeze
@@ -98,7 +103,8 @@ class Source < ApplicationRecord
     # A door's own source (spec/06 §7): the opportunity door lists the root folder and each one-pager it registers, in
     # any presence, because the owner approved the door when he switched it on. Only the door's extension does, while
     # the door is open, and only of the door's kinds. It only lists: a source already on Fontes under that kind and key
-    # is answered as it is, never re-pointed nor turned back on, which stays the owner's.
+    # is answered as it is, never re-pointed nor turned back on, which stays the owner's; one only a link had put there
+    # is the door's too from then on, so no unlink takes it.
     def list_for_door(door, kind:, key:, extension:)
       door, kind = door.to_s, kind.to_s
       setting = DoorSetting.find_by(door:)
@@ -106,12 +112,28 @@ class Source < ApplicationRecord
         raise refusal(:listed, :door_closed, field: :kind, door:, kind: kind.first(40))
       end
 
-      find_by(kind:, key: key.to_s.squish) || listing(:listed, kind:, key:).then do |record|
+      record = find_by(kind:, key: key.to_s.squish) || listing(:listed, kind:, key:)
+      if record.new_record? || record.made_by_link?
         transaction do
           record.save!
           record.track_event :listed, prov: "sistema", source: door, particulars: { source: record.state, door: }
-          record
         end
+      end
+
+      record
+    end
+
+    # The source a watched link reads its document by (#71; Brain 2's watch.link_playbook): the one on Fontes, as it is,
+    # or a new one, whose `source_added` names the record of the link that made it. Listing it is the owner's, as ever.
+    # `again` is an undo: a source that went comes back on its own row, as it last stood (off stays off).
+    def watch_document(key, link:, again: false, prov: nil, source: nil)
+      require_owner_gate(:added, :owner_only)
+      standing = find_by(kind: WATCHED_KIND, key:)
+      return standing if standing
+
+      removed = last_removal(WATCHED_KIND, key) if again
+      Current.set(undoing: nil) do
+        removed ? bring_back(removed, link:, prov:, source:) : enlist(listing(:added, kind: WATCHED_KIND, key:, short: false), link:, prov:, source:)
       end
     end
 
@@ -127,22 +149,46 @@ class Source < ApplicationRecord
       found.first
     end
 
+    # The record whose link put this source on Fontes, by the event that last listed it (up to `before`); nil when the
+    # owner or a door did, or when no event says: only what a link is known to have made goes with it.
+    def maker_of(id, before: nil)
+      listings = Event.where(eventable_type: polymorphic_name, eventable_id: id, action: LISTINGS)
+      listings = listings.where(id: ...before.id) if before
+      listings.order(:id).last&.particulars&.dig("link")
+    end
+
     private
       # A removed source, undone: the same source again on its own row (ids are never reused, AUTOINCREMENT), so its
       # earlier events still reach it, as it was, its read history starting over.
+      #
+      # Whose it is comes back too: one a link had made and the owner took off is the link's again. One that went with its
+      # link and that he puts back by itself is his from then on: he asked for the source, with no link to hold it.
       def restore(event, prov: nil, source: nil)
         require_owner_gate(:added, :owner_only)
-        state = event.particulars.fetch("source")
-        record = listing(:added, **state.slice("kind", "key", "window", "read_tools").symbolize_keys, id: event.eventable_id)
-        record.enabled = state.fetch("enabled", true) == true
-        enlist(record, prov:, source:)
+        link = maker_of(event.eventable_id, before: event) unless event.particulars.key?("link")
+        bring_back(event, link:, prov:, source:)
       end
 
-      # A source to put on Fontes, every check made before anything is written, named for the event it will record.
-      def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil)
+      def bring_back(event, link:, prov:, source:)
+        state = event.particulars.fetch("source")
+        record = listing(:added, **state.slice("kind", "key", "window", "read_tools").symbolize_keys, id: event.eventable_id, short: false)
+        record.enabled = state.fetch("enabled", true) == true
+        enlist(record, link:, prov:, source:)
+      end
+
+      # The event that last took a source of this kind and key off Fontes.
+      def last_removal(kind, key)
+        Event.where(action: "source_removed").where("json_extract(particulars, '$.source.kind') = ? AND json_extract(particulars, '$.source.key') = ?", kind, key)
+          .order(:id).last
+      end
+
+      # A source to put on Fontes, every check made before anything is written, named for the event it will record. The
+      # owner types a short name (`short`); a watched document's key is its Drive id, and a source that was on Fontes
+      # comes back under the key it had.
+      def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil, short: true)
         kind, key = kind.to_s.squish, key.to_s.squish
         raise refusal(verb, :kind_invalid, field: :kind, value: kind.first(40), kinds: kinds.join(", ")) unless kinds.include?(kind)
-        raise refusal(verb, :key_invalid, field: :key, value: key.first(80)) unless KEY.match?(key)
+        raise refusal(verb, :key_invalid, field: :key, value: key.first(80)) if short && !KEY.match?(key)
         raise refusal(verb, :key_taken, field: :key, key:) if exists?(kind:, key:)
 
         tools = clean_tools(read_tools).presence || default_tools(kind)
@@ -151,11 +197,11 @@ class Source < ApplicationRecord
         record.tap { it.refuse_invalid(verb) }
       end
 
-      # The owner's listing, saved with its event.
-      def enlist(record, prov:, source:)
+      # The owner's listing, saved with its event, which names the record whose link made it when one did.
+      def enlist(record, prov:, source:, link: nil)
         transaction do
           record.save!
-          record.track_event :added, prov:, source:, particulars: { source: record.state }
+          record.track_event :added, prov:, source:, particulars: { source: record.state, link: }.compact
           record
         end
       end
@@ -263,11 +309,27 @@ class Source < ApplicationRecord
     self
   end
 
-  # The owner takes the source off Fontes, so it is never read again. Its undo lists it again.
+  # Whether it is on Fontes only because a link watches its document.
+  def made_by_link?
+    self.class.maker_of(id).present?
+  end
+
+  # A link stopped watching it (DocLink): the source a link made goes with the last one, and one the owner or a door
+  # listed stays. Recorded as its own change, with its own undo, never as a part of the undo that may have brought it.
+  def release(link:, prov: nil, source: nil)
+    if made_by_link? && !DocLink.exists?(watched_source: self)
+      Current.set(undoing: nil) { track_event :removed, prov:, source:, particulars: { source: state, link: } }
+      destroy!
+    end
+  end
+
+  # The owner takes the source off Fontes, so it is never read again: a link that watched it watches nothing from then on.
+  # Its undo lists it again.
   def remove(prov: nil, source: nil)
     require_owner_gate(:removed, :owner_only)
 
     transaction do
+      DocLink.where(watched_source: self).order(:id).each { it.stop_watching(prov:, source:) }
       track_event :removed, prov:, source:, particulars: { source: state }
       destroy!
     end

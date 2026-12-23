@@ -162,6 +162,18 @@ class SourceTest < ActiveSupport::TestCase
     assert_equal 1, Source.where(kind: "drive-doc").count
   end
 
+  test "takes for the door the source only a link had put there, so an unlink leaves it" do
+    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on; extensions(:processes).turn_on }
+    document = "receita-do-levain"
+    link = acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "playbook", ref: document, watch: true) }
+
+    2.times { acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: document, extension: "opportunity_drive") } }
+    assert_equal %w[ source_added source_listed ], link.watched_source.events.order(:id).pluck(:action), "claimed once"
+
+    acting_as(:owner) { link.unlink }
+    assert_equal document, Source.find_by!(kind: "drive-doc").key
+  end
+
   test "lists a door's source through the public extension API only as the door's extension, inside a command of its own" do
     acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on }
     list = -> { Brain::Extensions::Sources.list_for_door("opportunity_drive", kind: "drive", key: "pasta-oportunidades") }

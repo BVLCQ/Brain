@@ -8,6 +8,8 @@ require "test_helper"
 # was typed, in the owner's words (pitfall 9). The pages read their links only through the public read
 # (`Brain::Extensions::Docs`), and say none while the record's extension is off.
 class DocsWritesTest < ActionDispatch::IntegrationTest
+  include McpCalls
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
@@ -92,7 +94,7 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
   test "unlinks a document and watches a Drive playbook, the source going when no link watches it" do
     acting_as(:owner) { DocLink.link(target: "OPP-0091", kind: "playbook", ref: DRIVE_PLAYBOOK, watch: true) }
 
-    as_token("agente") { delete "/documentos/desligar.json", params: { target: "opp-91", ref: DRIVE_PLAYBOOK, **PROV }.to_json, headers: token_headers }
+    as_token("agente-relay") { delete "/documentos/desligar.json", params: { target: "opp-91", ref: DRIVE_PLAYBOOK, quote: "pode desligar" }.to_json, headers: token_headers }
     assert_response :success
     assert_empty DocLink.all
     assert_empty Source.where(kind: "drive-doc"), "the watched source goes with the last link that watched it"
@@ -103,6 +105,59 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
 
     as_token("agente") { post_json "/documentos/desligar", { target: "OPP-0091", ref: PLAYBOOK, **PROV } }
     assert_response :not_found, "a ref that is not linked is nothing to unlink"
+  end
+
+  # #71: a watched link lists a source, and what Brain reads is the owner's; what he linked or took off is his too (#70).
+  # A relay token that brings no words of his is an agent alone.
+  test "keeps watching, the owner's link and his unlink from an agent alone and an unattended run, over JSON and MCP, undo included" do
+    watched = { target: "OPP-0091", kind: "playbook", ref: DRIVE_PLAYBOOK, watch: true }
+    named = watched.slice(:target, :ref)
+    assert_kept_from_agents(/vigiar põe uma fonte em Fontes/) { |via| via.call("link", "/documentos/ligar", :post, watched) }
+
+    acting_as(:owner) { DocLink.link(**watched) }
+    linked = Event.find_by(action: "doc_linked")
+    assert_kept_from_agents(/ligado pelo dono/) { |via| via.call("unlink", "/documentos/desligar", :delete, named) }
+    assert_kept_from_agents(/ligado pelo dono/) { |via| via.call("link", "/documentos/ligar", :post, watched.except(:watch)) }
+    assert_kept_from_agents(/ligado pelo dono/) { |via| via.call("undo", "/eventos/#{linked.id}/desfazer", :post, {}, event_id: linked.id) }
+
+    acting_as(:owner) { linked.undo }
+    unlinked = Event.find_by(action: "doc_unlinked")
+    assert_kept_from_agents(/o dono desligou este documento|vigiar põe uma fonte/) { |via| via.call("undo", "/eventos/#{unlinked.id}/desfazer", :post, {}, event_id: unlinked.id) }
+    assert_kept_from_agents(/o dono desligou este documento/) { |via| via.call("link", "/documentos/ligar", :post, watched.except(:watch)) }
+
+    as_token("agente-relay") { post_json "/eventos/#{unlinked.id}/desfazer", { quote: "pode ligar de novo" } }
+    assert_response :success
+    assert_equal [ true, "1AbCdEfGhIjKlMnOp" ], [ DocLink.sole.watch, Source.sole.key ]
+    body, failed = mcp_call("brain_portfolio", { action: "unlink", params: named, quote: "pode desligar" }, token: mcp_token(:relay))
+    assert_not failed, body.inspect
+    assert_equal [ 0, 0 ], [ DocLink.count, Source.count ]
+    assert_equal [ [ "source_removed", "pode desligar" ], [ "doc_unlinked", "pode desligar" ] ].sort,
+      Event.where(eventable_type: %w[ DocLink Source ]).order(:id).last(2).map { [ it.action, it.quote ] }.sort
+  end
+
+  test "watches from the owner's form, the toast's Desfazer taking the link and its source, and Fontes' Tirar the other way" do
+    sign_in
+    post "/documentos/ligar", params: { target: "OPP-0091", kind: "playbook", ref: DRIVE_PLAYBOOK, watch: "true" }, headers: PAGE
+    source = Source.sole
+    follow_redirect!
+    undo_from_toast
+    assert_equal [ 0, 0 ], [ DocLink.count, Source.count ], "one press takes back the whole of what one press did"
+
+    post event_undo_path(event_id: Event.find_by(action: "doc_unlinked").id)
+    assert_equal [ source.id, true ], [ Source.sole.id, DocLink.sole.watch ]
+
+    delete settings_source_entry_path(source), headers: PAGE
+    assert_redirected_to settings_sources_path
+    follow_redirect!
+    assert_equal [ 0, false ], [ Source.count, DocLink.sole.watch ], "off Fontes, and the document still linked"
+    undo_from_toast
+    assert_equal [ source.id, true ], [ Source.sole.id, DocLink.sole.watch ]
+
+    delete "/documentos/desligar", params: { target: "OPP-0091", ref: DRIVE_PLAYBOOK }, headers: PAGE
+    follow_redirect!
+    assert_empty Source.all
+    undo_from_toast
+    assert_equal [ source.id, true ], [ Source.sole.id, DocLink.sole.watch ]
   end
 
   test "links by any form of the code, and a link again takes the older one's place" do
@@ -403,6 +458,32 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
         @token = name
         yield
       end
+    end
+
+    # The call, by the JSON face and by MCP, as each voice that is no word of the owner's: refused with these words, and
+    # nothing written.
+    def assert_kept_from_agents(words)
+      record = -> { [ DocLink.order(:id).map(&:attributes), Source.order(:id).map(&:attributes), Event.where.not(eventable_type: "AccessToken").count ] }
+      before = record.call
+
+      { "agente" => "gate_required", "agente-relay" => "gate_required", "auto-sync" => "forbidden_presence" }.each do |token, code|
+        as_token(token) { yield ->(_action, path, verb, params, **) { public_send(verb, "#{path}.json", params: params.merge(PROV).to_json, headers: token_headers) } }
+        assert_refused response.parsed_body, code, words, token
+      end
+      { write: "gate_required", relay: "gate_required", unattended: "forbidden_presence" }.each do |kind, code|
+        tool = ->(action, _path, _verb, params, **more) { @answer = mcp_call(action == "undo" ? "brain_events" : "brain_portfolio", { action:, params: params.merge(PROV, more) }, token: mcp_token(kind)) }
+        yield tool
+        assert @answer.last
+        assert_refused @answer.first, code, words, "mcp #{kind}"
+      end
+
+      assert_equal before, record.call, "refused, and something was written"
+    end
+
+    def assert_refused(body, code, words, who)
+      assert_equal code, body.dig("error", "code"), "#{who}: #{body}"
+      assert_match words, body.dig("error", "message"), who if code == "gate_required"
+      assert_no_match(/translation missing/i, body.dig("error", "message"))
     end
 
     def post_json(path, body)

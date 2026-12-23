@@ -414,3 +414,10 @@ runs the three probes before the push.
     (`Documents::CapturesController`), and look for the path in the whole log, not only in the params' line.
 73. **A second name is a second file to a path check.** A hard link to Brain's own database passes every rule about places.
     Compare device and inode, from the stat, before anything opens the file (`Original::Drop::Reach`, #89).
+
+## The owner's word (continued)
+
+74. **Find-or-create, then delete when unused, deletes what someone else made.** A watched document link took the owner's
+    own source for its own (`find_or_create_by!`) and destroyed it on unlink, since no other link watched it (#71). A row
+    a feature shares with the owner says who made it (here its last listing event), and only the maker's own goes. Test
+    every order of make, share, release, undo and redo with a row the owner made first.

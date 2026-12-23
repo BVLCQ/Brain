@@ -634,9 +634,19 @@ by their codes (spec/11 §5.4).
 - `DocLink` attaches playbooks and documents (kinds `playbook`, `one-pager`, `planilha`, `artefato`, `apresentacao`,
   `pasta`, `fontes`, `fonte`, `outro`) to a process or an opportunity, held by its code and found through the public
   extension API, so its extension must be on. The same ref on a target is linked once, the newer link taking its
-  place. Linking and unlinking record `doc_linked` and `doc_unlinked`. A watched link, a `playbook` or `one-pager` in
-  Drive, is a `drive-doc` source on Fontes keyed by the document's id, so the watchers re-read it when it changes and
-  send it to the knowledge bank (spec/07); the source goes when no link watches it.
+  place. Linking and unlinking record `doc_linked` and `doc_unlinked`, each undone by the other, on the link's own row.
+  - A **watched** link, a `playbook` or `one-pager` in Drive, is a `drive-doc` source on Fontes keyed by the document's
+    id, so the watchers re-read it when it changes and send it to the knowledge bank (spec/07). What Brain reads is the
+    owner's, so watching takes his voice, in person or relayed (#71): `gate_required` for an agent alone,
+    `forbidden_presence` for an unattended run, and either may link the document unwatched.
+  - A source the link put on Fontes records its own `source_added`, whose `link` names the record, and its own
+    `source_removed` when the last link that watched it goes. One the owner or a door listed is never the link's to
+    take: only a source whose last listing names a link goes. The link's undo brings its source back on its own row, as
+    it last stood. When the owner takes a watched source off Fontes, its links stay and watch nothing, and his undo puts
+    both back.
+  - What the owner linked, or took off, is his word (his ruling of 2026-12-22, #70): an agent alone or an unattended run
+    neither changes, unlinks nor links it back, by the command, `events.undo` or a redo, whatever address of the same
+    Drive document it gives. Each still changes and undoes what it linked itself.
 
 ### Doors' records
 

@@ -61,6 +61,11 @@ class Documents::DocLinksController < ApplicationController
   end
 
   private
+    # The toast's Desfazer takes back the link's own event, whose inverse brings its source back or takes it off (#71).
+    def undo_event_ids
+      Event.where(id: super, eventable_type: DocLink.polymorphic_name).ids
+    end
+
     # The record the form opens for, in its canonical form, from the one source its face reads (pitfall 1): the GET's
     # own path segment (a HEAD's too, which is routed like it), else the body's scope.
     def form_target

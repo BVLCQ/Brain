@@ -1,7 +1,7 @@
 # 0019 — The readings of sources
 
 **Status:** accepted (interpretation of G-03 as amended by N-02, G-04, spec/07 §7, spec/06 §7 and spec/03 §5; items 1–6
-from P4-07 part A, items 7–13 from part B). The owner may overrule any item, and each one names its fallback.
+from P4-07 part A, items 7–13 from part B, items 14–17 from #71). The owner may overrule any item, and each one names its fallback.
 
 ## Context
 
@@ -87,3 +87,26 @@ command.
     failure count. Fontes says so beside its list. (G-03 itself says only that Fontes replaces `watch.toml`; spec/07's
     "never pulled, without exception" is read as "nothing the owner did not list", and he lists repositories here.)
     - *Fallback:* fetch only while an enabled `github` source is on Fontes, and report the fetch on it.
+
+## Amendment: the source of a watched document link (#71, interpretation, 2026-12-22)
+
+`DocLink` listed a source with no event and no voice asked, and dropped any source no link watched, the owner's own
+included. `docs.link` and `docs.unlink` (P3-11c) would have served both to an agent. The readings, which the owner can
+overrule:
+
+14. **Watching is listing a source, so it takes the owner's voice.** An agent alone is refused (`gate_required`) and told
+    to link the document unwatched or to bring his words. No proposal is opened: no kind of proposal lists a source
+    today, and the refusal is the smaller of the two.
+    - *Fallback:* a proposal kind of its own, which his yes turns into the watched link.
+15. **The events say whose a source is; there is no column for it.** Each listing is an event, events are never changed,
+    and a row's id is never reused, so the last `source_added` or `source_listed` of a source tells who put it there: a
+    link's names its record (`link`). A source with no such event is taken for the owner's, and stays. A link's source
+    goes only when that says a link made it and no other link watches it.
+    - *Fallback:* an `origin` column on `sources`, filled from the same events.
+16. **A source comes back whose it was.** The link's undo brings its source back as the link's, on its own row, as it last
+    stood (off stays off). When the owner puts back by itself, from the history, a source that went with its link, he
+    asked for the source: it is his, and no unlink takes it.
+    - *Fallback:* it stays the link's, and goes with the next unlink.
+17. **Tirar on Fontes works on a watched source.** Its links stay, watching nothing, each with its own event, and the
+    toast's Desfazer puts source and links back together. Before, the database refused the act.
+    - *Fallback:* refuse Tirar while a link watches the source, and name the record.

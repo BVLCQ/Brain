@@ -153,7 +153,11 @@ Interpretations of F-01, E-15, N-02 and spec/03 §5 made while building P3-11c (
 5. **The MCP action takes the command's verb.** spec/03 §5 named `brain_portfolio.doc_link`; the task row names
    `docs.link` and `docs.unlink`, which the catalog serves as `brain_portfolio.link` and `brain_portfolio.unlink` — the
    prompts, the installed skill and the spec's row say so. *Fallback:* an alias `doc_link`.
-6. **Desligar has no key.** One per link row, like the board's Mover: allowlisted, and the toast's Desfazer (⌘Z) links
+6. **The owner's link is his word** (his ruling of 2026-12-22, #70; #71): `docs.link` and `docs.unlink` stay facts at the
+   layer, and the model refuses an agent alone, or an unattended run, that would watch a document, change or take off a
+   link the owner made, or link back one he took off, `events.undo` included. *Fallback:* only the undo asks for his
+   voice, and the plain commands stay open.
+7. **Desligar has no key.** One per link row, like the board's Mover: allowlisted, and the toast's Desfazer (⌘Z) links
    the document again.
 
 

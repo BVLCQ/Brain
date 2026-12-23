@@ -123,7 +123,7 @@ Ao extrair dores, ineficiências ou ideias de melhoria:
   que o texto afirma. Recorrência, duração e responsável que não constam ficam vazios: lacuna é informação.
 - A área precisa existir. Se não existe, pergunte ao dono; não a invente.
 - Um link do Drive sobre uma oportunidade (um documento, uma planilha, uma apresentação citados): `brain_portfolio.link`,
-  com o tipo e a fonte. Na dúvida sobre qual oportunidade, pergunte.
+  com o tipo e a fonte, sem vigiar (o que se vigia é do dono). Na dúvida sobre qual oportunidade, pergunte.
 
 ## Recibo
 
