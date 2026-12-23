@@ -2085,7 +2085,7 @@ pt-BR:
               outro: "outro"
           ref:
             label: "Documento"
-            placeholder: "Digite para buscar um original, ou cole o endereço"
+            placeholder: "Busque um original, ou cole o endereço"
             hint: "Um original da caixa de entrada ou processado, ou o endereço de um documento (o do Drive, para vigiar)."
           title:
             label: "Título"
