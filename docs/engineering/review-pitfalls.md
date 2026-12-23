@@ -241,6 +241,12 @@ Entries 41 to 48 come from the night of 2026-12-16.
     and `Session#refresh` starts a visit whenever none is under way, so a live refresh (another writer's, or a card's
     catch-up) landing while the owner's Tentar de novo travelled dropped the press (#292). Nothing that starts a visit
     by itself may do so while `formSubmissionUnderWay()` (`helpers/turbo_helpers.js`).
+    - Turbo's own states end too early: a submit is `stopped` at its answer's headers, before the page is read. A refresh
+      drawn in that gap took a refusal and all he had typed (#104). It is over when its answer is on the page, or when
+      none will come. A guard that waits for a page counts every way of having none: no answer, an empty or cut one, and a
+      stream (whose type Turbo's `isHTML` takes for a page); each one missed leaves the page deaf to others' writes.
+    - To test an order, hold the piece that has to come late (the answer's body, one request on the server) and let the
+      other one finish; repeating a test until it fails proves neither the cause nor the fix.
 
 ## Commands, params and presence (continued)
 
@@ -397,6 +403,9 @@ runs the three probes before the push.
       alone it deleted the file another save of the same bytes had just put there, whose row then named nothing.
 71. **The flash is a 4 KB cookie.** Twelve paths overflowed it after the act was done. A list goes to the server and its
     id to the flash (`Original::Drop::Report`).
+    - A cookie is whole, and the last answer wins: Rails sent the session back with every answer, so a field's preview that
+      left before the save and was answered after it erased the save's toast and its Desfazer (#104). An answer sends the
+      session only when its request changed it (`ChangedSessionStore`).
 72. **`rescue_from` writes the refusal in the log.** Rails logs the message of every error it handles, so a refusal that
     names the owner's path put it there though the param was filtered. Answer it before it gets that far
     (`Documents::CapturesController`), and look for the path in the whole log, not only in the params' line.

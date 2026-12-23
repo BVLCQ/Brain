@@ -233,7 +233,8 @@ and the usage fold do:
     WSL2 the opener gets the path of a 0600 page in the data folder that redirects to the link. On Linux it goes on
     `xdg-open`'s command line, because a snap browser cannot read the data folder (spec/08 §3). A code no browser
     redeemed is deleted with its page after 120 seconds ([`08`](08-install-and-operations.md) §3).
-  - The session is Rails's encrypted cookie session, and it gives the request the presence `owner` (L-02). JSON
+  - The session is Rails's encrypted cookie session, sent back only when the request changed it (`ChangedSessionStore`,
+    #104), and it gives the request the presence `owner` (L-02). JSON
     actions also accept an agent's bearer token. A page without either answers 401 with a pointer to the app icon.
   - **Every action is the owner's unless it opens itself to agents** (#213). A bearer token authenticates any JSON
     request, by `.json` or by `Accept`, whatever its scopes, but an action that has not declared an agent face

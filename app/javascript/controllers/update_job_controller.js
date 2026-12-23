@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { formSubmissionUnderWay } from "helpers/turbo_helpers"
 
 // The live job of an update (E-12) on Atualização: while it runs, ask for its JSON twice a second and draw the page again
 // (a Turbo visit, which morphs it in place) when a step resolves. Brain stops in the middle of an update, so a request that
@@ -21,7 +22,8 @@ export default class extends Controller {
       if (!response.ok) return
 
       const { data } = await response.json()
-      if (data.signature !== this.signatureValue) window.Turbo.visit(window.location.href, { action: "replace" })
+      // Never while the owner's own submit is on its way: a visit would stop it, and the next look asks again.
+      if (data.signature !== this.signatureValue && !formSubmissionUnderWay()) window.Turbo.visit(window.location.href, { action: "replace" })
     } catch {
       // Brain is restarting: ask again.
     }

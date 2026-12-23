@@ -203,7 +203,156 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_selector "[data-column=aberta] [data-card=#{task.code}]", text: "Trocar a borracha da porta da câmara fria", wait: 10
   end
 
+  # The save and the preview of what he had just typed travel together, and the preview's answer lands between the save's
+  # 303 and the page it leads to (#104). The page is busy meanwhile, as in a morph under load, so it follows the 303 late.
+  test "keeps the toast and its Desfazer when a field's preview is answered around the save" do
+    read, saved = Form::Preview.method(:read), Queue.new
+    visit edit_task_path("TASK-0901")
+    done = ActiveSupport::Notifications.subscribe("process_action.action_controller") { |event| saved << true if event.payload[:method] == "PATCH" }
+    page.execute_script(<<~JS)
+      addEventListener("turbo:submit-start", () => setTimeout(() => {
+        const until = performance.now() + 1000
+        while (performance.now() < until) {}
+      }, 50), { once: true })
+    JS
+
+    Form::Preview.define_singleton_method(:read) { |*args| saved.pop(timeout: 5); sleep 0.3; read.call(*args) }
+    asked = page.evaluate_async_script(<<~JS)
+      const answer = arguments[0], ask = window.fetch
+      window.fetch = (url, ...rest) => { if (String(url).includes("previa")) { window.fetch = ask; answer(true) } return ask(url, ...rest) }
+      const field = document.querySelector("[data-form-field=effort]")
+      field.value = "2h"
+      field.dispatchEvent(new Event("input", { bubbles: true }))
+    JS
+    assert asked, "the preview left before the save"
+    click_button "Salvar"
+
+    assert_selector "h1", text: "TASK-0901"
+    within("#toasts") { assert_button "Desfazer" }
+    assert_selector "#toasts", text: "Tarefa TASK-0901 atualizada."
+  ensure
+    Form::Preview.define_singleton_method(:read, read)
+    ActiveSupport::Notifications.unsubscribe(done)
+  end
+
+  # Turbo calls a submit over once its answer's headers are here, before it reads the page they bring (#104).
+  test "keeps a refusal and everything he typed when a refresh lands while the answer is being read" do
+    submit_and_hold_the_answer title: "Fornada de sábado", due: "31/02"
+
+    ask_for_a_refresh_and_let_it_draw
+    page.execute_script("window.readAnswer()")
+
+    assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
+    assert_field "Título", with: "Fornada de sábado"
+    assert_field "Prazo", with: "31/02"
+
+    # The answer is on the page: from here on the page follows others' writes again.
+    task = Current.set(**AGENT) { Task.open(title: "Encomendar caixas para os panetones", **SOURCE) }
+    assert_selector "[data-card=#{task.code}]", visible: :all
+    assert_field "Título", with: "Fornada de sábado"
+  end
+
+  test "lands on the new task, with its toast, when a refresh lands while the answer is being read" do
+    submit_and_hold_the_answer title: "Fornada de sábado", due: "sex"
+
+    ask_for_a_refresh_and_let_it_draw
+    assert_selector "dialog[open] h2", text: "Nova tarefa"
+    assert_field "Título", with: "Fornada de sábado"
+    page.execute_script("window.readAnswer()")
+
+    assert_selector "h1", text: /TASK-\d+ · Fornada de sábado/
+    within("#toasts") { assert_button "Desfazer" }
+    assert_equal 1, Task.where(title: "Fornada de sábado").count
+
+    assert_follows_an_agents_question
+    assert_selector "#toasts", text: "criada."
+  end
+
+  # A gate's dialog comes as a stream, which draws no page (#104).
+  test "follows others' writes under the dialog of a gate the owner opened" do
+    visit settings_developer_mode_path
+    assert_selector "turbo-cable-stream-source[connected]", visible: :all
+    send_keys "m"
+    within("dialog#gate-dialog[open]") { fill_in "Digite ok para confirmar", with: "o" }
+
+    assert_follows_an_agents_question
+    assert_field "Digite ok para confirmar", with: "o"
+  end
+
+  # An answer with nothing to draw, or cut in the middle, never leaves the page deaf to others' writes.
+  { "an empty answer" => "''", "an answer cut in the middle" => "Promise.reject(new TypeError('cut'))", "no answer" => nil }.each do |answer, body|
+    test "follows others' writes again after #{answer}" do
+      visit new_task_path
+      page.execute_script(<<~JS)
+        const send = window.fetch
+        window.fetch = async (url, options = {}) => {
+          if ((options.method || "GET").toUpperCase() === "GET") return send(url, options)
+
+          window.fetch = send
+          if (#{body.nil?}) throw new TypeError("Failed to fetch")
+          const response = new Response("", { status: 422, headers: { "Content-Type": "text/html" } })
+          response.clone = () => ({ text: async () => #{body || "''"} })
+          return response
+        }
+        addEventListener("turbo:submit-end", () => setTimeout(() => { document.documentElement.dataset.submitOver = "" }))
+      JS
+      fill_in "Título", with: "Fornada de sábado"
+      click_button "Criar tarefa"
+      assert_selector "html[data-submit-over]", visible: :all
+
+      assert_follows_an_agents_question
+      assert_field "Título", with: "Fornada de sábado"
+    end
+  end
+
   private
+    # Revisão's badge, which every page shows, counts a question an agent asks now.
+    def assert_follows_an_agents_question
+      assert_selector "turbo-cable-stream-source[connected]", visible: :all
+      Current.set(**AGENT) { Question.ask(text: "A Marina-demo confirma a encomenda de Natal?", **SOURCE) }
+      assert_selector "aside a[href='/revisao'] .badge", text: ReviewQueue.new.total.to_s, visible: :all
+    end
+
+    # Nova tarefa sent, its answer's headers here and its page not yet read.
+    def submit_and_hold_the_answer(title:, due:)
+      visit new_task_path
+      assert_selector "turbo-cable-stream-source[connected]", visible: :all
+      fill_in "Título", with: title
+      fill_in "Prazo", with: due
+      page.execute_script(<<~JS)
+        const send = window.fetch
+        window.fetch = async (url, options = {}) => {
+          const response = await send(url, options)
+          if ((options.method || "GET").toUpperCase() === "GET") return response
+
+          const clone = response.clone.bind(response), read = new Promise((resolve) => { window.readAnswer = resolve })
+          response.clone = () => {
+            const copy = clone(), text = copy.text.bind(copy)
+            copy.text = async () => { const html = await text(); document.documentElement.dataset.answerHeld = ""; await read; return html }
+            return copy
+          }
+          return response
+        }
+      JS
+      click_button "Criar tarefa"
+      assert_selector "html[data-answer-held]", visible: :all
+    end
+
+    # Another writer's refresh, past Turbo's wait, and drawn if anything lets it.
+    def ask_for_a_refresh_and_let_it_draw
+      page.execute_script(<<~JS)
+        const session = Turbo.session, refresh = session.debouncedRefresh
+        session.debouncedRefresh = function (...args) {
+          refresh.apply(this, args)
+          const drawn = () => { document.documentElement.dataset.refreshOver = "" }
+          this.navigator.currentVisit ? addEventListener("turbo:load", drawn, { once: true }) : drawn()
+        }
+        session.pageRefreshDebouncePeriod = session.pageRefreshDebouncePeriod
+      JS
+      Event.broadcast_refresh
+      assert_selector "html[data-refresh-over]", visible: :all
+    end
+
     # The owner's socket on the server, its next unsubscribe held until the test releases it. The queues say when the
     # page's subscribe has arrived, when each command has run, and when the fresh stream's registration has landed.
     def hold_the_next_unsubscribe

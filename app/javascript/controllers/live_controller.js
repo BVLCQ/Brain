@@ -36,7 +36,8 @@ export default class extends Controller {
   // The owner's own submit sends him back to the page, morphed, and the form he sent takes its fresh render: the page a
   // save redirects to (turbo:load), or the same page with the refusal over it (a 422 renders without a load). The first
   // render after the answer is that page; from then on a live refresh leaves the dialog, the refusal and what he types
-  // next alone. A refresh that lands while the save is still on its way is not the answer, and does not end it.
+  // next alone. A refresh that lands while the save is still on its way is not the answer, and does not end it; a save
+  // that got no page for an answer is over too (brain:unanswered, helpers/turbo_helpers.js).
   submitted({ target }) {
     this.sentForm = target
     this.answered = false

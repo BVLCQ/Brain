@@ -30,6 +30,16 @@ class ForeignOriginGuard
     end
 end
 
+# Sends the session cookie only when the request changed the session. Rails sends it with every answer, as it was when the
+# request came in; so the preview of what the owner had just typed, sent before his save and answered after it, put the
+# session from before the save back, and the save's toast, which rides the session with its Desfazer, was gone (#104).
+class ChangedSessionStore < ActionDispatch::Session::CookieStore
+  private
+    def commit_session?(request, session, options)
+      super && (options[:renew] || session.to_hash != get_cookie(request))
+    end
+end
+
 Rails.application.configure do
   # The whole loopback block (/8), written from its first address so no other address is spelled out in the code.
   config.hosts = [ "localhost", IPAddr.new("127.0.0.1").mask(8), IPAddr.new("::1") ]
@@ -48,5 +58,5 @@ Rails.application.configure do
   # itself opens on the owner's session only (ApplicationCable::Connection).
 
   # The owner's session: signed and encrypted, out of reach of scripts, and never sent on a cross-site request.
-  config.session_store :cookie_store, key: "_brain_session", httponly: true, same_site: :strict
+  config.session_store ChangedSessionStore, key: "_brain_session", httponly: true, same_site: :strict
 end

@@ -50,6 +50,33 @@ class OwnerSessionTest < ActionDispatch::IntegrationTest
     assert_match(/;\s*samesite=strict/i, cookie)
   end
 
+  # The toast rides this cookie from the save to the next page. A request that left before the save, answered after it,
+  # would put the older session back over the toast (#104).
+  test "sends the session cookie only when the request changed the session, so a slower answer never takes a toast away" do
+    get new_session_path(code: LaunchCode.mint)
+    get edit_task_path("TASK-0901")
+    before = cookies["_brain_session"]
+    get form_preview_path(format: :json), params: { kind: "effort", text: "2h" }
+    assert_response :success
+    assert_nil session_cookie, "a preview changed nothing"
+    get tasks_path
+    assert_nil session_cookie, "a page with no toast changed nothing"
+
+    patch task_path("TASK-0901"), params: { task: { effort: "2h" } }
+    assert session_cookie, "the save put its toast in the session"
+    after = cookies["_brain_session"]
+    cookies["_brain_session"] = before
+    get form_preview_path(format: :json), params: { kind: "effort", text: "2h" }
+    assert_nil session_cookie, "the preview that left before the save"
+
+    cookies["_brain_session"] = after
+    get task_path("TASK-0901")
+    assert_select "#toasts .alert", text: /TASK-0901 atualizada/
+    assert session_cookie, "the page that showed the toast took it out of the session"
+    get task_path("TASK-0901")
+    assert_select "#toasts .alert", count: 0
+  end
+
   test "refuses a code already used" do
     code = LaunchCode.mint
     get new_session_path(code:)

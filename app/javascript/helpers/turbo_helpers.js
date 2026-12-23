@@ -1,8 +1,35 @@
 import { Turbo } from "@hotwired/turbo-rails"
 
-// Whether the owner's own form (Turbo Drive's) is on its way: sent and not yet answered.
+// The submit whose answer is here and not yet on the page. Turbo calls a submit "stopped" at its answer's headers, and
+// only then reads the page they bring: a refresh drawn in between ends the submit for the page (live_controller), so a
+// refusal that comes after it is left out, with everything the owner typed (issue 104).
+let answering = null
+
+// Whether the owner's own form (Turbo Drive's) is on its way: sent, and its answer not yet on the page.
 export function formSubmissionUnderWay() {
-  return [ "requesting", "waiting", "receiving" ].includes(Turbo.session?.navigator?.formSubmission?.state)
+  const submission = Turbo.session?.navigator?.formSubmission
+  return Boolean(submission) && (submission === answering || [ "requesting", "waiting", "receiving" ].includes(submission.state))
+}
+
+// The answer is on the page once Turbo draws it (a refusal) or starts the visit that will (a redirect). When none will be
+// drawn (Brain did not answer, or the page came empty or cut), the submit ends here, and `brain:unanswered` says so: the
+// form stays as he left it (live_controller), and the next refresh is not taken for its answer. A stream (a gate's dialog)
+// is on the page already, and Turbo calls its type HTML too, so it is told apart by name.
+function followAnswers() {
+  const unanswered = () => {
+    answering = null
+    document.dispatchEvent(new Event("brain:unanswered"))
+  }
+
+  addEventListener("turbo:submit-end", async ({ detail: { formSubmission, fetchResponse, error } }) => {
+    if (error) return unanswered()
+    if (!fetchResponse?.isHTML || fetchResponse.contentType.startsWith("text/vnd.turbo-stream.html")) return
+
+    answering = formSubmission
+    const page = await fetchResponse.responseHTML.catch(() => null)
+    if (!page && answering === formSubmission) unanswered()
+  })
+  for (const drawn of [ "turbo:visit", "turbo:render" ]) addEventListener(drawn, () => { answering = null })
 }
 
 // Live updates (E-13) never drop the owner's own submit. Turbo starts a page refresh's visit whenever no visit is under
@@ -23,4 +50,5 @@ export function keepSubmissionsFromRefreshes() {
   }
   session.pageRefreshDebouncePeriod = session.pageRefreshDebouncePeriod
   session.keepsSubmissions = true
+  followAnswers()
 }
