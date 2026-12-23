@@ -38,8 +38,8 @@ module AgentText::Cleaning
     "m" => "мμᴍ", "n" => "пηνոɴ", "o" => "оοσօᴏ", "r" => "гʀᴦ", "t" => "тτᴛ", "x" => "хχ", "<" => "⟨〈❮❰ᐸ", ">" => "⟩〉❯❱ᐳ"
   }.flat_map { |plain, others| others.chars.map { [ it, plain ] } }.to_h.freeze
 
-  # Spaces to a reader: Unicode's, U+0085, U+2028 and U+2029 among them, and the blank Braille pattern.
-  SPACES = /[[:space:]\u2800]+/
+  # Spaces to a reader: Unicode's, U+0085, U+2028 and U+2029 among them.
+  SPACES = /[[:space:]]+/
 
   PATTERNS = Concurrent::Map.new
   private_constant :PATTERNS
@@ -111,12 +111,13 @@ module AgentText::Cleaning
         from.zero? ? text : (kept << text[from..]).squeeze(" ").strip
       end
 
-      # The text's folded copy, and for each of its characters the place in the text it comes from.
+      # The text's folded copy, and for each of its characters the place in the text it comes from. Marks and joiners fold
+      # to nothing, so the ones the text keeps cannot shield a tag.
       def folded(text)
         copy, origins = +"", []
 
         text.each_char.with_index do |char, index|
-          plain = char.ascii_only? ? char.downcase : char.unicode_normalize(:nfkd).downcase.gsub(/\p{M}/, "").gsub(/./) { LOOKALIKES.fetch(it, it) }
+          plain = char.ascii_only? ? char.downcase : char.unicode_normalize(:nfkd).downcase.gsub(/[\p{M}\u200C\u200D]/, "").gsub(/./) { LOOKALIKES.fetch(it, it) }
           copy << plain
           plain.length.times { origins << index }
         end

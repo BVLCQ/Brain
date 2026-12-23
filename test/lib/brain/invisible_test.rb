@@ -3,8 +3,8 @@ require "test_helper"
 # What a reader cannot see (Brain::Invisible), and the JSON of the MCP answers and of the CLI, where it travels escaped:
 # the data is the same for a parser, and nothing in it is hidden from whoever reads the answer's text (#80).
 class Brain::InvisibleTest < ActiveSupport::TestCase
-  HIDDEN = [ "\u0000", "\u001B", "\u007F", "\u0085", "\u00AD", "\u034F", "\u061C", "\u115F", "\u180E", "\u200B", "\u200D", "\u200E", "\u2028",
-    "\u2029", "\u202E", "\u2060", "\u2069", "\u3164", "\uFE00", "\uFE0F", "\uFEFF", "\uFFA0", "\uFFFE", "\u{1D173}", "\u{E0001}", "\u{E0041}",
+  HIDDEN = [ "\u0000", "\u001B", "\u007F", "\u0085", "\u00AD", "\u034F", "\u061C", "\u115F", "\u1160", "\u180E", "\u200B", "\u200D", "\u200E", "\u2028",
+    "\u2029", "\u202E", "\u2060", "\u2069", "\u2800", "\u3164", "\uFE00", "\uFE0F", "\uFEFF", "\uFFA0", "\uFFFE", "\u{1D173}", "\u{E0001}", "\u{E0041}",
     "\u{E007F}", "\u{E0100}", "\u{E01EF}" ].freeze
   SEEN = [ "\t", "\n", "\r", " ", "\u00A0", "ç", "e\u0301", "…", "東", "😀", "❤️", "👩‍🍳", "👩🏽‍🍳", "❤️‍🔥", "1️⃣", "می\u200Cخ", "ك\u200Dم", "क\u094D\u200Dष",
     "ক\u09CD\u200Cষ", "ක\u0DCA\u200Dෂ" ].freeze

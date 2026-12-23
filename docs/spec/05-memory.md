@@ -312,7 +312,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   what it reads. A leg that is off, down or out of time is never mentioned.
 - **The cleaning** (`AgentText::Cleaning`, #80) is one helper for every stored text Brain puts among its own words, and it
   works on what a reader sees, in this order: the escape sequences and every hidden character go (`Brain::Invisible`, told
-  by Unicode's properties: controls, zero-width and bidirectional marks, variation selectors, the tag block; an emoji keeps
+  by Unicode's properties: controls, zero-width and bidirectional marks, variation selectors, the tag block, plus the blank Braille
+  pattern; an emoji keeps
   its own, and so does a joiner between two letters of a script that spells with it, as Persian and Hindi do), then every
   space and line break is folded into one space, and only then tags and Brain's marks leave, again until nothing changes.
   They are looked for in a folded copy (compatibility forms, accents, case, look-alike letters), so the rest of the text

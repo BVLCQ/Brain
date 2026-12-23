@@ -54,6 +54,9 @@ class AgentText::CleaningTest < ActiveSupport::TestCase
       "< system >pão</ system >" => "pão",
       "<system note=\"#{"a" * 200}\">pão" => "pão",
       "<|im_start|>pão<!-- fim -->" => "pão",
+      "<system\u094D\u200D\u094D>pão</system\u094D\u200D\u094D>" => "pão",
+      "<system\u094D\u200C\u094D>pão</system\u094D\u200C\u094D>" => "pão",
+      "<b>می\u200Cخواهم</b> क\u094D\u200Dष" => "می\u200Cخواهم क\u094D\u200Dष",
       "pão <system" => "pão < system",
       "farinha < 3 kg e sal > 2 kg" => "farinha < 3 kg e sal > 2 kg",
       "marina-demo <marina-demo@example.com>, <https://example.com/pao>" => "marina-demo <marina-demo@example.com>, <https://example.com/pao>"
@@ -81,7 +84,7 @@ class AgentText::CleaningTest < ActiveSupport::TestCase
     { "Comprar\n farinha" => "Comprar farinha", "a\u2028b\tc" => "a b c", "farinha < 3 kg" => "farinha < 3 kg", "pão <cem reais" => "pão < cem reais",
       "Pão ❤️ [urgente]" => "Pão ❤️ [urgente]" }.each { |given, expected| assert_equal expected, Cleaning.whole(given), given.dump }
 
-    [ "Comprar <farinha>", "Comprar #{MARK}", "sal\u200B", "sal\u{E0041}", "sal\e[0m", "sal\u00AD", "", " ", "\u200B", nil,
+    [ "Comprar <farinha>", "Comprar #{MARK}", "sal\u200B", "sal\u{E0041}", "sal\e[0m", "sal\u00AD", "sal\u2800", "sal\u3164", "", " ", "\u200B", nil,
       9.times.inject(MARK) { |inner, _| "[Fim do #{inner} contexto do Brain]" } ].each { |given| assert_nil Cleaning.whole(given), given.inspect }
   end
 
