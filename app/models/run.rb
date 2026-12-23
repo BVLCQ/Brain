@@ -420,11 +420,8 @@ class Run < ApplicationRecord
     end
 
     # The run's page and any card of it follow on the run's own stream (live_job); the events' refresh covers the rest.
-    # The change is committed: a socket that fails is reported, never raised to the writer.
     def broadcast_progress
-      broadcast_refresh_to self
-    rescue => error
-      Rails.error.report(error, handled: true, context: { run: id })
+      AfterCommit.contain("the live update of Run ##{id}") { broadcast_refresh_to self }
     end
 end
 

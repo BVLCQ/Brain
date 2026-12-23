@@ -39,10 +39,11 @@ module Brain
       self.code, self.status, self.exit_code = "validation", 422, 4
     end
 
-    # The disk refused the write (Commandable#answering_a_refusing_disk). To a caller it is a refusal like any other.
+    # The disk refused the write (Commandable#answering_a_refusing_disk). To a caller it is a refusal like any other,
+    # except that he is told to look before he repeats it when some of it may be recorded.
     class DiskRefused < Validation
-      def initialize(message = I18n.t("brain.errors.disk_refused"), **)
-        super
+      def initialize(message = nil, maybe_recorded: false)
+        super(message || I18n.t(maybe_recorded ? "brain.errors.disk_maybe_recorded" : "brain.errors.disk_refused"))
       end
     end
 

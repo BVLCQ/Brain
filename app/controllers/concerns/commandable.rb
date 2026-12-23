@@ -72,15 +72,15 @@ module Commandable
     end
 
     # A full disk is an answer in words on both faces of every write, and here is the one place that gives it (apps/brain
-    # #109). It does not say that nothing was stored, because it cannot know: a batch keeps what it had already done, and
-    # a record is stored before search has it.
+    # #109). It tells him to repeat it only when nothing of it was recorded: a batch keeps what it had already done. What
+    # fails after a commit never comes here (config/initializers/after_commit.rb).
     def answering_a_refusing_disk
       yield
     rescue Brain::DiskRefusal => error
       raise if query_only? || performed?
 
       Rails.error.report(error, handled: true)
-      raise Brain::Error::DiskRefused
+      raise Brain::Error::DiskRefused.new(maybe_recorded: Brain::DiskRefusal.maybe_recorded?(error))
     end
 
     def declared_command

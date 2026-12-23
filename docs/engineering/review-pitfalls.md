@@ -446,6 +446,9 @@ runs the three probes before the push.
     was still uncommitted, because the gate's transaction holds the whole action: a kill left neither.
     - Use `ApplicationRecord.current_transaction.after_commit`, once SQLite says the commit is on the disk, and build the
       answer after it (`Gateable#answer_gated_act`). Prove the order with a real SIGKILL.
+    - What fails there must not fail the change: it is recorded, and whoever is told "tente de novo" records it twice
+      (#109). `AfterCommit` logs it and goes on; a callback beside others on one record wraps itself in
+      `AfterCommit.contain`. `Rails.error.report` alone leaves no trace here, because nothing subscribes to it.
 78. **Never delete by a name others can write to.** Between the check and the delete the file was rewritten, replaced or
     swapped for a link. Rename it to a private name in the same folder, check it there, then delete it; and put a file in
     place with `File.link`, which refuses a taken name, never with a look and then a write.
@@ -460,3 +463,7 @@ runs the three probes before the push.
 81. **A file is more than its content.** On macOS a font can have no content and all of itself in the resource fork, and
     tags and comments are attributes. Before deleting a file that was "stored", ask what of it was not: leave it, or say it
     before he confirms.
+82. **A test that leans on this machine is red on the next.** `/private/var/db` is only on a Mac, `/tmp` is another disk in
+    CI (EXDEV), macOS gives names back decomposed (NFD), and root reads and writes everything.
+    - Hold a rule about places as text, with the machine's own look at them stubbed; make a refusal with a hook
+      (`just_before`), never with a mode bit alone; `skip` with the reason only what exists on one system.

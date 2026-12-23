@@ -823,7 +823,8 @@ What P1-12 built (Brain 2's `search.py` and `index.py`):
 - **The index.** `search_records` holds each document's key (`searchable_type`, `searchable_id`), and
   `search_records_fts` holds its text in three fields: `code`, `title` and `content`.
 - **The searchable models.** Each one declares `has_search index: :searchable, async: false` and builds its document
-  in `search_document`. The index is written inline, after the commit of the domain method that saved the record.
+  in `search_document`. The index is written inline, after the commit of the domain method that saved the record. An
+  index that fails then (a full disk) is logged and never fails the change; the record is found once it is next saved.
 
   | Model | code | title | content |
   |---|---|---|---|

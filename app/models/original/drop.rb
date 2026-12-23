@@ -106,7 +106,7 @@ class Original::Drop
     clear
   end
 
-  # The copies nobody recorded, and the locks no departure waits for: one that never ran, because something else failed
+  # The copies nobody recorded, and the locks no departure waits for: one that never ran, because the server was stopped
   # once the rows were committed, leaves none behind.
   def clear
     @staging&.then { FileUtils.rm_rf(it) }

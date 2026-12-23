@@ -44,11 +44,25 @@ class RepositoryTest < ActiveSupport::TestCase
   end
 
   test "refuses the machine's own folders, through their links too" do
-    %w[ /etc /usr/bin /bin /System/Library /dev /var/log /private/var/db /VAR/root ].each do |path|
+    %w[ /etc /usr/bin /bin /System/Library /dev /var/log ].each do |path|
       error = assert_raises(Brain::Error::Validation, path) { acting_as(:owner) { Repository.add(path:) } }
       assert_includes error.message, I18n.t("repositories.refusals.why.private"), path
     end
     assert_equal 0, Repository.count
+  end
+
+  # Judged as text, as another machine would: /private is only on a Mac, and there its links would hide a name missing here.
+  test "refuses what the system keeps in /etc and /var by both of macOS's names, on any machine" do
+    read_through_links = Repository.method(:real)
+    Repository.define_singleton_method(:real) { |path| Pathname(path) }
+
+    %w[ /etc /var/db /var/log/app /var/mail /VAR/root /var/spool /private/etc /private/var/db /private/var/log /Private/VAR/root ].each do |path|
+      assert_equal :private, Repository.forbidden_reason(path), path
+    end
+    %w[ /var/www/forno-demo /private/var/folders/forno-demo /private/tmp/forno-demo ].each { assert_nil Repository.forbidden_reason(it), it }
+  ensure
+    Repository.define_singleton_method(:real, read_through_links)
+    Repository.private_class_method :real
   end
 
   test "refuses macOS's Library, Linux's root home and run folders, and the home's hidden folders in another case" do

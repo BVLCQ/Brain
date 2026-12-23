@@ -106,4 +106,37 @@ class Original::FullDiskTest < ActiveSupport::TestCase
       "open" => [ 422, words, 422, "validation", words ] }, found["answers"])
     assert_equal [ 1, 0, true ], found.values_at("files", "rows", "typed")
   end
+
+  # The row commits, and only then has the search index no room. Pressing again on a refusal recorded the decision twice.
+  test "a command recorded before the search index found no room answers what it recorded, on the page, JSON and MCP" do
+    found = child_result(FULL + <<~'RUBY')
+      token = owner.() { AccessToken.issue(name: "Codex", scopes: %w[ read write ]) }.token
+      File.write(folder + "/levar.md", "um contrato que sai do lugar")
+      base.execute("CREATE TRIGGER sem_espaco BEFORE INSERT ON search_records BEGIN INSERT INTO lastro VALUES (zeroblob(900000)); END")
+      full.()
+      grow.(base.select_value("PRAGMA page_count") + 40)
+      moved = owner.() { Original.drop(paths: [ folder + "/levar.md" ], move: true) }.then { [ it.captured.size, it.left_behind ] }
+
+      page = ActionDispatch::Integration::Session.new(Rails.application).tap { it.host!("127.0.0.1") && it.get("/dev/session") }
+      json = { "Content-Type" => "application/json" }
+      rows = Decision.count
+      page.post "/decisoes", params: { decision: { title: "Pela página" } }
+      said = [ page.flash[:notice] ]
+      page.post "/decisoes.json", params: { title: "Pelo JSON" }.to_json, headers: json
+      said << page.response.parsed_body["ok"]
+      call = { name: "brain_tasks", arguments: { action: "open", params: { title: "Pedir farinha pelo MCP", prov: "observado", source: "conversa" } } }
+      page.post "/mcp", params: { jsonrpc: "2.0", id: 1, method: "tools/call", params: call }.to_json,
+        headers: json.merge("Accept" => "application/json, text/event-stream", "Authorization" => "Bearer #{token}")
+      said << JSON.parse(page.response.parsed_body.dig("result", "content", 0, "text"))["ok"]
+
+      recorded = [ *Decision.order(:id).last(2), Task.order(:id).last ]
+      indexed = Search::Record.where(searchable_id: recorded.map(&:id), searchable_type: %w[ Decision Task ]).count { |row| recorded.any? { it.class.name == row.searchable_type && it.id.to_s == row.searchable_id } }
+      puts "RESULT#{JSON.generate(said:, moved:, titles: recorded.map(&:title), rows: Decision.count - rows, indexed:, left: Dir.children(folder), locks: Dir.glob(ENV.fetch("CHILD_FILES") + "/.entrada/travas/*").size)}"
+    RUBY
+
+    assert_match(/\ADecisão DEC-\d+ registrada/, found["said"].first)
+    assert_equal [ true, true, [ 1, [] ] ], [ *found["said"].drop(1), found["moved"] ]
+    assert_equal [ [ "Pela página", "Pelo JSON", "Pedir farinha pelo MCP" ], 2, 0 ], found.values_at("titles", "rows", "indexed")
+    assert_equal [ [], 0 ], found.values_at("left", "locks"), "and a moved file has left"
+  end
 end

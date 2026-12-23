@@ -3,7 +3,7 @@ require "test_helper"
 # F-06 (spec/03 §2): errors come in one shape, `{ok: false, error: {code, message, …}}`, with the code's HTTP status. Each
 # code is produced by a request here, and the table below is the spec's, so a code added or moved shows up in the diff.
 class CommandErrorsTest < ActionDispatch::IntegrationTest
-  include CommandFixtures
+  include CommandFixtures, DiskFixtures
 
   WRITE = "token-escrita"
   READ = "token-leitura"
@@ -38,6 +38,27 @@ class CommandErrorsTest < ActionDispatch::IntegrationTest
         assert_equal I18n.t(code, scope: "brain.errors"), error["message"]
         assert_equal fields.sort, (error.keys - %w[ code message ]).sort
       end
+    end
+  end
+
+  # The disk's refusals (#109): he is told to repeat only what was not recorded, and to look first when Brain cannot know.
+  test "tells what a refusing disk did not record from what may be recorded" do
+    refused, maybe = %w[ disk_refused disk_maybe_recorded ].map { I18n.t(it, scope: "brain.errors") }
+
+    with_tokens do
+      said = lambda do |hook, error|
+        send(hook, Decision, :make) { |*, **| raise error }
+        assert_difference(-> { Decision.count }, hook == :just_after ? 1 : 0) do
+          post decisions_path(format: :json), params: { title: "Fornada", decided_by: [ "Você" ], prov: "observado", source: "conversa" }.to_json, headers: json_headers(WRITE)
+        end
+        assert_response :unprocessable_entity
+        response.parsed_body.dig("error", "message")
+      end
+
+      assert_equal refused, said.(:just_before, Errno::ENOSPC.new)
+      assert_equal refused, said.(:just_before, SQLite3::FullException.new("database or disk is full"))
+      assert_equal maybe, said.(:just_after, Errno::ENOSPC.new), "its event is there"
+      assert_equal maybe, said.(:just_before, SQLite3::IOException.new("disk I/O error")), "SQLite cannot say"
     end
   end
 

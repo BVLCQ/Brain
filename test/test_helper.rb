@@ -18,6 +18,7 @@ require_relative "support/full_memory"
 require_relative "support/disk_fixtures"
 require_relative "support/drop_fixtures"
 require_relative "support/child_brain"
+require_relative "support/after_commit_errors"
 require_relative "support/catalog_samples"
 require_relative "support/bakery_pdf"
 require_relative "support/http_timeouts"
@@ -147,7 +148,7 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    include ZeroEgress, StoredFiles, HealthMachine
+    include ZeroEgress, StoredFiles, HealthMachine, AfterCommitErrors
 
     # The presences a domain method is tested under (AGENTS.md, Testing): the owner, an agent, an agent relaying the
     # owner's words, an unattended Auto-sync run, and the system's own steps.

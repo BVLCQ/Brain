@@ -284,20 +284,25 @@ class Original::Drop::DepartureTest < ActiveSupport::TestCase
     assert_equal [ [ @file.to_s ], "versão 1" ], [ result.left_behind, @file.read ]
   end
 
-  # On a full disk the search index can fail once the row is committed, and Rails then skips what waits for the commit.
-  test "keeps the file and holds no lock when something else fails after the commit and the departure never runs" do
-    Original.define_method(:committed!) { |**options| super(**options).tap { raise Errno::ENOSPC, "the search index" if options[:should_run_callbacks] != false } }
+  # On a full disk the search index can fail once the row is committed (#109).
+  test "lets the file go when something else fails after the commit" do
+    just_before(ActiveSearch::IndexingCallbacks, :after_commit) { |*| raise Errno::ENOSPC }
 
-    assert_raises(Brain::Error::Validation, Errno::ENOSPC) { drop(@file, move: true) }
+    result = drop(@file, move: true)
 
-    Original.remove_method(:committed!)
+    assert_equal [ [], [] ], [ result.left_behind, @folder.children ]
+    assert_equal [ Errno::ENOSPC ], take_after_commit_errors.map(&:class)
+  end
+
+  test "keeps the file and holds no lock when the server is stopped after the commit and the departure never runs" do
+    just_before(ActiveSearch::IndexingCallbacks, :after_commit) { |*| raise Interrupt }
+
+    assert_raises(Interrupt) { drop(@file, move: true) }
+
     assert_equal "versão 1", @file.read
     assert_empty Original::Shelf.workroom.join(Original::MoveLock::FOLDER).glob("*")
-    event = Original.find_by!(origin: "movido").events.sole
-    acting_as(:owner) { Event.undo_together([ event ]) }
+    acting_as(:owner) { Event.undo_together([ Original.find_by!(origin: "movido").events.sole ]) }
     assert_equal "versão 1", @file.read
-  ensure
-    Original.remove_method(:committed!) if Original.method_defined?(:committed!, false)
   end
 
   test "keeps the file when Brain's copy is no longer there" do

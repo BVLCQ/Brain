@@ -109,8 +109,10 @@ Error. HTTP status 4xx, and the CLI exit code follows `error.code`:
 
 Messages are PT-BR and come from the locale. Brain 2's texts are kept unless they mention a command line (L-07).
 
-A disk that refuses a write (full, or failing) answers any command `validation`, in words that do not say what was kept
-(`Brain::Error::DiskRefused`, #109).
+A disk that refuses a write (full, or failing) answers any command `validation` (`Brain::Error::DiskRefused`, #109): to
+try again when nothing of it was recorded, and to look first ("pode ter ficado gravado") when an event of it is there or
+SQLite cannot say. What runs after a commit (the search index, a live update, a job, the memory's sync) never fails the
+command: it is logged, and the command answers what it recorded (`config/initializers/after_commit.rb`).
 
 Every JSON answer, an error's too, writes the characters its reader cannot see as `\uXXXX` escapes (`Brain::Invisible`,
 #80), as the MCP tools and the CLI do: the data is the same for a parser, and nothing in it is hidden from whoever reads

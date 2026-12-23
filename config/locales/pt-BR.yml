@@ -18,6 +18,7 @@ pt-BR:
       gate_required: "Precisa da aprovação do dono."
       door_closed: "Esta porta está fechada ou o destino não é permitido."
       disk_refused: "O disco recusou a gravação. Confira o espaço livre neste computador e tente de novo."
+      disk_maybe_recorded: "O disco recusou a gravação, mas o pedido pode ter ficado gravado: confira antes de repetir."
       json_malformed: "O corpo do pedido não é um JSON válido."
       scope_required: "Esta conexão não tem o escopo %{needed}."
       read_command_wrote: "O comando %{command} é de leitura e não pode gravar. Nada foi gravado."

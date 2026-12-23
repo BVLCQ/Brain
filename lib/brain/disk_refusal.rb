@@ -8,5 +8,18 @@ module Brain
     def self.===(error)
       error.is_a?(Exception) && !error.is_a?(Brain::Error) && (ERRORS.any? { it === error } || self === error.cause)
     end
+
+    # Whether what the command was writing may be on the disk all the same: an event it recorded is there (a batch keeps
+    # what it had done before), or SQLite could not say whether the last write arrived ("disk I/O error").
+    def self.maybe_recorded?(error)
+      torn?(error) || Event.exists?(id: Current.recorded_event_ids)
+    rescue StandardError
+      true
+    end
+
+    def self.torn?(error)
+      error.is_a?(SQLite3::IOException) || (error.cause.present? && torn?(error.cause))
+    end
+    private_class_method :torn?
   end
 end

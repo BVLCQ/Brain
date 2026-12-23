@@ -50,13 +50,12 @@ module Event::Broadcastable
       [ undoes_event, *earlier ].compact.uniq
     end
 
-    # The change is already committed: a socket that fails is reported, never raised to the writer, who would take a
-    # saved change for a failed one and write it again.
+    # A socket that fails keeps no extension from hearing of the event.
     def broadcast_live
-      broadcast_prepend_to STREAM, target: "activity_list", partial: "activities/entry", locals: { event: self, live: true }
-      entries_changed_by_this.each { it.broadcast_replace_to STREAM, partial: "activities/entry", locals: { event: it, live: true } }
-      broadcast_refresh_to STREAM
-    rescue => error
-      Rails.error.report(error, handled: true, context: { event: id })
+      AfterCommit.contain("the live update of Event ##{id}") do
+        broadcast_prepend_to STREAM, target: "activity_list", partial: "activities/entry", locals: { event: self, live: true }
+        entries_changed_by_this.each { it.broadcast_replace_to STREAM, partial: "activities/entry", locals: { event: it, live: true } }
+        broadcast_refresh_to STREAM
+      end
     end
 end

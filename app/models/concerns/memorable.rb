@@ -7,7 +7,8 @@ module Memorable
     after_commit :remember_later
   end
 
+  # The record's own index comes after this one.
   def remember_later
-    Memory::Sync.request_later
+    AfterCommit.contain("the memory of #{self.class.name} ##{id}") { Memory::Sync.request_later }
   end
 end

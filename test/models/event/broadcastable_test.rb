@@ -98,5 +98,6 @@ class Event::BroadcastableTest < ActiveSupport::TestCase
     assert_equal 1, task.events.count
   ensure
     ActionCable.server.singleton_class.remove_method(:broadcast)
+    assert_equal [ IOError ], take_after_commit_errors.map(&:class)
   end
 end

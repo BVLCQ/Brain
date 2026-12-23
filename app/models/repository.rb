@@ -8,9 +8,10 @@ class Repository < ApplicationRecord
 
   COMMIT = /\A\h{40}(?:\h{24})?\z/
   # The machine's own folders, never a repository Brain reads (spec/07 §7: "sensitive directories"): Linux's and macOS's,
-  # and Windows' (N-10), whose drive letter and case never matter.
-  SYSTEM_FOLDERS = %w[ /bin /boot /dev /etc /lib /lib64 /proc /root /run /sbin /sys /usr /Library /System /private/etc
-    /var/db /var/log /var/mail /var/root /var/spool ].freeze
+  # and Windows' (N-10), whose drive letter and case never matter. macOS's /etc and /var are links into /private, so each
+  # is here by both names, and the rule is the same list on every machine.
+  SYSTEM_FOLDERS = [ *%w[ /bin /boot /dev /lib /lib64 /proc /root /run /sbin /sys /usr /Library /System ],
+    *%w[ /etc /var/db /var/log /var/mail /var/root /var/spool ].flat_map { [ it, "/private#{it}" ] } ].freeze
   WINDOWS_FOLDERS = [ "Windows", "Program Files", "Program Files (x86)", "ProgramData" ].freeze
   WINDOWS_DRIVE = %r{\A[A-Za-z]:/}
   # A folder of the owner's home Brain never reads: its settings and secrets live in the hidden folders (`~/.ssh`,
