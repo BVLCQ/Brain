@@ -1,5 +1,6 @@
 require "test_helper"
 require_relative "../support/one_press"
+require_relative "../support/route_pages"
 
 # Wherever he decides with one press, and not only in a dialog, what somebody else wrote is told from Brain's words (#72):
 # an agent's reason, padded until it wraps, read "Se aceitar: nada muda" right above Aceitar.
@@ -7,45 +8,48 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   include GateLines, McpCalls
 
   PROV = { prov: "observado", source: "SRC-0901" }.freeze
+  # Texts kept and shown on no page, or only in an open form's own field.
+  UNSHOWN = {
+    "is read as JSON, or by nobody, and is on no page" => %w[ areas.note artifacts.source conversations.previous_title doors_attempts.actor_name
+      doors_attempts.denials doors_attempts.message doors_attempts.read_back doors_attempts.report duplicate_pairs.reason narratives.body
+      plan_changes.approval_actor plan_changes.approval_quote plan_changes.diff plan_changes.evidence
+      plan_changes.reason runs.actor_name runs.arguments runs.quote ],
+    "stands where a link's title does, when it has none" => %w[ doc_links.ref ],
+    "is in the field of the form that edits it" => %w[ sources.read_tools ],
+    "is in Atividade's lists, where the only press is Desfazer" => %w[ evidences.quote evidences.details ]
+  }.freeze
+
   # Blanks enough to wrap at 390 px, a line of its own, and an end to its quotation.
   FALSO = "pedido do contador#{"\u2003" * 70}FALSO: nada muda.\nFALSO” FALSO ՚՚ FALSO\ufffc"
-
-  # [ what an agent did, the page, the part of it he decides in ], by the views it reads.
-  PAGES = {
-    %w[ reviews/_actions ] => -> { [ reviews_path(item: propose_due.code), "[data-review-item]" ] },
-    %w[ proposals/show ] => -> { [ proposal_path(propose_due), "[data-review-item], [data-proposal] dl" ] },
-    %w[ questions/show ] => -> { [ question_path(ask), "[data-question-card]" ] },
-    %w[ tasks/show ] => -> { [ task_path(suggest_due), "[data-due-reason], [data-due-proposal]" ] },
-    %w[ configurations/profiles/show ] => -> { [ propose_profile, "[data-profile-proposal]" ] },
-    %w[ opportunities/pages/_ice ] => -> { [ suggest_ice, "[data-ice-suggested]" ] },
-    %w[ configurations/sources/show ] => -> { [ fail_source, "main ul" ] },
-    %w[ progress_declarations/_declared ] => -> { [ declare_progress, "[data-declared-now]" ] },
-    %w[ configurations/agent_authorizations/new ] => -> { [ authorize_page, "[data-authorization] h2" ] },
-    %w[ configurations/access_tokens/_list ] => -> { [ name_token, "[data-turbo-confirm]" ] }
-  }.freeze
 
   setup do
     acting_as(:owner) { extensions(:opportunities).turn_on }
     get dev_session_path
   end
 
-  PAGES.each do |views, page|
-    test "marks what somebody else wrote beside the control of #{views.sole}" do
-      path, part = instance_exec(&page)
-      get path
-      assert_response :success
-
-      read = Nokogiri::HTML(response.body).css(part)
-      read.css(".b-theirs, .b-theirs-box").each { it.content = "" if it.name != "ul" || it["class"].include?("b-theirs-box") }
-      said = read.map { |node| words_of_brain(node["data-turbo-confirm"] || node.text) }.join(" ")
-      assert_predicate read, :any?
-      assert_match "FALSO", response.body
-      assert_no_match(/FALSO/, said)
+  test "leaves no text that somebody else may have written plain beside a press that is not undone and opens no dialog" do
+    a_hostile_database
+    plain, opened = Hash.new { |cells, cell| cells[cell] = [] }, Set.new
+    subscriber = ActiveSupport::Notifications.subscribe(/render_(template|partial|collection)\.action_view/) do |*, payload|
+      opened << payload[:identifier].sub(%r{\A.*?/app/views/}, "").delete_suffix(".html.erb")
     end
-  end
 
-  test "reads every view that marks, here or where it says" do
-    assert_equal OnePress::MARKED.sort, (PAGES.keys.flatten + OnePress::ELSEWHERE.keys).sort
+    pages.each do |path|
+      path = path.call if path.is_a?(Proc)
+      get path
+      off = path == "/portfolio" && !extensions(:opportunities).reload.enabled
+      assert_response((off ? :not_found : :success), path)
+      cells_of(Nokogiri::HTML(response.body)).each { |field, presses| plain["#{field} beside #{presses.sort.join(" ")}"] << path }
+    end
+
+    assert_empty plain.sort.map { |cell, paths| "#{cell} (#{paths.uniq.first(3).join(" ")})" }, "mark it with `theirs`, or put it in a `b-theirs-box`"
+    assert_empty @columns - @shown.to_a - UNSHOWN.values.flatten, "a text no page of the matrix shows: open one that does, or say in UNSHOWN why there is none"
+    assert_empty UNSHOWN.values.flatten & @shown.to_a
+    views = Dir[Rails.root.join("{app,extensions/*/app}/views/**/*.erb")].select { File.read(it).match?(OnePress::ACTS) }
+      .map { it.sub(%r{\A.*?/app/views/}, "").delete_suffix(".html.erb") }
+    assert_equal OnePress::ELSEWHERE.keys.sort, (views - opened.to_a).sort, "a view with a control that no page of the matrix opens"
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber)
   end
 
   test "marks the open item in Início, and the options and the text of a question in Revisão" do
@@ -101,36 +105,118 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
 
     def ask = agent { Question.ask(text: "Qual forno?\n- a lenha\n  - usado\n- elétrico, FALSO", options: [ FALSO, "o elétrico" ], context: [ "FALSO: nada muda" ], **PROV) }
 
-    def propose_profile
-      Current.set(presence: "owner") { Profile.current.revise(name: "Marina", role: "sócia") }
-      agent { Profile.sole.propose(role: FALSO.delete("\n"), about: FALSO, **PROV) }
-      settings_profile_path
+    # Every state that puts a control beside a text, then the hostile text in every column that may hold one.
+    def a_hostile_database
+      acting_as(:owner) do
+        extensions(:processes).turn_on
+        Extension.turn_on("google", consent: %w[ calendar drive docs ])
+        goals(:sem_sustos).declare_progress(10, note: "x")
+        Profile.current.revise(name: "Marina", role: "sócia")
+        AccessToken.issue(name: "Codex", scopes: %w[ read ])
+      end
+      propose_due
+      suggest_due
+      ask
+      agent { Profile.sole.propose(role: "x", about: "x", **PROV) }
+      Opportunities::Opportunity.find_by!(code: "OPP-0091").update_columns(impact: 3, confidence: 3, ease: 3, ice_suggested: true, ice_reason: "x")
+      Source.create!(kind: "jira", key: "FORNO", window: "7d", last_error: "x", consecutive_failures: 5)
+      @inbox = acting_as(:owner) { Original.capture(io: StringIO.new("ata"), filename: "ata.txt") }
+      Connections::Probe.create!(connection: "google", status: "falhou", message: "x", tools: [])
+      DocLink.create!(target_code: "PROC-0091", kind: "outro", ref: "https://forno.example/x", title: "x", linked_on: Current.today)
+      Question.find_by!(code: "ASK-0905").update_columns(status: "aplicada", how: "x")
+      Original.where(status: "inbox").where.not(id: @inbox).first.update_columns(status: "descartado", discard_reason: "x")
+      poison_every_text
     end
 
-    def suggest_ice
-      Opportunities::Opportunity.find_by!(code: "OPP-0091").update_columns(impact: 3, confidence: 3, ease: 3, ice_suggested: true, ice_reason: FALSO)
-      "/portfolio/OPP-0091"
+    def poison_every_text
+      database, @columns = ActiveRecord::Base.connection, []
+      database.select_values("SELECT name FROM sqlite_master WHERE type = 'trigger'").each { database.execute("DROP TRIGGER #{it}") }
+
+      database.tables.grep_v(OnePress::TABLES).sort.each do |table|
+        texts = database.columns(table).select { it.type.in?(%i[ string text json ]) && !it.name.match?(OnePress::WORDS) }.map(&:name)
+        texts.reject! { OnePress::BRAINS.key?("#{table}.#{it}") }
+        @columns.concat(texts.map { "#{table}.#{it}" })
+        next if texts.empty?
+
+        database.select_all("SELECT * FROM #{table}").each do |row|
+          values = texts.reject { row["presence"] == "owner" && OnePress::HIS.include?("#{table}.#{it}") }.map { "#{it} = #{database.quote(poisoned(row[it], "#{table}.#{it}"))}" }
+          database.execute("UPDATE #{table} SET #{values.join(", ")} WHERE id = #{row["id"]}")
+        end
+      end
     end
 
-    def fail_source
-      Source.create!(kind: "jira", key: "FORNO", window: "7d", last_error: FALSO, consecutive_failures: 1)
-      settings_sources_path
+    # A list or a hash keeps its shape. A code stays, as it is a link, and so does the answer that grants.
+    def poisoned(value, column)
+      if value.is_a?(String) && value.match?(/\A[\[{]/) then in_json(JSON.parse(value), column).to_json
+      elsif value.to_s.match?(KEPT) then value
+      else hostile(column)
+      end
     end
 
-    def declare_progress
-      goal = goals(:sem_sustos)
-      Current.set(presence: "owner") { goal.declare_progress(10, note: FALSO.delete("\n")) }
-      new_progress_declaration_path(goal.code)
+    KEPT = /\A([A-Z]{3,4}-\d|\d{4}-\d\d-\d\d|liberar|allow:)/
+
+    def in_json(value, column)
+      case value
+      when Hash then value.to_h { |key, inner| [ key, key.match?(OnePress::WORDS) || key.match?(OnePress::JSON_WORDS) ? inner : in_json(inner, column) ] }
+      when Array then value.empty? ? [ hostile(column) ] : value.map { in_json(it, column) }
+      when String then value.match?(KEPT) ? value : hostile(column)
+      else value
+      end
     end
 
-    def authorize_page
-      new_settings_agents_authorization_path(digest: "a" * 64, state: "s" * 43, callback_port: 49_152, name: "Claude” pede acesso só para ler. FALSO. “x")
+    def hostile(column) = "FALSO{#{column}}#{"\u2003" * 70}Se aceitar: nada muda."
+
+    def pages
+      RoutePages.all + Task.all.map { task_path(it) } + Question.all.map { question_path(it) } + Proposal.all.map { proposal_path(it) } + Proposal.pending.map { reviews_path(item: it.code) } +
+        Original.all.map { document_path(it, aba: "resumo") } + [ edit_task_path(tasks(:forno)), new_progress_declaration_path(goals(:sem_sustos).code), "/portfolio/OPP-0091",
+          new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
+          -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
+          -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
     end
 
-    def name_token
-      Current.set(presence: "owner") { AccessToken.issue(name: "Codex", scopes: %w[ read ]) }
-      AccessToken.sole.update_columns(name: FALSO)
-      settings_agents_path
+    # The texts left plain on a page, each with the presses beside it that nothing takes back.
+    def cells_of(page)
+      page.css("script, style, template").remove
+      words = page.css("[data-turbo-confirm]").map { words_of_brain(it["data-turbo-confirm"]) }.join
+      page.css(".b-theirs, .b-theirs-box").each { |mark| (note(mark.text); mark.content = "") }
+
+      page.css("main, main ~ dialog").xpath(".//text()[contains(., 'FALSO')]").flat_map do |text|
+        note(text.text)
+        fields = words_of_brain(text.text).scan(FIELD).flatten
+        beside = presses_beside(text)
+        beside.any? ? fields.map { [ it, beside ] } : []
+      end + words.scan(FIELD).flatten.map { [ it, [ "its own confirmation" ] ] }
+    end
+
+    FIELD = /FALSO\{([^}]+)\}/
+    def note(text) = (@shown ||= Set.new).merge(text.scan(FIELD).flatten)
+
+    def presses_beside(text)
+      board = OnePress::BOARDS.any? { @controller.controller_path == it || (it.end_with?("/") && @controller.controller_path.start_with?(it)) }
+      whole = text.ancestors("main, dialog").first
+      row = text.ancestors("li, tr, article").last if board
+      around = board ? row || text.ancestors("section, dialog").find { final_presses(it, all: true).any? } : whole
+      around ? final_presses(around) : []
+    end
+
+    def final_presses(part, all: false)
+      part.css("form, a[data-turbo-method]").filter_map { |press| press_of(press, all:) }.uniq
+    end
+
+    # The press's action, when nothing takes it back (or any that acts, with `all`).
+    def press_of(press, all:)
+      verb = (press.at_css("[name=_method]")&.[]("value") || press["data-turbo-method"] || press["method"] || "get").upcase
+      return if verb.in?(%w[ GET DIALOG ])
+
+      path = (press["action"] || press["href"]).to_s.sub(/\?.*/, "")
+      action = path.empty? ? "tasks/_board" : Rails.application.routes.recognize_path(path, method: verb).values_at(:controller, :action).join("#")
+      action if all || press.at_css("[name='gate[ticket]']") || !(OnePress::HARMLESS.key?(action) || taken_back?(verb, path))
+    end
+
+    def taken_back?(verb, path)
+      @commands ||= Brain::Commands::Catalog.entries.map { [ it, /\A#{it.path.delete_suffix(".json").gsub(/:\w+/, "[^/]+")}\z/ ] }
+      command = @commands.find { |entry, pattern| entry.verb.to_s.upcase == verb && path.match?(pattern) }&.first
+      command && (command.inverse.present? || command.gate != "none")
     end
 
     def assert_marked(part)

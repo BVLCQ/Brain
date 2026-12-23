@@ -68,7 +68,7 @@
                   elsif door_state == :unavailable
                     t(".reason.missing", tools: detail)
                   elsif door_state == :failed
-                    t(".reason.failed", message: detail)
+                    gate_line(Gate::Line.say("configurations.connections.show.reason.failed", message: detail))
                   else
                     t(".reason.unprobed")
                   end %>
@@ -113,7 +113,7 @@
                   <tbody>
                     <% @probe.tools.each do |tool| %>
                       <tr data-tool="<%= tool["name"] %>">
-                        <td class="break-all font-medium"><%= tool["name"] %></td>
+                        <td class="break-all font-medium"><%= gate_line(Gate::Line.id(tool["name"])) %></td>
                         <td><%= tool["inputs"].size %></td>
                         <td class="text-sm text-muted">
                           <%= @doors.select { |door| door.tools.to_a.include?(tool["name"]) }.map(&:title).join(", ").presence || t(".tool_table.none") %>
@@ -126,7 +126,7 @@
             <% end %>
           </section>
         <% elsif @probe %>
-          <p class="text-sm text-warning" data-probe-failed><%= t(".reason.failed", message: @probe.message) %></p>
+          <p class="text-sm text-warning" data-probe-failed><%= gate_line(Gate::Line.say("configurations.connections.show.reason.failed", message: @probe.message)) %></p>
         <% else %>
           <p class="text-sm text-muted"><%= t(".unprobed_teach") %></p>
         <% end %>

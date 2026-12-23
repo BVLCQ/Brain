@@ -16,7 +16,7 @@
           <% access_tokens.each do |access_token| %>
             <tr id="<%= dom_id(access_token) %>" data-access-token="<%= access_token.name %>">
               <td>
-                <span class="block font-medium"><%= access_token.name %></span>
+                <span class="block font-medium"><%= gate_line(Gate::Line.id(access_token.name)) %></span>
                 <% if access_token.presence == "unattended" %>
                   <span class="block text-xs text-muted"><%= t(".run_until", time: settings_time(access_token.expires_at)) %></span>
                 <% elsif access_token.harness %>

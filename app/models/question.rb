@@ -158,10 +158,10 @@ class Question < ApplicationRecord
       batch_acceptable: false, door: false, record: self)
   end
 
-  # An option as he picks it: Brain's own when the question is of a denied permission, which only Brain asks with "liberar
-  # sempre" among them; the agent's in any other.
+  # An option as he picks it: Brain's own when it is one of the two Brain gives a denied permission; the agent's in any
+  # other question, and any other option.
   def option_line(option)
-    options.include?(ALLOW_ALWAYS) ? Gate::Line.ours(option) : Gate::Line.theirs(option)
+    options.include?(ALLOW_ALWAYS) && option.in?([ ALLOW_ALWAYS, ALLOW_NEVER ]) ? Gate::Line.ours(option) : Gate::Line.theirs(option)
   end
 
   # What the events record as the question's state.

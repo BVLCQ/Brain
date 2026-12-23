@@ -11,7 +11,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <%= provenance_chip(turn.answer["label"].to_s.delete_prefix("[").delete_suffix("]")) %>
     </div>
-    <div class="text-sm" data-reflection-text><%= agent_text(reading) %></div>
+    <div class="b-theirs-box text-sm" data-reflection-text><%= agent_text(reading) %></div>
     <p class="text-xs text-muted"><%= t("memory.reflection.note") %></p>
   <% else %>
     <p class="font-semibold"><%= t("conversations.answer.reflection_states.#{turn.reflection_state}.title") %></p>

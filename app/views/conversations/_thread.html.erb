@@ -12,9 +12,9 @@
   <% else %>
     <div class="flex flex-wrap items-center gap-2 border-b border-base-300 pb-2">
       <span class="text-xs text-muted"><%= t("conversations.thread.session") %></span>
-      <span class="min-w-0 flex-1 break-words text-sm font-medium" data-conversation-title><%= conversation.title %></span>
+      <span class="min-w-0 flex-1 break-words text-sm font-medium" data-conversation-title><%= conversation.agent_mark ? theirs(conversation.title) : conversation.title %></span>
       <% if (mark = conversation.agent_mark) %>
-        <span class="badge badge-sm badge-soft"><%= t("conversations.mark", name: mark) %></span>
+        <span class="badge badge-sm badge-soft"><%= gate_line(Gate::Line.say("conversations.mark", name: Gate::Line.id(mark))) %></span>
       <% end %>
       <%= hotkey_link_to t("conversations.thread.rename"), edit_conversation_path(conversation), key: "r", class: "btn btn-ghost btn-xs",
         data: { command: "conversation-rename" } %>
@@ -27,9 +27,9 @@
     <article id="<%= dom_id(turn) %>" class="flex flex-col gap-2" data-turn="<%= turn.position %>">
       <div class="chat chat-end">
         <% if (mark = turn.agent_mark) %>
-          <div class="chat-header text-xs text-muted"><%= t("conversations.mark", name: mark) %></div>
+          <div class="chat-header text-xs text-muted"><%= gate_line(Gate::Line.say("conversations.mark", name: Gate::Line.id(mark))) %></div>
         <% end %>
-        <div class="chat-bubble chat-bubble-primary"><%= turn.question %></div>
+        <div class="chat-bubble chat-bubble-primary"><%= turn.agent_mark ? theirs(turn.question) : turn.question %></div>
       </div>
       <p class="text-xs text-muted"><%= t("conversations.thread.brain") %></p>
       <%= render "conversations/answer", turn:, reading: readings[index] %>
@@ -46,7 +46,7 @@
         <% recent.each do |session| %>
           <li id="<%= dom_id(session, :recent) %>">
             <%= link_to conversation_path(session), class: "flex items-baseline gap-2 rounded-box px-2 py-1.5 hover:bg-base-200" do %>
-              <span class="min-w-0 flex-1 truncate text-sm"><%= session.title %></span>
+              <span class="min-w-0 flex-1 truncate text-sm"><%= session.agent_mark ? theirs(session.title) : session.title %></span>
               <span class="shrink-0 text-xs text-muted"><%= relative_day(session.last_asked_at.in_time_zone(Current.zone).to_date) %></span>
             <% end %>
           </li>

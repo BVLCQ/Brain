@@ -55,7 +55,7 @@
     <% card.errors.each do |error| %>
       <div class="flex flex-wrap items-center gap-2" data-extension-error="<%= error.fix %>">
         <span class="status status-warning shrink-0" aria-hidden="true"></span>
-        <p class="min-w-0 flex-1 text-xs"><%= error.message %></p>
+        <p class="min-w-0 flex-1 text-xs"><%= error.fix == :turn_on ? theirs(error.message) : error.message %></p>
         <%= render "configurations/extensions/fix", card:, error: %>
       </div>
     <% end %>

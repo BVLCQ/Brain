@@ -100,7 +100,7 @@ module ActivitiesHelper
 
   private
     def activity_who(event)
-      t(event.actor_kind, scope: "activities.who", name: event.actor_name.presence || t("activities.who.unnamed"))
+      t(event.actor_kind, scope: "activities.who", name: event.actor_name.present? ? Gate::Line.id(event.actor_name) : t("activities.who.unnamed"))
     end
 
     # The action's line: the variant its particulars name, or its own line; none for an action nobody declared.

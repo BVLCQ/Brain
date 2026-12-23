@@ -53,11 +53,20 @@ class DuplicatePair < ApplicationRecord
     ReviewQueue::Item.new(kind: "dupe", code: "DUPE:#{task.code}:#{other.code}",
       title: Gate::Line.say("duplicate_pairs.review.title", task: Gate::Line.id(task.code), task_title: task.title, other: Gate::Line.id(other.code),
         other_title: other.title, score: Gate::Line.id(format("%.2f", score.to_f))),
-      why: Array(why).join("; ").presence&.then { Gate::Line.ours(it) }, effect: nil, prov: nil, source: nil, occurred_on: nil, batch_acceptable: false,
+      why: why_line, effect: nil, prov: nil, source: nil, occurred_on: nil, batch_acceptable: false,
       door: false, record: self)
   end
 
   private
+    # Why they look the same: Brain's words, and the link they share, which is somebody else's.
+    def why_line
+      if task.link.present? && task.link == other.link
+        Gate::Line.say("tasks.duplicates.why.same_link", link: task.link)
+      elsif why.present?
+        Gate::Line.ours(Array(why).join("; "))
+      end
+    end
+
     def not_itself
       errors.add(:other, :itself) if task_id && task_id == other_id
     end

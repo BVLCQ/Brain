@@ -321,6 +321,6 @@ What the owner approves he must be able to read. The interpretation, which he ca
    whole value.
 4. **An extension's words are said to be the extension's**: the act, the lines under it, and its items' effect in Revisão.
    Its button's label is still its own.
-5. **The rule is for wherever he decides with one press**, a dialog or not: another's reason beside a control that acts is
-   marked. A title alone where a title goes is not, so the everyday page stays quiet.
+5. **The rule is for wherever he decides with one press**, a dialog or not: another's text beside a control that acts is
+   marked, unless every control beside it can be undone or opens the gate's dialog. So the everyday page stays quiet.
 6. **An act already done keeps the sentence it was done with**: the plan's history and the events hold the plain text.

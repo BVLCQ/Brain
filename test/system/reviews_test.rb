@@ -52,12 +52,12 @@ class ReviewsTest < ApplicationSystemTestCase
     within("[data-steps] li[data-context=SRC-0001]") { assert_text "não está no Brain" }
   end
 
-  test "shows the agent's text loose and the owner's messages as bubbles on the right" do
+  test "shows the agent's messages in a box and the owner's on the right" do
     question = questions(:empreiteiro)
     Current.set(presence: "owner") { question.reply("Acho que é o da obra vizinha.") }
     visit question_path(question.code)
 
-    agent, owner = [ find("[data-message=agent]"), find("[data-message=owner] .rounded-box") ].map(&:rect)
+    agent, owner = [ find("[data-message=agent]"), find("[data-message=owner] .b-theirs-box") ].map(&:rect)
     assert_operator owner.x, :>, agent.x, "the owner's bubble sits right"
     assert_operator agent.y + agent.height, :<=, owner.y
   end

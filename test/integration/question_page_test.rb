@@ -17,7 +17,7 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
     get question_path("ASK-0901")
 
     assert_response :success
-    assert_select "h1", count: 1, text: "ASK-0901 · Quem é \"o empreiteiro\"?"
+    assert_select "h1", count: 1, text: "ASK-0901 · “Quem é [\"]o empreiteiro[\"]?” (2 caracteres marcados entre [ ])"
     assert_select "header p", text: "Pergunta do agente · espera você"
     assert_select "[data-conversation]" do
       assert_select "p", text: /Perguntou sex 11\/12\s+· fonte:\s+SRC-0001\s+\[observado\]/
@@ -94,7 +94,7 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
     get question_path(question.code)
 
     assert_equal %w[ agent owner agent ], css_select("[data-message]").map { it["data-message"] }
-    assert_select "[data-message=owner] .rounded-box", text: /Você: Acho que é o empreiteiro da obra vizinha./
+    assert_select "[data-message=owner] .b-theirs-box", text: /Você: Acho que é o empreiteiro da obra vizinha./
     assert_select "[data-message=agent] a.b-code[data-agent-tag=TASK-0902][href=?]", "/tarefas/TASK-0902"
     assert_select "details[data-steps]" do
       assert_select "summary", text: "Consultou 2 registros"
@@ -155,7 +155,7 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-history] li", count: 1, text: /aplicou a resposta de ASK-0902/i
 
     get question_path("ASK-0903")
-    assert_select "[data-dropped]", text: "Descartada: já decidimos abrir só até o meio-dia"
+    assert_select "[data-dropped]", text: "Descartada: “já decidimos abrir só até o meio-dia”"
     assert_select "[data-question-card], [data-steps]", count: 0
   end
 
@@ -185,7 +185,7 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
     get question_path(question.code)
 
     assert_select "main script, main img, main iframe, main b, main i", count: 0
-    assert_select "h1", text: "ASK-0001 · <b>Quem</b> assina?"
+    assert_select "h1", text: "ASK-0001 · “<b>Quem</b> assina?”"
     assert_select "[data-question-card] li[data-option=?]", "<i>eu</i>", text: /<i>eu<\/i>/
     assert_includes response.body, "&lt;script&gt;alert(&quot;brief&quot;)&lt;/script&gt;"
     assert_not_includes response.body, "<script>alert("
@@ -198,8 +198,8 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get question_path(question.code)
 
-    assert_select "h1", text: "ASK-0001 · Quem assina hoje ?"
-    assert_select "[data-dropped]", text: "Descartada: já decidido"
+    assert_select "h1", text: "ASK-0001 · “Quem assina hoje ?”"
+    assert_select "[data-dropped]", text: "Descartada: “já decidido”"
     [ "\e", "\u2028", "\u0085" ].each { assert_not_includes response.body, it }
   end
 

@@ -12,7 +12,7 @@
 <% content_for :page_actions do %>
   <%= link_to t(".back"), reviews_path, class: "btn btn-ghost btn-sm" %>
 <% end %>
-<%= render "layouts/shell/page_header", title: t(".title", code: @question.code, title: @title),
+<%= render "layouts/shell/page_header", title: gate_line(Gate::Line.say("questions.show.title", code: Gate::Line.id(@question.code), title: @title)),
   purpose: t(@question.status, scope: "questions.show.purpose") %>
 <% answer_path = @resumable ? question_resumption_path(@question) : question_answer_path(@question) %>
 <% answer_controller = @resumable ? Questions::ResumptionsController : Questions::AnswersController %>
@@ -27,7 +27,7 @@
           <% if @source_path %>
             <%= link_to @question.source, @source_path, class: "b-code" %>
           <% else %>
-            <span><%= @question.source %></span>
+            <span class="wrap-anywhere"><%= gate_line(Gate::Line.id(@question.source)) %></span>
           <% end %>
         <% end %>
         <%= provenance_chip(@question.prov) %>
@@ -45,7 +45,7 @@
                 <span class="status status-success" aria-hidden="true"></span>
                 <% if context.record %>
                   <%= record_code(context.code, context.record.title) %>
-                  <span><%= context.record.title %></span>
+                  <span class="wrap-anywhere"><%= theirs(context.record.title) %></span>
                   <span class="text-xs text-muted"><%= context.record.status %></span>
                 <% else %>
                   <span class="b-code"><%= context.code %></span>
@@ -72,29 +72,30 @@
       <% end %>
 
       <% unless @question.pending? %>
-        <div data-question-text><%= agent_text @text %></div>
+        <div class="b-theirs-box" data-question-text><%= agent_text @text %></div>
       <% end %>
     </div>
 
     <% @thread.each do |message| %>
       <% if message.author == "owner" %>
         <div class="flex justify-end" data-message="owner">
-          <div class="max-w-[85%] break-words rounded-box border border-base-300 bg-base-100 px-3 py-2">
+          <div class="b-theirs-box max-w-[85%]">
             <span class="sr-only"><%= t(".you") %></span>
             <%= agent_text message.text %>
           </div>
         </div>
       <% else %>
         <div class="break-words" data-message="agent">
-          <span class="sr-only"><%= t(".agent") %></span>
-          <%= agent_text message.text %>
+          <%# The answer is one press away: the agent's words say whose they are, in a box of their own (#72). %>
+          <p class="text-xs text-muted"><%= t(".agent") %></p>
+          <div class="b-theirs-box mt-1"><%= agent_text message.text %></div>
         </div>
       <% end %>
     <% end %>
 
     <% if @question.answer.present? %>
       <div class="flex justify-end" data-message="answer">
-        <p class="max-w-[85%] break-words rounded-box border border-base-300 bg-base-100 px-3 py-2">
+        <p class="b-theirs-box max-w-[85%]">
           <span class="sr-only"><%= t(".you") %></span>
           <%= @question.answer %>
         </p>
@@ -106,7 +107,7 @@
         </summary>
         <div class="pt-2 pl-6 text-muted" data-how>
           <% if @question.status == "aplicada" %>
-            <%= agent_text(@how) %>
+            <div class="b-theirs-box"><%= agent_text(@how) %></div>
           <% else %>
             <%= @resume_run ? t(".resumed_text") : t(".answered_text") %>
           <% end %>
@@ -116,12 +117,12 @@
 
     <% if @resume_run %>
       <div class="rounded-box border border-base-300 bg-base-100 p-3" data-resume-run="<%= @resume_run.code %>">
-        <%= render "runs/run", run: @resume_run %>
+        <%= render "runs/run", run: @resume_run, deciding: true %>
       </div>
     <% end %>
 
     <% if @question.status == "descartada" %>
-      <p class="text-center text-xs text-muted" data-dropped><%= t(".dropped", reason: @drop_reason) %></p>
+      <p class="text-center text-xs text-muted" data-dropped><%= gate_line(Gate::Line.say("questions.show.dropped", reason: @drop_reason)) %></p>
     <% end %>
 
   </section>

@@ -32,7 +32,7 @@
                     <span class="badge badge-sm <%= part["status"] == "vale" ? "badge-soft badge-success" : "badge-ghost" %>"><%= t("conversations.answer.status.#{part["status"]}", code: part["superseded_by"]) %></span>
                   <% end %>
                 </div>
-                <p class="break-words text-sm"><%= part["excerpt"] %></p>
+                <p class="b-theirs-box text-sm"><%= part["excerpt"] %></p>
               </li>
             <% end %>
           </ul>

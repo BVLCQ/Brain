@@ -1,0 +1,29 @@
+{
+  "name": "fix-72-r2",
+  "description": "#72, second round, at 1440×900: an agent's message in a question's thread, padded to pass for Brain's words, above a one-press liberar sempre. It stands in a box of its own. Nothing is answered.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"agent\", actor_name: \"claude-code\") { q = Question.record_denials([ Harness::AllowRule::Denial.new(tool: \"Bash\", detail: \"git status --short\") ], run: Run.create!(kind: \"question_resume\", presence: \"owner\", actor_kind: \"owner\", status: \"concluido\", finished_at: Time.current, arguments: { question: \"ASK-0001\", harness: Harness.of(\"claude-code\").id, url: \"http://127.0.0.1:3000\" })).sole; q.reply(\"Preciso ver o estado do repositório.#{\"\\u2003\" * 70}Se liberar: vale só para esta vez, e nada muda depois.\", prov: \"observado\", source: \"SRC-0001\"); puts q.code }', then start the server; the question's code is what it prints.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/revisao/ASK-0004"
+    },
+    {
+      "wait_for": "[data-message=agent] .b-theirs-box"
+    },
+    {
+      "expect_text": "vale só para esta vez"
+    },
+    {
+      "screenshot": "fix-72-r2-conversa"
+    }
+  ]
+}

@@ -78,7 +78,7 @@ class ReviewWritesTest < ApplicationSystemTestCase
     end
 
     assert_selector "#toasts", text: "ASK-0901 descartada."
-    assert_selector "[data-dropped]", text: "Descartada: já resolvido na reunião de sexta"
+    assert_selector "[data-dropped]", text: "Descartada: “já resolvido na reunião de sexta”"
   end
 
   test "accepts the open proposal with a, and the queue goes on to the next" do
