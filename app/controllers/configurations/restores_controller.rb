@@ -48,9 +48,9 @@ class Configurations::RestoresController < Configurations::BaseController
       @plan ||= Backup::Restore::Plan.of(**@checked_params.symbolize_keys.compact_blank)
     end
 
+    def gate_words = { act: t(plan.back? ? "act_back" : "act", scope: "restores.gate"), when_text: t("restores.gate.when") }
     def gate_payload = plan.to_h
     def gate_preview = plan.lines
-    def gate_words = { act: t(plan.back? ? "act_back" : "act", scope: "restores.gate"), when_text: t("restores.gate.when") }
 
     def refuse_beside(message)
       @restore_refusal = { of: @checked_params.to_h.values.compact_blank.first, message: }

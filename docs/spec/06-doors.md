@@ -230,7 +230,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 
     | Cut during | On the disk | The next start | What the owner is told |
     |---|---|---|---|
-    | check, safety, build, migrate | today's Brain, live and untouched | nothing to settle: Brain never stopped. The five-minute look closes the job and sets the new folder aside | "não foi adiante, e nada mudou" |
+    | check, safety, build, migrate | today's Brain, live and untouched | nothing to settle: Brain never stopped. The five-minute look closes the job once nobody holds its lock, however long it was quiet, and sets the new folder aside | "não foi adiante, e nada mudou" |
     | stop, or before the first rename | today's Brain, whole | sets the new folder aside | the same |
     | the wait for a move of the owner's file, which died | today's Brain, live and untouched | nothing to settle: Brain never stopped | "não foi adiante, e nada mudou"; Saúde names the file |
     | the stop, which cut a move of the owner's file | today's Brain, whole | the program starts it again at once | "não foi adiante, e nada mudou"; Saúde names the file |

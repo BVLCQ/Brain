@@ -29,6 +29,9 @@ class Harness::RulesFile
     judged(path)
   end
 
+  # Those it runs with, and those a restore set aside: what a restore can bring back.
+  def held = read | aside
+
   # The rules, whole: `rules` are judged before anything is written, and a list Brain already gave back (read) is
   # written as it came. The `agents` folder is Brain's own, so it is closed to 0700 however it was found.
   def write(rules)
@@ -40,8 +43,9 @@ class Harness::RulesFile
     rules
   end
 
+  # Granted here, it is this Brain's: what a restore set aside of it goes, so one taken out by hand later does not come back.
   def add(rule)
-    write(read + [ Harness::AllowRule.judge(rule) ])
+    write(read + [ Harness::AllowRule.judge(rule) ]).tap { set_aside(aside - [ rule.to_s ]) }
   end
 
   def remove(rule)
@@ -58,10 +62,12 @@ class Harness::RulesFile
   # After a restore (Backup::Restore::Beside): of the rules Brain knows of (`known`; nil for all), those not `granted` in the Brain
   # that is live are set aside, in a file nothing runs with, and one that was set aside and is granted comes back.
   def follow(granted:, known:)
-    held = read | aside
+    held = self.held
     off = (known ? held & (known | aside) : held) - granted
-    set_aside(off)
+    # Aside before it leaves the file, and out of there only once it is back: a cut in between loses none.
+    set_aside(aside | off)
     write(held - off) unless read == held - off
+    set_aside(off)
   end
 
   private

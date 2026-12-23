@@ -11,8 +11,8 @@
 # Then the detached program takes the job over. All of it takes minutes, so none of it runs in a request or a transaction.
 class Backup::Restore::Preparation
   MARGIN = Backup::Work::MARGIN
-  # A long copy says it is still heard from this often (Updater::Job::STALE_AFTER).
-  BEAT = 60
+  # How often, and how many times, the program that switches is looked for once it was started.
+  LOOK, LOOKS = 0.5, 120
 
   # Brings a data folder to this version's schema; answers whether it did.
   class_attribute :migrator, default: ->(data_dir) {
@@ -40,41 +40,50 @@ class Backup::Restore::Preparation
   # What a folder that went away looks like to whoever was reading or writing in it.
   LOOKS_LIKE = %i[ copy_gone copy_damaged copy_hostile safety disk ].freeze
 
+  # Under the job's lock from the first step to the last (Restore::Job#preparing), so it is dead only when this is.
   def perform
     @state = @job.read
-    return unless @state && @state["status"] == "running" && !@state["updater"] && @state["steps"].values.all? { it["state"] == "pending" }
-
-    # The process that does it is the one whose end means it was cut (Updater::Job#alive?), not the page's that asked.
-    @job.update { it["pid"] = Process.pid }
-    raise refused(:not_owner) unless Brain::Updater::Restore::Job.owner?(@state)
-    Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
-    step(:check) do
-      raise refused(:linked, "#{swap.linked}/ is a link") if swap.linked
-      wait_for_moves
-
-      backups
-      origin.check
-      refuse_without_room
-    end
-    step(:safety) { keep_today }
-    step(:build) { build }
-    step(:migrate) { migrate }
-    launcher.call or raise refused(:unexpected, "the program did not start")
-    # Should the program give up before it stops Brain, no start comes to tell it.
-    Backup::Restore.settle_later(wait: Backup::SettleRestoreJob::AGAIN)
-  rescue Backup::Restore::Refused => error
-    gone = error.reason.in?(LOOKS_LIKE) && Backup::Trouble.away?(Backup::Folder.current, @disk)
-    give_up gone ? :folder_missing : error.reason, error.message
-  rescue *Backup::Trouble::ERRORS => error
-    trouble = Backup::Trouble.of(error, folder: Backup::Folder.current, disk: @disk)
-    # A restore writes in Brain's own folder too: with the owner's still taking writes, it was not his that refused one.
-    trouble = :disk_failed if trouble == :folder_read_only && !error.is_a?(Backup::Refused) && File.writable?(Backup::Folder.current.to_s)
-    give_up REASONS.fetch(trouble, :safety), "#{trouble} #{error.class}"
-  rescue StandardError => error
-    give_up :unexpected, error.class.name
+    @job.preparing { prepare }
+  rescue SystemCallError => error
+    give_up :disk, error.class.name
   end
 
   private
+    def prepare
+      @state = @job.read
+      return unless @state && @state["status"] == "running" && !@state["updater"] && @state["steps"].values.all? { it["state"] == "pending" }
+
+      # From here on its life goes by the lock, not by the process that asked.
+      @job.update { it.merge!("pid" => Process.pid, "preparing" => true) }
+      raise refused(:not_owner) unless Brain::Updater::Restore::Job.owner?(@state)
+      Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
+      step(:check) do
+        raise refused(:linked, "#{swap.linked}/ is a link") if swap.linked
+        wait_for_moves
+
+        backups
+        origin.check
+        refuse_without_room
+      end
+      step(:safety) { keep_today }
+      step(:build) { build }
+      step(:migrate) { migrate }
+      launcher.call or raise refused(:unexpected, "the program did not start")
+      hand_over
+      # Should the program give up before it stops Brain, no start comes to tell it.
+      Backup::Restore.settle_later(wait: Backup::SettleRestoreJob::AGAIN)
+    rescue Backup::Restore::Refused => error
+      gone = error.reason.in?(LOOKS_LIKE) && Backup::Trouble.away?(Backup::Folder.current, @disk)
+      give_up gone ? :folder_missing : error.reason, error.message
+    rescue *Backup::Trouble::ERRORS => error
+      trouble = Backup::Trouble.of(error, folder: Backup::Folder.current, disk: @disk)
+      # A restore writes in Brain's own folder too: with the owner's still taking writes, it was not his that refused one.
+      trouble = :disk_failed if trouble == :folder_read_only && !error.is_a?(Backup::Refused) && File.writable?(Backup::Folder.current.to_s)
+      give_up REASONS.fetch(trouble, :safety), "#{trouble} #{error.class}"
+    rescue StandardError => error
+      give_up :unexpected, error.class.name
+    end
+
     def plan = @state["plan"]
     def refused(...) = Backup::Restore::Refused.new(...)
 
@@ -128,7 +137,7 @@ class Backup::Restore::Preparation
       raise refused(:unexpected, "the new folder is already there") if staging.exist?
 
       storage.mkpath(mode: 0o700)
-      origin.write(storage:, files: staging.join("files"), primary: self.class.primary) { beat }
+      origin.write(storage:, files: staging.join("files"), primary: self.class.primary)
       %w[ master.key credentials.yml.enc ].each do |name|
         secret = Backup::Restore.data_dir.join(name)
         staging.join(name).make_symlink(secret) if secret.exist?
@@ -150,23 +159,29 @@ class Backup::Restore::Preparation
       @job.step(name, :done)
     end
 
-    def beat
-      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      return if @beaten && now - @beaten < BEAT
-
-      @beaten = now
-      @job.touch
+    # Until the program holds its own lock, this one stays: between the two the job would look dead. One that never comes has
+    # changed nothing, and is kept from coming late.
+    def hand_over
+      LOOKS.times { taken? ? return : pause.call(LOOK) }
+      @job.hold!
+      taken? ? @job.release : raise(refused(:unexpected, "the program did not take the job over"))
+    rescue Brain::Updater::Job::Busy
+      nil
     end
+
+    def taken? = @job.read.then { it.nil? || it["updater"] || it["status"] != "running" }
 
     # Nothing changed: the step that stopped it says so, and what was being made goes.
     def give_up(reason, detail)
       Rails.logger.warn("restore refused (#{reason}): #{detail}")
-      # First, as it may be what filled the disk the job is written on. A job that still cannot be is closed by the five-minute
-      # look (Restore::Reconciliation).
+      # First, as it may be what filled the disk the job is written on. A job that still cannot be is closed by the next look,
+      # as nobody holds its lock any more (Restore::Reconciliation).
       FileUtils.rm_rf(staging) if @state["id"].to_s.match?(/\A\h+\z/)
       current = @job.read&.fetch("steps")&.find { |_, step| step["state"] == "running" }&.first
       @job.step(current, :failed) if current
       @job.finish(:failed, reason:, rollback: "none")
       Backup::Restore.settle_later
+    ensure
+      @job.release
     end
 end

@@ -55,7 +55,7 @@ pt-BR:
       source: "a fonte %{name}"
       repository: "o repositório %{name}"
       agent: "o acesso de %{name}"
-      rule: "a permissão %{name}"
+      rule: "a permissão %{name} (%{agent})"
       backup_settings: "a pasta e o horário das cópias"
     # What the gate says, a line each (Backup::Restore::Plan).
     gate:
@@ -99,6 +99,8 @@ pt-BR:
       comes_on: "Está desligado hoje e volta ligado, como estava nesse Brain: %{what}."
       stays_set: "Continua do jeito que está hoje, e não como era nesse Brain: %{what}."
       reconnect: "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: %{agents}."
+      reconnect_some: "Destes nomes, que têm mais de um acesso, parte não vale nesse Brain, e você conecta de novo em Agentes o que parar: %{agents}."
+      at: "%{day} %{time}"
       keeps: "Antes da troca, o Brain faz uma cópia do de hoje. Depois dela, o de hoje fica guardado inteiro neste computador, e o botão Voltar para a anterior, nesta tela, o traz de volta."
       restarts: "No fim o Brain fecha e abre sozinho, e esta tela espera por ele. O que estiver em andamento para."
       keys_today: "As chaves de provedores da memória continuam as de hoje. Em outro computador, você cola as chaves e conecta os agentes de novo."

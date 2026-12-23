@@ -134,6 +134,16 @@ module Restoring
   # What the Brain that starts after a switch does about it.
   def first_start = Backup::SettleRestoreJob.perform_now
 
+  # The agents' rule files as they were, once the block ends.
+  def with_the_files_as_they_are
+    look = -> { Dir[File.join(Harness::RulesFile.folder(@harness_machine.home), "*")] }
+    before = look.call.to_h { [ it, File.binread(it) ] }
+    yield
+  ensure
+    look.call.each { File.delete(it) unless before.key?(it) }
+    before.each { |path, content| File.binwrite(path, content) }
+  end
+
   # The app's database in a file, as the block leaves it, which here is then undone: another Brain, with all it did.
   def another_brain(at = @workspace.join("outro-#{SecureRandom.hex(4)}.sqlite3"), &block)
     ApplicationRecord.transaction(requires_new: true) do

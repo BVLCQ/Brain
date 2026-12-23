@@ -44,12 +44,11 @@ class Backup::Restore::FromCopy < Backup::Restore::Origin
   # What the new folder takes.
   def bytes = files.sum { it["size"] } + database.size * DATABASE_ROOM
 
-  def write(storage:, files:, primary:, &beat)
+  def write(storage:, files:, primary:)
     take(entry_of(Backup::Copy::DATABASE), storage.join(primary), mode: 0o600)
     files.mkpath(mode: 0o700)
     self.files.each do |entry|
       take(entry, files.join(entry["path"].delete_prefix("#{Backup::Copy::FILES}/")), mode: 0o644)
-      beat&.call
     end
   end
 

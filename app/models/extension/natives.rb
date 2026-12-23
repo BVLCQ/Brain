@@ -174,8 +174,8 @@ module Extension::Natives
     end
 
     # Steps 3 to 6 after an update, once it has ended and the Core is sound: turns the saved extensions back on one by
-    # one, one each call, so a job lasts one check. Answers :waiting while the update still runs or the Core is not
-    # sound, :more while some are left to check, :done otherwise.
+    # one, one each call, so a job lasts one check. Answers :waiting while the update still runs, the Core is not
+    # sound or the restart would cut something, :more while some are left to check, :done otherwise.
     def restore_now
       current = state.read
       return :done unless (restore = current["restore"])
@@ -194,6 +194,8 @@ module Extension::Natives
         return :more if restore.nil? || restore["names"].any?
       end
 
+      return :waiting if restore["passed"].any? && something_at_work?
+
       state.update { it.merge!("restore" => nil, "on" => (it["on"] | restore["passed"])) }
       if restore["passed"].any?
         Brain::NativeExtensions.restart
@@ -203,6 +205,11 @@ module Extension::Natives
     end
 
     private
+      # What the restart that loads them would cut: a run some process has, or a file of the owner's on its way into Brain or back.
+      def something_at_work?
+        Run.where(status: Run::STATUSES[:running]).any? { !it.interrupted? } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
+      end
+
       # Between a restore's switch and its being told the file is still for the Brain it may go back to (follow_rows).
       def write_file(&) = (state.update(&) unless Backup::Restore.arrived?(Backup::Restore.job.read))
 

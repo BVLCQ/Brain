@@ -3,7 +3,7 @@ require "test_helper"
 # "Restaurar…" and "Voltar para a anterior" on Configurações › Backup (P6-05c; spec/06 §6; the owner's pick B of `cfg-backup`): the
 # gate that says what they do and binds it, who may, the live job through the restart, and how it ended.
 class RestorePagesTest < ActionDispatch::IntegrationTest
-  include Restoring
+  include GateLines, Restoring
 
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/configuracoes/backup" }.freeze
 
@@ -19,7 +19,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     assert_includes shown, "A cópia: #{copy.name}, de #{at(copy.moment)}."
     assert_includes shown, "O Brain de hoje tem e ele não: 2 tarefas."
     assert_includes shown, "1 registro que mudou depois volta a ser como era."
-    assert_includes shown, "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: agente-demo."
+    assert_includes shown, "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: “agente-demo”."
     %w[ keeps restarts keys ].each { assert_includes shown, I18n.t(it, scope: "restores.gate") }
     assert_nil Backup::Restore.job.read, "nothing before his yes"
 
@@ -81,7 +81,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     end
 
     open_gate copy: copy.name
-    assert_includes shown, "Continua desligado, como está hoje: a fonte padaria."
+    assert_includes shown, "Continua desligado, como está hoje: a fonte “padaria”."
     ticket = ticket_shown
     Run.create!(kind: "backup", status: "concluido", presence: "owner", actor_kind: "owner")
     get settings_backup_path
@@ -108,7 +108,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     "a key of no provider of memory" => [ -> { Credential.create!(key: "github", value: "abc") }, "as chaves coladas que não são da memória" ],
     "a key of memory's, which stays" => [ -> { Credential.create!(key: "memory.llm", value: "abc") }, "a memória, com os provedores e as chaves dela" ],
     "a source listed and off" => [ -> { Source.add(kind: "slack", key: "forno").revise(enabled: false) }, "a lista de fontes desligadas" ],
-    "a source listed" => [ -> { Source.add(kind: "slack", key: "forno") }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: a fonte forno." ],
+    "a source listed" => [ -> { Source.add(kind: "slack", key: "forno") }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: a fonte “forno”." ],
     "Auto-sync turned on" => [ -> { Preference.current.change_auto_sync(enabled: true) }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: o Auto-sync." ],
     "a change undone" => [ -> { tasks(:vitrine).edit(title: "Outra"); Event.order(:id).last.undo }, "1 registro que mudou depois volta a ser como era." ],
     "a conversation deleted" => [ -> { Conversation.where(discarded_at: nil).first.discard }, "Volta 1 registro que hoje não existe mais." ],
@@ -128,6 +128,19 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
         raise ActiveRecord::Rollback
       end
     end
+  end
+
+  test "sets apart what somebody else wrote: a name cannot pass for a line of Brain's" do
+    copy = with_a_copy
+    in_person do
+      Source.add(kind: "slack", key: "forno")
+      AccessToken.issue(name: "agente”. Nenhum registro seu falta", scopes: %w[ read ])
+    end
+    open_gate copy: copy.name
+    assert_select "[data-gate-preview] bdi.b-theirs", text: "“forno”"
+    assert_not_includes words_of_brain(shown.join("\n")), "Nenhum registro seu falta"
+    assert_includes shown, "A cópia: #{copy.name}, de #{at(copy.moment)}."
+    assert_equal "a permissão Read (“Claude da padaria”)", Backup::Restore::Openings.lines("rule:claude-code/Read" => "Claude da padaria").sole.to_s
   end
 
   test "says how many documents a copy is without, and never that nothing is missing" do
@@ -305,7 +318,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
 
     def confirm(**params) = submit(params, ticket_shown)
     def ticket_shown = css_select("input[name='gate[ticket]']").first["value"]
-    def shown = css_select("[data-gate-preview]").first.text.split("\n")
+    def shown = gate_lines_shown
 
     def polled
       get settings_backup_path(format: :json)

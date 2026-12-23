@@ -100,6 +100,115 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     assert_equal %w[ Glob ], @harness.allow_rules
   end
 
+  test "a rule set aside and granted again there is that Brain's: taken out by hand, it does not come back on the way back" do
+    today = with_the_files_as_they_are { another_brain { grant("Grep") } }
+    @harness.rules_file.add("Grep")
+    follow today
+    assert_empty @harness.allow_rules
+    @harness.rules_file.write([ "Glob" ])
+    restored = another_brain { grant("Grep") }
+    assert_equal %w[ Glob Grep ], @harness.allow_rules
+    File.write(@harness.rules_file.path, "Glob\n")
+
+    ApplicationRecord.transaction(requires_new: true) do
+      with_the_files_as_they_are { grant("Grep") } # today's own rows
+      follow restored, back: true
+      assert_equal %w[ Glob ], @harness.allow_rules
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "a cut between the two files loses no rule, there or back" do
+    file = @harness.rules_file
+    [ [ [ "Read" ], [], [ "Read" ] ], [ [], [ "Read" ], [] ] ].each do |start, granted, known|
+      file.write([ "Read" ])
+      file.follow(granted: [], known: [ "Read" ]) if start.empty?
+      home = Harness::Home.instance_method(:write)
+      [ 1, 2 ].each do |cut|
+        writes = 0
+        Harness::Home.define_method(:write) { |*args, **options| (writes += 1) > cut ? raise(Harness::Refused.new(:home)) : home.bind_call(self, *args, **options) }
+        assert_raises(Harness::Refused) { file.follow(granted:, known:) } if cut == 1
+        file.follow(granted:, known:) rescue Harness::Refused
+      ensure
+        Harness::Home.define_method(:write, home)
+        assert_includes files_now.values.flatten, "Read", "cut after #{cut}"
+      end
+      file.follow(granted:, known:)
+      assert_equal granted, file.read
+    end
+  end
+
+  test "a line he wrote by hand and also granted since stays his, and one he withdrew on Agentes since stays withdrawn" do
+    @harness.rules_file.write([ "Glob" ])
+    today = another_brain { grant("Glob") }
+    follow today
+    assert_equal %w[ Glob ], @harness.allow_rules
+    assert_empty Backup::Restore::Closing.last.particulars["stays_off"]
+
+    read = grant("Read").tap { it.update!(status: "aplicada") } # which no answer can take back any more
+    today = another_brain { Event.create!(action: "harness_rules_withdrawn", eventable: @harness, particulars: { agent: @harness.name, rules: [ "Read" ] }, prov: "sistema", source: "x", occurred_on: Date.current, presence: "owner", actor_kind: "owner") }
+    @harness.rules_file.remove("Read")
+    follow today
+    assert_equal %w[ Glob ], @harness.allow_rules
+    assert_equal "descartada", read.reload.status
+    assert_equal [ "rule:claude-code/Read" ], Backup::Restore::Closing.last.particulars["stays_off"].keys
+  end
+
+  test "a permission the agent's file lost there is not said to come back, and does not: the gate reads the files too" do
+    today = with_the_files_as_they_are { another_brain { grant("Grep") } }
+    @harness.rules_file.add("Grep")
+    follow today
+    restored = another_brain
+    become_today = -> { with_the_files_as_they_are { grant("Grep") } }
+    back = -> { Backup::Restore::Side.at(restored) { |left| Backup::Restore::Openings.new(Backup::Restore::Side.live.remember, left.remember, back: true).tap(&:rows) } }
+
+    ApplicationRecord.transaction(requires_new: true) do
+      become_today.call
+      assert_equal [ "rule:claude-code/Grep" ], back.call.comes_on.keys
+      File.delete("#{@harness.rules_file.path}-aside") # as Desconectar does
+      assert_equal [ [], [ "rule:claude-code/Grep" ] ], [ back.call.comes_on.keys, back.call.stays_off.keys ]
+      follow restored, back: true
+      assert_empty @harness.allow_rules
+      assert_empty Backup::Restore::Side.live.openings.keys.grep(/rule/), "and the answer does not say otherwise"
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "one he took out of the file by hand, on in both by the answers, is off today and stays so" do
+    grant("Read")
+    copy = with_the_files_as_they_are { another_brain }
+    @harness.rules_file.write([])
+    openings = Backup::Restore::Side.at(copy) { |other| Backup::Restore::Openings.new(other.remember, Backup::Restore::Side.live.remember, back: false).tap(&:rows) }
+    assert_equal [ [ "rule:claude-code/Read" ], [] ], [ openings.stays_off.keys, openings.goes_off.keys ]
+  end
+
+  test "an answer that came back without its permission grants nothing" do
+    question = grant("Read")
+    assert_equal [ "rule:claude-code/Read" ], Backup::Restore::Side.live.openings.keys.grep(/rule/)
+    # The undo of a retraction that found the rule withdrawn already (#138): answered again, with no rule.
+    Event.create!(action: "question_answered", eventable: question, particulars: { answer: question.answer, free: false }, prov: "declarado", source: "x", occurred_on: Date.current, presence: "owner", actor_kind: "owner")
+    assert_empty Backup::Restore::Side.live.openings.keys.grep(/rule/)
+  end
+
+  test "Brain starts again for them only once no run and no move of a file is under way" do
+    developer_mode_on
+    acting_as(:owner) { Extension::Natives.turn_on("forno_painel") }
+    copy, today = other_copy, another_brain
+    restore(copy)
+    comes_up today, after: today
+    @restarts = 0
+    first_start
+    run = Run.create!(kind: "backup", status: "rodando", presence: "owner", actor_kind: "owner")
+    Run::Lock.hold(run) { 2.times { Extension::NativesJob.perform_now } }
+    assert_equal [ [], 0, true ], [ native_state.on, @restarts, Extension.find_by!(name: "forno_painel").enabled ]
+
+    lock = data.join(Brain::Updater::Restore::Moves::LOCKS).tap(&:mkpath).join("ab12")
+    File.open(lock, File::RDWR | File::CREAT) { |held| held.flock(File::LOCK_EX); Extension::NativesJob.perform_now }
+    assert_equal 0, @restarts
+    Extension::NativesJob.perform_now
+    assert_equal [ [ "forno_painel" ], 1 ], [ native_state.on, @restarts ], "a run that says it is running, and that nobody has, holds nothing back"
+  end
+
   test "a rule set aside and taken back meanwhile does not come back, and a file that cannot be written stops nothing" do
     file = @harness.rules_file
     file.add("Read")
@@ -125,17 +234,14 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
 
     def told
       first_start
-      perform_enqueued_jobs(only: Extension::NativesJob) while enqueued_jobs.any? { it["job_class"] == "Extension::NativesJob" }
+      5.times { perform_enqueued_jobs(only: Extension::NativesJob) }
     end
 
     def follow(left, back: false)
       switched_from(left, back:).then { |state| Backup::Restore::Closing.settle(state); Backup::Restore::Beside.follow(state) }
     end
 
-    def with_the_files_as_they_are
-      files = Dir[File.join(Harness::RulesFile.folder(@harness_machine.home), "*")].to_h { [ it, File.binread(it) ] }
-      yield.tap { files.each { |path, content| File.binwrite(path, content) } }
-    end
+    def files_now = Dir[File.join(Harness::RulesFile.folder(@harness_machine.home), "*.rules*")].to_h { [ File.basename(it), File.read(it).split ] }
 
     def grant(tool)
       run = Run.create!(kind: "question_resume", status: "concluido", presence: "owner", actor_kind: "owner", arguments: { "harness" => @harness.id, "question" => "ASK-1" })

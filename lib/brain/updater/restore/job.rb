@@ -22,6 +22,38 @@ module Brain
         def lock_path = path.dirname.join("restorer.lock")
 
         def steps = STEPS
+
+        # The first half, from its first step until the program has taken the job over (Backup::Restore::Preparation), under a
+        # lock of its own: the system drops it when the process dies, so it says whether one is alive, however long it has been
+        # quiet. Nobody else holds it for longer than a look, so it is waited for.
+        def preparing(&) = with_preparation(File::LOCK_EX, &)
+
+        # What closes an abandoned one, only while no first half is at work; nil when one is.
+        def unless_preparing(&) = with_preparation(File::LOCK_EX | File::LOCK_NB, &)
+
+        # Dead when nobody holds its lock, and never for having been quiet. One that waits for its first step holds none yet: it
+        # goes by the process that asked for it.
+        def alive?(job = read, from_boot: false)
+          return super unless job && job["status"] == "running" && job["preparing"] && !job["updater"]
+
+          preparing?
+        end
+
+        def running?(**) = alive?
+
+        private
+          def preparation_path = path.dirname.join("preparation.lock")
+
+          def with_preparation(how)
+            preparation_path.dirname.mkpath
+            File.open(preparation_path, File::RDWR | File::CREAT, 0o600) { |file| yield if file.flock(how) }
+          end
+
+          def preparing?
+            File.open(preparation_path, File::RDONLY) { !it.flock(File::LOCK_SH | File::LOCK_NB) }
+          rescue SystemCallError
+            false
+          end
       end
     end
   end

@@ -25,6 +25,7 @@ class Backup::Restore::Openings
       row, today = @arriving.openings[key].to_h, said[key]
       after = { **row, **today.to_h, "on" => ALWAYS.include?(key) || !!(row["on"] && today&.fetch("on")) }
       after.merge!("tokens" => both = Array(row["tokens"]) & Array(today.to_h["tokens"]), "on" => both.any?) if agent?(key)
+      after["on"] &&= held?(key)
       [ key, after ]
     end
   end
@@ -43,8 +44,10 @@ class Backup::Restore::Openings
   # What he is told, by key. Off now and after; on now, off after; off now, on after; on, not as it was in the one that comes.
   def stays_off = named(@arriving.openings.keys.select { on?(@arriving.openings, it) && !on?(rows, it) && !on?(live, it) })
   def goes_off = named(live.keys.select { on?(live, it) && !on?(rows, it) && !agent?(it) })
-  # Agents whose access of today does not work after, which may have had another one there.
-  def reconnect = named(live.keys.select { agent?(it) && (live[it]["tokens"] - Array(rows.dig(it, "tokens"))).any? })
+  # Agents whose access of today does not work after, which may have had another one there; and those of whose tokens some do
+  # and some do not, two terminals of one name.
+  def reconnect = named(cut_off.reject { on?(rows, it) })
+  def reconnect_some = named(cut_off.select { on?(rows, it) })
   def comes_on = named(rows.keys.select { on?(rows, it) && !on?(live, it) && !ALWAYS.include?(it) })
   def kept = named(to_write.keys.select { on?(rows, it) && !agent?(it) })
 
@@ -55,24 +58,46 @@ class Backup::Restore::Openings
     ((live.keys | rows.keys) - (live.keys & rows.keys)).any? { it.start_with?("source:") && !on?(live, it) && !on?(@arriving.openings, it) }
   end
 
-  # Each in his words, once.
-  def self.say(names)
+  # Each in his words, once: what somebody named is a value of the line (Gate::Line).
+  def self.lines(names)
     names.map do |key, given|
       kind, name = key.split(":", 2)
-      name = { "door" => -> { DoorSetting.new(door: name).title }, "extension" => -> { Extension::Natives.title_of(name) },
-        "source" => -> { name.split("/", 2).last } }[kind]&.call || given
-      I18n.t(kind, scope: "restores.openings", name:)
+      values = { "door" => -> { { name: door(name) } }, "extension" => -> { { name: Extension::Natives.title_of(name) } }, "source" => -> { { name: name.split("/", 2).last } },
+        "rule" => -> { { name: Gate::Line.id(name.split("/", 2).last), agent: given.to_s } } }[kind]&.call || { name: given.to_s }
+      Gate::Line.say("restores.openings.#{kind}", **values)
     end.uniq
   end
 
+  # The same on a page, where nothing is asked.
+  def self.say(names) = lines(names).map(&:plain)
+
+  # The Core's doors have Brain's own names.
+  def self.door(name)
+    setting = DoorSetting.new(door: name)
+    setting.extension ? setting.title : Gate::Line.say("configurations.doors.show.names.#{name}")
+  end
+  private_class_method :door
+
   private
-    def live = @leaving ? @leaving.openings : {}
+    def live = @live ||= @leaving ? @leaving.openings.to_h { |key, row| [ key, held?(key) ? row : { **row, "on" => false } ] } : {}
 
     def said
       @said ||= @back && @leaving&.last_closing ? @arriving.openings.merge(words) : live
     end
 
     def on?(openings, key) = !!openings.dig(key, "on")
+    # A permission is in the agent's file or it is not on, whatever an answer says: taken out by hand, or with Desconectar, nothing
+    # brings it back.
+    def held?(key)
+      return true unless key.start_with?("rule:")
+
+      slug, rule = key.delete_prefix("rule:").split("/", 2)
+      ((@held ||= {})[slug] ||= Harness::RulesFile.new(slug:, home: Harness.machine.home).held).include?(rule)
+    rescue Harness::Refused
+      false
+    end
+
+    def cut_off = live.keys.select { agent?(it) && (live[it]["tokens"] - Array(rows.dig(it, "tokens"))).any? }
     def agent?(key) = key.start_with?("agent:")
     # A yes to a door's payload opens nothing by itself, and is not named to him.
     def named(keys) = keys.reject { it.start_with?("approval:") }.index_with { @arriving.names[it] || @leaving&.names&.dig(it) }

@@ -15,6 +15,8 @@
     {"expect_text": "Há uma cópia mais nova que esta"},
     {"click": "dialog#gate-dialog [data-gate-when]"},
     {"screenshot": "p6-05c-portao"},
+    {"click": "dialog#gate-dialog [data-gate-preview] li:last-child"},
+    {"screenshot": "p6-05c-portao-fim"},
     {"click": "dialog#gate-dialog [data-command=gate-submit]"},
     {"wait_for": "[data-restore-job]", "timeout": 20000},
     {"screenshot": "p6-05c-em-andamento"},

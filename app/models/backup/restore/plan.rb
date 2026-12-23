@@ -42,7 +42,7 @@ class Backup::Restore::Plan
   end
 
   def lines
-    @lines ||= [ say(back? ? :kept : :copy, name:, at: origin.plan["at"]), newer_copy, incomplete, *losses, *switches, say(:keeps), say(:restarts), (keys unless back?) ].compact
+    @lines ||= [ say(back? ? :kept : :copy, name: Gate::Line.id(name), at: at(origin.moment)), newer_copy, incomplete, *losses, *switches, say(:keeps), say(:restarts), (keys unless back?) ].compact
   end
 
   def start(by:)
@@ -121,7 +121,7 @@ class Backup::Restore::Plan
     def newer_copy
       return if back? || newest.nil? || newest.name == name || origin.moment.nil? || newest.moment <= origin.moment
 
-      say(:newer_copy, at: newest.moment.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M"))
+      say(:newer_copy, at: at(newest.moment))
     end
 
     # What the copy itself is without, and altered.
@@ -129,22 +129,22 @@ class Backup::Restore::Plan
 
     # The Core's by name, the extensions' together: their words are their own. "Nothing" is said only when no table differs.
     def losses
-      return ([ say(:nothing_gone) ] unless incomplete) if @gone.empty? && @returns.zero? && @changed.zero? && @together.empty? && @openings.goes_off.empty? && @openings.reconnect.empty?
+      return ([ say(:nothing_gone) ] unless incomplete) if @gone.empty? && @returns.zero? && @changed.zero? && @together.empty? && @openings.goes_off.empty? && @openings.reconnect.empty? && @openings.reconnect_some.empty?
 
       core, others = @gone.partition { |table, _| COUNTED.include?(table) }.map(&:to_h)
       parts = core.map { |table, count| say("records.#{table}", count:) }
       parts << say("records.others", count: others.values.sum) if others.any?
-      [ (say(:gone, what: parts.to_sentence) if parts.any?), (say(:moved, count: @moved) if @moved.to_i.positive?), (say(:changed, count: @changed) if @changed.positive?),
+      [ (say(:gone, what: sentence(parts)) if parts.any?), (say(:moved, count: @moved) if @moved.to_i.positive?), (say(:changed, count: @changed) if @changed.positive?),
         (say(:returns, count: @returns) if @returns.positive?),
-        (say(:together, what: @together.sort.map { say("together_names.#{it}") }.to_sentence) if @together.any?) ]
+        (say(:together, what: @together.sort.map { say("together_names.#{it}") }.then { sentence(it) }) if @together.any?) ]
     end
 
     # An agent whose access of today does not work there is connected again, not turned on.
     def switches
-      agents = @openings.reconnect
       [ *{ stays_off: @openings.stays_off, goes_off: @openings.goes_off, comes_on: @openings.comes_on, stays_set: @openings.kept }
-        .map { |line, names| say(line, what: Backup::Restore::Openings.say(names).to_sentence) if names.any? },
-        (say(:reconnect, agents: agents.values.uniq.sort.to_sentence) if agents.any?) ]
+        .map { |line, names| say(line, what: sentence(Backup::Restore::Openings.lines(names))) if names.any? },
+        *{ reconnect: @openings.reconnect, reconnect_some: @openings.reconnect_some }
+          .map { |line, agents| say(line, agents: sentence(agents.values.uniq.sort)) if agents.any? } ]
     end
 
     # Memory's keys go with its settings: today's, when he has any.
@@ -154,5 +154,18 @@ class Backup::Restore::Plan
       say(origin.copy.own? ? :keys : :keys_of_another)
     end
 
-    def say(key, **) = I18n.t(key, scope: "restores.gate", **)
+    # The day and the hour of the engine's own moment, or that nobody wrote it down.
+    def at(moment)
+      local = moment&.in_time_zone(Current.zone) or return Gate::Line.say("restores.undated")
+
+      say(:at, day: local.to_date, time: Gate::Line.id(local.strftime("%H:%M")))
+    end
+
+    # "a, b e c", each a line of its own or somebody's word.
+    def sentence(items)
+      *rest, last = items
+      rest.any? ? Gate::Line.join([ Gate::Line.join(rest), last ], I18n.t("support.array.last_word_connector")) : last
+    end
+
+    def say(key, **) = Gate::Line.say("restores.gate.#{key}", **)
 end

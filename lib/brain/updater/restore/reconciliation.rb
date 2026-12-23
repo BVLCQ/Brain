@@ -14,16 +14,12 @@ module Brain
       # - cut between the first rename and the last: back to today's Brain, by renames;
       # - cut after the last: the restored Brain, whole. What is written on it is never moved aside afterwards.
       class Reconciliation < Updater::Reconciliation
-        # And one no program took over that has been quiet for Job::STALE_AFTER, though the process it ran in lives: its last word
-        # could not be written, and until it is closed no file of the owner's may move.
-        def close_untouched
-          state = @job.read
-          return super unless state && state["status"] == "running" && !state["updater"] && !@job.running?
-
-          settling(state) { discard(it, swap_for(it)) }
-        end
-
         private
+          # Never one whose first half is at work, whatever it was judged by.
+          def settling(state, &settle)
+            @job.unless_preparing { super(state, &settle) } || Result.new(:waiting)
+          end
+
           def open_job(boot) = Job.new(@data_dir.join(Job::DIRECTORY), boot:, durable: @durable)
 
           def swap_for(state) = Swap.for(state, data_dir: @data_dir, app_dir: @app_dir, durable: @durable)

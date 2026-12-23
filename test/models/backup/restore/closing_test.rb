@@ -64,7 +64,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
 
   test "leaves off what the copy has off, and tells him it was on" do
     today = @all_on
-    in_person { OPENINGS.each_value { |_, close| self.class.class_exec(&close) } }
+    with_the_files_as_they_are { in_person { OPENINGS.each_value { |_, close| self.class.class_exec(&close) } } }
     going_live(today) do |told|
       assert_empty open_now
       assert_equal OPENINGS.keys.sort, told.values_at("goes_off", "reconnect").flat_map(&:keys).map { plain(it) }.sort
@@ -121,13 +121,15 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     end
   end
 
-  test "of two terminals of one name, keeps the one both know and says the other has to come back" do
+  test "of two terminals of one name, keeps the one both know, and the gate says that one of them has to come back" do
     copy = another_brain
     today = changed { AccessToken.issue(name: "agente-demo", scopes: %w[ read ]) }
     going_live(today, arriving: copy) do |told|
-      assert_equal [ {}, [ "agente-demo" ] ], [ told["stays_off"], told["reconnect"].values ]
+      assert_equal [ {}, {} ], told.values_at("stays_off", "reconnect"), "the name still works"
       assert_equal 1, AccessToken.active.where(name: "agente-demo").count
     end
+    openings = Backup::Restore::Side.at(copy) { |other| Backup::Restore::Side.at(today) { |live| Backup::Restore::Openings.new(other.remember, live.remember, back: false).tap(&:rows) } }
+    assert_equal [ [], [ "agente-demo" ] ], [ openings.reconnect.values, openings.reconnect_some.values ]
   end
 
   test "keeps today's folder and hours for the copies, and the weekly copy on in it, a synced one he said yes to included" do
@@ -247,6 +249,9 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
   end
 
   private
+    # What he does in the Brain of a file is undone here, and what it did to the agents' files with it.
+    def another_brain(...) = with_the_files_as_they_are { super }
+
     def claude_name = self.class.claude.name
     def plain(key) = key.sub(/\A(agent|rule|repository):.*/, "\\1")
     def open_now = Backup::Restore::Side.live.openings.select { |key, row| row["on"] && Backup::Restore::Openings::ALWAYS.exclude?(key) }.keys
@@ -262,11 +267,13 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
 
     # The first start on this Brain, or on the one of a file, after one that left; then as it was.
     def going_live(left, arriving: nil, back: false)
-      ApplicationRecord.transaction(requires_new: true) do
-        become arriving if arriving
-        Backup::Restore::Closing.settle(switched_from(left, back:))
-        yield Backup::Restore::Closing.last.particulars
-        raise ActiveRecord::Rollback
+      with_the_files_as_they_are do
+        ApplicationRecord.transaction(requires_new: true) do
+          become arriving if arriving
+          Backup::Restore::Closing.settle(switched_from(left, back:))
+          yield Backup::Restore::Closing.last.particulars
+          raise ActiveRecord::Rollback
+        end
       end
     end
 end

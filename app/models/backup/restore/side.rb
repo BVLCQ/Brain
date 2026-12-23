@@ -67,7 +67,7 @@ class Backup::Restore::Side
   # The name of each one whose key does not say it.
   def names
     @names ||= token_rows.to_h { [ agent_key(it), it["agent"].presence || it["name"] ] }
-      .merge(repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", File.basename(it["path"]) ] }, rule_rows.to_h { |key, rule, agent| [ key, "#{rule} (#{agent})" ] })
+      .merge(repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", File.basename(it["path"]) ] }, rule_rows.to_h { |key, _, agent| [ key, agent ] })
   end
 
   # Memory's keys as they are stored, encrypted: they go with its settings, so no key ever meets another provider.
@@ -153,13 +153,22 @@ class Backup::Restore::Side
       @token_rows ||= rows("SELECT access_tokens.*, harnesses.name AS agent, harnesses.slug FROM access_tokens LEFT JOIN harnesses ON harnesses.id = access_tokens.harness_id WHERE presence = 'agent'")
     end
 
-    # [ key, rule, agent ] of each one that stands: his last answer names it, and its run the agent.
+    # [ key, rule, agent ] of each one an answer of his grants, by the last time he gave it: an answer may come back without its
+    # permission. One withdrawn since (#138) is granted no more, and one that every answer found there already (`rule_held`) is no
+    # answer's: he wrote it in the file himself, and no restore touches it.
     def rule_rows
-      @rule_rows ||= rows(<<~SQL, Question::ALLOW_ALWAYS).filter_map { |row| (rule = bag(row["said"])["rule"]) && [ "rule:#{row["slug"]}/#{rule}", rule, row["agent"] ] }
-        SELECT harnesses.slug, harnesses.name AS agent,
-          (SELECT particulars FROM events WHERE eventable_type = 'Question' AND eventable_id = questions.id AND action = 'question_answered' ORDER BY id DESC LIMIT 1) AS said
-        FROM questions JOIN runs ON questions.run = 'run-' || runs.id JOIN harnesses ON harnesses.id = json_extract(runs.arguments, '$.harness')
-        WHERE questions.answer = ?
+      @rule_rows ||= rows(<<~SQL, Question::ALLOW_ALWAYS).map { |row| [ "rule:#{row["slug"]}/#{row["rule"]}", row["rule"], row["agent"] ] }
+        SELECT harnesses.slug, harnesses.name AS agent, json_extract(events.particulars, '$.rule') AS rule
+        FROM events JOIN questions ON questions.id = events.eventable_id JOIN runs ON questions.run = 'run-' || runs.id
+          JOIN harnesses ON harnesses.id = json_extract(runs.arguments, '$.harness')
+        WHERE events.eventable_type = 'Question' AND events.action = 'question_answered' AND json_extract(events.particulars, '$.rule') IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM events AS withdrawal, json_each(withdrawal.particulars, '$.rules') AS taken
+            WHERE withdrawal.action = 'harness_rules_withdrawn' AND withdrawal.eventable_type = 'Harness' AND withdrawal.eventable_id = harnesses.id
+              AND withdrawal.id > events.id AND taken.value = json_extract(events.particulars, '$.rule'))
+        GROUP BY harnesses.id, json_extract(events.particulars, '$.rule')
+        HAVING MAX(questions.answer IS ? AND events.id = (SELECT MAX(answered.id) FROM events AS answered
+            WHERE answered.eventable_type = 'Question' AND answered.eventable_id = questions.id AND answered.action = 'question_answered'))
+          AND MAX(json_extract(events.particulars, '$.rule_held') IS NULL)
       SQL
     end
 end

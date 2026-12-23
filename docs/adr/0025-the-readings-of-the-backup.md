@@ -113,6 +113,10 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 14. **It is the updater's program with another cargo** (`bin/brain-updater restore`): its journal, its lock, its flushes, its
     settling at the next start. A cut before the last rename goes back, one after it stands. It holds the updater's lock too,
     so an update and a restore never run together.
+    - **A restore under way is dead when nobody holds its lock, and only then.** The first half, in the app, holds one of its own
+      (`preparation.lock`) from its first step until the program has the job; the system drops it with the process. However long a
+      step takes, or a laptop sleeps in it, nothing closes it. One whose last word did not fit on the disk is closed by the next
+      look. An update still goes by its thirty quiet minutes.
 15. **Closed means SQLite says so.** Brain is stopped, and then each live database is asked out of WAL, which SQLite grants only
     to a connection that has it alone, in any process. It takes its side files away itself. A connection that never closes
     gives the restore up, and today's Brain starts again.
@@ -213,7 +217,7 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       never set, as on a new computer, comes off and with the copy's settings.
     - **An agent's access is the agent's, not a token's.** It is on while any of its tokens works, however many were revoked as its
       scopes changed or it connected again. Of the tokens, those both Brains know work after; one with none of today's left is told
-      apart, to be connected again.
+      apart, to be connected again. Of two terminals of one name with only one left, the gate says that part of it stops.
     - **The way back is exact.** The restore's event (`restore_kept_closed`) keeps a mark of each opening as it left them. Going back,
       only one that differs from its mark now was changed since, and goes along; a second restore carries it. What the restore wrote
       itself is therefore never read as his word.
@@ -237,10 +241,13 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - **The native extensions' boot file** (`extensions-dev.json`): the program that switches empties it once Brain is stopped, so
       neither Brain comes up with native code. Once told it is written from the rows, and those that are on come back as after an
       update: one by one, checked, with the migrations a copy of an older day lacks, and one restart if there is any. A second
-      look in the process that waits for that restart does nothing, or it would turn off what has not loaded yet.
+      look in the process that waits for that restart does nothing, or it would turn off what has not loaded yet. The restart
+      waits while a process has a run in hand, or a file of the owner's is moving.
     - **The agents' allow rules** (`~/.config/brain/agents/<agent>.rules`): one granted since the copy is set aside in a file beside
       it, and comes back with the Brain that granted it. One he took back is in no file, so no copy brings it back, and its
-      question in that copy is closed. A line he wrote by hand stays.
+      question in that copy is closed. One granted again leaves the file beside. A line he wrote by hand stays, also when an answer
+      granted it later (`rule_held`). What he withdraws on Agentes counts as taken back, by its event, `harness_rules_withdrawn`
+      (#138). One the agent's file lost otherwise is not on either, so the gate never says that it comes back.
     - **Left as they are, this computer's and not a Brain's:** an agent's token file, server entry, hook and skill (its token decides,
       and Saúde says what drifted); the memory runtime's port and image and the local decider's folder (memory's settings are
       today's, so they fit); the port, `service.env`, the login service, the instance's key.

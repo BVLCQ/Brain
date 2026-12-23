@@ -21,7 +21,7 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     assert_equal copied, picture.slice(*copied.keys), "the copy it came from is as it was"
     assert_equal %w[ antes-de-restaurar sob-demanda ], shelf.copies.map(&:why).sort
     shelf.copies.each(&:verify)
-    assert_empty restores.children.map { it.basename.to_s }.grep_v(/\A(?:kept-\h+|job\.json|restorer\.lock)\z/)
+    assert_empty restores.children.map { it.basename.to_s }.grep_v(/\A(?:kept-\h+|job\.json|(?:restorer|preparation)\.lock)\z/)
 
     mark_as "escrito na cópia"
     after = brain
@@ -312,7 +312,7 @@ class Backup::RestoreTest < ActiveSupport::TestCase
   end
 
   # The disk refuses the job's last word too, so the job goes on saying "running" in a process that lives.
-  test "on a full disk the half-made folder goes first, and the five-minute look closes the job once it is quiet" do
+  test "on a full disk the half-made folder goes first, and the next look closes the job" do
     copy, today = other_copy, brain
     jobs, write = Brain::Updater::Restore::Job, Backup::Restore::FromCopy.instance_method(:write)
     Backup::Restore::FromCopy.define_method(:write) do |storage:, **|
@@ -324,10 +324,8 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     jobs.remove_method(:write)
 
     assert_empty restores.glob("staging-*")
-    Backup::Schedule.tick
     assert_equal "running", Backup::Restore.job.read["status"]
     assert_raises(Original::MoveLock::Restoring) { Original::MoveLock.refuse_a_restore }
-    travel 31.minutes
     Backup::Schedule.tick
     assert_equal [ "failed", "interrupted", true ], Backup::Restore.job.read.values_at("status", "reason", "settled")
     assert_nothing_raised { Original::MoveLock.refuse_a_restore }
@@ -335,6 +333,71 @@ class Backup::RestoreTest < ActiveSupport::TestCase
   ensure
     Backup::Restore::FromCopy.define_method(:write, write)
     jobs.remove_method(:write) if jobs.private_method_defined?(:write, false) || jobs.method_defined?(:write, false)
+  end
+
+  # As long as the disk needs, or a laptop slept in the middle: each step holds the job's lock, and the look finds it held.
+  test "a step that takes hours is never taken for a dead one, whatever the clock says" do
+    copy = other_copy
+    steps = [ [ Backup::Restore::FromCopy, :check ], [ Backup::Work, :shelve ], [ Backup::Restore::FromCopy, :write ], [ Backup::Restore::FromCopy, :arrived? ] ]
+    originals = steps.map { |owner, method| owner.instance_method(method) }
+    seen, test = [], self
+    steps.zip(originals) do |(owner, method), original|
+      owner.define_method(method) do |*args, **options|
+        original.bind_call(self, *args, **options).tap do
+          test.travel 9.hours
+          Backup::Schedule.tick
+          seen << [ method, Backup::Restore.under_way?, Backup::Restore.job.read["status"] ]
+        end
+      end
+    end
+    assert_equal "succeeded", restore(copy)["status"]
+    assert_equal steps.map { |_, method| [ method, true, "running" ] }, seen.uniq
+  ensure
+    steps.zip(originals) { |(owner, method), original| owner.define_method(method, original) }
+  end
+
+  test "one whose process was killed is closed at the next look, and not before" do
+    Backup::Restore.job.start({ "at" => "01/12/2026 09:00" })
+    program = <<~RUBY
+      require "#{Rails.root.join("lib/brain/updater/restore/job.rb")}"
+      job = Brain::Updater::Restore::Job.new(ARGV.first)
+      job.preparing { job.update { it["preparing"] = true }; puts "at work"; $stdout.flush; sleep }
+    RUBY
+    IO.popen([ RbConfig.ruby, "-e", program, restores.to_s ], close_others: true) do |other|
+      assert_equal "at work\n", other.gets
+      travel 9.hours
+      Backup::Schedule.tick
+      assert_equal "running", Backup::Restore.job.read["status"]
+      Process.kill(:KILL, other.pid)
+    end
+    Backup::Schedule.tick
+    assert_equal %w[ failed interrupted ], Backup::Restore.job.read.values_at("status", "reason")
+
+    # Asked for by a process that is gone, and only now begun: the look sees the old name, and still finds the lock held.
+    Backup::Restore.job.start({ "at" => "01/12/2026 09:00" })
+    Backup::Restore.job.update { it["pid"] = 999_999 }
+    Backup::Restore.job.preparing { Backup::Schedule.tick }
+    assert_equal "running", Backup::Restore.job.read["status"]
+  end
+
+  test "keeps its lock until the program has the job, and one that never comes is told and cannot come late" do
+    copy, pause = other_copy, Backup::Restore::Preparation.pause
+    Backup::Restore::Preparation.launcher = -> { true }
+    looks = 0
+    Backup::Restore::Preparation.pause = lambda do |_|
+      Backup::Schedule.tick
+      assert Backup::Restore.under_way?
+      switch if (looks += 1) == 3
+    end
+    assert_equal [ "succeeded", 3 ], [ restore(copy)["status"], looks ]
+    first_start
+
+    Backup::Restore::Preparation.pause = ->(_) { looks += 1 }
+    assert_equal %w[ failed unexpected ], restore(copy).values_at("status", "reason")
+    assert_empty restores.glob("staging-*")
+    assert_raises(Brain::Updater::Job::Busy) { Backup::Restore.job.adopt }
+  ensure
+    Backup::Restore::Preparation.pause = pause
   end
 
   test "never runs beside a backup, an update or another restore, and none of them beside it" do
