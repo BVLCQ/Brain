@@ -8,7 +8,12 @@
 # inner one is gone.
 #
 # - `text` keeps the line breaks; `line` is the same on one line, for a title or a sentence among Brain's words;
-# - `framed` is `line` with no tag and no mark of Brain's: for a prompt.
+# - `framed` is `line` with no tag and no mark of Brain's: for a prompt;
+# - `whole` is `framed` for whoever decides or answers by the text: nil when anything but spacing was taken out of it.
+#
+# Taking words out is safe for the frame and not for a judgement: "Comprar <farinha>" and "Comprar <sal>" are both framed
+# as "Comprar". So a text that lost words never goes on as if it were whole: `whole` refuses it, and the recall hook says
+# that a part is missing (`same_words?`).
 #
 # The tags and the marks are looked for in a folded copy (compatibility forms, accents, case, and the look-alike letters
 # of other alphabets) and taken out of the text itself, so everything else keeps the characters it was written with.
@@ -36,10 +41,13 @@ module AgentText::Cleaning
   # Spaces to a reader: Unicode's, U+0085, U+2028 and U+2029 among them, and the blank Braille pattern.
   SPACES = /[[:space:]\u2800]+/
 
+  PATTERNS = Concurrent::Map.new
+  private_constant :PATTERNS
+
   class << self
     # What a reader sees of the text, its lines kept: every kind of line break is one, and nothing hidden is left.
     def text(value)
-      value.to_s.dup.force_encoding(Encoding::UTF_8).scrub.gsub(AgentText::ESCAPES, "").gsub(AgentText::LINE_BREAKS, "\n")
+      utf8(value).gsub(AgentText::ESCAPES, "").gsub(AgentText::LINE_BREAKS, "\n")
         .gsub("\u2029", "\n\n").gsub(Brain::Invisible::HIDDEN, "")
     end
 
@@ -51,23 +59,41 @@ module AgentText::Cleaning
     # The same with nothing that poses as structure in a prompt: no tag, no mark of Brain's. Nothing at all is left of a
     # text that nests them past PASSES.
     def framed(value)
-      text, structure = line(value), structure_pattern
+      text = line(value)
 
       PASSES.times do
-        cleaned = without(text, structure)
+        cleaned = without(text, structure_pattern)
         return text.gsub(OPEN_TAG, "< ") if cleaned == text
-        text = cleaned
+        text = line(cleaned)
       end
 
       ""
     end
 
+    # The framed text when it says all that `value` says, or nil: a tag, a mark or a hidden character left it, or there is
+    # nothing to read in it.
+    def whole(value)
+      framed = framed(value)
+      framed if framed.present? && same_words?(framed, value)
+    end
+
+    # Whether two texts are the same but for their spacing.
+    def same_words?(text, other)
+      utf8(text).gsub(SPACES, "") == utf8(other).gsub(SPACES, "")
+    end
+
     private
+      def utf8(value)
+        value.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+      end
+
       # A tag, or the words of a mark with whatever is not a letter between them, the brackets beside them and the seal
-      # inside those brackets (Memory::Hook).
+      # inside those brackets (Memory::Hook). Built once for each locale, whose words the marks are.
       def structure_pattern
-        words = MARKS.map { |key| folded(I18n.t(key, seal: "")).first.scan(/\p{Alnum}/).join('[^\p{Alnum}]*+') }
-        /#{TAG}|\p{Ps}{0,2}\s?(?:#{words.join("|")})(?:[^\p{Alnum}\p{Pe}]{0,3}\h{4,64}(?=\s?\p{Pe}))?\s?\p{Pe}{0,2}/
+        PATTERNS.compute_if_absent(I18n.locale) do
+          words = MARKS.map { |key| folded(I18n.t(key, seal: "")).first.scan(/\p{Alnum}/).join('[^\p{Alnum}]*+') }
+          /#{TAG}|\p{Ps}{0,2}\s?(?:#{words.join("|")})(?:[^\p{Alnum}\p{Pe}]{0,3}\h{4,64}(?=\s?\p{Pe}))?\s?\p{Pe}{0,2}/
+        end
       end
 
       # The text with a space where its folded copy matches the pattern.

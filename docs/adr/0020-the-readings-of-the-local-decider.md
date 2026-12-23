@@ -41,6 +41,12 @@ reviewed on an Apple Silicon Mac, against the model's own `serving/` package, wh
    Studio's `lms get` already do: subprocesses the owner's install starts, sending nothing of his, checked against the
    pins (hashes, a full commit). These are hosts no Outbound purpose lists.
    - *Fallback:* downloads through `Outbound` (`install.runtime`), with pip pointed at files Brain fetched and checked.
+7. **A decider is asked about whole titles only** (added 2026-12-22, #80; the hosted one too). G-08 lets an agent merge
+   alone on the decider's yes, and an agent writes the titles. A title with a tag, a mark of Brain's or an invisible
+   character cannot go into the question as it is, and without them it may read like another task's ("Comprar <farinha>"
+   and "Comprar <sal>" both as "Comprar"). So the decider is not asked, and the pair becomes a proposal to the owner,
+   which says why. A title that legitimately holds `<…>`, or an invisible character it was pasted with, asks him too.
+   - *Fallback:* send the title on one line with its tags kept, and rely on the decider to read them as text.
 
 ## Consequences
 

@@ -61,9 +61,11 @@ module Commandable
       super && !command?
     end
 
-    # A malformed JSON body fails while the params are read, before any callback can answer it.
+    # A malformed JSON body fails while the params are read, before any callback can answer it. Every JSON answer, an
+    # error's too, writes out the characters its reader cannot see, as the MCP tools and the CLI do (Brain::Invisible, #80).
     def process_action(*)
       super
+      response.body = Brain::Invisible.escape(response.body) if response.media_type == "application/json"
     rescue ActionDispatch::Http::Parameters::ParseError
       request.format.json? ? render_error(Brain::Error::Usage.new(I18n.t("brain.errors.json_malformed"))) : raise
     end

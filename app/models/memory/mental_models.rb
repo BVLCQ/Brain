@@ -157,19 +157,20 @@ class Memory::MentalModels
   private
     attr_reader :memory_setup
 
-    # The question is a prompt the memory server's LLM reads, so the stored title or name in it is cleaned as in any other
-    # (AgentText::Cleaning); the model's own `name` is a label, kept as it is written.
+    # The question is a prompt the memory server's LLM reads, so the stored title or name goes in only whole
+    # (AgentText::Cleaning.whole): with words missing it could ask about another subject, so the subject's code or slug
+    # stands for it. The model's own `name` is a label, kept as it is written.
     def plan_entry(kind, node)
       progress = node.progress.pct&.then { I18n.t("memory.record.progress", pct: it) } || I18n.t("memory.record.no_progress")
 
       Entry.new(id: self.class.id_for(kind, node), kind:, code: node.code, name: I18n.t("memory.mental_models.name", title: node.title),
-        source_query: I18n.t("memory.mental_models.queries.plan", title: AgentText::Cleaning.framed(node.title), status: node.status, progress:),
+        source_query: I18n.t("memory.mental_models.queries.plan", title: AgentText::Cleaning.whole(node.title) || node.code, status: node.status, progress:),
         tags: [ self.class.tag_for(kind, node) ])
     end
 
     def person_entry(person)
       Entry.new(id: self.class.id_for("person", person), kind: "person", code: person.slug, name: I18n.t("memory.mental_models.name", title: person.name),
-        source_query: I18n.t("memory.mental_models.queries.person", name: AgentText::Cleaning.framed(person.name)),
+        source_query: I18n.t("memory.mental_models.queries.person", name: AgentText::Cleaning.whole(person.name) || person.slug),
         tags: [ self.class.tag_for("person", person) ])
     end
 

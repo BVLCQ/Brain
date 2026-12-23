@@ -382,3 +382,8 @@ runs the three probes before the push.
     - Tell hidden characters by Unicode's properties (`Brain::Invisible`), never by a list of ranges.
     - A frame around stored text carries something the text cannot know (the hook's seal): a list of forgeries never ends.
     - Every new place that puts a stored text in a prompt or in a sentence of Brain's calls that helper, never its own.
+69. **A cleaned text is not the text.** The decider was asked about titles without their tags, so "Comprar <farinha>" and
+    "Comprar <sal>" both reached it as "Comprar", and its yes lets an agent merge alone (#80, fix round 1).
+    - Whatever decides, compares or answers by a text gets it whole or not at all (`AgentText::Cleaning.whole`), and what
+      it does with nil is the careful path: a proposal, the record's code, a note that a part is missing.
+    - Cleaning that only drops words is for a display, and says so where the reader would act on it.

@@ -307,16 +307,21 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   item is one line, `- [label] CODE · date: excerpt`; the last line closes the marks. Both marks carry the same random
   number, drawn for that answer alone, and the first line says only the line with it ends the block, so no stored text can
   write the mark that closes the frame it is in (#80). An item is cut at 240 characters (of the first 960 a reader
-  sees), the whole at 2 000. A leg that is
-  off, down or out of time is never mentioned.
+  sees), the whole at 2 000. An item the cleaning took words from ends with "(parte do texto omitida: trazia marcações)",
+  and one it took whole keeps its label, code and date with "(texto omitido: só trazia marcações)": the agent answers from
+  what it reads. A leg that is off, down or out of time is never mentioned.
 - **The cleaning** (`AgentText::Cleaning`, #80) is one helper for every stored text Brain puts among its own words, and it
   works on what a reader sees, in this order: the escape sequences and every hidden character go (`Brain::Invisible`, told
   by Unicode's properties: controls, zero-width and bidirectional marks, variation selectors, the tag block; an emoji keeps
-  its own), then every space and line break is folded into one space, and only then tags and Brain's marks leave, again
-  until nothing changes. They are looked for in a folded copy (compatibility forms, accents, case, look-alike letters), so
-  the rest of the text keeps its characters. A text that nests them past eight times is dropped whole. `text` and `line` are
-  the first steps alone, for a screen or a sentence of the owner's. What Brain stores and shows is never changed by it.
-  The title or name in a question to the memory server's LLM (mental models, the decider) goes through it too.
+  its own, and so does a joiner between two letters of a script that spells with it, as Persian and Hindi do), then every
+  space and line break is folded into one space, and only then tags and Brain's marks leave, again until nothing changes.
+  They are looked for in a folded copy (compatibility forms, accents, case, look-alike letters), so the rest of the text
+  keeps its characters. A text that nests them past eight times is dropped whole. `text` and `line` are the first steps
+  alone, for a screen or a sentence of the owner's. What Brain stores and shows is never changed by it.
+- **A judge never sees less than what is stored without knowing it** (#80). Where a decision or an answer rests on the
+  text, it goes in whole or not at all (`AgentText::Cleaning.whole`: nothing but its spacing changed). The decider (§6) is
+  not asked about a pair with a title that is not whole, or empty, and the pair becomes a proposal to the owner; a mental
+  model's question names its subject by the code or the slug instead.
 - **Where it is installed.** Where the agent has one: Claude Code in this task (`hooks.UserPromptSubmit` in
   `settings.json`, the one proven live in the agents matrix and the one Brain 2's hook covered); Hermes, Codex and Cursor
   follow as each is verified, each declaring its own in `Harness::Agent`. The script lives once in Brain's own folder
@@ -382,7 +387,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     a yes or no comes as a boolean, a word, or an object with `answer` and `reason` (the exact shape is pinned by the
     recorded hosted run, part 2).
   - **What is sent.** Only the two tasks' codes, titles and people's slugs, as `owner_text` in the egress register
-    under `memory.decider`. Nothing else of the tasks (notes, links, dues, the vault) goes.
+    under `memory.decider`. Nothing else of the tasks (notes, links, dues, the vault) goes. Each title goes whole, on one
+    line, or the decider is not asked (§5's cleaning, #80).
   - **The key.** The decider slot's key is a `Credential` (`memory.decider`). The extension names the slot
     (`Brain::Extensions.request(…, secret: "decider")`) and the Core puts the key in the `Authorization` header on the
     way out: the extension never reads it (spec/11 R8), and it is never in a URL, an event, a log or argv. Only the

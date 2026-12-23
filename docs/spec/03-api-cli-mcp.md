@@ -109,6 +109,10 @@ Error. HTTP status 4xx, and the CLI exit code follows `error.code`:
 
 Messages are PT-BR and come from the locale. Brain 2's texts are kept unless they mention a command line (L-07).
 
+Every JSON answer, an error's too, writes the characters its reader cannot see as `\uXXXX` escapes (`Brain::Invisible`,
+#80), as the MCP tools and the CLI do: the data is the same for a parser, and nothing in it is hidden from whoever reads
+the text.
+
 The controller concern maps the errors Rails raises to the same codes on the JSON face: a record not found is
 `not_found`, a missing param `usage` (with the `field`), a record that fails validation `validation` (with the first
 `field`), and a body that is not JSON `usage`. The HTML face keeps what Rails does with each. A request with no session

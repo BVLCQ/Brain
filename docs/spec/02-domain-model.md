@@ -264,10 +264,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
       `model`); `merged` and `dropped` declare `decided`, so the autonomy policy lets the agent's owner act through
       with the verdict attached, and only then. One-step undo works as for any merge;
     - no: refused (`validation`) with the decider's reason, nothing written;
-    - no decider on (memory `none`, decider `off` or not consented), or one down, refused or malformed: one
-      `unificar-acao` proposal for the pair (the open duplicate proposal, if one is open already), whose evidence is the
-      agent's plus why the decider did not decide; the error is visible there, in its `proposal_opened` event and in
-      Revisão.
+    - no decider on (memory `none`, decider `off` or not consented), or one down, refused or malformed, or a title of
+      the two that is empty or cannot be shown to it whole (a tag, a mark of Brain's, an invisible character in it: then
+      it is not asked, #80): one `unificar-acao` proposal for the pair (the open duplicate proposal, if one is open
+      already), whose evidence is the agent's plus why the decider did not decide; the error is visible there, in its
+      `proposal_opened` event and in Revisão.
 
     An unattended run, the system or an extension is refused as `merge` refuses them, and no decider is asked.
   - **Scores** (`Task::Similarity`, Brain 2's `dupes.py`, identical to the oracle). Each title becomes stems:

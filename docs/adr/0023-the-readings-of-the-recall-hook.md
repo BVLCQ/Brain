@@ -67,8 +67,8 @@ until this task.
      stripping after them put together a mark that had a line break, a U+200B or another mark inside. Now the hidden
      characters go first, then the whitespace is folded, then tags and marks leave until nothing changes
      (`AgentText::Cleaning`). And both marks carry a random number of that answer's own, named in the first line: a list of
-     forged marks is never complete, and a number the stored text cannot know needs none. *Fallback:* the cleaning alone,
-     with fixed marks.
+     forged marks is never complete, and a number the stored text cannot know needs none. An item that lost words says
+     so, and one that lost them all keeps its label, code and date. *Fallback:* the cleaning alone, with fixed marks.
 9. **The entry is judged by the token file it names, like the registration.** In Claude Code's `settings.json` (the
    home's `.claude/settings.json`, or `$CLAUDE_CONFIG_DIR/settings.json`), under `hooks.UserPromptSubmit`, a command
    hook with a 10 s timeout. An entry is this harness's when it names this harness's token file; one that runs Brain's

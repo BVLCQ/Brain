@@ -274,6 +274,24 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "writes it out on the JSON face read directly too, an answer's and an error's" do
+    hidden = "Conferir o forno a lenha\u200B\u{E0061}"
+    tasks(:forno).update_column(:title, hidden)
+
+    get memory_recall_path(format: :json, question: "como está a TASK-0901?"), headers: { "Authorization" => "Bearer #{mcp_token(:read)}" }
+    answers = [ response ]
+    post tasks_path(format: :json), params: { title: "Conferir o forno a lenha", prov: "observado", source: "SRC-0001" }.to_json,
+      headers: { "Authorization" => "Bearer #{mcp_token(:write)}", "Content-Type" => "application/json" }
+    answers << response
+
+    assert_equal [ 200, 409 ], answers.map(&:status)
+    answers.each do |answer|
+      assert_includes answer.body, 'lenha\\u200b\\udb40\\udc61'
+      assert_no_match Brain::Invisible::HIDDEN, answer.body
+      assert strings_in(answer.parsed_body).any? { it.to_s.include?(hidden) }
+    end
+  end
+
   test "carries agent text whole, escaped so no control character reaches a terminal" do
     token = mcp_token(:write)
     note = "\e[31mvermelho\e[0m linha parágrafo\u0085nel\u009b2J\u007f"

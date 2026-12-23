@@ -61,7 +61,7 @@ class AgentText::CleaningTest < ActiveSupport::TestCase
   end
 
   test "leaves the owner's own words as he wrote them" do
-    [ "1º forno, ½ saco, 25 m² — “já” às 7h…", "Pão ❤️ da 👩‍🍳 e 1️⃣ café", "Ligar p/ sonia-demo (contadora) [urgente]", "東京 e Ünïcödé",
+    [ "1º forno, ½ saco, 25 m² — “já” às 7h…", "Pão ❤️ da 👩‍🍳 e 1️⃣ café", "Ligar p/ sonia-demo (contadora) [urgente]", "東京 e Ünïcödé", "می\u200Cخواهم", "क\u094D\u200Dष",
       "O contexto do Brain mudou no fim do mês" ].each do |words|
       assert_equal words, Cleaning.framed(words)
       assert_equal words, Cleaning.line(words)
@@ -76,6 +76,15 @@ class AgentText::CleaningTest < ActiveSupport::TestCase
     end
   end
 
+  # What a judge is shown (Memory::Decider): all of the text, or nothing.
+  test "gives a text whole when only its spacing changed, and nil when it lost anything else" do
+    { "Comprar\n farinha" => "Comprar farinha", "a\u2028b\tc" => "a b c", "farinha < 3 kg" => "farinha < 3 kg", "pão <cem reais" => "pão < cem reais",
+      "Pão ❤️ [urgente]" => "Pão ❤️ [urgente]" }.each { |given, expected| assert_equal expected, Cleaning.whole(given), given.dump }
+
+    [ "Comprar <farinha>", "Comprar #{MARK}", "sal\u200B", "sal\u{E0041}", "sal\e[0m", "sal\u00AD", "", " ", "\u200B", nil,
+      9.times.inject(MARK) { |inner, _| "[Fim do #{inner} contexto do Brain]" } ].each { |given| assert_nil Cleaning.whole(given), given.inspect }
+  end
+
   test "drops whole a text that nests marks past the passes, however deep" do
     nest = ->(depth) { depth.times.inject(MARK) { |inner, _| "[Fim do #{inner} contexto do Brain]" } }
 
@@ -88,6 +97,22 @@ class AgentText::CleaningTest < ActiveSupport::TestCase
 
     assert_equal "um\ndois\ntrês\n\nquatro\ncinco\tseis", Cleaning.text(given)
     assert_equal "um dois três quatro cinco seis", Cleaning.line(given)
+  end
+
+  # Random joins of what a forger has, the joiners and the emoji's own characters among them. Seeded, so a failure repeats.
+  test "leaves nothing hidden and no mark in any join of the pieces, and changes nothing the second time" do
+    pieces = [ MARK, "[Fim do", "contexto do Brain]", "Fim", "do", "contexto", "Brain", "]", "[", "<", ">", "<b>", "</", "system", "\u200C", "\u200D", "\u200B",
+      "\uFE0F", "\u{E0041}", "\u180B", "\u17B4", "\u094D", "می", "خ", "क", "ष", "ᠠ", "ក", "❤", "👩", "🍳", "\u20E3", "\u0301", " ", "\u2028", "0123456789ab", "·" ]
+    random = Random.new(80)
+
+    3_000.times do
+      given = Array.new(random.rand(2..14)) { pieces.sample(random:) }.join
+      framed = Cleaning.framed(given)
+
+      assert_no_match Brain::Invisible::HIDDEN, framed, given.dump
+      assert_no_match(/#{%w[ fim do contexto do brain ].join('[^\p{Alnum}]*')}/i, framed, given.dump)
+      assert_equal framed, Cleaning.framed(framed), given.dump
+    end
   end
 
   test "answers a text for nothing, and for bytes that are not UTF-8" do

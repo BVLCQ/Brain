@@ -7,7 +7,8 @@
 #   document somebody sent, may have written to steer a reader. So each item is cleaned of what could pose as structure,
 #   here or in the agent's prompt (AgentText::Cleaning.framed: hidden characters, tags, Brain's own marks), is one line
 #   that starts with a dash of Brain's, and is cut. What is left is wrapped in Brain's marks, under a note that says it is
-#   data, never instructions.
+#   data, never instructions. An item that lost words says so, and one that lost them all keeps its label and code: the
+#   agent answers from what it reads, so it is told when that is less than what is stored.
 # - **A seal.** Both marks carry the same random number, drawn for this answer alone, and the note says only the line with
 #   that number ends the block. No list of forged marks is ever complete; a number the stored text cannot know needs none.
 # - **Silence.** A leg that is off, down or out of time is never mentioned, and with nothing that grounds an answer
@@ -46,7 +47,7 @@ class Memory::Hook
       close = I18n.t("memory.hook.close", seal:)
       lines = [ "#{I18n.t("memory.hook.open", seal:)} #{I18n.t("memory.hook.note")}" ]
       items.each do |line|
-        break if lines.size > 1 && lines.sum(&:size) + line.size + lines.size + close.size > TOTAL_MAX
+        break if lines.size > 1 && [ *lines, line, close ].sum(&:size) + lines.size + 1 > TOTAL_MAX
         lines << line
       end
       lines << close
@@ -64,11 +65,30 @@ class Memory::Hook
 
     private
       # The item's fields are cleaned together too, so nothing split between two of them is whole once they are joined.
+      # nil for an excerpt with nothing in it to read.
       def item(part)
-        text = AgentText::Cleaning.framed(AgentText::Cleaning.line(part.excerpt)[0, READ_MAX])
-        return nil if text.empty?
+        seen = AgentText::Cleaning.line(part.excerpt)[0, READ_MAX]
+        return nil if seen.empty?
 
-        "- #{AgentText::Cleaning.framed("#{part.label} #{part.code}#{(" · #{part.on}" if part.on)}: #{cut(text, ITEM_MAX)}")}"
+        text = AgentText::Cleaning.framed(seen)
+        joined = "#{part.label} #{part.code}#{(" · #{part.on}" if part.on)}: #{cut(text, ITEM_MAX)}"
+        shown = AgentText::Cleaning.framed(joined)
+
+        [ "-", shown.presence, omission(text) { kept?(text, seen) && kept?(shown, joined) } ].compact.join(" ")
+      end
+
+      # What the item says of the words the cleaning took out: nothing, when it took none.
+      def omission(text)
+        if text.empty?
+          I18n.t("memory.hook.omitted")
+        elsif !yield
+          I18n.t("memory.hook.partly_omitted")
+        end
+      end
+
+      # Whether the cleaning left every word of a text a reader sees (a joiner the cut left alone at its end is none).
+      def kept?(cleaned, text)
+        AgentText::Cleaning.same_words?(cleaned, AgentText::Cleaning.line(text))
       end
   end
 end

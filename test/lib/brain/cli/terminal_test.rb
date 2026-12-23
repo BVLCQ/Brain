@@ -51,7 +51,7 @@ class Brain::Cli::TerminalTest < ActiveSupport::TestCase
 
   test "removes whatever else a reader cannot see, and keeps an emoji whole" do
     assert_equal "abcd", Terminal.clean("a\u200Bb\u{E0041}c\uFE00d\uFEFF")
-    assert_equal "❤️ 👩‍🍳", Terminal.clean("❤️ 👩‍🍳")
+    [ "❤️ 👩‍🍳", "می\u200Cخواهم", "क\u094D\u200Dष" ].each { assert_equal it, Terminal.clean(it) }
   end
 
   test "prints JSON that parses back to the same strings, with no raw control a terminal acts on" do

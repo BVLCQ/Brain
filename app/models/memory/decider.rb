@@ -7,7 +7,8 @@
 # of P5-08), whose address the Core puts in the Slot. The question carries only the two tasks' codes,
 # titles and people's slugs, and the decider Slot, which holds no key: the Core puts the key in on the way out
 # (Brain::Extensions.request). A decider that is off, down, refused by Outbound, missing its key or answering no yes or
-# no raises Unavailable, worded in PT-BR, and the caller proposes instead (Task::Duplicable#merge_or_propose).
+# no raises Unavailable, worded in PT-BR, and the caller proposes instead (Task::Duplicable#merge_or_propose). So does a
+# title that cannot be put in the question whole, before anything is asked.
 class Memory::Decider
   class Unavailable < StandardError; end
 
@@ -113,10 +114,13 @@ class Memory::Decider
       MemoryProvider::Question.new(kind: "same_task", subjects:, slot:)
     end
 
-    # The title is an agent's to write, and the decider's yes lets an agent merge alone: it goes in cleaned, on one line, so
-    # no title adds a line of its own to the question.
+    # The title is an agent's to write, and the decider's yes lets an agent merge alone. So it goes in on one line, adding
+    # none of its own to the question, and only whole: a decider that saw "Comprar" for "Comprar <farinha>" and for
+    # "Comprar <sal>" would call them one task. A title that cannot be shown whole is the owner's to judge.
     def subject_of(task)
       profile = task.similarity_profile
-      MemoryProvider::Subject.new(code: profile.code, title: AgentText::Cleaning.framed(profile.title), people: profile.people)
+      title = AgentText::Cleaning.whole(profile.title) or raise Unavailable, I18n.t("memory.decider.title_not_whole", code: profile.code)
+
+      MemoryProvider::Subject.new(code: profile.code, title:, people: profile.people)
     end
 end
