@@ -63,13 +63,15 @@ module Outbound
     # response comes back with its body unread. With `limit:` the bytes are counted as they arrive and the read stops with
     # TooLarge once they pass it (`into:` is then needed to read the body from). With `deadline:` (a monotonic clock
     # reading) the streamed read stops with Overdue once the clock passes it. `timeout:` is the most seconds the call may
-    # wait to connect, and then for each read or write.
+    # wait to connect, and then for each read or write. Never inside a transaction: a rollback would take the call's row
+    # back from the register (H-06), and a write would hold SQLite's one lock for as long as the host takes to answer.
     def request(purpose, url, payload_class:, method: :get, body: nil, headers: {}, into: nil, limit: nil, deadline: nil, timeout: READ_TIMEOUT)
       purpose, uri, verb = purpose.to_s, URI(url), METHODS[method]
       raise ArgumentError, "unknown Outbound purpose: #{purpose.inspect}" unless purpose?(purpose)
       raise ArgumentError, "unknown Outbound method: #{method.inspect}" unless verb
       raise ArgumentError, "Outbound needs an http(s) URL with a host" unless uri.is_a?(URI::HTTP) && uri.hostname.present?
       raise ArgumentError, "an Outbound timeout is a positive number of seconds" unless timeout.is_a?(Numeric) && timeout.positive? && timeout.finite?
+      raise ArgumentError, "an Outbound call never runs inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
 
       destination = Destination.new(uri)
       refusal = Policy.new.refusal_for(purpose, destination)

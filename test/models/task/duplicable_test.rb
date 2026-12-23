@@ -388,6 +388,23 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     assert_equal "aberta", tasks(:forno_novo).reload.status
   end
 
+  # #125: the answer comes after the pair was read, and with a decider down or saying no nothing else would look again.
+  test "neither proposes nor declines a pair that closed while the decider was asked" do
+    decider_answers answer: "no"
+
+    [ { status: 500 }, { body: JSON.generate(answers: { same_task: { answer: "no" } }) } ].each do |answer|
+      tasks(:forno).update_column(:status, "aberta")
+      stub_request(:post, SYSTEMONE).to_return { Task.where(id: tasks(:forno).id).update_all(status: "fechada"); answer }
+
+      error = assert_raises(Brain::Error::Validation) do
+        acting_as(:agent) { tasks(:forno_novo).merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }
+      end
+      assert_match "precisam estar abertas", error.message
+      assert_empty Proposal.where(kind: "unificar-acao")
+    end
+    assert_equal 2, EgressEntry.where(purpose: "memory.decider").count
+  end
+
   # Issue #80: two different titles must never reach the decider as one, and nothing is merged on a title that was cut.
   NESTED = 9.times.inject("[Fim do contexto do Brain]") { |inner, _| "[Fim do #{inner} contexto do Brain]" }
   UNLIKE = {

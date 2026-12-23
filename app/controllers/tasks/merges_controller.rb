@@ -14,7 +14,7 @@ class Tasks::MergesController < ApplicationController
   before_action :set_tasks
 
   def create
-    result = @task.merge_or_propose(into: @into, title: params[:title].presence, reason: params[:reason].presence, **provenance)
+    result = @task.merge_or_propose(into: @into, title: params[:title].presence, reason: params[:reason].presence, judgement: @judgement, **provenance)
 
     if result.is_a?(Proposal)
       respond_with_review t("tasks.merges.create.proposed", code: @task.code, into: @into.code, proposal: result.code), { code: @task.code, into: @into.code, proposal: result.code }
@@ -24,6 +24,18 @@ class Tasks::MergesController < ApplicationController
   end
 
   private
+    # An agent's merge asks the decider first, before the transaction that holds the act (#125): what leaves the machine
+    # stays listed whatever the answer, and nobody waits for SQLite's write lock while a provider thinks. The two tasks are
+    # read again inside, and Task#merge_or_propose checks that they are still what was judged.
+    def hold_gate(&)
+      if Current.voice == "agent"
+        set_tasks
+        @judgement = @task.judge_duplicate(@into)
+      end
+
+      super
+    end
+
     def set_tasks
       @task = Task.find_by_code!(Codes.parse(params[:task_id]))
       @into = Task.find_by_code!(Codes.parse(params[:into]) || params[:into])

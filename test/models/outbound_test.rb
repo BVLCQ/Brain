@@ -53,6 +53,24 @@ class OutboundTest < ActiveSupport::TestCase
     [ "fermento", "vetores", "modelo", "bge-m3", "chave-demo", "Bearer" ].each { assert_no_match it, stored }
   end
 
+  # Whoever adds a provider call inside a write finds out at its first test (#125).
+  test "refuses any call made inside a transaction, before anything is sent or listed" do
+    open_memory
+    stub_request(:any, /.*/)
+
+    [ EMBEDDINGS, "http://127.0.0.1:8890/health" ].each do |url|
+      error = assert_raises(ArgumentError) do
+        ApplicationRecord.transaction { Outbound.request("memory.embeddings", url, payload_class: "none") }
+      end
+      assert_match "inside a transaction", error.message
+    end
+
+    assert_not_requested :any, /.*/
+    assert_empty EgressEntry.all
+    ActiveRecord.after_all_transactions_commit { Outbound.request("memory.embeddings", EMBEDDINGS, payload_class: "none") }
+    assert_equal 1, EgressEntry.count
+  end
+
   test "lets a loopback call through as local with memory none and every door off, and lists it" do
     MemorySetup.create!(mode: "none")
     sent = stub_request(:get, "http://127.0.0.1:8890/health").to_return(status: 200)

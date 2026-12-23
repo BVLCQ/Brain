@@ -1116,6 +1116,7 @@ pt-BR:
       not_involved: "%{action}: %{person} não está envolvida em %{code}"
       merge_owner_only: "%{action}: unificar é decisão do dono (ou do agente repassando o \"ok\" dele); o agente propõe a unificação"
       decider_declined: "%{action}: o decisor (%{provider}) diz que %{code} não é duplicada de %{into}: %{reason} — nada gravado"
+      judged_before: "%{action}: %{code} ou %{into} mudou enquanto o decisor julgava o par — nada gravado; peça de novo"
       merge_pair: "%{action}: informe duas tarefas existentes e diferentes"
       deliverable_outside_project: "%{action}: o entregável %{deliverable} não é do projeto %{project}"
       merge_open: "%{action}: %{code} e %{into} precisam estar abertas"

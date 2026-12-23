@@ -273,6 +273,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
       already), whose evidence is the agent's plus why the decider did not decide; the error is visible there, in its
       `proposal_opened` event and in Revisão.
 
+    The decider is asked before the transaction that writes (`judge_duplicate`, #125), so what was sent to it stays in the
+    egress register and the usage record whatever it answers (H-06). Inside the transaction the pair is read again: one
+    that cannot be merged any more is refused as such, and an answer about titles or people that changed meanwhile, yes or
+    no, is refused with nothing written, for the agent to ask again.
+
     An unattended run, the system or an extension is refused as `merge` refuses them, and no decider is asked.
   - **Scores** (`Task::Similarity`, Brain 2's `dupes.py`, identical to the oracle). Each title becomes stems:
     `Folding.fold` without `TASK-####` references, words of `[a-z0-9]`, without stopwords, generic verbs (`fazer`,

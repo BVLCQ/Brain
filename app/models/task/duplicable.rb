@@ -13,6 +13,10 @@ module Task::Duplicable
   MERGED_FIELDS = %w[ title link ].freeze
   DUE_FIELDS = %w[ due_on due_suggested due_reason ].freeze
 
+  # The decider's verdict on a pair, or nil and why there is none (no decider on, or one that did not decide), with what it
+  # was asked about.
+  Judgement = Data.define(:verdict, :why, :asked)
+
   included do
     acts :merged, as: :owner_act, decided: true,
       undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(reason: event.undo_reason, **provenance) }
@@ -85,23 +89,49 @@ module Task::Duplicable
   # is written; with no decider on, or one down, it opens one `unificar-acao` proposal for the pair (the open one, if
   # there is one already), whose evidence says why the decider did not decide, and returns it. The owner merges at once,
   # with no decider asked; anyone else is refused as `merge` refuses them.
-  def merge_or_propose(into:, title: nil, reason: nil, evidence: nil, prov: nil, source: nil, occurred_on: nil, decider: nil)
+  #
+  # The decider is never asked inside a transaction (#125, Outbound.request): a caller that holds one asks first, with
+  # `judge_duplicate`, and hands the `judgement` in. The pair is checked again in the transaction that writes.
+  def merge_or_propose(into:, title: nil, reason: nil, evidence: nil, prov: nil, source: nil, occurred_on: nil, decider: nil, judgement: nil)
     if Current.voice == "agent"
       keep = self.class.find_task(into)
-      refuse_merge_pair(keep)
-      verdict, why = judged(decider || Memory::Decider.new, keep)
+      judgement ||= judge_duplicate(keep, decider: decider || Memory::Decider.new)
+      verdict = judgement.verdict
 
-      if verdict.nil?
-        propose_merge(keep, [ evidence.presence, why ].compact.join(" · "), prov:, source:, occurred_on:)
-      elsif verdict.yes?
-        merge_into(keep, title:, reason:, prov:, source:, occurred_on:, verdict:)
-      else
-        refuse_to(:merged, :decider_declined, into: keep.code, provider: verdict.provider,
-          reason: verdict.reason || I18n.t("tasks.duplicates.decider_no_reason"))
+      transaction do
+        [ self, keep ].each(&:reload)
+        refuse_merge_pair(keep)
+
+        if verdict.nil?
+          propose_merge(keep, [ evidence.presence, judgement.why ].compact.join(" · "), prov:, source:, occurred_on:)
+        elsif judgement.asked != asked_about(keep)
+          refuse_to(:merged, :judged_before, into: keep.code)
+        elsif verdict.yes?
+          merge_into(keep, title:, reason:, prov:, source:, occurred_on:, verdict:)
+        else
+          refuse_to(:merged, :decider_declined, into: keep.code, provider: verdict.provider,
+            reason: verdict.reason || I18n.t("tasks.duplicates.decider_no_reason"))
+        end
       end
     else
       merge(into:, title:, reason:, prov:, source:, occurred_on:)
     end
+  end
+
+  # Asks the decider whether this task duplicates `into`, writing nothing but the call's own rows (EgressEntry,
+  # Memory::Usage). A pair that cannot be merged is refused before anything of it leaves the machine.
+  def judge_duplicate(into, decider: Memory::Decider.new)
+    keep = self.class.find_task(into)
+    refuse_merge_pair(keep)
+    asked = asked_about(keep)
+
+    if decider.available?
+      Judgement.new(verdict: decider.same_task?(self, keep), why: nil, asked:)
+    else
+      Judgement.new(verdict: nil, why: I18n.t("memory.decider.none"), asked:)
+    end
+  rescue Memory::Decider::Unavailable => error
+    Judgement.new(verdict: nil, why: error.message, asked:)
   end
 
   # Undoes the merge into the task this one is a duplicate of, and reopens this one. What was edited since the merge
@@ -177,15 +207,9 @@ module Task::Duplicable
       refuse_to(:merged, :merge_open, into: keep.code) unless open? && keep.open?
     end
 
-    # The decider's verdict, or nil and why there is none: no decider on, or one that did not decide.
-    def judged(decider, keep)
-      if decider.available?
-        [ decider.same_task?(self, keep), nil ]
-      else
-        [ nil, I18n.t("memory.decider.none") ]
-      end
-    rescue Memory::Decider::Unavailable => error
-      [ nil, error.message ]
+    # What the decider judges a pair by (Memory::Decider): a verdict is about these words and no others.
+    def asked_about(keep)
+      [ self, keep ].map { |task| [ task.code, task.title, task.people.map(&:slug).sort ] }
     end
 
     # One open duplicate proposal per pair: the one already open stands.

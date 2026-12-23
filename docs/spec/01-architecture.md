@@ -171,7 +171,8 @@ and the usage fold do:
   (Hindsight, LM Studio, a local decider) are classified `local`.
   - `Outbound.request(purpose, url, payload_class:, method:, body:, headers:)` is the one entry point (P1-16). An
     unknown purpose, verb or a URL that is not `http(s)` with a host is a programming error (`ArgumentError`), and
-    nothing is written or sent.
+    nothing is written or sent. So is a call made inside a transaction (#125): a rollback would take its row back from
+    the register, and a write would hold SQLite's one lock while the host answers. A caller asks first and writes after.
   - `Outbound::Destination` judges the URL alone, never a DNS answer: `localhost` and loopback addresses (`127/8`,
     `::1`, and IPv4 written as IPv6) are `local`; every other host is `remote`, a private local network included.
     Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,

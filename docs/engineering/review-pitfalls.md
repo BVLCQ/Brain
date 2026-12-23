@@ -48,6 +48,12 @@ Each entry names the trap, where it bit (PR), and the rule.
    - Where the owner acts on an open item with no dialog, that item is the gate: it prints the same value.
    - Test each part of it changing while the dialog is open, and something unrelated changing too, which must pass.
 
+7c. **Ask outside, write inside.** An agent's merge asked the decider within the write transaction: its "no" rolled back
+   the egress row of the very call, so two titles left the machine and nothing listed it, and the lock was held for as long
+   as the provider took (#125).
+   - `Outbound.request` refuses a call inside a transaction. Ask first, then open the transaction and check again there
+     that what was asked about still stands.
+
 ## One writer and history
 
 8. **The change and its Event go in one transaction, in a domain method.** A fixture ran `track_event` and then
