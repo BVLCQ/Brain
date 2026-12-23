@@ -261,7 +261,8 @@ On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonom
   in the event) and the win (`win:`, its title, or `impact:`). With either, it records a `Win` on the task (the title, or
   the task's; the outcome as its result; the impact; the signal's place and the documents as its evidence), or revises
   the task's latest one, before its own event, which names it (`win`, `win_event_id`). Undoing the close takes back that
-  win's event too, while it still stands and nothing changed the win since.
+  win's event too, while it still stands and nothing changed the win since. A win that is the owner's to bring back or to
+  change (D-11) is left out: the task closes without it, and the event (`win_refused`) and the answer's warning say why.
 - **Due dates (G-09, #69, Q-39).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`.
   Any due the owner gives, typed or relayed, is firm; any an agent alone or an unattended run gives, on open or on
   edit, is a suggestion. The suggested date sent again stays a suggestion. A firm due is the owner's: an agent alone
@@ -333,7 +334,9 @@ What the owner said of the pair comes first, before the decider is asked and aga
     it, and the answer's data is `{proposal, dropped, status}`. Once he accepts, or opens that title himself, the same
     call opens it. The same holds for a task he closed only when it comes from the exact same original. One from the
     same source as a dropped task, or only alike (from 0.3), is opened, with the dropped task's code in `warnings`. An
-    agent gives no record such a title by an edit or a merge, and does not rename the one he dropped.
+    agent gives no record such a title by an edit or a merge, and does not rename the one he dropped. A title still in
+    use on another record is not ended, and his yes is used up by the next record that takes it. What he decided in
+    Brain 2 counts on every type: each declares how its events there read (`brain2_words`).
   - **Judged pairs.** A `DuplicatePair` row (`task`, `other`, a required `reason`; unique per direction; never a task
     with itself) says the two were judged different, either way round. `DuplicatePair.unjudged` scores the pairs of
     open tasks from 0.3 that no row judges, best first, as unsaved pairs with `score` and `why`: the review queue
@@ -562,8 +565,9 @@ What the owner said of the pair comes first, before the decider is asked and aga
   - Only the owner answers, in person or relayed (an agent alone gets `gate_required`). Auto-sync can ask but never
     answer. An answer outside the options, or to a question without options, is `free`. Retracting the answer, the
     owner's, is its inverse while it is not applied.
-  - Only an agent applies an answered question, saying how. Anyone present drops an open or answered one with a
-    reason (never Auto-sync), and reopens it as it was.
+  - Only an agent applies an answered question, saying how. Anyone present drops an open one with a reason (never
+    Auto-sync), and reopens it as it was; one he answered is dropped by him alone, or in his words, and an agent alone
+    does not take his drop back, nor ask again what he dropped (D-11).
   - Asking again with the same text and context returns the open question: the text folded (no accents, any case and
     spacing), the context sorted and its codes in their current form. A unique partial index backs it.
 - **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests and

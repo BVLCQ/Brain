@@ -78,6 +78,14 @@ module Person::Mergeable
   end
 
   private
+    # His merge gives the one who stays the fields it filled and the names it brought, as an edit would (D-11).
+    def words_of(event)
+      return super unless event.action == "person_merged"
+
+      filled = event.particulars["filled"].to_h
+      [ [ :revised, { "before" => { **filled.transform_values { nil }, "aliases" => [] }, "after" => { **filled, "aliases" => event.particulars["names"].to_a } } ] ]
+    end
+
     def refuse_merge(survivor)
       refuse_to(:merged, :merge_owner) if owner?
       refuse_to(:merged, :already_merged, into: merged_into.slug) if merged_into
@@ -112,7 +120,7 @@ module Person::Mergeable
         rows.where(record => Array(plan.joins[table]["moved"])).update_all(person_id: survivor.id)
       end
       Decision.where(id: Array(plan.joins["deciders"]&.dig("dropped"))).touch_all # it lost a decider, whose name its search text had
-      { **plan.particulars, aliases_added: added }.compact_blank
+      { **plan.particulars, aliases_added: added, names: plan.aliases_moved.values + plan.aliases_added }.compact_blank
     end
 
     def move_back(duplicate, moved)

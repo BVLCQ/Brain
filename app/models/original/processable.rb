@@ -4,8 +4,8 @@ module Original::Processable
   extend ActiveSupport::Concern
 
   included do
-    acts :processed, as: :fact, undo: ->(_event, **provenance) { return_to_inbox(**provenance) }
-    acts :returned, as: :fact, undo: ->(event, **provenance) {
+    acts :processed, as: :fact, opposite: :returned, about: ->(it) { it.dig("before", "status") || "processed" }, undo: ->(_event, **provenance) { return_to_inbox(**provenance) }
+    acts :returned, as: :fact, opposite: %i[ discarded processed ], undo: ->(event, **provenance) {
       before = event.particulars["before"]
       before["status"] == "processed" ? process(**provenance) : discard(reason: before["reason"], **provenance)
     }

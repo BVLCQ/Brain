@@ -9,7 +9,8 @@ module Extension::Switchable
     # Not one of ADR-0003's owner acts: any present voice turns an extension on (spec/11 §5.6), and each of its doors
     # still asks its own consent. An unattended run never does (D-10).
     owner_acts :enabled
-    acts :enabled, as: :fact, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
+    brain2_words none: "Brain 2 had no extensions"
+    acts :enabled, as: :fact, opposite: :disabled, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
     acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:) }
 
     scope :on, -> { where(enabled: true) }

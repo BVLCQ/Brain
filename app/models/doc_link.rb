@@ -22,6 +22,8 @@ class DocLink < ApplicationRecord
   TOAST_MAX = 60
 
   # Linking again over a link puts the one it replaced back; unlinking is undone by linking it again.
+  brain2_words({ v2_doc_linked: "DocLink::OwnerWord reads it", v2_doc_unlinked: "DocLink::OwnerWord reads it", v2_doc_suggested: "the agent's own work",
+    v2_doc_synced: "the agent's own work", v2_doc_close_approved: "his yes to one reading of the document", v2_doc_closed: "what that yes did" })
   acts :linked, as: :fact, undo: ->(event, **provenance) {
     event.particulars["before"] ? DocLink.put_back(event, **provenance) : unlink(**provenance)
   }
@@ -140,7 +142,7 @@ class DocLink < ApplicationRecord
     transaction do
       # As it stands now, not as the caller read it: a link another call took off meanwhile is not taken off twice.
       lock!
-      require_owner_gate(:unlinked, :owner_linked) if !Current.owner_voice? && OwnerWord.new(target_code, ref).against_changing?(self)
+      refuse_over_owner(:unlinked, :owner_linked) if !Current.owner_voice? && OwnerWord.new(target_code, ref).against_changing?(self)
       watched = watched_source
 
       track_event :unlinked, prov:, source:, occurred_on:, particulars: { before: state }
@@ -161,7 +163,7 @@ class DocLink < ApplicationRecord
   # words. `ref` is how the link would name the document from now on.
   def keep_owner_word(ref)
     if !Current.owner_voice? && (against = OwnerWord.new(target_code, ref).against_linking((self if persisted?)))
-      require_owner_gate(:linked, against)
+      refuse_over_owner(:linked, against)
     end
   end
 

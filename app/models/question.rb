@@ -32,10 +32,12 @@ class Question < ApplicationRecord
   # Facts to the autonomy policy: an agent alone drops and reopens, and only an unattended run may not (owner_acts).
   acts :asked, as: :fact, undo: ->(event, **provenance) { drop(reason: event.undo_reason, **provenance) }
   acts :applied, as: :fact, irreversible: "it records what was done with the answer: each change it made has its own inverse"
-  acts :dropped, as: :fact, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
-  acts :reopened, as: :fact, undo: ->(event, **provenance) {
+  acts :dropped, as: :fact, opposite: :reopened, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+  acts :reopened, as: :fact, opposite: :dropped, undo: ->(event, **provenance) {
     drop(reason: event.particulars.dig("before", "drop_reason").presence || event.undo_reason, **provenance)
   }
+  brain2_words({ v2_question_dropped: :dropped, v2_question_asked: "asking is the agent's work",
+    v2_question_answered: "the status holds it: an answered question is applied, never dropped", v2_question_applied: "the agent's own work" })
 
   validates :text, :asked_on, :dedupe_key, presence: true
   validates :kind, inclusion: { in: KINDS }
@@ -63,11 +65,21 @@ class Question < ApplicationRecord
 
       transaction do
         pending.find_by(dedupe_key:) || begin
+          refuse_dropped_again(dedupe_key)
           question = create!(text:, options:, context:, kind:, run:, dedupe_key:, asked_on: occurred_on || Current.today)
           event = question.track_event :asked, prov:, source:, occurred_on:, particulars: { after: question.state }
           question.tap { it.update!(prov: event.prov, source: event.source) }.tap { it.newly_asked = true }
         end
       end
+    end
+
+    # A question he dropped is not asked again in the same words about the same things (D-11). Another context is another one.
+    def refuse_dropped_again(dedupe_key)
+      return unless Current.agent_voice?
+
+      dropped = where(dedupe_key:, status: "descartada").order(id: :desc)
+        .find { |question| question.events.where(action: %w[ question_dropped v2_question_dropped ]).order(:id).last&.by_owner? }
+      refuse_over_owner(:asked, :ended_by_owner, code: dropped.code) if dropped
     end
 
     # Brain 2's schema.question_key: the folded text and the sorted context.
@@ -129,6 +141,7 @@ class Question < ApplicationRecord
   def drop(reason:, prov: nil, source: nil, occurred_on: nil)
     refuse_to(:dropped, :reason_required, field: :reason) if reason.blank?
     refuse_to(:dropped, :already_closed, status:) unless status.in?(%w[ aberta respondida ])
+    refuse_over_owner(:dropped, :answered_by_owner) if status == "respondida" && Current.agent_voice?
 
     transaction do
       before = status

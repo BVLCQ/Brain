@@ -32,7 +32,7 @@ module UndoVoice
   # What Event.keep_what_the_owner_did answers for one event of his.
   def owner_only_words(event)
     "#{event.action}: o que o dono fez só ele desfaz, e nada foi desfeito: #{event.code} (evento #{event.id}). Para mudar isso, " \
-      "proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      "pergunte a ele (questions.ask) e repasse a resposta (quote)"
   end
 
   private

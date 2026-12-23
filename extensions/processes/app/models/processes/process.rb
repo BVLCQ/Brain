@@ -24,6 +24,10 @@ module Processes
     # added process is its retirement (a record is never removed), of a revision the state before it, and retirement and
     # reinstatement take each other back, the reason kept.
     acts :added, as: :fact, undo: ->(event, **provenance) { retire(reason: event.undo_reason) }
+    brain2_words({ v2_process_updated: :revised, v2_process_added: "what a process was added with is no decision on each field (ADR-0003)",
+      v2_process_retired: "its title's ending reads it, and only the owner reinstates" },
+      fields: { title: "title", area: "area", owner: "owner", executors: "executors", recurrence: "recurrence", per_month: "per_month",
+        duration_min: "duration_minutes", tools: "tools", io: "io", pains: "pains", maturity: "maturity" })
     acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
     acts :retired, as: :owner_act, undo: ->(event, **provenance) { reinstate }
     acts :reinstated, as: :owner_act, undo: ->(event, **provenance) { retire(reason: event.particulars.dig("before", "retired_reason") || event.undo_reason) }

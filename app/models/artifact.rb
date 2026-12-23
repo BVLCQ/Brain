@@ -12,6 +12,7 @@ class Artifact < ApplicationRecord
   KIND_SPELLINGS = { "reunião" => "reuniao" }.freeze
 
   facts :written
+  brain2_words({ v2_artifact_added: "an artifact is the agent's work, and Brain 2 removes none" })
   acts :written, as: :fact, undo: ->(_event, **provenance) { remove(**provenance) }
   acts :removed, as: :fact, undo: ->(event, **provenance) {
     Artifact.write(**event.particulars.symbolize_keys.slice(:original, :kind, :title, :summary, :people, :projects, :deliverable, :occurred_on), **provenance)
@@ -94,7 +95,16 @@ class Artifact < ApplicationRecord
           raise refusal(:written, :kind_invalid, field: :kind, value: kind, kinds: KINDS.sort.map { "'#{it}'" }.join(", "))
         elsif exists?(original:)
           raise refusal(:written, :already_written, original: original.code)
+        elsif Current.agent_voice? && removed_by_owner?(original)
+          refuse_over_owner(:written, :removed_by_owner, code: original.code)
         end
+      end
+
+      # The owner took this original's artifact back, and since then has brought none (D-11).
+      def removed_by_owner?(original)
+        last = Event.where(eventable_type: name, action: %w[ artifact_written artifact_removed ])
+          .where("json_extract(particulars, '$.original') = ?", original.code).order(:id).select(&:by_owner?).last
+        last&.action == "artifact_removed"
       end
 
       def refuse_unplanned(projects, deliverable)

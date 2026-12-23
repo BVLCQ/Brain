@@ -66,6 +66,7 @@ class Profile < ApplicationRecord
     refuse_to(:proposed, :no_profile) if new_record?
     refuse_to(:proposed, :nothing_proposed) if changes.empty?
     refuse_to(:proposed, :name_blank, field: :name) if changes.key?("name") && changes["name"].blank?
+    refuse_over_owner(:proposed, :discarded_before) if Current.agent_voice? && discarded?(changes)
 
     transaction do
       event = track_event(:proposed, prov:, source:, particulars: { changes:, replaced: proposal }.compact)
@@ -118,6 +119,17 @@ class Profile < ApplicationRecord
   end
 
   private
+    # The owner discarded one of these values for its field, however it is written and whatever comes with it now, and brought
+    # it back no more: another value may still be put to him (D-11).
+    def discarded?(changes)
+      words = owner_events("profile_proposal_discarded", "profile_proposal_restored").reverse
+
+      changes.any? do |field, value|
+        words.find { Folding.same_words?(it.particulars.dig("proposal", "changes", field).to_s, value.to_s) && it.particulars.dig("proposal", "changes").key?(field) }
+          &.action == "profile_proposal_discarded"
+      end
+    end
+
     def cleaned(changes)
       changes = changes.to_h.stringify_keys
       changes.assert_valid_keys(*FIELDS)

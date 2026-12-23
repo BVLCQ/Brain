@@ -7,8 +7,8 @@ module Decision::Supersedable
   STATUSES = %w[ ativa substituida ].freeze
 
   included do
-    acts :superseded, as: :fact, undo: ->(event, **provenance) { reinstate(reason: event.undo_reason, **provenance) }
-    acts :reinstated, as: :fact, undo: ->(event, **provenance) {
+    acts :superseded, as: :fact, opposite: %i[ made reinstated ], undo: ->(event, **provenance) { reinstate(reason: event.undo_reason, **provenance) }
+    acts :reinstated, as: :fact, opposite: :superseded, undo: ->(event, **provenance) {
       before = event.particulars["before"]
       supersede(by: before["by"], reason: before["reason"], **{ occurred_on: before["on"].to_date }.merge(provenance))
     }

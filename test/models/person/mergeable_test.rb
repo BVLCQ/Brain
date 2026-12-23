@@ -261,6 +261,21 @@ class Person::MergeableTest < ActiveSupport::TestCase
     assert_equal :superseded, error.key
   end
 
+  test "keeps the fields and the names his merge gave from an agent alone and an unattended run (D-11)" do
+    @heitor_demo.update!(role: nil)
+    @marina_demo.update!(role: "confeiteira")
+    acting_as(:owner) { @marina_demo.merge(into: @heitor_demo) }
+    names = @heitor_demo.reload.aliases.map(&:name)
+
+    { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
+      [ { role: "" }, { aliases: names.excluding(@marina_demo.name) } ].each do |back|
+        assert_raises(refusal, back.inspect) { acting_as(who) { @heitor_demo.reload.revise(**back, **provenance_of(who)) } }
+      end
+    end
+    acting_as(:agent) { @heitor_demo.reload.revise(role: "padeiro", aliases: [ *names, "Heitorzinho-demo" ], **provenance_of(:agent)) }
+    acting_as(:relay) { @heitor_demo.reload.revise(aliases: []) }
+  end
+
   private
     # The merge of Caio-demo into Sônia-demo, then of Sônia-demo into Heitor-demo: each merge's event, in that order.
     def merge_chain

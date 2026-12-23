@@ -28,6 +28,8 @@ class Proposal < ApplicationRecord
   STATUSES = %w[ aberta aceita rejeitada obsoleta ].freeze
 
   facts :opened
+  brain2_words({ v2_proposal_opened: "opening one is the agent's work", v2_proposal_accepted: "what it did is on its task",
+    v2_proposal_rejected: "Proposal::Rejectable#rejected_by_owner? reads it", v2_proposal_superseded: "Brain 2's own sweep" })
   acts :opened, as: :fact, undo: ->(event, **provenance) { expire(reason: event.undo_reason, **provenance) }
 
   belongs_to :target, class_name: "Task", optional: true

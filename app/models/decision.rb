@@ -10,6 +10,8 @@ class Decision < ApplicationRecord
   facts :made
   # Undoing a decision just made retires it: a decision is never deleted (its code is kept), it stops being in force.
   acts :made, as: :fact, undo: ->(event, **provenance) { supersede(reason: event.undo_reason, **provenance) }
+  brain2_words({ v2_decision_made: :made, v2_decision_superseded: :superseded })
+  ends_titles(ends: %w[ decision_superseded v2_decision_superseded ], backs: %w[ decision_made decision_reinstated v2_decision_made ]) { where.not(superseded_on: nil) }
 
   belongs_to :project, optional: true
   has_many :deciders, dependent: :destroy
@@ -61,6 +63,9 @@ class Decision < ApplicationRecord
     }.compact_blank
     update!(prov: event.prov, source: event.source)
   end
+
+  # A decision is compared within its project, or among those of none: another project decides for itself.
+  def title_siblings = self.class.where(project_id:)
 
   # What the events record as the decision's state.
   def state

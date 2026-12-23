@@ -47,7 +47,7 @@ class QuestionTest < ActiveSupport::TestCase
     assert_equal "run-1", again.run
 
     assert ask("Qual Marina?", context: [ "TASK-0902" ]).newly_asked?, "another context is another question"
-    acting_as(:owner) { question.drop(reason: "resolvido") }
+    acting_as(:owner) { question.respond(answer: "marina-demo") }
     assert ask("Qual Marina?", context: [ "TASK-0901", "marina-demo" ]).newly_asked?, "a closed question can be asked again"
   end
 
@@ -135,13 +135,19 @@ class QuestionTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { answered.drop(reason: "já foi", **AGENT) } }
     assert_equal "respondida", answered.reload.status
 
-    acting_as(:agent) do
-      assert_raises(Brain::Error::Validation) { answered.drop(reason: "", **AGENT) }
-      answered.drop(reason: "o teste foi cancelado", **AGENT)
-      error = assert_raises(Brain::Error::Validation) { answered.drop(reason: "de novo", **AGENT) }
+    # What he answered is his (D-11): an agent alone applies it, and drops only a question that waits.
+    error = assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { answered.drop(reason: "o teste foi cancelado", **AGENT) } }
+    assert_match "aplique a resposta e diga como (questions.applied)", error.message
+    acting_as(:agent) { questions(:empreiteiro).then { it.drop(reason: "resolvido", **AGENT) && it.reopen(reason: "voltou", **AGENT) } }
+    assert_equal "aberta", questions(:empreiteiro).reload.status
+
+    acting_as(:owner) do
+      assert_raises(Brain::Error::Validation) { answered.drop(reason: "") }
+      answered.drop(reason: "o teste foi cancelado")
+      error = assert_raises(Brain::Error::Validation) { answered.drop(reason: "de novo") }
       assert_equal "question_dropped: ASK-0902 já está 'descartada'", error.message
 
-      answered.reopen(reason: "o teste voltou", **AGENT)
+      answered.reopen(reason: "o teste voltou")
     end
 
     assert_equal [ "respondida", "integral", nil ], [ answered.status, answered.answer, answered.drop_reason ]

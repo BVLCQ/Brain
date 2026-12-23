@@ -296,8 +296,9 @@ of what he decides:
    would repeat it. An opportunity he delivered may be added again. If overruled: a delivered one is asked about like a
    discarded one.
 6. **A task he merged, or dropped as a duplicate, is the same thing as the other one**: its title is asked about while
-   the other one is not done, and is free once it is. If overruled: such a title is always free, and the duplicate may
-   be opened beside the one he kept.
+   the other one is not done, and is free once it is. Tasks he dropped as duplicates of each other are all dropped, so
+   their titles are asked about. If overruled: such a title is always free, and the duplicate may be opened beside the
+   one he kept.
 7. **A proposal he took out of the queue by his undo** is not proposed again for the same reason.
 8. **Every move of an opportunity's stage is his**, back to `ideia` included: one side of each is a stage only he
    chooses. The goal his promotion gave counts as his edit.
@@ -305,6 +306,36 @@ of what he decides:
    one he put on stays.
 10. **What he left as it was is no word of his.** Some events keep a record's whole state; only the fields that his
     edit changed are his.
+
+**The Core's records, the plan, the people and the extensions (#70, 2026-12-23).** The same ruling as for the titles
+and the opportunities above, for the rest:
+
+1. **A title he ended**, as in the titles above, is also a deliverable he cancelled (within its project), a decision he
+   took out of force (within its project, or among those of none) and a win he took out. For a win only the title
+   counts: another win of the same task is recorded.
+2. **A title that is in use is not ended.** He took away one of two records with the same title: the other was there
+   then, or came since, so the title is free, for every type. One that was already done before then does not count,
+   since he dropped the new one knowing it. If overruled: the title is asked about whatever else holds it.
+3. **His yes to a title is for one record.** The next record to take the title uses it up.
+4. **A win never stops a close.** One he took out, or wrote himself, stays as he left it, and the task closes without
+   it; the close and the answer say so.
+5. **What he decided in Brain 2 is his word on every type** (`brain2_words`): each type says, for each of its Brain 2
+   events, the verb of its own that says the same, or why the event holds no word of his. A new type, or a new event,
+   without an answer fails its test. A Brain 2 merge of two people keeps only their names, so what it filled is not
+   known to be his.
+6. **A question he dropped** is not asked again in the same words about the same things; new words, or another context,
+   are another question. The artifact he took off an original is not written again. A value he discarded for a field of
+   his profile is not proposed again, however it is written and whatever comes with it.
+7. **A refusal says only what helps.** Where his last word stands against an edit or an act, a proposal changed
+   nothing, so the refusal says to ask him and relay his answer. It names a proposal only where his yes does it:
+   closing a task he kept open, merging two he judged different, a title he ended, a score he confirmed.
+8. **A mark that ends the matter is his whatever comes after it** (`keeps:`): a deliverable he marked done or cancelled
+   takes no other mark from an agent. **An answer of his is applied, never dropped**, by an agent alone.
+9. **An extension he turned off stays off for an agent alone, by the direct command as by an undo.** Turning one off
+   stays open to anyone, and so does the undo that turns the memory off (`withdraws:`): both only hold back, and Saúde
+   shows them.
+10. **His merge of two people counts as his edit of the one who stays**: the fields it filled and the names it brought.
+    The merge's event keeps the names; one from before this keeps only the fields.
 
 ## Amendment (#72 and #102, part 3, interpretation, 2026-12-23)
 

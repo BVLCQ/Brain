@@ -13,6 +13,7 @@ class Original < ApplicationRecord
   # How it came into Brain (E-16): the owner sent it, the drop copied or moved it, or an agent snapshotted it.
   ORIGINS = %w[ enviado copiado movido instantaneo ].freeze
 
+  brain2_words none: "Brain 2 kept files and no act on them"
   acts :captured, as: :fact, undo: ->(event, **provenance) {
     if moved?(event)
       move_back(event, **provenance)

@@ -13,6 +13,7 @@ class Task < ApplicationRecord
 
   facts :opened, :closed
   acts :opened, as: :fact, undo: ->(event, **provenance) { drop(reason: event.undo_reason, **provenance) }
+  brain2_words Task::Decisions::DECIDES.select { |action, _| action.start_with?("v2_") }
   acts :updated, as: :fact, opposite: :updated, undo: ->(event, **provenance) { edit(**event.particulars["before"].symbolize_keys, **provenance) }
 
   belongs_to :owner, class_name: "Person"

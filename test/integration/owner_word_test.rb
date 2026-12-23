@@ -2,7 +2,7 @@ require "test_helper"
 
 # What the owner decided, an agent alone and an unattended run never change back (his ruling of 2026-12-22, D-11), over the
 # JSON face: each row of apps/brain #70 that is about a task, an undo or a door. A refusal writes nothing and says what to do
-# instead, and that way works: the proposal opens and waits for him in Revisão. A relay with his words is him.
+# instead, and a proposal opens and waits for him in Revisão. A relay with his words is him.
 class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
   include TaskTestHelper
 
@@ -16,7 +16,8 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
   CARD = { signal: "tracker_done", signal_original: "SRC-0904", signal_card: "OBRA-12" }.freeze
   MEETING = { signal: "meeting_happened", signal_original: "SRC-0901" }.freeze
 
-  # `his` is what he did, `back` the call that takes it back, `instead` the proposal a refused agent opens.
+  # `his` is what he did, `back` the call that takes it back, `instead` the proposal a refused agent opens. With `asks`, no
+  # proposal would let the agent through, so the refusal says to ask him; the proposal still puts the matter to him.
   ROWS = {
     "closes again on the signal of a close he undid" => {
       his: -> { closed_by_agent.then { |event| acting_as(:owner) { event.undo } } },
@@ -45,6 +46,7 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
       instead: { kind: "fechar-acao", target: "TASK-0901", summary: "Fechar o forno de vez?", evidence: "o Heitor-demo mandou a foto da chaminé" }
     },
     "takes a task off watching" => {
+      asks: true,
       his: -> { },
       back: -> { [ :patch, "/tarefas/TASK-0904", { list: "waiting", owner: "sonia-demo" } ] },
       instead: { kind: "atualizar-acao", target: "TASK-0904", summary: "Passar TASK-0904 para Aguardando", evidence: "a Sônia-demo assumiu" }
@@ -55,11 +57,13 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
       instead: { kind: "unificar-acao", target: "TASK-0908", into: "TASK-0902", summary: "São a mesma compra", evidence: "o pedido saiu num só" }
     },
     "undoes what he did" => {
+      asks: true,
       his: -> { acting_as(:owner) { tasks(:forno).add_note("pedir lenha") } },
       back: -> { [ :post, "/eventos/#{Event.maximum(:id)}/desfazer", {} ] },
       instead: { kind: "atualizar-acao", target: "TASK-0901", summary: "Tirar a nota da lenha", evidence: "a lenha chegou" }
     },
     "redoes what he undid" => {
+      asks: true,
       his: -> {
         acting_as(:agent) { tasks(:forno).add_note("pedir lenha", **PROVENANCE) }
         acting_as(:owner) { tasks(:forno).events.last.undo }
@@ -68,6 +72,7 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
       instead: { kind: "atualizar-acao", target: "TASK-0901", summary: "Voltar a nota da lenha", evidence: "a lenha acabou de novo" }
     },
     "writes by itself what he undid" => {
+      asks: true,
       his: -> {
         acting_as(:agent) { tasks(:forno).add_note("pedir lenha", **PROVENANCE) }
         acting_as(:owner) { tasks(:forno).events.last.undo; tasks(:forno).involve("caio-demo"); tasks(:forno).uninvolve("caio-demo") }
@@ -76,11 +81,13 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
       instead: { kind: "atualizar-acao", target: "TASK-0901", summary: "Incluir o Caio-demo", evidence: "ele pediu para acompanhar" }
     },
     "turns off the weekly backup he turned on" => {
+      asks: true,
       his: -> { acting_as(:owner) { DoorSetting.new(door: "backup").turn_on } },
       back: -> { [ :delete, "/configuracoes/portas/backup/chave", {} ] },
       instead: { kind: "outro", summary: "Desligar o backup semanal", evidence: "o disco está cheio" }
     },
     "undoes his turning on of the weekly backup" => {
+      asks: true,
       his: -> { acting_as(:owner) { DoorSetting.new(door: "backup").turn_on } },
       back: -> { [ :post, "/eventos/#{Event.maximum(:id)}/desfazer", {} ] },
       instead: { kind: "outro", summary: "Desligar o backup semanal", evidence: "o disco está cheio" }
@@ -89,7 +96,7 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
 
   ROWS.each do |name, row|
     REFUSED.each do |who, code|
-      test "refuses #{who} when it #{name}, and opens the proposal it is sent to make" do
+      test "refuses #{who} when it #{name}, and opens the proposal that puts it to him" do
         instance_exec(&row[:his])
         verb, path, body = instance_exec(&row[:back])
 
@@ -97,7 +104,7 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
           call who, verb, path, body
           expected = path.end_with?("unificacao") ? %w[ gate_required forbidden_presence ] : [ code ]
           assert_includes expected, response.parsed_body.dig("error", "code"), response.body
-          assert_match(/proposals\.propose/, response.parsed_body.dig("error", "message")) unless path.end_with?("unificacao") && who == :unattended
+          assert_match(row[:asks] ? /pergunte a ele \(questions\.ask\) e repasse a resposta/ : /proposals\.propose/, response.parsed_body.dig("error", "message")) unless path.end_with?("unificacao") && who == :unattended
         end
 
         call who, :post, "/revisao/propostas", row[:instead]

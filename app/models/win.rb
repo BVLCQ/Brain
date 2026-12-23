@@ -19,7 +19,25 @@ class Win < ApplicationRecord
   acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
   acts :withdrawn, as: :owner_act, undo: ->(event, **provenance) { Win.restore(event, **provenance) }
 
+  brain2_words({ v2_delivery_recorded: "what a win was recorded with is no decision on each field (ADR-0003); Brain 2 takes none out" })
+
   belongs_to :ref, polymorphic: true, optional: true
+
+  ends_titles(ends: %w[ win_withdrawn ], backs: %w[ win_recorded ]) { none }
+
+  # A win that was taken out, as its event keeps it. One that went only because he took back the close that recorded it was
+  # about the close, not the win (Task::Closeable#kept_open_by_owner?).
+  Withdrawn = Data.define(:event) do
+    delegate :code, to: :event
+
+    def id = event.eventable_id
+    def title = event.particulars.dig("before", "title")
+    def ended_by_owner(_ending) = (event if event.by_owner? && !went_with_its_close?)
+
+    def went_with_its_close?
+      Event.where(action: "task_closed").where("json_extract(particulars, '$.win_event_id') = ?", event.undoes_event_id).any?(&:undone?)
+    end
+  end
 
   include Searchable
 
@@ -50,6 +68,12 @@ class Win < ApplicationRecord
         recorded = win.track_event :recorded, prov:, source:, occurred_on:, particulars: { after: win.state.compact }
         win.tap { it.update!(prov: before[:prov] || recorded.prov, source: before[:source] || recorded.source) }
       end
+    end
+
+    # A win he took out leaves its table, so its title is read from his withdrawals (D-11).
+    def title_word(title, among: all, **)
+      withdrawn = Event.where(eventable_type: name, action: "win_withdrawn").map { Withdrawn.new(it) }
+      Autonomy::TitleWord.new(self, title, among: none, within: among, gone: withdrawn).then { it if it.event }
     end
 
     # The wins with their refs and each ref's project loaded (Win#project), in one query per kind of ref.

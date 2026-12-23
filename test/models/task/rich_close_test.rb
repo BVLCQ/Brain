@@ -151,6 +151,24 @@ class Task::RichCloseTest < ActiveSupport::TestCase
     assert_not Win.exists?(code: "WIN-0901")
   end
 
+  test "closes without a win that is the owner's to bring back, and says so" do
+    acting_as(:owner) { Win.record(title: "Forno novo instalado").withdraw }
+
+    %i[ agent unattended ].each do |who|
+      Task.transaction(requires_new: true) do
+        task = tasks(:forno_novo).reload
+        assert_no_difference(-> { Win.count }) { rich_close(task, who:) }
+        closed = task.events.where(action: "task_closed").sole
+        assert_equal [ "fechada", nil ], [ task.reload.status, closed.particulars["win"] ]
+        assert_match "encerrou", closed.particulars["win_refused"]
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    acting_as(:owner) { tasks(:forno_novo).reload.close(win: "Forno novo instalado") }
+    assert_equal 1, Win.where(title: "Forno novo instalado").count
+  end
+
   private
     # Reopened, and not by the owner, whose reopening an agent never closes again (#70).
     def reopened_by_system(task) = acting_as(:system) { task.reopen(reason: "faltou conferir o centeio") }

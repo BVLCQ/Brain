@@ -6,7 +6,7 @@ module Task::OpenableAgain
   extend ActiveSupport::Concern
 
   OPENS = %w[ task_opened task_reopened v2_action_opened v2_action_reopened ].freeze
-  CLOSED = Autonomy::TitleWord::Ending.new(status: "fechada", ends: %w[ task_closed v2_action_closed ], backs: OPENS)
+  CLOSED = Autonomy::TitleWord::Ending.new(ended: -> { where(status: "fechada") }, title: :title, ends: %w[ task_closed v2_action_closed ], backs: OPENS)
   ALIKE_LIMIT = 3
 
   included do
@@ -23,8 +23,8 @@ module Task::OpenableAgain
       end
     end
 
-    def title_word(title, source: nil)
-      super || (done_word(title, source) if Codes.split(source)&.first == Original.code_prefix)
+    def title_word(title, source: nil, among: all)
+      super || (done_word(title, source, among) if Codes.split(source)&.first == Original.code_prefix)
     end
 
     # The tasks closed under this title before he said yes to it again: his yes says the new one repeats none of them.
@@ -36,9 +36,9 @@ module Task::OpenableAgain
     end
 
     private
-      def done_word(title, source)
-        same = where(source: [ source, Codes.parse(source) ])
-        Autonomy::TitleWord.new(self, title, ending: CLOSED, among: same).then { it if it.event }
+      def done_word(title, source, among)
+        same = among.where(source: [ source, Codes.parse(source) ])
+        Autonomy::TitleWord.new(self, title, ending: CLOSED, among: same, within: among).then { it if it.event }
       end
   end
 
@@ -46,6 +46,9 @@ module Task::OpenableAgain
   def ends_title?(ending)
     super && !(dropped? && same_thing.status == "fechada")
   end
+
+  # One done before then was another month's: he dropped this one knowing it.
+  def title_lives?(since) = open? || events.where(action: CLOSED.ends, id: since.id..).exists?
 
   # What an agent is told beside the task it opened: what the owner dropped from the same source or with a title like it.
   def dropped_alike
@@ -59,7 +62,11 @@ module Task::OpenableAgain
   end
 
   private
+    # The task all its duplicates end in. Tasks he dropped as duplicates of each other end in none that stays: any of them
+    # answers, since he dropped them all.
     def same_thing
-      duplicate_of ? duplicate_of.send(:same_thing) : self
+      seen = [ self ]
+      seen << seen.last.duplicate_of while seen.last.duplicate_of && seen.uniq.size == seen.size
+      seen.last
     end
 end

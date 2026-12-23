@@ -26,7 +26,7 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
 
       REFUSED.each do |who, refusal|
         error = assert_no_difference(-> { Event.count }) { assert_raises(refusal, who.to_s) { acting_as(who) { back.(task, provenance_of(who)) } } }
-        assert_match "o dono já decidiu o contrário em TASK-0901 (evento #{word.id}) e só ele volta atrás: proponha a ele (proposals.propose), pergunte (questions.ask)", error.message
+        assert_match "o dono já decidiu o contrário em TASK-0901 (evento #{word.id}) e só ele volta atrás: pergunte a ele (questions.ask) e repasse a resposta (quote)", error.message
       end
 
       acting_as(:agent) { other.(task, provenance_of(:agent)) }
@@ -43,6 +43,18 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     acting_as(:owner) { task.involve("caio-demo"); task.uninvolve("caio-demo"); task.involve("caio-demo") }
     acting_as(:agent) { task.revise({ people: [ "caio-demo", "sonia-demo" ] }, **provenance_of(:agent)) }
     assert_equal %w[ caio-demo sonia-demo ], task.people.map(&:slug).sort & %w[ caio-demo sonia-demo ]
+  end
+
+  test "cites his newest word when a command takes back several" do
+    names = %w[ pintor-demo rolo-demo ]
+    person = people(:caio_demo)
+    acting_as(:system) { person.revise(aliases: names) }
+    acting_as(:owner) { names.each { |name| person.reload.revise(aliases: person.aliases.map(&:name) - [ name ]) } }
+
+    [ names, names.reverse ].each do |aliases|
+      error = assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { person.reload.revise(aliases:, **provenance_of(:agent)) } }
+      assert_includes error.message, "(evento #{person.owner_events.last.id})"
+    end
   end
 
   test "lets an agent take back what an agent did, and close a task the owner only edited" do
@@ -247,6 +259,20 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     assert_empty keep.owner_words + third.owner_words
   end
 
+  test "leaves standing a mark of his that ends the matter, and takes a new one over any other" do
+    deliverable = deliverables(:vitrine_nova)
+    acting_as(:owner) { deliverable.mark("em-andamento") }
+    acting_as(:agent) { deliverable.mark("feito", **provenance_of(:agent)) }
+    assert_equal "feito", deliverable.state, "his progress mark waits for the done one"
+
+    acting_as(:owner) { deliverable.mark("cancelado") }
+    %w[ nao-iniciado em-andamento feito ].each do |state|
+      REFUSED.each { |who, refusal| assert_raises(refusal, "#{who} #{state}") { acting_as(who) { deliverable.reload.mark(state, **provenance_of(who)) } } }
+    end
+    acting_as(:relay) { deliverable.reload.mark("em-andamento") }
+    assert_equal "em-andamento", deliverable.state
+  end
+
   test "judges a list name by name, however it is written" do
     person = people(:caio_demo)
     revise = ->(who, *aliases) { acting_as(who) { person.reload.revise(aliases:, **(who == :owner ? {} : provenance_of(who))) } }
@@ -264,6 +290,95 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::GateRequired) { revise.(:agent, "Pintor da Obra", "Azulejista") }
   end
 
+  test "tells an original brought back from the discard from one brought back from its processing" do
+    original = originals(:manual_forno)
+    acting_as(:agent) { original.discard(reason: "repetido", **provenance_of(:agent)) }
+    acting_as(:owner) { original.events.last.undo }
+    original.reload
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { original.discard(reason: "repetido", **provenance_of(:agent)) } }
+
+    # What he brought it back for.
+    acting_as(:agent) { original.reload.write_artifact(kind: "documento", title: "Manual do forno", **provenance_of(:agent)) }
+    acting_as(:agent) { original.process(**provenance_of(:agent)) }
+    assert_predicate original, :processed?
+
+    acting_as(:owner) { original.events.where(action: "original_processed").last.undo }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { original.reload.process(**provenance_of(:agent)) } }
+  end
+
+  test "keeps an extension he turned off, with what needs it, off for an agent, whatever way it is asked" do
+    acting_as(:owner) { Extension.turn_on("opportunities") }
+    acting_as(:owner) { Extension.find_by!(name: "opportunities").turn_off }
+
+    REFUSED.each do |who, refusal|
+      error = assert_raises(refusal) { acting_as(who) { Extension.turn_on("opportunities", **provenance_of(who)) } }
+      assert_match(/opportunities \(evento \d+\)|proibido no noturno/, error.message)
+    end
+    assert_not Extension.find_by!(name: "opportunities").enabled
+
+    acting_as(:relay) { Extension.turn_on("opportunities") }
+    acting_as(:unattended) { Extension.find_by!(name: "opportunities").turn_off(**provenance_of(:unattended)) }
+    acting_as(:agent) { Extension.turn_on("opportunities", **provenance_of(:agent)) }
+    assert Extension.find_by!(name: "opportunities").enabled, "what an agent turned off, an agent turns on"
+  end
+
+  test "takes again a change to his profile that he discarded and then brought back" do
+    profile = acting_as(:owner) { Profile.current.revise(name: "Você (demo)", role: "sócio") }
+    propose = -> { acting_as(:agent) { profile.propose(role: "padeiro", **provenance_of(:agent)) } }
+    propose.()
+    acting_as(:owner) { profile.discard_proposal }
+    assert_raises(Brain::Error::GateRequired) { propose.() }
+
+    acting_as(:owner) { profile.events.order(:id).last.undo }
+    assert_nothing_raised { profile.reload && propose.() }
+  end
+
+  test "keeps a change he discarded though he brought back another" do
+    profile = acting_as(:owner) { Profile.current.revise(name: "Você (demo)", role: "sócio") }
+    propose = ->(role) { acting_as(:agent) { profile.reload.propose(role:, **provenance_of(:agent)) } }
+    %w[ padeiro caixa ].each { |role| propose.(role); acting_as(:owner) { profile.discard_proposal } }
+    acting_as(:owner) { profile.events.order(:id).last.undo }
+
+    assert_raises(Brain::Error::GateRequired) { propose.("padeiro") }
+    assert_nothing_raised { propose.("caixa") }
+  end
+
+  test "keeps a change to his profile he discarded, however it is written and whatever comes with it" do
+    profile = acting_as(:owner) { Profile.current.revise(name: "Você (demo)", role: "sócio") }
+    propose = ->(**changes) { acting_as(:agent) { profile.reload.propose(**changes, **provenance_of(:agent)) } }
+    %w[ padeiro caixa ].each { |role| propose.(role:); acting_as(:owner) { profile.discard_proposal } }
+
+    [ { role: "Padeiro." }, { role: "padeiro", about: "faz pão" } ].each { |changes| assert_raises(Brain::Error::GateRequired, changes.inspect) { propose.(**changes) } }
+    propose.(role: "confeiteiro", about: "faz pão")
+  end
+
+  test "asks again a question that an agent dropped, and not one he did" do
+    ask = -> { acting_as(:agent) { Question.ask(text: "Trocar a lenha?", **provenance_of(:agent)) } }
+    acting_as(:agent) { ask.().drop(reason: "resolvida", **provenance_of(:agent)) }
+    again = ask.()
+    assert_equal "aberta", again.status
+
+    acting_as(:owner) { again.drop(reason: "não") }
+    assert_raises(Brain::Error::GateRequired) { ask.() }
+  end
+
+  test "closes a task on Observando by his yes to the closing an agent proposes" do
+    watched = Task.find_by_code!("TASK-0904")
+    acting_as(:agent) do
+      assert_match "proponha o fechamento", assert_raises(Brain::Error::Validation) { watched.close(evidence: evidences(:forno_conferido), **provenance_of(:agent)) }.message
+      Proposal.propose(kind: "fechar-acao", target: watched, summary: "Fechar", evidence: "pago", **provenance_of(:agent))
+    end.then { |proposal| acting_as(:owner) { proposal.accept } }
+
+    assert_equal "fechada", watched.reload.status
+  end
+
+  test "keeps a transcription he took away from coming back" do
+    original = acting_as(:owner) { Original.capture(io: StringIO.new("um áudio"), filename: "conversa.m4a") }
+    acting_as(:owner) { original.transcribe("Sobre o forno.") && original.forget_transcription }
+
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { original.transcribe("Sobre o forno, de novo.", **provenance_of(:agent)) } }
+  end
+
   test "refuses, in the opening itself, a task he closed from the same original and one he dropped from any" do
     open = ->(source, who = :agent) { acting_as(who) { Task.open(title: "Pagar o DAS", prov: "observado", source:, not_duplicate_of: Task.all.to_a) } }
     first = open.("SRC-0904")
@@ -274,6 +389,17 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
 
     acting_as(:owner) { Task.last.drop(reason: "não pago mais") }
     REFUSED.each { |who, refusal| assert_match("encerrou", assert_raises(refusal) { open.("SRC-0905", who) }.message) }
+  end
+
+  test "records again a win that went only with the close he took back" do
+    acting_as(:agent) { task.close(evidence: evidences(:forno_conferido), win: "Forno conferido", **provenance_of(:agent)) }
+    acting_as(:owner) { task.events.where(action: "task_closed").last.undo }
+    acting_as(:owner) { task.close }
+    win = acting_as(:agent) { Win.record(title: "Forno conferido", ref: "TASK-0901", **provenance_of(:agent)) }
+
+    acting_as(:owner) { win.withdraw }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Win.record(title: "forno CONFERIDO", **provenance_of(:agent)) } }
+    acting_as(:agent) { Win.record(title: "Outra entrega", ref: "TASK-0901", **provenance_of(:agent)) }
   end
 
   private

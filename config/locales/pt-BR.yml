@@ -320,7 +320,7 @@ pt-BR:
       prov_required: "%{action}: proveniência obrigatória para fatos do agente (doc|observado|declarado|sem-fonte)"
       prov_invalid: "%{action}: prov inválida ('%{value}') — use ['declarado', 'doc', 'observado', 'sem-fonte', 'sistema']"
       source_required: "%{action}: source obrigatório (artefato/RAW de onde veio)"
-      owner_word: "%{action}: o dono já decidiu o contrário em %{code} (evento %{event}) e só ele volta atrás: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      owner_word: "%{action}: o dono já decidiu o contrário em %{code} (evento %{event}) e só ele volta atrás: pergunte a ele (questions.ask) e repasse a resposta (quote)"
     # A title the owner ended, given again by an agent (Autonomy::TitleWord). The sentence is what he says yes to.
     title_ended:
       sentence: "Trazer de volta o que você encerrou em %{code}: %{title}"
@@ -331,7 +331,7 @@ pt-BR:
         not_undoable: "%{action}: não há como desfazer isto"
         irreversible: "%{action}: não se desfaz — %{why}"
         already_undone: "%{action}: já foi desfeito"
-        owner_only: "%{action}: o que o dono fez só ele desfaz, e nada foi desfeito: %{what}. Para mudar isso, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+        owner_only: "%{action}: o que o dono fez só ele desfaz, e nada foi desfeito: %{what}. Para mudar isso, pergunte a ele (questions.ask) e repasse a resposta (quote)"
         owner_event: "%{code} (evento %{event})"
         owner_event_alone: "o evento %{event}"
         superseded: "%{action}: o registro mudou depois disso; desfazer escreveria por cima da mudança mais nova"
@@ -1117,6 +1117,7 @@ pt-BR:
       block_moved_back: "bloqueio voltou de %{from} para %{to} (unificação desfeita)"
     warnings:
       dropped_alike: "o dono descartou %{code} (%{title}), parecida ou da mesma fonte: confira se esta não é a mesma"
+      win_refused: "a tarefa fechou sem a conquista: %{reason}"
       list_owned_by_owner: "%{list} com você como dono — confira se não é da lista mine"
       due_waits: "o prazo de %{task} é do dono e ficou como está; a data %{day} espera por ele em %{code}, para aceitar ou rejeitar em Revisão"
       list_owned_by_owner_page: "Atenção: ela está em %{list} com você como dono — confira se não é sua, da lista Minhas."
@@ -1165,13 +1166,13 @@ pt-BR:
       merge_pair: "%{action}: informe duas tarefas existentes e diferentes"
       deliverable_outside_project: "%{action}: o entregável %{deliverable} não é do projeto %{project}"
       merge_open: "%{action}: %{code} e %{into} precisam estar abertas"
-      kept_apart: "%{action}: o dono já disse que %{code} e %{into} não são a mesma: com evidência nova, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
-      judged_different: "%{action}: o dono já julgou %{code} e %{other} diferentes: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
-      judged_together: "%{action}: o dono já desfez o julgamento de que %{code} e %{other} são diferentes: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
-      watching_owner_only: "%{action}: só o dono tira %{code} de Observando: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      kept_apart: "%{action}: o dono já disse que %{code} e %{into} não são a mesma: com evidência nova, proponha a ele (proposals.propose) uma unificar-acao, pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      judged_different: "%{action}: o dono já julgou %{code} e %{other} diferentes: pergunte a ele (questions.ask) e repasse a resposta (quote)"
+      judged_together: "%{action}: o dono já desfez o julgamento de que %{code} e %{other} são diferentes: pergunte a ele (questions.ask) e repasse a resposta (quote)"
+      watching_owner_only: "%{action}: só o dono tira %{code} de Observando: pergunte a ele (questions.ask) e repasse a resposta (quote)"
       kept_open: "%{action}: o dono reabriu %{code}, ou não quis que ela fechasse, e agora só ele a fecha, seja qual for o sinal: proponha a ele (proposals.propose, fechar-acao, com a evidência), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       watching_accepted: "%{action}: o dono aceitou %{proposal}, que só registra o sim dele: para tirar %{code} de Observando, peça e repasse a fala literal dele (quote)"
-      title_his: "%{action}: o título de %{into} é do dono: una sem o seu título, ou proponha outro a ele (proposals.propose)"
+      title_his: "%{action}: o título de %{into} é do dono: una sem o seu título, ou pergunte a ele (questions.ask) e repasse a resposta (quote)"
       not_merged: "%{action}: %{code} não foi unificada em outra tarefa"
       judge_pair: "%{action}: %{code} não se compara com ela mesma"
       already_judged: "%{action}: %{code} já foi julgada diferente de %{other}"
@@ -1858,6 +1859,7 @@ pt-BR:
       unattended: "Desinstalar é só do dono, nesta tela: nada desinstala o Brain sem ele presente."
   artifacts:
     refusals:
+      removed_by_owner: "%{action}: o dono tirou o artefato de %{code} e só ele traz de volta: pergunte a ele (questions.ask) e repasse a resposta (quote)"
       already_written: "%{action}: fonte já processada: %{original} (idempotência — pulado)"
       kind_invalid: "%{action}: kind inválido: '%{value}' — [%{kinds}]"
       deliverable_invalid: "%{action}: deliverable: '%{value}' não é entregável (PROJ-#.#)"
@@ -2008,6 +2010,8 @@ pt-BR:
       rule_applied: "%{action}: o agente já aplicou a resposta de %{code}; a permissão que ela deu se tira em Configurações › Agentes"
       not_answered: "%{action}: %{code} está '%{status}' — só pergunta respondida pode ser aplicada"
       apply_agent_only: "%{action}: quem registra o efeito é o agente"
+      ended_by_owner: "%{action}: o dono já descartou esta pergunta (%{code}): pergunte de novo só com algo que ele ainda não viu, no texto, ou repasse a fala literal dele (quote)"
+      answered_by_owner: "%{action}: o dono já respondeu %{code}: aplique a resposta e diga como (questions.applied), ou repasse a fala literal dele (quote)"
       how_required: "%{action}: diga como a resposta foi aplicada"
       reason_required: "%{action}: motivo obrigatório"
       already_closed: "%{action}: %{code} já está '%{status}'"
@@ -3769,7 +3773,7 @@ pt-BR:
         answer: "Responde uma pergunta do agente, com uma das opções ou com as palavras do dono (resposta livre). Só o dono responde; o Auto-sync nunca."
         retract_answer: "Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo; a pergunta volta a esperar o dono."
         reply: "Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o dono responde de volta. Responder no fio não é responder a pergunta."
-        drop: "Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync."
+        drop: "Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync; a que o dono já respondeu, só ele: o agente aplica a resposta."
       review:
         accept_batch: "Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras."
       actions:
@@ -3805,7 +3809,7 @@ pt-BR:
       plan:
         add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
         revise_deliverable: "Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa."
-        set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer."
+        set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer."
         add_goal: "Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo."
         revise_goal: "Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada."
         close_goal: "Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes."
@@ -4920,7 +4924,7 @@ pt-BR:
         renewed: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você."
       destroy:
         done: "%{door} desligada."
-        protects: "%{action}: %{door} é uma proteção do dono e só ele a desliga: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+        protects: "%{action}: %{door} é uma proteção do dono e só ele a desliga: pergunte a ele (questions.ask) e repasse a resposta (quote)"
       gate:
         door: "Ligar %{door}: %{does}"
         runs: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
@@ -5393,5 +5397,6 @@ pt-BR:
       name_blank: "%{action}: o nome no perfil não pode ficar vazio"
       no_profile: "%{action}: o dono ainda não escreveu o perfil; a proposta espera o perfil existir"
       nothing_proposed: "%{action}: a proposta não muda nada no perfil"
+      discarded_before: "%{action}: o dono já descartou esta mesma mudança; proponha outra, pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       no_proposal: "%{action}: nenhuma mudança proposta espera no perfil"
       owner_only: "%{action}: o perfil é do dono; um agente propõe a mudança, e ele a aplica ou descarta"

@@ -10,6 +10,8 @@ class Area < ApplicationRecord
 
   acts :added, as: :fact, irreversible: "an area is never removed: its slug is the code others keep"
   acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
+  brain2_words({ v2_area_updated: :revised, v2_area_added: "what an area was added with is no decision on each field (ADR-0003)" },
+    fields: { name: "name", aliases: "aliases", note: "note" })
 
   attr_readonly :slug
 

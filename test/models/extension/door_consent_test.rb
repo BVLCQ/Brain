@@ -65,9 +65,9 @@ class Extension::DoorConsentTest < ActiveSupport::TestCase
     end
   end
 
-  test "lets an agent turn the extension on, whose earlier consent then comes back, and approves nothing" do
+  test "lets an agent turn on again what an agent turned off, whose earlier consent then comes back, and approves nothing" do
     acting_as(:owner) { Extension.turn_on("batches", consent: [ "batch_board" ]) }
-    acting_as(:owner) { @test_extension.reload.turn_off }
+    acting_as(:agent) { @test_extension.reload.turn_off(**provenance_of(:agent)) }
 
     assert_no_difference -> { Approval.count } do
       acting_as(:agent) { Extension.turn_on("batches", **provenance_of(:agent)) }

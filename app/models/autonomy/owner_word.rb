@@ -80,13 +80,14 @@ class Autonomy::OwnerWord
       one.is_a?(String) && other.is_a?(String) ? Folding.same_words?(one, other) : one == other
     end
 
+    # Of several names, the newest word of his is the one the refusal cites.
     def relisted(edits, before, after)
       before, after = [ before, after ].map { folded(it) }
 
       ((after - before) | (before - after)).filter_map { |name|
         event, _, his = edits.find { |_, *sides| sides.map { |side| folded(side).include?(name) }.uniq.many? }
         event if event && folded(his).include?(name) != after.include?(name)
-      }.first
+      }.max_by(&:id)
     end
 
     def folded(names) = Array(names).map { Folding.fold(it) }

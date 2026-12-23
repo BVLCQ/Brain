@@ -51,7 +51,26 @@ module OwnerWordMatrix
         tries[:undo_together] = [ "events.undo", { event_id: event.id, together: [ nobodys_event.id.to_s ] } ]
       end
 
-      tries.flat_map { |back, try| CALLERS.keys.filter_map { |who| "#{back} × #{who}: #{response.body.first(300)}" unless apart { holds?(who, *try) } } }
+      after_his_yes(command, params, answer) + tries.flat_map { |back, try| CALLERS.keys.filter_map { |who| "#{back} × #{who}: #{response.body.first(300)}" unless apart { holds?(who, *try) } } }
+    end
+
+    # What a refusal tells an agent to do works: it proposes the sentence it was given, he accepts, and the same command goes
+    # through. A refusal without a sentence offers no proposal.
+    def after_his_yes(command, params, answer)
+      %i[ agent unattended ].filter_map do |who|
+        next if answer || entries[command].presence[who.to_s] != "allowed"
+
+        apart do
+          call who, command, params
+          said = response.parsed_body.dig("error", "message").to_s
+          next ("#{who} is offered a proposal that opens nothing: #{said}" if said.include?("proposals.propose")) unless (summary = said[/summary "(.*?)"/, 1])
+
+          asked = by_agent { Proposal.propose(kind: "outro", summary:, evidence: "ele pediu", **PROVENANCE.symbolize_keys) }
+          acting_as(:owner) { asked.accept }
+          call who, command, params
+          "after his yes × #{who}: #{response.body.first(300)}" unless response.parsed_body["ok"]
+        end
+      end
     end
 
     # The events of his that the act recorded, the oldest first.
@@ -67,6 +86,7 @@ module OwnerWordMatrix
       before = [ changes.count, Task.count ]
       call who, command, (who == :relay ? { **params, quote: "ok" } : params)
       # A task opened again meets the check for duplicates, which is about the title and not about who decides.
+      return true if who == :relay && entries[command].presence["relay"] != "allowed" # the agent's own work, whoever speaks
       return response.parsed_body["ok"] == true || answer.is_a?(String) || response.parsed_body.dig("error", "code") == "duplicate_suspected" if who == :relay
       return response.parsed_body.dig("data", "proposal").present? && Task.count == before.last if answer == :proposed
 

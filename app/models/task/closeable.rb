@@ -40,14 +40,17 @@ module Task::Closeable
       create_closure!(how:, outcome:, closed_on: occurred_on || Current.today)
       update!(status: "fechada")
 
-      won = record_win(win, outcome:, impact:, evidence:, documents:, prov:, source:, occurred_on:) if win.present? || impact.present?
+      won = win_of_close(win, outcome:, impact:, evidence:, documents:, prov:, source:, occurred_on:) if win.present? || impact.present?
       unblocked = unblocks.active.order(:code).to_a
       track_event :closed, prov:, source:, occurred_on:, evidence:,
         particulars: { how:, outcome:, before: { status: before }, unblocked: unblocked.map(&:code), documents: documents.map(&:code),
-          win: won&.eventable&.code, win_event_id: won&.id }.compact_blank
+          win: won&.eventable&.code, win_event_id: won&.id, win_refused: @win_refused }.compact_blank
       unblocked.each { it.note_unblocked_by(self) }
     end
   end
+
+  # Why the win of the close just made was left out, or nil.
+  attr_reader :win_refused
 
   def closed?
     status == "fechada"
@@ -73,6 +76,15 @@ module Task::Closeable
       else
         codes.map { found.fetch(it) }
       end
+    end
+
+    # A win he took out, or wrote himself, is his (D-11), and never keeps a task that is done from closing: the close goes on
+    # without it, and says so.
+    def win_of_close(title, **given)
+      transaction(requires_new: true) { record_win(title, **given) }
+    rescue Brain::Error::GateRequired, Brain::Error::ForbiddenPresence => refusal
+      @win_refused = refusal.message
+      nil
     end
 
     # Records the win the close came to, or updates the task's own (the latest), and returns the event that did it: none

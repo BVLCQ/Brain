@@ -464,7 +464,7 @@ Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o q
 
 ### `brain_planning.set_deliverable`
 
-Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer.
+Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -600,7 +600,7 @@ Abre uma pergunta ao dono (ASK), com opções e contexto; a mesma pergunta abert
 
 ### `brain_review.drop`
 
-Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync.
+Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync; a que o dono já respondeu, só ele: o agente aplica a resposta.
 
 - escopo write · fato, com fonte · portão: com o motivo
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: não pode

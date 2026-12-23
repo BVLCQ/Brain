@@ -42,6 +42,7 @@ module Eventable
     class_attribute :fact_verbs, :owner_act_verbs, instance_accessor: false, default: [].freeze
     class_attribute :declared_acts, instance_accessor: false, default: {}.freeze
     class_attribute :title_ending, instance_accessor: false
+    class_attribute :brain2_reading, instance_accessor: false
 
     # Whether its events keep the owner's words an agent relayed (`quote`). A record whose text must not outlive it
     # (an /ask conversation, P-14) keeps none: the relay still decides the voice, and its events say only `via`.
@@ -72,15 +73,23 @@ module Eventable
       self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, act ] }).freeze
     end
 
-    # The status that says a record of this type was ended for good, the actions that end one, and those that bring one back:
-    # a title the owner ended is his (Autonomy::TitleWord).
-    def ends_titles(status, ends:, backs:)
-      self.title_ending = Autonomy::TitleWord::Ending.new(status:, ends:, backs:)
+    # How his Brain 2 events speak on records of this type: each of its actions is the verb that says the same, or a text that
+    # says why it holds no word of his. `fields` are Brain 2's names of what an edit changes, and Brain's. A type with no
+    # events there says so (`none:`); one that says nothing fails test/static/brain2_words_test.rb.
+    def brain2_words(actions = {}, fields: {}, none: nil)
+      self.brain2_reading = { actions: actions.transform_keys(&:to_s), fields: fields.transform_keys(&:to_s), none: }.freeze
     end
 
-    # His word on a title, when it stands against an agent giving it to a record; `source` is where a new one comes from.
-    def title_word(title, source: nil)
-      Autonomy::TitleWord.new(self, title).then { it if it.event } if title_ending
+    # What says a record of this type was ended for good (a status, or a scope), the actions that end one, and those that
+    # bring one back: a title the owner ended is his (Autonomy::TitleWord).
+    def ends_titles(status = nil, ends:, backs:, title: :title, &ended)
+      self.title_ending = Autonomy::TitleWord::Ending.new(ended: ended || -> { where(status:) }, ends:, backs:, title:)
+    end
+
+    # His word on a title, when it stands against an agent giving it to a record; `source` is where a new one comes from, and
+    # `among` the records that share its list of titles.
+    def title_word(title, source: nil, among: all)
+      Autonomy::TitleWord.new(self, title, among:).then { it if it.event } if title_ending
     end
 
     # The declaration of an event's action (`task_closed`), or nil when the verb was not declared.
@@ -144,17 +153,25 @@ module Eventable
 
   # The event by which the owner ended this record, while it is the last word on it; or nil.
   def ended_by_owner(ending = self.class.title_ending)
-    if ending && status == ending.status
+    if ending&.ended?(self)
       events.where(action: ending.ends | ending.backs).order(:id).last&.then { it if it.by_owner? }
     end
   end
 
   # Whether being ended speaks for its title. A task that went into another one is that one's (Task::OpenableAgain).
-  def ends_title?(ending) = status == ending.status
+  def ends_title?(_ending) = true
+
+  # Whether its title is in use, at that event or since: it is still there, and was not done with before.
+  def title_lives?(_since) = true
+
+  # The records its title must differ from: every one of its type.
+  def title_siblings = self.class.all
 
   private
     # An event's words, as the record's own commands would have recorded them: [ verb, particulars ].
     def words_of(event)
+      return (@brain2_words ||= Autonomy::Brain2Words.new(self)).of(event) if event.action.start_with?("v2_")
+
       [ [ event.action.delete_prefix("#{self.class.event_prefix}_"), event.particulars ] ]
     end
 
@@ -190,15 +207,20 @@ module Eventable
 
       if (word = title_word_against(verb, particulars, source:))
         Autonomy::Policy.refuse_over_owner(I18n.t("events.title_ended.refused", action:, code: word.record.code, sentence: word.sentence), review_code: word.record.code)
-      elsif (his = (ended_by_owner if Autonomy::TitleWord.given(verb, particulars)) || owner_word_against(verb, particulars))
+      elsif (his = (ended_by_owner if given_title(verb, particulars)) || owner_word_against(verb, particulars))
         code = try(:code)
         Autonomy::Policy.refuse_over_owner(I18n.t("events.refusals.owner_word", action:, code: code || try(:name), event: his.id), review_code: code)
       end
     end
 
     def title_word_against(verb, particulars, source: nil)
-      title = Autonomy::TitleWord.given(verb, particulars) if self.class.title_ending
-      self.class.title_word(title, source: (source unless particulars.key?(:before))) if title
+      title = given_title(verb, particulars)
+      # Not itself: it is saved by now, and holds the title it is given.
+      self.class.title_word(title, source: (source unless particulars.key?(:before)), among: title_siblings.where.not(id:)) if title
+    end
+
+    def given_title(verb, particulars)
+      Autonomy::TitleWord.given(verb, particulars, self.class.title_ending.title) if self.class.title_ending
     end
 
     def refuse_undecided(action, act, verdict)

@@ -19,16 +19,20 @@ module TitleEndedMatrix
   KINDS = {
     task: { open: "actions.open", rename: "actions.update", key: :id, more: {} },
     opportunity: { open: "opportunities.add", rename: "opportunities.rename", key: :code, more: { area: "producao" } },
-    process: { open: "processes.add", rename: "processes.update", key: :code, more: { area: "producao" } }
+    process: { open: "processes.add", rename: "processes.update", key: :code, more: { area: "producao" } },
+    deliverable: { open: "plan.add_deliverable", rename: "plan.revise_deliverable", key: :id, more: { project_id: "PROJ-91" } },
+    decision: { open: "decisions.add", rename: nil, key: nil, more: { decided_by: [ "eu" ] } },
+    win: { open: "deliveries.record", rename: "deliveries.revise", key: :id, more: {} }
   }.freeze
 
   class_methods do
     def holds_titles(kind, rows)
       rows.each do |name, (cells, his)|
         test "#{kind}, #{name}: #{cells}" do
-          assert_equal WAYS.zip(cells.split).to_h { |way, cell| [ way, { agent: cell, unattended: cell } ] },
-            WAYS.index_with { |way| %i[ agent unattended ].index_with { |who| cell(kind, his, way, who) } }
-          %i[ same open_then_rename ].each { |way| assert_includes %w[ o d ], cell(kind, his, way, :relay), "a relay, #{way}" }
+          # `-` is a way the type does not have. Nobody adds or edits a deliverable while the owner is away.
+          ways, voices = WAYS.zip(cells.split).reject { |_, cell| cell == "-" }.to_h, (kind == :deliverable ? %i[ agent ] : %i[ agent unattended ])
+          assert_equal ways.transform_values { |cell| voices.index_with { cell } }, ways.to_h { |way, _| [ way, voices.index_with { |who| cell(kind, his, way, who) } ] }
+          (%i[ same open_then_rename ] & ways.keys).each { |way| assert_includes %w[ o d ], cell(kind, his, way, :relay), "a relay, #{way}" }
         end
       end
     end
@@ -95,7 +99,11 @@ module TitleEndedMatrix
       Proposal.find_by(code: response.parsed_body.dig("data", "proposal", "code") || response.parsed_body.dig("data", "code"))
     end
 
-    def model = { "actions.open" => Task, "opportunities.add" => Opportunities::Opportunity, "processes.add" => Processes::Process }.fetch(@kind[:open])
+    def model
+      { "actions.open" => Task, "opportunities.add" => Opportunities::Opportunity, "processes.add" => Processes::Process, "plan.add_deliverable" => Deliverable,
+        "decisions.add" => Decision, "deliveries.record" => Win }.fetch(@kind[:open])
+    end
+
     def newest = model.order(:id).last
 
     def pull(text) = by_agent { Original.snapshot(key: "slack-obra", content: text, source: "slack") }.code
@@ -103,8 +111,23 @@ module TitleEndedMatrix
     def made(title = TITLE, source: @source, by: :agent)
       acting_as(by) do
         provenance = by == :agent ? { prov: "observado", source: } : {}
-        model == Task ? Task.open(title:, not_duplicate_of: Task.all.to_a, **provenance) : model.add(title:, area: "producao", **provenance)
+        case model.name
+        when "Task" then Task.open(title:, not_duplicate_of: Task.all.to_a, **provenance)
+        when "Deliverable" then projects(:reforma).add_deliverable(title:, **provenance)
+        when "Decision" then Decision.make(title:, decided_by: [ "eu" ], **provenance)
+        when "Win" then Win.record(title:, **provenance)
+        else model.add(title:, area: "producao", **provenance)
+        end
       end
+    end
+
+    # Two of one title, and he ended the second.
+    def twice(&) = Array.new(2) { made }.last.tap { own(it, &) }
+    def sibling(record) = model.where(title: TITLE).where.not(id: record.id).sole
+
+    # Each dropped as a duplicate of the next, and the last of the first.
+    def ring(*tasks)
+      tasks.each_with_index { |task, index| own(task) { it.drop(reason: "igual", duplicate_of: tasks[(index + 1) % tasks.size]) } }.first
     end
 
     def own(record = made, &) = record.tap { acting_as(:owner) { yield record } }
@@ -130,6 +153,8 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
   DISCARD = ->(record) { record.change_status("descartada", reason: "não") }
   RETIRE = ->(record) { record.retire(reason: "não") }
   FINISH = ->(record) { record.close }
+  CANCEL = ->(record) { record.mark("cancelado") }
+  SUPERSEDE = ->(record) { record.supersede(reason: "mudou") }
   SAME = Struct.new(:verdict) { def available? = true; def same_task?(*) = verdict }.new(
     Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: "a mesma", provider: "x", model: "m", input_tokens: nil, output_tokens: nil))
 
@@ -137,6 +162,8 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
   holds_titles :task,
     "he dropped it" =>                     [ "p p o p r r o p", -> { own(&DROP) } ],
     "he dropped it as a duplicate" =>      [ "p p o p r r o p", -> { own { it.drop(reason: "igual", duplicate_of: "TASK-0904") } } ],
+    "he dropped two, each as the other" => [ "p p o p r r o p", -> { ring(made, made("Lona nova")) } ],
+    "he dropped three in a ring" =>        [ "p p o p r r o p", -> { ring(made, made("Lona nova"), made("Mastro da feira")) } ],
     "he merged it into an open one" =>     [ "p p o p r r o p", -> { own { it.merge(into: "TASK-0904") } } ],
     "he merged it into one now done" =>    [ "o o o o o r o o", -> { own { it.merge(into: "TASK-0904"); Task.find_by!(code: "TASK-0904").close } } ],
     "he closed it as done" =>              [ "p d o d o o o o", -> { own(&FINISH) } ],
@@ -150,6 +177,9 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
     "an agent dropped it as a duplicate" => [ "o o o o o o o o", -> { made.tap { |task| by_agent { task.drop(reason: "igual", duplicate_of: "TASK-0904", verdict: SAME.verdict, **PROVENANCE.symbolize_keys) } } } ],
     "he opened it again himself" =>        [ "d d o d o r d d", -> { own(&DROP).tap { made(by: :owner) } } ],
     "a relay of his opened it again" =>    [ "d d o d o r d d", -> { own(&DROP).tap { made(by: :relay) } } ],
+    "he dropped one of two that lived" =>  [ "d d o d o r d d", -> { twice(&DROP) } ],
+    "the other one was done since" =>      [ "d d o d o r d o", -> { twice(&DROP).tap { |it| by_agent { sibling(it).close(evidence: evidences(:forno_conferido), **PROVENANCE.symbolize_keys) } } } ],
+    "the other one was done before" =>     [ "p p o p r r o p", -> { twice { |it| acting_as(:system) { sibling(it).close }; DROP.(it) } } ],
     "he brought it back" =>                [ "d d o d o o d d", -> { own { DROP.(it); it.reopen(reason: "sim") } } ],
     "he opened it again and dropped it" => [ "p p o p r r o p", -> { own(&DROP).tap { own(made(by: :owner), &DROP) } } ],
     "nobody's word of his dropped it" =>   [ "o o o o o o o o", -> { made.tap { |task| acting_as(:system) { DROP.(task) } } } ]
@@ -163,6 +193,8 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
     "he accepted the proposal" =>          [ "o o o o o r o o", -> { asked(own(&DISCARD)) { it.accept } } ],
     "he accepted, then discarded it again" => [ "r r o r r r o r", -> { asked(own(&DISCARD)) { it.accept }.then { own(made, &DISCARD) } } ],
     "he added it again himself" =>         [ "o o o o o r o o", -> { own(&DISCARD).tap { made(by: :owner) } } ],
+    "he discarded one of two that lived" => [ "o o o o o r o o", -> { twice(&DISCARD) } ],
+    "he had delivered the other before" => [ "r r o r r r o r", -> { twice { |it| sibling(it).change_status("entregue"); DISCARD.(it) } } ],
     "he brought it back" =>                [ "o o o o o o o o", -> { own { DISCARD.(it); it.change_status("ideia") } } ]
 
   holds_titles :process,
@@ -171,7 +203,46 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
     "he accepted the proposal" =>          [ "o o o o o r o o", -> { asked(own(&RETIRE)) { it.accept } } ],
     "he accepted, then retired it again" => [ "r r o r r r o r", -> { asked(own(&RETIRE)) { it.accept }.then { own(made, &RETIRE) } } ],
     "he added it again himself" =>         [ "o o o o o r o o", -> { own(&RETIRE).tap { made(by: :owner) } } ],
+    "he retired one of two that lived" =>  [ "o o o o o r o o", -> { twice(&RETIRE) } ],
     "he brought it back" =>                [ "o o o o o o o o", -> { own { RETIRE.(it); it.reinstate } } ]
+
+  holds_titles :deliverable,
+    "he cancelled it" =>                   [ "r r o r r r o r", -> { own(&CANCEL) } ],
+    "he cancelled one of another project" => [ "o o o o o - o o", -> { own(acting_as(:owner) { projects(:cardapio_natal).add_deliverable(title: TITLE) }, &CANCEL) } ],
+    "he cancelled one of two that lived" => [ "o o o o o r o o", -> { twice(&CANCEL) } ],
+    "he marked it done" =>                 [ "o o o o o o o o", -> { own { it.mark("feito") } } ],
+    "he refused the proposal" =>           [ "r r o r r r r r", -> { asked(own(&CANCEL)) { it.reject(reason: "não") } } ],
+    "he accepted the proposal" =>          [ "o o o o o r o o", -> { asked(own(&CANCEL)) { it.accept } } ],
+    "he added it again himself" =>         [ "o o o o o r o o", -> { own(&CANCEL).tap { made(by: :owner) } } ],
+    "an agent cancelled it" =>             [ "o o o o o o o o", -> { made.tap { |it| by_agent { it.mark("cancelado", **PROVENANCE.symbolize_keys) } } } ]
+
+  holds_titles :decision,
+    "he took it out of force" =>           [ "r r o r - - o r", -> { own(&SUPERSEDE) } ],
+    "he refused the proposal" =>           [ "r r o r - - r r", -> { asked(own(&SUPERSEDE)) { it.reject(reason: "não") } } ],
+    "he accepted the proposal" =>          [ "o o o o - - o o", -> { asked(own(&SUPERSEDE)) { it.accept } } ],
+    "he made it again himself" =>          [ "o o o o - - o o", -> { own(&SUPERSEDE).tap { made(by: :owner) } } ],
+    "he took out one of two in force" =>   [ "o o o o - - o o", -> { twice(&SUPERSEDE) } ],
+    "he took out one of a project" =>      [ "o o o o - - o o", -> { own(acting_as(:owner) { Decision.make(title: TITLE, decided_by: [ "eu" ], project: "PROJ-91") }, &SUPERSEDE) } ],
+    "an agent took it out of force" =>     [ "o o o o - - o o", -> { made.tap { |it| by_agent { it.supersede(reason: "mudou", **PROVENANCE.symbolize_keys) } } } ]
+
+  holds_titles :win,
+    "he took it out" =>                    [ "r r o r r - o r", -> { own(&:withdraw) } ],
+    "he refused the proposal" =>           [ "r r o r r - r r", -> { asked(own(&:withdraw)) { it.reject(reason: "não") } } ],
+    "he accepted the proposal" =>          [ "o o o o o - o o", -> { asked(own(&:withdraw)) { it.accept } } ],
+    "he recorded it again himself" =>      [ "o o o o o - o o", -> { own(&:withdraw).tap { made(by: :owner) } } ],
+    "he took out one of two" =>            [ "o o o o o - o o", -> { twice(&:withdraw) } ],
+    "he accepted, then took it out again" => [ "r r o r r - o r", -> { asked(own(&:withdraw)) { it.accept }.then { own(made, &:withdraw) } } ]
+
+  test "takes his yes to a title for one record, and asks again for the next" do
+    { opportunity: DISCARD, process: RETIRE }.each do |kind, stop|
+      @kind, @who, @source = KINDS.fetch(kind), :agent, pull("dia 1")
+      asked(own(&stop)) { it.accept }
+
+      assert_equal "o", open_as(AGAIN)
+      acting_as(:system) { newest.update_columns(status: kind == :process ? "aposentado" : "descartada") }
+      assert_equal "r", open_as(AGAIN), kind
+    end
+  end
 
   test "opens the other tasks of the same meeting, and names the one he dropped" do
     dropped = own(made(source: "SRC-0901"), &DROP)

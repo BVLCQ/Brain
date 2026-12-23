@@ -19,10 +19,13 @@ class Deliverable < ApplicationRecord
     before = event.particulars["before"]
     revise(**before.slice("title", "weight").symbolize_keys, **before.slice("due_on").transform_keys { :due }, **provenance)
   }
-  acts :marked, as: :fact, undo: ->(event, **provenance) {
+  acts :marked, as: :fact, opposite: :marked, keeps: %w[ feito cancelado ], undo: ->(event, **provenance) {
     before = event.particulars["before"]
     mark(before["state"], on: before["done_on"], **provenance)
   }
+  brain2_words({ v2_deliverable_updated: :marked }, fields: { status: "state" })
+  MARKS = %w[ deliverable_added deliverable_marked v2_deliverable_updated ].freeze
+  ends_titles(ends: MARKS, backs: MARKS) { where(state: "cancelado") }
 
   belongs_to :project
   has_many :tasks, dependent: :restrict_with_exception
@@ -86,6 +89,11 @@ class Deliverable < ApplicationRecord
   def marked?(state, on: nil, occurred_on: nil)
     marked_as(state.to_s, on:, occurred_on:) == { state: self.state, done_on: }
   end
+
+  def title_lives?(since) = !done? || events.where(action: MARKS, id: since.id..).exists?
+
+  # A title is one project's: another may have a deliverable of the same name.
+  def title_siblings = project.deliverables
 
   # Brain 2's `plan edit` of a deliverable: title, due date and weight, without the gate. A revision that changes
   # nothing records nothing. Its inverse is the revision back to the `before` it records.

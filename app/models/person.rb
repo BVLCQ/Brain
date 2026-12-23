@@ -10,6 +10,9 @@ class Person < ApplicationRecord
   RESERVED_SLUGS = %w[ nova ].freeze
 
   facts :added
+  brain2_words({ v2_person_updated: :revised, v2_person_added: "what someone was added with is no decision on each field (ADR-0003)",
+    v2_person_merged: "it keeps the two names alone, on the one who went: what it filled is not known" },
+    fields: { name: "name", role: "role", relation: "relation", email: "email", aliases: "aliases" })
   acts :added, as: :fact, irreversible: "a person's slug is the code others keep; a duplicate merges into another, the owner's act"
 
   belongs_to :merged_into, class_name: "Person", optional: true
