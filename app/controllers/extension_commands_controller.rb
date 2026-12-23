@@ -9,10 +9,6 @@
 # page under the dialog is the record's when the params name a `code` the extension's page holds, else the extension's
 # first page, so a direct visit, a refused post and the gate's dialog read the same.
 class ExtensionCommandsController < ApplicationController
-  # What a reader cannot see, or what would break a line in two: controls, format characters (zero-width, bidi, tags) and
-  # the Unicode line breaks.
-  INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/
-
   allow_agent_access only: :call
 
   def call
@@ -105,9 +101,8 @@ class ExtensionCommandsController < ApplicationController
       gate_plan ? super.merge("plan" => gate_plan.to_h) : super
     end
 
-    # The plan's lines hold text an agent wrote: a character the owner could not see is shown by its code.
     def gate_preview
-      gate_plan ? gate_plan.lines.map { |line| line.gsub(INVISIBLE) { format("[U+%04X]", it.ord) } } : super
+      gate_plan ? gate_plan.lines.map { Gate::Dialog.shown(it) } : super
     end
 
     def gate_plan

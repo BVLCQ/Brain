@@ -5,8 +5,11 @@
 # relaying the owner carries his literal yes once, for the batch, and each item records its approval `via: cli | mcp`.
 #
 # Per item, not all or nothing (spec/02): an item refused (a door, a closed task, a ticket expired or already used)
-# leaves the queue as it was and takes nothing of the others, whose acceptances stand. Auto-sync, an agent without the
-# owner's words, and a relayed answer that is not his yes are refused the whole batch, before anything is written.
+# leaves the queue as it was and takes nothing of the others, whose acceptances stand. But when what the dialog said of
+# any item changed since it opened, he approved another batch: the dialog comes back whole, names what changed, and
+# nothing is accepted (#102). An item another one of the same batch changes under it is left out alone. Auto-sync, an
+# agent without the owner's words, and a relayed answer that is not his yes are refused the whole batch, before anything
+# is written.
 class Reviews::BatchAcceptancesController < ApplicationController
   include ReviewWrites
 
@@ -14,6 +17,8 @@ class Reviews::BatchAcceptancesController < ApplicationController
   MAX_ITEMS = 50
   # The refused items the owner's toast names; it counts the rest.
   FAILED_NAMED = 3
+  # An item as the dialog has it: its lines, and what its ticket binds of them. One value, so the two never differ.
+  Item = Data.define(:code, :lines, :bound)
 
   command "review.accept_batch", on: :create, kind: :owner_act, gate: :confirm, irreversible: true, ui: true,
     params: { codes: { type: :strings, max_items: MAX_ITEMS, max: 40, input: :list } }, example: { codes: %w[ PROP-0902 ] }
@@ -22,10 +27,11 @@ class Reviews::BatchAcceptancesController < ApplicationController
 
   def create
     if Current.voice == "owner" && tickets.empty?
-      gate_page? ? show_batch_gate : raise(Brain::Error::GateRequired, t("gates.refusals.required", action: declared_command.name))
+      ask_again(t("gates.refusals.required", action: declared_command.name))
     else
       Approval.refuse_unless_literal(action: declared_command.name) if Current.voice == "relay"
-      accept
+      result, changed = holding_the_write { (changed = changed_since_shown).any? ? [ nil, changed ] : [ accept ] }
+      result ? respond_with_result(result) : ask_again(t("reviews.batch_acceptances.create.changed", action: declared_command.name, items: changed.to_sentence), shown: true)
     end
   end
 
@@ -43,7 +49,21 @@ class Reviews::BatchAcceptancesController < ApplicationController
     end
 
     def accept
-      result = Proposal.accept_batch(@codes) { approve(it) }
+      Proposal.accept_batch(@codes) { |proposal, &acceptance| approve(proposal, &acceptance) }
+    end
+
+    # The items whose ticket was for something else than what stands now, read in the transaction that accepts them.
+    def changed_since_shown
+      Current.voice == "owner" ? @codes.select { tickets[it] && gate_for(items[it]).changed?(tickets[it]) } : []
+    end
+
+    # The owner's page takes the dialog, saying why when it was open already; his JSON face, the refusal.
+    def ask_again(message, shown: false)
+      refusal = Brain::Error::GateRequired.new(message)
+      gate_page? ? show_batch_gate(refusal: (refusal if shown)) : raise(refusal)
+    end
+
+    def respond_with_result(result)
       accepted, failed = result.accepted.map(&:code), result.failed.map { it.merge(error: owner_words(it[:error])) }
 
       respond_to do |format|
@@ -65,21 +85,40 @@ class Reviews::BatchAcceptancesController < ApplicationController
         items: rest.positive? ? t("reviews.batch_acceptances.create.failed_more", items: named, count: rest) : named)
     end
 
-    # Inside the item's own transaction, after its acceptance: the owner's ticket for this item, or the relayed yes, and
-    # the approval of its event. A ticket that does not hold refuses this item alone.
+    # Inside the item's own transaction, around its acceptance: the owner's ticket for this item as it stands now, or the
+    # relayed yes, then the act, then the approval of its event. A ticket that does not hold refuses this item alone.
     def approve(proposal)
       if Current.owner_voice?
-        gate = gate_for(proposal.code)
+        gate = gate_for(item_of(proposal.code, proposal))
         nonce = gate.admit(ticket: tickets[proposal.code])
         raise Brain::Error::GateRequired, t("gates.refusals.used", action: gate.name) if nonce && Approval.exists?(nonce:)
+        yield
 
         Approval.grant(proposal.events.where(action: "proposal_accepted").order(:id).last, payload: gate.bound, command: gate.name, nonce:)
       end
     end
 
-    # One item's gate: this command, at this address, for this code.
-    def gate_for(code)
-      Gate.new(declared_command, payload: { "code" => code }, destination: gate_destination)
+    # One item's gate: this command, at this address, for this code and all the dialog says of it.
+    def gate_for(item)
+      Gate.new(declared_command, payload: { "code" => item.code, "plan" => item.bound }, destination: gate_destination)
+    end
+
+    # The items as they stood when the request first asked, in the codes' order.
+    def items
+      @items ||= Proposal.includes(:target, :into).where(code: @codes).index_by(&:code).then { |found| @codes.index_with { item_of(it, found[it]) } }
+    end
+
+    # What accepting the item writes (Proposal::Acceptance), or, for one that stays out, why, as Proposal.accept_batch and
+    # Proposal#accept will refuse it.
+    def item_of(code, proposal)
+      if (reason = left_out(proposal))
+        Item.new(code:, lines: [ reason ], bound: reason)
+      else
+        plan = proposal.acceptance_plan
+        Item.new(code:, lines: plan.lines, bound: plan.to_h)
+      end
+    rescue Brain::Error::Validation => error
+      Item.new(code:, lines: [ owner_words(error.message) ], bound: error.message)
     end
 
     # The owner's tickets, one per item, under the body's `gate` key; only his session carries them (Gateable#gate_answer).
@@ -91,9 +130,9 @@ class Reviews::BatchAcceptancesController < ApplicationController
     end
 
     # The gate's dialog over the owner's page: each item with what accepting it does, and one ticket per item.
-    def show_batch_gate
-      dialog = Gate::Dialog.new(gate_for(@codes.first), ticket: nil, tickets: @codes.index_with { gate_for(it).ticket },
-        params: @checked_params, scope: nil, url: request.path, method: request.request_method, back: gate_back, preview: batch_preview)
+    def show_batch_gate(refusal: nil)
+      dialog = Gate::Dialog.new(gate_for(items[@codes.first]), ticket: nil, tickets: items.transform_values { gate_for(it).ticket },
+        params: @checked_params, scope: nil, url: request.path, method: request.request_method, back: gate_back, preview: batch_preview, refusal:)
 
       respond_to do |format|
         format.turbo_stream { render turbo_stream: turbo_stream.update("gate", partial: "gates/dialog", locals: { dialog: }), status: :unprocessable_entity }
@@ -101,15 +140,15 @@ class Reviews::BatchAcceptancesController < ApplicationController
       end
     end
 
-    # One line per item: what accepting the proposal does, or why it stays out of the batch (as Proposal.accept_batch
-    # and Proposal#accept will refuse it).
+    # Each item with what accepting it writes, a merge's lines under it.
     def batch_preview
-      proposals = Proposal.includes(:target, :into).where(code: @codes.filter_map { Codes.parse(it) }).index_by(&:code)
-
-      @codes.map { "#{it} · #{preview_line(proposals[Codes.parse(it)])}" }
+      items.each_value.flat_map do |item|
+        first, *rest = item.lines.map { Gate::Dialog.shown(it) }
+        [ "#{item.code} · #{first}", *rest.map { "  #{it}" } ]
+      end
     end
 
-    def preview_line(proposal)
+    def left_out(proposal)
       if proposal.nil?
         t("reviews.batch_acceptances.create.preview.not_proposal")
       elsif proposal.door?
@@ -120,8 +159,6 @@ class Reviews::BatchAcceptancesController < ApplicationController
         t("reviews.batch_acceptances.create.preview.not_open", status: proposal.status)
       elsif proposal.target_closed?
         t("reviews.batch_acceptances.create.preview.target_closed", target: proposal.target.code, status: proposal.target.status)
-      else
-        proposal.acceptance
       end
     end
 end

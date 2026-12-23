@@ -161,3 +161,18 @@ owner can overrule:
    record again, beside the plan, and any edit of it brings the gate back.
 3. **A refusal comes before the gate.** An opportunity already promoted, or a target that is gone, is refused as it is,
    ticket or no ticket, since nobody's yes would make it possible.
+
+## Amendment (#102, part 1, interpretation, 2026-12-23)
+
+The Core's own gates had the fault the #60 amendment fixed for extensions: a merge's ticket bound the two codes, while the
+merge took the duplicate's link, due date, people and blockers. The interpretation, which the owner can overrule:
+
+1. **A merge's gate shows, binds and writes one plan** (`Task::Merge`), through each of its three commands: Unir, Aceitar an
+   `unificar-acao` proposal, and the batch. The plan holds, for both tasks, the title, link, due date, owner, people,
+   blockers and blocked tasks as they stand, even one that changes nothing in the result (the duplicate's link when the
+   other has its own): the owner decides on both, so a change to either asks again. The duplicate's status and the reason
+   it is dropped for are in it too. Notes, effort, priority, list and project are not.
+2. **A batch is approved as he read it.** If any item changed since the dialog opened, the whole batch asks again and names
+   it. If overruled: only the changed item is left out, and the others are accepted.
+3. **The act's transaction starts before the record is read**, not after, for every gated command.
+4. **`people.merge`, `plan.add_project` and `questions.resume` still bind their params only**: part 2 of #102.

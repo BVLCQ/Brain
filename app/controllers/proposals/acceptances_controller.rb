@@ -37,9 +37,20 @@ class Proposals::AcceptancesController < ApplicationController
       end
     end
 
+    # What accepting it writes, beside what the form adds (Proposal::Acceptance).
+    def gate_payload
+      super.merge("plan" => plan.to_h)
+    end
+
+    def plan
+      @plan ||= @proposal.acceptance_plan
+    end
+
     # What the gate's dialog shows: what accepting it does, and what the form adds to it.
     def gate_preview
-      [ t("proposals.acceptances.create.preview.effect", effect: @proposal.acceptance),
+      effect, *merge = plan.lines.map { Gate::Dialog.shown(it) }
+
+      [ t("proposals.acceptances.create.preview.effect", effect:), *merge,
         (t("proposals.acceptances.create.preview.how", how: params[:how]) if params[:how].present?),
         (t("proposals.acceptances.create.preview.effort", effort: params[:effort]) if params[:effort].present?) ].compact
     end

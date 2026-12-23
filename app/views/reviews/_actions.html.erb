@@ -41,13 +41,12 @@
     <% end %>
   <% when "dupe" %>
     <% leaving, staying = review_merge(record) %>
-    <p class="text-sm" data-merge-effect>
-      <span class="text-muted"><%= t("reviews.actions.merge_effect_label") %></span>
-      <%= t("reviews.actions.merge_effect", leaving: leaving.code, staying: staying.code) %>
-    </p>
+    <% if (plan = review_plan(item)) %>
+      <%= render "reviews/merge_plan", label: t("reviews.actions.merge_effect_label"), lines: plan.lines %>
+    <% end %>
     <div class="flex flex-wrap items-center gap-2">
       <% merge_path = task_merge_path(leaving) %>
-      <%= hotkey_button_to merge_path, key: "a", params: { into: staying.code, "gate[ticket]" => inline_gate_ticket(Tasks::MergesController, merge_path, into: staying.code) },
+      <%= hotkey_button_to merge_path, key: "a", params: { into: staying.code, "gate[ticket]" => (inline_gate_ticket(Tasks::MergesController, merge_path, into: staying.code, plan: plan.to_h) if plan) }.compact,
         class: "btn btn-primary btn-sm", form: { class: "contents" }, data: { command: "review-merge" } do %>
         <%= t("reviews.actions.merge") %>
       <% end %>
@@ -63,6 +62,10 @@
     <div class="flex flex-wrap items-end gap-2">
       <% unless item.door %>
         <% accept_path = proposal_acceptance_path(record) %>
+        <% plan = review_plan(item) unless record.needs_effort? || record.kind == "fechar-acao" %>
+        <% if plan&.merge %>
+          <%= render "reviews/merge_plan", label: nil, lines: plan.merge.lines %>
+        <% end %>
         <% if record.kind.in?(%w[ fechar-acao reestimar ]) %>
           <%= form_with url: accept_path, method: :post, class: "flex flex-wrap items-end gap-2", data: { review_accept: item.code } do %>
             <% if record.kind == "fechar-acao" %>
@@ -82,7 +85,7 @@
             <% end %>
           <% end %>
         <% else %>
-          <%= hotkey_button_to accept_path, key: "a", params: { "gate[ticket]" => inline_gate_ticket(Proposals::AcceptancesController, accept_path) },
+          <%= hotkey_button_to accept_path, key: "a", params: { "gate[ticket]" => (inline_gate_ticket(Proposals::AcceptancesController, accept_path, plan: plan.to_h) if plan) }.compact,
             class: "btn btn-primary btn-sm", form: { class: "contents" }, data: { command: "review-accept" } do %>
             <%= t("reviews.actions.accept") %>
           <% end %>

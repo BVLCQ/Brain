@@ -9,6 +9,9 @@
 class Documents::MovesController < ApplicationController
   include DropAnswers
 
+  # No callback here loads what the act rests on, and the files are copied before the act takes the one write lock.
+  skip_around_action :hold_gate
+
   command "inbox.move", on: :create, kind: :owner_act, gate: :confirm, inverse: "events.undo", ui: true, params: DropAnswers::PARAMS,
     scope: :document, example: { paths: [ "/Users/voce/Documentos/contratos-antigos" ] }
 

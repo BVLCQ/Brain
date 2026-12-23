@@ -296,14 +296,15 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     title stem and no link in common, and neither citing the other, a pair scores at most 0.2 (`APART`: the same
     deliverable and a person in common), so from above that it compares only the pairs that share one of the three,
     with the same result as comparing every pair. Each title's stems are read once per scan.
-  - **Merge** (`dup.merge(into: keep, title:, reason:)`): both open and different. `keep` takes the new title if
-    given, `dup`'s people and its owner when another, `dup`'s link when it has none, and `dup`'s firm due when it has
-    none, has only a suggested one, or `dup`'s is earlier; `dup`'s blockers block `keep`, the blocks between the pair
-    go, and each open task `dup` blocked is blocked by `keep` instead, with the system's note
-    `bloqueio passou de A para B (unificadas)`. `keep` gets the note `unificada com <dup>: <title>`, and `dup` is
-    dropped with `duplicate_of`, which shows it as `descartada` and "unificada em" `keep`. `task_merged` records what
-    changed. `unmerge` undoes it and reopens `dup`: a field of `keep` comes back only while it still holds what the
-    merge wrote; what was edited since stays, and the event lists it as `kept`. Reopening clears `duplicate_of`.
+  - **Merge** (`dup.merge(into: keep, title:, reason:)`): both open and different. `merge_plan` works out what it writes
+    first, written nowhere (`Task::Merge`, #102), which the gate shows and binds and `merge` writes. `keep` takes the
+    new title if given, `dup`'s people and its owner when another, `dup`'s link when it has none, and `dup`'s firm due
+    when it has none, has only a suggested one, or `dup`'s is earlier; `dup`'s blockers block `keep`, the blocks between
+    the pair go, and each open task `dup` blocked is blocked by `keep` instead, with the system's note
+    `bloqueio passou de A para B (unificadas)`. `keep` gets the note `unificada com <dup>: <title>`, and `dup` is dropped with
+    `duplicate_of`, which shows it as `descartada` and "unificada em" `keep`. `task_merged` records what changed.
+    `unmerge` undoes it and reopens `dup`: a field of `keep` comes back only while it still holds what the merge wrote;
+    what was edited since stays, and the event lists it as `kept`. Reopening clears `duplicate_of`.
 - Closing a task marks the tasks it unblocks, but never closes them: each open one gets a note from the system,
   `desbloqueada (TASK-0903 fechada)`, or `TASK-0903 fechada; ainda bloqueada por TASK-0904` when another blocker is
   still open. A dropped blocker stops blocking, without a note (Brain 2 annotates only on close).
@@ -482,6 +483,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     else `rejeitada` (dropped, or changed by the owner and left open); `atualizar-acao` is `aceita` when the owner
     changed it, `rejeitada` when it closed first; a duplicate kind is `aceita` when the duplicate was dropped (merged
     included), `rejeitada` when it closed or the task that stays closed first. An agent's own change settles nothing.
+  - `acceptance_plan` works out what accepting does, written nowhere (#102): the effect, and for `unificar-acao` the
+    merge's plan. A proposal no longer open, or whose task is closed, is refused there, before the owner is asked.
   - Batch accept works only for proposals and writes one event per item (D-08). A door (a `framework` proposal, or
     a `MSG-`, `PUB-`, `FOCUS-` or `FB-` code) is refused as `rejected_door`; a question, a duplicate pair, a
     `reestimar` proposal (accepted alone, with the new effort the owner gives, which `proposals.accept` requires; P3-08)

@@ -11,6 +11,8 @@ class ApplicationController < ActionController::Base
 
   before_action :set_shell, if: :framed?
   before_action :read_extension_views
+  # After the frame, which reads a lot and decides nothing, and before what a controller loads for its act (Gateable).
+  around_action :hold_gate, if: :gated_command?
   after_action :offer_undo, if: :offer_undo?
 
   private

@@ -35,7 +35,16 @@ class Tasks::MergesController < ApplicationController
       super - Event.where(id: super, action: "task_dropped").ids
     end
 
+    # What the merge writes: shown, bound and written as one (Task::Merge).
+    def gate_payload
+      super.merge("plan" => plan.to_h)
+    end
+
     def gate_preview
-      [ t("tasks.merges.create.preview", code: @task.code, title: @task.title, into: @into.code, into_title: @into.title) ]
+      plan.lines.map { Gate::Dialog.shown(it) }
+    end
+
+    def plan
+      @plan ||= @task.merge_plan(into: @into, title: params[:title], reason: params[:reason])
     end
 end

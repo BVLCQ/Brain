@@ -1,0 +1,71 @@
+{
+  "name": "fix-102-mobile",
+  "description": "#102 at a phone's width (390×844): what a merge writes, field by field of the two tasks, in Revisão's open proposal, in an open duplicate pair and in the batch's dialog; then the batch accepts the first merge and leaves out the second, whose target the first one changed.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"owner\") { b = Task.find_by_code!(\"TASK-0011\"); a = Task.open(title: \"Cotar a coifa com as empresas da lista\", link: \"https://prefeitura.example/exaustao\", people: %w[ caio-demo ]); a.set_due(Date.current + 1); a.add_blocker(\"TASK-0008\"); Task.find_by_code!(\"TASK-0003\").add_blocker(a); c = Task.open(title: \"Perguntar o valor da chapa usada\", people: %w[ sonia-demo ]); d = Task.open(title: \"Medir o canto novo\"); d.edit(title: \"Comprar a bancada fria para a confeitaria\"); Current.set(presence: \"agent\", actor_name: \"claude-code\") { [ a, c ].each { Proposal.propose(kind: \"unificar-acao\", summary: \"As duas pedem o mesmo orçamento\", target: it, into: b, evidence: \"as duas perguntam o preço da exaustão às mesmas empresas\", prov: \"observado\", source: \"SRC-0001\") } } }', then start the server. It opens PROP-0004 and PROP-0005 (two merges into TASK-0011) and the duplicate pair of TASK-0016 with TASK-0003. The last step merges for good, so each pass starts from a reset.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/revisao?item=PROP-0004"
+    },
+    {
+      "wait_for": "[data-review-item='PROP-0004'] [data-merge-effect]"
+    },
+    {
+      "expect_text": "TASK-0014 entra em TASK-0011, que fica."
+    },
+    {
+      "expect_text": "link: TASK-0011 (vazio) · TASK-0014 “https://prefeitura.example/exaustao” → fica com “https://prefeitura.example/exaustao”"
+    },
+    {
+      "screenshot": "fix-102-proposta-aberta"
+    },
+    {
+      "goto": "/revisao?item=DUPE:TASK-0003:TASK-0016"
+    },
+    {
+      "wait_for": "[data-merge-effect]"
+    },
+    {
+      "expect_text": "TASK-0016 entra em TASK-0003, que fica."
+    },
+    {
+      "screenshot": "fix-102-par-aberto"
+    },
+    {
+      "goto": "/revisao?tipo=propostas"
+    },
+    {
+      "click": "[data-command=review-batch-all]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "PROP-0004 · Unificar TASK-0014"
+    },
+    {
+      "screenshot": "fix-102-lote"
+    },
+    {
+      "click": "dialog#gate-dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "PROP-0005 (o conteúdo mudou depois que o portão abriu"
+    },
+    {
+      "screenshot": "fix-102-lote-um-de-fora"
+    }
+  ]
+}

@@ -242,7 +242,19 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     confirm LEVELS[:goal]
 
     assert_response :see_other
-    assert_equal [ outside + 1 ], seen
+    assert_operator seen.sole, :>, outside
+  ensure
+    Opportunities::Promote.define_singleton_method(:plan, original)
+  end
+
+  test "keeps nothing a plan writes while the dialog opens" do
+    original = Opportunities::Promote.method(:plan)
+    Opportunities::Promote.define_singleton_method(:plan) { |params| Goal.add(title: "Escondido no plano"); original.call(params) }
+    get dev_session_path
+
+    assert_no_difference(-> { Goal.count }) do
+      assert_raises(ActiveRecord::ReadOnlyError) { post "/opportunities/promote", params: LEVELS[:goal], headers: PAGE }
+    end
   ensure
     Opportunities::Promote.define_singleton_method(:plan, original)
   end

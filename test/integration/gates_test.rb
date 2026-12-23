@@ -434,6 +434,84 @@ class GatesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # -- what the gate reads, and when (#102) ----------------------------------------------------------------------------------
+
+  # Opening a dialog writes nothing, so it must not queue behind a long writer for SQLite's one write lock; the answer
+  # reads all the act rests on, the record a `before_action` loads included, in the transaction that holds the act.
+  { "actions.merge" => Task, "plan.revise_goal" => Goal }.each do |row, model|
+    test "opens the #{row} dialog in no transaction, and reads what the act rests on in the act's own" do
+      as_owner(row) do
+        outside = ApplicationRecord.connection.open_transactions
+        assert_equal [ outside ], transactions_finding(model) { open_gate(row, GATES[row]) }.uniq
+
+        answer = answer(row)
+        read = transactions_finding(model) { process verb_of(row), GATES[row][:path], params: scoped(row, GATES[row][:body]).merge(answer), headers: PAGE }
+        assert_response :see_other
+        assert_operator read.min, :>, outside, read.inspect
+      end
+    end
+  end
+
+  test "reads from the database what the request had read before the act's transaction, never from its query cache" do
+    call = GATES["actions.merge"]
+
+    as_owner("actions.merge") do
+      ticket = open_gate("actions.merge", call)
+      # Another connection's write, which this one's cache cannot know of, just after this request read the same row.
+      before_the_gate(Tasks::MergesController) do
+        Task.find_by_code!("TASK-0904")
+        ApplicationRecord.connection.raw_connection.execute("UPDATE tasks SET title = 'Título do agente' WHERE code = 'TASK-0904'")
+      end
+
+      post call[:path], params: call[:body].merge(gate: { ticket: }), headers: PAGE
+      assert_response :unprocessable_content
+      assert_match %r{o conteúdo mudou}, response.body
+      assert_match %r{Título do agente}, response.body
+      assert_not call[:done].()
+    end
+  ensure
+    Tasks::MergesController.remove_method(:read_extension_views)
+  end
+
+  test "takes back a refused act even when the controller's own callback answers the refusal" do
+    confirm = GateFixturesController.instance_method(:confirm)
+    GateFixturesController.around_action(:swallow)
+    GateFixturesController.define_method(:swallow) do |&block|
+      block.call
+    rescue Brain::Error::Validation
+      head :no_content
+    end
+    GateFixturesController.define_method(:confirm) { Task.find_by_code!(params[:id]).park; raise Brain::Error::Validation, "depois de gravar" }
+
+    as_owner do
+      ticket = open_gate("confirm", GATES["confirm"])
+      assert_no_difference(-> { Event.count }) { post GATES["confirm"][:path], params: { gate: { ticket: } }, headers: PAGE }
+      assert_response :no_content
+      assert_not GATES["confirm"][:done].()
+    end
+  ensure
+    GateFixturesController.skip_around_action(:swallow)
+    GateFixturesController.remove_method(:swallow)
+    GateFixturesController.define_method(:confirm, confirm)
+  end
+
+  # A refusal of that kind from before the gate was worked out has no dialog to come back with: it is said as it is.
+  test "says a gate_required raised before there was a gate as the refusal it is" do
+    dialogs = 0
+    GateFixturesController.define_method(:gate_payload) { raise Brain::Error::GateRequired, "antes do portão" }
+    GateFixturesController.define_method(:show_gate) { |*args, **options| dialogs += 1; super(*args, **options) }
+
+    as_owner do
+      error = assert_raises(Brain::Error::GateRequired) { post GATES["confirm"][:path], headers: PAGE }
+      assert_equal "antes do portão", error.message
+      assert_equal 0, dialogs, "Rails would hide the dialog's own failure behind the refusal that caused it"
+      post "#{GATES["confirm"][:path]}.json", params: {}.to_json, headers: { "Content-Type" => "application/json" }
+      assert_equal [ 403, "antes do portão" ], [ response.status, response.parsed_body.dig("error", "message") ]
+    end
+  ensure
+    GateFixturesController.remove_method(:gate_payload, :show_gate)
+  end
+
   test "renders the dialog on a page of its own for a submit that is not Turbo's, with Cancelar back where the owner was" do
     get "/dev/session"
     post "/configuracoes/extensoes/modo-desenvolvedor", headers: { "Referer" => "http://127.0.0.1/configuracoes/extensoes" }
@@ -448,6 +526,21 @@ class GatesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # How many transactions were open each time the request looked a record up by its code.
+    def transactions_finding(model)
+      depths, find = [], model.method(:find_by_code!)
+      model.define_singleton_method(:find_by_code!) { |code| depths << ApplicationRecord.connection.open_transactions; find.call(code) }
+      yield
+      depths
+    ensure
+      model.singleton_class.remove_method(:find_by_code!)
+    end
+
+    # Runs the block in the request's last callback before its gate.
+    def before_the_gate(controller, &block)
+      controller.define_method(:read_extension_views) { super().tap { block.call } }
+    end
+
     # As the owner, on the test's routes, or the app's own for a real command.
     def as_owner(gate = nil, &block)
       on_routes_of(gate) do

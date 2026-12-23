@@ -920,7 +920,6 @@ pt-BR:
       create:
         merged: "%{code} entrou em %{into}, que fica."
         proposed: "Sem decisor ligado: %{proposal} pede ao dono para unir %{code} em %{into}."
-        preview: "%{code} (%{title}) entra em %{into} (%{into_title}), que fica com o que só a outra tinha: pessoas, link, prazo e bloqueios."
     not_duplicates:
       create:
         kept: "%{code} × %{other}: par julgado como tarefas diferentes; não volta na varredura."
@@ -1128,6 +1127,20 @@ pt-BR:
       move_not_mine: "%{action}: só as tarefas da lista Minhas mudam de coluna — %{code} está em %{list}"
       move_not_open: "%{action}: %{code} não está aberta (%{status}) — reabrir pede um motivo"
       still_blocked: "%{action}: %{code} segue bloqueada por %{blockers} — resolva o bloqueio para movê-la"
+    # What merging two tasks writes, as the gate and Revisão's open item show it (Task::Merge).
+    merge_plan:
+      into: "%{from} entra em %{into}, que fica."
+      field: "%{field}: %{into} %{stays} · %{from} %{leaves} → fica com %{ends}"
+      none: "(vazio)"
+      title: "título"
+      link: "link"
+      due: "prazo"
+      people: "pessoas"
+      blocked_by: "bloqueada por"
+      blocks: "bloqueia"
+      owner: "%{name} (responsável)"
+      suggested: "%{day}, sugerido"
+      dropped: "%{from} é descartada (estava %{status}), motivo: %{reason}"
     duplicates:
       suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
       judged_on_open: "julgada diferente ao abrir"
@@ -2925,7 +2938,6 @@ pt-BR:
       answer: "Responder"
       conversation: "Abrir a conversa"
       merge_effect_label: "Se unir:"
-      merge_effect: "%{leaving} entra em %{staying}, que fica com o que só a outra tinha."
       merge: "Unir"
       keep: "Manter as duas"
       door: "Uma porta não se aceita com um clique: o conteúdo acima sairia da máquina. Aqui ela só pode ser rejeitada."
@@ -2952,6 +2964,7 @@ pt-BR:
           other: "Ficaram de fora %{count} itens: %{items}."
         failed_more: "%{items} e mais %{count}"
         summary: "%{accepted} aceitas, %{failed} de fora."
+        changed: "%{action}: mudou depois que o portão abriu: %{items}. Nada foi aceito — confira de novo o lote e aprove de novo"
         preview:
           not_proposal: "não é uma proposta: fica de fora do lote"
           not_open: "não está aberta (%{status}): fica de fora"

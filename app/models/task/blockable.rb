@@ -48,13 +48,10 @@ module Task::Blockable
     end
   end
 
-  # A merge re-points this task's blocker from the duplicate to the task that stays (Brain 2's `action merge`), and
-  # the system says so. Returns the new block, or nil when `to` already blocked this task.
-  def move_blocker(from:, to:)
-    blocker_links.find_by!(blocker: from).destroy!
-    created = blocker_links.create!(blocker: to) unless blocker_links.exists?(blocker: to)
+  # A merge re-points this task's blocker from the duplicate to the task that stays (Brain 2's `action merge`), and the
+  # system says so.
+  def note_block_moved(from:, to:)
     note_from_system I18n.t("tasks.notes.block_moved", from: from.code, to: to.code)
-    created
   end
 
   # Undoing the merge puts the block back on the duplicate.

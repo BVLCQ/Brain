@@ -55,6 +55,25 @@ module ReviewsHelper
     Gate.new(controller.command_declarations.fetch("create"), payload: payload.stringify_keys, destination: "POST #{path}").ticket
   end
 
+  # What accepting the open item writes, for its control to show and its ticket to bind as one value: a pair's
+  # merge, a proposal's acceptance. Nil when the model would refuse it: the control then carries no ticket, and pressing
+  # it says why.
+  def review_plan(item)
+    if item.kind == "dupe"
+      leaving, staying = review_merge(item.record)
+      leaving.merge_plan(into: staying)
+    else
+      item.record.acceptance_plan
+    end
+  rescue Brain::Error::Validation
+    nil
+  end
+
+  # The gate's own words for a plan's lines, so the open item and the dialog read the same.
+  def review_plan_lines(lines)
+    lines.map { Gate::Dialog.shown(it) }
+  end
+
   # A duplicate pair as Revisão decides it: the newer task (the higher number) leaves, or is judged against the older
   # one, which stays.
   def review_merge(pair)

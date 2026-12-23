@@ -90,10 +90,16 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     assert_match(/#{good} \(esta aprovação já foi usada/, flash[:alert])
     assert Proposal.find_by!(code: good).pending?, "the replayed item's acceptance is rolled back with its refusal"
 
-    assert_difference -> { Approval.count }, +1 do
+    # Its dialog said it stays out, since its task was closed. The task is open again, so accepting it is another act: asked again.
+    assert_no_difference -> { Approval.count } do
       post batch_acceptance_path, params: { codes: [ closing ], gate: { tickets: } }, headers: PAGE
     end
-    assert Proposal.find_by!(code: closing).accepted?, "its unused ticket still approves it once"
+    assert_select "[data-gate-error]", text: /mudou depois que o portão abriu: #{closing}\./
+    assert_select "[data-gate-preview]", text: /#{closing} · Fechar TASK-/
+    assert_difference -> { Approval.count }, +1 do
+      post batch_acceptance_path, params: { codes: [ closing ], gate: { tickets: tickets_in } }, headers: PAGE
+    end
+    assert Proposal.find_by!(code: closing).accepted?
   end
 
   test "refuses a ticket of another item: each ticket binds its own code" do
@@ -106,7 +112,8 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
       post batch_acceptance_path, params: { codes: [ second ], gate: { tickets: { second => ticket } } }, headers: PAGE
     end
     assert Proposal.find_by!(code: second).pending?
-    assert_match(/o conteúdo mudou/, flash[:alert])
+    assert_response :unprocessable_content
+    assert_select "[data-gate-error]", text: /mudou depois que o portão abriu: #{second}\./
   end
 
   test "lets an agent relaying the owner's yes accept a batch, each item approved via cli with his words" do
@@ -301,9 +308,8 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     acting_as(:owner) { tasks(:forno_novo).close(how: "chegou") }
     sign_in_as_owner
     post proposal_acceptance_path("PROP-0901"), params: { effort: "2h" }, headers: PAGE
-    post proposal_acceptance_path("PROP-0901"), params: { effort: "2h", gate: { ticket: ticket_in } }, headers: PAGE
 
-    assert_response :see_other
+    assert_response :see_other, "refused before the gate asks anything"
     assert_equal "TASK-0902 já está fechada", flash[:alert]
   end
 

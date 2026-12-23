@@ -41,6 +41,9 @@ Each entry names the trap, where it bit (PR), and the rule.
    (#60).
    - The dialog, the ticket and the act read one value, worked out inside the act's transaction. What must be ready before
      it (`prepare_gated_act`, a move's copies) decides nothing: work the value out again inside, and compare the two.
+   - So is the record it is worked out from. One a `before_action` loads before that transaction, or a query the request's
+     cache answers, is already old: the rename that came between took the old ticket (#102).
+   - Where the owner acts on an open item with no dialog, that item is the gate: it prints the same value.
    - Test each part of it changing while the dialog is open, and something unrelated changing too, which must pass.
 
 ## One writer and history

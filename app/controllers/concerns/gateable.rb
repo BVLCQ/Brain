@@ -13,7 +13,9 @@
 # an action that recorded nothing changed nothing, and nothing was approved.
 #
 # A controller may say what the dialog binds and shows, for a command whose payload is not its params (a door's):
-#   gate_payload      what will run (default: the checked params, but the reason), asked for inside the act's transaction
+#   gate_payload      what will run (default: the checked params, but the reason the gate asks). A command that writes more
+#                     than its params adds the plan of it, the one value the dialog prints, the ticket binds and the act
+#                     writes (#60, #102: Task::Merge)
 #   gate_destination  where it goes (default: the method and the path, which names the record)
 #   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it, with no before
 #                     and after: a `structural` command, P3-09, overrides it with the diff of what it changes)
@@ -36,8 +38,28 @@ module Gateable
   KEY = "gate"
 
   private
-    # The gate stands between the callbacks and the action itself, so it asks after everything the page needs is set
-    # (the shell, the record a path names), and the act it lets through is the action alone.
+    # Everything the act rests on is read in the transaction that holds it (ApplicationController's `around_action`, after
+    # the shell and before a controller's own callbacks): the record a `before_action` loads, the payload the ticket is
+    # compared with and the act see one state of the database (#102). A controller whose callbacks load nothing may skip it,
+    # to do something long before its act takes SQLite's one write lock.
+    #
+    # The owner's call with no ticket only opens the dialog, so it takes no transaction: a long writer may hold the lock,
+    # and a dialog waits for nobody.
+    def hold_gate(&)
+      gate_answered? ? holding_the_write(&) : yield
+    end
+
+    def gate_answered?
+      Current.voice != "owner" || gate_answer[:ticket].present?
+    end
+
+    # A writing transaction (IMMEDIATE), reading from the database what the request may have read before it.
+    def holding_the_write(**options, &)
+      ApplicationRecord.connection.clear_query_cache
+      ApplicationRecord.transaction(**options, &)
+    end
+
+    # The gate stands between the callbacks and the action itself, and the act it lets through is the action alone.
     def send_action(method_name, *args)
       if gated_command?
         through_gate { super(method_name, *args) }
@@ -54,8 +76,7 @@ module Gateable
       gate = nil
       prepare_gated_act
 
-      ApplicationRecord.transaction do
-        # Worked out in here, so what the ticket is compared with is what the act then finds (#60).
+      gate_transaction do
         gate = Gate.new(declared_command, payload: gate_payload, destination: gate_destination)
         nonce = admit(gate)
         @gate_admitted = true
@@ -63,9 +84,17 @@ module Gateable
       end
       answer_gated_act
     rescue Brain::Error::GateRequired => refusal
+      # A refusal from before there was a gate (the payload's own) has no dialog to come back with.
       raise if gate.nil? || @gate_admitted || !gate_page?
 
       show_gate gate, refusal: (refusal if gate_answer[:ticket])
+    end
+
+    # The act's own, inside the one `hold_gate` opened: what a refusal rolls back is gone before anyone answers it, even a
+    # controller's callback that rescues it. With no answer there is no act, and nothing to roll back: the database
+    # refuses any write, such as one of an extension's `plan`, which would stay.
+    def gate_transaction(&)
+      gate_answered? ? holding_the_write(requires_new: true, &) : ActiveRecord::Base.while_preventing_writes(&)
     end
 
     # Inside the transaction that will hold the act, so a ticket whose first submit has just committed is seen as used:
@@ -105,7 +134,12 @@ module Gateable
     end
 
     def gate_payload
-      @checked_params.except("reason")
+      carried_params
+    end
+
+    # The params the dialog shows and carries: all but the reason of a gate that asks one, which is its answer.
+    def carried_params
+      Gate::REASONED.include?(declared_command.gate) ? @checked_params.except("reason") : @checked_params
     end
 
     # The method and the path, whichever face asks: `/x.json` and `/x` are one destination.
@@ -140,7 +174,7 @@ module Gateable
     end
 
     def show_gate(gate, refusal: nil)
-      @gate = Gate::Dialog.new(gate, ticket: gate.ticket, params: @checked_params.except("reason"), scope: declared_command.scope,
+      @gate = Gate::Dialog.new(gate, ticket: gate.ticket, params: carried_params, scope: declared_command.scope,
         url: request.path, method: request.request_method, back: gate_back, preview: gate_preview, warning: gate_warning, refusal:, **gate_words)
 
       respond_to do |format|

@@ -22,9 +22,10 @@ module Proposal::Acceptable
   class_methods do
     # Brain 2's `review accept <codes…>`. Codes come in any form; the queue's duplicate pairs as `DUPE:TASK-…:TASK-…`.
     # Returns the accepted proposals, and each refused code with its status (`rejected_door`, `rejected_kind`, `error`)
-    # and why. A block runs inside each item's own transaction, after its acceptance: the command layer takes that
-    # item's approval there (a ticket approves one approvable, P3-08), and a refusal it raises refuses that item alone.
-    def accept_batch(codes, prov: nil, source: nil, occurred_on: nil, &each_accepted)
+    # and why. A block runs inside each item's own transaction, around its acceptance, which it yields to: the command
+    # layer compares there what the owner saw with what is there now and takes that item's approval (a ticket approves one
+    # approvable, P3-08), and a refusal it raises refuses that item alone.
+    def accept_batch(codes, prov: nil, source: nil, occurred_on: nil, &around)
       require_owner_gate(:accepted, :owner_only)
 
       Array(codes).filter_map { review_code(it) }.uniq.each_with_object(BatchResult.new(accepted: [], failed: [])) do |code, result|
@@ -37,8 +38,8 @@ module Proposal::Acceptable
         else
           begin
             transaction(requires_new: true) do
-              proposal.accept(prov:, source:, occurred_on:)
-              each_accepted&.call(proposal)
+              acceptance = -> { proposal.accept(prov:, source:, occurred_on:) }
+              around ? around.call(proposal, &acceptance) : acceptance.call
             end
             result.accepted << proposal
           rescue Brain::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error
@@ -72,10 +73,17 @@ module Proposal::Acceptable
       end
   end
 
+  # What accepting it would write, written nowhere (Proposal::Acceptance), or the refusal: what the model refuses needs
+  # nobody's yes.
+  def acceptance_plan
+    refuse_unacceptable
+
+    Proposal::Acceptance.new(effect: acceptance, merge: (target.merge_plan(into:, reason: summary) if kind == "unificar-acao" && target && into))
+  end
+
   def accept(how: nil, effort: nil, prov: nil, source: nil, occurred_on: nil)
     require_owner_gate(:accepted, :owner_only)
-    refuse_to(:accepted, :not_open, status:) unless pending?
-    refuse_to(:accepted, :target_closed, target: target.code, status: target.status) if target_closed?
+    refuse_unacceptable
 
     transaction do
       update!(status: "aceita", closed_on: occurred_on || Current.today)
@@ -100,6 +108,11 @@ module Proposal::Acceptable
   end
 
   private
+    def refuse_unacceptable
+      refuse_to(:accepted, :not_open, status:) unless pending?
+      refuse_to(:accepted, :target_closed, target: target.code, status: target.status) if target_closed?
+    end
+
     def apply_effect(how:, effort:, **provenance)
       case kind
       when "fechar-acao" then target&.close(how: how.presence || summary, **provenance)

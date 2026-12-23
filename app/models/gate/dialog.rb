@@ -2,6 +2,16 @@
 # asks, the act in words, what the act carries (its preview, or for an exact payload the payload itself with its
 # destination and short digest), the field the gate asks for, and the command's params carried along with the ticket.
 class Gate::Dialog
+  # What a reader cannot see, or what would break a line in two: controls, format characters (zero-width, bidi, tags) and
+  # the Unicode line breaks.
+  INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/
+
+  # A plan's line as the owner reads it, here and in Revisão's open item: it holds text an agent wrote, so it stays one
+  # line, and a character he could not see is shown by its code.
+  def self.shown(line)
+    line.gsub(INVISIBLE) { format("[U+%04X]", it.ord) }
+  end
+
   attr_reader :gate, :ticket, :tickets, :url, :method, :back, :warning, :refusal, :id
 
   delegate :kind, :name, :destination, :short_digest, :reasoned?, to: :gate

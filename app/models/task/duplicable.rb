@@ -63,9 +63,17 @@ module Task::Duplicable
     dropped? && duplicate_of.present?
   end
 
-  # This task is the duplicate; `into` stays. It takes a new title if given, this one's people (and its owner, when
-  # another), its link when it has none, its firm due when that is earlier or its own is missing or only suggested, and
-  # its blockers both ways; the open tasks this one blocked are blocked by `into` instead. This one is dropped.
+  # What merging this duplicate into the task that stays would write, written nowhere (Task::Merge), or the refusal: a
+  # pair that cannot be merged needs nobody's yes.
+  def merge_plan(into:, title: nil, reason: nil)
+    keep = self.class.find_task(into)
+    refuse_merge_pair(keep)
+
+    Task::Merge.plan(self, keep, title: title.presence, reason: reason.presence || I18n.t("tasks.duplicates.merged_reason", code: keep.code))
+  end
+
+  # This task is the duplicate; `into` stays and takes what `merge_plan` says, worked out in the transaction that writes
+  # it: behind the command's gate, the one that compared it with what the owner saw. This one is dropped.
   def merge(into:, title: nil, reason: nil, prov: nil, source: nil, occurred_on: nil)
     require_merge_voice(:merged)
     merge_into(self.class.find_task(into), title:, reason:, prov:, source:, occurred_on:)
@@ -148,21 +156,18 @@ module Task::Duplicable
 
   private
     def merge_into(keep, title:, reason:, prov:, source:, occurred_on:, verdict: nil)
-      refuse_merge_pair(keep)
-
       transaction do
-        before = keep.merge_state
-        keep.update!(merged_changes(keep, title))
-        people = absorb_people(keep)
-        added, removed = absorb_blocks(keep)
+        plan = merge_plan(into: keep, title:, reason:)
+        keep.update!(plan.changes)
+        plan.joining.each { |slug| keep.involvements.create!(person: Person.find_by!(slug:)) }
+        move_blocks(keep, plan)
         note = I18n.t("tasks.notes.merged", code:, title: self.title)
         keep.notes.create!(body: note, author: Current.actor_kind)
 
         keep.track_event :merged, prov:, source:, occurred_on:, verdict:, particulars: {
-          from: code, before:, after: keep.merge_state, people:, links_added: added, links_removed: removed, note:
+          from: code, before: plan.before, after: plan.after, people: plan.joining, links_added: plan.links_added, links_removed: plan.links_removed, note:
         }
-        drop reason: reason.presence || I18n.t("tasks.duplicates.merged_reason", code: keep.code), duplicate_of: keep,
-          prov:, source:, occurred_on:, verdict:
+        drop reason: plan.reason, duplicate_of: keep, prov:, source:, occurred_on:, verdict:
       end
     end
 
@@ -197,47 +202,13 @@ module Task::Duplicable
       end
     end
 
-    def merged_changes(keep, title)
-      changes = {}
-      changes[:title] = title if title.present?
-      changes[:link] = link if link.present? && keep.link.blank?
-      changes.merge!(due_on:, due_suggested: false, due_reason: nil) if earlier_firm_due?(keep)
-      changes
-    end
+    # The blocks the plan takes away and adds, and the system's note on each open task whose blocker changed.
+    def move_blocks(keep, plan)
+      tasks = Task.where(code: [ *plan.links_added, *plan.links_removed ].flatten).index_by(&:code)
 
-    def earlier_firm_due?(keep)
-      due_on && !due_suggested? && (keep.due_on.nil? || keep.due_suggested? || due_on < keep.due_on)
-    end
-
-    def absorb_people(keep)
-      (people.order(:id).to_a + (owner == keep.owner ? [] : [ owner ]) - keep.people.to_a).uniq.each do
-        keep.involvements.create!(person: it)
-      end.map(&:slug)
-    end
-
-    # Blocks as [blocker, blocked] codes. The pair's own blocks go; this one's blockers block `into` too; what this one
-    # unblocks, `into` unblocks, and an open task this one blocked is blocked by `into` instead, with the system's note.
-    def absorb_blocks(keep)
-      removed = TaskBlock.where(blocker: [ self, keep ], blocked: [ self, keep ]).includes(:blocker, :blocked).map do
-        it.destroy!
-        [ it.blocker.code, it.blocked.code ]
-      end
-      added = (blocked_by.order(:code).to_a - keep.blocked_by.to_a).map do
-        keep.blocker_links.create!(blocker: it)
-        [ it.code, keep.code ]
-      end
-
-      unblocks.order(:code).each do |other|
-        if other.open?
-          added << [ keep.code, other.code ] if other.move_blocker(from: self, to: keep)
-          removed << [ code, other.code ]
-        elsif !keep.unblocks.include?(other)
-          keep.blocked_links.create!(blocked: other)
-          added << [ keep.code, other.code ]
-        end
-      end
-
-      [ added, removed ]
+      plan.links_removed.each { |blocker, blocked| TaskBlock.find_by!(blocker: tasks[blocker], blocked: tasks[blocked]).destroy! }
+      plan.links_added.each { |blocker, blocked| TaskBlock.create!(blocker: tasks[blocker], blocked: tasks[blocked]) }
+      plan.moved.each { tasks[it].note_block_moved(from: self, to: keep) }
     end
 
     def restore_fields(keep, merging)

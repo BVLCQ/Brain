@@ -310,7 +310,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
 
     walks.clear
     post documents_moves_path, params: { document: { paths: [ @file.to_s ] } }, headers: PAGE
-    assert_equal [ [ 1, true ], [ 2, false ] ], walks, "and so does the walk that opens the dialog"
+    assert_equal [ [ 1, true ], [ 1, true ] ], walks, "the test's own alone: opening the dialog takes no transaction"
   end
 
   # Each of them the owner's own page could send. `ticket` is one that was good for this very file.

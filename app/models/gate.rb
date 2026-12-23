@@ -66,6 +66,12 @@ class Gate
     self.class.verifier.generate({ "command" => name, "digest" => digest, "nonce" => SecureRandom.uuid }, purpose: :gate, expires_in: TICKET_TTL)
   end
 
+  # Whether a ticket of this command, still good, was for something else: what it approved changed since.
+  def changed?(ticket)
+    data = read(ticket)
+    data.present? && data["command"] == name && !matches?(data)
+  end
+
   # Lets the call through for whoever speaks now (Current), or raises the refusal. Answers the ticket's nonce for the
   # owner's session, nil for anyone else.
   def admit(ticket: nil, reason: nil, typed: nil)
@@ -82,11 +88,15 @@ class Gate
       data = read(ticket)
 
       refuse :ticket if data.nil? || data["command"] != name
-      refuse :payload_changed unless ActiveSupport::SecurityUtils.secure_compare(data["digest"].to_s, digest)
+      refuse :payload_changed unless matches?(data)
       require_reason reason
       refuse :typed, field: "typed" if kind == "typed_consent" && !self.class.typed_consent?(typed)
 
       data["nonce"]
+    end
+
+    def matches?(data)
+      ActiveSupport::SecurityUtils.secure_compare(data["digest"].to_s, digest)
     end
 
     def admit_relay(reason)
