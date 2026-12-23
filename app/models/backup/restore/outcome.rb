@@ -27,7 +27,10 @@ module Backup::Restore::Outcome
         job.update { it["memory"] = "in_step" } if asked_at(state) && !memory_pending?(state)
       elsif (verb = VERBS[state["status"]])
         applied = state["status"] == "succeeded"
-        begin_on_these_databases(state) if applied
+        if applied
+          Backup::Restore::Closing.settle(state)
+          begin_on_these_databases(state)
+        end
         tell_once(verb, state) { take_the_servers_account(state) if applied }
         asked = applied && ask_for_a_sync(state)
         Search::RebuildJob.perform_later if applied

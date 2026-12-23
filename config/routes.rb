@@ -157,6 +157,8 @@ Rails.application.routes.draw do
     resource :backup, only: %i[ show update ], path: "backup", controller: "backup" do
       resources :copies, only: :create, path: "copias", controller: "backup_copies"
       resource :reveal, only: :create, path: "mostrar", controller: "backup_reveals"
+      # "Restaurar…" and "Voltar para a anterior" (P6-05c).
+      resource :restore, only: :create, path: "restauracao"
     end
     # Atualização e Novidades (B-08, B-15, P8-05): look for a new version, and apply it, the owner's act.
     resource :update, only: :show, path: "atualizacao", controller: "update" do

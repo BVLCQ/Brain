@@ -1,0 +1,36 @@
+# The last restore as the Backup page tells it: its steps while it runs, how it ended in the words Saúde has, beside the copy it
+# was of when nothing changed, what stayed closed, and the Brains there are to go back to.
+class Backup::Restore::Told
+  attr_reader :state
+
+  def initialize(state = Backup::Restore.job.read)
+    @state = state
+  end
+
+  def available? = Backup::Restore.availability.call
+  def running? = state.present? && Backup::Restore.under_way?
+  def steps = Brain::Updater::Restore::Job::STEPS.map { [ it, state.dig("steps", it, "state") || "pending" ] }
+  # The detached program is waiting for a file of his on its way into Brain, or back, before it stops anything (Switcher).
+  def waiting_for_a_move?
+    states = steps.to_h
+    running? && states["migrate"] == "done" && states["stop"] == "pending" && Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
+  end
+
+  def at = state.dig("plan", "at")
+
+  # Saúde's own finding on it (Health::Checks.restore): level and cause, or nil once there is nothing to say.
+  def finding
+    @finding ||= Health::Checks.restore if state && !running?
+  end
+
+  # The copy one that did not go on was of, which stays in the list with why; nil when it is told at the top.
+  def refused_copy
+    state.dig("plan", "copy") if finding&.reason.to_s == "failed"
+  end
+
+  def kept = @kept ||= Backup::Restore.kept
+  # The space a kept Brain takes, which only he lets go.
+  def size_of(kept) = kept.folder.find.sum { it.lstat.file? ? it.lstat.size : 0 }
+  def settings_kept? = Backup::Restore::Closing.told.key?(Backup::Restore::Closing::SETTINGS)
+  def closed = @closed ||= Backup::Restore::Closing.standing
+end

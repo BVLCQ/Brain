@@ -5,8 +5,8 @@
 # first half runs here, beside the Brain that goes on working, and nothing of that Brain changes in it (Preparation); the
 # detached program does the switch (Brain::Updater::Restore::Switcher).
 #
-# Only the owner in person starts one: he is an argument (`by:`, Backup::InPerson), and there is no command. Nothing calls it
-# yet; its gate and its page are P6-05c's.
+# Only the owner in person starts one: he is an argument (`by:`, Backup::InPerson), and there is no command. Configurações ›
+# Backup starts it, behind the gate that says what it does (Backup::Restore::Plan).
 class Backup::Restore
   IRREVERSIBLE = "the Brain that was there is kept whole, and going back to it is the same switch the other way, the owner's in person, not an undo"
 
@@ -29,7 +29,7 @@ class Backup::Restore
     def act_of(action)
       case action.to_s
       when "restore_started" then Eventable::Act.new(kind: "owner_act", undo: nil, irreversible: IRREVERSIBLE, decided: false)
-      when "restore_applied", "restore_rolled_back", "restore_failed" then Eventable::Act.new(kind: "fact", undo: nil, irreversible: nil, decided: false)
+      when "restore_applied", "restore_rolled_back", "restore_failed", Closing::ACTION then Eventable::Act.new(kind: "fact", undo: nil, irreversible: nil, decided: false)
       end
     end
 
@@ -43,11 +43,15 @@ class Backup::Restore
     def unsettled? = job.read.then { it.present? && !it["settled"] }
 
     # The first start on the databases a switch put in place, before Brain answers a request or runs a job (config/initializers/
-    # backup.rb): what waited or ran in them, days ago, is closed. Never on today's own, back where they were, nor
-    # what he started on them before a second start.
+    # backup.rb): what waited or ran in them, days ago, is closed, and what he had off, or set otherwise, is as he had it (Closing).
+    # Both or neither. Never on today's own, back where they were, nor what he started on them before a second start.
     def arrive
-      state = job.read
-      Run.close_restored(untouched_since: left_at(state)) if arrived?(state)
+      return unless arrived?(state = job.read)
+
+      ApplicationRecord.transaction do
+        Closing.settle(state)
+        Run.close_restored(untouched_since: left_at(state))
+      end
     end
 
     # Whether the databases that are live are the ones this job brought, and nobody was told yet.
@@ -63,6 +67,20 @@ class Backup::Restore
     def settle_later(**)
       state = job.read
       Backup::SettleRestoreJob.set(**).perform_later if state && !state["settled"]
+    end
+
+    # The backup's lock, for whoever starts a restore inside a transaction of its own (the page's gate): taken before the
+    # transaction, so nobody who holds it waits for the database meanwhile, and once, as a lock taken twice waits for itself.
+    def exclusively
+      return yield if ActiveSupport::IsolatedExecutionState[:restore_exclusively]
+
+      Run::Lock.hold_kind(Backup::KIND) do
+        ActiveSupport::IsolatedExecutionState[:restore_exclusively] = true
+        Outcome.settle
+        yield
+      ensure
+        ActiveSupport::IsolatedExecutionState[:restore_exclusively] = nil
+      end
     end
 
     # The copies newer than the Brain a restore put in place, by name, with that Brain's date: what is only in them has no row
@@ -102,8 +120,7 @@ class Backup::Restore
         raise ArgumentError, "a restore is the owner's in person (Backup::InPerson)" unless by.instance_of?(Backup::InPerson)
 
         owner = by.spend
-        Run::Lock.hold_kind(Backup::KIND) do
-          Outcome.settle
+        exclusively do
           refuse_for_now :unavailable unless availability.call
           refuse_for_now :running if job.running? || job.unsettled?
           refuse_for_now :updating if Update.job.running? || Update.job.unsettled?

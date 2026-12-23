@@ -146,10 +146,11 @@ How to change it:
 | P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03 | C-09 |
 | P6-05a | 6 | Backup and restore, part a: the copy, weekly and on demand | UI | Sim — cfg-backup B | P6-01a | C-11, J-04, N-12 |
 | P6-05b | 6 | Backup and restore, part b: the restore's engine, the switch and its way back, reached from nowhere yet | code | — | P6-05a | C-11 |
-| P6-05c | 6 | Backup and restore, part c: the restore itself, with its gate and its page | UI | Sim — cfg-backup B | P6-05b | C-11, J-04, N-12 |
+| P6-05c | 6 | Backup and restore, part c: the restore itself, with its gate, its page and the way back | UI | Sim — cfg-backup B | P6-05b | C-11, J-04, N-12 |
+| P6-05d | 6 | Backup and restore, part d: letting the kept Brain go | UI | Sim — cfg-backup B | P6-05c | C-11 |
 | P6-06 | 6 | Opportunity folders and one-pagers (the `opportunity_drive` extension: `requires` `opportunities` and `google`, declares its door) | UI | Sim — drive-pastas B | P6-01a P1-14 P4-12 | J-05, J-08, N-07 |
 | ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
-| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03 P6-04 P6-05a P6-05b P6-05c P6-06 | H-06, J-07 |
+| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03 P6-04 P6-05a P6-05b P6-05c P6-05d P6-06 | H-06, J-07 |
 | P6-09 | 6 | Report | docs | — | P6-08 | — |
 | P7-01 | 7 | Declarative runtime | UI | Sim — relatorios E, encomendas A | P4-12 | N-03, R1, R10, R11 |
 | P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01 P6-03 | K-03, N-02, O-03 |

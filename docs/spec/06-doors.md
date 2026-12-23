@@ -201,8 +201,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 - **Restore** (the owner in person, confirm gate: no command, so no agent and no relayed voice). The owner picks a local
   backup. Brain restores it into a **new** data directory, verifies it, switches to it, and keeps the previous one for
   rollback. The restore also brings back the setup preferences.
-- **The engine, as built (P6-05b, [ADR-0025](../adr/0025-the-readings-of-the-backup.md) items 13 to 24).** Nothing calls it
-  until P6-05c. `Backup::Restore.from_copy` and `.back_to` take the owner in person as an argument, and start one live job, the
+- **The engine, as built (P6-05b, [ADR-0025](../adr/0025-the-readings-of-the-backup.md) items 13 to 24).**
+  `Backup::Restore.from_copy` and `.back_to` take the owner in person as an argument, and start one live job, the
   file `<data>/restore/job.json`:
   - **Beside the Brain that works** (`Backup::Restore::Preparation`): check, safety, build, migrate. A Brain whose `storage/` or `files/` is a link
     is refused. The chosen copy is read whole and judged, with the room for both what follows; a copy of today's Brain is made and read back; a new data folder is
@@ -244,6 +244,18 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 
   - Saúde has a row while there was a restore, Atividade one line (`restore_applied`, `restore_rolled_back`, `restore_failed`),
     and `brain open` waits for one that switches.
+- **The gate and the page, as built (P6-05c, [ADR-0025](../adr/0025-the-readings-of-the-backup.md) items 25 to 27).** "Restaurar…" on each
+  copy and "Voltar para a anterior" on each kept Brain, on Configurações › Backup, only on an installed Brain and only for the
+  owner in person: no command, no JSON face, no tool.
+  - The confirm gate says which copy and from when, whether there is a newer one, what only today's Brain has (counted by kind),
+    how many older records go back, what stays closed, which agents to connect again, that today's Brain is kept and how to go
+    back, that Brain restarts, and the providers' keys on another computer. Its ticket binds all of that
+    (`Backup::Restore::Plan`): any of it changed asks again.
+  - What he closed or revoked since the copy (a door, Auto-sync, the weekly copy, a source, an extension, memory, developer mode, an
+    agent's token) stays closed: `Backup::Restore::Closing` closes it at the first start, before Brain serves, and the page
+    names each with the way to turn it on. The copies' folder and hours stay as he last set them.
+  - The page follows the steps through the restart, and says so while the switch waits for a file of his on its way; then it says how it ended, in Saúde's words. A refusal is said beside its copy.
+  - A kept Brain takes space until he lets it go (P6-05d); Brain never deletes it by itself.
 
 ## 7. Opportunity folders and one-pagers (J-05, J-08)
 

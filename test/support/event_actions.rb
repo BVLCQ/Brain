@@ -5,7 +5,7 @@
 module EventActions
   # The models that answer act_of by hand, not through Eventable's `acts`, and the events each records.
   HAND_DECLARED = { "Uninstall" => %w[ uninstall_started ], "Update::Apply" => %w[ update_started update_applied update_rolled_back update_failed ],
-    "Backup::Restore" => %w[ restore_started restore_applied restore_rolled_back restore_failed ] }.freeze
+    "Backup::Restore" => %w[ restore_started restore_applied restore_rolled_back restore_failed restore_kept_closed ] }.freeze
 
   MODELS = Rails.root.join("app/models").to_s.freeze
   MANIFESTS = "extensions/*/extension.yml".freeze

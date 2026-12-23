@@ -306,6 +306,18 @@ class Source < ApplicationRecord
     self
   end
 
+  # Read no more until he turns it on: the system's own step after a restore (Backup::Restore::Closing), nobody else's.
+  def stand_down(source:)
+    require_owner_gate(:revised, :owner_only) unless Current.voice == "system"
+
+    transaction do
+      if enabled
+        update!(enabled: false)
+        track_event :revised, source:, particulars: { kind:, key:, before: { enabled: true }, after: { enabled: false } }
+      end
+    end
+  end
+
   # Whether it is on Fontes only because a link watches its document.
   def made_by_link?
     DocLink::OwnerWord.link_made?(self)

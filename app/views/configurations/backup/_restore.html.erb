@@ -1,0 +1,53 @@
+<%# The last restore (Backup::Restore::Told): its steps while it runs, followed through the restart by the updater's poll; then
+    how it ended, what stayed closed with the way to each, and the Brains there are to go back to, the newest with the key. %>
+<% if restore.running? %>
+  <%= tag.section class: "card border border-base-300 bg-base-100", aria: { labelledby: "restore-job" }, data: { restore_job: true, controller: "update-job",
+    update_job_url_value: settings_backup_path(format: :json), update_job_signature_value: restore_signature(restore) } do %>
+    <div class="card-body gap-3">
+      <h2 id="restore-job" class="font-semibold"><%= t(".job", at: restore.at) %></h2>
+      <ul class="steps steps-vertical" aria-live="polite">
+        <% restore.steps.each do |name, state| %>
+          <%= tag.li class: class_names("step", "step-primary": state.in?(%w[ done running ]), "step-error": state == "failed"),
+            data: { content: UpdateHelper::STEP_MARKS[state] || "", step: name, state: } do %>
+            <span class="flex items-center gap-2 text-left">
+              <%= t(".steps.#{name}") %>
+              <% if state == "running" %><span class="loading loading-spinner loading-xs" role="status" aria-label="<%= t(".running") %>"></span><% end %>
+            </span>
+          <% end %>
+        <% end %>
+      </ul>
+      <% if restore.waiting_for_a_move? %><p class="text-sm" role="status" data-restore-waiting><%= t(".waiting") %></p><% end %>
+      <p class="text-xs text-muted"><%= t(".leave") %></p>
+    </div>
+  <% end %>
+<% elsif (restore.finding && !in_list) || restore.kept.any? || refusal %>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="restore-last" data-restore="<%= restore.finding&.reason %>">
+    <div class="card-body gap-3 text-sm">
+      <h2 id="restore-last" class="text-lg font-semibold"><%= t(".title") %></h2>
+      <% if refusal %><div role="alert" class="alert alert-soft alert-error" data-restore-refusal data-live-until-asked><span><%= refusal %></span></div><% end %>
+      <% if restore.finding && !in_list %>
+        <p class="flex items-start gap-2 break-words" data-restore-outcome><%= settings_level_dot(restore.finding.level) %> <span><%= restore.finding.cause %></span></p>
+      <% end %>
+      <% if restore.closed.any? %>
+        <div data-restore-closed>
+          <p><%= t(".closed") %></p>
+          <ul class="list-disc pl-5">
+            <% restore.closed.each do |key, agent| %>
+              <li><%= link_to Backup::Restore::Closing.names({ key => agent }).first.upcase_first, restore_opening_path(key), class: "link" %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+      <% if restore.settings_kept? %><p data-restore-settings-kept><%= t(".settings_kept") %></p><% end %>
+      <% restore.kept.each_with_index do |kept, index| %>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft pt-3" data-restore-kept="<%= kept.name %>">
+          <p class="min-w-0 flex-1 basis-56"><%= t(".kept", at: kept.plan["at"], size: backup_size(restore.size_of(kept))) %></p>
+          <% if restore.available? %>
+            <%= hotkey_button_to t(".back"), settings_backup_restore_path, key: ("v" if index.zero?), params: { kept: kept.name }, class: "btn btn-sm", form: { class: "contents" },
+              aria: { label: t(".back_named", at: kept.plan["at"]) }, disabled: busy, data: { command: ("restore-back" if index.zero?) } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>

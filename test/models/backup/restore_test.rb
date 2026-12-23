@@ -94,6 +94,7 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     @installation.app_dir.join("current/.marks").write("")
     memory_here "SRC-0001" => "da cópia"
     assert_equal "succeeded", restore(copy)["status"]
+    Backup::Restore::Closing.settle
     FileUtils.rm_rf(Backup::Restore.kept.first.folder)
     assert_enqueued_jobs(1, only: Memory::SyncJob) { first_start }
     assert_equal({ "SRC-0001" => "da cópia" }, memory_here)
@@ -402,7 +403,7 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     copy = other_copy
     restore(copy)
     2.times { Backup::TickJob.perform_now }
-    assert_equal [ "restore_applied" ], Event.where("action LIKE 'restore_%'").where.not(action: "restore_started").pluck(:action)
+    assert_equal %w[ restore_kept_closed restore_applied ], Event.where("action LIKE 'restore_%'").where.not(action: "restore_started").order(:id).pluck(:action)
     assert_equal [ "ok", "done" ], health
     travel(1.month) { assert_equal [ "ok", "done" ], health }
 

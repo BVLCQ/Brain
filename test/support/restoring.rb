@@ -130,6 +130,36 @@ module Restoring
   # What the Brain that starts after a switch does about it.
   def first_start = Backup::SettleRestoreJob.perform_now
 
+  # The app's database in a file, as the block leaves it, which here is then undone: another Brain, with all it did.
+  def another_brain(at = @workspace.join("outro-#{SecureRandom.hex(4)}.sqlite3"), &block)
+    ApplicationRecord.transaction(requires_new: true) do
+      block&.call
+      write_brain at
+      raise ActiveRecord::Rollback
+    end
+    at
+  end
+
+  def write_brain(at)
+    Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ at.to_s ]) }
+    Backup::Source.open(at, readonly: false) do |file|
+      file.execute("SELECT name FROM sqlite_schema WHERE type = 'trigger'").flatten.each { file.execute("DROP TRIGGER #{it}") }
+      %w[ events door_settings preferences access_tokens harnesses extensions memory_setups sources approvals runs tasks decisions originals task_notes ].each do |table|
+        file.execute("DELETE FROM #{table}")
+        ApplicationRecord.connection.select_all("SELECT * FROM #{table}").each do |row|
+          file.execute("INSERT INTO #{table} (#{row.keys.map { "\"#{it}\"" }.join(", ")}) VALUES (#{([ "?" ] * row.size).join(", ")})", row.values)
+        end
+      end
+    end
+  end
+
+  # A restore that went live, whose kept Brain is this file.
+  def switched_from(file, id: SecureRandom.hex(6))
+    kept = restores.join("kept-#{id}").tap { it.join("storage").mkpath; it.join("files").mkpath }
+    FileUtils.cp(file, kept.join("storage", primary)) if file
+    { "id" => id, "status" => "running", "journal" => "current_swapped", "plan" => {} }
+  end
+
   # A copy with two documents, from a Brain that says another name.
   def other_copy
     source

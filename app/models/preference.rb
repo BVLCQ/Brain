@@ -151,17 +151,13 @@ class Preference < ApplicationRecord
   # A change that changes nothing records nothing.
   def arrange_auto_sync(after, prov: nil, source: nil)
     require_owner_gate(:auto_sync_changed, :auto_sync_owner_only)
-    after = (after.is_a?(AutoSync::Settings) ? after : AutoSync::Settings.new(after)).state
+    write_auto_sync((after.is_a?(AutoSync::Settings) ? after : AutoSync::Settings.new(after)).state, prov:, source:)
+  end
 
-    transaction do
-      before = AutoSync::Settings.new(auto_sync).state
-
-      if after != before
-        save! if new_record?
-        update!(auto_sync: after)
-        track_event :auto_sync_changed, prov:, source:, particulars: { before:, after: }
-      end
-    end
+  # Auto-sync off with its times as they are: the system's own step after a restore (Backup::Restore::Closing), nobody else's.
+  def stand_auto_sync_down(source:)
+    require_owner_gate(:auto_sync_changed, :auto_sync_owner_only) unless Current.voice == "system"
+    write_auto_sync(AutoSync::Settings.new(auto_sync).with(enabled: false).state, prov: nil, source:)
   end
 
   # Backup's form (Configurações › Backup): the folder as the owner typed it, judged on the disk before anything is kept.
@@ -178,22 +174,43 @@ class Preference < ApplicationRecord
   # that changes nothing records nothing.
   def arrange_backup(after, prov: nil, source: nil)
     refuse_unless_in_person(:backup_changed, :backup_in_person)
-    after = after.is_a?(Backup::Settings) ? after : Backup::Settings.new(after)
+    write_backup(after.is_a?(Backup::Settings) ? after : Backup::Settings.new(after), prov:, source:)
+  end
 
-    transaction do
-      before = Backup::Settings.new(export_defaults[Backup::Settings::KEY])
-
-      if after.state != before.state
-        since = after.same_schedule?(before) ? before.since : Time.current.utc.iso8601
-        save! if new_record?
-        update!(export_defaults: export_defaults.merge(Backup::Settings::KEY => after.state.merge("since" => since).compact))
-        Backup.door_setting&.follow_folder(from: Backup.declaration(before), to: Backup.declaration(after))
-        track_event :backup_changed, prov:, source:, particulars: { before: before.state, after: after.state }
-      end
-    end
+  # Where and when the copies are made as he last set it: the system's own step after a restore (Backup::Restore::Closing),
+  # nobody else's.
+  def keep_backup(state, source:)
+    refuse_unless_in_person(:backup_changed, :backup_in_person) unless Current.voice == "system"
+    write_backup(Backup::Settings.new(state), prov: nil, source:)
   end
 
   private
+    def write_backup(after, prov:, source:)
+      transaction do
+        before = Backup::Settings.new(export_defaults[Backup::Settings::KEY])
+
+        if after.state != before.state
+          since = after.same_schedule?(before) ? before.since : Time.current.utc.iso8601
+          save! if new_record?
+          update!(export_defaults: export_defaults.merge(Backup::Settings::KEY => after.state.merge("since" => since).compact))
+          Backup.door_setting&.follow_folder(from: Backup.declaration(before), to: Backup.declaration(after))
+          track_event :backup_changed, prov:, source:, particulars: { before: before.state, after: after.state }
+        end
+      end
+    end
+
+    def write_auto_sync(after, prov:, source:)
+      transaction do
+        before = AutoSync::Settings.new(auto_sync).state
+
+        if after != before
+          save! if new_record?
+          update!(auto_sync: after)
+          track_event :auto_sync_changed, prov:, source:, particulars: { before:, after: }
+        end
+      end
+    end
+
     def refuse_unless_in_person(verb, key)
       unless Current.voice == "owner"
         raise Brain::Error::ForbiddenPresence, I18n.t(key, scope: self.class.refusal_scope, action: "preference_#{verb}")

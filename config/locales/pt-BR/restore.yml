@@ -1,5 +1,5 @@
 # A restore (C-11, P6-05b; spec/06 §6): what refuses one, why one stopped, what Saúde, Atividade and the icon say of it. The
-# gate's and the page's words come with them (P6-05c).
+# gate and the page (P6-05c).
 pt-BR:
   restores:
     refusals:
@@ -44,6 +44,49 @@ pt-BR:
       health: "O Brain restaurado não passou na checagem de saúde."
       interrupted: "Ela foi interrompida no meio (o computador desligou ou a sessão foi encerrada)."
       unexpected: "Algo inesperado aconteceu."
+    openings:
+      door: "a porta %{name}"
+      approval: "uma aprovação de porta"
+      auto_sync: "o Auto-sync"
+      developer_mode: "o modo desenvolvedor"
+      extension: "a extensão %{name}"
+      memory: "a memória"
+      source: "a fonte %{name}"
+      token: "o acesso de %{name}"
+    # What the gate says, a line each (Backup::Restore::Plan).
+    gate:
+      act: "Pôr o Brain desta cópia no lugar do de hoje"
+      act_back: "Voltar para o Brain anterior"
+      when: "O Brain inteiro troca, bancos e documentos juntos. Leia o que muda."
+      copy: "A cópia: %{name}, de %{at}."
+      kept: "O Brain anterior, como estava em %{at}."
+      newer_copy: "Há uma cópia mais nova que esta, de %{at}."
+      nothing_gone: "Nada do Brain de hoje falta nele."
+      gone: "O Brain de hoje tem e ele não: %{what}."
+      changed:
+        one: "1 registro que mudou depois volta a ser como era."
+        other: "%{count} registros que mudaram depois voltam a ser como eram."
+      stays_closed: "Continua desligado, porque você desligou ou restringiu depois: %{what}. Você liga de novo quando quiser."
+      stays_set: "A pasta, o dia, a hora e o número das cópias continuam como estão hoje."
+      reconnect: "Estes agentes ele não conhece, e você conecta de novo em Agentes: %{agents}."
+      keeps: "Antes da troca, o Brain faz uma cópia do de hoje. Depois dela, o de hoje fica guardado inteiro neste computador, e o botão Voltar para a anterior, nesta tela, o traz de volta."
+      restarts: "No fim o Brain fecha e abre sozinho, e esta tela espera por ele. O que estiver em andamento para."
+      keys: "As chaves de provedores que estão na cópia abrem neste computador. Em outro, você cola as chaves e conecta os agentes de novo."
+      keys_of_another: "Esta cópia é de outro Brain: as chaves de provedores dela não abrem aqui. Depois da troca, cole as chaves e conecte os agentes de novo."
+      records:
+        tasks: { one: "1 tarefa", other: "%{count} tarefas" }
+        decisions: { one: "1 decisão", other: "%{count} decisões" }
+        originals: { one: "1 documento", other: "%{count} documentos" }
+        goals: { one: "1 objetivo", other: "%{count} objetivos" }
+        projects: { one: "1 projeto", other: "%{count} projetos" }
+        deliverables: { one: "1 entregável", other: "%{count} entregáveis" }
+        people: { one: "1 pessoa", other: "%{count} pessoas" }
+        questions: { one: "1 pergunta", other: "%{count} perguntas" }
+        proposals: { one: "1 proposta", other: "%{count} propostas" }
+        wins: { one: "1 conquista", other: "%{count} conquistas" }
+        task_notes: { one: "1 nota de tarefa", other: "%{count} notas de tarefa" }
+        conversations: { one: "1 conversa", other: "%{count} conversas" }
+        others: { one: "1 registro de extensão", other: "%{count} registros de extensões" }
     refused:
       no_storage: "O Brain não abriu porque a última restauração foi interrompida e uma das pastas dos dados não está no lugar, em %{data}. O que a restauração guardou está em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas antes de mover qualquer uma."
       occupied: "O Brain não abriu porque a última restauração foi interrompida e, para desfazê-la, ele teria de pôr uma pasta onde já existe outra. Seus dados estão em %{data} e em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para comparar essas pastas antes de mover qualquer uma."
@@ -56,6 +99,9 @@ pt-BR:
         restore_started: "o Brain que estava aqui fica guardado inteiro, e voltar para ele é outra troca, que só você faz"
   activities:
     variants:
+      restore_kept_closed:
+        any:
+          "true": "manteve desligado, depois da troca, o que você tinha desligado"
       run_canceled:
         restored:
           "true": "fechou %{record}: ele era do dia da cópia, e a restauração não deixa nada antigo rodar sozinho"
@@ -66,6 +112,7 @@ pt-BR:
       restore_applied: "trocou o Brain pelo de %{at}"
       restore_rolled_back: "não completou a troca pelo Brain de %{at} e voltou para o que estava aqui"
       restore_failed: "não trocou o Brain pelo de %{at}: nada mudou"
+      restore_kept_closed: "conferiu, depois da troca, o que você tinha desligado"
   health:
     labels:
       restore: "Restauração"
@@ -81,3 +128,33 @@ pt-BR:
         start_failed: "A restauração voltou atrás, mas o Brain não ligou sozinho depois. %{why}"
         stuck: "A troca pelo Brain de %{at} parou perto do fim. Feche e abra o Brain para ele terminar."
         incomplete: "A última restauração não pôde ser desfeita sozinha. Nada foi apagado: peça ao seu agente para olhar a pasta dos dados."
+  gates:
+    submits:
+      backup:
+        restore: "Restaurar esta cópia"
+        go_back: "Voltar para o anterior"
+  configurations:
+    backup:
+      show:
+        restore: "Restaurar…"
+        restore_named: "Restaurar…: %{name}"
+      restore:
+        title: "Restauração"
+        job: "Trocando para o Brain de %{at}"
+        running: "em andamento"
+        waiting: "Esperando: um arquivo seu está a caminho do Brain, ou voltando dele, e a troca não o corta no meio. Se ele não terminar em um minuto, ela desiste, sem mudar nada."
+        leave: "Até a troca, pode continuar usando o Brain, mas o que você escrever agora fica só no Brain de hoje. Pode sair desta tela: a troca continua. Quando o Brain fechar para trocar, espere alguns instantes: esta tela volta sozinha."
+        steps:
+          check: "Conferir o que vai entrar"
+          safety: "Fazer uma cópia do Brain de hoje"
+          build: "Montar a pasta nova"
+          migrate: "Passar os dados para esta versão"
+          stop: "Fechar o Brain"
+          switch: "Trocar"
+          start: "Abrir o Brain"
+          health: "Conferir se ele está bem"
+        closed: "Continua desligado, porque você tinha desligado ou restringido. Ligue de novo se quiser:"
+        settings_kept: "A pasta, o dia, a hora e o número das cópias ficaram como você tinha deixado, e não como eram no dia da cópia."
+        kept: "Guardado: o Brain que estava aqui até %{at}. Ocupa %{size}, e o Brain não o apaga."
+        back: "Voltar para a anterior"
+        back_named: "Voltar para a anterior: o Brain de até %{at}"

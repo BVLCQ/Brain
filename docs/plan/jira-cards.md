@@ -144,6 +144,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P6-05a | Backup: a cópia, toda semana e quando você pede | a cópia é conferida antes de ser anunciada; queda ou disco cheio não deixam meia cópia |
 | P6-05b | Restauração: o motor da troca e a volta | desligado em qualquer passo, abre um Brain inteiro e diz qual |
 | P6-05c | Restauração: a confirmação e a tela | restaurar o demo dá o mesmo estado; "Voltar para a anterior" traz o que estava |
+| P6-05d | Restauração: apagar o Brain guardado | some só o que você escolheu, depois de confirmar que é para sempre |
 | P6-06 | Extensão de pastas e one-pagers de oportunidade | Resumo sincronizado; divergência vira pergunta |
 | ~~P6-07~~ | ~~Sugestões e bugs como issues no GitHub (GitHub App)~~ — removida pelo dono em 2026-12-15 (P-07) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |

@@ -2,15 +2,16 @@
 # anything else loads the file, and again after a reload in development.
 Rails.application.config.to_prepare { Backup.define }
 
-# The first start on the databases a restore brought closes what waited in them, before Brain answers a request or runs a job
-# (Backup::Restore.arrive). When it cannot, Brain does not start: the program that switched puts today's Brain back, and with
-# that program gone a clean exit keeps the service manager from starting it again and again.
+# The first start on the databases a restore brought closes what waited in them, and what the owner had closed since that day,
+# before Brain answers a request or runs a job (Backup::Restore.arrive). When it cannot, Brain does not start: the program that
+# switched puts today's Brain back, and with that program gone a clean exit keeps the service manager from starting it again
+# and again.
 Rails.application.config.after_initialize do
   if Brain::NativeExtensions.boot?
     begin
       Backup::Restore.arrive
     rescue StandardError => error
-      warn "brain: not starting: what waited in the restored Brain could not be closed (#{error.class}: #{error.message}); the next start tries again."
+      warn "brain: not starting: what waited in the restored Brain, or was closed before it, could not be closed (#{error.class}: #{error.message}); the next start tries again."
       exit 0
     end
   end

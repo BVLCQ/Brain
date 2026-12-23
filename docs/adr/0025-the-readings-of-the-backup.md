@@ -2,7 +2,7 @@
 
 **Status:** accepted (interpretation of C-11, J-04, N-12, P-16, ADR-0001's amendments, ADR-0004, spec/06 §6, P6-05a). The
 owner may overrule any item; each names its fallback. Items 13 to 24 are the
-restore's engine (P6-05b); its gate, its page and what stays closed after one come with P6-05c, the recovery key with P6-05d.
+restore's engine (P6-05b); its gate, its page and what stays closed after one come with P6-05c (items 25 to 27), letting the kept Brain go with P6-05d.
 
 ## Context
 
@@ -201,7 +201,30 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       tries that did not go on the newest stays, and the next backup takes the older ones by item 7's rule.
     - The copy a restore comes from is held until it ends. No step of a backup runs beside a restore, new, weekly or tried
       again, and no restore starts beside a backup: both look under the same lock.
-    - *Fallback:* a button that lets them go, beside the one that lets the kept Brain go (P6-05c).
+    - *Fallback:* a button that lets them go, beside the one that lets the kept Brain go (P6-05d).
+
+25. **What he closed stays closed** (P6-05c; `Backup::Restore::Closing`). One rule for all that works or leaves this computer by
+    itself: doors and their approvals, Auto-sync with its times, sources, extensions, memory with what runs for it, developer mode,
+    agents' tokens. The two histories are the same up to one event. What the Brain that leaves said after it is his last word: what
+    it closed, or narrowed, is closed in the one that comes, and what it said nothing of comes as it was. So a restore opens nothing
+    he had closed, and the way back turns off nothing he had on.
+    - It runs at the first start on those databases (`Backup::Restore.arrive`), in one transaction with what closes the runs that
+      waited, before a request or a job, by the domain's own methods, with their events. When
+      it fails, Brain does not start, and the switch goes back. When the Brain that left cannot be read, everything closes.
+    - Its event keeps those last words, so a second restore, of another copy, still knows them.
+    - A narrowed opening is closed whole, not narrowed: he turns it on again and sees what it is. Memory is closed by its
+      extension's switch, the one he has.
+    - The folder, the day, the time and the number of the copies are no opening, and follow the same rule: his last word stands, or the
+      next copy would go to a folder he had left. A folder that uploads asks for his yes to the weekly copy again (item 11).
+    - *Fallback:* close whatever is closed in the Brain that leaves, on the way back too.
+26. **The gate has no command** (`Configurations::RestoresController::GATES`): its declaration is the controller's, so the catalog, the
+    CLI and MCP have none. The ticket binds all the dialog says (ADR-0003), and the last restore's id, since the approval that
+    spends it stays in the Brain that leaves.
+    - What he would lose is counted by comparing the two databases: the Core's records by kind, the extensions' together, and the
+      older records that changed.
+    - *Fallback:* a typed word, as Desinstalar's.
+27. **The page says a kept Brain is there, its space, and Voltar, for each one kept.** What stayed closed is said for 30 days, or until
+    he turns it on.
 
 ## Consequences
 

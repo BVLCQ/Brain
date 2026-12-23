@@ -44,6 +44,25 @@ module BackupsHelper
     t(key, scope: "configurations.backup.show", count:, names: Backup.in_words(names, count))
   end
 
+  # What the page's poll compares: a step moved on, or the wait for a file of his began or ended.
+  def restore_signature(restore)
+    [ update_signature(restore.state), ("moving" if restore.waiting_for_a_move?) ].compact.join("-")
+  end
+
+  # Where he turns on again what stayed closed after a restore (Backup::Restore::Closing's keys).
+  def restore_opening_path(key)
+    kind, name = key.split(":", 2)
+    case kind
+    when "door" then settings_doors_path(porta: name)
+    when "approval" then settings_doors_path
+    when "auto_sync" then settings_routine_path
+    when "developer_mode" then settings_developer_mode_path
+    when "source" then settings_sources_path
+    when "token" then settings_agents_path
+    else settings_extensions_path
+    end
+  end
+
   BACKUP_STATES = { "ok" => "badge-success", "incomplete" => "badge-warning", "cloud" => "badge-ghost", "broken" => "badge-warning", "other" => "badge-ghost" }.freeze
 
   # What a line of the copies says of one: checked; with a file missing in it; in the cloud; unreadable; another computer's.

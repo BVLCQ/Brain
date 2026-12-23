@@ -88,6 +88,18 @@ class KeyboardTest < ApplicationSystemTestCase
       assert_selector "[data-backup-copy='#{older}'][data-selected] [aria-keyshortcuts=p]"
       assert_selector "[data-command=backup-reveal][aria-keyshortcuts]", count: 1
       assert_empty unkeyed_commands(YAML.load_file(ALLOWLIST))
+
+      # `r` is Restaurar… of the copy the keys are on, and `v` Voltar of the Brain kept last: each opens its gate.
+      press "r"
+      assert_selector "dialog#gate-dialog[open] [data-gate-preview]", text: older
+      page.current_window.resize_to(390, 844)
+      assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), "nothing runs over a phone's width"
+      page.current_window.resize_to(*self.class::DESKTOP)
+      press :escape
+      assert_no_selector "dialog#gate-dialog"
+      focus_page
+      press "v"
+      assert_selector "dialog#gate-dialog[open]", text: "Voltar para o Brain anterior"
     end
   end
 
@@ -314,8 +326,12 @@ class KeyboardTest < ApplicationSystemTestCase
       [ 1.day.ago, Time.current ].each do |at|
         Backup::Work.new(folder: Backup::Folder.default.prepare, token: SecureRandom.hex(8), why: Backup::ASKED, clock: -> { at }).shelve
       end
+      available, Backup::Restore.availability = Backup::Restore.availability, -> { true }
+      kept = Backup::Restore.directory.join("kept-ab12").tap { it.join("storage").mkpath; it.join("files").mkpath }
+      Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ kept.join("storage", Backup::Restore::Preparation.primary).to_s ]) }
       yield shown
     ensure
+      Backup::Restore.availability = available if available
       Health::Checks.machine.remove
       Health::Checks.machine, Original::InFolder.launcher = machine, launcher
     end

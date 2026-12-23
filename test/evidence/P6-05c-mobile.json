@@ -1,0 +1,25 @@
+{
+  "name": "P6-05c-mobile",
+  "description": "P6-05c at a phone's width (390): the copies with Restaurar…, the gate, the live job and how it ended, with no sideways scroll.",
+  "seed": "After P6-05c.json, on the same scratch Brain, with evidencia-p6-05c written again in its launch-code.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/session/new?code=evidencia-p6-05c"},
+    {"goto": "/configuracoes/backup"},
+    {"wait_for": "[data-command=backup-restore]"},
+    {"screenshot": "p6-05c-guardado"},
+    {"click": "[data-backup-copies] li:nth-last-child(2) [data-command=backup-restore]"},
+    {"wait_for": "dialog#gate-dialog[open]"},
+    {"expect_text": "Há uma cópia mais nova que esta"},
+    {"click": "dialog#gate-dialog [data-gate-when]"},
+    {"screenshot": "p6-05c-portao"},
+    {"click": "dialog#gate-dialog [data-command=gate-submit]"},
+    {"wait_for": "[data-restore-job]", "timeout": 20000},
+    {"screenshot": "p6-05c-em-andamento"},
+    {"wait_for": "[data-restore=done]", "timeout": 180000},
+    {"expect_text": "Continua desligado"},
+    {"screenshot": "p6-05c-restaurado"}
+  ]
+}

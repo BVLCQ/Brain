@@ -3,7 +3,9 @@
     how many are kept sit folded; then the copies, with what goes in one and what does not. The weekly copy's switch is
     Portas' (one editor per fact), so while it is off the page says it and leads there. %>
 <% last, folder = @standing.last, @standing.folder %>
-<% busy = Backup.active_run.present? %>
+<% busy = Backup.active_run.present? || @restore.running? %>
+<% refused = @restore_refusal || { of: @restore.refused_copy, message: @restore.finding&.cause } %>
+<% beside = @standing.copies.any? { it.name == refused[:of] } %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -28,6 +30,8 @@
 <% if (problem = folder.problem) %>
   <div role="alert" class="alert alert-soft alert-error text-sm" data-backup-folder-problem><span><%= problem %></span></div>
 <% end %>
+
+<%= render "configurations/backup/restore", restore: @restore, busy:, in_list: beside && @restore_refusal.nil?, refusal: (@restore_refusal[:message] if @restore_refusal && !beside) %>
 
 <section class="card border border-base-300 bg-base-100" aria-labelledby="backup-last" data-backup-last>
   <div class="card-body flex-row flex-wrap items-center gap-4">
@@ -65,7 +69,7 @@
     <span class="block break-all font-mono text-xs font-normal text-muted"><%= folder %></span>
   <% end %>
   <div class="collapse-content">
-    <%= render "settings_form", folder:, settings: @settings_now, typed: @typed, refusal: @refusal %>
+    <%= render "configurations/backup/settings_form", folder:, settings: @settings_now, typed: @typed, refusal: @refusal %>
   </div>
 <% end %>
 
@@ -86,10 +90,15 @@
               </p>
               <% if (spared = @standing.spared[copy.name]) %><p class="break-words text-xs" data-backup-spared><%= backup_spared_note(spared) %></p><% end %>
               <% if (at = @standing.newer[copy.name]) %><p class="break-words text-xs" data-backup-newer><%= t(".newer", at:) %></p><% end %>
+              <% if beside && refused[:of] == copy.name %><p role="alert" class="break-words text-sm text-error" data-restore-refusal data-live-until-asked><%= refused[:message] %></p><% end %>
             </div>
             <%= backup_copy_badge(copy) %>
             <%= button_to t(".reveal"), settings_backup_reveal_path, params: { name: copy.name }, class: "btn btn-ghost btn-xs", form: { class: "contents" },
               aria: { label: t(".reveal_named", name: copy.name) }, data: { command: "backup-reveal", **row_hotkey_data("p") } %>
+            <% if @restore.available? && copy.ok? %>
+              <%= button_to t(".restore"), settings_backup_restore_path, params: { copy: copy.name }, class: "btn btn-xs", form: { class: "contents" }, disabled: busy,
+                aria: { label: t(".restore_named", name: copy.name) }, data: { command: "backup-restore", **row_hotkey_data("r") } %>
+            <% end %>
           </li>
         <% end %>
       </ul>
@@ -107,6 +116,7 @@
       <p><%= t(".goes_in") %></p>
       <p><%= t(".stays_out") %></p>
       <p><%= t(".open_files") %></p>
+      <% unless @restore.available? %><p data-restore-unavailable><%= t("restores.refusals.unavailable") %></p><% end %>
     </div>
   </div>
 </section>
