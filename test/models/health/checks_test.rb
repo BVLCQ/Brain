@@ -115,6 +115,25 @@ class Health::ChecksTest < ActiveSupport::TestCase
     assert_no_match %r{/}, finding.cause
   end
 
+  # A save that a kill cut leaves one (apps/brain #109), and so may the owner. Brain only names it.
+  test "names the files in the originals' folder that no original has, once no save can be under way" do
+    folder = Pathname(ActiveStorage::Blob.service.root).join("2026/12/documents").tap(&:mkpath)
+    strays = Array.new(7) { folder.join("cortado-#{it}.md").tap { |file| file.write("x") } }
+    folder.join(".DS_Store").write("x")
+    assert_finding Health::Checks.originals, "ok", "Todos os originais estão na pasta."
+
+    # The system dates a file by the real clock.
+    travel_to Time.at(Process.clock_gettime(Process::CLOCK_REALTIME)) + 2.hours
+    finding = assert_finding(Health::Checks.originals, "aviso", /\A7 arquivos na pasta dos originais não são de nenhum original: 2026\/12\/documents\/cortado-0\.md, .*cortado-4\.md e mais 2\. /)
+    assert_nil finding.repair
+    assert_no_match(/DS_Store/, finding.cause)
+
+    strays.drop(1).each(&:delete)
+    assert_finding Health::Checks.originals, "aviso", /\A1 arquivo na pasta dos originais não é de nenhum original: .*cortado-0\.md\. /
+  ensure
+    [ *strays, folder.join(".DS_Store") ].each { it.delete if it.exist? }
+  end
+
   # --- agents, sources ----------------------------------------------------------------------------------------------
 
   test "warns when no agent is connected, and sends the owner to Agentes" do

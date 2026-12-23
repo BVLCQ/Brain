@@ -2,8 +2,9 @@
 # these very files, never of the paths again.
 #
 # Every file has one path, worked out once, here: the owner's, whole from the disk's root and as he typed it (a space in
-# a name is the name's), read through the links of its folders. So what is shown and what is read is one file. A path with `.` or `..` in it is refused, because the system and a reader disagree on where it leads past a link.
-# A link is never followed: it is looked at as itself, with no slash after it, skipped and named.
+# a name is the name's), read through the links of its folders. So what is shown and what is read is one file. A path with
+# `.` or `..` in it is refused, because the system and a reader disagree on where it leads past a link. A link is never
+# followed: it is looked at as itself, with no slash after it, skipped and named.
 class Original::Drop::Plan
   # One drop is one change, and one change is what Desfazer takes back together. A bigger folder comes in parts.
   MAX_FILES = Event::Undoable::TOGETHER_MAX

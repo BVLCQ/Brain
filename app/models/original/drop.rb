@@ -37,7 +37,7 @@ class Original::Drop
     end
   end
 
-  attr_reader :plan, :captured, :duplicates, :restored, :changed
+  attr_reader :plan, :captured, :duplicates, :discarded, :restored, :changed, :no_room
 
   delegate :skipped, :missing, :withheld, :hidden, to: :plan
 
@@ -45,7 +45,7 @@ class Original::Drop
     Original.require_owner_gate(:captured, :owner_only)
 
     @plan = Plan.new(paths)
-    @captured, @duplicates, @restored, @changed, @failed = [], [], [], [], []
+    @captured, @duplicates, @discarded, @restored, @changed, @no_room, @failed = Array.new(7) { [] }
   end
 
   # Copies the files and records the copies, all in one transaction.
@@ -64,15 +64,15 @@ class Original::Drop
     @staging&.then { FileUtils.rm_rf(it) }
   end
 
-  # What was not brought: unreadable, changed since it was seen, or refused by the disk.
+  # What was not brought: unreadable, or changed since it was seen. What Brain's own disk had no room for is `no_room`.
   def failed = plan.unreadable + @failed
 
-  def ok? = [ changed, missing, failed, withheld ].all?(&:empty?)
+  def ok? = [ changed, missing, failed, no_room, withheld ].all?(&:empty?)
 
   # What the answer names, both faces', each list capped with its whole count beside.
   def lists
-    { "duplicates" => duplicates, "restored" => restored, "changed" => changed, "skipped" => skipped, "withheld" => withheld,
-      "missing" => missing, "failed" => failed }.reject { |_, items| items.empty? }
+    { "duplicates" => duplicates, "discarded" => discarded, "restored" => restored, "changed" => changed, "skipped" => skipped, "withheld" => withheld,
+      "missing" => missing, "no_room" => no_room, "failed" => failed }.reject { |_, items| items.empty? }
   end
 
   private
@@ -89,6 +89,9 @@ class Original::Drop
 
     def copy(entry)
       Copy.new(entry, @staging)
+    rescue Errno::ENOSPC, Errno::EDQUOT
+      @no_room << entry.path
+      nil
     rescue Copy::Changed, SystemCallError, IOError
       @failed << entry.path
       nil
@@ -110,15 +113,18 @@ class Original::Drop
     end
 
     # An original Brain already has, whatever its file is like: whole; missing or cut, and then stored again from this copy
-    # (apps/brain #86); or changed by hand, and then only named.
+    # (apps/brain #86); or changed by hand, and then only named. One that was discarded is in no inbox, so it is named with
+    # the event that took it out, whose undo brings it back.
     def settle(copy, existing)
-      found = { "path" => copy.entry.path, "code" => existing.code, "title" => existing.file.filename.to_s }
+      found = { "path" => copy.entry.path, "code" => existing.code, "title" => existing.file.filename.to_s,
+        "event" => existing.discarding_event&.id }.compact
 
       if @whole.include?(existing.id) || existing.file_whole?
-        @duplicates << found
+        (existing.discarded? ? @discarded : @duplicates) << found
         nil
       elsif (stored = existing.restore_file(copy.path))
         @restored << found
+        @discarded << found if existing.discarded?
         stored
       else
         @changed << found

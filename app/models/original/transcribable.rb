@@ -4,9 +4,9 @@
 # search, the memory and `extract_text` read it.
 #
 # The text is kept as written, and only for an original Brain has no text for: one whose file Brain reads itself is
-# refused, so the agent's words never stand in for the source's. A second text for an original that has one is refused unless it is the same text, which
-# changes nothing, so a transcription is never replaced in silence. Its inverse takes the text away again, back to the
-# original alone.
+# refused, so the agent's words never stand in for the source's. A second text for an original that has one is refused
+# unless it is the same text, which changes nothing, so a transcription is never replaced in silence. Its inverse takes the
+# text away again, back to the original alone.
 module Original::Transcribable
   extend ActiveSupport::Concern
 

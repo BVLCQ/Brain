@@ -370,7 +370,8 @@ them, the live job's steps, how the last update ended, and Novidades.
   - instance, database integrity, disk;
   - missing originals: a file renamed or moved by hand in the originals folder (`Original.with_missing_file`,
     `Health::Checks#originals`, [ADR-0006](../adr/0006-originals-in-active-storage.md) Amendment). The check exists
-    since P1-22; this page shows it from P2-11;
+    since P1-22; this page shows it from P2-11. A file there that no original has, an hour after it came, is named with
+    no fix: a save a kill cut may have left it, or the owner put it there (#109);
   - the Hindsight runtime, server, banks and sync;
   - the agent registrations and their logins;
   - sources with failures;

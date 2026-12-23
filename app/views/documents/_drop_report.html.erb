@@ -1,7 +1,8 @@
 <%# What a drop brought back beyond the toast's line (E-16, P3-12): the files whose bytes Brain already has, never stored
     again, with the original that has each one's bytes, and what was left out, and why. Every path is data: escaped, with
     the letters that hide written out. The dialog keeps the pick's Ligar ao existente (the drop ends, pointing at each
-    original) and Cancelar o envio (the same Desfazer the toast offers); the pick's Guardar mesmo assim has nothing it
+    original) and Cancelar o envio (the same Desfazer the toast offers); originals that were discarded have a way back, the
+    undo of what discarded them; the pick's Guardar mesmo assim has nothing it
     could store (the checklist's reading 2). It is read once, so a live refresh leaves it on the page until he acts. %>
 <div id="drop-report" data-live-until-asked role="alert" class="alert alert-soft alert-warning alert-vertical items-stretch gap-2 mb-4 text-start" data-drop-report>
   <% report.each do |list, found| %>
@@ -14,7 +15,7 @@
           <% when "duplicates" %>
             <span class="text-xs text-muted"><%= t(".same_bytes") %></span>
             <%= record_code(item["code"], item["title"]) %>
-          <% when "restored", "changed" %>
+          <% when "discarded", "restored", "changed" %>
             <%= record_code(item["code"], item["title"]) %>
           <% end %>
         </li>
@@ -29,6 +30,10 @@
     <% if (undo = Array(flash[:undo])).any? %>
       <%= button_to t(".cancel_drop"), event_undo_path(undo.last), params: { together: undo[0...-1] }, class: "btn btn-sm",
         form: { class: "contents" }, data: { command: "undo" } %>
+    <% end %>
+    <% if (discards = report.dig("discarded", "items").to_a.filter_map { it["event"] }.uniq.sort).any? %>
+      <%= button_to t(".bring_back"), event_undo_path(discards.last), params: { together: discards[0...-1] }, class: "btn btn-sm",
+        form: { class: "contents" }, data: { command: "bring-back" } %>
     <% end %>
   </div>
 </div>

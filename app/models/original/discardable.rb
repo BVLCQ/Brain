@@ -25,4 +25,9 @@ module Original::Discardable
   def discarded?
     status == "descartado"
   end
+
+  # The event that took it out of the inbox, whose undo brings it back.
+  def discarding_event
+    events.where(action: "original_discarded").order(:id).last if discarded?
+  end
 end

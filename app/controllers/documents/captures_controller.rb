@@ -13,7 +13,8 @@ class Documents::CapturesController < ApplicationController
 
   def create
     @drop = Original.drop(paths: params.dig(:document, :paths), **provenance)
-    @summary, @lists = summary, capped_lists
+    @lists = capped_lists
+    @summary = summary
 
     respond_to do |format|
       format.html do
@@ -38,7 +39,8 @@ class Documents::CapturesController < ApplicationController
       if @drop.captured.any? then t("documents.drop.captured", count: @drop.captured.size)
       elsif @drop.restored.any? then t("documents.drop.restored", count: @drop.restored.size)
       elsif @drop.duplicates.any? then t("documents.drop.only_duplicates", count: @drop.duplicates.size)
-      else t("documents.drop.nothing")
+      elsif @drop.discarded.any? then t("documents.drop.only_discarded", count: @drop.discarded.size)
+      else t(@lists.any? ? "documents.drop.nothing_but" : "documents.drop.nothing")
       end
     end
 

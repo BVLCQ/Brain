@@ -407,6 +407,9 @@ runs the three probes before the push.
     (`Original.capture`), and read the stored file and compare its sha256 before saying it is there.
     - A rollback takes out only what that save placed, by device and inode, and with SQLite's write lock held: by its key
       alone it deleted the file another save of the same bytes had just put there, whose row then named nothing.
+    - A full disk makes SQLite end the transaction by itself, and Rails then ran no `after_rollback` at all (#109). A test
+      that raises in the block never sees it: give the database no room (`PRAGMA max_page_count`), and refuse the write
+      at the COMMIT too (`RLIMIT_FSIZE`), in a child process (`Original::FullDiskTest`).
 71. **The flash is a 4 KB cookie.** Twelve paths overflowed it after the act was done. A list goes to the server and its
     id to the flash (`Original::Drop::Report`).
     - A cookie is whole, and the last answer wins: Rails sent the session back with every answer, so a field's preview that

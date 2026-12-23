@@ -74,7 +74,39 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
     assert_redirected_to documents_path
     follow_redirect!
     assert_select "[data-missing]", text: @root.join("ausente.pdf").to_s
-    assert_select "#toasts", text: /Nada trazido/
+    assert_select "#toasts", text: /Nada trazido: veja o motivo de cada um/
+
+    post documents_captures_path, params: { document: { paths: [ @root.join("vazia").tap(&:mkpath).to_s ] } }
+    follow_redirect!
+    assert_select "#toasts", text: /Nada trazido: não havia o que trazer nesses caminhos/
+    assert_select "[data-drop-report]", count: 0
+  end
+
+  # After Cancelar o envio they are in no inbox. An agent alone never brings back what the owner discarded (#70).
+  test "says that files sent again are originals he had discarded, and one press brings them all back" do
+    sign_in
+    paths = [ @file.to_s, @nota.to_s ]
+    post documents_captures_path, params: { document: { paths: } }
+    captured = Original.where(origin: "copiado").order(:id).to_a
+    events = captured.map { it.events.sole.id }
+    post event_undo_path(events.last), params: { together: [ events.first ] }
+
+    post documents_captures_path, params: { document: { paths: } }
+    follow_redirect!
+    assert_select "#toasts", text: /2 já estavam no Brain, em originais descartados: nada foi gravado de novo/
+    assert_select "[data-discarded]", count: 2
+    form = css_select("form:has([data-command=bring-back])").sole
+
+    as_token("agente-relay") { post_json documents_captures_path, paths: [ @file.to_s ], quote: "traz o contrato" }
+    discarded = response.parsed_body.dig("data", "discarded")
+    assert_equal [ captured.first.code ], discarded.pluck("code")
+    as_token("agente") { post_json event_undo_path(discarded.sole["event"]) }
+    assert_response :forbidden
+    assert_equal %w[ descartado descartado ], captured.map { it.reload.status }
+
+    sign_in
+    post form["action"], params: { together: form.css("[name='together[]']").map { it["value"] } }
+    assert_equal %w[ inbox inbox ], captured.map { it.reload.status }
   end
 
   test "answers both faces as the owner, and records the relay's quote" do

@@ -381,7 +381,10 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - **A save that fails leaves no original (#86).** New bytes are written in `files/.entrada/`, flushed, and put in their
     place inside the transaction of their row and event, their folders flushed before it commits (`Original::Shelf`). A
     disk that refuses any of it is refused in words. A rollback takes out the very file the save placed, by its inode
-    and with the write lock held, so it never takes one that another save of the same bytes has put there since.
+    and with the write lock held, and only while no row names it, so it never takes one that another save of the same
+    bytes has put there or used since. A file already there with the same bytes and no row is used as it is, and stays if
+    the save fails. A full disk makes SQLite end the transaction itself, and the rollback runs all the same
+    (`config/initializers/sqlite_rollback.rb`, #109).
   - **The drop (`Original::Drop`, P3-12).** The owner copies files and folders of his machine, by their whole paths, and
     each stays where it is; moving them comes with P3-12c. The plan gives each file one real path; a link, a special file,
     a hidden name, a key and every folder Brain never reads (`Original::Drop::Reach`: `Repository.forbidden_reason` plus

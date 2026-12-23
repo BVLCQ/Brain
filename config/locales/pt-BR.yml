@@ -17,6 +17,7 @@ pt-BR:
       forbidden_presence: "Esta presença não pode fazer isso."
       gate_required: "Precisa da aprovação do dono."
       door_closed: "Esta porta está fechada ou o destino não é permitido."
+      disk_refused: "O disco recusou a gravação. Confira o espaço livre neste computador e tente de novo."
       json_malformed: "O corpo do pedido não é um JSON válido."
       scope_required: "Esta conexão não tem o escopo %{needed}."
       read_command_wrote: "O comando %{command} é de leitura e não pode gravar. Nada foi gravado."
@@ -1348,12 +1349,19 @@ pt-BR:
       restored:
         one: "O arquivo de 1 original faltava no Brain e foi guardado de novo."
         other: "Os arquivos de %{count} originais faltavam no Brain e foram guardados de novo."
-      nothing: "Nada trazido: os caminhos não tinham arquivos novos."
+      only_discarded:
+        one: "O conteúdo já estava no Brain, num original descartado: nada foi gravado de novo."
+        other: "%{count} já estavam no Brain, em originais descartados: nada foi gravado de novo."
+      nothing: "Nada trazido: não havia o que trazer nesses caminhos."
+      nothing_but: "Nada trazido: veja o motivo de cada um."
     drop_report:
       titles:
         duplicates:
           one: "Este original já está no Brain"
           other: "%{count} originais já estão no Brain"
+        discarded:
+          one: "Este original já está no Brain, mas foi descartado: não está na caixa de entrada"
+          other: "%{count} originais já estão no Brain, mas foram descartados: não estão na caixa de entrada"
         restored:
           one: "O Brain conhecia este original, mas o arquivo dele faltava: foi guardado de novo"
           other: "O Brain conhecia estes %{count} originais, mas os arquivos deles faltavam: foram guardados de novo"
@@ -1369,6 +1377,9 @@ pt-BR:
         missing:
           one: "Este caminho não está neste computador"
           other: "%{count} caminhos não estão neste computador"
+        no_room:
+          one: "Este arquivo não foi trazido: não há espaço no disco do Brain"
+          other: "%{count} arquivos não foram trazidos: não há espaço no disco do Brain"
         failed:
           one: "Este caminho não foi trazido: o sistema não deixou ler, ou o arquivo mudou no meio"
           other: "%{count} caminhos não foram trazidos: o sistema não deixou ler, ou os arquivos mudaram no meio"
@@ -1379,6 +1390,7 @@ pt-BR:
       dismiss: "Fechar o aviso"
       link_existing: "Ligar ao existente"
       cancel_drop: "Cancelar o envio"
+      bring_back: "Devolver à caixa de entrada"
     originals:
       filter: "Filtrar por tipo"
       every_kind: "Todos"
@@ -1487,6 +1499,9 @@ pt-BR:
         missing:
           one: "O arquivo de 1 original sumiu da pasta (renomeado ou movido à mão): %{originals}. O conserto procura o arquivo na pasta e o devolve ao lugar."
           other: "Os arquivos de %{count} originais sumiram da pasta (renomeados ou movidos à mão): %{originals}. O conserto procura os arquivos na pasta e os devolve ao lugar."
+        strays:
+          one: "1 arquivo na pasta dos originais não é de nenhum original: %{files}. Pode ser de um envio cortado no meio, ou posto ali à mão. Se você precisa dele, copie-o para outra pasta e traga-o por Documentos; se não, apague-o."
+          other: "%{count} arquivos na pasta dos originais não são de nenhum original: %{files}. Podem ser de envios cortados no meio, ou postos ali à mão. Se você precisa deles, copie-os para outra pasta e traga-os por Documentos; se não, apague-os."
       agents:
         ok:
           one: "%{agents} conectado."

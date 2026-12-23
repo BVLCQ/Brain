@@ -321,8 +321,8 @@ daily and reports drift.
   did; the report's answer says so.
 - **Repositórios** follows a clone (a `.git` folder with its `HEAD`) or a worktree (a `.git` file that starts
   `gitdir:`). Besides the home, the root and Brain's folders, it refuses the machine's own folders (`/etc`, `/usr`, `/bin`,
-  `/sbin`, `/lib`, `/run`, `/root`, `/System`, `/Library`, `/dev`, `/proc`, `/sys`, `/boot`, and Windows' `Windows`,
-  `Program Files` and `ProgramData`) and the home's hidden folders, `Library` and `AppData`, and any folder inside them,
+  `/sbin`, `/lib`, `/run`, `/root`, `/System`, `/Library`, `/dev`, `/proc`, `/sys`, `/boot`, what the system keeps in
+  `/var` (`db`, `log`, `mail`, `root`, `spool`), and Windows' `Windows`, `Program Files` and `ProgramData`) and the home's hidden folders, `Library` and `AppData`, and any folder inside them,
   read through their links and in any case. Every presence but the owner's, in person or relayed, is refused on every
   face.
 

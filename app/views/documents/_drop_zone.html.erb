@@ -10,7 +10,7 @@
       <div class="flex flex-wrap items-end gap-2">
         <div class="min-w-60 flex-1">
           <label for="drop-paths" class="label pb-0 text-xs text-muted"><%= t(".paths_label") %></label>
-          <textarea id="drop-paths" rows="2" class="textarea textarea-sm w-full" data-drop-zone-target="paths"
+          <textarea id="drop-paths" rows="2" class="textarea textarea-sm w-full" data-drop-zone-target="paths" data-action="keydown.meta+enter->drop-zone#send keydown.ctrl+enter->drop-zone#send"
             placeholder="<%= t(".paths_placeholder") %>" autocomplete="off" spellcheck="false"></textarea>
         </div>
         <button type="submit" class="btn btn-primary btn-sm"><%= t(".submit") %></button>

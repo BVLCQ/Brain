@@ -6,6 +6,14 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [ "paths" ]
 
+  // ⌘↵ (Ctrl+↵) submits any form (keyboard.md); ↵ alone starts the next path's line.
+  send(event) {
+    if (event.isComposing) return
+
+    event.preventDefault()
+    this.pathsTarget.form.requestSubmit()
+  }
+
   fill({ target: form }) {
     form.querySelectorAll("input[data-path]").forEach((field) => field.remove())
 

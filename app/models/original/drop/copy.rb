@@ -36,7 +36,10 @@ class Original::Drop::Copy
       Original::Drop.open(entry) do |source|
         File.open(@path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |stored|
           stored.binmode
+          read = 0
           while (chunk = source.read(Original::Shelf::CHUNK))
+            raise Changed, "it grew while it was copied" if (read += chunk.bytesize) > entry.size
+
             [ sha256, md5, stored ].each { it << chunk }
           end
           stored.chmod(entry.stored_mode)

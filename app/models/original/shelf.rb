@@ -15,12 +15,19 @@ module Original::Shelf
     end
 
     # Moves `whole`, a flushed file of the workroom, to where the original's file lives under `key`. If the transaction is
-    # rolled back, so is this: no row names the file.
+    # rolled back, so is this: no row names the file. A file that is there already has the same bytes, since `key` is free
+    # only then (Original.browsable_key), and it is not this save's: it is used as it is, and stays whatever becomes of
+    # the row.
     def place(whole, key)
       target, placed = Pathname(ActiveStorage::Blob.service.path_for(key)), identity(whole)
       target.dirname.mkpath
-      ApplicationRecord.current_transaction.after_rollback { take_back(target, placed) }
-      File.rename(whole, target)
+
+      if target.file? && !target.symlink?
+        durable.file(target)
+      else
+        ApplicationRecord.current_transaction.after_rollback { take_back(target, placed, key) }
+        File.rename(whole, target)
+      end
       target
     end
 
@@ -46,13 +53,17 @@ module Original::Shelf
         Pathname(ActiveStorage::Blob.service.root)
       end
 
-      # The very file this save placed, and never another's: a save of the same bytes that waited for this one has put its
-      # own there by then, under the same key, with its row still to commit. A save places its file with SQLite's one
-      # write lock held, so while it is held here nothing changes between the look and the delete.
-      def take_back(target, placed)
+      # The very file this save placed, and only while no row names it: a save of the same bytes that waited for this one
+      # may have used it by then, or put its own there. A save looks and places with SQLite's one write lock held, so
+      # while it is held here nothing changes between the look and the delete. Inside a transaction SQLite has ended there
+      # is no lock to hold, so it waits for the outer rollback that has to follow.
+      def take_back(target, placed, key)
+        connection = ApplicationRecord.lease_connection
+        return connection.current_transaction.after_rollback { take_back(target, placed, key) } if connection.transaction_gone?
+
         ApplicationRecord.transaction do
-          ApplicationRecord.lease_connection.materialize_transactions
-          File.delete(target) if target.exist? && identity(target) == placed
+          connection.materialize_transactions
+          File.delete(target) if target.exist? && identity(target) == placed && !ActiveStorage::Blob.exists?(key:)
         end
       rescue StandardError => error
         Rails.error.report(error, handled: true)

@@ -46,7 +46,7 @@ class DocumentsWritesSystemTest < ApplicationSystemTestCase
     assert_selector "[data-inbox] [data-document]", count: 5
   end
 
-  test "sends what the field says then, a space at a name's end included, and Desfazer takes the copies back" do
+  test "sends what the field says then, by its key too, a space at a name's end included, and Desfazer takes the copies back" do
     visit documents_path
     within "[data-drop]" do
       fill_in "drop-paths", with: @tree.join("ausente.txt").to_s
@@ -58,7 +58,7 @@ class DocumentsWritesSystemTest < ApplicationSystemTestCase
     File.write("#{@tree}/com espaço.txt ", "o nome termina num espaço")
     within "[data-drop]" do
       fill_in "drop-paths", with: "\n#{@tree}/com espaço.txt \n   \n"
-      click_button "Enviar"
+      find_field("drop-paths").send_keys([ :control, :enter ])
     end
     assert_selector "#toasts", text: "1 original na caixa de entrada."
     assert_no_selector "[data-drop-report]"

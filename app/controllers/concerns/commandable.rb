@@ -30,6 +30,7 @@ module Commandable
     # met the check for its own face.
     skip_forgery_protection if: :nested_command?
 
+    around_action :answering_a_refusing_disk
     before_action :authorize_command, if: :command?
     around_action :preventing_writes_on_reads, if: :command?
 
@@ -68,6 +69,18 @@ module Commandable
       response.body = Brain::Invisible.escape(response.body) if response.media_type == "application/json"
     rescue ActionDispatch::Http::Parameters::ParseError
       request.format.json? ? render_error(Brain::Error::Usage.new(I18n.t("brain.errors.json_malformed"))) : raise
+    end
+
+    # A full disk is an answer in words on both faces of every write, and here is the one place that gives it (apps/brain
+    # #109). It does not say that nothing was stored, because it cannot know: a batch keeps what it had already done, and
+    # a record is stored before search has it.
+    def answering_a_refusing_disk
+      yield
+    rescue Brain::DiskRefusal => error
+      raise if query_only? || performed?
+
+      Rails.error.report(error, handled: true)
+      raise Brain::Error::DiskRefused
     end
 
     def declared_command
@@ -298,10 +311,13 @@ module Commandable
       request.format.json? ? render_error(error) : raise(exception)
     end
 
-    # Every refusal has one shape (F-06). The HTML face keeps what Rails does with an exception.
+    # Every refusal has one shape (F-06). The HTML face keeps what Rails does with an exception, but for a refusing disk,
+    # which any page may meet.
     def render_error(error)
       if request.format.json?
         render "commands/error", formats: :json, layout: false, locals: { error: }, status: error.status
+      elsif error.is_a?(Brain::Error::DiskRefused)
+        redirect_back_or_to root_path, status: :see_other, alert: error.message
       else
         raise error
       end

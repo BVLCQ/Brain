@@ -70,6 +70,17 @@ module Original::Browsable
     end
     alias_method :missing_files, :with_missing_file
 
+    # The files in the originals' folder that no row names, each by its place in it, but for one put there less than an hour
+    # ago: a save under way has its file in place before its row commits (Original::Shelf).
+    def stray_files
+      stored = ActiveStorage::Blob.pluck(:key).to_set { folded(it) }
+
+      originals_folder.glob("[0-9]*/[0-9]*/*/*").filter_map do |path|
+        name = relative(path)
+        name if IN_FOLDER.match?(name) && path.file? && !path.symlink? && path.lstat.ctime < 1.hour.ago && stored.exclude?(folded(name))
+      end.sort
+    end
+
     # Saúde's fix for a missing file (P-05): a file in the originals' folder with a missing original's bytes, renamed or
     # moved there by hand, goes back to where Brain stored it. A file another original is stored at is never taken, and
     # nothing is written over. Answers each move, from where and to where, relative to the folder.

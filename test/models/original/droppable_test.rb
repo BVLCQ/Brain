@@ -137,6 +137,61 @@ class Original::DroppableTest < ActiveSupport::TestCase
     assert_equal [ stored(drop.captured.sole.original).to_s ], stored_files - before
   end
 
+  test "stops reading a file that grows past what the plan saw, and names it" do
+    file = drop_file(drop_folder.join("registro.log"))
+    entry = acting_as(:owner) { Original::Drop.new(paths: [ file.to_s ]) }.plan.files.sole
+    just_after(Original::Drop::Entry, :identity) { |*| just_after(Original::Drop::Entry, :identity) { |*| file.write("mais uma linha", mode: "a") } }
+
+    error = assert_raises(Original::Drop::Copy::Changed) { Original::Drop::Copy.new(entry, file.dirname) }
+
+    assert_equal "it grew while it was copied", error.message
+    assert_equal [ file ], file.dirname.children
+  end
+
+  test "names a file Brain's disk had no room for as that, and the others come" do
+    folder = drop_folder
+    big, small = drop_file(folder.join("a.pdf")), drop_file(folder.join("b.pdf"))
+    just_before(Original::Drop::Copy, :new) { |*| raise Errno::ENOSPC }
+
+    result = drop(folder)
+
+    assert_equal [ [ big.to_s ], [], [ small.to_s ] ], [ result.no_room, result.failed, result.captured.map(&:source) ]
+    assert_not result.ok?
+  end
+
+  test "keeps the copies under way in a folder only Brain's user can open" do
+    mode = nil
+    just_before(Original::Drop::Copy, :new) { |_, staging| mode = staging.stat.mode & 0o777 }
+
+    drop(drop_file(drop_folder.join("nota.md")))
+
+    assert_equal 0o700, mode
+  end
+
+  test "says that an original it has was discarded, with the event that did it, and its undo brings it back" do
+    file = drop_file(drop_folder.join("nota.md"))
+    original = drop(file).captured.sole.original
+    acting_as(:owner) { original.discard(reason: "ruído") }
+
+    result = drop(file)
+
+    assert_equal [ [], [], [ original.code ] ], [ result.captured, result.duplicates, result.discarded.pluck("code") ]
+    acting_as(:owner) { Event.undo_together([ Event.find(result.discarded.sole["event"]) ]) }
+    assert original.reload.inbox?
+    assert_equal [ original.code ], drop(file).duplicates.pluck("code")
+  end
+
+  test "says both of a discarded original whose file was missing" do
+    file = drop_file(drop_folder.join("nota.md"))
+    original = drop(file).captured.sole.original
+    acting_as(:owner) { original.discard(reason: "ruído") }
+    stored(original).delete
+
+    result = drop(file)
+
+    assert_equal [ [ original.code ] ] * 2, [ result.restored, result.discarded ].map { it.pluck("code") }
+  end
+
   test "a disk that refuses the drop halfway leaves none of it, in words" do
     folder = drop_folder
     2.times { drop_file(folder.join("#{it}.md")) }

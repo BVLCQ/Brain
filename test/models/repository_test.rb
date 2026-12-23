@@ -44,7 +44,7 @@ class RepositoryTest < ActiveSupport::TestCase
   end
 
   test "refuses the machine's own folders, through their links too" do
-    %w[ /etc /usr/bin /bin /System/Library /dev ].each do |path|
+    %w[ /etc /usr/bin /bin /System/Library /dev /var/log /private/var/db /VAR/root ].each do |path|
       error = assert_raises(Brain::Error::Validation, path) { acting_as(:owner) { Repository.add(path:) } }
       assert_includes error.message, I18n.t("repositories.refusals.why.private"), path
     end

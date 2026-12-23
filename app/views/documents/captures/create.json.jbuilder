@@ -1,7 +1,9 @@
 json.data do
   json.captured @drop.captured.map { it.original.code }
   %w[ duplicates restored changed ].each { |list| json.set! list, @lists.dig(list, "items")&.pluck("code") || [] }
-  %w[ skipped withheld missing failed ].each { |list| json.set! list, @lists.dig(list, "items") || [] }
+  # The event that discarded each one: undoing it (events.undo) brings the original back to the inbox.
+  json.discarded @lists.dig("discarded", "items")&.map { it.slice("code", "event") } || []
+  %w[ skipped withheld missing no_room failed ].each { |list| json.set! list, @lists.dig(list, "items") || [] }
   json.hidden @drop.hidden
   json.counts @lists.transform_values { it["count"] }
 end

@@ -39,6 +39,13 @@ module Brain
       self.code, self.status, self.exit_code = "validation", 422, 4
     end
 
+    # The disk refused the write (Commandable#answering_a_refusing_disk). To a caller it is a refusal like any other.
+    class DiskRefused < Validation
+      def initialize(message = I18n.t("brain.errors.disk_refused"), **)
+        super
+      end
+    end
+
     class ForbiddenPresence < Error
       self.code, self.status, self.exit_code = "forbidden_presence", 403, 4
     end

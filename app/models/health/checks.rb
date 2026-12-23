@@ -34,6 +34,9 @@ module Health::Checks
   LOW_DISK = 2.gigabytes
   FULL_DISK = 500.megabytes
 
+  # How many files with no original a cause names.
+  STRAYS_NAMED = 5
+
   # The production SQLite files by the names Rails gives their databases.
   DATABASE_NAMES = { "production" => "primary", "production_cache" => "cache", "production_queue" => "queue", "production_cable" => "cable" }.freeze
 
@@ -98,15 +101,18 @@ module Health::Checks
   end
 
   # P-05: the originals' folder is for looking, not for editing, so a file renamed or moved there by hand is a broken
-  # original. Its fix finds the file by its bytes and puts it back.
+  # original. Its fix finds the file by its bytes and puts it back. A file there that no original has is only named: a save
+  # a kill cut leaves one (apps/brain #109), and so may the owner, and Brain deletes nothing of his.
   def originals
     missing = Original.with_missing_file
 
-    if missing.empty?
-      finding :originals, "ok"
-    else
+    if missing.any?
       finding :originals, "erro", :missing, count: missing.size, fix: "originals",
         originals: missing.map { "#{it.code} (#{it.file.filename})" }.to_sentence
+    elsif (strays = Original.stray_files).any?
+      finding :originals, "aviso", :strays, count: strays.size, files: named_strays(strays)
+    else
+      finding :originals, "ok"
     end
   end
 
@@ -301,6 +307,12 @@ module Health::Checks
 
     def backup_time(moment)
       moment.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M")
+    end
+
+    # Where each file is inside the originals' folder, never the folder's own path (L-07).
+    def named_strays(strays)
+      names = strays.first(STRAYS_NAMED).map { Original::Drop.shown(it) }
+      strays.size > names.size ? "#{names.join(", ")} #{I18n.t("documents.drop_report.more", count: strays.size - names.size)}" : names.to_sentence
     end
 
     def database_name(name)
