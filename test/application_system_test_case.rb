@@ -97,6 +97,43 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     emulate_media("prefers-reduced-motion" => "reduce")
   end
 
+  # A press that submits, waited for until its answer's page is drawn: the page a save leads to, or the form that comes back
+  # refused. A test that submits waits for this event and never for a time, since the owner loses nothing when the page is
+  # late (#104). SETTLE_WAIT is only the ceiling that a lost answer runs into, and the failure's trace then tells it.
+  # The answer has to be a page: a stream draws none. Where a test is about what happens before the answer is drawn, it
+  # holds the pieces itself instead.
+  def until_answered(&press)
+    until_drawn("submit", &press)
+  end
+
+  # Another's write, waited for until the refresh it sends is drawn on this page.
+  def until_refreshed(&write)
+    until_drawn("refresh", &write)
+  end
+
+  # The mark on <html> stays through a morph and a replaced body, and a full load takes it away with the page.
+  def until_drawn(awaited)
+    page.execute_script(<<~JS, awaited)
+      const html = document.documentElement, awaited = html.dataset.awaited = arguments[0]
+      const after = (name, matches, next) => addEventListener(name, function heard(event) {
+        if (!matches(event)) return
+        removeEventListener(name, heard)
+        next(event)
+      })
+      const drawn = (event) => after(event, () => true, () => delete html.dataset.awaited)
+
+      if (awaited === "submit") {
+        after("turbo:submit-end", ({ detail }) => detail.fetchResponse, ({ detail }) => drawn(detail.success ? "turbo:load" : "turbo:render"))
+      } else {
+        after("turbo:before-stream-render", ({ target }) => target.getAttribute("action") === "refresh",
+          () => after("turbo:visit", () => true, () => drawn("turbo:load")))
+      }
+    JS
+    yield
+    assert_no_selector page.document, "html[data-awaited]", visible: :all, wait: SETTLE_WAIT
+  end
+  private :until_drawn
+
   # Chrome replaces the whole list on each call, so every feature emulated so far is sent again.
   def emulate_media(features)
     names = ((@emulated_media || {}).keys + features.keys).uniq

@@ -213,6 +213,9 @@ Entries keep their numbers, so a new one in an earlier section goes here.
       theme card (`settings_writes_b_test`) — else chromedriver dies mid-click on the replaced node with the stale-node
       transport error "Node with given id does not belong to the document" (#45). Acts in a `data-live-keep`/`data-live-stay`
       region (dialogs, the drawer, a toast) need none: the morph keeps those nodes.
+    - A test that submits waits for its answer's page, never for a time (`until_answered`; `until_refreshed` for another's
+      write). A save was accepted and its page drawn just as Capybara's 2 s ended, and `main` went red (#104). A test about
+      what happens before the answer is drawn holds the pieces itself instead.
 
 ## Delivery and tests (continued, 2026-12-17)
 

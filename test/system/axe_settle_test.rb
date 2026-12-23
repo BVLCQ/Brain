@@ -12,4 +12,13 @@ class AxeSettleTest < ApplicationSystemTestCase
     error = assert_raises(Minitest::Assertion) { assert_no_axe_violations }
     assert_match(/html\[aria-busy\]/, error.message)
   end
+
+  # Capybara gives a script its own wait to finish, 2 s, and under load the audit alone took 4 (#104).
+  test "gives a slow audit the time it takes" do
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+    page.execute_script("window.axe = { run: () => new Promise((resolve) => setTimeout(() => resolve({ violations: [] }), 1000)) }")
+
+    using_wait_time(0.3) { assert_no_axe_violations }
+  end
 end

@@ -144,7 +144,7 @@ class ExtensionsTest < ApplicationSystemTestCase
     mark_the_page
     badge = ReviewQueue.new.total
 
-    Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "A broa sai às sete?", prov: "observado", source: "SRC-0007") }
+    until_refreshed { Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "A broa sai às sete?", prov: "observado", source: "SRC-0007") } }
 
     within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 1).to_s, visible: :all }
     assert_selector "dialog#extension-activation[open]"
@@ -157,7 +157,7 @@ class ExtensionsTest < ApplicationSystemTestCase
     selected = find("article[data-extension][data-selected]")["data-extension"]
     mark_the_page
 
-    Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 2 esquenta hoje?", prov: "observado", source: "SRC-0007") }
+    until_refreshed { Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 2 esquenta hoje?", prov: "observado", source: "SRC-0007") } }
 
     within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 2).to_s, visible: :all }
     assert_equal selected, find("article[data-extension][data-selected]")["data-extension"]
@@ -171,7 +171,7 @@ class ExtensionsTest < ApplicationSystemTestCase
     within("dialog#gate-dialog[open]") { fill_in "Digite ok para confirmar", with: "o" }
     mark_the_page
 
-    Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 3 esquenta amanhã?", prov: "observado", source: "SRC-0007") }
+    until_refreshed { Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 3 esquenta amanhã?", prov: "observado", source: "SRC-0007") } }
 
     within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 3).to_s, visible: :all }
     assert_selector "dialog#gate-dialog[open]"

@@ -94,14 +94,14 @@ class TaskWritesTest < ApplicationSystemTestCase
     send_keys "d"
     within("dialog#form-dialog[open]") do
       fill_in "Resultado", with: "cardápio impresso"
-      find_field("Resultado").send_keys [ :control, :enter ]
+      until_answered { find_field("Resultado").send_keys [ :control, :enter ] }
     end
 
     assert_selector "#toasts .alert", text: "Tarefa TASK-0908 concluída."
     within("[data-fields]") { assert_text "cardápio impresso" }
     assert_selector "[aria-keyshortcuts=o]", text: "Reabrir"
 
-    within("#toasts") { click_button "Desfazer" }
+    until_answered { within("#toasts") { click_button "Desfazer" } }
     assert_selector "[aria-keyshortcuts=d]", text: "Concluir"
     assert Task.find_by_code!("TASK-0908").open?
   end

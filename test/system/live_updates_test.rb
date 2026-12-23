@@ -145,14 +145,14 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     badge = ReviewQueue.new.total
     mark_the_page
 
-    Current.set(**AGENT) { Question.ask(text: "A farinha de centeio chega na sexta?", **SOURCE) }
+    until_refreshed { Current.set(**AGENT) { Question.ask(text: "A farinha de centeio chega na sexta?", **SOURCE) } }
 
     within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 1).to_s }
     assert_equal "Encomendar farinha de centeio", find_field("command_probe[title]").value
     assert_equal "um campo já mudado", find_field("command_probe[note]").value
     assert_same_page
 
-    click_button "Registrar item"
+    until_answered { click_button "Registrar item" }
     assert_selector "[data-testid=probe-list] li", text: "Encomendar farinha de centeio"
     assert_equal "", find_field("command_probe[title]").value, "the form the owner sent takes its fresh render"
     assert_equal "", find_field("command_probe[note]").value

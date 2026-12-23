@@ -9,6 +9,9 @@ module AxeAssertions
   # and fails, so the deadline stays strict.
   SETTLE_WAIT = 10
 
+  # What the audit itself may take. It judges the page and not its speed, so it never runs on Capybara's own wait (#104).
+  AUDIT_WAIT = 30
+
   RUN = <<~'JS'
     const done = arguments[arguments.length - 1]
     const html = document.documentElement
@@ -58,7 +61,7 @@ module AxeAssertions
   def axe_violations(tags: WCAG_AA)
     assert_page_settled
     page.execute_script(AxeAssertions.script) unless page.evaluate_script("typeof window.axe === 'object'")
-    violations = page.evaluate_async_script(RUN, tags)["violations"]
+    violations = using_wait_time(AUDIT_WAIT) { page.evaluate_async_script(RUN, tags) }["violations"]
     assert_page_settled
     violations
   end

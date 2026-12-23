@@ -93,7 +93,7 @@ class PortfolioWritesTest < ApplicationSystemTestCase
     assert_selector "dialog[open] h2", text: "Editar OPP-0091"
     assert_no_selector "dialog[open] [data-field=title]" # the title is rename's, never a field of the edit
     fill_in "Horas por mês a ganhar", with: "12.5" # a number field: the browser takes the dot, never the comma
-    press [ :control, :enter ]
+    until_answered { press [ :control, :enter ] }
 
     assert_selector "#toasts", text: "OPP-0091 atualizada."
     assert_equal 12.5, opportunity.reload.hours_saved
@@ -103,7 +103,7 @@ class PortfolioWritesTest < ApplicationSystemTestCase
     press "r"
     assert_selector "dialog[open] h2", text: "Renomear OPP-0091"
     fill_in "Título", with: "Encomendas de Natal pelo site"
-    press [ :control, :enter ]
+    until_answered { press [ :control, :enter ] }
 
     assert_selector "#toasts", text: "OPP-0091 renomeada."
     assert_selector "h2", text: "OPP-0091 · Encomendas de Natal pelo site"

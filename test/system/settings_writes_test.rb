@@ -66,7 +66,7 @@ class SettingsWritesSystemTest < ApplicationSystemTestCase
     visit settings_profile_path
     assert_selector "[data-profile-proposal] [data-proposed=role]", text: /sócio-padeiro\s*→\s*sócio e chef/
     focus_page
-    press "a"
+    until_answered { press "a" }
 
     assert_selector "#toasts", text: "Proposta aplicada ao perfil."
     assert_selector "[data-profile-field=role]", text: "sócio e chef"

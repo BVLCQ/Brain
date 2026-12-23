@@ -46,7 +46,7 @@ class FormsTest < ApplicationSystemTestCase
     assert_selector "[data-combobox-target=chip]", text: "Heitor-demo"
     select "alta", from: "Prioridade"
 
-    press [ :control, :enter ]
+    until_answered { press [ :control, :enter ] }
 
     assert_selector "h1", text: /TASK-\d+ · Ligar para a farinheira/
     assert_selector "#toasts", text: /Tarefa TASK-\d+ criada\./
@@ -74,7 +74,7 @@ class FormsTest < ApplicationSystemTestCase
 
     # Submitted at once: the refresh the new person's event brings is the one Turbo skips (the request is named), so it
     # never lands on the page the owner is leaving.
-    click_button "Criar tarefa"
+    until_answered { click_button "Criar tarefa" }
     assert_selector "h1", text: /Combinar a entrega/
     assert_equal %w[ fulana-de-tal ], Task.order(:id).last.people.map(&:slug)
     assert_equal "Fulana de Tal", Person.find_by!(slug: "fulana-de-tal").name
@@ -135,7 +135,7 @@ class FormsTest < ApplicationSystemTestCase
     fill_in "Prazo", with: "depois de amanhã"
     pick "Projeto", "natal", "Cardápio de Natal"
 
-    click_button "Criar tarefa"
+    until_answered { click_button "Criar tarefa" }
 
     assert_selector "[data-field=due] [data-field-error]", text: /data não reconhecida: 'depois de amanhã'/
     assert_field "Título", with: "Fechar o mês"
@@ -144,7 +144,7 @@ class FormsTest < ApplicationSystemTestCase
     assert_equal 0, Task.where(title: "Fechar o mês").count
 
     fill_in "Prazo", with: "sex"
-    click_button "Criar tarefa"
+    until_answered { click_button "Criar tarefa" }
     assert_selector "h1", text: /Fechar o mês/
   end
 
@@ -153,11 +153,14 @@ class FormsTest < ApplicationSystemTestCase
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
     fill_in "Título", with: "Primeira versão"
     fill_in "Prazo", with: "31/02"
-    click_button "Criar tarefa"
+    until_answered { click_button "Criar tarefa" }
 
     assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
     fill_in "Título", with: "Texto corrigido pelo dono"
-    task = Current.set(presence: "agent", actor_name: "claude-code") { Task.open(title: "Agente escreveu algo", prov: "observado", source: "SRC-0007") }
+    task = nil
+    until_refreshed do
+      task = Current.set(presence: "agent", actor_name: "claude-code") { Task.open(title: "Agente escreveu algo", prov: "observado", source: "SRC-0007") }
+    end
 
     assert_selector "[data-card=#{task.code}]", visible: :all
     assert_selector "dialog[open] h2", text: "Nova tarefa"
@@ -166,7 +169,7 @@ class FormsTest < ApplicationSystemTestCase
     assert_selector "dialog[open] [data-field=due] [data-field-error]", text: "data inexistente: '31/02' não existe no calendário de 2026"
 
     fill_in "Prazo", with: "sex"
-    click_button "Criar tarefa"
+    until_answered { click_button "Criar tarefa" }
     assert_selector "h1", text: /TASK-\d+ · Texto corrigido pelo dono/
   end
 
@@ -200,7 +203,7 @@ class FormsTest < ApplicationSystemTestCase
 
     capture_submitted_fields
     fill_in "Esforço", with: "2h"
-    click_button "Salvar"
+    until_answered { click_button "Salvar" }
 
     assert_selector "#toasts", text: "Tarefa TASK-0901 atualizada."
     assert_equal [ "task[effort]" ], submitted_fields
@@ -215,7 +218,7 @@ class FormsTest < ApplicationSystemTestCase
 
     click_button "Remover Reforma da loja"
     assert_no_selector "[data-combobox-target=chip]", text: "Reforma da loja"
-    click_button "Salvar"
+    until_answered { click_button "Salvar" }
 
     assert_selector "#toasts", text: "Tarefa TASK-0902 atualizada."
     assert_equal [ "task[project]" ], submitted_fields
@@ -234,7 +237,7 @@ class FormsTest < ApplicationSystemTestCase
     capture_submitted_fields
     fill_in "Prazo", with: ""
     assert_selector "[data-form-preview=due]", text: "sem prazo"
-    click_button "Salvar prazo"
+    until_answered { click_button "Salvar prazo" }
 
     assert_selector "#toasts", text: "Tarefa TASK-0901 atualizada."
     assert_equal [ "task[due]" ], submitted_fields
@@ -245,7 +248,7 @@ class FormsTest < ApplicationSystemTestCase
     visit edit_task_path("TASK-0901")
 
     assert_no_difference -> { Event.count } do
-      click_button "Salvar"
+      until_answered { click_button "Salvar" }
       assert_selector "#toasts", text: "Nada mudou em TASK-0901."
     end
   end
@@ -262,7 +265,7 @@ class FormsTest < ApplicationSystemTestCase
     fill_in "Aliases", with: "Gil, Giba"
     fill_in "Papel", with: "padeiro"
     fill_in "Relação", with: "equipe"
-    press [ :control, :enter ]
+    until_answered { press [ :control, :enter ] }
 
     assert_selector "h1", text: "Gilberto Nunes"
     assert_current_path "/pessoas/gilberto-nunes"
@@ -272,14 +275,14 @@ class FormsTest < ApplicationSystemTestCase
   test "refuses a person someone already is, beside the name, and adds the homonym with an id curto of its own" do
     visit new_person_path
     fill_in "Nome", with: "Marina-demo"
-    click_button "Adicionar pessoa"
+    until_answered { click_button "Adicionar pessoa" }
 
     assert_selector "[data-field=name] [data-field-error]",
       text: "'Marina-demo' já é marina-demo; se for outra pessoa, adicione-a com um id curto próprio, diferente de marina-demo"
     assert_field "Nome", with: "Marina-demo"
 
     fill_in "Id curto", with: "marina-outra"
-    click_button "Adicionar pessoa"
+    until_answered { click_button "Adicionar pessoa" }
     assert_selector "h1", text: "Marina-demo"
     assert_current_path "/pessoas/marina-outra"
   end
@@ -296,7 +299,7 @@ class FormsTest < ApplicationSystemTestCase
     fill_in "Prazo", with: "20/12"
     assert_selector "[data-form-preview=due]", text: "→ dom 20/12 · em 6 dias"
     fill_in "Peso", with: "3"
-    click_button "Adicionar entregável"
+    until_answered { click_button "Adicionar entregável" }
 
     assert_selector "#toasts", text: /Entregável PROJ-91\.\d+ adicionado\./
     deliverable = projects(:reforma).deliverables.order(:id).last
@@ -314,7 +317,7 @@ class FormsTest < ApplicationSystemTestCase
     fill_in "Título", with: "Primeira fornada vendida"
     fill_in "Referência", with: "TASK-0901"
     fill_in "Resultado", with: "42 pães em duas horas"
-    click_button "Registrar"
+    until_answered { click_button "Registrar" }
 
     assert_selector "#toasts", text: /Conquista WIN-\d+ registrada\./
     assert_equal "TASK-0901", Win.order(:id).last.ref.code
