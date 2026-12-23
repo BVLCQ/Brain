@@ -14,18 +14,20 @@ module Question::Answerable
     acts :answered, as: :owner_act, undo: ->(event, **provenance) { retract_answer(reason: event.undo_reason, **provenance) }
     acts :answer_retracted, as: :owner_act, undo: ->(event, **provenance) {
       before = event.particulars["before"]
-      respond(answer: before["answer"], **{ occurred_on: before["answered_on"].to_date }.merge(provenance))
+      respond(answer: before["answer"], granting: !before["rule_withdrawn"], **{ occurred_on: before["answered_on"].to_date }.merge(provenance))
     }
   end
 
-  def respond(answer:, prov: nil, source: nil, occurred_on: nil)
+  # `granting: false` is the undo of a retraction that found the rule withdrawn already: the answer comes back, the rule
+  # does not.
+  def respond(answer:, granting: true, prov: nil, source: nil, occurred_on: nil)
     require_owner_gate(:answered, :answer_owner_only)
     refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
     refuse_to(:answered, :not_open, status:) unless pending?
 
     transaction do
       free = options.empty? || options.exclude?(answer)
-      rule, held = grant_rule(answer)
+      rule, held = grant_rule(answer) if granting
       update!(status: "respondida", answer:, free:, answered_on: occurred_on || Current.today)
       track_event :answered, particulars: { answer:, free:, rule:, rule_held: held }.compact, prov:, source:, occurred_on:
     end
@@ -34,12 +36,12 @@ module Question::Answerable
   def retract_answer(reason:, prov: nil, source: nil, occurred_on: nil)
     require_owner_gate(:answer_retracted, :answer_owner_only)
     refuse_to(:answer_retracted, :reason_required, field: :reason) if reason.blank?
-    refuse_to(:answer_retracted, :not_answered, status:) unless status == "respondida"
+    refuse_retraction
     refuse_open_twin(:answer_retracted)
 
     transaction do
       plan = retraction
-      before = { answer:, free:, answered_on: answered_on.iso8601 }
+      before = { answer:, free:, answered_on: answered_on.iso8601, rule_withdrawn: (true if granted_rule && plan.grant.nil?) }.compact
       update!(status: "aberta", answer: nil, free: false, answered_on: nil)
       revoke_rule(plan.grant.rule) if plan.effect == :taken
       track_event :answer_retracted, particulars: { reason:, before: }, prov:, source:, occurred_on:
@@ -56,10 +58,16 @@ module Question::Answerable
 
   # What taking the answer back would write, written nowhere, or the refusal.
   def retraction
-    refuse_to(:answer_retracted, :not_answered, status:) unless status == "respondida"
-    grant = (rule = granted_rule) && run_record&.harness && Question::Grant.new(rule:, kind: run_record.harness.agent.kind)
+    refuse_retraction
+    grant = grant_in_force
 
-    Question::Answering.new(text:, answer:, grant:, effect: (rule_stays?(rule) ? :kept : :taken if grant))
+    Question::Answering.new(text:, answer:, grant:, effect: (rule_stays?(grant.rule) ? :kept : :taken if grant))
+  end
+
+  # What this answer granted and the agent still holds (Question::Grant), or nil: it may have been withdrawn on Agentes.
+  def grant_in_force
+    rule, harness = granted_rule, run_record&.harness
+    Question::Grant.new(rule:, kind: harness.agent.kind) if answer == Question::ALLOW_ALWAYS && rule && harness&.allow_rules&.include?(rule)
   end
 
   # What this answer lets the agent do from then on (Question::Grant), or nil: most grant nothing.
@@ -68,6 +76,12 @@ module Question::Answerable
   end
 
   private
+    # Once applied, the answer stays, and what it granted is taken back on Agentes (#138).
+    def refuse_retraction
+      refuse_to(:answer_retracted, :rule_applied) if status == "aplicada" && granted_rule
+      refuse_to(:answer_retracted, :not_answered, status:) unless status == "respondida"
+    end
+
     # The rule this answer grants, or nil: \"liberar sempre\" (Brain 2's word), on a question that has a rule to grant,
     # written to the harness that was denied, and whether the harness had it already. An agent's question, or any other
     # answer, grants nothing.
@@ -94,12 +108,11 @@ module Question::Answerable
     end
 
     # Whether the rule outlives this answer: another standing answer of his grants it to this agent too, or no answer was
-    # the first to grant it to this agent, which had it from elsewhere.
+    # the first to grant it to this agent, which had it from elsewhere. What was withdrawn since counts for nothing.
     def rule_stays?(rule)
-      mine = ->(question) { question.run_record&.harness == run_record.harness }
-      others = Question.where(status: %w[ respondida aplicada ], answer: Question::ALLOW_ALWAYS).where.not(id:)
-      grants = Event.where(action: "question_answered").where("json_extract(particulars, '$.rule') = ? AND json_extract(particulars, '$.rule_held') IS NULL", rule)
+      grants = run_record.harness.rule_grants.fetch(rule, [])
+      others = grants.map(&:eventable).compact - [ self ]
 
-      others.any? { it.allow_rule == rule && mine.(it) } || Question.where(id: grants.select(:eventable_id)).none?(&mine)
+      others.any? { it.answer == Question::ALLOW_ALWAYS && it.status.in?(%w[ respondida aplicada ]) } || grants.all? { it.particulars["rule_held"] }
     end
 end

@@ -842,6 +842,14 @@ Para de acompanhar um repositório.
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho)
 
+### `brain_settings.rule_withdraw`
+
+Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como settings.show a mostra); qualquer presença pode tirar. Uma execução que já começou termina com o que tinha.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `agent` (o código do registro, no caminho), `rule` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_settings.shift_add`
 
 Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem.
@@ -860,7 +868,7 @@ Tira um turno da rotina.
 
 ### `brain_settings.show`
 
-Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.
+Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, agentes e o que está liberado para cada um, preferências e teclas de número. Uma chave só aparece como definida ou ausente.
 
 - escopo read · leitura · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

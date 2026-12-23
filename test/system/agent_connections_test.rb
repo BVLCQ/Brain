@@ -157,6 +157,26 @@ class AgentConnectionsSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "takes back what he let an agent do with its key, on the rule the keys are on" do
+    @harness_machine.install("claude-code")
+    harnesses(:claude_code).rules_file.write(%w[ Read Bash(git:*) mcp__github__get_issue ])
+    visit settings_agents_path(agente: "claude-code")
+    assert_selector "[data-agent-rule]", count: 3
+    assert_selector "[data-agent-rule] button[aria-keyshortcuts=r]", count: 1
+    assert_no_axe_violations
+
+    find("main h1").click
+    send_keys "r"
+    assert_selector "#toasts", text: "Tirado: o Claude Code não tem mais essa permissão."
+    assert_selector "[data-agent-rule]", count: 2
+
+    find("[data-agent-rule='Bash(git:*)'] button").send_keys "j"
+    assert_selector "[data-agent-rule=mcp__github__get_issue][data-selected] button[aria-keyshortcuts=r]"
+    send_keys "r"
+    assert_no_selector "[data-agent-rule=mcp__github__get_issue]"
+    assert_equal [ "Bash(git:*)" ], harnesses(:claude_code).allow_rules
+  end
+
   private
     # A reload would wipe this; a morph keeps it.
     def mark_the_page

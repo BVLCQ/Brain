@@ -178,7 +178,8 @@ Configurações' pages that act declare theirs too:
 
 Agentes (P4-08, the owner's pick C) has, on the agent its detail shows, `o` (Conectar), `p` (Testar agora) and `d`
 (Desconectar, which asks the browser's confirmation first). The live job's card it embeds keeps its `t`, `c` and `x`, so
-none of the page's own takes them; the config folder's Salvar is ↵ in its field.
+none of the page's own takes them; the config folder's Salvar is ↵ in its field. `r` (Tirar) is the selected rule's, of what he
+let the agent do: the first, until j/k move it from inside the list.
 
 Backup (P6-05a, the owner's pick B) has `b` (Fazer backup agora, off while one is under way), `o` ("Onde e quando", which
 opens and closes the form), `s` (its Salvar, a key only while the form is open), `p` (Mostrar na pasta, of the selected copy:

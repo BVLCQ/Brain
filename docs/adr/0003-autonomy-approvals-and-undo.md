@@ -324,3 +324,16 @@ What the owner approves he must be able to read. The interpretation, which he ca
 5. **The rule is for wherever he decides with one press**, a dialog or not: another's text beside a control that acts is
    marked, unless every control beside it can be undone or opens the gate's dialog. So the everyday page stays quiet.
 6. **An act already done keeps the sentence it was done with**: the plan's history and the events hold the plain text.
+
+## Amendment (#138, interpretation, 2026-12-23)
+
+**What he consented to he can withdraw, always**, and what he is told of it is true. The interpretation, which he can overrule:
+
+1. **Withdrawing a rule he gave an agent is a fact any presence may record** (`settings.rule_withdraw`), like turning a door off:
+   it only takes away.
+2. **It has no undo.** An undo passes no gate, and this one would give a permission that acts outside Brain without saying how
+   wide it is. The way back is his answer to the agent's next question, through the gate. If overruled: an owner act of its own,
+   with a gate that shows `Question::Grant#given`.
+3. **An answer from before the withdrawal grants nothing any more**: it keeps no rule alive when another answer is taken back,
+   and undoing its retraction brings the answer back without the rule. Its history stays as it was.
+4. **A run already going keeps what it started with.** Brain says so and does not stop it: Cancelar o job is his.

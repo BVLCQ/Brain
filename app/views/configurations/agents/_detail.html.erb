@@ -1,5 +1,5 @@
 <%# The chosen agent: where it stands, what may be done with it (Conectar on an agent found here; Testar agora and
-    Desconectar once connected), the live job the card follows, its scopes and its own config folder. Conectar takes the
+    Desconectar once connected), the live job the card follows, its scopes, what he let it do outside Brain and its config folder. Conectar takes the
     scopes ticked below it; reading always comes. %>
 <% harness = entry.harness %>
 <section id="agent_detail" class="card border border-base-300 bg-base-100" aria-labelledby="agent-detail-title"
@@ -77,6 +77,8 @@
     <% else %>
       <p class="text-sm text-muted"><%= t(".scopes_default") %></p>
     <% end %>
+
+    <%= render "configurations/agents/rules", entry:, rules: %>
 
     <% if entry.connected? %>
       <p class="text-xs text-muted" data-agent-cli><%= t(cli_on_path ? ".cli_on_path" : ".cli_off_path") %></p>

@@ -10,6 +10,9 @@ Question::Grant = Data.define(:rule, :kind) do
   def taken = words(:rule_taken, agent:, allows:, rule: Gate::Line.id(rule))
   def kept = words(:rule_kept, agent:, allows:, rule: Gate::Line.id(rule))
 
+  # What it lets him do, alone: on Agentes, where the agent and the act are said around it.
+  def held = words(:rule_held, allows:, rule: Gate::Line.id(rule))
+
   private
     # The agent, by Brain's own name for it.
     def agent = Gate::Line.say("harnesses.agents.#{kind}")

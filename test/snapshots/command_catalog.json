@@ -4720,6 +4720,56 @@
       "ui": true
     },
     {
+      "name": "settings.rule_withdraw",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/agentes/:agent/permissoes",
+      "summary": "Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como settings.show a mostra); qualquer presença pode tirar. Uma execução que já começou termina com o que tinha.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "liberar de novo é ato do dono, com portão: o agente pergunta quando for negado",
+      "example": {
+        "rule": "Bash(git:*)"
+      },
+      "ui": true
+    },
+    {
       "name": "settings.shift_add",
       "owner": "core",
       "method": "POST",
@@ -4809,7 +4859,7 @@
       "owner": "core",
       "method": "GET",
       "path": "/configuracoes",
-      "summary": "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.",
+      "summary": "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, agentes e o que está liberado para cada um, preferências e teclas de número. Uma chave só aparece como definida ou ausente.",
       "kind": "read",
       "gate": "none",
       "requires": "read",

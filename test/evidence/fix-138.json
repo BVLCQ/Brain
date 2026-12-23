@@ -1,0 +1,59 @@
+{
+  "name": "fix-138",
+  "description": "#138 at a desktop's width (1440×900): what he let an agent do, on its page in Agentes, with where each came from; the question whose answer still allows, with the way there; and one taken back.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'ask = ->(tool, detail) { Question.record_denials([ Harness::AllowRule::Denial.new(tool:, detail:) ], run: Question.find_by!(code: \"ASK-0003\").run_record).sole }; git, tool = ask.(\"Bash\", \"git status --short\"), ask.(\"mcp__notas__get_note\", nil); Current.set(presence: \"owner\") { [ git, tool ].each { |q| q.respond(answer: \"liberar sempre\") } }; Current.set(presence: \"agent\", actor_name: \"claude-code\") { git.apply(how: \"Usei git status para ver o que mudou\", prov: \"observado\", source: \"SRC-0001\") }; Harness.of(\"claude-code\").rules_file.add(\"Read\")', then start the server. The rules are in the checkout's scratch agents home (tmp/agents-home), never the machine's. The last step takes one away, so seed again before each capture.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/agentes?agente=claude-code"
+    },
+    {
+      "wait_for": "[data-agent-rule]"
+    },
+    {
+      "expect_text": "todo comando git, não só o que foi negado, inclusive git push"
+    },
+    {
+      "expect_text": "O Brain não sabe de onde veio."
+    },
+    {
+      "click": "[data-agent-rules] h3"
+    },
+    {
+      "screenshot": "fix-138-liberado"
+    },
+    {
+      "goto": "/revisao/ASK-0004"
+    },
+    {
+      "wait_for": "[data-rule-in-force]"
+    },
+    {
+      "screenshot": "fix-138-pergunta-aplicada"
+    },
+    {
+      "goto": "/configuracoes/agentes?agente=claude-code"
+    },
+    {
+      "click": "[data-agent-rule='Bash(git:*)'] button"
+    },
+    {
+      "wait_for": "#toasts"
+    },
+    {
+      "expect_text": "Tirado: o Claude Code não tem mais essa permissão."
+    },
+    {
+      "screenshot": "fix-138-tirado"
+    }
+  ]
+}

@@ -1,9 +1,20 @@
 # The allow rules the owner granted a connected agent (D-09, spec/07 §4): kept in the harness's rules file
 # (Harness::RulesFile), each born from a `permissao` question Brain recorded from a denied permission, and judged again
-# each time it is read. A restricted run (Harness::Restriction) puts them in the agent's allow-list. The events are the
-# question's: its answer grants a rule, its retraction takes it back.
+# each time it is read. A restricted run (Harness::Restriction) puts them in the agent's allow-list as it starts, so a run
+# already going ends with the rules it started with. The event of a grant is the question's answer.
+#
+# What he consented to he can withdraw, always (#138): one rule on Agentes, or all of them with Desconectar. Withdrawing is
+# the safe side, so anyone may; giving stays the owner's, through the gate. Each withdrawal is one event of the harness,
+# `harness_rules_withdrawn`, with the rules it took: what no answer from before it grants any more.
 module Harness::Permissible
   extend ActiveSupport::Concern
+
+  # A rule the agent holds, in words, and the answer that granted it with its day, or nil when Brain does not know.
+  Held = Data.define(:rule, :grant, :question, :granted_on)
+
+  included do
+    acts :rules_withdrawn, as: :fact, irreversible: "giving a permission is the owner's, through the gate that says how wide it is: the agent asks again when it is denied"
+  end
 
   def rules_file
     Harness::RulesFile.new(slug:, home: Harness.machine.home)
@@ -13,4 +24,48 @@ module Harness::Permissible
   def allow_rules
     rules_file.read
   end
+
+  def held_rules
+    grants = rule_grants
+    allow_rules.map do |rule|
+      # An answer that found the rule there already did not bring it.
+      known = grants.fetch(rule, []).then { |events| events.any? { !it.particulars["rule_held"] } ? events : [] }
+      event = known.find { it.eventable&.answer == Question::ALLOW_ALWAYS }
+      Held.new(rule:, grant: Question::Grant.new(rule:, kind: agent.kind), question: event&.eventable, granted_on: event&.occurred_on)
+    end
+  end
+
+  # Takes one rule back, and answers whether the agent held it. The event first: a refusal of it leaves the file alone.
+  def withdraw_rule(rule, prov: nil, source: nil)
+    withdraw_rules(allow_rules & [ rule.to_s ], prov:, source:) { rules_file.remove(rule) }
+  rescue Harness::Refused => refused
+    raise Brain::Error::Validation.new(Harness::Kinds.message_for(refused), field: "rule")
+  end
+
+  # The answers that granted each rule to this agent since it was last withdrawn, the oldest first, by the rule.
+  def rule_grants
+    asked = Question.where(run: Run.where("json_extract(arguments, '$.harness') = ?", id).select("'run-' || runs.id"))
+    withdrawn = events.where(action: "harness_rules_withdrawn").order(:id).pluck(:id, :particulars).each_with_object({}) { |(event, said), last| said["rules"].each { last[it] = event } }
+
+    Event.where(action: "question_answered", eventable_type: "Question", eventable_id: asked.select(:id)).includes(:eventable).order(:id)
+      .select { (rule = it.particulars["rule"]) && it.id > withdrawn.fetch(rule, 0) }.group_by { it.particulars["rule"] }
+  end
+
+  private
+    # The file goes whole, with any line Brain would not run with.
+    def withdraw_every_rule
+      withdraw_rules(allow_rules)
+      rules_file.delete
+    end
+
+    def withdraw_rules(rules, **provenance)
+      return false if rules.empty?
+
+      transaction do
+        save! if new_record?
+        track_event :rules_withdrawn, particulars: { agent: name, rules: }, **provenance
+        yield if block_given?
+      end
+      true
+    end
 end

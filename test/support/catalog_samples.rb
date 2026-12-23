@@ -53,6 +53,7 @@ module CatalogSamples
     "settings.source_update" => -> { { id: Source.add(kind: "slack", key: "slack-amostra-edicao", window: "2d").id } },
     "settings.source_remove" => -> { { id: Source.add(kind: "slack", key: "slack-amostra-tirar", window: "2d").id } },
     "settings.repository_remove" => -> { { id: Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
+    "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); { agent: "claude-code" } },
     "settings.door_on" => { door: "backup" }, "settings.door_off" => -> { DoorSetting.new(door: "exports").turn_on; { door: "exports" } },
     "settings.number_key_set" => { page: "decisoes" }, "settings.number_key_reset" => -> { Preference.current.set_number_key("pessoas", "9"); { page: "pessoas" } },
     # A time the owner set for the Auto-sync (P4-11a), unless the add's example already did; the time is in the body.

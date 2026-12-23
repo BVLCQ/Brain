@@ -18,6 +18,7 @@ class Configurations::OverviewsController < Configurations::BaseController
       @sources = Source.order(:kind, :key).to_a
       @repositories = Repository.order(:path).to_a
       @doors = DoorSetting.listed
+      @harnesses = Harness.order(:slug).to_a
       @preference = Preference.current
       @entries = Nav.entries(owner_keys: @preference.number_keys)
       @memory = MemorySetup.current

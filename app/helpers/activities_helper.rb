@@ -121,6 +121,7 @@ module ActivitiesHelper
       return activity_record(event) if name == "record"
 
       value = event.particulars[name]
+      value = value.join(", ") if value.is_a?(Array)
       if value.is_a?(String) || value.is_a?(Numeric)
         value.to_s.squish.truncate(LINE_VALUE_MAX, omission: "…").presence
       end || t(name, scope: [ :activities, :missing_in, event.action.to_sym ], default: t(name, scope: "activities.missing"))

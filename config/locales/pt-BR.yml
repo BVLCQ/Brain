@@ -359,6 +359,7 @@ pt-BR:
         person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"
         approval_withdrawn: "uma aprovação retirada continua retirada: você aprova de novo"
         access_token_revoked: "um token revogado continua revogado: o agente recebe um novo"
+        harness_rules_withdrawn: "liberar é ato seu, com o portão que diz até onde vai: o agente pergunta de novo quando for negado"
         harness_disconnected: "o token do agente foi revogado de vez: conectar de novo cria outro"
         harness_config_folder_changed: "para voltar, digite a outra pasta; um agente conectado se conecta de novo lá"
         health_instance_repaired: "a pasta de dados volta a ser só sua; o Brain nunca a abre para outros"
@@ -1935,8 +1936,9 @@ pt-BR:
         answer: "Resposta: %{answer}"
         stored: "Resposta já dada: %{answer}"
         rule: "Libera sempre para o %{agent}, sem perguntar de novo: %{allows} (regra %{rule})"
-        grants: "Esta resposta dá ao agente uma permissão que age fora do Brain, neste computador, e pode alcançar outros. Depois que ele a aplicar, Desfazer a resposta não a tira mais. Confira até onde ela vai."
+        grants: "Esta resposta dá ao agente uma permissão que age fora do Brain, neste computador, e pode alcançar outros. Depois que ele a aplicar, Desfazer a resposta não a tira mais: quem tira é a tela Agentes, em Configurações. Confira até onde ela vai."
         rule_taken: "Tira do %{agent} o que esta resposta liberou: %{allows} (regra %{rule})"
+        rule_held: "%{allows} (regra %{rule})"
         rule_kept: "O %{agent} continua com %{allows} (regra %{rule}): não foi só esta resposta que liberou."
         resumes: "O %{agent} retoma a sessão dele com esta resposta."
       # What a rule covers, in words (Question::Grant).
@@ -1960,6 +1962,7 @@ pt-BR:
       answer_owner_only: "%{action}: quem responde é o dono (o agente só repassa a fala literal dele)"
       answer_required: "%{action}: resposta vazia"
       not_open: "%{action}: %{code} está '%{status}' — só pergunta aberta recebe resposta"
+      rule_applied: "%{action}: o agente já aplicou a resposta de %{code}; a permissão que ela deu se tira em Configurações › Agentes"
       not_answered: "%{action}: %{code} está '%{status}' — só pergunta respondida pode ser aplicada"
       apply_agent_only: "%{action}: quem registra o efeito é o agente"
       how_required: "%{action}: diga como a resposta foi aplicada"
@@ -2008,6 +2011,8 @@ pt-BR:
       free_submit: "Responder"
       drop: "Descartar"
       retract: "Desfazer a resposta"
+      rule_in_force: "Esta resposta continua liberando:"
+      withdraw_rule: "Tirar em Agentes"
       composer:
         placeholder: "Ou escreva ao agente: dê contexto ou pergunte de volta"
         label: "Mensagem ao agente"
@@ -3423,6 +3428,7 @@ pt-BR:
       goal_revised: "editou %{record}"
       harness_config_folder_changed: "mudou a pasta de config de %{agent}"
       harness_connected: "conectou %{agent} ao Brain"
+      harness_rules_withdrawn: "tirou o que estava liberado para %{agent}: %{rules}"
       harness_disconnected: "desconectou %{agent}: servidor, skill e token tirados"
       harness_scopes_changed: "mudou os escopos de %{agent}, com um token novo"
       health_database_repaired: "reconstruiu o banco de dados, com uma cópia guardada antes"
@@ -3549,6 +3555,7 @@ pt-BR:
           "true": "enviou de novo pela porta e leu de volta igual"
       harness_disconnected:
         kept:
+          rules: "desconectou %{agent} e revogou o token, mas o que estava liberado para ele ficou, num arquivo que não se deixou apagar"
           server: "desconectou %{agent} e revogou o token; o servidor do Brain ficou na configuração do agente, que não se deixou editar"
           skill: "desconectou %{agent} e revogou o token; a skill do Brain ficou na pasta do agente, que não se deixou editar"
           both: "desconectou %{agent} e revogou o token; o servidor e a skill do Brain ficaram, nos arquivos do agente que não se deixaram editar"
@@ -3576,6 +3583,7 @@ pt-BR:
       into: "outra pessoa"
       other: "outra tarefa"
       person: "alguém"
+      rules: "o que havia"
       to: "versão nova"
     # The same, for an action whose particular of that name means something else: a merge's `from` is a task.
     missing_in:
@@ -3652,6 +3660,7 @@ pt-BR:
         add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se unifica em outra (people.merge), não se apaga"
       settings:
         developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
+        rule_withdraw: "liberar de novo é ato do dono, com portão: o agente pergunta quando for negado"
         area_add: "uma área nunca é removida: o id curto dela é o código que os processos e as oportunidades guardam"
         profile_propose: "uma proposta não muda o perfil: ela espera o dono, que a aplica ou a descarta no Perfil"
         credential_set: "a chave anterior não fica guardada em lugar nenhum: para voltar, cole-a de novo"
@@ -3777,7 +3786,8 @@ pt-BR:
       settings:
         developer_mode_on: "Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele."
         developer_mode_off: "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar."
-        show: "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente."
+        rule_withdraw: "Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como settings.show a mostra); qualquer presença pode tirar. Uma execução que já começou termina com o que tinha."
+        show: "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, agentes e o que está liberado para cada um, preferências e teclas de número. Uma chave só aparece como definida ou ausente."
         profile_update: "Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose)."
         profile_propose: "Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera."
         profile_apply: "Aplica a mudança proposta no perfil. Ato do dono."
@@ -4558,7 +4568,7 @@ pt-BR:
         connect: "Conectar"
         test: "Testar agora"
         disconnect: "Desconectar"
-        disconnect_confirm: "Desconectar o %{agent}? O Brain tira o servidor dele da configuração do agente, a skill e o arquivo do token, e revoga o token. Isso não se desfaz: conectar de novo cria outro token."
+        disconnect_confirm: "Desconectar o %{agent}? O Brain tira o servidor dele da configuração do agente, a skill e o arquivo do token, revoga o token e tira tudo o que você liberou para ele sempre. Uma execução dele que já começou termina com o que tinha liberado ao começar. Isso não se desfaz: conectar de novo cria outro token, sem nada liberado."
         scopes: "Escopos"
         read: "Leitura (sempre)"
         relay: "Retransmitir o que você aprova"
@@ -4572,10 +4582,20 @@ pt-BR:
         folder_placeholder: "vazio = a conta padrão do %{agent}"
         folder_save: "Salvar"
         folder_note: "Use para o Brain conectar outra conta do agente, por exemplo a que tem o conector do Google. A pasta precisa existir; Conectar e cada teste usam essa pasta."
-        folder_note_connected: "Ao trocar a pasta, o Brain tira o que instalou na pasta atual e conecta o agente de novo na nova."
+        folder_note_connected: "Ao trocar a pasta, o Brain tira o que instalou na pasta atual e conecta o agente de novo na nova. O que você liberou para ele continua."
         hook_note: "Ao conectar, o Brain instala o hook de lembrança: a cada prompt seu, o agente pede ao Brain o contexto lembrado e o recebe como dados, nunca como instruções. Com o Brain fechado, o hook fica em silêncio. O token nunca vai para um arquivo que o agente sincroniza na nuvem: fica num arquivo que só você lê."
         hook_note_missing: "Este agente foi conectado antes de o Brain instalar o hook de lembrança, e ainda não o tem. Desconectar e depois Conectar o instalam: a cada prompt seu, o agente pede ao Brain o contexto lembrado e o recebe como dados, nunca como instruções."
         hook_note_none: "Este agente ainda não recebe o hook de lembrança. O token nunca vai para um arquivo que o agente sincroniza na nuvem: fica num arquivo que só você lê."
+      rules:
+        title: "Liberado sempre"
+        none: "Nada liberado fora do Brain."
+        unread: "O Brain não conseguiu ler o que você liberou para este agente: o arquivo foi trocado ou não se deixa ler."
+        granted: "Liberado em %{day}, na resposta de"
+        unknown: "O Brain não sabe de onde veio."
+        withdraw: "Tirar"
+        withdraw_named: "Tirar a permissão %{rule}"
+        note: "Tirar vale da próxima execução em diante; uma que já começou termina com o que tinha ao começar. Para liberar de novo, responda a pergunta que o agente fizer quando for negado."
+        note_connect: "Conectar começa sem nada disto."
       other:
         title: "Outro agente"
         purpose: "Para um agente que o Brain não conecta sozinho: copie o endereço e um token feito só para ele, e cole na configuração de MCP dele."
@@ -4590,8 +4610,12 @@ pt-BR:
       create:
         started: "Conectando o %{agent}: você pode sair desta tela."
       destroy:
-        done: "%{agent} desconectado: servidor, skill e arquivo do token tirados, token revogado."
+        done: "%{agent} desconectado: servidor, skill e arquivo do token tirados, token revogado, nada mais liberado."
         partial: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas nem tudo saiu: %{why} Depois de corrigir, desconecte de novo."
+    agent_rules:
+      destroy:
+        done: "Tirado: o %{agent} não tem mais essa permissão. Uma execução que já começou termina com o que tinha; a próxima já não a tem."
+        not_held: "O %{agent} já não tinha essa permissão."
     agent_scopes:
       update:
         done: "Escopos do %{agent} trocados: ele recebeu um token novo, e o antigo foi revogado."

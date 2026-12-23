@@ -68,6 +68,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "settings.source_remove" => -> { { "id" => acting_as(:owner) { Source.add(kind: "slack", key: "slack-amostra-tirar", window: "2d") }.id } },
     "settings.repository_remove" => -> { { "id" => Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
     "settings.door_on" => { "door" => "backup" },
+    "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); { "agent" => "claude-code" } },
     "settings.door_off" => -> { acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }; { "door" => "exports" } },
     # Auto-sync's times (P4-11a): the time is in the body, so the path names no record; the owner sets one first, unless the
     # add's example already did.
@@ -116,6 +117,9 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     BrainMcp::Endpoint.reset!
   end
 
+  # What a face takes from the disk, which no rollback gives back: put there again before the other face.
+  ON_DISK = { "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)") } }.freeze
+
   test "answers every Core command's example the same by MCP as by the JSON face, events included" do
     token = mcp_token(:write)
     freeze_time # the answers carry the time they were made (Saúde's checked_at)
@@ -123,6 +127,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     each_core_entry do |entry, group, action|
       params = example_of(entry)
       json = by_json_face(entry, params, token)
+      ON_DISK[entry.name]&.call
       mcp = by_mcp(group, action, params, token)
 
       assert_equal json[:body]["ok"], mcp[:body]["ok"], "#{entry.name}: #{json[:body]} vs #{mcp[:body]}"

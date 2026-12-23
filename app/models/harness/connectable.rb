@@ -31,7 +31,8 @@ module Harness::Connectable
   # activities.variants harness_disconnected kept), by the parts that stayed (`kept.sort`, symbols in order). The
   # token file is said only when it stayed alone: beside any other part, the line already says the token was revoked,
   # which it is whatever happens to its file. So each word names the parts of the server, the skill and the hook that
-  # stayed, and the token file's presence beside them changes nothing.
+  # stayed, and the token file's presence beside them changes nothing. The rules' file comes before them all (`rules`): what
+  # he allowed is still there.
   KEPT_WORDS = {
     [ :token_file ] => "token_file",
     [ :server ] => "server", [ :skill ] => "skill", [ :hook ] => "hook",
@@ -74,7 +75,7 @@ module Harness::Connectable
   end
 
   # Conectar: starts its live job (Harness::Kinds), which a page follows step by step. `url` is this Brain's address, the
-  # one the registration names.
+  # one the registration names. It starts with no allow rule: one left by a Desconectar from before #138 goes here.
   def connect(scopes:, url:)
     AccessToken.refuse_unless_voice "owner"
     server(url:)
@@ -82,6 +83,7 @@ module Harness::Connectable
 
     transaction do
       save! if new_record?
+      withdraw_every_rule unless connected? && !leftover?
       Run.start(:harness_connect, arguments: { harness: id, scopes:, url: })
     end
   end
@@ -96,21 +98,22 @@ module Harness::Connectable
     Run.start(:harness_test, arguments: { harness: id, url: })
   end
 
-  # Desconectar: Brain's server, the token file and the skill leave the home first (pitfall 43), then the token is revoked
+  # Desconectar: the allow rules (Harness::Permissible), Brain's server, the token file and the skill leave the home first
+  # (pitfall 43), then the token is revoked
   # and its unfinished jobs stop, in one change with the event. A part the home will not give up (an agent's config the
   # owner left unparseable, a link in the way) stays, and its flag with it, so Desconectar can be pressed again once he
   # fixes it; the token is revoked all the same, as that is Desconectar's promise. Answers the refusals of what stayed.
   def disconnect
     AccessToken.refuse_unless_voice "owner"
     refuse_while_running
-    refusals = remove_installed(strict: false)
+    refusals = { rules_file: refusal_of { withdraw_every_rule }, **remove_installed(strict: false) }.compact
     kept = refusals.keys
 
     transaction do
       runs.reject(&:finished?).each(&:cancel)
       access_tokens.active.each(&:revoke)
       update!(mcp_registered: kept.include?(:server), cli_installed: false, skill_installed: kept.include?(:skill), hook_installed: kept.include?(:hook))
-      track_event :disconnected, particulars: { agent: name, kept: KEPT_WORDS[kept.sort] }.compact
+      track_event :disconnected, particulars: { agent: name, kept: kept.include?(:rules_file) ? "rules" : KEPT_WORDS[kept.sort] }.compact
     end
     refusals.values
   end
@@ -258,6 +261,13 @@ module Harness::Connectable
       if persisted? && runs.where(status: Run::STATUSES.values_at(:queued, :running)).any? { !it.interrupted? }
         raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.running", agent: name), field: "agent")
       end
+    end
+
+    def refusal_of
+      yield
+      nil
+    rescue Harness::Refused => refused
+      refused
     end
 
     # Whether Brain may have written in the agent's home: a flag, a token still live, or a job that stopped partway (each

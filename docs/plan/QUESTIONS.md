@@ -43,8 +43,8 @@ is has not changed. A tool of a server (`mcp__github__get_issue`) is already onl
 | **C** Only the exact command: `Bash(git status --short)` | the least it can be; almost every new command asks |
 
 **Default until the owner answers:** B, as today, now said in the dialog. The rules already granted stay as they are under
-any answer. "Desfazer a resposta" takes one back only until the agent applies your answer; after that no screen does, and
-disconnecting the agent does not either. A way to see an agent's rules and withdraw one, always, is issue #138.
+any answer. Each one is listed on the agent's page in Agentes, where Tirar takes it back, always; Desconectar takes them all
+(#138). "Desfazer a resposta" takes one back until the agent applies your answer.
 
 ### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
 

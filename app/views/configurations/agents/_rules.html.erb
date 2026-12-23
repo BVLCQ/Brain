@@ -1,0 +1,34 @@
+<%# What he let the agent do outside Brain with "liberar sempre" (issue 138), each in the words he read when he gave it, with the
+    question and the day, and Tirar (`r` on the selected one). Shown for an agent not connected too, while it holds any. %>
+<% if rules.nil? || rules.any? || entry.connected? %>
+  <div class="flex flex-col gap-2" data-agent-rules>
+    <h3 class="text-sm font-semibold"><%= t(".title") %></h3>
+    <% if rules.nil? %>
+      <p class="text-sm" data-agent-rules-unread><%= t(".unread") %></p>
+    <% elsif rules.empty? %>
+      <p class="text-sm text-muted"><%= t(".none") %></p>
+    <% else %>
+      <ul class="flex flex-col" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate"
+        data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-focus-on-selection-value="false" data-navigable-list-auto-scroll-value="false">
+        <% rules.each do |held| %>
+          <li class="flex items-start gap-3 border-t border-line-soft py-2 first:border-t-0 data-selected:bg-base-200" data-agent-rule="<%= held.rule %>"
+            id="<%= "rule_#{Digest::SHA256.hexdigest(held.rule).first(12)}" %>" data-card data-navigable-list-target="item">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm wrap-anywhere"><%= gate_line(held.grant.held) %></p>
+              <p class="text-xs text-muted">
+                <% if held.question %>
+                  <%= t(".granted", day: day_label(held.granted_on)) %> <%= link_to held.question.code, question_path(held.question), class: "b-code" %>
+                <% else %>
+                  <%= t(".unknown") %>
+                <% end %>
+              </p>
+            </div>
+            <%= button_to t(".withdraw"), settings_agent_rule_path(entry.kind), method: :delete, params: { rule: held.rule }, class: "btn btn-xs", form: { class: "contents" },
+              aria: { label: t(".withdraw_named", rule: held.rule) }, data: { command: "agent-rule-withdraw", **row_hotkey_data("r") } %>
+          </li>
+        <% end %>
+      </ul>
+      <p class="text-xs text-muted"><%= t(".note") %><% unless entry.connected? %> <%= t(".note_connect") %><% end %></p>
+    <% end %>
+  </div>
+<% end %>

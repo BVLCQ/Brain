@@ -22,6 +22,16 @@ json.data do
     json.door door.door
     json.enabled door.enabled
   end
+  json.agents @harnesses do |harness|
+    json.agent harness.slug
+    json.connected harness.connected?
+    json.rules harness.held_rules do |held|
+      json.rule held.rule
+      json.allows held.grant.held.to_s
+      json.question held.question&.code
+      json.granted_on held.granted_on
+    end
+  end
   json.preferences do
     json.theme @preference.theme
     json.developer_mode @preference.developer_mode

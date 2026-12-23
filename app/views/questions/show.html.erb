@@ -191,6 +191,11 @@
         </footer>
       </section>
     <% else %>
+      <%# Once applied, Desfazer a resposta is gone: what the answer granted is taken back on Agentes (issue 138). %>
+      <% if @question.status != "respondida" && (grant = @question.grant_in_force) %>
+        <p class="text-sm" data-rule-in-force><%= t(".rule_in_force") %> <%= gate_line(grant.held) %>.
+          <%= link_to t(".withdraw_rule"), settings_agents_path(agente: grant.kind), class: "link" %></p>
+      <% end %>
       <div class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 p-3" data-after>
         <% if @question.status == "respondida" %>
           <%= hotkey_button_to t(".retract"), question_answer_path(@question), key: "u", method: :delete, class: "btn btn-sm", form: { class: "contents" },

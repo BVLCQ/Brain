@@ -12,7 +12,7 @@
   <% if @other_agent %>
     <%= render "configurations/agents/other", mcp_url: @mcp_url %>
   <% else %>
-    <%= render "configurations/agents/detail", entry: @entry, cli_on_path: @roster.cli_on_path? %>
+    <%= render "configurations/agents/detail", entry: @entry, cli_on_path: @roster.cli_on_path?, rules: @rules %>
   <% end %>
 </div>
 

@@ -107,6 +107,16 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   apply **only** from `Question`s of `kind: permissao` born from a recorded denial (never from arbitrary questions),
   and rule validation rejects shells, interpreters, `Write`/`Edit`/`WebFetch` and arbitrary network tools.
 - A permission the agent was denied also becomes a question, of kind `permissao`.
+- **What he allowed he can withdraw, always** (#138, `Harness::Permissible`). An agent's page in Agentes lists the rules it
+  holds, each in the words of the gate that gave it (`Question::Grant`), with the question and the day, or that Brain does
+  not know where it came from. **Tirar** (`r`, on the selected rule; `settings.rule_withdraw`) takes one back; Desconectar
+  takes them all. Any presence may, as it is the safe side.
+  - Each is one event, `harness_rules_withdrawn`, with the rules it took, and it is irreversible: an undo passes no gate, and
+    giving a rule needs the one that says how wide it is. The agent asks again at its next denial.
+  - The allow-list is given to a run as it starts, so a run already going ends with what it had. The page, the toast and
+    Desconectar's confirmation say so.
+  - "Desfazer a resposta" takes the rule back until the answer is applied. After that the question's page says what is still
+    allowed, with a link to Agentes.
 
 ## 5. Auto-sync: the unattended routine (D-09, D-10, F-08, G-05, G-06)
 
@@ -249,6 +259,8 @@ daily and reports drift.
   6. Testar agora.
 - **Testar agora** reads the registration back, then starts the server it names, with the agent's config folder, and
   calls `brain_overview` through it (P4-04's; Brain 2's panorama, answered bare, ADR-0016 item 25).
+- **Desconectar takes the allow rules first** (§4, #138), and Conectar starts with none. Changing the config folder or the
+  scopes keeps them: it is the same agent.
 - **Desconectar** removes Brain's server, the recall hook (the script Brain owns whatever the settings do, and the
   entry), the token file and the skill, then revokes the token and stops the agent's unfinished jobs.
   - A part the agent's files will not give up stays, and the owner is told why. The token is revoked all the same.

@@ -127,6 +127,7 @@ Rails.application.routes.draw do
       resource :probe, only: :create, path: "teste", controller: "agent_probes"
       resource :scopes, only: :update, path: "escopos", controller: "agent_scopes"
       resource :config_folder, only: :update, path: "pasta", controller: "agent_config_folders"
+      resource :rule, only: :destroy, path: "permissoes", controller: "agent_rules"
     end
     # Memória, and each slot's key, write-only (M-05, P3-13): pasted, never shown back. The month's cost (P5-09) is
     # the card on that page, read on its own.
