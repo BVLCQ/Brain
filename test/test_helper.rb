@@ -83,13 +83,15 @@ module StoredFiles
   end
 
   # A file a test stored under a random key outlives its blob, which the test's transaction rolled back; it goes too, so
-  # Saúde's fix for a missing original never finds another test's copy of its bytes.
+  # Saúde's fix for a missing original never finds another test's copy of its bytes. So does what a test left in Brain's
+  # own corner, a hidden folder (Original::Shelf.workroom): a copy, a lock, or a drop's report whose page it never opened,
+  # which the app's own sweep keeps while the next test is on a day before the file's.
   def restore_stored_files
     service = ActiveStorage::Blob.service
     FileUtils.rm_rf(Dir.glob(File.join(service.root, "[0-9][0-9][0-9][0-9]")))
     blobs = ActiveStorage::Blob.pluck(:key, :filename)
     stored = blobs.to_set { |key, _| service.path_for(key) }
-    Dir.glob(File.join(service.root, "**/*")).each { File.delete(it) if File.file?(it) && stored.exclude?(it) }
+    Dir.glob(File.join(service.root, "**/*"), File::FNM_DOTMATCH).each { File.delete(it) if File.file?(it) && stored.exclude?(it) }
 
     blobs.each do |key, filename|
       fixture = Pathname(file_fixture_path).join(filename)

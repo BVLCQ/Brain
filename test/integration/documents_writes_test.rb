@@ -698,12 +698,14 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
   def assert_reports(files, toast)
     assert_redirected_to documents_path
     assert_match(/\A\h{32}\z/, flash[:drop_report])
+    report = Original::Shelf.workroom.join(Original::Drop::Report::FOLDER, flash[:drop_report])
+    assert report.file?
     follow_redirect!
     assert_response :success
     assert_select "#toasts", text: toast
     assert_equal files.map(&:to_s).sort, css_select("[data-duplicates] .break-all").map(&:text).sort
     assert_select "[data-drop-report] button", text: "Cancelar o envio"
-    assert_empty Original::Shelf.workroom.join("relatorios").children, "the page read it, and it is gone"
+    assert_not report.exist?, "the page read it, and it is gone"
   end
 
   test "shows the report on the page of a Brain with no document yet" do
