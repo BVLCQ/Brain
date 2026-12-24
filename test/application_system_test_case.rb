@@ -2,6 +2,7 @@ require "test_helper"
 require "capybara/selenium/driver"
 require_relative "support/axe_assertions"
 require_relative "support/failure_trace"
+require_relative "support/stale_inspector"
 
 # Chrome rejects Storage.clearDataForOrigin with the "*" origin, which Capybara 3.40's
 # ChromeDriver#reset! sends after every system test (teamcapybara/capybara#2865).
