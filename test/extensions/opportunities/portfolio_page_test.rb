@@ -20,6 +20,7 @@ class Opportunities::PortfolioPageTest < ActiveSupport::TestCase
   end
 
   test "opens Visão geral unless the tab is one of its own, and lists Processos only while processes is on" do
+    acting_as(:owner) { extensions(:processes).turn_off }
     page = Opportunities::PortfolioPage.new
 
     assert_equal %w[ visao matriz visao ], [ page.tab(nil), page.tab("matriz"), page.tab("<script>") ]
@@ -30,6 +31,7 @@ class Opportunities::PortfolioPageTest < ActiveSupport::TestCase
   end
 
   test "counts the overview's numbers, each opening what it counts, the processes' only while processes is on" do
+    acting_as(:owner) { extensions(:processes).turn_off }
     overview = Opportunities::PortfolioPage.new.overview
 
     assert_equal [ [ :opportunities, 2 ], [ :prioritized, 1 ], [ :gain_hours, 0.0 ] ], overview.numbers.map { [ it.key, it.value ] }
@@ -109,6 +111,7 @@ class Opportunities::PortfolioPageTest < ActiveSupport::TestCase
   end
 
   test "gives every area a card with its active processes, while processes is on, and its opportunities" do
+    acting_as(:owner) { extensions(:processes).turn_off }
     cards = Opportunities::PortfolioPage.new.areas.cards
     assert_equal [ [ "producao", [], [ "OPP-0092" ] ] ], cards.select { it.slug == "producao" }.map { [ it.slug, it.processes, it.opportunities.map(&:code) ] }
 
@@ -123,6 +126,7 @@ class Opportunities::PortfolioPageTest < ActiveSupport::TestCase
   end
 
   test "shows an opportunity's page: its area, people by name, ICE against the rubric and quadrant, and its history" do
+    acting_as(:owner) { extensions(:processes).turn_off }
     page = Opportunities::PortfolioPage.call("OPP-0092")
 
     assert_equal [ "Produção", "quick_win" ], [ page.area_name, page.quadrant ]

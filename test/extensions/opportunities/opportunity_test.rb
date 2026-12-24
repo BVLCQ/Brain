@@ -184,6 +184,7 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
 
   test "links a process only while the processes extension is on" do
     opportunity = opportunities_opportunities(:encomendas)
+    acting_as(:owner) { extensions(:processes).turn_off }
 
     assert_nil opportunities_opportunities(:levain_automatico).linked_process, "the link is kept, and hidden while processes is off"
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { opportunity.revise(process: "PROC-0092") } }

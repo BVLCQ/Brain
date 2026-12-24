@@ -33,6 +33,7 @@ require_relative "support/ask_panel"
 require_relative "support/fake_runtime_machine"
 require_relative "support/fake_harness_machine"
 require_relative "support/native_fixtures"
+require_relative "support/extension_matrix"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or
@@ -155,7 +156,7 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    include ZeroEgress, StoredFiles, HealthMachine, AfterCommitErrors
+    include ZeroEgress, StoredFiles, HealthMachine, AfterCommitErrors, ExtensionMatrix
 
     # The presences a domain method is tested under (AGENTS.md, Testing): the owner, an agent, an agent relaying the
     # owner's words, an unattended Auto-sync run, and the system's own steps.

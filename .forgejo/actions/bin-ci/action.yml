@@ -59,6 +59,10 @@ runs:
         TZ: Etc/GMT+3
       run: bin/rails test
 
+    - name: "Tests: Extension matrix"
+      shell: bash
+      run: script/extension-matrix
+
     - name: "Tests: System"
       shell: bash
       env:

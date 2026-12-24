@@ -15,6 +15,7 @@ CI.run do
   step "Security: Actions audit", "zizmor --offline .github/workflows/*.yml .forgejo/workflows/*.yml .forgejo/actions/*/action.yml"
 
   step "Tests: Rails", "bin/rails test"
+  step "Tests: Extension matrix", "script/extension-matrix"
   step "Tests: System", "PARALLEL_WORKERS=1 bin/rails test:system"
   step "Tests: Seeds", "env RAILS_ENV=test bin/rails db:seed:replant"
 

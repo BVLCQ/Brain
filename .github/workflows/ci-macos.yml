@@ -19,7 +19,9 @@ jobs:
   test-macos:
     name: Tests (macos-latest)
     runs-on: macos-latest
-    timeout-minutes: 30
+    # The hosted runner is slower than the gate's container, and the extension matrix (P4-14) adds its runs
+    # to this job, so 30 minutes had no headroom.
+    timeout-minutes: 40
     env:
       RAILS_ENV: test
     steps:
@@ -43,3 +45,8 @@ jobs:
         env:
           TZ: Etc/GMT+3
         run: bin/rails test
+
+      - name: Extension matrix (UTC)
+        env:
+          TZ: UTC
+        run: script/extension-matrix

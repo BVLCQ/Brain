@@ -1,0 +1,102 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The extension matrix (spec/11 §11, P4-14, N-07): each official extension's suite runs with every official
+# extension on, with each of its hard dependencies off (it stays off with it, and nothing breaks), and with
+# each `enhances` on and off. Plain Ruby on purpose (R17): no Rails boot, no shell line, no platform switch,
+# array spawns only — the same command runs unchanged on macOS, Linux and Windows/WSL2.
+#
+#   script/extension-matrix              the whole matrix
+#   script/extension-matrix auto <base>  only what the change can touch: the extensions whose files changed
+#                                        and whoever uses their contracts, and, for a changed contract
+#                                        snapshot, its users' suites, named
+#
+# bin/ci runs it as the step "Tests: Extension matrix"; a developer runs it by hand the same way. One child
+# suite at a time; a red configuration fails the whole run and names its suite; nothing is retried (#104).
+
+ROOT = File.expand_path("..", __dir__)
+
+require "yaml"
+
+module Brain
+  module Extensions
+    # The manifest's shape the resolver reads. Outside Rails the loader's own Manifest stays unread: the
+    # matrix plans from the same five fields the manifests write, and the matrix's tests pin the plan
+    # against the real ones.
+    Manifest = Struct.new(:name, :version, :requires, :enhances, :requires_capability, :capabilities, keyword_init: true)
+  end
+end
+
+# The one Enumerable helper the resolver reads (`index_by`); spelled out here, never where Rails loads it.
+module Enumerable
+  def index_by
+    each_with_object({}) { |element, index| index[yield element] = element }
+  end unless Enumerable.method_defined?(:index_by)
+end
+
+require_relative "../lib/brain/extensions/resolver"
+require_relative "../lib/brain/extensions/matrix"
+
+def read_manifests(root)
+  Dir[File.join(root, "extensions", "*", "extension.yml")].sort.filter_map do |path|
+    document = YAML.safe_load(File.read(path), aliases: false)
+    next unless document.is_a?(Hash)
+
+    Brain::Extensions::Manifest.new(
+      name: document.fetch("name"),
+      version: document.fetch("version", "1.0.0"),
+      requires: document.fetch("requires", {}),
+      enhances: document.fetch("enhances", {}),
+      requires_capability: document.fetch("requires_capability", []),
+      capabilities: document.fetch("capabilities", [])
+    )
+  end.sort_by(&:name)
+end
+
+# The changed paths, `/`-separated whatever the platform; nil when git cannot answer, so the caller falls
+# back to the whole matrix rather than running less than the change can touch.
+def changed_files(base)
+  text = Dir.chdir(ROOT) do
+    IO.popen([ "git", "-c", "core.quotepath=false", "diff", "--name-only", "#{base}...HEAD" ], err: %i[child out], &:read)
+  end
+  $?.success? ? text.lines.map { it.strip.delete_prefix("\"").gsub("\\", "/") }.reject(&:empty?) : nil
+end
+
+def usage
+  warn "usage: script/extension-matrix [full | auto <base-ref>]"
+end
+
+manifests = read_manifests(ROOT)
+resolver = Brain::Extensions::Resolver.new(manifests, brain_version: "3.0.0")
+by_name = manifests.index_by(&:name)
+mode = ARGV[0] || "full"
+
+plan =
+  case mode
+  when "full"
+    { mode: :full, extensions: by_name.keys.sort, notes: [] }
+  when "auto"
+    if ARGV[1].nil?
+      usage
+      exit 2
+    end
+    files = changed_files(ARGV[1])
+    if files.nil?
+      warn "git could not diff #{ARGV[1]}...HEAD; running the whole matrix"
+      { mode: :full, extensions: by_name.keys.sort, notes: [] }
+    else
+      Brain::Extensions::Matrix.touched(files, manifests, resolver:)
+    end
+  else
+    usage
+    exit 2
+  end
+
+entries = plan[:extensions].select { by_name.key?(it) }.flat_map do |name|
+  suite = File.directory?(File.join(ROOT, "test", "extensions", name)) ? "test/extensions/#{name}" : nil
+  Brain::Extensions::Matrix.configurations(by_name.fetch(name)).map { |configuration| Brain::Extensions::Matrix::Entry.new(name, configuration, suite) }
+end
+
+green = Brain::Extensions::Matrix::Run.new(entries, notes: plan[:notes],
+  command: Brain::Extensions::Matrix::Child.new(ROOT), prepare: Brain::Extensions::Matrix::Child.new(ROOT)).call
+exit(green ? 0 : 1)

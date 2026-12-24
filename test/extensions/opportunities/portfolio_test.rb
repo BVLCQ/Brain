@@ -7,6 +7,7 @@ class Opportunities::PortfolioTest < ActiveSupport::TestCase
   include TaskTestHelper
 
   test "sums up the portfolio, the processes' hours only while processes is on" do
+    acting_as(:owner) { extensions(:processes).turn_off }
     assert_equal({ opportunities: 2, prioritized: 1, gain_hours: 0.0 }, Opportunities::Portfolio.new.overview)
 
     acting_as(:owner) { extensions(:processes).turn_on }
@@ -49,6 +50,7 @@ class Opportunities::PortfolioTest < ActiveSupport::TestCase
   end
 
   test "maps areas to opportunities and their goals, with no processes while processes is off" do
+    acting_as(:owner) { extensions(:processes).turn_off }
     producao = Opportunities::Map.new.areas.find { it.slug == "producao" }
 
     assert_equal [ "Produção", [] ], [ producao.name, producao.processes ]

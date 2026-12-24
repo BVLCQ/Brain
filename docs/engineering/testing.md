@@ -232,13 +232,13 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 
 | Runs on | Workflow | Trigger | Jobs |
 |---|---|---|---|
-| Forgejo | `ci.yml` | every PR and every push to `main` | one job, `test` on a PR and `test-main` on `main` (the names the platform's merge check reads; ADR-0009 §10), running `.forgejo/actions/bin-ci`: the steps of `config/ci.rb` in order (docs, RuboCop, the audits, `actionlint`, `zizmor`, both zones of the unit suite, the serial system tests in headless Chromium, the seeds). One job, because one status then stands for the whole gate and its log is the proof the run is real. `test/static/ci_parity_test.rb` keeps the action equal to `bin/ci` |
+| Forgejo | `ci.yml` | every PR and every push to `main` | one job, `test` on a PR and `test-main` on `main` (the names the platform's merge check reads; ADR-0009 §10), running `.forgejo/actions/bin-ci`: the steps of `config/ci.rb` in order (docs, RuboCop, the audits, `actionlint`, `zizmor`, both zones of the unit suite, the extension matrix, the serial system tests in headless Chromium, the seeds). One job, because one status then stands for the whole gate and its log is the proof the run is real. `test/static/ci_parity_test.rb` keeps the action equal to `bin/ci` |
 | Forgejo | `data-gate.yml` | every PR, from `main`'s copy; every push to `main` | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
 | Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-02) |
 | Forgejo | `intake.yml` | every 10 minutes, once `INTAKE_ENABLED` is `on` | `script/intake`: copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
 | Forgejo | `deps.yml` | weekly | `script/deps-report`: `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
-| GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones |
+| GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones, then the extension matrix |
 | GitHub | `install.yml` | pushes to `main` that touch install files, weekly, and on dispatch | `install-macos` (clean runner) |
 | GitHub | `data-gate.yml` | every push to `main` | the backstop gate |
 | GitHub | `import.yml` | weekly and on dispatch | import parity on Python 3.12 |
@@ -267,3 +267,28 @@ the private term list.
     new conversation's recent list, which shows the same session.
   - `AskTest#loading_the_panel` waits for the load event: a listener added after the controller's sets a mark on the
     dialog. Wait the same way before acting on any frame whose controller works on `turbo:frame-load`.
+
+## 10. The extension matrix (P4-14, spec/11 §11)
+
+Each official extension's suite (`test/extensions/<name>/`) runs with **every official extension on**, with **each of
+its hard dependencies off** (it stays off with it, as turning a dependency off turns its dependents off, and nothing
+breaks), and with **each `enhances` on and off** — N-07, R17, N-10.
+
+- **By hand:** `script/extension-matrix` (plain Ruby, no Rails boot, no shell line — the same command on macOS, Linux
+  and Windows/WSL2). It prints one line per configuration — extension, configuration, suite, result, time — and a
+  summary; a line that says `skipped` is an extension with no suite folder yet (`google`, `brain2_import` today), said
+  and never silent. `script/extension-matrix auto <base>` runs only what the change can touch (the extensions whose
+  files changed, everyone that uses their contracts, and, for a changed contract snapshot under
+  `test/snapshots/extension_contracts/`, its users' suites, named on their own lines).
+- **A red line means** the suite failed in that configuration: the line names the extension, the configuration and
+  the suite, the run prints the failure's tail under it, the summary counts it red, and the whole run exits 1. Nothing
+  is retried, waited longer for, or continued (#104). Fix the suite or the extension; never the runner.
+- **How a configuration reaches the suite:** the runner hands each child run `BRAIN_MATRIX_OFF` (the names held off,
+  empty for every one on), and a hook in `test_helper` enables the rest in every test's setup with the raw
+  `update!` the suites themselves use — the suites' own setups still win, and a run without the variable is exactly as
+  it was. A test that asserts an off state pins it (`extensions(:processes).turn_off`), the way seven of the
+  extensions' tests now do.
+- **In CI:** the step `Tests: Extension matrix` of `bin/ci` (`config/ci.rb`, the composite action, and the macOS job
+  after the merge). The whole matrix takes about 16 s here and 12 s in CI's image, so every job runs all of it; the
+  `auto` mode is ready for the day it outgrows the job. Linux is Forgejo's `test`/`test-main` container, macOS is
+  `ci-macos.yml`. Windows (WSL2) waits for a machine to run it on — Q-42 — and nothing else waits.

@@ -27,7 +27,9 @@ up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what
 icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Q-37 came up building Configurações ›
 Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit. Q-40 came up building the
 backup (P6-05a) and was answered on 2026-12-23 (under "Answered"). Q-41 came up in the review of the gates (#102, PR
-#136), and is the owner's: it decides how much an agent may do after one yes.
+#136), and is the owner's: it decides how much an agent may do after one yes. Q-44 came up building the extension
+matrix in CI (P4-14) and is the owner's: it decides which machine runs the matrix under WSL2, since neither pipeline
+has a Windows runner.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -45,6 +47,22 @@ is has not changed. A tool of a server (`mcp__github__get_issue`) is already onl
 **Default until the owner answers:** B, as today, now said in the dialog. The rules already granted stay as they are under
 any answer. Each one is listed on the agent's page in Agentes, where Tirar takes it back, always; Desconectar takes them all
 (#138). "Desfazer a resposta" takes one back until the agent applies your answer.
+
+### Q-44 Which machine runs the extension matrix under WSL2? (2026-12-24)
+
+The official extensions' suites must pass on macOS, Linux and Windows (N-10, R17, spec/11 §11), and P4-14 built the
+matrix so the same command runs unchanged on all three. Neither pipeline has a Windows runner today: Forgejo's job is a
+Linux container and GitHub's post-merge job is `macos-latest`. Nothing was added for it — no runner, no label, no
+secret — and the runner itself is ready; the question is only where it executes.
+
+| Option | Trade-off |
+|---|---|
+| **A** A self-hosted Windows runner on the local pipeline, running the matrix in WSL2 as a third job of its own | the matrix is green on all three platforms every push; one more machine to keep on and patched, and it runs Windows for one suite ← **recommended** |
+| **B** A scheduled job on your own PC (Windows + WSL2), filing a Forgejo issue when it is red | no new always-on machine; coverage is daily, not per push, and it uses your PC |
+| **C** Windows stays on the release checklist: `script/extension-matrix` runs by hand in WSL2 before each release | nothing new to keep; the platform guarantee rests on a manual step |
+
+**Default until the owner answers:** C — the runner and the hook are ready and nothing platform-bound was added; the
+matrix is green on macOS and Linux today, and the PR's scope table says Windows waits, without rounding it up.
 
 ### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
 

@@ -18,6 +18,7 @@ class Processes::ProcessesPageTest < ActiveSupport::TestCase
   end
 
   test "lists Portfólio's other tabs only while opportunities is on" do
+    acting_as(:owner) { extensions(:opportunities).turn_off }
     assert_equal [ [ "processos", "/portfolio/processos" ] ], Processes::ProcessesPage.new.tabs
 
     acting_as(:owner) { extensions(:opportunities).turn_on }
