@@ -1,66 +1,27 @@
-<%# Memória (spec/05 §3): the mode, each slot's provider, model and place, and whether its key is set. A key's value is
-    never read for this page: it says "definida" or "ausente" (M-05). A slot whose provider takes a key has a field to
-    paste a new one (P3-13), write-only: it is never filled back, and the page says only "definida" after. P5-10 builds
-    the rest of the screen. %>
+<%# Memória (spec/05 §7, P5-10a), as the owner picked it (`cfg-memoria` C, "Números no topo"): four tiles — Modo,
+    Documentos, Custo do mês and Servidor, the last two read on their own so the page never waits —, the recall test,
+    then what he decides: Modo (every choice an owner act through MemorySetup#configure, the apply a live job),
+    Provedores por slot (the key write-only, M-05; Trocar says the key it clears never comes back, H-06; Testar a live
+    job). The screen's jobs render as cards. The egress card stays: what leaves the machine is what this screen is
+    about. The cost card stays last; part b moves it under Servidor. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-mode">
-  <div class="card-body gap-2">
-    <h2 id="memory-mode" class="text-lg font-semibold"><%= t(".mode") %></h2>
-    <p><span class="badge badge-soft badge-primary" data-memory-mode="<%= @setup.mode %>"><%= t(@setup.mode, scope: "settings.memory.modes") %></span></p>
-    <p class="text-sm text-muted"><%= t(".modes.#{@setup.mode}") %></p>
-  </div>
-</section>
+<%= render "tiles", overview: @overview %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-slots">
-  <div class="card-body gap-3">
-    <h2 id="memory-slots" class="text-lg font-semibold"><%= t(".slots") %></h2>
-    <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="memory-slots">
-      <table class="table table-sm">
-        <thead>
-          <tr>
-            <th><%= t(".columns.slot") %></th>
-            <th><%= t(".columns.provider") %></th>
-            <th><%= t(".columns.model") %></th>
-            <th><%= t(".columns.place") %></th>
-            <th><%= t(".columns.key") %></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @slots.each do |slot| %>
-            <% vendor = @setup.vendor(slot) %>
-            <tr data-slot="<%= slot %>">
-              <td class="font-medium"><%= t(slot, scope: "memory_setup.slots").upcase_first %></td>
-              <% if @setup.runs?(slot) %>
-                <td><%= t(".providers.#{@setup.provider_of(slot)}", default: @setup.provider_of(slot)) %></td>
-                <td class="font-mono text-xs"><%= @setup.model_of(slot).presence || t(".none") %></td>
-                <td><%= @setup.leaves_machine?(slot) ? t(".places.cloud") : t(".places.local") %></td>
-              <% else %>
-                <td colspan="3" class="text-muted"><%= vendor ? t(".not_running") : t(".not_chosen") %></td>
-              <% end %>
-              <td>
-                <% if vendor.nil? || vendor.key %>
-                  <%= settings_secret(@keys_set.include?(MemorySetup.credential_key(slot))) %>
-                  <% if vendor&.key %>
-                    <%= form_with url: settings_memory_key_path(slot), method: :patch, scope: :credential, class: "join mt-1", data: { memory_key: slot } do |form| %>
-                      <%= form.password_field :secret, value: nil, autocomplete: "off", required: true, maxlength: 4_000, class: "input input-xs join-item w-36",
-                        aria: { label: t(".key_field", slot: t(slot, scope: "memory_setup.slots")) } %>
-                      <%= form.button t(".key_save"), name: nil, class: "btn btn-xs join-item", data: { command: "memory-key" } %>
-                    <% end %>
-                  <% end %>
-                <% else %>
-                  <span class="text-muted"><%= t(".no_key") %></span>
-                <% end %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-    <p class="text-xs text-muted"><%= t(".keys_note") %></p>
-  </div>
-</section>
+<%= render "recall_test" %>
+
+<%= render "mode", setup: @setup %>
+
+<%= render "slots", setup: @setup, slots: @slots, keys_set: @keys_set %>
+
+<% if @runs.any? %>
+  <section aria-label="<%= t(".jobs") %>" class="flex flex-col gap-3">
+    <% @runs.each do |run| %>
+      <%= render "runs/run", run: %>
+    <% end %>
+  </section>
+<% end %>
 
 <section class="card border border-base-300 bg-base-100" aria-labelledby="memory-egress">
   <div class="card-body gap-3">

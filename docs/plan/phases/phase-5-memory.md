@@ -28,8 +28,11 @@ mode.
 | P5-08 | The decider | the decider slot (H-07) in `hindsight`: on a Mac with Apple Silicon, a local decider on MLX, installed, started, verified and repaired as live jobs like P5-01, a visible job with visible errors (L-15); on Linux, Windows (WSL2) and Intel Macs, a hosted decider from the provider list, through `Outbound` with `https` and the owner's typed consent (the Mac may pick hosted too); it decides duplicate merges (G-08). With no decider (memory `none`, or the owner declined the hosted one), duplicate merges are proposals for the owner: a mode the owner chose, not a placeholder | tests with a fake MLX runtime and a recorded hosted provider; Brain 2's duplicate-merge cases with the decider on and off; the consent-order test; a manual MLX run on Apple Silicon and a hosted run on Linux, recorded | G-08, H-07, L-15, N-10, N-11 | P5-04, P1-08, P5-01, P3-06 |
 | P5-09 | The cost meter | the monthly cost meter by operation, the decider included, in `hindsight`: the memory server's own record of the model calls it made (`llm-requests`), priced by the measured catalog (`Hindsight::Prices`, each price with its page and the date read), plus the decider's calls Brain makes itself, counted from the egress register; the model computes every number, and a row without a price says \"custo não estimado\" ([checklist](../checklists/P5-09.md)) | Brain 2's cost-meter cases | H-01, H-07 | P5-04, P5-08 |
 | P5-09b | The cost meter, part b: Brain's own usage record | `memory_usages` (the migration ships alone, first): the decider's tokens per call, and the server's record folded into it daily; the meter reads it first, and the server's trace retention goes back to its default ([checklist](../checklists/P5-09.md)) | the hosted decider's row priced; the fold is idempotent and loses nothing when Brain is off | H-01, H-07 | P5-09 |
-| P5-10 | The Memória screen and the eval | Modo, Provedores, Bancos, Custo do mês, Servidor (update with export first and rollback); stopping the local decider when the owner turns it off or picks another decider (its server holds `decider/server.lock`, P5-08, ADR-0020), and a port repair for it once that stop exists; the three L-14 cases as tests; the gold-set eval on the demo, run in CI on recorded responses | system tests in both themes; eval green | L-14 | P5-01 … P5-09, P5-07c |
-| P5-11 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-10 |
+| P5-10a | The Memória screen, part a ([checklist](../checklists/P5-10.md)) | the screen as the owner picked it (`cfg-memoria` C): the four tiles, the recall test, Modo (the choice as the consent, P-10), Provedores with Trocar (H-06's warning) and Testar; every apply a live job; the three L-14 cases as tests | system tests in both themes and viewports; the L-14 tests red if undone | L-14, P-10, H-06, H-07 | P5-01 … P5-09, P5-07c |
+| P5-10b | The Memória screen, part b ([checklist](../checklists/P5-10.md)) | Bancos and Servidor's cards (update with export first and rollback) and the cost card moved under Servidor | system tests in both themes | L-14 | P5-10a |
+| P5-10c | The local decider's stop ([checklist](../checklists/P5-10.md)) | stopping the local decider when the owner turns it off or picks another decider (its server holds `decider/server.lock`, P5-08, ADR-0020), and a port repair for it once that stop exists | tests with a fake MLX runtime | ADR-0020 | P5-08, P5-10a |
+| P5-10d | The eval ([checklist](../checklists/P5-10.md)) | the gold-set eval on the demo, run in CI on recorded responses | eval green | — | P5-05, P5-10a |
+| P5-11 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-10b P5-10c P5-10d |
 
 **P5-01 checklist** (the rulings are B-04, B-10 and H-03; Q-03 for LM Studio; [spec/05](../../spec/05-memory.md) §1
 "How it runs"):
@@ -81,7 +84,7 @@ mode.
   P5-05 ([ADR-0013](../../adr/0013-the-readings-of-routed-recall.md)), on that live server: the recall legs' 2 s
   deadlines and the 0.40 threshold measured again, where a question nothing answers lands, and whether the knowledge
   search with reranking gives a score. The
-  Reparar buttons on the Memória screen (P5-10) and the setup wizard's step (P8-04) start these same jobs.
+  Reparar buttons on the Memória screen (P5-10b) and the setup wizard's step (P8-04) start these same jobs.
 
 **P5-02 checklist** (the decisions are Q-27 … Q-32, on their recommended defaults):
 

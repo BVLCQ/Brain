@@ -1,0 +1,28 @@
+<%# The four tiles (the owner's pick C of `cfg-memoria`, "Números no topo"). Modo and Documentos are Brain's own
+    records; the two that would wait for the memory server read into the frame below, so the page never waits, and a
+    tile with nothing to show says so in words — never a blank (Memory::Overview computes every number). %>
+<section class="stats stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal sm:grid-cols-2 xl:grid-cols-4 w-full overflow-x-auto" tabindex="0" aria-label="<%= t(".label") %>" data-memory-tiles>
+  <div class="stat" data-memory-tile="mode">
+    <div class="stat-title"><%= t(".mode") %></div>
+    <div class="stat-value text-2xl"><%= overview.mode.label %></div>
+  </div>
+  <div class="stat" data-memory-tile="documents">
+    <div class="stat-title"><%= t(".documents") %></div>
+    <% if overview.documents.empty? %>
+      <div class="stat-value text-2xl text-muted"><%= t(".documents_none") %></div>
+      <div class="stat-desc text-xs whitespace-normal"><%= t(".documents_none_note") %></div>
+    <% else %>
+      <div class="stat-value text-2xl"><%= overview.documents.total %></div>
+      <div class="stat-desc text-xs whitespace-normal"><%= t(".documents_note", memory: overview.documents.by_bank["memory"], knowledge: overview.documents.by_bank["knowledge"]) %></div>
+    <% end %>
+  </div>
+  <%# Custo do mês and Servidor, read on their own (configurations/memory_statuses): the frame sits between the tiles
+      as one of them. %>
+  <%= turbo_frame_tag "memory_status_tiles", src: settings_memory_status_path, class: "b-stats-frame",
+    data: { memory_status_tiles: true } do %>
+    <div class="stat" aria-busy="true">
+      <div class="stat-title"><%= t(".cost") %></div>
+      <div class="stat-desc text-xs whitespace-normal"><%= t(".loading") %></div>
+    </div>
+  <% end %>
+</section>

@@ -1,0 +1,27 @@
+# A slot's provider (spec/05 §3, §7): the owner's act in the Trocar dialog. Changing the provider — or a custom
+# endpoint's host — clears the previous vendor's key (H-06), which the dialog said before applying and nothing brings
+# back; a pasted key comes with the change and is written by `MemorySetup#configure` here, in the owner's request,
+# never in a run's arguments (it rides `secret`, a filtered parameter, like the key form's). The hosted decider keeps
+# the owner's typed consent (spec/05 §3: P-10 does not lift it). Nothing applies to the server while memory is off,
+# and what applies when it runs is the live job (Memory::SetupJobs). A refusal (an unknown provider, the full mode
+# losing its LLM) answers on the page in the model's words.
+class Configurations::MemoryProvidersController < Configurations::BaseController
+  include RefusedOnPage
+
+  def update
+    slot = MemorySetup::Catalog.slots.find { it == params[:slot] } or raise ActiveRecord::RecordNotFound
+    choice = params.permit(:provider, :secret, :base_url, :model).to_h.compact_blank
+    choice["key"] = choice.delete("secret") if choice["secret"]
+
+    setup = MemorySetup.current.configure(slots: { slot => choice })
+    Memory::SetupJobs.apply if setup.mode != "none"
+
+    provider = setup.provider_of(slot).presence
+    summary = t("configurations.memory_providers.update.done", slot: I18n.t(slot, scope: "memory_setup.slots"), provider: provider || t("configurations.memory.slots.none"))
+
+    respond_to do |format|
+      format.html { redirect_to settings_memory_path, status: :see_other, notice: summary }
+      format.json { render json: { ok: true, data: { slot:, provider:, job: Memory::SetupJobs.visible.last&.id }, summary: } }
+    end
+  end
+end

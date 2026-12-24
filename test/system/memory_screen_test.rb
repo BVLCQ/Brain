@@ -1,0 +1,186 @@
+require "application_system_test_case"
+
+# The Memória screen in a browser (P5-10a, the owner's pick C of `cfg-memoria`): the four tiles — every number the
+# model's, a tile with nothing to show in words —, the mode choice applying as a live job, the Trocar dialog saying the
+# key it clears never comes back (H-06), a slot's test as a visible job, and the recall test answering as the /ask
+# panel does, "Não consta" included. On the fake Hindsight: the capture environment has no memory server, so the
+# evidence scenarios take the states these tests do not measure.
+class MemoryScreenTest < ApplicationSystemTestCase
+  SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
+
+  setup do
+    reduce_motion
+    extensions(:hindsight).update!(enabled: true)
+    stub_request(:any, SERVER).to_rack(FakeHindsight.new)
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "shows the four tiles: the mode, the banks' documents, the month's cost and the server as it answers" do
+    Memory::Document.create!(bank: "memory", document_id: "SRC-0901", signature: "a", state: "stored")
+    Memory::Document.create!(bank: "knowledge", document_id: "SRC-0905", signature: "b", state: "stored")
+    Memory::Document.create!(bank: "memory", document_id: "SRC-0902", signature: "c", state: "queued")
+
+    visit settings_memory_path
+
+    within "[data-memory-tiles]" do
+      assert_selector "[data-memory-tile=mode] .stat-value", text: "embed (local)"
+      assert_selector "[data-memory-tile=documents] .stat-value", text: "2", exact_text: true
+      assert_selector "[data-memory-tile=documents] .stat-desc", text: "1 na memória · 1 no conhecimento"
+      assert_selector "turbo-frame#memory_status_tiles[src]"
+    end
+    assert_selector "turbo-frame#memory_status_tiles [data-memory-tile=cost] .stat-value", text: /US\$ /
+    assert_selector "[data-memory-tile=server] .stat-value", text: "no ar"
+    assert_no_text "Content missing"
+  end
+
+  test "says in words what a tile has nothing of: no documents yet, memory off, no provider" do
+    MemorySetup.create!(mode: "none")
+    extensions(:hindsight).update!(enabled: false)
+    visit settings_memory_path
+
+    assert_selector "[data-memory-tile=mode] .stat-value", text: "nenhuma"
+    assert_selector "[data-memory-tile=documents] .stat-value", text: "nenhum"
+    assert_selector "[data-memory-tile=server] .stat-value", text: "desligada"
+    assert_selector "[data-recall-off]", text: "o teste percorre só os registros"
+  end
+
+  test "applies a mode choice at once, and the server's side as a live job beside the card" do
+    visit settings_memory_path
+
+    click_button "Usar nenhuma"
+
+    assert_selector "[data-memory-mode=none] .badge", text: "atual"
+    assert_selector "[data-memory-tile=mode] .stat-value", text: "nenhuma"
+    assert_text "Memória no modo nenhuma"
+    assert_selector "[data-memory-slot-change=embeddings]", text: "Trocar", visible: :all
+    # nothing to apply when memory is off: no job card of the screen's kinds
+    assert_no_text "Aplicar a memória"
+  end
+
+  test "turns full mode on through the provider form, with the choice as the consent (P-10) and the apply as a job" do
+    visit settings_memory_path
+    assert_selector "[data-memory-mode=full]", text: "o texto dos seus registros vai ao LLM escolhido, com a sua chave"
+
+    find("[data-memory-full] summary").click
+    assert_text "Escolher um provedor na nuvem já é o seu de acordo com o envio; fica registrado em Privacidade."
+    select "anthropic", from: "Provedor do LLM"
+    fill_in "Chave do provedor", with: "chave-sistema-teste-0007"
+    click_button "Ligar o modo completo"
+
+    assert_selector "[data-memory-mode=full] .badge", text: "atual"
+    assert_text "Modo completo ligado com anthropic"
+    assert_text "Aplicar a memória"
+    assert_selector "tr[data-slot=llm] [data-secret=set]", text: "definida"
+    # a pasted key is never shown back
+    assert_no_text "chave-sistema-teste-0007"
+  end
+
+  test "says, before a slot's provider is changed, that the previous key never comes back (H-06)" do
+    acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { llm: { provider: "anthropic", key: "chave-anthropic-antes-0008" } }) }
+    visit settings_memory_path
+
+    find("[data-memory-slot-change=llm] summary").click
+    within "form[data-memory-provider-form=llm]" do
+      assert_text "Trocar o provedor apaga a chave anterior, e ela não volta."
+      assert_text "escolher é o seu de acordo"
+      select "openai", from: "Provedor de LLM"
+      fill_in "Nova chave de LLM", with: "chave-openai-0009"
+      click_button "Trocar", class: "btn-primary"
+    end
+
+    assert_selector "tr[data-slot=llm]", text: /openai/
+    assert_text "LLM: provedor openai"
+    assert_text "Aplicar a memória"
+    assert_no_text "chave-openai-0009"
+    assert_no_text "chave-anthropic-antes-0008"
+  end
+
+  test "tests a slot as a visible job, with its steps" do
+    visit settings_memory_path
+
+    within "tr[data-slot=embeddings]" do
+      click_button "Testar"
+    end
+
+    assert_text "Testando embeddings"
+    assert_selector "section[aria-labelledby]", text: "Testar um slot da memória"
+    assert_text "Chamar o servidor de memória"
+    assert_text "Fazer a prova do slot"
+  end
+
+  test "answers the recall test as the /ask panel does, and says Não consta when nothing grounds one" do
+    visit settings_memory_path
+
+    within "turbo-frame#memory_recall_test" do
+      fill_in "Pergunta", with: "qual a cor preferida do gato do vizinho?"
+      click_button "Testar a recuperação"
+    end
+
+    assert_selector "turbo-frame#memory_recall_test [data-recall-none]"
+    assert_text "Não consta."
+    assert_text "Nada nos registros nem nos bancos responde a isso, e o Brain não inventa."
+
+    Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory",
+      title: "SRC-0901", content: "heitor-demo conferiu o forno a lenha às 5h") ], bank: "memory")
+    within "turbo-frame#memory_recall_test" do
+      fill_in "Pergunta", with: "o forno a lenha conferido às 5h e o que dizer do forno a lenha?"
+      click_button "Testar a recuperação"
+    end
+
+    assert_selector "turbo-frame#memory_recall_test [data-recall-parts] [data-leg=memory] [data-part=SRC-0901]"
+    assert_selector "turbo-frame#memory_recall_test a[data-turbo-frame=_top]"
+    assert_no_text "Content missing"
+  end
+
+  test "keeps the egress card on the page and the cost card reading on its own" do
+    visit settings_memory_path
+
+    assert_selector "#memory-egress", text: "O que sai da máquina"
+    assert_selector "turbo-frame#memory_cost[src]"
+    within "turbo-frame#memory_cost" do
+      assert_selector "[data-cost-state]"
+    end
+  end
+
+  %w[light dark].each do |scheme|
+    test "passes axe-core WCAG 2.2 AA in the #{scheme} theme, at a desktop and a phone's width" do
+      MemorySetup.create!(mode: "embed")
+      emulate_color_scheme(scheme)
+      visit settings_memory_path
+      assert_selector "h1", text: "Memória"
+      assert_page_settled
+      assert_no_axe_violations
+    end
+  end
+end
+
+# The same screen at a phone's width (E-21): the tiles stack, the table scrolls in its region, nothing is cut.
+class MemoryScreenMobileTest < MobileSystemTestCase
+  SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
+
+  setup do
+    reduce_motion
+    extensions(:hindsight).update!(enabled: true)
+    stub_request(:any, SERVER).to_rack(FakeHindsight.new)
+    MemorySetup.create!(mode: "embed")
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "stacks the tiles and keeps every control reachable" do
+    visit settings_memory_path
+
+    assert_selector "[data-memory-tile=mode]"
+    assert_selector "[data-memory-tile=documents]"
+    assert_selector "[data-memory-tile=server]", text: "no ar"
+    within "tr[data-slot=embeddings]" do
+      assert_selector "[data-memory-slot-change] summary", text: "Trocar"
+      assert_selector "button[data-command=memory-slot-test]", text: "Testar"
+    end
+    within "turbo-frame#memory_recall_test" do
+      assert_selector "input[name=pergunta]"
+      assert_selector "button[data-command=memory-recall-test]"
+    end
+  end
+end

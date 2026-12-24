@@ -4264,6 +4264,27 @@ pt-BR:
           store: "Guardar um documento de teste"
           recall: "Encontrar o documento de teste"
           forget: "Apagar o documento de teste"
+      memory_apply:
+        title: "Aplicar a memória"
+        steps:
+          recreate: "Recriar o servidor com a configuração que você salvou"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_slot_test:
+        title: "Testar um slot da memória"
+        steps:
+          server: "Chamar o servidor de memória"
+          probe: "Fazer a prova do slot"
+        skips:
+          server: "O decisor não passa pelo servidor: a prova é dele."
+        results:
+          server: "O servidor respondeu."
+          decider: "O decisor respondeu um julgamento de verdade."
+          llm: "O LLM extraiu o documento de prova; ele foi apagado outra vez."
+          bank: "Os vetores guardaram e encontraram o documento de prova; ele foi apagado outra vez."
       memory_repair_start_runtime:
         title: "Reparar a memória: ligar o ambiente de contêineres"
         steps:
@@ -4512,19 +4533,47 @@ pt-BR:
       show:
         title: "Memória"
         purpose: "Como a memória roda, o que cada parte usa e o que sai da máquina."
+        jobs: "Os jobs da memória"
+        egress: "O que sai da máquina"
+        egress_line: "%{slot}: %{what}, para %{hosts}"
+        egress_none: "Nada da memória sai desta máquina."
+      tiles:
+        label: "Os quatro números da memória"
         mode: "Modo"
-        modes:
-          none: "Sem memória: a recuperação usa só os registros do Brain."
-          embed: "Os vetores da busca são feitos nesta máquina; nenhum LLM roda."
-          full: "Um LLM extrai fatos, consolida e reflete, além dos vetores da busca."
-        slots: "Provedores"
+        documents: "Documentos"
+        documents_none: "nenhum"
+        documents_none_note: "o que o Brain guarda nos bancos aparece aqui"
+        documents_note: "%{memory} na memória · %{knowledge} no conhecimento"
+        cost: "Custo do mês"
+        loading: "lendo o servidor…"
+      mode:
+        title: "Modo"
+        current: "atual"
+        use: "Usar %{mode}"
+        choose: "Escolher…"
+        descriptions:
+          none: "nada sai: a recuperação usa busca, documento e original"
+          embed: "nada sai: os vetores ficam nesta máquina (LM Studio, bge-m3)"
+          full: "o texto dos seus registros vai ao LLM escolhido, com a sua chave; o custo do mês aparece aqui, sem teto"
+        full:
+          title: "Modo completo: o que sai e para onde"
+          sends: "O texto dos seus registros vai ao provedor de LLM escolhido, com a sua chave."
+          consent: "Escolher um provedor na nuvem já é o seu de acordo com o envio; fica registrado em Privacidade."
+          provider: "Provedor do LLM"
+          custom: "endereço próprio"
+          key: "Chave do provedor"
+          apply: "Ligar o modo completo"
+      slots:
+        title: "Provedores"
         columns:
           slot: "Parte"
           provider: "Provedor"
           model: "Modelo"
           place: "Onde roda"
           key: "Chave"
+          actions: "Ações"
         none: "—"
+        suffix_cloud: "(nuvem)"
         providers:
           local: "nesta máquina (LM Studio)"
           "off": "desligado (fusão de rankings)"
@@ -4538,9 +4587,60 @@ pt-BR:
         keys_note: "Uma chave nunca aparece aqui: a tela só diz se ela está definida ou ausente."
         key_field: "Nova chave de %{slot}"
         key_save: "Trocar"
-        egress: "O que sai da máquina"
-        egress_line: "%{slot}: %{what}, para %{hosts}"
-        egress_none: "Nada da memória sai desta máquina."
+        key_placeholder: "Chave (só para nuvem)"
+        provider_field: "Provedor de %{slot}"
+        test: "Testar"
+        change: "Trocar provedor"
+        change_warning: "Trocar o provedor apaga a chave anterior, e ela não volta."
+        change_consent: "Na nuvem, o texto vai para esse provedor com a sua chave; escolher é o seu de acordo (fica em Privacidade)."
+        change_apply: "Trocar"
+      server:
+        "off": "desligada"
+        "off_note": "o modo é nenhuma"
+        unprovided: "sem provedor"
+        unprovided_note: "nenhuma extensão de memória ligada"
+        up: "no ar"
+        up_note: "respondeu à checagem"
+        down: "fora do ar"
+        down_note: "não respondeu; Saúde conserta"
+      recall_test:
+        title: "Testar a recuperação"
+        "off": "A memória está desligada: o teste percorre só os registros."
+        note: "Primeiro os registros, depois o banco de memória, depois o de conhecimento; cada resultado com a fonte. O teste não grava nada."
+      recall_test_form:
+        placeholder: "Pergunte como o agente perguntaria. Ex.: por que a galeria?"
+        field: "Pergunta"
+        ask: "Testar a recuperação"
+    memory_statuses:
+      show:
+        cost: "Custo do mês"
+        server: "Servidor"
+    memory_recall_tests:
+      show:
+        blank: "Escreva uma pergunta para testar a recuperação."
+        too_long: "A pergunta passa de %{max} caracteres: encurte, como o agente faria."
+        none: "Não consta."
+        none_detail: "Nada nos registros nem nos bancos responde a isso, e o Brain não inventa."
+        found:
+          one: "%{count} resultado com fonte."
+          other: "%{count} resultados com fonte."
+    memory_modes:
+      update:
+        applying: "O servidor está sendo aplicado no job ao lado."
+        done:
+          none: "Memória no modo nenhuma: o /ask usa busca, documento e original."
+          embed: "Memória no modo embed: nada sai desta máquina. %{job}"
+          full: "Modo completo ligado com %{provider}; o consentimento fica em Privacidade. %{job}"
+    memory_providers:
+      update:
+        done: "%{slot}: provedor %{provider}. O job ao lado aplica ao servidor."
+    memory_slot_tests:
+      create:
+        started: "Testando %{slot}."
+    memory_setup_jobs:
+      busy: "Um job da memória já está rodando: espere ele terminar, ou cancele-o, e tente de novo."
+      not_running: "%{slot} não roda neste modo: nada a testar."
+      nothing_to_apply: "A memória está no modo nenhuma: nada a aplicar ao servidor."
     overviews:
       show:
         purpose: "O que está ligado, o que falta e onde fica cada ajuste."

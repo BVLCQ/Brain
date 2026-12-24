@@ -765,3 +765,21 @@ origin stays true either way (the event says `extension`, never the owner), and 
 **Default until the owner answers: the code stays as it is today** (B in practice: nothing on the page starts a
 fetch), and the answer is taken before a fetch button ships.
 
+### Q-45 What does a slot's "Testar" ask, on the Memória screen? (2026-12-24)
+
+spec/05 §7 gives each provider row a "Testar", and the pick's prototype shows a job — "Chamar o provedor",
+"Conferir a resposta". The pinned Hindsight 1.3 answers `/health` with `status` and `database` only: no endpoint asks
+one slot's provider a question and answers its word. What Brain can ask today is the server's own verify checks
+(health, store, recall, forget) and, for the decider, one judgement on the two demo tasks
+(`Memory::Decider#check`). Part a built the first of these (the options table is in the
+[checklist](checklists/P5-10.md)); a real per-slot probe would be a change inside the hindsight extension.
+
+| Option | Trade-off |
+|---|---|
+| **A** Testar asks what exists today: the server's health, then the check that exercises the slot (store for the LLM, store and recall for the vectors and the reranker); the decider gets its own judgement | honest with the pinned image; a failure names the cause; nothing new in the extension |
+| **B** Hindsight gains a per-slot probe (one endpoint that calls the configured provider and answers its word) | the row's promise kept to the letter; a server change, a client method, a cassette, and a new capability to pin |
+| **C** Testar runs the whole verify sequence, whatever the row | one job for four names; a row whose slot nothing exercised says it was |
+| **D** Testar only validates the configuration | no call, no answer; "respondeu" would be a promise |
+
+**Recommendation: A now; B if the owner wants the provider's own word** — one pinned endpoint, recorded like the
+verify checks, and the rows' job steps name it. **Default until the owner answers: A, built here (P5-10a).**

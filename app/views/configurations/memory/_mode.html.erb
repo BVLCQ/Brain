@@ -1,0 +1,46 @@
+<%# Modo (spec/05 §7, P5-10a): none, embed or full, each with what it costs, what it sends and where it goes. Choosing
+    none or embed applies at once; full opens the provider form — choosing a cloud provider IS the consent (P-10):
+    nothing to type, the choice recorded by MemorySetup#configure before anything is saved. One owner act; the apply
+    on the server is the live job (Memory::SetupJobs), none when memory is off. The screen has one editor per fact:
+    the mode is edited here and nowhere else. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-mode">
+  <div class="card-body gap-3">
+    <h2 id="memory-mode" class="text-lg font-semibold"><%= t(".title") %></h2>
+
+    <div class="grid gap-3 sm:grid-cols-3" data-memory-modes>
+      <% MemorySetup::MODES.each do |mode| %>
+        <% current = setup.mode == mode %>
+        <div class="flex flex-col gap-1 rounded-box border-2 p-3 <%= current ? "border-primary" : "border-base-300" %>" data-memory-mode="<%= mode %>">
+          <p class="font-semibold">
+            <%= t(mode, scope: "settings.memory.modes") %>
+            <% if current %><span class="badge badge-sm badge-primary"><%= t(".current") %></span><% end %>
+          </p>
+          <p class="flex-1 text-sm text-muted"><%= t(".descriptions.#{mode}") %></p>
+          <% unless current %>
+            <% if mode == "full" %>
+              <details class="mt-1" data-memory-full>
+                <summary class="btn btn-sm w-full"><%= t(".choose") %></summary>
+                <%= form_with url: settings_memory_mode_path, method: :patch, class: "mt-2 flex flex-col gap-2 rounded-box border border-warning/60 bg-base-200 p-3",
+                  data: { memory_full_form: true, controller: "dropdown-form",
+                    action: "turbo:submit-end->dropdown-form#close" } do |form| %>
+                  <p class="font-medium"><%= t(".full.title") %></p>
+                  <p class="text-sm"><%= t(".full.sends") %></p>
+                  <p class="text-xs text-muted"><%= t(".full.consent") %></p>
+                  <%= form.select :provider, MemorySetup::Catalog.vendors("llm").map { [ it.custom? ? t(".full.custom") : it.name, it.name ] },
+                    { prompt: t(".full.provider") }, class: "select select-sm w-full", "aria-label": t(".full.provider") %>
+                  <%= form.password_field :secret, value: nil, autocomplete: "off", maxlength: 4_000,
+                    class: "input input-sm w-full", placeholder: t(".full.key"), "aria-label": t(".full.key") %>
+                  <%= form.hidden_field :mode, value: "full" %>
+                  <%= form.button t(".full.apply"), name: nil, class: "btn btn-sm btn-warning", data: { command: "memory-mode" } %>
+                <% end %>
+              </details>
+            <% else %>
+              <%= button_to t(".use", mode: t(mode, scope: "settings.memory.modes")), settings_memory_mode_path, method: :patch,
+                params: { mode: }, class: "btn btn-sm mt-1", form: { class: "contents" }, data: { command: "memory-mode" } %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>

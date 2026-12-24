@@ -1,0 +1,173 @@
+{
+  "name": "P5-10a",
+  "description": "P5-10a on the bakery demo: the Memória screen as the owner picked it (`cfg-memoria` C) — the four tiles (Modo, Documentos, Custo do mês and Servidor reading on their own), the full mode chosen through the provider form with the choice as the consent (P-10) and its apply as a visible job (canceled right after, one memory job at a time), a slot's Trocar saying the previous key never comes back (H-06) with its own apply job, and the recall test answering from the records and saying Não consta. The capture machine has no memory server, so the Servidor tile says what the health check answered and the recall answers come from the records, as they do with memory off. The scenario ends with memory none, so it runs the same on a fresh demo or after itself.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'MemorySetup.destroy_all; Credential.where(\"key LIKE ?\", \"memory.%\").destroy_all; Run.where(kind: %w[memory_apply memory_slot_test]).find_each { |run| next if run.finished?; Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { run.cancel } }' — so every run of the scenario starts from memory's defaults (mode embed, no providers, no keys) with nothing unfinished, whatever ran before. Events are immutable, so the seed cancels the screen's jobs; it never deletes them.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-tiles]"
+    },
+    {
+      "wait_for": "turbo-frame#memory_status_tiles [data-memory-tile=server]"
+    },
+    {
+      "expect_text": "Modo"
+    },
+    {
+      "expect_text": "Documentos"
+    },
+    {
+      "expect_text": "Testar a recuperação"
+    },
+    {
+      "screenshot": "memoria-pagina"
+    },
+    {
+      "click": "[data-memory-full] summary"
+    },
+    {
+      "expect_text": "Escolher um provedor na nuvem já é o seu de acordo com o envio; fica registrado em Privacidade."
+    },
+    {
+      "click": "select[name=provider]"
+    },
+    {
+      "click": "select[name=provider] option[value=anthropic]"
+    },
+    {
+      "fill": {
+        "selector": "form[data-memory-full-form] input[name=secret]",
+        "value": "chave-evidencia-demo-0001"
+      }
+    },
+    {
+      "click": "role=button[name='Ligar o modo completo']"
+    },
+    {
+      "expect_text": "Modo completo ligado com anthropic"
+    },
+    {
+      "wait_for": "form[data-memory-provider-form=llm]",
+      "state": "attached"
+    },
+    {
+      "screenshot": "memoria-modo-completo"
+    },
+    {
+      "click": "role=button[name='Cancelar o job']"
+    },
+    {
+      "expect_text": "Cancelar não se desfaz"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "expect_text": "cancelado"
+    },
+    {
+      "expect_text": "cancelado"
+    },
+    {
+      "click": "[data-memory-slot-change=llm] summary"
+    },
+    {
+      "expect_text": "Trocar o provedor apaga a chave anterior, e ela não volta."
+    },
+    {
+      "click": "form[data-memory-provider-form=llm] select[name=provider]"
+    },
+    {
+      "click": "form[data-memory-provider-form=llm] select[name=provider] option[value=openai]"
+    },
+    {
+      "fill": {
+        "selector": "form[data-memory-provider-form=llm] input[name=secret]",
+        "value": "chave-evidencia-demo-0002"
+      }
+    },
+    {
+      "click": "form[data-memory-provider-form=llm] button.btn-primary"
+    },
+    {
+      "expect_text": "LLM: provedor openai"
+    },
+    {
+      "click": "role=button[name='Cancelar o job']"
+    },
+    {
+      "expect_text": "Cancelar não se desfaz"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "expect_text": "cancelado"
+    },
+    {
+      "expect_text": "cancelado"
+    },
+    {
+      "screenshot": "memoria-troca-slot"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "o que está atrasado com o pedido do forno?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "[data-recall-parts], [data-recall-none]"
+    },
+    {
+      "expect_text": "Registros"
+    },
+    {
+      "screenshot": "memoria-recordar-resposta"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "qual a cor preferida do gato do vizinho?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "[data-recall-none]"
+    },
+    {
+      "expect_text": "Não consta."
+    },
+    {
+      "screenshot": "memoria-recordar-nao-consta"
+    },
+    {
+      "click": "role=button[name='Usar nenhuma']"
+    },
+    {
+      "expect_text": "Memória no modo nenhuma"
+    },
+    {
+      "screenshot": "memoria-modo-nenhuma"
+    }
+  ]
+}

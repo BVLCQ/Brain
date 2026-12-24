@@ -41,15 +41,20 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
     FileUtils.rm_rf(@machine.data_dir)
   end
 
-  test "defines the install, the verify and one job per repair when the app is prepared, each an owner act" do
+  test "defines the install, the verify, the apply and a slot's test, and one job per repair, each an owner act" do
     assert_equal Memory::Runtime::Kinds.names.sort, Run.kinds.keys.grep(/\Amemory_/).sort
-    assert_equal 10, Memory::Runtime::Kinds.names.size
+    assert_equal 12, Memory::Runtime::Kinds.names.size
     assert_equal Memory::Runtime::REPAIRS, Memory::Runtime::Kinds::REPAIR_KINDS.keys
     Memory::Runtime::Kinds.names.each do |name|
       kind = Run.kinds.fetch(name)
       assert_equal "owner_act", kind.as
       assert kind.steps.all?(&:idempotent), "#{name}: a resumed run takes every step up again"
-      assert_equal %w[ health bank store recall forget ], kind.steps.map(&:key).last(5)
+      assert_kind_of Run::Kind, kind
+      if name == "memory_slot_test"
+        assert_equal %w[ server probe ], kind.steps.map(&:key), "#{name}: the slot test's steps are its own"
+      else
+        assert_equal %w[ health bank store recall forget ], kind.steps.map(&:key).last(5)
+      end
       assert_not_includes kind.title, "translation missing", name
       kind.steps.each { assert I18n.exists?("runs.kinds.#{name}.steps.#{it.key}"), "#{name}.#{it.key}" }
     end

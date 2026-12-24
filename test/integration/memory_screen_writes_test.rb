@@ -1,0 +1,218 @@
+require "test_helper"
+
+# The Memória screen's writes and reads (P5-10a, spec/05 §7), on both faces and for every presence: the mode and a
+# slot's provider are the owner's acts (an agent alone and an unattended run refused, on the page and on the JSON),
+# each apply a live job — none when memory is off —, a slot's test started and refused by the mode, the tiles read in
+# their frame, and the recall test answering as the command answers, "Não consta" included, with the question filtered
+# from the log.
+class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
+  SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
+  TOKENS = {
+    "escrita" => { client_id: "claude-code", scopes: %w[ read write ] },
+    "relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
+    "leitura" => { client_id: "claude-code", scopes: %w[ read ] },
+    "noturno" => { client_id: "auto-sync", scopes: %w[ read write ], presence: "unattended" }
+  }.freeze
+
+  setup do
+    extensions(:hindsight).update!(enabled: true)
+    stub_request(:any, SERVER).to_rack(FakeHindsight.new)
+  end
+
+  test "changes the mode with one act and starts the apply, saying what to expect" do
+    sign_in_as_owner
+    patch settings_memory_mode_path, params: { mode: "embed" }
+
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Memória no modo embed: nada sai desta máquina.", response.body
+    assert_equal "embed", MemorySetup.current.mode
+    assert_equal "memory_apply", Run.order(:id).last.kind
+  end
+
+  test "takes full mode with the provider and its key, and records the choice as the consent (P-10)" do
+    sign_in_as_owner
+    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-nova-demo-0009" }
+
+    assert_redirected_to settings_memory_path
+    setup = MemorySetup.current
+    assert_equal "full", setup.mode
+    assert_equal "anthropic", setup.provider_of("llm")
+    assert setup.consents["llm"].present?, "choosing the cloud provider is the consent"
+    assert_equal "chave-nova-demo-0009", Credential.find_by!(key: "memory.llm").value
+    assert_no_match "chave-nova-demo-0009", response.body
+    assert_match "memory_setup_consented", setup.events.order(:id).last(2).first.action
+  end
+
+  test "says memory is off with mode none, and starts no job where nothing applies" do
+    choose_hosted_llm
+    sign_in_as_owner
+    assert_difference -> { Run.count }, 0 do
+      patch settings_memory_mode_path, params: { mode: "none" }
+    end
+
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Memória no modo nenhuma", response.body
+    assert_equal "none", MemorySetup.current.mode
+  end
+
+  test "answers a full mode without the LLM's key on the page, in the model's words, saving nothing" do
+    sign_in_as_owner
+    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "" }
+
+    assert_redirected_to settings_path, status: :see_other
+    follow_redirect!
+    assert_match "precisa", response.body
+    assert_not_equal "full", MemorySetup.current.mode, "a refusal saves nothing"
+  end
+
+  test "changes a slot's provider, clearing the key that belonged to the previous one (H-06)" do
+    choose_hosted_llm
+    sign_in_as_owner
+    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-openai-demo-0010" }
+
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "LLM: provedor openai", response.body
+    assert_equal "chave-openai-demo-0010", Credential.find_by!(key: "memory.llm").value
+    assert_match %r{keys_cleared}, MemorySetup.current.events.where(action: "memory_setup_changed").order(:id).last.particulars.to_json
+    assert_equal "memory_apply", Run.order(:id).last.kind
+  end
+
+  test "keeps the writes the owner's: an agent alone and an unattended run are refused on both faces" do
+    [ "escrita", "noturno", "leitura" ].each do |token|
+      as_token(token, :patch, settings_memory_mode_path(format: :json), { mode: "none" })
+      assert_response :forbidden, token
+
+      as_token(token, :patch, settings_memory_provider_path(format: :json), { slot: "llm", provider: "zai" })
+      assert_response :forbidden, token
+
+      as_token(token, :post, settings_memory_slot_test_path(format: :json), { slot: "embeddings" })
+      assert_response :forbidden, token
+    end
+
+    assert_equal "embed", MemorySetup.current.mode, "nothing the refusals could have written"
+    assert_empty Run.where(kind: Memory::SetupJobs::KINDS)
+  end
+
+  test "starts a slot's test the owner asked for, and refuses a slot the mode does not run" do
+    sign_in_as_owner
+    post settings_memory_slot_test_path, params: { slot: "embeddings" }
+
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Testando embeddings", response.body
+    assert_equal "memory_slot_test", Run.order(:id).last.kind
+
+    post settings_memory_slot_test_path, params: { slot: "llm" }
+    assert_redirected_to settings_path, status: :see_other
+    follow_redirect!
+    assert_match "não roda neste modo", response.body
+    assert_equal 1, Run.where(kind: "memory_slot_test").count
+  end
+
+  test "answers the tiles that would wait for the server, on both faces, without a page of their own" do
+    sign_in_as_owner
+    get settings_memory_status_path
+
+    assert_response :success
+    assert_select "turbo-frame#memory_status_tiles"
+    assert_select "[data-memory-tile=server] .stat-value", "no ar"
+
+    get settings_memory_status_path(format: :json)
+    assert_response :success
+    assert_equal %w[ cost documents server ], response.parsed_body["data"].keys.sort
+    assert_equal "no ar", response.parsed_body.dig("data", "server", "value")
+  end
+
+  test "says Não consta with the banks empty, and answers with a part per leg once they hold documents" do
+    sign_in_as_owner
+    get settings_memory_recall_test_path, params: { pergunta: "qual a cor preferida do gato do vizinho?" }
+
+    assert_response :success
+    assert_select "[data-recall-none]"
+    assert_select "[data-recall-parts]", false
+
+    memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
+    get settings_memory_recall_test_path, params: { pergunta: "o forno a lenha, as brasas e o que dizer do forno a lenha conferido às 5h?" }
+
+    assert_response :success
+    assert_select "turbo-frame#memory_recall_test"
+    assert_select "[data-recall-parts] [data-leg=memory] [data-part=SRC-0901]"
+    assert_select "[data-recall-parts] [data-leg=knowledge] [data-part=SRC-0905]"
+    assert_select "turbo-frame#memory_recall_test a[data-turbo-frame=_top]", minimum: 1
+
+    get settings_memory_recall_test_path(format: :json), params: { pergunta: "forno a lenha conferido às 5h, e o que mais?" }
+    assert_response :success
+    assert_equal [ "knowledge", "memory" ], response.parsed_body["data"]["parts"].map { it["leg"] }.uniq.sort
+  end
+
+  test "refuses a blank and an over-long question, and answers the separators whole" do
+    sign_in_as_owner
+    get settings_memory_recall_test_path, params: { pergunta: "   " }
+    assert_redirected_to settings_path, status: :see_other
+    follow_redirect!
+    assert_match "Escreva uma pergunta", response.body
+
+    get settings_memory_recall_test_path, params: { pergunta: "p" * (Memory::QUESTION_MAX + 1) }
+    assert_redirected_to settings_path, status: :see_other
+    follow_redirect!
+    assert_match "encurte", response.body
+
+    get settings_memory_recall_test_path, params: { pergunta: "pergunta com quebra de linha\u2028 aqui, separador\u2029 e um\u0085" }
+    assert_response :success
+    assert_select "turbo-frame#memory_recall_test"
+  end
+
+  test "keeps the owner's question and every pasted key out of the log" do
+    sign_in_as_owner
+    log = capture_log do
+      get settings_memory_recall_test_path, params: { pergunta: "o segredo do forno é este?" }
+      patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-secreta-demo-0011" }
+    end
+
+    assert_no_match "o segredo do forno é este?", log
+    assert_match("pergunta=[FILTERED]", log, "the GET's query is filtered, in the Started line too")
+    assert_no_match "chave-secreta-demo-0011", log
+  end
+
+  private
+    def sign_in_as_owner
+      get dev_session_path
+    end
+
+    def as_token(token, verb, path, body)
+      Brain::BearerAuth.with_tokens(TOKENS) do
+        reset!
+        headers = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+        process(verb, path, params: body.to_json, headers:)
+      end
+    end
+
+    # A hosted LLM takes a key; the demo's memory runs locally, with none.
+    def choose_hosted_llm
+      acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "openai", "key" => "chave-demo-antes" } }) }
+    end
+
+    def memory_server_with(documents)
+      extensions(:hindsight).update!(enabled: true)
+      stub_request(:any, SERVER).to_rack(FakeHindsight.new)
+      documents.each do |code, content|
+        bank = code == "SRC-0905" ? "knowledge" : "memory"
+        Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: code, bank:, title: code, content:) ], bank:)
+      end
+    end
+
+    # What the app writes to its log while the block runs, the request lines and their parameters included.
+    def capture_log
+      io = StringIO.new
+      logger = ActiveSupport::Logger.new(io)
+      old = Rails.logger
+      Rails.logger = logger
+      yield
+      io.string
+    ensure
+      Rails.logger = old
+    end
+end

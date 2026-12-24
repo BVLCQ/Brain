@@ -1,0 +1,82 @@
+require "test_helper"
+
+# The applies of the Memória screen as live jobs (P5-10a, spec/05 §7): the starter refuses a slot the mode does not
+# run and a second memory job, and the kinds' steps do the probe each slot really has — the server's health and the
+# check that exercises the slot, or, for the decider, one judgement — each finding its own work done.
+class Memory::SetupJobsTest < ActiveSupport::TestCase
+  include DeciderLock
+
+  SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
+  SYSTEMONE = "https://inference.hindsight.vectorize.io/v1/systemone"
+
+  setup do
+    extensions(:hindsight).update!(enabled: true)
+    MemorySetup.create!(mode: "embed")
+    stub_request(:any, SERVER).to_rack(FakeHindsight.new)
+  end
+
+  test "starts the apply for the owner, and refuses when memory is off, where nothing applies" do
+    run = acting_as(:owner) { Memory::SetupJobs.apply }
+
+    assert_equal "memory_apply", run.kind
+    assert_equal %w[ recreate health bank store recall forget ], run.steps.order(:position).map(&:key)
+    assert_equal "Aplicar a memória", run.title
+
+    MemorySetup.current.update!(mode: "none")
+    assert_raises(Brain::Error::Validation, "nothing to apply when memory is off") do
+      acting_as(:owner) { Memory::SetupJobs.apply }
+    end
+  end
+
+  test "refuses a slot the mode does not run, and a second memory job while one runs" do
+    assert_raises(Brain::Error::Validation, "the LLM runs in full mode only") do
+      acting_as(:owner) { Memory::SetupJobs.start_slot_test("llm") }
+    end
+    acting_as(:owner) { Memory::SetupJobs.start_slot_test("embeddings") }
+    assert_raises(Brain::Error::Validation, "one memory job at a time") do
+      acting_as(:owner) { Memory::SetupJobs.start_slot_test("reranker") }
+    end
+  end
+
+  test "probes the vectors through the server's own checks, and forgets the probe again" do
+    acting_as(:owner) { Memory::SetupJobs.start_slot_test("embeddings") }
+    run = Run.order(:id).last
+
+    assert_equal "memory_slot_test", run.kind
+    run.execute_now
+
+    server = run.steps.find_by(key: "server")
+    probe = run.steps.find_by(key: "probe")
+    assert_equal "feito", server.state
+    assert_equal I18n.t("runs.kinds.memory_slot_test.results.server"), server.message
+    assert_equal "feito", probe.state
+    assert_equal I18n.t("runs.kinds.memory_slot_test.results.bank"), probe.message
+    assert_equal "concluido", run.reload.status
+  end
+
+  test "skips the server step for the decider, whose probe is its own judgement" do
+    MemorySetup.current.update!(providers: { "decider" => "hindsight" }, consents: { "decider" => "2026-12-14T10:00:00-03:00" })
+    Credential.create!(key: "memory.decider", value: "chave-decisor-demo-0003")
+    stub_request(:post, SYSTEMONE).to_return(body: JSON.generate(answers: { same_task: { answer: "yes", reason: "mesma vistoria" } }))
+
+    acting_as(:owner) { Memory::SetupJobs.start_slot_test("decider") }
+    Run.order(:id).last.execute_now
+
+    steps = Run.order(:id).last.steps.index_by(&:key)
+    assert_equal "pulado", steps.fetch("server").state
+    assert_equal I18n.t("runs.kinds.memory_slot_test.skips.server"), steps.fetch("server").message
+    assert_equal "feito", steps.fetch("probe").state
+    assert_equal I18n.t("runs.kinds.memory_slot_test.results.decider"), steps.fetch("probe").message
+  end
+
+  test "fails the probe with the cause in the owner's words when the server does not answer" do
+    stub_request(:any, SERVER).to_raise(Errno::ECONNREFUSED)
+    acting_as(:owner) { Memory::SetupJobs.start_slot_test("embeddings") }
+    run = Run.order(:id).last
+    run.execute_now
+
+    assert_equal "falhou", run.reload.status
+    assert_equal "falhou", run.steps.find_by(key: "server").state
+    assert_predicate run.steps.find_by(key: "probe"), :pending?
+  end
+end

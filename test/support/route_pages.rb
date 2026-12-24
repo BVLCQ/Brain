@@ -48,6 +48,8 @@ module RoutePages
     "memory/mental_models#index" => "the mental models as a command (spec/05 §6, P5-07): JSON for agents in full mode, which answers an HTML request 406",
     "memory/mental_models#show" => "a mental model's page as a command (spec/05 §6, P5-07): JSON for agents in full mode, which answers an HTML request 406",
     "configurations/memory_costs#show" => "the Custo do mês card of Memória (P5-09), loaded on its own into the page as a Turbo Frame and read as `memory.cost`; memory_cost_test checks it in both viewports",
+    "configurations/memory_statuses#show" => "the Custo do mês and Servidor tiles of Memória (P5-10a), loaded on their own into the page's numbers bar as a Turbo Frame; memory_screen_test checks them, and the cost card reads `memory.cost` beside them",
+    "configurations/memory_recall_tests#show" => "the answer of Memória's recall test (P5-10a), read into the page as a Turbo Frame and only in the owner's session; memory_screen_test checks it in both viewports",
     "configurations/privacy#index" => "the egress register as a command (spec/01 §7, `settings.egress`): JSON for agents, which answers an HTML request 406; the owner reads it on Privacidade and on Conexões › Google",
     "documents/downloads#show" => "sends an original's file as an attachment, not a page",
     "documents/doc_links#new" => "the form that links a document (Ligar, P3-11c), open over the record's page — an extension's, drawn from the page registry — which takes the keys while it is open; docs_writes_test checks it with axe in both themes",

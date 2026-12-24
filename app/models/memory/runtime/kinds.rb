@@ -50,6 +50,24 @@ module Memory::Runtime::Kinds
       Memory::Runtime::Kinds.verify_steps(self)
     end
 
+    # The settings' apply (P5-10a, spec/05 §7 "every apply on this screen is a live job"): after the owner's configure
+    # saved (the consent and the keys, in his request — a pasted key never rides a run's arguments), the server is
+    # recreated with the new settings — the env file is written just before — and the verify sequence asks the new
+    # setup. The recreate is the repair of the same name; the undo is the owner's next choice (the previous vendor's
+    # key does not come back, as Configurable declares).
+    Run.define :memory_apply, as: :owner_act do
+      step(:recreate, idempotent: true) { Memory::Runtime.new.repair("recreate") }
+      Memory::Runtime::Kinds.verify_steps(self)
+    end
+
+    # A slot's test (spec/05 §7): the probe that exists for it — through the server's own checks, or, for the decider,
+    # one real judgement asked of it. A slot the mode does not run has no probe, and the starter is refused before the
+    # run exists (Memory::SetupJobs).
+    Run.define :memory_slot_test, as: :owner_act do
+      step(:server, idempotent: true) { Memory::SetupJobs.reach_server(it) }
+      step(:probe, idempotent: true) { Memory::SetupJobs.probe(it) }
+    end
+
     REPAIR_KINDS.each do |repair, name|
       Run.define name, as: :owner_act do
         step(:repair, idempotent: true) { Memory::Runtime.new.repair(repair) }
@@ -88,7 +106,7 @@ module Memory::Runtime::Kinds
 
   # The kinds' names, as Run stores them.
   def names
-    [ "memory_install", "memory_verify", *REPAIR_KINDS.values ]
+    [ "memory_install", "memory_verify", "memory_apply", "memory_slot_test", *REPAIR_KINDS.values ]
   end
 
   def decider_names

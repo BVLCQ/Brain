@@ -129,11 +129,20 @@ Rails.application.routes.draw do
       resource :config_folder, only: :update, path: "pasta", controller: "agent_config_folders"
       resource :rule, only: :destroy, path: "permissoes", controller: "agent_rules"
     end
-    # Memória, and each slot's key, write-only (M-05, P3-13): pasted, never shown back. The month's cost (P5-09) is
-    # the card on that page, read on its own.
+    # Memória (P5-10a, pick C of cfg-memoria), and each slot's key, write-only (M-05, P3-13): pasted, never shown
+    # back. The tiles that would wait for the memory server (Custo do mês, Servidor) and the recall test's answer load
+    # on their own, each into its frame; the month's cost (P5-09) is the card on that page, read on its own.
     resource :memory, only: :show, path: "memoria", controller: "memory" do
       resources :keys, only: :update, path: "chaves", param: :slot, controller: "memory_keys", constraints: { slot: /[a-z]+/ }
       resource :cost, only: :show, path: "custo", controller: "memory_costs"
+      resource :status, only: :show, path: "estado", controller: "memory_statuses"
+      resource :recall_test, only: :show, path: "teste-de-recordacao", controller: "memory_recall_tests"
+      resource :slot_test, only: :create, path: "teste", controller: "memory_slot_tests"
+      # The screen's applies, the owner's alone (spec/05 §7): the mode, and a slot's provider. The pasted key of a
+      # change is written here, in his request — a secret never rides a run's arguments — and what reaches the server
+      # goes as the live job.
+      resource :mode, only: :update, path: "modo", controller: "memory_modes"
+      resource :provider, only: :update, path: "provedor", controller: "memory_providers"
     end
     # Fontes (G-03) and Repositórios (G-04), P3-13: what is read, added, edited and taken away by the present owner.
     resource :sources, only: :show, path: "fontes"

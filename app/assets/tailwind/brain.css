@@ -24,6 +24,12 @@
     @apply pointer-events-none fixed z-50 -translate-x-3/4 -translate-y-1/2 shadow-sm;
   }
 
+  /* A frame that sits between daisyUI's stats as two of them (Memória's tiles, P5-10a): display:contents lets its
+     .stat children take their own places in the .stats grid, so the frame itself never shows. */
+  .b-stats-frame {
+    display: contents;
+  }
+
   /* A line of what a gate asks (gates/_lines): only its first row starts at the edge, the others hang under it. */
   .b-line {
     @apply pl-4 -indent-4 wrap-anywhere;

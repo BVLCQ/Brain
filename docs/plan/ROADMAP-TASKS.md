@@ -136,8 +136,11 @@ How to change it:
 | P5-08 | 5 | The decider | code | — | P5-04 P1-08 P5-01 P3-06 | G-08, H-07, L-15, N-10, N-11 |
 | P5-09 | 5 | [The cost meter](checklists/P5-09.md) (part b is P5-09b) | UI | Sim — cfg-memoria C | P5-04 P5-08 | H-01, H-07 |
 | P5-09b | 5 | The cost meter, part b: Brain's own usage record, the decider's tokens in it (its migration ships alone, first) ([checklist](checklists/P5-09.md)) | code | — | P5-09 | H-01, H-07 |
-| P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07c | L-14 |
-| P5-11 | 5 | Report | docs | — | P5-10 | — |
+| P5-10a | 5 | The Memória screen, part a: Modo, Provedores, the tiles and the recall test, with the three L-14 cases as tests ([checklist](checklists/P5-10.md); parts b, c and d are the rows P5-10b, P5-10c and P5-10d) | UI | Sim — cfg-memoria C | P5-01 … P5-09, P5-07c | L-14, P-10, H-06, H-07 |
+| P5-10b | 5 | The Memória screen, part b: Bancos, Servidor and Custo ([checklist](checklists/P5-10.md)) | UI | Sim — cfg-memoria C | P5-10a | L-14 |
+| P5-10c | 5 | The local decider's stop when the owner turns it off or picks another, and its port repair ([checklist](checklists/P5-10.md)) | model | — | P5-08, P5-10a | ADR-0020 |
+| P5-10d | 5 | The eval: the gold set on the demo, run in CI on recorded responses ([checklist](checklists/P5-10.md)) | test | — | P5-05, P5-10a | — |
+| P5-11 | 5 | Report | docs | — | P5-10b P5-10c P5-10d | — |
 | P6-01a | 6 | Google through the agent, part A: the `google` extension — the probe that reads the agent's Google tools' inputs (not the connector's name), the owner's tool list per door (calendar, drive, docs), availability with reason and the Conexões screen ([checklist](checklists/P6-01.md); part B is P6-01b) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01b | 6 | Google through the agent, part B: the door run end to end — the approved payload handed over exactly, the result stored as data, the Drive read-back compared with the payload, `falhou` with a retry, a refused tool recorded (its table ships alone, first) ([checklist](checklists/P6-01.md); part C is P6-01c) | code | — | P6-01a P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01c | 6 | Google through the agent, part C: the egress register for door runs and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01a P6-01b P4-12 | J-01, J-03, J-05, F-08 |
@@ -162,7 +165,7 @@ How to change it:
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |
-| P8-04 | 8 | Setup wizard | UI | Sim — wz-agente C, wz-app B, wz-conectores D, wz-extensoes B, wz-inicio A, wz-maquina B, wz-memoria F, wz-plan G, wz-pronto B, wz-sobre C, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10 P6-05c | B-13, N-09, Q-12, U6, U9, P-09, P-10 |
+| P8-04 | 8 | Setup wizard | UI | Sim — wz-agente C, wz-app B, wz-conectores D, wz-extensoes B, wz-inicio A, wz-maquina B, wz-memoria F, wz-plan G, wz-pronto B, wz-sobre C, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10a P6-05c | B-13, N-09, Q-12, U6, U9, P-09, P-10 |
 | P8-05 | 8 | Updates and Novidades | UI | Sim — cfg-atualizacao B | P8-03 | B-08, B-15 |
 | P8-06 | 8 | Native local extensions (developer mode) | UI | Sim — ext-dev D | P1-06 P8-05 | N-06, B-08 |
 | P8-07 | 8 | Health that fixes, support and uninstall | UI | Sim — cfg-saude D, inst-falha C | P8-02 P1-22 | B-07 |
@@ -194,7 +197,7 @@ the table reads as below. The issues stay as they are; none is closed or edited 
 | P4-07 | #71 | open | yes (part A, `2f76dd2d`) | done as part A; part B is the row P4-07b |
 | P4-08 | #72 | open | yes (parts a–c) | done as parts a–c; part d is the row P4-08d |
 | P4-09 | #73 | open | yes (part A, `7a7b6e30`) | done as part A; part B is the row P4-09b, after P4-07b's fetch |
-| P5-07 | #86 | open | not yet (part A in flight, `scope/p5-07-reflect`) | the row is part A; part B, the screens, is the rows P5-07b and P5-07c, the last of which P5-10 waits on |
+| P5-07 | #86 | open | yes (part A, `e1ef6d7e`; B1 `1027d556`; B2 `11c72524`) | done as parts A, B1 and B2; the rows P5-07b and P5-07c carry the screens, both on `main` |
 | P5-08 | #87 | open | yes (parts 1 and 2) | done: what is left is the owner's real-machine checks, and the server probe is a precondition of the PR that fills the decider's lock (phase 5, P5-08 part 2) |
 | P6-07 | #97 | closed | no | dropped by P-07; the row is struck and not read |
 | P0-01 … P0-06 | none | — | yes | done; they predate the issues |

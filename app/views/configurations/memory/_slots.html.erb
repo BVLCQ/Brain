@@ -1,0 +1,83 @@
+<%# Provedores por slot (spec/05 §7, P5-10a): one row per slot — provider, model, where it runs, key status
+    ("definida"/"ausente", never the value, M-05), the key pasted write-only as today, Trocar and Testar. Trocar says,
+    before the owner applies, that the previous provider's key is cleared and nothing brings it back (H-06); when the
+    slot can leave the machine, it says that choosing is the consent (P-10). The hosted decider keeps his typed
+    consent (spec/05 §3: the model asks for it). Testar starts the slot's live job (Memory::SetupJobs). The per-row
+    controls stay mouse-only: one per row, so no one key (keyboard.md §5). %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-slots">
+  <div class="card-body gap-3">
+    <h2 id="memory-slots" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="memory-slots">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th><%= t(".columns.slot") %></th>
+            <th><%= t(".columns.provider") %></th>
+            <th><%= t(".columns.model") %></th>
+            <th><%= t(".columns.place") %></th>
+            <th><%= t(".columns.key") %></th>
+            <th><span class="sr-only"><%= t(".columns.actions") %></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% slots.each do |slot| %>
+            <% vendor = setup.vendor(slot) %>
+            <% providers = MemorySetup::Catalog.vendors(slot).map do |choice|
+                 [ t(".providers.#{choice.name}", default: "#{choice.name} #{t(".suffix_cloud") unless choice.local}"), choice.name ]
+               end %>
+            <tr data-slot="<%= slot %>">
+              <td class="font-medium"><%= t(slot, scope: "memory_setup.slots").upcase_first %></td>
+              <% if setup.runs?(slot) %>
+                <td><%= t(".providers.#{setup.provider_of(slot)}", default: setup.provider_of(slot)) %></td>
+                <td class="font-mono text-xs"><%= setup.model_of(slot).presence || t(".none") %></td>
+                <td><%= setup.leaves_machine?(slot) ? t(".places.cloud") : t(".places.local") %></td>
+              <% else %>
+                <td colspan="3" class="text-muted"><%= vendor ? t(".not_running") : t(".not_chosen") %></td>
+              <% end %>
+              <td>
+                <% if vendor.nil? || vendor.key %>
+                  <%= settings_secret(keys_set.include?(MemorySetup.credential_key(slot))) %>
+                  <% if vendor&.key %>
+                    <%= form_with url: settings_memory_key_path(slot), method: :patch, scope: :credential, class: "join mt-1", data: { memory_key: slot } do |form| %>
+                      <%= form.password_field :secret, value: nil, autocomplete: "off", required: true, maxlength: 4_000, class: "input input-xs join-item w-36",
+                        aria: { label: t(".key_field", slot: t(slot, scope: "memory_setup.slots")) } %>
+                      <%= form.button t(".key_save"), name: nil, class: "btn btn-xs join-item", data: { command: "memory-key" } %>
+                    <% end %>
+                  <% end %>
+                <% else %>
+                  <span class="text-muted"><%= t(".no_key") %></span>
+                <% end %>
+              </td>
+              <td>
+                <div class="flex justify-end gap-1">
+                  <% if setup.runs?(slot) %>
+                    <%= button_to t(".test"), settings_memory_slot_test_path, method: :post, params: { slot: },
+                      class: "btn btn-ghost btn-xs", form: { class: "contents" }, data: { command: "memory-slot-test" } %>
+                  <% end %>
+                  <details class="dropdown dropdown-end" data-memory-slot-change="<%= slot %>">
+                    <summary class="btn btn-ghost btn-xs"><%= t(".change") %></summary>
+                    <%= form_with url: settings_memory_provider_path, method: :patch,
+                      class: "dropdown-content z-10 card card-sm w-72 border border-base-300 bg-base-100 p-3 shadow flex flex-col gap-2",
+                      data: { memory_provider_form: slot, controller: "dropdown-form",
+                        action: "turbo:submit-end->dropdown-form#close" } do |form| %>
+                      <%= form.hidden_field :slot, value: slot %>
+                      <%= form.select :provider, providers, { selected: setup.provider_of(slot) },
+                        class: "select select-sm w-full", "aria-label": t(".provider_field", slot: t(slot, scope: "memory_setup.slots")) %>
+                      <% if vendor&.key %>
+                        <%= form.password_field :secret, value: nil, autocomplete: "off", maxlength: 4_000,
+                          class: "input input-sm w-full", placeholder: t(".key_placeholder"), "aria-label": t(".key_field", slot: t(slot, scope: "memory_setup.slots")) %>
+                      <% end %>
+                      <p class="text-xs text-muted"><%= t(".change_warning") %> <%= t(".change_consent") if setup.mode != "none" %></p>
+                      <%= form.button t(".change_apply"), name: nil, class: "btn btn-sm btn-primary", data: { command: "memory-provider" } %>
+                    <% end %>
+                  </details>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-muted"><%= t(".keys_note") %></p>
+  </div>
+</section>

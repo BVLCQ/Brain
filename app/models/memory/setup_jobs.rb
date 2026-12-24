@@ -1,0 +1,84 @@
+# The applies of the Memória screen (P5-10a, spec/05 §7 "every apply on this screen is a live job"): starting the
+# settings' apply and a slot's test, and the steps the kinds' runs ask. The owner's configure — the consent, the keys
+# and the event — happens in his request (a pasted key is a secret and never rides a run's arguments); what these jobs
+# apply is the runtime's side: the server recreated with the new settings, and the probe each slot really has
+# (ADR-0027). The owner asks for them in person; an agent alone or an unattended run is refused by the kinds and by
+# Autonomy::Policy before anything starts.
+class Memory::SetupJobs
+  # The kinds this screen starts, as Run stores them.
+  KINDS = %w[ memory_apply memory_slot_test ].freeze
+
+  class << self
+    # The settings' apply: the server recreated with what the owner saved, then the verify sequence. Nothing applies
+    # when memory is off — refused in words, where the notice says so — and one memory job at a time, as Saúde's fix
+    # keeps.
+    def apply
+      if Memory.mode == "none"
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.nothing_to_apply"), field: "mode")
+      end
+
+      refuse_when_busy
+      Run.start(:memory_apply)
+    end
+
+    # A slot's test. A slot the mode does not run has nothing to call, and is refused, not started.
+    def start_slot_test(slot)
+      setup = MemorySetup.current
+      unless setup.runs?(slot)
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.not_running",
+          slot: I18n.t(slot, scope: "memory_setup.slots")), field: "slot")
+      end
+
+      refuse_when_busy
+      Run.start(:memory_slot_test, arguments: { "slot" => slot })
+    end
+
+    # The run's first step: the server answers. The decider does not go through it, and the step says so skipped.
+    def reach_server(run)
+      if run.arguments["slot"] == "decider"
+        raise Run::Skipped, I18n.t("runs.kinds.memory_slot_test.skips.server")
+      end
+
+      Memory::Runtime.new.check("health")
+      I18n.t("runs.kinds.memory_slot_test.results.server")
+    end
+
+    # The probe of the slot (Q-45's default): the verify check that exercises it — the store's extraction for the LLM,
+    # the store and recall for the vectors and the reranker — and, for the decider, one judgement on the two demo
+    # tasks. The probe document is forgotten again; the checks raise Run::Failure with the cause the owner reads.
+    def probe(run)
+      runtime = Memory::Runtime.new
+
+      case run.arguments["slot"]
+      when "decider"
+        Memory::Decider.new.check
+        I18n.t("runs.kinds.memory_slot_test.results.decider")
+      when "llm"
+        runtime.check("store")
+        runtime.check("forget")
+        I18n.t("runs.kinds.memory_slot_test.results.llm")
+      else
+        runtime.check("store")
+        runtime.check("recall")
+        runtime.check("forget")
+        I18n.t("runs.kinds.memory_slot_test.results.bank")
+      end
+    end
+
+    # The runs of this screen, newest last, for the page's cards: the ones under way, and the last one that ended, so
+    # its error or result stays visible beside what acts.
+    def visible
+      recent = Run.where(kind: KINDS).order(id: :desc).limit(5).to_a
+      live = recent.select { !it.finished? }
+      ended = recent.find(&:finished?)
+      (live + [ ended ].compact).sort_by(&:id).uniq
+    end
+
+    private
+      def refuse_when_busy
+        if Memory::Runtime::Kinds.running?
+          raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.busy"), field: "slot")
+        end
+      end
+  end
+end

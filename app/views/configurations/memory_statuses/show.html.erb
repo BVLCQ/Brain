@@ -1,0 +1,16 @@
+<%# The two tiles that would wait for the memory server (P5-10a), read on their own into the frame on Memória: the
+    month's cost (Memory::CostMeter) and the server as it answers now. Every number is the model's; a state with
+    nothing to show says so in words, never a blank. The state rides on the inner elements: a frame loaded by `src`
+    keeps the page's own attributes. %>
+<%= turbo_frame_tag "memory_status_tiles", class: "b-stats-frame" do %>
+  <div class="stat" data-memory-tile="cost" data-cost-state="<%= @overview.cost.state %>">
+    <div class="stat-title"><%= t(".cost") %></div>
+    <div class="stat-value text-2xl <%= "text-muted" unless @overview.cost.total %>"><%= cost_total_label(@overview.cost) %></div>
+    <div class="stat-desc text-xs whitespace-normal"><%= cost_this_month_label(@overview.cost) %></div>
+  </div>
+  <div class="stat" data-memory-tile="server" data-server-state="<%= @overview.server.value %>">
+    <div class="stat-title"><%= t(".server") %></div>
+    <div class="stat-value text-2xl"><%= @overview.server.value %></div>
+    <div class="stat-desc text-xs whitespace-normal"><%= @overview.server.note %></div>
+  </div>
+<% end %>
