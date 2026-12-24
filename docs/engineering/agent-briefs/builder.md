@@ -27,6 +27,10 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   lines or 30 files** is cut, or its row is split into rows `<id>a`, `<id>b`…, before the lane starts.
 - **Count again when the commit is made.** A plan's estimate is not a measurement: a lane that planned 1,200 can
   commit 1,700 while its report says it fit (#185). Say the measured number.
+- **Reviews**: at most 3 full reviews per piece of work, counted across replacement PRs. After the 2nd rejection the
+  whole class is fixed with one matrix test, or the work is split, never case by case. From the 3rd review on, only
+  these block: the owner's data lost or exposed; an action that cannot be undone; a feature that fails in normal use;
+  red CI. Everything else becomes an issue.
 
 ## Build
 - Test first for every rule and invariant the item touches; cover every presence (owner, agent, agent relaying the

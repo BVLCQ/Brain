@@ -38,7 +38,7 @@ You review one PR of Brain 3 (`apps/brain` on Forgejo). You never edit, commit o
   breaks a ruling, or tells him something false that he decides on; everything else becomes an issue.
 - **After the 2nd rejection**, the whole class is fixed with one matrix test, or the work is split. Never case by case.
 - **From the 3rd review on, only these block:** his data lost or exposed; an action that cannot be undone; a feature
-  that fails in normal use; red CI.
+  that fails in normal use; red CI. Everything else becomes an issue.
 - **Read CI's result; never run the suites again** (A-19). A red is read, not repeated: its failing block, the step
   and the pass it came from (`CI / test` red with `test-main` green is the PR's own merge result; `main` is fine). A
   test file once, and probes that write nothing, are yours to run; a suite is CI's. A flaky test is stopped and
