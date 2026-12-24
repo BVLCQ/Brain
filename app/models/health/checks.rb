@@ -280,12 +280,22 @@ module Health::Checks
   end
 
   # The memory runtime (B-04, spec/05 §1): what Brain's watch found the last time it looked (Services::Watch), read from
-  # the runtime's state file, never the machine asked again. The fix starts the job that repairs what it found.
+  # the runtime's state file, never the machine asked again. The fix starts the job that repairs what it found. With
+  # memory off, a decider's server the owner no longer chose is still Brain's business: its fact lives under the
+  # watch's own `decider` entry, and is shown as a warning with its repair.
   def memory
     watch = Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).watch
+    decider = watch["decider"].is_a?(Hash) ? watch["decider"] : {}
 
     if Memory.mode == "none" || Memory.provider.nil? || watch["off"]
-      finding :memory, "ok", :off
+      # The decider's entry is the off look's own word, fresh each time it looks; a top-level problem here is
+      # one an older look left, and is not shown (memory is off).
+      if decider["problem"].present?
+        finding :memory, "aviso", :problem,
+          problem: I18n.t(decider["problem"], scope: "memory.runtime.problems", default: ""), fix: "memory"
+      else
+        finding :memory, "ok", :off
+      end
     elsif (problem = watch["problem"]).present?
       finding :memory, "aviso", :problem, problem: I18n.t(problem, scope: "memory.runtime.problems", default: ""), fix: "memory"
     elsif watch["checked_at"].blank?

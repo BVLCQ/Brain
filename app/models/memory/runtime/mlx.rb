@@ -42,6 +42,13 @@ class Memory::Runtime::Mlx
   LOG = "decider.log"
   SERVER_LOCK = "server.lock"
 
+  # The launcher's mark in a command line: any Brain's server names it by its path's tail; the model folder, by
+  # its full path, says which Brain's (two Brain installs on one machine never take each other's server).
+  LAUNCHER_MARK = "config/brain/decider/serve.py"
+
+  # How long a stopped server has to let the lock go before the stop says it failed.
+  STOP_WAIT = 30
+
   # The Pythons a venv may come from, by their fixed paths (Homebrew's and python.org's), never Brain's PATH: 3.12 or
   # 3.13, as MLX's server needs (macOS's own Python is older); the lock's review settles the list.
   PYTHONS = %w[
@@ -117,6 +124,9 @@ class Memory::Runtime::Mlx
   def running?
     machine.lock_held?(server_lock)
   end
+
+  # Whether the owner's configuration still chooses this runtime's local decider.
+  def chosen? = @runtime.local_decider?
 
   # Whether a server answers on the decider's port: any HTTP answer, as nothing of the owner's is sent. Only with the
   # lock held (`running?`) is it Brain's; the jobs' last step, a real judgement, checks the rest (the real-machine run
@@ -206,14 +216,14 @@ class Memory::Runtime::Mlx
   # Starts Brain's server unless it runs. One that holds the lock is Brain's, up or still loading its model: the start
   # waits for it and never spawns a second (which would keep another copy of the model in memory, with Brain's key).
   # Otherwise it spawns one on its port while free, or the next free one, and waits until it answers or exits.
-  def start
+  def start(move: false)
     supported!
     raise Run::Failure, I18n.t("memory.runtime.failures.decider_missing") unless installed?
     return wait_for_loading if running?
 
     raise Run::Failure, I18n.t("memory.runtime.failures.decider_key_unreadable") if key.nil?
 
-    chosen = chosen_port
+    chosen = chosen_port(move: move)
     @runtime.state.update(decider_port: chosen)
 
     child = machine.spawn_detached([ python, "-I", LAUNCHER.to_s, model_dir.to_s, chosen.to_s ],
@@ -222,11 +232,33 @@ class Memory::Runtime::Mlx
     raise Run::Failure, I18n.t("memory.runtime.failures.decider_exited") unless child.alive?
   end
 
+  # --- stop
+
+  # Stops Brain's own server, and nothing else (P5-10c, ADR-0020 item 5). Who holds `server.lock` is asked of the
+  # kernel at this moment — never a pid read from a file or remembered — and nothing is signalled before the
+  # holder's command line names Brain's launcher and THIS runtime's model folder, so two Brain installs on one
+  # machine never take each other's server for their own. TERM, a grace, KILL, as every stopped command gets; the
+  # stop is done when the lock is free. A server that is not running is a no-op that says so; a port that answers
+  # while nobody holds the lock is another program's, and is never touched.
+  def stop
+    supported!
+    raise Run::Skipped, I18n.t("memory.runtime.skips.decider_not_running") unless running?
+
+    machine.stop_group!(holder!)
+    unless wait_until(STOP_WAIT) { !machine.lock_held?(server_lock) }
+      raise Run::Failure, I18n.t("memory.runtime.failures.decider_stop_failed")
+    end
+  end
+
   # --- repair
 
   def repair(name)
     case name.to_s
     when "decider_start" then start
+    when "decider_stop" then stop
+    when "decider_port"
+      stop if running?
+      start(move: true)
     when "decider_model"
       download_model(again: true)
       start
@@ -237,10 +269,20 @@ class Memory::Runtime::Mlx
     end
   end
 
-  # What is wrong with the local decider now, if anything: (problem, repair), or nil when all is well.
+  # What is wrong with the local decider now, if anything: (problem, repair), or nil when all is well. Reads the
+  # configuration: a server still running for a decider the owner turned off or replaced is a stop to offer, never
+  # a start (ADR-0020 item 2); one still chosen that stopped is started, as before; one serving on a port it had
+  # to take at start, while its own is free again, is a move to offer (Q-46's default).
   def diagnose
+    if !chosen?
+      return [ "decider_still_running", "decider_stop" ] if running?
+
+      return nil
+    end
+
     if !installed? then [ "decider_missing", "decider_install" ]
     elsif !(running? && serving?) then [ "decider_stopped", "decider_start" ]
+    elsif moved_port? then [ "decider_port_moved", "decider_port" ]
     end
   end
 
@@ -269,8 +311,10 @@ class Memory::Runtime::Mlx
         "HF_HOME" => folder.join("cache/huggingface").to_s, "HF_HUB_DISABLE_TELEMETRY" => "1" }
     end
 
-    # The port it keeps while free, or the next free one.
-    def chosen_port
+    # The port it keeps while free, or the next free one; a move ignores the recorded one (the port repair).
+    def chosen_port(move: false)
+      return free_port(except: port) if move
+
       port_allowed?(port) && machine.port_free?(port) ? port : free_port
     end
 
@@ -278,10 +322,47 @@ class Memory::Runtime::Mlx
       Memory::Runtime::Compose.port_allowed?(candidate) && candidate != @runtime.state.port
     end
 
-    def free_port
+    def free_port(except: nil)
       first = @runtime.profile.decider_port
-      (first...first + PORT_SPAN).find { port_allowed?(it) && machine.port_free?(it) } ||
+      (first...first + PORT_SPAN).find { it != except && port_allowed?(it) && machine.port_free?(it) } ||
         raise(Run::Failure, I18n.t("memory.runtime.failures.decider_port_busy"))
+    end
+
+    # The holder of the lock, by the kernel's word, twice: once to find it, once immediately before anything is
+    # signalled — a pid that died and was reused in between is caught by the second read. Refuses, and signals
+    # nothing, when lsof is missing or names nobody, when no process (or more than one) is Brain's launcher
+    # serving this runtime's model, and when the command line changed between the reads (ADR-0028).
+    def holder!
+      openers = machine.open_pids(server_lock)
+      refuse_holder!(:decider_holder_unknown) if openers.empty?
+
+      leaders = machine.processes.select do |entry|
+        openers.include?(entry.pid) && our_command?(entry.command) && machine.group_leader?(entry.pid)
+      end
+      refuse_holder!(:decider_foreign_command) if leaders.empty?
+      refuse_holder!(:decider_holder_ambiguous) unless leaders.map(&:pid).one?
+
+      holder = leaders.sole.pid
+      refuse_holder!(:decider_holder_changed) unless machine.processes.find { it.pid == holder }
+        &.then { our_command?(it.command) }
+
+      holder
+    end
+
+    def refuse_holder!(cause)
+      raise Run::Failure, I18n.t(cause, scope: "memory.runtime.failures")
+    end
+
+    # Whether a command line is Brain's launcher serving THIS runtime's model: the mark names any Brain's
+    # launcher; the model folder, by its full path, names this Brain's data folder.
+    def our_command?(command)
+      command.to_s.include?(LAUNCHER_MARK) && command.to_s.include?(model_dir.to_s)
+    end
+
+    # Serving, but on a port it had to take at start: the move back is offered while its own port is free again.
+    def moved_port?
+      recorded = @runtime.state.decider_port
+      recorded.present? && recorded != @runtime.profile.decider_port && machine.port_free?(@runtime.profile.decider_port)
     end
 
     # Brain's own server, still loading: waited for, then a cause of its own, as nothing stops it yet.

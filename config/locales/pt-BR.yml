@@ -451,6 +451,11 @@ pt-BR:
         decider_loading: "O decisor local já está ligando e ainda carrega o modelo: o Brain não liga um segundo. Tente de novo em alguns minutos; se continuar assim, reinicie o Mac."
         decider_exited: "O decisor local parou logo ao ligar. O motivo fica no registro do decisor, na pasta de dados: tente de novo, ou instale os pacotes de novo."
         decider_port_busy: "Nenhuma porta livre para o decisor local: outros programas ocupam todas as que o Brain usa."
+        decider_holder_unknown: "O Brain não descobriu quem segura a trava do decisor local, e não sinalizou nada. Tente de novo; se continuar assim, reinicie o Mac."
+        decider_foreign_command: "Quem segura a trava do decisor local não é o servidor que este Brain ligou, e nada foi sinalizado. Se houver outro Brain neste computador, pare o decisor por ele."
+        decider_holder_ambiguous: "O Brain achou mais de um possível servidor do decisor local, e não sinalizou nada. Reinicie o Mac para limpar, e tente de novo."
+        decider_holder_changed: "O processo que segurava a trava do decisor saiu ou mudou enquanto o Brain parava, e nada foi sinalizado. Tente de novo."
+        decider_stop_failed: "O decisor local não parou: ele segue rodando, com o modelo na memória. Tente de novo pela Saúde, ou reinicie o Mac."
       problems:
         runtime_missing: "O ambiente de contêineres não está instalado: a memória local não roda."
         runtime_stopped: "O ambiente de contêineres está desligado: a memória local não responde."
@@ -462,6 +467,10 @@ pt-BR:
         model_missing: "O LM Studio está ligado, mas sem o modelo de vetores bge-m3."
         decider_missing: "O decisor local foi escolhido, mas ainda não foi instalado: sem ele, as duplicadas viram propostas na Revisão."
         decider_stopped: "O decisor local está parado: enquanto isso, as duplicadas viram propostas na Revisão."
+        decider_still_running: "Há um servidor do decisor local rodando, mas você não o escolheu mais: a Saúde pode pará-lo."
+        decider_port_moved: "O decisor local está ligado numa porta que sobrou, e a de costume está livre de novo: a Saúde pode movê-lo de volta."
+      skips:
+        decider_not_running: "O decisor local já está parado: nada havia para fazer."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"
@@ -4387,6 +4396,15 @@ pt-BR:
         steps:
           repair: "Instalar de novo os pacotes do decisor e ligá-lo"
           decide: "Pedir um julgamento de teste ao decisor"
+      decider_stop:
+        title: "Parar o decisor local"
+        steps:
+          stop: "Parar o servidor do decisor local (a escolha que você fez fica de pé; para tê-lo de volta, escolha o decisor local de novo ou peça o reparo de ligar)"
+      decider_repair_port:
+        title: "Reparar o decisor local: voltar à porta de costume"
+        steps:
+          repair: "Parar o decisor e ligá-lo na porta de costume, ou na próxima livre"
+          decide: "Pedir um julgamento de teste ao decisor"
   settings:
     levels:
       erro: "erro"
@@ -4647,6 +4665,7 @@ pt-BR:
       busy: "Um job da memória já está rodando: espere ele terminar, ou cancele-o, e tente de novo."
       not_running: "%{slot} não roda neste modo: nada a testar."
       nothing_to_apply: "A memória está no modo nenhuma: nada a aplicar ao servidor."
+      decider_stop_busy: "Há um job de memória ou do decisor a correr agora: o decisor local segue rodando, e a Saúde oferece a paragem quando ele acabar."
     overviews:
       show:
         purpose: "O que está ligado, o que falta e onde fica cada ajuste."

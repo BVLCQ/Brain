@@ -28,7 +28,10 @@ class Services::Watch
 
   def run
     if !memory_on?
-      note(problem: nil, repair: nil, off: true)
+      # With memory off, one fact of this machine is still Brain's business: a local decider's server the owner
+      # no longer chose, still holding its lock. It is noted for Saúde, which offers the stop; nothing starts.
+      problem, repair = @runtime.decider.diagnose
+      note(problem: nil, repair: nil, off: true, decider: ({ "problem" => problem, "repair" => repair } if problem))
     elsif !busy?
       diagnosis = @runtime.diagnose
       note(problem: diagnosis.problem, repair: diagnosis.repair, run: start_safe_repair(diagnosis))
@@ -56,7 +59,10 @@ class Services::Watch
       end
     end
 
-    def note(problem:, repair:, run: nil, off: false)
-      @runtime.state.update(watch: { "checked_at" => Time.current.iso8601, "problem" => problem, "repair" => repair, "run" => run, "off" => (true if off) }.compact)
+    def note(problem:, repair:, run: nil, off: false, decider: nil)
+      note = { "checked_at" => Time.current.iso8601, "problem" => problem, "repair" => repair, "run" => run,
+        "off" => (true if off) }.compact
+      # A decider entry that is gone is cleared, not dropped: an old one must not outlive the fact it named.
+      @runtime.state.update(watch: note.merge("decider" => decider))
     end
 end

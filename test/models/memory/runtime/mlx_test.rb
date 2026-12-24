@@ -34,15 +34,14 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     FileUtils.rm_rf(@machine.data_dir)
   end
 
-  test "defines the decider's install, verify and one job per repair, each an owner act ending in a judgement" do
+  test "defines the decider's install, verify, its stop and one job per repair, each an owner act" do
     assert_equal Memory::Runtime::Kinds.decider_names.sort, Run.kinds.keys.grep(/\Adecider_/).sort
-    assert_equal 5, Memory::Runtime::Kinds.decider_names.size
-    assert_not Run.kinds.key?("decider_repair_port"), "no port repair while nothing stops the server it would leave running"
+    assert_equal 7, Memory::Runtime::Kinds.decider_names.size
     Memory::Runtime::Kinds.decider_names.each do |name|
       kind = Run.kinds.fetch(name)
       assert_equal "owner_act", kind.as
       assert kind.steps.all?(&:idempotent), "#{name}: a resumed run takes every step up again"
-      assert_equal "decide", kind.steps.last.key, name
+      assert_equal (name == "decider_stop" ? "stop" : "decide"), kind.steps.last.key, name
       assert_not_includes kind.title, "translation missing", name
       kind.steps.each { assert I18n.exists?("runs.kinds.#{name}.steps.#{it.key}"), "#{name}.#{it.key}" }
     end
@@ -318,7 +317,12 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
 
     MemorySetup.sole.update!(providers: { "decider" => "hindsight" })
     @up.clear
-    assert_equal [ nil, nil ], diagnosis, "a hosted decider is not the runtime's"
+    assert_equal [ "decider_still_running", "decider_stop" ], diagnosis,
+      "a hosted decider whose server still holds the lock is a stop to offer, never a start"
+
+    @locks.each(&:close)
+    @locks.clear
+    assert_equal [ nil, nil ], diagnosis, "a hosted decider whose server is gone is nobody's business"
   end
 
   test "starts the stopped decider again from the watch, as the system, once per stop, and Saúde offers its install" do
@@ -350,6 +354,150 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     %i[ agent unattended ].each do |who|
       assert_raises(Brain::Error) { acting_as(who) { Run.start(:decider_verify) } }
     end
+  end
+
+  # --- the stop (P5-10c, ADR-0028)
+
+  test "stops the server that holds the lock, and nothing else: the term goes out, and the lock is free at the end" do
+    @machine.decider_installed!
+    pid = server_running!
+    runtime.state.update(decider_port: 8870)
+
+    decider.stop
+
+    assert_equal [ [ pid, "TERM" ] ], @machine.signals, "the group the kernel named, and no other signal"
+    assert_includes @machine.stopped_pids, pid
+    assert_not decider.running?, "the stop is done when the lock is free"
+    assert_equal 0, @machine.pauses, "a server that lets the lock go at once is not waited on"
+    assert_equal 8870, runtime.state.decider_port, "the port stays, for the way back"
+    assert_equal DeciderLock::KEY, decider.key, "the venv, the model and the key stay, for the way back"
+  end
+
+  test "says it is already stopped, and signals nothing, though a port answers for another program" do
+    @machine.decider_installed!
+    @up << 8870
+    @machine.busy_ports << 8870
+
+    error = assert_raises(Run::Skipped) { decider.stop }
+
+    assert_equal I18n.t("memory.runtime.skips.decider_not_running"), error.message
+    assert_empty @machine.signals, "a port that answers while nobody holds the lock is another program's"
+  end
+
+  test "never signals a holder whose command line is not Brain's launcher" do
+    @machine.decider_installed!
+    other_holder(command: "/bin/vim notas.txt")
+
+    assert_equal I18n.t("memory.runtime.failures.decider_foreign_command"),
+      assert_raises(Run::Failure) { decider.stop }.message
+    assert_empty @machine.signals
+  end
+
+  test "never takes another Brain's decider server for its own: the command line must name this runtime's model folder" do
+    @machine.decider_installed!
+    other_holder(model: "/Biblioteca/Outro-Brain/decider/model")
+
+    assert_equal I18n.t("memory.runtime.failures.decider_foreign_command"),
+      assert_raises(Run::Failure) { decider.stop }.message
+    assert_empty @machine.signals, "two Brain installs on one machine never stop each other's server"
+  end
+
+  test "refuses, and signals nothing, when the lock is held but the kernel names no holder of ours" do
+    @machine.decider_installed!
+    hold_server_lock or raise "the lock was already held"
+
+    assert_equal I18n.t("memory.runtime.failures.decider_holder_unknown"),
+      assert_raises(Run::Failure) { decider.stop }.message, "lsof missing or naming nobody is a refusal, never a guess"
+    assert_empty @machine.signals
+
+    # A launcher-shaped process in ps's answer is not a holder: nobody has the lock file open, and the ps list
+    # alone never earns a signal.
+    @machine.processes = [ serving_process(pid: 4242) ]
+    assert_equal I18n.t("memory.runtime.failures.decider_holder_unknown"),
+      assert_raises(Run::Failure) { decider.stop }.message
+    assert_empty @machine.signals
+  end
+
+  test "refuses, and signals nothing, when more than one process would answer for the lock" do
+    @machine.decider_installed!
+    hold_server_lock or raise "the lock was already held"
+    @machine.open_pids_by_path[server_lock.to_s] = [ 4242, 4243 ]
+    @machine.processes = [ serving_process(pid: 4242), serving_process(pid: 4243) ]
+
+    assert_equal I18n.t("memory.runtime.failures.decider_holder_ambiguous"),
+      assert_raises(Run::Failure) { decider.stop }.message
+    assert_empty @machine.signals
+  end
+
+  test "re-reads the holder before any signal: a pid whose command changed between the reads is refused" do
+    @machine.decider_installed!
+    hold_server_lock or raise "the lock was already held"
+    @machine.open_pids_by_path[server_lock.to_s] = [ 7 ]
+    reads = [ [ serving_process(pid: 7) ], [ serving_process(pid: 7, command: "/bin/vim notas.txt") ] ]
+    @machine.processes = -> { reads.shift }
+
+    assert_equal I18n.t("memory.runtime.failures.decider_holder_changed"),
+      assert_raises(Run::Failure) { decider.stop }.message, "a pid reused between the reads never gets the signal"
+    assert_empty @machine.signals
+  end
+
+  test "fails with words when the server does not let the lock go, and says it still runs" do
+    @machine.decider_installed!
+    pid = server_running!
+    @machine.stubborn_pids = [ pid ]
+
+    error = assert_raises(Run::Failure) { decider.stop }
+
+    assert_equal I18n.t("memory.runtime.failures.decider_stop_failed"), error.message
+    assert_equal [ [ pid, "TERM" ], [ pid, "KILL" ] ], @machine.signals, "the kill comes after the grace, always"
+    assert decider.running?, "the lock is still held: the stop is not done"
+    assert_equal Mlx::STOP_WAIT / Memory::Runtime::POLL, @machine.pauses
+  end
+
+  test "stops it as asked, or says it was already stopped, in the job's words" do
+    @machine.decider_installed!
+    pid = server_running!
+    run = start(:decider_stop)
+    run.execute_now
+
+    assert run.reload.succeeded?, run.steps.map { [ it.key, it.message ] }.inspect
+    assert_equal [ [ pid, "TERM" ] ], @machine.signals
+    assert_not decider.running?
+
+    @machine.signals.clear
+    run = start(:decider_stop)
+    run.execute_now
+
+    assert run.reload.succeeded?
+    step = run.steps.find_by!(key: "stop")
+    assert_equal "pulado", step.state
+    assert_equal I18n.t("memory.runtime.skips.decider_not_running"), step.message
+    assert_empty @machine.signals, "the second stop had nothing to signal"
+  end
+
+  test "the port repair stops it and brings it back on its own port, then asks it one judgement" do
+    @machine.decider_installed!
+    server_running!
+    runtime.state.update(decider_port: 8871)
+
+    start(:decider_repair_port).execute_now
+
+    assert_equal [ [ 4242, "TERM" ] ], @machine.signals, "the old server went first"
+    assert_equal 8870, runtime.state.decider_port, "its own port was free again"
+    spawned = @machine.commands_matching(/serve\.py/).sole
+    assert_equal [ decider.python, "-I", Mlx::LAUNCHER.to_s, decider.model_dir.to_s, "8870" ], spawned.argv
+    assert_requested :post, "#{DECIDER}/v1/systemone", times: 1
+  end
+
+  test "diagnoses the move back when it serves on a port it had to take, and its own is free again" do
+    @machine.decider_installed!
+    hold_server_lock or raise "the lock was already held"
+    @up << 8871
+    runtime.state.update(decider_port: 8871)
+
+    assert_equal [ "decider_port_moved", "decider_port" ], decider.diagnose
+    @machine.busy_ports << 8870
+    assert_nil decider.diagnose, "its own port busy: where it is is all well"
   end
 
   private
@@ -384,6 +532,28 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
         file.close
         false
       end
+    end
+
+    # A server as the kernel names it at stop time: it holds the lock (a real flock, as hold_server_lock does),
+    # it has the lock file open, and its command line names Brain's launcher and this runtime's model folder.
+    def server_running!(pid: 4242)
+      hold_server_lock or raise "the lock was already held"
+      @machine.open_pids_by_path[server_lock.to_s] = [ pid ]
+      @machine.processes = [ serving_process(pid:) ]
+      @machine.on_stop = ->(_stopped) { @locks.each(&:close); @locks.clear }
+      pid
+    end
+
+    # A lock held by a process the kernel names, whose command line is not ours to signal.
+    def other_holder(command: nil, model: nil)
+      hold_server_lock or raise "the lock was already held"
+      @machine.open_pids_by_path[server_lock.to_s] = [ 4242 ]
+      @machine.processes = [ serving_process(pid: 4242, command:, model:) ]
+    end
+
+    def serving_process(pid:, command: nil, model: nil)
+      Memory::Runtime::Machine::ProcessEntry.new(pid:,
+        command: command || [ decider.python, "-I", Mlx::LAUNCHER.to_s, model || decider.model_dir.to_s, "8870" ].join(" "))
     end
 
     # A Mac with Apple Silicon and Homebrew's Python 3.13, and nothing of the decider's yet.

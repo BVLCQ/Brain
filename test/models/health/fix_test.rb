@@ -88,6 +88,16 @@ class Health::FixTest < ActiveSupport::TestCase
     assert_equal "memory_install", Run.find(acting_as(:owner) { Health::Fix[:memory].run(@health_machine) }.particulars["run"]).kind
   end
 
+  # P5-10c: the watch's off look can leave a decider's stop for Saúde too, under its own entry.
+  test "starts the decider's stop when the watch left it for Saúde, even with memory off" do
+    state = Memory::Runtime::State.new(@health_machine.data_dir)
+    state.update(watch: { "off" => true, "decider" => { "problem" => "decider_still_running", "repair" => "decider_stop" } })
+
+    event = acting_as(:owner) { Health::Fix[:memory].run(@health_machine) }
+
+    assert_equal "decider_stop", Run.find(event.particulars["run"]).kind
+  end
+
   test "records nothing when there was nothing to fix" do
     assert_nil acting_as(:owner) { Health::Fix[:instance].run(@health_machine) }
     assert_nil acting_as(:owner) { Health::Fix[:database].run(@health_machine) }

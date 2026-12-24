@@ -43,6 +43,7 @@ module MemorySetup::Configurable
     Autonomy::Policy.authorize("owner_act", action: "memory_setup_changed")
 
     choices = choices_from(slots)
+    was_local_decider = provider_of("decider") == "local"
     target = target_of(mode, choices, models)
     switched = MemorySetup::Catalog.slots.select { switched?(target, it) }
     keys = choices.transform_values { it["key"].to_s.strip }.compact_blank
@@ -64,6 +65,8 @@ module MemorySetup::Configurable
       track_event :changed, particulars: { before:, after: summary, keys_set: keys.keys.sort, keys_cleared: cleared }
     end
 
+    stop_local_decider_server(was_local_decider)
+
     self
   end
 
@@ -72,6 +75,7 @@ module MemorySetup::Configurable
   def keep(chosen, keys:, source:)
     raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.nobody", action: "memory_setup_changed") unless Current.voice == "system"
 
+    was_local_decider = provider_of("decider") == "local"
     transaction do
       before = summary
       update!(chosen)
@@ -81,9 +85,28 @@ module MemorySetup::Configurable
       end
       track_event :changed, source:, particulars: { before:, after: summary }
     end
+
+    # A restore that leaves the local decider stops its server too, as the owner's act does (P5-10c, ADR-0028);
+    # a stop a memory/decider job keeps out is a skip, never a failed restore: Saúde offers it after.
+    begin
+      stop_local_decider_server(was_local_decider)
+    rescue Brain::Error::Validation
+      nil
+    end
   end
 
   private
+    # The server of a local decider the owner turned off, or replaced, keeps running until someone stops it — it
+    # holds its lock for its whole life. The new choice is persisted, so the stop never undoes it, whatever it
+    # does; the run's words say the way back (starting the decider again). The system signals: the owner's act was
+    # the choice (P5-10c, ADR-0028). A decider/memory job under way leaves the still-running server for Saúde,
+    # which offers the stop, and says so here, where the owner acted.
+    def stop_local_decider_server(was_local)
+      return unless was_local && !(runs?("decider") && provider_of("decider") == "local")
+
+      Memory::SetupJobs.stop_decider
+    end
+
     def choices_from(slots)
       Hash(slots).to_h do |slot, choice|
         slot = slot.to_s

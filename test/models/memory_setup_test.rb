@@ -426,4 +426,103 @@ class MemorySetupTest < ActiveSupport::TestCase
 
     assert_match "lista de LLM", error.message
   end
+
+  # --- the local decider's stop (P5-10c, ADR-0028)
+
+  test "stops the local decider's server after the choice that turns it off or replaces it is saved, as the system" do
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+
+    acting_as(:owner) do
+      MemorySetup.current.configure(slots: { decider: { provider: "hindsight" } }, consent: "ok")
+    end
+
+    run = Run.find_by!(kind: "decider_stop")
+    assert run.queued?, "the stop is a live job, never part of the request"
+    assert_equal "owner", run.presence, "the owner was there; the signal itself is the job's steps', as the system"
+    assert_equal %w[ stop ], run.steps.order(:position).map(&:key)
+    assert_equal "hindsight", MemorySetup.current.reload.provider_of("decider"), "the new choice stands"
+  end
+
+  test "stops the local decider's server when memory turns off, and keeps it when the owner keeps choosing it" do
+    pin_decider_lock
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+
+    acting_as(:owner) { MemorySetup.current.configure(mode: "none") }
+    assert_equal 1, Run.where(kind: "decider_stop").count, "a local decider with no memory is a server left running"
+
+    MemorySetup.delete_all
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+    assert_no_difference -> { Run.where(kind: "decider_stop").count } do
+      acting_as(:owner) { MemorySetup.current.configure(mode: "embed", slots: { llm: { provider: "anthropic", key: LLM_KEY } }) }
+      acting_as(:owner) { MemorySetup.current.configure(slots: { llm: { key: "outra-chave-demo" } }) }
+    end
+  end
+
+  test "no stop follows a choice that is refused: nothing is saved, nothing is signalled" do
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+
+    error = assert_raises(Brain::Error::Validation) do
+      acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "hindsight" } }) }
+    end
+
+    assert_equal "consent", error.details[:field], "a hosted decider needs the typed ok"
+    assert_not Run.exists?(kind: "decider_stop"), "the stop follows a saved choice, never a refused one"
+    assert_equal "local", MemorySetup.current.reload.provider_of("decider")
+  end
+
+  test "no stop runs when the save itself fails: the stop comes after the choice is on disk" do
+    pin_decider_lock
+    setup = MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+    setup.define_singleton_method(:update!) { |*| raise ActiveRecord::RecordNotSaved, "disco cheio" }
+
+    assert_raises(ActiveRecord::RecordNotSaved) do
+      acting_as(:owner) { setup.configure(slots: { decider: { provider: "hindsight" } }, consent: "ok") }
+    end
+
+    assert_not Run.exists?(kind: "decider_stop"), "the persist comes first, the stop after it"
+  end
+
+  test "no agent alone and no unattended run stops the decider: they configure nothing" do
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+
+    { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
+      assert_raises(refusal, who.to_s) do
+        acting_as(who) { MemorySetup.current.configure(slots: { decider: { provider: "hindsight" } }, consent: "ok") }
+      end
+      assert_not Run.exists?(kind: "decider_stop"), who.to_s
+    end
+    assert_equal "local", MemorySetup.current.reload.provider_of("decider")
+  end
+
+  test "a decider or memory job under way keeps the stop out, and says so where the owner acted" do
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+    acting_as(:owner) { Run.start(:decider_verify) }
+
+    error = assert_raises(Brain::Error::Validation) do
+      acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "hindsight" } }, consent: "ok") }
+    end
+
+    assert_equal I18n.t("configurations.memory_setup_jobs.decider_stop_busy"), error.message
+    assert_equal "hindsight", MemorySetup.current.reload.provider_of("decider"), "the choice stands, the stop waits for Saúde"
+    assert Run.exists?(kind: "decider_verify"), "the job that was running is not the stop"
+    assert_not Run.exists?(kind: "decider_stop")
+  end
+
+  test "a restore that leaves the local decider stops its server too, as the system" do
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+    chosen = { "mode" => "embed", "providers" => { "decider" => "hindsight" },
+      "base_urls" => {}, "slot_models" => {}, "models" => {}, "mental_models" => false,
+      "consents" => { "decider" => "2026-12-20T10:00:00-03:00" } }
+
+    acting_as(:system) { MemorySetup.current.keep(chosen, keys: {}, source: "restore-demo") }
+
+    run = Run.find_by!(kind: "decider_stop")
+    assert_equal "system", run.presence
+    assert_equal "hindsight", MemorySetup.current.reload.provider_of("decider")
+
+    MemorySetup.delete_all
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+    acting_as(:system) { MemorySetup.current.keep(chosen.merge("providers" => { "decider" => "local" }, "consents" => {}), keys: {}, source: "restore-demo") }
+    assert_equal 1, Run.where(kind: "decider_stop").count, "a restore that keeps the local decider stops nothing"
+  end
 end

@@ -19,12 +19,13 @@ module Memory::Runtime::Kinds
     "port" => "memory_repair_port", "start_lm_studio" => "memory_repair_start_lm_studio", "model" => "memory_repair_model"
   }.freeze
 
-  # The local decider's (Memory::Runtime::Mlx, P5-08): its install, its verify and one job per repair, each ending in one
-  # real judgement asked of it. Named apart from the memory server's, as they check the decider, not Hindsight. No port
-  # repair until a stop exists: moving would leave the old server running, with its copy of the model in memory.
+  # The local decider's (Memory::Runtime::Mlx, P5-08): its install, its verify, one job per repair and its stop,
+  # the repairs each ending in one real judgement asked of it. Named apart from the memory server's, as they check
+  # the decider, not Hindsight. The port repair needs the stop (ADR-0020 item 5): moving without it would leave
+  # the old server running, with its copy of the model in memory.
   DECIDER_REPAIR_KINDS = {
     "decider_start" => "decider_repair_start", "decider_model" => "decider_repair_model",
-    "decider_packages" => "decider_repair_packages"
+    "decider_packages" => "decider_repair_packages", "decider_port" => "decider_repair_port"
   }.freeze
 
   extend self
@@ -92,6 +93,13 @@ module Memory::Runtime::Kinds
       step(:decide, idempotent: true) { Memory::Decider.new.check }
     end
 
+    # The stop (P5-10c): one step, done when the lock is free. The system starts it after the owner's choice
+    # persisted, and Saúde offers it when a stop failed or a job kept it out; the way back is starting the
+    # decider again, and the run's words say so. A server that is not running makes the step say so, skipped.
+    Run.define :decider_stop, as: :owner_act do
+      step(:stop, idempotent: true) { Memory::Runtime.new.decider.stop }
+    end
+
     DECIDER_REPAIR_KINDS.each do |repair, name|
       Run.define name, as: :owner_act do
         step(:repair, idempotent: true) { Memory::Runtime.new.decider.repair(repair) }
@@ -110,7 +118,7 @@ module Memory::Runtime::Kinds
   end
 
   def decider_names
-    [ "decider_install", "decider_verify", *DECIDER_REPAIR_KINDS.values ]
+    [ "decider_install", "decider_verify", "decider_stop", *DECIDER_REPAIR_KINDS.values ]
   end
 
   # Whether a memory or decider job is under way: waiting, or running in a process that holds it. One a restart
@@ -124,6 +132,7 @@ module Memory::Runtime::Kinds
     case repair.to_s
     when "install" then "memory_install"
     when "decider_install" then "decider_install"
+    when "decider_stop" then "decider_stop"
     else REPAIR_KINDS.merge(DECIDER_REPAIR_KINDS).fetch(repair.to_s)
     end
   end

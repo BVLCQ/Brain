@@ -38,6 +38,21 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
     end
   end
 
+  # P5-10c: the stop of the local decider's server, as the system, one decider job at a time.
+  test "starts the decider's stop as the system, and refuses a second while a decider job runs" do
+    MemorySetup.current.update!(providers: { "decider" => "local" })
+
+    run = acting_as(:system) { Memory::SetupJobs.stop_decider }
+
+    assert_equal [ "decider_stop", "system" ], [ run.kind, run.presence ]
+    assert_equal %w[ stop ], run.steps.order(:position).map(&:key)
+    assert_equal I18n.t("runs.kinds.decider_stop.title"), run.title
+
+    assert_raises(Brain::Error::Validation, "one decider job at a time") do
+      acting_as(:owner) { Memory::SetupJobs.stop_decider }
+    end
+  end
+
   test "probes the vectors through the server's own checks, and forgets the probe again" do
     acting_as(:owner) { Memory::SetupJobs.start_slot_test("embeddings") }
     run = Run.order(:id).last

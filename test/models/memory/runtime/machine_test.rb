@@ -182,6 +182,65 @@ class Memory::Runtime::MachineTest < ActiveSupport::TestCase
     assert @machine.port_free?(taken)
   end
 
+  # --- the stop of the local decider's group (P5-10c): the kernel's answers, for real
+
+  test "names the machine's processes as the kernel does now, each pid with its whole command line" do
+    child = Process.spawn("/bin/sleep", "30", pgroup: true)
+    # A forked child is its spawner's image until it execs: a loaded machine shows it late (pitfall 30's window).
+    entry = 40.times.lazy.map { sleep 0.05; @machine.processes.find { it.pid == child } }.find { it&.command&.include?("sleep") }
+
+    assert entry, "the process we spawned is in the kernel's answer"
+    assert_includes entry.command, "/bin/sleep 30"
+  ensure
+    reap_group(child)
+  end
+
+  test "answers who has a file open, by their pids, and nobody when lsof is not there" do
+    Dir.mktmpdir do |dir|
+      path = Pathname(dir).join("server.lock")
+      File.open(path, "w") do |held|
+        assert_includes @machine.open_pids(path), Process.pid, "the caller holding it open is named"
+        assert_empty @machine.open_pids(Pathname(dir).join("outra.lock")), "a file nobody has open names nobody"
+      end
+
+      Memory::Runtime::Machine.lsof_programs = []
+      assert_empty @machine.open_pids(path), "no lsof, no answer: the stop refuses, and signals nothing"
+    end
+  ensure
+    Memory::Runtime::Machine.lsof_programs = Memory::Runtime::Machine::LSOF_PROGRAMS
+  end
+
+  test "says whether a pid leads its process group" do
+    leader = Process.spawn("/bin/sleep", "30", pgroup: true)
+    plain = Process.spawn("/bin/sleep", "30")
+
+    assert @machine.group_leader?(leader)
+    assert_not @machine.group_leader?(plain), "a plain child runs in its spawner's group"
+    assert_not @machine.group_leader?(999_999_999), "a pid that is gone leads nothing"
+  ensure
+    reap(leader)
+    reap(plain)
+  end
+
+  # The test spawns the sleeps in groups of their own and signals THOSE groups, by the pid it spawned — never by a
+  # name, never a port's holder it did not spawn. The third sleep proves no other group is touched.
+  test "stops a group it identified as its own: the term, then the kill when the term is not enough" do
+    child = Process.spawn("/bin/sleep", "60", pgroup: true)
+    stubborn = Process.spawn(RbConfig.ruby, "-e", "trap('TERM', 'IGNORE'); sleep 60", pgroup: true)
+    other = Process.spawn("/bin/sleep", "60", pgroup: true)
+
+    @machine.stop_group!(child, grace: 2)
+    assert gone?(child), "the group the stop named is gone after the term"
+
+    @machine.stop_group!(stubborn, grace: 2)
+    assert gone?(stubborn), "one that ignores the term still goes, by the kill after the grace"
+    assert_not gone?(other), "a group the stop never named is untouched"
+  ensure
+    reap_group(child)
+    reap_group(stubborn)
+    reap_group(other)
+  end
+
   private
     # Runs the script (PID in it names the file the child's pid goes to) past a short deadline, with a short grace, and
     # answers the pid of the child it left. The deadline leaves a loaded machine time to start the shell (pitfall 30).
@@ -218,5 +277,19 @@ class Memory::Runtime::MachineTest < ActiveSupport::TestCase
       end
     rescue Errno::ENOENT, Errno::ESRCH
       true
+    end
+
+    def reap(pid)
+      Process.kill("KILL", pid)
+      Process.wait(pid)
+    rescue Errno::ESRCH, Errno::ECHILD, Errno::EPERM
+      nil
+    end
+
+    def reap_group(pid)
+      Process.kill("KILL", -pid)
+      Process.wait(pid)
+    rescue Errno::ESRCH, Errno::ECHILD, Errno::EPERM
+      reap(pid)
     end
 end

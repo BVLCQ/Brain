@@ -409,7 +409,17 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
       package from that commit's `serving/` folder offline, makes Brain's key, starts the server, and asks it one
       judgement on two demo tasks. `decider_verify` asks the judgement; the repairs (`decider_repair_start`, `_model`,
       `_packages`) fix, then ask it. Each step fails with a plain PT-BR cause. A venv whose Python went away is made
-      again, cleared, with the install's later steps. There is no port repair until a stop exists.
+      again, cleared, with the install's later steps.
+    - **The stop** (`decider_stop`, P5-10c, [ADR-0028](../adr/0028-the-stop-of-the-local-decider.md)): when the owner
+      turns the local decider off or picks another, the new choice is saved first and the server is stopped, as the
+      system. Whose server is Brain's is asked of the kernel at stop time — the holder of `decider/server.lock`,
+      whose command line names Brain's launcher and this runtime's model folder — never a pid read or remembered;
+      nothing is signalled when the holder cannot be named. TERM, a grace, KILL; the stop is done when the lock is
+      free. A stop that failed is recorded, and Saúde offers the stop again; the way back is starting the decider
+      again, and the run's words say it. The restore that leaves the local decider stops it the same way.
+    - **The port repair** (`decider_repair_port`): the stop, then a start on the next free port, as the memory
+      server's own port repair does; offered when the decider serves on a port it had to take at start and its own
+      is free again (Q-46).
     - Every command's environment is built from nothing: pip and Hugging Face are kept to the decider's folder, and no
       `pip.conf`, index or token of the owner's reaches them. The downloads are pip's (PyPI) and Hugging Face's own,
       as `docker pull` and LM Studio's are, checked against the pins.
@@ -426,8 +436,10 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
       the decider is still loading, and never starts a second; a port that answers without the lock is another
       program's; a server that exits as it starts fails at once.
     - The watch (spec/01 §6) looks at it after the memory server: not installed, Saúde offers the install; stopped (a
-      restart of the Mac stops it), the watch starts it again, as the system, once per stop. A running decider job
-      keeps the watch and Saúde's memory fix out.
+      restart of the Mac stops it), the watch starts it again, as the system, once per stop — but only a decider the
+      owner still chose: one he turned off or replaced is a stop to offer (P5-10c), never a start, and the watch
+      starts nothing for it. With memory off, the watch's look still reads that one fact and Saúde shows it. A
+      running decider job keeps the watch and Saúde's memory fix out.
   - **Merges.** An agent's merge (`merge_or_propose`) asks the decider: on a yes it merges, and `task_merged` and
     `task_dropped` keep the verdict (answer, reason, provider, model), undone in one step like any merge; on a no it is
     refused with the decider's reason and nothing is written; with no decider on (memory `none`, `off`, no consent) or

@@ -21,8 +21,9 @@ class FakeRuntimeMachine
 
   Result = Memory::Runtime::Machine::Result
 
-  attr_reader :calls, :data_dir, :home, :pauses
-  attr_accessor :platform_kind, :files, :busy_ports, :answers, :on_run
+  attr_reader :calls, :data_dir, :home, :pauses, :signals, :stopped_pids
+  attr_accessor :platform_kind, :files, :busy_ports, :answers, :on_run, :processes, :open_pids_by_path,
+    :non_leaders, :stubborn_pids, :on_stop
 
   def initialize(platform: "apple_silicon", data_dir: Pathname(Dir.mktmpdir("brain-runtime-")), home: Pathname("/Users/voce-demo"))
     @platform_kind = platform
@@ -33,6 +34,12 @@ class FakeRuntimeMachine
     @answers = []
     @calls = []
     @pauses = 0
+    @processes = []
+    @open_pids_by_path = {}
+    @non_leaders = []
+    @stubborn_pids = []
+    @signals = []
+    @stopped_pids = []
   end
 
   # An installed, running runtime with Brain's server healthy and LM Studio serving the model: the world where every
@@ -132,6 +139,29 @@ class FakeRuntimeMachine
   # Whether a process holds the flock on the file, asked of the real file: the data folder is a temporary one, so a
   # test holds a lock as a server would (Memory::Runtime::Machine#lock_held?).
   def lock_held?(path) = Memory::Runtime::Machine.new.lock_held?(path)
+
+  # The world a stop reads (P5-10c, ADR-0028): `processes` answers what the kernel names now (a Proc is asked at
+  # each read, so a test can change the world between the two reads a stop makes); `open_pids` says who has a file
+  # open; a pid in `non_leaders` does not lead its group. `stop_group!` records its signals and, unless the pid is
+  # stubborn, tells `on_stop` — the test that held the lock lets it go there, as a dying server would.
+  def processes
+    world = @processes.is_a?(Proc) ? @processes.call : @processes
+    Array(world)
+  end
+
+  def open_pids(path) = Array(@open_pids_by_path[path.to_s])
+
+  def group_leader?(pid) = Array(@non_leaders).exclude?(pid)
+
+  def stop_group!(pid, grace: nil)
+    @signals << [ pid, "TERM" ]
+    if Array(@stubborn_pids).include?(pid)
+      @signals << [ pid, "KILL" ]
+    else
+      @stopped_pids << pid
+      on_stop&.call(pid)
+    end
+  end
 
   def lines = calls.map(&:line)
 

@@ -129,6 +129,50 @@ class Services::WatchTest < ActiveSupport::TestCase
     assert_equal "off", Health::Checks.memory.reason
   end
 
+  # P5-10c: with memory off, one fact is still Brain's business — a local decider's server the owner no longer
+  # chose, still holding its lock. Noted for Saúde, which offers the stop; the watch itself starts nothing.
+  test "notes a decider's server that still runs for a decider no one chose, with memory off, and starts nothing" do
+    MemorySetup.create!(mode: "none")
+    @machine.decider_installed!
+    held = hold_decider_lock
+
+    assert_no_difference -> { Run.count } do
+      watch
+    end
+
+    assert_empty @machine.calls, "the look runs no command: it asks the lock"
+    assert state.watch["off"]
+    assert_equal "decider_stop", state.watch.dig("decider", "repair")
+    finding = Health::Checks.memory
+    assert_equal [ "aviso", "memory" ], [ finding.level, finding.fix ]
+    assert_includes finding.cause, I18n.t("memory.runtime.problems.decider_still_running")
+
+    held.flock(File::LOCK_UN)
+    held.close
+    watch
+    assert_nil state.watch["decider"], "the entry does not outlive the fact it named"
+    assert_equal "off", Health::Checks.memory.reason
+  ensure
+    held.close unless held.nil? || held.closed?
+  end
+
+  test "offers the stop of a decider's server left running, for Saúde, when memory is on and it is no longer chosen" do
+    MemorySetup.current.update!(providers: { "decider" => "hindsight" }, consents: { "decider" => Time.current.iso8601 })
+    @machine.decider_installed!
+    held = hold_decider_lock
+
+    assert_no_difference -> { Run.count } do
+      watch
+    end
+
+    assert_equal [ "decider_still_running", "decider_stop" ], state.watch.values_at("problem", "repair")
+    assert_nil state.watch["run"], "a stop is never the watch's own repair"
+    finding = Health::Checks.memory
+    assert_equal [ "aviso", "memory" ], [ finding.level, finding.fix ]
+  ensure
+    held.close unless held.nil? || held.closed?
+  end
+
   test "says memory is off on Saúde while no memory extension is on, whatever an older look found" do
     state.update(watch: { "problem" => "server_stopped", "repair" => "start_server" })
     extensions(:hindsight).update!(enabled: false)
@@ -155,5 +199,17 @@ class Services::WatchTest < ActiveSupport::TestCase
 
     def state
       Memory::Runtime::State.new(@machine.data_dir)
+    end
+
+    # Holds the local decider's lock as its server would, and tells the fake world who has the file open.
+    def hold_decider_lock
+      lock = @machine.data_dir.join("decider", "server.lock")
+      lock.dirname.mkpath
+      held = File.open(lock, File::RDWR | File::CREAT, 0o600)
+      held.flock(File::LOCK_EX | File::LOCK_NB)
+      @machine.open_pids_by_path[lock.to_s] = [ 4242 ]
+      @machine.processes = [ Memory::Runtime::Machine::ProcessEntry.new(pid: 4242,
+        command: "/algum/Brain/config/brain/decider/serve.py #{@machine.data_dir.join("decider/model")} 8870") ]
+      held
     end
 end

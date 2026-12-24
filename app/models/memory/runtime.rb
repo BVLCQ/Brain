@@ -9,7 +9,9 @@
 #   just before the container is created and removed once it is up. Every change to the container or its volumes holds
 #   the project's lock (Lock), and a second worker is told the server is busy.
 # - The local decider (Mlx, P5-08): on a Mac with Apple Silicon, when the owner chose it, Hindsight's decider model on
-#   MLX, hash-locked and pinned, on a loopback port of its own, with jobs of its own (`decider_*`).
+#   MLX, hash-locked and pinned, on a loopback port of its own, with jobs of its own (`decider_*`), and a stop of its
+#   own (P5-10c): the server the owner turned off or replaced is stopped by the holder of its lock, asked of the
+#   kernel at stop time, and its command line checked before anything is signalled.
 # - The verify sequence: health → the bank (created if missing) → a test document stored → recalled → deleted, asked of
 #   the memory provider that is on (MemoryProvider `check`), at the port the runtime picked. In full mode Hindsight
 #   checks the LLM's key itself as it starts, and a refused key leaves it unhealthy.
@@ -402,9 +404,10 @@ class Memory::Runtime
       end
     end
 
-    # The local decider, once the server and its embeddings are well.
+    # The local decider, once the server and its embeddings are well — or one that still runs for a decider the
+    # owner no longer chose, which the stop is for.
     def diagnose_decider
-      problem, repair = (decider.diagnose if local_decider?)
+      problem, repair = (decider.diagnose if local_decider? || decider.running?)
       Diagnosis.new(problem:, repair:)
     end
 end

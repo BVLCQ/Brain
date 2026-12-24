@@ -33,6 +33,19 @@ class Memory::SetupJobs
       Run.start(:memory_slot_test, arguments: { "slot" => slot })
     end
 
+    # The local decider's stop, as the system (P5-10c, ADR-0028): the owner's act that turned it off or picked
+    # another decider persisted first (MemorySetup::Configurable), then this job stops the server that is Brain's
+    # own and nothing else. One memory/decider job at a time (ADR-0020 item 3): one under way leaves the
+    # still-running server for Saúde, whose memory check offers the stop — and says so here, where the owner
+    # acted. The way back is starting the decider again, in the run's own words.
+    def stop_decider
+      if Memory::Runtime::Kinds.running?
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.decider_stop_busy"), field: "decider")
+      end
+
+      Run.start(:decider_stop, prov: "sistema")
+    end
+
     # The run's first step: the server answers. The decider does not go through it, and the step says so skipped.
     def reach_server(run)
       if run.arguments["slot"] == "decider"

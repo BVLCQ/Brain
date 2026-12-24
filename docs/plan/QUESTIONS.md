@@ -29,7 +29,8 @@ Agentes (P4-08c), and is the owner's: it decides when relayed approvals get thei
 backup (P6-05a) and was answered on 2026-12-23 (under "Answered"). Q-41 came up in the review of the gates (#102, PR
 #136), and is the owner's: it decides how much an agent may do after one yes. Q-44 came up building the extension
 matrix in CI (P4-14) and is the owner's: it decides which machine runs the matrix under WSL2, since neither pipeline
-has a Windows runner.
+has a Windows runner. Q-46 came up building the local decider's stop (P5-10c) and is the owner's: it decides
+whether Saúde offers the move back to the decider's own port before he asks.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -783,3 +784,22 @@ one slot's provider a question and answers its word. What Brain can ask today is
 
 **Recommendation: A now; B if the owner wants the provider's own word** — one pinned endpoint, recorded like the
 verify checks, and the rows' job steps name it. **Default until the owner answers: A, built here (P5-10a).**
+
+### Q-46 Does Saúde offer to move the local decider back to its own port? (2026-12-24)
+
+The stop exists (P5-10c, ADR-0028), so the port repair (`decider_repair_port`) comes back: the stop, then a start
+on the next free port, as the memory server's own port repair does. The decider takes a fallback port only when its
+own (8870; 18870 in development) was busy at start — usually another program's — and the move back restarts the
+server: a few seconds with no decider, during which agent merges become proposals. The question is whether Saúde
+offers that move by itself, the way it offers the other decider repairs, when it sees the decider serving on a
+fallback port while its own is free again.
+
+| Option | Trade-off |
+|---|---|
+| **A** Saúde offers it (by `diagnose`, like the other decider repairs) | the owner sees and decides; the offer sits on the card until he acts; the restart is his |
+| **B** The kind exists, offered only when the Memória screen's Servidor card lands (P5-10b) | no proactive offer; a repair defined but not surfaced |
+| **C** Brain moves it back by itself, as the system | no restart the owner did not ask for — which is exactly what a repair is not |
+| **D** Never move back | a decider off its port forever, for nothing |
+
+**Recommendation: A** — an offer is not an act; the card names the cost ("o decisor reinicia"), and the owner
+presses. **Default until the owner answers: A, built here (P5-10c).**
