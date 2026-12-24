@@ -130,11 +130,20 @@ class Brain::Extensions::MatrixTest < ActiveSupport::TestCase
     assert_includes @out.string, "== extension matrix: 2 runs =="
   end
 
-  test "a run with nothing to run says so and stays green" do
-    green = MATRIX::Run.new([], command: ->(*) { flake }, prepare: ->(*) { flake }, out: @out).call
+  test "a chosen plan with nothing to run says so and stays green" do
+    green = MATRIX::Run.new([], mode: :auto, command: ->(*) { flake }, prepare: ->(*) { flake }, out: @out).call
 
     assert green
     assert_includes @out.string, "nothing to run"
+    assert_includes @out.string, "== 0 green, 0 red, 0 skipped, 0.0s =="
+  end
+
+  test "the whole matrix with no extension to run fails, and says why" do
+    green = MATRIX::Run.new([], mode: :full, command: ->(*) { flake }, prepare: ->(*) { flake }, out: @out).call
+
+    refute green
+    assert_includes @out.string, "nothing to run"
+    assert_includes @out.string, "the whole matrix has no extension to run: the registry is empty, or the suites moved"
     assert_includes @out.string, "== 0 green, 0 red, 0 skipped, 0.0s =="
   end
 
@@ -143,7 +152,7 @@ class Brain::Extensions::MatrixTest < ActiveSupport::TestCase
     prepare = ->(*) { [ false, 0.1, "LoadError: no schema" ] }
 
     green = MATRIX::Run.new(entries(suites: { "processes" => true }),
-      command:, prepare:, out: @out).call
+      mode: :full, command:, prepare:, out: @out).call
 
     refute green
     assert_includes @out.string, "the test schema could not be prepared"
@@ -188,6 +197,6 @@ class Brain::Extensions::MatrixTest < ActiveSupport::TestCase
     end
 
     def run_of(entries, command: ->(*) { flake }, prepare: ->(*) { [ true, 0.1, "" ] })
-      MATRIX::Run.new(entries, command:, prepare:, out: @out)
+      MATRIX::Run.new(entries, mode: :full, command:, prepare:, out: @out)
     end
 end

@@ -91,9 +91,13 @@ module Brain
       # the same call runs on macOS, Linux and Windows), which the tests hand a fake; `prepare` runs once,
       # before the first suite, so the runner works by hand as it works in CI.
       class Run
-        def initialize(entries, notes: [], out: $stdout, command:, prepare:)
+        # `mode` is the plan's: `:full`, the whole matrix, or `:auto`, what a change touched. A plan with nothing to
+        # run is honest in `:auto` (nothing changed that the matrix covers), and is a fault in `:full`: every official
+        # extension gone is never a green gate.
+        def initialize(entries, notes: [], mode:, out: $stdout, command:, prepare:)
           @entries = entries
           @notes = notes
+          @mode = mode
           @out = out
           @command = command
           @prepare = prepare
@@ -120,6 +124,12 @@ module Brain
         private
           def nothing_to_run
             @out.puts "nothing to run"
+            if @mode == :full
+              @out.puts "the whole matrix has no extension to run: the registry is empty, or the suites moved"
+              @out.puts "== 0 green, 0 red, 0 skipped, 0.0s =="
+              return false
+            end
+
             @out.puts "== 0 green, 0 red, 0 skipped, 0.0s =="
             true
           end

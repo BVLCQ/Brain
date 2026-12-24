@@ -283,6 +283,8 @@ breaks), and with **each `enhances` on and off** — N-07, R17, N-10.
 - **A red line means** the suite failed in that configuration: the line names the extension, the configuration and
   the suite, the run prints the failure's tail under it, the summary counts it red, and the whole run exits 1. Nothing
   is retried, waited longer for, or continued (#104). Fix the suite or the extension; never the runner.
+- **A plan with nothing to run** is green when it was chosen (`auto`: nothing changed that the matrix covers), and
+  red when it is the whole matrix: an empty registry, or suites that moved, is never a green gate; the run says which.
 - **How a configuration reaches the suite:** the runner hands each child run `BRAIN_MATRIX_OFF` (the names held off,
   empty for every one on), and a hook in `test_helper` enables the rest in every test's setup with the raw
   `update!` the suites themselves use — the suites' own setups still win, and a run without the variable is exactly as
@@ -291,4 +293,4 @@ breaks), and with **each `enhances` on and off** — N-07, R17, N-10.
 - **In CI:** the step `Tests: Extension matrix` of `bin/ci` (`config/ci.rb`, the composite action, and the macOS job
   after the merge). The whole matrix takes about 16 s here and 12 s in CI's image, so every job runs all of it; the
   `auto` mode is ready for the day it outgrows the job. Linux is Forgejo's `test`/`test-main` container, macOS is
-  `ci-macos.yml`. Windows (WSL2) waits for a machine to run it on — Q-42 — and nothing else waits.
+  `ci-macos.yml`. Windows (WSL2) waits for a machine to run it on — Q-44 — and nothing else waits.

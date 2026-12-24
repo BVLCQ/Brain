@@ -97,6 +97,6 @@ entries = plan[:extensions].select { by_name.key?(it) }.flat_map do |name|
   Brain::Extensions::Matrix.configurations(by_name.fetch(name)).map { |configuration| Brain::Extensions::Matrix::Entry.new(name, configuration, suite) }
 end
 
-green = Brain::Extensions::Matrix::Run.new(entries, notes: plan[:notes],
+green = Brain::Extensions::Matrix::Run.new(entries, notes: plan[:notes], mode: plan[:mode],
   command: Brain::Extensions::Matrix::Child.new(ROOT), prepare: Brain::Extensions::Matrix::Child.new(ROOT)).call
 exit(green ? 0 : 1)
