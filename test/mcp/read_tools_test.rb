@@ -280,7 +280,12 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
       original, said = read.call(name, bytes)
       assert_equal I18n.t(why, scope: "originals.text", code: original.code, **Original::Text::LIMITS.call), said
     end
-    with_a_reader { assert_match "lê um PDF por vez", read.call("ocupado.pdf", "%PDF-1.4 outro").last }
+    begin
+      Original::PdfText::TURN.push(true)
+      assert_match "está lendo outro PDF", read.call("ocupado.pdf", "%PDF-1.4 outro").last
+    ensure
+      Original::PdfText::TURN.clear
+    end
   end
 
   test "refuses an unknown, missing or mistyped param as usage, and a number out of its bounds" do

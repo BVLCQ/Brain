@@ -186,12 +186,15 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
   test "keeps nothing against a PDF that was not read this time, and lets no text take its place meanwhile" do
     with_a_cache_that_outlives_a_restart do
       pdf = capture_pdf("orcamento-da-reforma.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET))
-      with_a_reader("Process.kill(:KILL, $$); sleep") do
+      begin
+        Original::PdfText::TURN.push(true)
         assert_equal note_of(:pdf_busy, pdf), text_of(pdf).last
         as_token("agente") { post_json document_artifact_path(pdf), { kind: "documento", title: "Orçamento", text: "Outras palavras.", prov: "doc" } }
         assert_response :unprocessable_entity
         assert_equal note_of(:pdf_busy, pdf), response.parsed_body.dig("error", "message")
         assert_nil pdf.reload.artifact
+      ensure
+        Original::PdfText::TURN.clear
       end
       assert_equal "pdf", text_of(pdf).first
     end

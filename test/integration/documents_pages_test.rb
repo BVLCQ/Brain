@@ -263,25 +263,27 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
       get document_path(pdf)
       assert_select "[data-command=reread]", 0, "nobody tried to read it"
 
-      with_a_reader("$stdout.write('text 99999999'); sleep") do
-        Original::PdfText.seconds = 0.2
-        assert_equal :pdf_time, Original::Text.new(pdf).tap(&:slice).missing_reason
-      ensure
-        Original::PdfText.seconds = 30
+      with_a_reader("Process.kill(:XCPU, $$); sleep") do
+        assert_equal :pdf_time, Original::Text.new(pdf).tap(&:slice).missing_reason, "the kernel's processor signal, not the wall's"
       end
       get document_path(pdf)
-      assert_select "[data-original-empty]", text: /a leitura passou de 30 segundos e foi parada/
+      assert_select "[data-original-empty]", text: /passou de 30 segundos de processamento/
       assert_select "button[data-command=reread][aria-keyshortcuts=l]", text: "Ler de novo"
-
-      with_a_reader { post document_rereading_path(pdf) }
-      follow_redirect!
-      assert_select "#toasts .alert-error", text: /está lendo outro PDF/
-      assert_select "[data-command=reread]", 1, "and what was known of it stays"
 
       with_a_reader("print 'memory'") { post document_rereading_path(pdf) }
       follow_redirect!
       assert_select "#toasts .alert-error", text: /ainda não deu para ler/
       assert_select "[data-original-empty]", text: /pediu mais de 256 MB de memória/
+
+      begin
+        Original::PdfText::TURN.push(true)
+        post document_rereading_path(pdf)
+        follow_redirect!
+        assert_select "#toasts .alert-error", text: /está lendo outro PDF/
+        assert_select "[data-command=reread]", 1, "and what was known of it stays"
+      ensure
+        Original::PdfText::TURN.clear
+      end
 
       post document_rereading_path(pdf)
       follow_redirect!
@@ -289,6 +291,42 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
       assert_select "[data-command=reread]", 0
       assert_match "Orçamento da reforma", Original::Text.new(pdf).slice.text
     end
+  end
+
+  test "reads a PDF again for the owner alone, and starts nothing for a token" do
+    pdf = capture(BakeryPdf.bytes(BakeryPdf::BUDGET), filename: "orcamento.pdf")
+    started = File.join(Dir.tmpdir, "leitor-comecou-#{$PROCESS_ID}")
+    with_a_reader("File.write(#{started.dump}, $$.to_s); sleep") do
+      Brain::BearerAuth.with_tokens({ "agente-escrita" => { client_id: "claude-code", scopes: %w[ read write ] },
+          "rotina" => { client_id: "auto-sync", scopes: %w[ read write ] } }) do
+        [ "agente-escrita", "rotina" ].each do |token|
+          post document_rereading_path(pdf, format: :json), headers: { "Authorization" => "Bearer #{token}" }
+
+          assert_response :forbidden, token
+          assert_equal "forbidden_presence", response.parsed_body.dig("error", "code"), token
+        end
+      end
+      assert_not File.exist?(started), "no reader started for what a token asked"
+      # And no command carries it: an agent would ask without end (ADR-0026 item 7, the owner in person alone).
+      assert_empty Brain::Commands::Catalog.declarations.select { it.controller_path == "documents/rereadings" }
+    end
+  ensure
+    FileUtils.rm_f(started)
+  end
+
+  test "does not read a PDF again that the agent already transcribed, and says so" do
+    pdf = capture(BakeryPdf.bytes(BakeryPdf::SCAN), filename: "cardapio.pdf")
+    Brain::BearerAuth.with_tokens("agente-escrita" => { client_id: "claude-code", scopes: %w[ read write ] }) do
+      post document_artifact_path(pdf, format: :json), headers: { "Authorization" => "Bearer agente-escrita", "Content-Type" => "application/json" },
+        params: { kind: "documento", title: "Cardápio", text: "Panetone de fermentação natural.", prov: "doc" }.to_json
+      assert_response :created
+    end
+    sign_in_as_owner
+
+    post document_rereading_path(pdf)
+    follow_redirect!
+    assert_select "#toasts", text: /o agente já transcreveu este arquivo/
+    assert_equal "Panetone de fermentação natural.", pdf.reload.extracted_text, "the agent's words stand, and nothing was read"
   end
 
   test "refuses to hand the system a file that runs, and still gives a copy of it" do

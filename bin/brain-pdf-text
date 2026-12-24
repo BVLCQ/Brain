@@ -1,24 +1,68 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Reads one PDF's text in a process of its own (ADR-0026): Brain runs it, never a person, through Original::PdfText, which
-# watches it from outside and kills it past its limits. So nothing here has to hold a hostile file back, and nothing here is
-# trusted to. It loads pdf-reader and no Rails, and knows neither where the file is (it comes open, as descriptor 3) nor
-# anything of Brain's: its environment is empty.
+# Reads one PDF's text in a process of its own (ADR-0026): Brain runs it, never a person, through Original::PdfText. It loads
+# pdf-reader and no Rails, and knows neither where the file is (it comes open, as descriptor 3) nor anything of Brain's: its
+# environment is empty.
 #
-# It says it is ready, waits for the word to begin, so that Brain knows its size before the file can change it, and answers in
-# one line, with the text after it: `text <bytes>`, `too_long`, `memory`, or `unreadable <what the reader raised>`.
+# The kernel keeps its ceiling, whatever Brain is doing. On macOS the keeper starts it under `taskpolicy -m`, the system's
+# high-water mark (Original::PdfText::KEEPER); on Linux it sets RLIMIT_AS and RLIMIT_DATA itself, from the room Brain sends and
+# its own size. Either way it proves the ceiling before it touches the file, and one that cannot has none: it leaves (with 43)
+# and reads nothing. One that goes on says `reading` on descriptor 5, then answers in one line: `text <bytes>`, `too_long`,
+# `memory`, or `unreadable <what it raised>`.
+#
+# Its seconds of processor are the kernel's too (RLIMIT_CPU): one number may hold the whole interpreter, and no clock inside
+# it would move.
 
 require "pdf/reader"
 
 PAGE_BREAK = "\n\n"
+NO_CEILING = 43
 characters = Integer(ARGV.fetch(0))
 
 $stdout.binmode
 $stdout.sync = true
+reading = IO.for_fd(5, "w")
+reading.sync = true
 $stdout.write("ready\n")
-exit unless $stdin.gets
+room, seconds, word = $stdin.gets.to_s.split
+room, seconds = room.to_i, seconds.to_i
+exit unless room.positive? && seconds.positive?
 
+linux = File.readable?("/proc/self/status")
+begin
+  if linux
+    # Linux: what it may address and what it may hold of its own, both from its size now (kB in /proc).
+    size = File.read("/proc/self/status")[/VmSize:\s+(\d+)/, 1].to_i * 1024
+    Process.setrlimit(:AS, size + room, size + room)
+    Process.setrlimit(:DATA, size + room, size + room)
+  end
+  by_then = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID).ceil + seconds
+  Process.setrlimit(:CPU, by_then, by_then + 1)
+rescue SystemCallError, ArgumentError, NotImplementedError
+  exit NO_CEILING
+end
+
+unless word == "already"
+  reading.write("prove\n")
+  # Linux: the room over again, in one piece, which the kernel refuses whole and at once. (In small pieces Ruby would grow its
+  # heap until it died with no error to say so.) macOS: one and a half times the room in pieces of 200 bytes, filled as they are
+  # made and kept, which the kernel lets a process have all of and the system's high-water mark does not: that ends the reader
+  # here, before it says more, and Brain starts another, with the word `already` (the mark is the reader's, and goes with it).
+  # One that holds all it asked for has no ceiling: it says so and leaves with NO_CEILING, reading nothing.
+  kept = begin
+    linux ? (String.new(capacity: room) ? true : nil) : ((room * 1.5).to_i / 200).then { |pieces| Array.new(pieces) { "x" * 200 } }
+  rescue NoMemoryError, SystemCallError
+    nil
+  end
+  unless kept.nil?
+    reading.write("none\n")
+    exit NO_CEILING
+  end
+end
+
+reading.write("reading\n")
+reading.close
 begin
   text = +""
   PDF::Reader.new(IO.for_fd(3, "rb")).pages.each_with_index do |page, index|

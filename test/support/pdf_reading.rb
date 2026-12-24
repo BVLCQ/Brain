@@ -9,11 +9,20 @@ module PdfReading
     Rails.cache = was
   end
 
-  # `program` runs once Brain gave it the word, as bin/brain-pdf-text does; with none, the reader does not even start.
+  # `program` runs once Brain gave the word and the reader said its ceiling held, as bin/brain-pdf-text does: it said it is
+  # ready, took the room and the seconds of processor, and said on 5 that it reads. With no program, it says so and ends.
   def with_a_reader(program = nil)
     was = Original::PdfText.script
     Tempfile.create([ "leitor", ".rb" ]) do |file|
-      file.write("$stdout.sync = true; puts 'ready'; $stdin.gets\n#{program}") if program
+      file.write(<<~RUBY + program.to_s)
+        $stdout.sync = true
+        puts "ready"
+        room, seconds, word = $stdin.gets.to_s.split
+        exit 43 unless room.to_i.positive?
+        saying = IO.for_fd(5, "w")
+        saying.write("prove\\nreading\\n")
+        saying.close
+      RUBY
       file.flush
       Original::PdfText.script = file.path
       yield

@@ -3,17 +3,27 @@
 class Documents::RereadingsController < ApplicationController
   def create
     original = Original.find_by_code!(params[:document_id])
-    text = Original::Text.new(original).read_again
+    text = Original::Text.new(original)
+    # A page from before the agent transcribed it still offers it: the agent's words stand, and nothing is read.
+    return redirect_to_document(original, notice: t("documents.reread.transcribed", code: original.code)) if text.transcribed?
 
-    redirect_to document_path(original, aba: "original"), status: :see_other, **outcome(original, text)
+    text.read_again
+    redirect_to_document(original, **outcome(original, text.missing_reason))
   end
 
   private
-    def outcome(original, text)
-      case text.missing_reason
+    def redirect_to_document(original, **flash)
+      redirect_to document_path(original, aba: "original"), status: :see_other, **flash
+    end
+
+    # What is said: how it went, and never more than is known. A read that stopped for the computer says so, and the page keeps
+    # the reason it had; one that the file caused says that, and the failed word covers whatever else.
+    def outcome(original, reason)
+      case reason
       when nil then { notice: t("documents.reread.read", code: original.code) }
       when :scanned then { notice: t("documents.reread.scanned", code: original.code) }
-      when :pdf_busy then { alert: t("documents.reread.busy") }
+      when :pdf_busy, :pdf_slow, :pdf_stopped then { alert: t("documents.reread.#{reason}", code: original.code) }
+      when :pdf_no_limit then { alert: t("originals.text.pdf_no_limit", code: original.code) }
       else { alert: t("documents.reread.failed", code: original.code) }
       end
     end

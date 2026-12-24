@@ -77,7 +77,7 @@ class Original::Reading
     elsif plain_text? && original.file.blob.byte_size > TEXT_BYTES
       :too_large
     elsif pdf_unreadable
-      Original::Text::PDF_REASONS.fetch(pdf_unreadable, :pdf_unreadable)
+      pdf_unreadable.in?(Original::Text::KEPT) ? Original::Text::PDF_REASONS.fetch(pdf_unreadable, :pdf_unreadable) : nil
     else
       :not_text
     end
@@ -85,7 +85,7 @@ class Original::Reading
 
   # Why Brain could not read this PDF when it tried, or nil: the page reads none itself.
   def pdf_unreadable
-    @pdf_unreadable ||= Original::Text.new(original).pdf_unreadable
+    @pdf_unreadable ||= Original::Text.new(original).then { it.pdf_unreadable if it.note.nil? || it.missing_reason.to_s.start_with?("pdf_") }
   end
 
   # What came out of this original, by kind, in code order: decisions, tasks, questions.

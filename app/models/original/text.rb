@@ -32,8 +32,10 @@ class Original::Text
   BLANKS = [ 9, 10, 11, 12, 13, 32, 133, 160, 5760, *8192..8202, 8232, 8233, 8239, 8287, 12288 ].freeze
   EXTRACTED_SQL = "length(trim(coalesce(originals.extracted_text, ''), char(#{BLANKS.join(", ")}))) > 0".freeze
 
-  # The words for each of them, in the notes and on the page.
+  # The words for each of them, in the notes and on the page: what the file did, and what did not.
   PDF_REASONS = { unreadable: :pdf_unreadable, memory: :pdf_memory, time: :pdf_time, too_long: :pdf_too_long }.freeze
+  NOT_READ = { busy: :pdf_busy, slow: :pdf_slow, stopped: :pdf_stopped, missing: :missing, no_limit: :pdf_no_limit }.freeze
+  KEPT = PDF_REASONS.keys.freeze
   # What they say of the PDF reader's limits.
   LIMITS = -> { { seconds: Original::PdfText.seconds, memory: Original::PdfText.memory / 1.megabyte, characters: ActiveSupport::NumberHelper.number_to_delimited(Original::PdfText::CHARACTERS, delimiter: ".") } }
 
@@ -63,7 +65,7 @@ class Original::Text
   # It is not known while a PDF could not be read this time, and then nothing takes its place.
   def own_text?
     own = file_readable? || (pdf_readable? && pdf_text.present?)
-    raise Brain::Error::Validation.new(note, field: "text") if @pdf_interrupted
+    raise Brain::Error::Validation.new(note, field: "text") if blocks_own_text?
 
     own
   end
@@ -74,13 +76,26 @@ class Original::Text
     @pdf_unreadable
   end
 
-  # The owner asks for a PDF that could not be read to be read again, whatever was found out before.
+  # The owner asks for a PDF that could not be read to be read again, whatever was found out before. One the agent already gave
+  # its own words is not: they stand, and nothing is read.
   def read_again
+    return self if @extracted
+
     @pdf_unreadable = nil
     remove_instance_variable(:@pdf_text) if defined?(@pdf_text)
     Rails.cache.delete(unreadable_key) if pdf_readable? && pdf_text
     self
   end
+
+  # Why the last read stopped, when it was not the file's doing (busy, slow, stopped, missing, no_limit), or nil.
+  def pdf_not_read = @pdf_interrupted
+
+  # Whether the agent's own words already stand for this file, which the owner's "Ler de novo" has to respect.
+  def transcribed? = @extracted
+
+  # Whether the agent's own words may stand in for this file now. They may not while the question is still open (another PDF is
+  # being read, the reader was stopped), nor where no read will ever answer here: then the owner is told, once.
+  def blocks_own_text? = @pdf_interrupted.in?([ :busy, :stopped, :no_limit ])
 
   # The characters from `offset`, at most `limit` of them, and where the next slice starts (nil at the end). An offset
   # at or past the end reads an empty slice.
@@ -193,7 +208,7 @@ class Original::Text
       if !within_bytes?
         :too_large
       elsif @pdf_interrupted
-        :pdf_busy
+        NOT_READ.fetch(@pdf_interrupted, :pdf_busy)
       elsif pdf_unreadable
         PDF_REASONS.fetch(pdf_unreadable, :pdf_unreadable)
       else
@@ -202,12 +217,12 @@ class Original::Text
     end
 
     # The PDF's text, page after page, or nil when it cannot be read here (encrypted, damaged, a feature the reader lacks,
-    # past a limit of Original::PdfText), which `note` says: an honest answer, never an error. What the file did to the reader
-    # is kept, so it is not read again; that it was not read this time is not.
+    # past a limit of Original::PdfText), which `note` says: an honest answer, never an error. What the file did is kept, so it
+    # is not read again; what the computer did (a busy machine, one that slept, a reader the system closed) is not.
     def pdf_text
       return @pdf_text if defined?(@pdf_text)
 
-      @pdf_interrupted = false
+      @pdf_interrupted = nil
       @pdf_text = (PDF_TEXTS.fetch(original.sha256) { Original::PdfText.new(in_folder.path).read } unless pdf_unreadable)
     rescue Original::PdfText::Unreadable => error
       Rails.logger.info("#{original.code}: the PDF could not be read (#{error.message})")
@@ -216,7 +231,7 @@ class Original::Text
       @pdf_text = nil
     rescue Original::PdfText::Interrupted => error
       Rails.logger.info("#{original.code}: the PDF was not read this time (#{error.message})")
-      @pdf_interrupted = true
+      @pdf_interrupted = error.why
       @pdf_text = nil
     end
 
