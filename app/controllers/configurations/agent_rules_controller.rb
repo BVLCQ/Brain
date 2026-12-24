@@ -4,6 +4,7 @@ class Configurations::AgentRulesController < Configurations::BaseController
   include RefusedOnPage
 
   command "settings.rule_withdraw", on: :destroy, kind: :fact, irreversible: true, ui: true,
+    owner_word: "withdraws a permission anyone may withdraw, the safe side (#138): the way back is only his yes to the agent's next ask",
     params: { rule: { type: :string, required: true, max: Harness::AllowRule::MAX_LENGTH }, **Brain::Commands::Declaration::PROVENANCE },
     example: { rule: "Bash(git:*)" }
 
