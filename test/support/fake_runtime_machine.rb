@@ -231,7 +231,8 @@ class RefusingRuntimeMachine
   end
 end
 
-# The tests that run the watch — a round's Serviços step, a restore's closing, the watch itself — take this quiet
+# The tests that run the watch — a round's Serviços step, a restore's closing, the watch itself, and a page's button
+# that starts a round (a system test, which reaches the watch through a route and names none of it) — take this quiet
 # fake: the look asks the local decider's lock even with memory off (P5-10c), and the refusing machine stops every
 # test that reaches it. The fake answers the probe (a file nobody holds) and runs nothing; the refusing machine
 # comes back after each test.

@@ -5,6 +5,9 @@ require "application_system_test_case"
 # in both themes with axe, and at a phone's width.
 class SettingsWritesBSystemTest < ApplicationSystemTestCase
   include ActiveJob::TestHelper
+  # One test here starts a round from the page's button, and the round's first step runs the watch: with memory off
+  # the watch now asks the local decider's lock (P5-10c), which the refusing machine stops. The quiet fake answers it.
+  include QuietWatchMachine
 
   setup do
     reduce_motion
