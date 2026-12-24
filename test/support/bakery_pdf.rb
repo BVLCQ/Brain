@@ -46,6 +46,12 @@ module BakeryPdf
     page(Zlib::Deflate.deflate("9" * digits + " 0 Td", Zlib::BEST_SPEED), filters: "/FlateDecode")
   end
 
+  # `count` pairs of the graphics state's save and restore, which the reader must count one by one and none of which it
+  # answers as text: the processor's time, not memory, and no token of them is long.
+  def ops(count = 20_000_000)
+    page(Zlib::Deflate.deflate("q Q\n" * (count / 2), Zlib::BEST_SPEED), filters: "/FlateDecode")
+  end
+
   # Rows of the PNG predictor, for which the reader makes an array of numbers each.
   def predicted(bytes = 120 * 1_048_576)
     page(Zlib::Deflate.deflate("\0".b * bytes, Zlib::BEST_SPEED), filters: "/FlateDecode", parms: "/Predictor 12 /Columns 5")

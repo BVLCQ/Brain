@@ -6,15 +6,33 @@
 # environment is empty.
 #
 # The kernel keeps its ceiling, whatever Brain is doing. On macOS the keeper starts it under `taskpolicy -m`, the system's
-# high-water mark (Original::PdfText::KEEPER); on Linux it sets RLIMIT_AS and RLIMIT_DATA itself, from the room Brain sends and
-# its own size. Either way it proves the ceiling before it touches the file, and one that cannot has none: it leaves (with 43)
-# and reads nothing. One that goes on says `reading` on descriptor 5, then answers in one line: `text <bytes>`, `too_long`,
-# `memory`, or `unreadable <what it raised>`.
+# high-water mark (Original::PdfText::KEEPER), which the reader proves by asking to hold more than the room Brain sends; on
+# Linux it sets RLIMIT_AS and RLIMIT_DATA itself, from its own size and the room, and reads them back — the kernel's word about
+# its own ceilings is what it holds, and needs no proof. One that cannot hold a ceiling has none: it leaves (with 43) and reads
+# nothing. One that goes on says `reading` on descriptor 5, then answers in one line: `text <bytes>`, `too_long`, `memory`,
+# or `unreadable <what it raised>`.
 #
 # Its seconds of processor are the kernel's too (RLIMIT_CPU): one number may hold the whole interpreter, and no clock inside
 # it would move.
 
 require "pdf/reader"
+
+# A number of absurd length is the file's shape, and the buffer holds it whole before pdf-reader converts it: say so there,
+# unreadable, instead of paying for the conversion (the 40-million-digit number of #68 cost about 8 s and 420 MB to answer
+# an empty text).
+class LongNumber < StandardError; end
+
+module LongNumberBound
+  NUMERIC = /\A[-+]?\d*\.?\d+\z/.freeze
+
+  def token
+    token = super
+    raise LongNumber if token.is_a?(String) && token.length > 1_000_000 && token.match?(NUMERIC)
+
+    token
+  end
+end
+PDF::Reader::Buffer.prepend(LongNumberBound)
 
 PAGE_BREAK = "\n\n"
 NO_CEILING = 43
@@ -32,10 +50,15 @@ exit unless room.positive? && seconds.positive?
 linux = File.readable?("/proc/self/status")
 begin
   if linux
-    # Linux: what it may address and what it may hold of its own, both from its size now (kB in /proc).
+    # Linux: what it may address and what it may hold of its own, both from its size now (kB in /proc) — then the kernel's own
+    # word about them, read back: finite, and no more than was asked. Its ceilings are set, not proved: an allocation proof
+    # inside the reader sits at the edge of this very ceiling, and both of its faces lose (#68, in CI's image, where a bare
+    # reader boots at 464 MB of virtual size).
     size = File.read("/proc/self/status")[/VmSize:\s+(\d+)/, 1].to_i * 1024
     Process.setrlimit(:AS, size + room, size + room)
     Process.setrlimit(:DATA, size + room, size + room)
+    held = [ :AS, :DATA ].map { |limit| Process.getrlimit(limit).first }
+    exit NO_CEILING unless held.all? { |it| it.finite? && it <= size + room }
   end
   by_then = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID).ceil + seconds
   Process.setrlimit(:CPU, by_then, by_then + 1)
@@ -45,19 +68,15 @@ end
 
 unless word == "already"
   reading.write("prove\n")
-  # Linux: the room over again, in one piece, which the kernel refuses whole and at once. (In small pieces Ruby would grow its
-  # heap until it died with no error to say so.) macOS: one and a half times the room in pieces of 200 bytes, filled as they are
-  # made and kept, which the kernel lets a process have all of and the system's high-water mark does not: that ends the reader
-  # here, before it says more, and Brain starts another, with the word `already` (the mark is the reader's, and goes with it).
-  # One that holds all it asked for has no ceiling: it says so and leaves with NO_CEILING, reading nothing.
-  kept = begin
-    linux ? (String.new(capacity: room) ? true : nil) : ((room * 1.5).to_i / 200).then { |pieces| Array.new(pieces) { "x" * 200 } }
-  rescue NoMemoryError, SystemCallError
-    nil
-  end
-  unless kept.nil?
-    reading.write("none\n")
-    exit NO_CEILING
+  # macOS: prove the system's high-water mark by asking to hold one and a half times the room in pieces of 200 bytes, filled
+  # as they are made and kept, which the mark ends here, before any of the file; one that holds all it asked for has none, and
+  # says so. Linux needs no proof: the kernel's word was read back above.
+  unless linux
+    kept = ((room * 1.5).to_i / 200).then { |pieces| Array.new(pieces) { "x" * 200 } }
+    unless kept.nil?
+      reading.write("none\n")
+      exit NO_CEILING
+    end
   end
 end
 

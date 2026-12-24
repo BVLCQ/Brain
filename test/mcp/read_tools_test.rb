@@ -276,9 +276,11 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     end
 
     assert_match "Orçamento da reforma", read.call("orcamento.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET)).last
-    { "hostil.pdf" => [ BakeryPdf.far_apart, :pdf_memory ], "quebrado.pdf" => [ "%PDF-1.4 nada", :pdf_unreadable ], "escaneado.pdf" => [ BakeryPdf.bytes(BakeryPdf::SCAN), :scanned ] }.each do |name, (bytes, why)|
+    { "hostil.pdf" => [ BakeryPdf.far_apart, :pdf_memory ], "quebrado.pdf" => [ "%PDF-1.4 nada", :pdf_unreadable ], "escaneado.pdf" => [ BakeryPdf.bytes(BakeryPdf::SCAN), :scanned ],
+        "numero.pdf" => [ BakeryPdf.long_number, %i[ pdf_unreadable pdf_memory ] ] }.each do |name, (bytes, why)|
       original, said = read.call(name, bytes)
-      assert_equal I18n.t(why, scope: "originals.text", code: original.code, **Original::Text::LIMITS.call), said
+      words = Array(why).map { I18n.t(it, scope: "originals.text", code: original.code, **Original::Text::LIMITS.call) }
+      assert said.in?(words), "#{name}: #{said}"
     end
     begin
       Original::PdfText::TURN.push(true)

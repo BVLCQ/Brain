@@ -76,20 +76,29 @@ class Original::PdfTextTest < ActiveSupport::TestCase
 
     # The ceiling itself, on the reader alone, with no fake in the way: one number holds the whole interpreter, and no clock
     # inside it is trusted, so `seconds` is the kernel's to end (RLIMIT_CPU), whatever the machine is doing.
-    status = read_directly(BakeryPdf.long_number, room: READER.memory + READER::MARGIN, seconds: 1) do |said, answer|
+    status = read_directly(BakeryPdf.ops, room: READER.memory + READER::MARGIN, seconds: 3) do |said, answer|
       assert_equal [ "ready" ], answer.read.lines.map(&:chomp), "it never answered"
     end
 
     assert_equal Signal.list.fetch("XCPU"), status.termsig
   end
 
+  test "ends, unreadable, a file whose shape is one number too long to convert" do
+    error = assert_raises(READER::Unreadable) { read(BakeryPdf.long_number) }
+
+    # The shape guard says so on Linux, where the ceiling is the reader's own; the mark says so first on macOS. Either way it
+    # is never a success, and the answer keeps under the file's SHA.
+    assert error.why.in?([ :unreadable, :memory ]), error.message
+    assert_gone
+  end
+
   test "reads nothing when no ceiling can be held: one that keeps the room, one that leaves in its proof, one that never starts" do
     play "exit 43", saying: "prove\nnone\n"
     assert_equal [ :no_limit, "no_limit: it holds more than the room" ], the_why, "it holds all it asked for, so nothing here ends it"
 
-    # It left while its proof ran: gone before the keeper could kill it, with a code of its own.
+    # It left while its proof ran, gone before the keeper could answer for it: whichever way that race ends, it is no_limit.
     play "exit! 1", saying: "prove\n"
-    assert_equal [ :no_limit, "no_limit: it left in its proof" ], the_why
+    assert_equal :no_limit, the_why.first
     play "", first: "exit; "
     assert_equal [ :no_limit, "no_limit: it did not start" ], the_why
   end
@@ -97,7 +106,7 @@ class Original::PdfTextTest < ActiveSupport::TestCase
   test "on Linux it reads nothing when no ceiling could be set" do
     skip "the reader sets its ceilings itself on Linux alone (/proc); on this Mac the mark is the keeper's" unless File.readable?("/proc/self/status")
 
-    status = read_directly(BakeryPdf.bytes(BakeryPdf::BUDGET), room: READER.memory + READER::MARGIN, hard: 256.megabytes) do |said, answer|
+    status = read_directly(BakeryPdf.bytes(BakeryPdf::BUDGET), room: READER.memory + READER::MARGIN, ceiling: true) do |said, answer|
       assert_nil said.gets, "it never said it was reading, and the file stayed untouched"
       assert_equal [ "ready" ], answer.read.lines.map(&:chomp), "and it said nothing past being ready"
     end
@@ -109,7 +118,7 @@ class Original::PdfTextTest < ActiveSupport::TestCase
     skip "on this Mac nothing would refuse it here: the mark is the keeper's, and bare the file takes the gigabyte of #68" unless File.readable?("/proc/self/status")
 
     status = read_directly(BakeryPdf.far_apart, room: READER.memory + READER::MARGIN) do |said, answer|
-      assert_equal "reading", said.gets&.chomp, "the proof was refused whole, and it went on to read"
+      assert_equal [ "prove", "reading" ], [ said.gets&.chomp, said.gets&.chomp ], "its ceilings are its own, read back, and it went on to read"
       assert_equal [ "ready", "memory" ], answer.read.lines.map(&:chomp)
     end
 
@@ -146,7 +155,7 @@ class Original::PdfTextTest < ActiveSupport::TestCase
   end
 
   test "believes no answer that is not whole" do
-    [ "print 'text 10\\nmetade'", "print 'qualquer coisa'", "print ''" ].each do |answer|
+    [ 'print "text 10\nmetade"', "print 'qualquer coisa'", "print ''" ].each do |answer|
       assert_equal :stopped, the_why(answer).first, "nothing of it is answered as the text"
     end
 
@@ -225,16 +234,23 @@ class Original::PdfTextTest < ActiveSupport::TestCase
     end
 
     # The reader on its own, as the keeper hands it the file (3), the word (4) and its word (5), with no mark around it:
-    # `hard`, in bytes, is the highest ceiling it may ask for, as `ulimit -H -v` leaves it.
-    def read_directly(bytes, room:, seconds: 30, hard: nil, script: @limits[:script])
+    # `ceiling` starts it through a wrapper that lowers its own hard ceiling of address to its boot and a little, so the
+    # kernel refuses the reader's own setrlimit, whatever the machine boots at.
+    def read_directly(bytes, room:, seconds: 30, ceiling: false, script: @limits[:script])
       path = File.join(@folder, "arquivo.pdf").tap { File.binwrite(it, bytes) }
       said, theirs_said = IO.pipe
       theirs_word, mine_word = IO.pipe
       answer, theirs_answer = IO.pipe
       File.open(path, "rb") do |file|
-        pid = Process.spawn("/bin/sh", "-c", "#{"ulimit -H -v #{hard / 1024}; " if hard}exec \"$@\"", "sh", RbConfig.ruby, "--disable=gems",
-          "-EUTF-8", *READER.load_path.flat_map { [ "-I", it ] }, script, READER::CHARACTERS.to_s,
-          in: theirs_word, out: theirs_answer, err: File::NULL, 3 => file, 5 => theirs_said, unsetenv_others: true, close_others: true)
+        lowered = <<~RUBY if ceiling
+          boot = File.read("/proc/self/status")[/VmSize:\\s+(\\d+)/, 1].to_i * 1024
+          Process.setrlimit(:AS, boot + 192 * 1024 * 1024, boot + 192 * 1024 * 1024)
+          exec(*ARGV)
+        RUBY
+        reader = [ RbConfig.ruby, "--disable=gems", "-EUTF-8", *READER.load_path.flat_map { [ "-I", it ] }, script, READER::CHARACTERS.to_s ]
+        command = lowered ? [ RbConfig.ruby, "--disable=gems", "-e", lowered, "--", *reader ] : reader
+        pid = Process.spawn(*command, in: theirs_word, out: theirs_answer, err: File::NULL, 3 => file, 5 => theirs_said,
+          unsetenv_others: true, close_others: true)
         begin
           # The parent's copies of what the reader writes go, or no end of file ever comes to say it left.
           theirs_said.close

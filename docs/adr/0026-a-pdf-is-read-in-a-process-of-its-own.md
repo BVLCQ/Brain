@@ -23,7 +23,10 @@ virtual size and enforces it, and holds its own high-water mark on what a proces
    system's high-water mark on what it touches, at `memory + 128 MB + 48 MB`; the reader proves the mark by asking to hold more
    than the room Brain sends, and one the mark does not end has none here: it says so, reads nothing, and Brain answers
    `pdf_no_limit`. On Linux, where `taskpolicy` has no place, the reader sets `RLIMIT_AS` and `RLIMIT_DATA` itself, from its own
-   virtual size plus the room, and proves the room with one large request, which the kernel refuses whole. Its seconds of
+   virtual size plus the room, and then reads them back: what the kernel holds is finite, and no more than was asked. It proves
+   nothing by allocating — a proof inside the reader sits at the edge of this very ceiling, and both of its faces lose (in CI's
+   image a bare reader boots at 464 MB of virtual size: the proof fit, and the reader said `none`; where it was refused, the
+   reader died short of memory before it said `reading`). The kernel's word about its own ceilings is enough. Its seconds of
    **processor** are the kernel's too (`RLIMIT_CPU`): a busy computer, or one that slept, is no fault of the file, and no clock
    inside it is trusted. Brain's look stays for the wall alone (50 s, so a request still ends in about a minute) and only to say
    `pdf_slow`, which the agent may ask once more: a limit enforced by a poll is only as good as the poller's schedule.
@@ -46,7 +49,9 @@ virtual size and enforces it, and holds its own high-water mark on what a proces
    without end.
 8. **No text is cut in silence, and none is empty without a reason.** A text past the limit is not read, where it used to be cut.
    `brain_read` reads first and then says why there is no text. While a PDF cannot be read this time, the agent's own words for it are
-   refused: whether it has a text is not known.
+   refused: whether it has a text is not known. A numeric token longer than a million characters is the file's shape, and the buffer
+   holds it whole before pdf-reader converts it: the file is unreadable, and that answer keeps under its SHA, so no read pays the
+   conversion (the 40-million-digit number of #68 cost about 8 s and 420 MB to answer an empty text).
 
 ## Consequences
 
