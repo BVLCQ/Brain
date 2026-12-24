@@ -142,6 +142,12 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     run = Run.order(:id).last
     assert_equal stale, run.arguments["digest"], "the digest posted rides the run"
     assert_equal rows, Memory::Document.count, "nothing wiped before the job refuses"
+
+    # the queued job never performs in a request: performed here, it refuses in its own words, wiping nothing
+    acting_as(:owner) { run.execute_now }
+    assert_equal "falhou", run.reload.status
+    assert_match I18n.t("memory.rebuild.stale"), run.steps.find_by(key: "rebuild").message
+    assert_equal rows, Memory::Document.count
   end
 
   test "repairs what the diagnose names, and never starts a second memory job" do

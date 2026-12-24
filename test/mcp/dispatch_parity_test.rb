@@ -6,6 +6,7 @@ require "test_helper"
 # tool reaches the domain any other way: a code that tries another path, an action the token may not call and a param
 # the schema refuses all stop where the JSON face stops them.
 class McpDispatchParityTest < ActionDispatch::IntegrationTest
+  include SweepMemoryRuns
   include DropFixtures, McpCalls, FullMemory
 
   # The owner's literal yes: a relayed owner act whose gate takes the owner's answer needs one (P3-04).
@@ -155,6 +156,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
       arguments = { action:, params: example_of(entry) }
       arguments[:quote] = QUOTE unless entry.declaration.read?
       last = Event.maximum(:id).to_i
+      runs_before = Run.maximum(:id).to_i
       body, error = mcp_call(group, arguments, token:)
       CommandProbeStore.reset!
 
@@ -166,6 +168,10 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
       assert relayed.all? { it.quote.in?([ QUOTE, nil ]) && it.particulars["via"] == "mcp" }, entry.name
       assert relayed.none? { it.quote.present? && it.eventable_type == "Conversation" }, entry.name
       assert relayed.any?, "#{entry.name} recorded no relayed event" if entry.kind == "owner_act"
+
+      # The Memória screen is one live job at a time, and a relayed owner act of it starts one that never performs
+      # here: cancelled under the sweep's four bounds (SweepMemoryRuns), so the next owner act is not refused busy.
+      drain_memory_runs(runs_before)
     end
   end
 

@@ -54,6 +54,18 @@ class GatesTest < ActionDispatch::IntegrationTest
       alone: :acts, done: -> { Question.find_by!(code: "ASK-0901").status == "descartada" } },
     "actions.merge" => { command: "actions.merge", gate: "confirm", path: "/tarefas/TASK-0904/unificacao", body: { into: "TASK-0902" }, real: true,
       provenance: true, alone: :proposes, done: -> { Task.find_by_code!("TASK-0904").merged? } },
+    # Reconstruir (P5-10b): the plan binds the banks as they stand (what each is sent again, the cost the model
+    # computed); the run it starts is cancelled after, as the sweep's rule keeps. An agent alone and an unattended
+    # run are refused by presence, exactly as the Memória screen's own tests refuse them.
+    "memory.rebuild" => { command: "memory.rebuild", gate: "confirm", alone: "gate_required", unattended: "forbidden_presence",
+      path: "/configuracoes/memoria/reconstrucao", body: { digest: Memory::Corpus.new.digest }, real: true,
+      done: -> {
+        ok = Run.exists?(kind: "memory_rebuild")
+        Current.set(presence: "owner", actor_kind: "owner", actor_name: "dono (demonstração)") do
+          Run.where(kind: "memory_rebuild").find_each { it.cancel unless it.finished? }
+        end
+        ok
+      } },
     "actions.not_dup" => { command: "actions.not_dup", gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" },
       real: true, provenance: true, alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } },
     # Tarefas (P3-07): Descartar and Reabrir ask the reason gate; each is an owner act an agent alone meets in the model.
@@ -119,7 +131,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   PLANNED = %w[
     actions.merge actions.not_dup actions.drop actions.reopen proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
-    decisions.supersede opportunities.promote
+    decisions.supersede opportunities.promote memory.rebuild
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
   OWN = { "inbox.move" => "files", "settings.door_on" => "declaration" }.freeze
@@ -149,6 +161,10 @@ class GatesTest < ActionDispatch::IntegrationTest
   setup do
     acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }
     acting_as(:owner) { extensions(:processes).turn_on; extensions(:opportunities).turn_on }
+    # Reconstruir's world (P5-10b): memory embed with the fake Hindsight, so the act passes the starter and the gate
+    # is what refuses — an agent alone and an unattended run by presence, exactly as the Memória screen's own tests do.
+    acting_as(:owner) { extensions(:hindsight).turn_on; MemorySetup.create!(mode: "embed") unless MemorySetup.current.persisted? }
+    stub_request(:any, %r{\Ahttp://127\.0\.0\.1:8890/}).to_rack(FakeHindsight.new)
     GATES["inbox.move"][:body][:paths].replace([ drop_file(drop_folder.join("contrato.txt"), "Contrato da reforma da padaria").to_s ])
   end
 

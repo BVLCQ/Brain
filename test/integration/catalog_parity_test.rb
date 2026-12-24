@@ -6,7 +6,7 @@ require "test_helper"
 # it; the CLI's `--dry-run` and MCP's `describe` entries join it with Phase 4. The test-only extension is on, so its
 # commands (P3-02) take every check the Core's do.
 class CatalogParityTest < ActionDispatch::IntegrationTest
-  include TestExtension, CatalogSamples
+  include TestExtension, CatalogSamples, SweepMemoryRuns
 
   # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face.
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
@@ -312,8 +312,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
       # The Memória screen is one live job at a time (spec/05 §7), and a queued job never runs in tests: the sweep
       # cancels, as the owner and through the model's own method, only the run the entry it just posted started
-      # (by id, captured before), so the screen's own busy rule cannot fail the next entry — and cannot hide its
-      # loss either: the rule keeps its own tests in real use (MemoryScreenWritesTest, Memory::SetupJobsTest).
+      # (by id, captured before), so the screen's own busy rule cannot fail the sweep's next write — and cannot hide
+      # its loss either: the rule keeps its own tests in real use (MemoryScreenWritesTest, Memory::SetupJobsTest).
       started_before = Run.maximum(:id).to_i
 
       if entry.declaration.agent_only?
@@ -332,8 +332,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       assert response.parsed_body["data"], entry.name
 
       acting_as(:owner) do
-        Run.where(kind: Memory::SetupJobs::KINDS).where("id > ?", started_before)
-          .where.not(status: Run::STATUSES.slice(:canceled, :succeeded, :failed).values).find_each(&:cancel)
+        drain_memory_runs(started_before)
       end
     end
   end

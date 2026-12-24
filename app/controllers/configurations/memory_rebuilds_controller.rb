@@ -33,6 +33,21 @@ class Configurations::MemoryRebuildsController < Configurations::BaseController
   end
 
   private
+    # What the ticket binds: the banks as they stand at the gate — what each is sent again, and the cost the model
+    # computed — the plan the owner saw in his dialog. A corpus that changed since the preview he confirmed is
+    # refused in the job's step, so what he confirmed is what runs (spec/05 §2). The act writes more than its
+    # params (a digest): it wipes the banks and sends the corpus again, at a cost.
+    def gate_plan
+      preview = Memory::Sync.new.preview
+      documents = preview.documents
+
+      Gate::Plan.new(lines: [
+        (Gate::Line.say("configurations.memory_rebuilds.gates.rebuild_memory", count: documents.fetch("memory", 0)) if documents.fetch("memory", 0).positive?),
+        (Gate::Line.say("configurations.memory_rebuilds.gates.rebuild_knowledge", count: documents.fetch("knowledge", 0)) if documents.fetch("knowledge", 0).positive?),
+        Gate::Line.say("configurations.memory_rebuilds.gates.rebuild_cost", cost: preview.cost_label)
+      ].compact)
+    end
+
     def preview_data
       { mode: @preview.mode, documents: @preview.documents, characters: @preview.characters,
         tokens: @preview.tokens, cost: @preview.cost_label }

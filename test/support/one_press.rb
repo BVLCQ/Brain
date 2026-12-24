@@ -12,7 +12,8 @@ module OnePress
     "configurations/developer_modes/_native" => "a folder of the owner's own: DeveloperModeTest puts its error through it",
     "configurations/health/_native_actions" => "beside a finding whose error HealthPagesTest reads",
     "documents/_drop_report" => "every press of it is a Desfazer",
-    "gates/_dialog" => "each line of every gate is a Gate::Line (GateLinesTest); GatesTest puts hostile texts through it"
+    "gates/_dialog" => "each line of every gate is a Gate::Line (GateLinesTest); GatesTest puts hostile texts through it",
+    "configurations/memory_rebuilds/show" => "the rebuild's preview, read into the dialog's Turbo Frame; MemoryScreenTest opens it, and GatesTest posts the gate"
   }.freeze
 
   # Columns that hold a word of Brain's (a code, a state, a kind, a key, a digest), never a text.

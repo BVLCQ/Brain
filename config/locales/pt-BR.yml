@@ -4727,6 +4727,14 @@ pt-BR:
     memory_rebuilds:
       create:
         started: "Reconstruindo os bancos · pode sair desta tela."
+      gates:
+        rebuild_memory:
+          one: "Apaga o banco de memória e manda 1 documento de novo."
+          other: "Apaga o banco de memória e manda %{count} documentos de novo."
+        rebuild_knowledge:
+          one: "Apaga o banco de conhecimento e manda 1 documento de novo."
+          other: "Apaga o banco de conhecimento e manda %{count} documentos de novo."
+        rebuild_cost: "Custo estimado: %{cost}"
       show:
         title: "Reconstruir os dois bancos?"
         sends:
