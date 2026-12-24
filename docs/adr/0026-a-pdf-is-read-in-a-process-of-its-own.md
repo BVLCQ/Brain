@@ -59,3 +59,13 @@ virtual size and enforces it, and holds its own high-water mark on what a proces
   files at once start no reader; the pipeline reads them one by one as the agent asks.
 - A very long document may pass 30 s, as before, and now says so.
 - The gem's own bugs stop in a process that is thrown away. Brain hooks nothing of it any more, so its updates need no care here.
+
+## Amendment (2026-12-24, #184): the wall measures the work from when the reader is at work
+
+Item 1's "the clock starts when it is given the file, so a slow start is not the file's fault", made literal. The wall is
+armed when the read starts, and it holds only the start: when the reader says `reading` — its ceiling held — the wall is
+armed again, and the work is measured from there. A start that takes seconds on a busy computer (the reader sits at
+`utility`, item 3) no longer spends the work's wall, so a read under the system's mark is ended by the mark, never by
+Brain's own clock — which is what the macOS runner of #184 saw once (`Interrupted`, `slow`, past a 3-second wall that
+the boot and the starved allocation spent together). A start that hangs still ends by the wall; past the wall twice only
+while a start takes the whole of it.

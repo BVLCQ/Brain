@@ -54,13 +54,25 @@ class Original::PdfTextTest < ActiveSupport::TestCase
 
     READER.wall = 3
     appetite = (READER.memory + READER::MARGIN + READER::BARE) * 4
-    play "Array.new(#{(appetite / 200).to_i}) { \"x\" * 200 }; sleep"
+    # One allocation, whose filling crosses the mark at once: the mark counts what is touched, small pieces and large
+    # alike, so the kill is a property of the memory taken, not of the seconds the machine spends building it (#184).
+    play "\"x\" * #{appetite}; sleep"
     while_brain_busy do
       error = assert_raises(READER::Unreadable) { read }
 
       assert_equal [ :memory, "memory: the system stopped it" ], [ error.why, error.message ], "the kernel ended it, not Brain"
       assert_gone
+      # The mark's own word, by the keeper's answer for its reader — 137, its `wait` for one the system killed with 9,
+      # the model's own reading in `signal`: a plain refusal in the interpreter would have the reader leave by its own
+      # exit, and the keeper would answer 1 instead.
+      assert_equal 137, @status.exitstatus, "the mark ended it, not a plain refusal in the interpreter"
     end
+  end
+
+  test "reads an honest one that was slow to start: the wall measures the work from when the reader is at work" do
+    READER.wall = 3
+    play "sleep 2; print \"text 2\\nok\"", first: "sleep 2; "
+    while_brain_busy { assert_equal "ok", read, "a slow start is not the file's fault (ADR-0026, #184)" }
   end
 
   test "ends by the processor's signal past its seconds, and says pdf_time for it" do
@@ -231,6 +243,9 @@ class Original::PdfTextTest < ActiveSupport::TestCase
       asked.read
     ensure
       @reader = asked&.instance_variable_get(:@reader)
+      # How the reader ended, by the keeper's own end — its `wait` answers for its reader: the mark's test says it was
+      # the system that ended it (137), not the reader by its own exit (1).
+      @status = asked&.instance_variable_get(:@status)
     end
 
     # The reader on its own, as the keeper hands it the file (3), the word (4) and its word (5), with no mark around it:

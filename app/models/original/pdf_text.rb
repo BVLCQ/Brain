@@ -15,7 +15,9 @@ class Original::PdfText
   CHARACTERS = Original::Transcribable::TEXT_LIMIT
   class_attribute :memory, default: 256.megabytes
   class_attribute :seconds, default: 30
-  # From its start to its end, whatever the computer is doing. With `wait`, no longer than a request could take before (52 s).
+  # The wall holds a start alone until the reader says `reading`; from there it measures the work again (ADR-0026, #184),
+  # so a slow start on a busy computer is never Brain's word over the mark's. With `wait`, no longer than a request could
+  # take before (52 s); past the wall twice only while a start takes the whole of it.
   class_attribute :wall, default: 50
   # Short: a second one answers at once that another is being read, and no web thread stands in line.
   class_attribute :wait, default: 0.5
@@ -87,6 +89,7 @@ class Original::PdfText
 
   private
     def read_in_a_process_of_its_own(file)
+      # The start's arm: it holds only until the reader is at work, where `follow` arms the wall again (#184).
       @deadline = clock + wall
       start file
       # On macOS the first reader ends in the proof of the ceiling, under the system's high-water mark, and a second one reads.
@@ -139,6 +142,9 @@ class Original::PdfText
         raise Interrupted, :no_limit unless second == "reading"
       end
 
+      # At work: the reader said `reading`, its ceiling held — the wall measures the work from here, its start spent
+      # nothing of it (ADR-0026: a slow start is not the file's fault; #184).
+      @deadline = clock + wall
       answer = "".b
       loop do
         judge
