@@ -77,11 +77,14 @@ class Proposal < ApplicationRecord
     end
 
     private
-      # The change a `mudar-decisao` asks for: refused unless that event of his is what stands against it now.
+      # The change a `mudar-decisao` asks for: refused unless that event of his is what stands against it now, and it
+      # would move no field besides its own (D-11, #70), which the refusal says.
       def change_for(kind, event:, field:, value:, given:)
         if kind == "mudar-decisao"
           raise refusal(:opened, :change_words, field: :evidence) if given.any?(&:present?)
-          Proposal::Change.asked(event:, field:, value:) || raise(refusal(:opened, :change_not_standing, field: :event, value: event))
+          change = Proposal::Change.asked(event:, field:, value:)
+          raise refusal(:opened, :change_moves_more, fields: change.extras_names.join(" e ")) if change&.extras.present?
+          change || raise(refusal(:opened, :change_not_standing, field: :event, value: event))
         elsif [ event, field, value ].any?(&:present?)
           raise refusal(:opened, :change_only, field: :event)
         end
@@ -212,8 +215,8 @@ class Proposal < ApplicationRecord
   def summary_line
     if kind == "mudar-prazo" && target && due_on
       Gate::Line.say("tasks.due.proposal", code: Gate::Line.id(target.code), day: due_on)
-    elsif pending? && change
-      change.line
+    elsif pending? && kind == "mudar-decisao"
+      change&.line || Gate::Line.say("proposals.change.out_of_use", reason: Gate::Line.say("proposals.change.record_gone"))
     else
       Gate::Line.theirs(summary)
     end

@@ -218,14 +218,18 @@ module Eventable
       elsif (his = (ended_by_owner if given_title(verb, particulars)))
         refuse_owner_word(action, his)
       elsif (matter = owner_word_against(verb, particulars))
-        refuse_owner_word(action, matter.event, change: Proposal::Change.to_ask(matter))
+        change = Proposal::Change.to_ask(matter)
+        refuse_owner_word(action, matter.event, change:, moving: (Proposal::Change.moved_fields(matter) if change.nil?))
       end
     end
 
-    # With what to propose to him, when his yes can make this very change (Proposal::Change).
-    def refuse_owner_word(action, his, change: nil)
+    # With what to propose to him, when his yes can make this very change (Proposal::Change); or, when the change would
+    # move more than its field, why nothing is offered for his yes to make.
+    def refuse_owner_word(action, his, change: nil, moving: nil)
       code = try(:code)
-      message = I18n.t(change ? :owner_word_change : :owner_word, scope: "events.refusals", action:, code: code || try(:name), event: his.id, ask: change.to_h.to_json)
+      key = moving.present? ? :owner_word_moves : (change ? :owner_word_change : :owner_word)
+      message = I18n.t(key, scope: "events.refusals", action:, code: code || try(:name), event: his.id, fields: moving.to_a.join(" e "),
+        ask: change.to_h.to_json)
       Autonomy::Policy.refuse_over_owner(message, review_code: code, propose: change)
     end
 

@@ -17,9 +17,13 @@ class Proposal::Change
 
   class << self
     # The params that ask him for this, or nil where his yes makes no change by itself (a question, an extension, a document's
-    # place): there he is asked, and presses it himself.
+    # place): there he is asked, and presses it himself. Also nil when the change would move more than its field
+    # (`extras`, D-11, #70): his yes is to one field, so there is nothing for his yes to make.
     def to_ask(matter)
-      { kind: "mudar-decisao", event: matter.event.id, field: matter.field, value: matter.value.to_s } if askable?(matter)
+      return unless askable?(matter) && (record = matter.event.eventable)
+
+      change = new(record:, event: matter.event, verb: matter.verb.to_s, field: matter.field.to_s, value: matter.value.to_s)
+      change.extras.blank? ? { kind: "mudar-decisao", event: matter.event.id, field: matter.field, value: matter.value.to_s } : nil
     end
 
     # The change an agent asks for, or nil when that event of his is not what stands against it.
@@ -33,10 +37,22 @@ class Proposal::Change
       end
     end
 
-    # As the proposal's opening event keeps it.
+    # The fields it would move besides its own, worded for him (D-11, #70): the refusal that offers no change says why.
+    def moved_fields(matter)
+      return [] unless askable?(matter) && (record = matter.event.eventable)&.respond_to?(:owner_words)
+
+      new(record:, event: matter.event, verb: matter.verb.to_s, field: matter.field.to_s, value: matter.value.to_s).extras_names
+    end
+
+    # As the proposal's opening event keeps it; nil when the record no longer loads (an extension that left, D-11, #70)
+    # or is gone: the proposal shows as out of use, with its reason, and can be rejected where it is.
     def kept(particulars)
       his = Event.find_by(id: particulars["event"])
-      new(record: his.eventable, event: his, **particulars.slice("verb", "field", "value").symbolize_keys) if his&.eventable
+      return unless his&.eventable
+
+      new(record: his.eventable, event: his, **particulars.slice("verb", "field", "value").symbolize_keys)
+    rescue NameError
+      nil
     end
 
     private
@@ -71,6 +87,33 @@ class Proposal::Change
     undone = edit? ? act : record.class.declared_acts.fetch(act.opposite.first)
     record.instance_exec(Inverse.new(particulars: inverse), **provenance, &undone.undo)
   end
+
+  # What the change would move besides its field, worked out in a save that is rolled back (D-11, #70): the verbs'
+  # inverses were made for whole acts, and his yes is to one field. The rehearsal speaks as he does — the gates judge
+  # the real act — and what it writes comes back, on the record too. The act being refused already wrote itself on the
+  # record, so the measure starts from before it. [] when it moves only its own, or cannot be said.
+  def extras
+    moved = Current.set(presence: "owner", quote: nil) do
+      fields = []
+      record.class.transaction(requires_new: true) do
+        in_flight = record.saved_changes.transform_values(&:first)
+        before = record.fields_now.except(field.to_s)
+        before = before.merge(in_flight.slice(*before.keys)) if in_flight.present?
+        make
+        after = record.reload.fields_now.except(field.to_s)
+        fields = (before.keys | after.keys).select { |key| before[key] != after[key] }.sort
+        raise ActiveRecord::Rollback
+      end
+      record.reload
+      fields
+    end
+    moved || []
+  rescue Brain::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound
+    []
+  end
+
+  # The fields it would move besides its own, worded for him (D-11, #70).
+  def extras_names = extras.map { I18n.t(it, scope: "proposals.change.fields", default: it) }
 
   # What it would do, whole, for him to read before he accepts.
   def line
@@ -152,7 +195,7 @@ class Proposal::Change
       case value
       when true, false then Gate::Line.say("proposals.change.#{value}")
       when Array then nil
-      else value
+      else field == "list" ? I18n.t(value, scope: "tasks.lists", default: value) : value
       end
     end
 end

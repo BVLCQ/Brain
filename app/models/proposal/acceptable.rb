@@ -127,7 +127,11 @@ module Proposal::Acceptable
     def refuse_unacceptable
       refuse_to(:accepted, :not_open, status:) unless pending?
       refuse_to(:accepted, :target_closed, target: target.code, status: target.status) if target_closed?
-      refuse_to(:accepted, :change_decided_since) if kind == "mudar-decisao" && !change&.stands?
+      if kind == "mudar-decisao"
+        refuse_to(:accepted, :change_out_of_use) if change.nil?
+        refuse_to(:accepted, :change_moves, fields: change.extras_names.join(" e ")) if change&.extras.present?
+        refuse_to(:accepted, :change_decided_since) unless change&.stands?
+      end
     end
 
     # How the task closed: his words, or the proposal's.
