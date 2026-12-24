@@ -3300,6 +3300,7 @@
             "enum": [
               "fechar-acao",
               "atualizar-acao",
+              "mudar-decisao",
               "descartar-acao",
               "unificar-acao",
               "mudar-plano",
@@ -3323,6 +3324,17 @@
             "type": "string",
             "maxLength": 2000
           },
+          "event": {
+            "type": "integer"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 2000
+          },
           "prov": {
             "type": "string",
             "maxLength": 10000,
@@ -3340,8 +3352,7 @@
           }
         },
         "required": [
-          "kind",
-          "summary"
+          "kind"
         ],
         "additionalProperties": false
       },
