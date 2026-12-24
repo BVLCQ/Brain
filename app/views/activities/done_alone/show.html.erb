@@ -25,12 +25,12 @@
     <% end %>
 
     <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
-      <table class="table" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+      <table class="table w-full table-fixed" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
         data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
         <thead>
           <tr>
-            <th scope="col"><%= t(".columns.time") %></th>
-            <th scope="col"><%= t(".columns.action") %></th>
+            <th scope="col" class="w-14 sm:w-auto"><%= t(".columns.time") %></th>
+            <th scope="col" class="w-40 sm:w-auto"><%= t(".columns.action") %></th>
             <th scope="col"><%= t(".columns.evidence") %></th>
             <th scope="col"><span class="sr-only"><%= t(".columns.undo") %></span></th>
           </tr>
@@ -42,25 +42,27 @@
             <%= tag.tr id: dom_id(event, :done_alone), tabindex: -1,
               class: class_names("data-selected:outline-2 data-selected:-outline-offset-2 data-selected:outline-primary", "bg-base-200": event == @event),
               aria: { current: ("true" if event == @event) }, data: { navigable_list_target: (event == @event ? "item start" : "item"), done_alone: event.id } do %>
-              <td class="whitespace-nowrap font-mono text-sm text-muted"><%= activity_time(event) %></td>
-              <td class="min-w-48">
+              <td class="w-14 whitespace-nowrap px-1.5 font-mono text-sm text-muted sm:w-auto sm:px-3"><%= activity_time(event) %></td>
+              <%# Wide enough that its words wrap whole ("Agente claude-code" / "fechou TASK-0901"); the evidence cell
+                  beside it takes the rest of the card, and its mark and source wrap under the text. %>
+              <td class="w-40 px-1.5 sm:w-auto sm:min-w-48 sm:px-3">
                 <%= link_to activity_line(event), activity_done_alone_path(evento: event.id),
                   class: class_names("link link-hover inline-flex min-h-6 items-center", "line-through text-muted": state == :undone, "font-medium": state != :undone),
                   data: { activity_line: true } %>
               </td>
-              <td class="min-w-48 text-sm">
-                <span class="flex flex-col gap-0.5">
-                  <span class="flex flex-wrap items-center gap-1">
-                    <span data-evidence><%= activity_evidence_kind(evidence) %></span>
+              <td class="min-w-0 px-1 text-sm sm:min-w-48 sm:px-3">
+                <span class="flex min-w-0 flex-col gap-0.5">
+                  <span class="flex min-w-0 flex-wrap items-center gap-1">
+                    <span class="min-w-0" data-evidence><%= activity_evidence_kind(evidence) %></span>
                     <%= provenance_chip(event.prov) %>
                   </span>
                   <span class="text-xs text-muted"><%= activity_evidence_source(evidence) %></span>
                 </span>
               </td>
-              <td class="text-right">
+              <td class="w-18 px-1.5 text-right sm:w-auto sm:px-3">
                 <% case state %>
                 <% when :undoable %>
-                  <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
+                  <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs sm:btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
                 <% when :undone %>
                   <span class="badge badge-sm badge-ghost" data-undone><%= t(".undone") %></span>
                 <% when :irreversible %>

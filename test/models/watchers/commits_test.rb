@@ -165,8 +165,77 @@ class Watchers::CommitsTest < ActiveSupport::TestCase
     assert tasks(:cardapio).reload.open?
   end
 
+  # The watch runs inside the fetch's write: a crash rolls the cursor back with it, so the tip is listed — and closed —
+  # by the next fetch, once. (The snapshot the read took before the write stands, as any read's does.)
+  test "rolls a crashing fetch back, and the next fetch closes what the tip cites, once" do
+    push_to(@remote, { "cardapio.md" => "Panetone\n" }, "Cardápio impresso (TASK-0908)")
+    baseline = Event.where(action: "repository_fetched").count
+    signals = Evidence.count
+    with_watch_crashing do
+      assert_raises(RuntimeError) { fetch }
+    end
+
+    assert_equal baseline, Event.where(action: "repository_fetched").count, "the fetch's event rolled back with it"
+    assert_equal signals, Evidence.count, "no signal for a fetch that did not stand"
+    assert_equal baseline_tip, @repository.reload.last_commit_seen, "the cursor stands where the last good fetch left it"
+    assert tasks(:cardapio).reload.open?
+
+    fetch
+    assert tasks(:cardapio).reload.closed?
+    assert_equal 1, tasks(:cardapio).events.where(action: "task_closed").count, "closed once, whatever the crashed attempt"
+  end
+
+  test "closes nothing for a revert, which arrives to take back, not to cite" do
+    push_to(@remote, { "cardapio.md" => "Revertido\n" }, %(Revert "Cardápio impresso (TASK-0908)"))
+    assert_no_difference -> { Evidence.count } do
+      fetch
+    end
+    assert tasks(:cardapio).reload.open?
+
+    # A revert of a commit the watcher already acted on adds nothing either: the close stands, the revert is quiet.
+    push_to(@remote, { "cardapio.md" => "Impresso de novo\n" }, "Cardápio impresso de novo (TASK-0908)")
+    fetch
+    push_to(@remote, { "cardapio.md" => "Revertido de novo\n" }, %(Reverte "Cardápio impresso de novo (TASK-0908)"))
+    assert_no_difference -> { Evidence.count } do
+      assert_no_difference -> { Event.where(action: "task_reopened").count } do
+        fetch
+      end
+    end
+    assert tasks(:cardapio).reload.closed?, "a revert neither closes nor reopens; the owner's Desfazer does"
+  end
+
+  test "closes once when a revert arrives with its commit in one fetch" do
+    push_to(@remote, { "cardapio.md" => "Impresso\n" }, "Cardápio impresso (TASK-0908)")
+    push_to(@remote, { "cardapio.md" => "Impresso, revertido\n" }, %(Revert "Cardápio impresso (TASK-0908)"))
+    assert_difference -> { Evidence.count }, 1 do
+      fetch
+    end
+    assert tasks(:cardapio).reload.closed?
+    assert_equal 1, tasks(:cardapio).events.where(action: "task_closed").count
+  end
+
+  test "closes for a subject that merely holds the revert word in a quoted title" do
+    push_to(@remote, { "cardapio.md" => "Panetone\n" }, %(Reverter o panetone do cardápio (TASK-0908)))
+    fetch
+    assert tasks(:cardapio).reload.closed?
+    assert Evidence.where("json_extract(details, '$.commit') is not null").exists?
+  end
+
   private
     def fetch(who = :unattended)
       acting_as(who) { Brain::Extensions.routine("git_repos", :fetch) }.fetch("repositories")
+    end
+
+    # The tip the setup's own fetch left the cursor at.
+    def baseline_tip
+      Event.where(action: "repository_fetched").order(:id).last.particulars["to"]
+    end
+
+    def with_watch_crashing
+      original = Watchers::Commits.method(:watch)
+      Watchers::Commits.define_singleton_method(:watch) { |*| raise "a crash-demo" }
+      yield
+    ensure
+      Watchers::Commits.define_singleton_method(:watch, original)
     end
 end

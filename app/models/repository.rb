@@ -182,6 +182,9 @@ class Repository < ApplicationRecord
           particulars: { name:, branch: plain(branch, 200), from: last_commit_seen, to: commit, full: full == true, commits: listed,
             more: !full && (more == true || commits.size > listed.size), default: default == true }
         update!(last_commit_seen: commit)
+        # The watcher acts inside this write (one transaction): a crash rolls the cursor back with it, so the next
+        # fetch lists this tip again; a refused change rolls back its own savepoint alone (Watchers::Commits).
+        Watchers::Commits.watch(event)
         event
       end
     end

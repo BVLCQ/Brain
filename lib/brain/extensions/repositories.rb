@@ -39,9 +39,7 @@ module Brain
               owner: OWNER, command:)
           end
 
-          ::Repository.find(id).record_fetch(commit:, branch:, snapshot:, full:, commits:, more:, default:).tap do |event|
-            ::Watchers::Commits.watch(event) if event
-          end
+          ::Repository.find(id).record_fetch(commit:, branch:, snapshot:, full:, commits:, more:, default:)
           nil
         end
 

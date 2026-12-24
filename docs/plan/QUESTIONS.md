@@ -710,3 +710,38 @@ user-made pages have none.
 add a default, but the user is free to change at his will." Every page in the nav has a number key; Brain sets the
 defaults and the owner can change any of them. Ruling O-09, amending E-05. The default for an extension page is an
 interpretation (see "Interpretations waiting for the owner's nod").
+### Q-42 Does a revert of a default-branch commit count as a signal? (2026-12-24)
+
+The git watcher (P4-09b) closes what a default-branch commit cites, and a revert's subject usually cites the same code
+(“Reverte “TASK-0146”: o panetone voltou”). Today the revert closes the task again — which has nothing to close, since
+it is closed — and a reopen is never the watcher's. But a revert that arrives before its commit was ever watched would
+close a task the revert was undoing.
+
+| Option | Trade-off |
+|---|---|
+| **A** A revert closes, as now | one rule, no message reading; a revert can close a task its own commit was undoing |
+| **B** A commit whose subject says it reverts is ignored | honest to what the message says; reading intent out of a subject is guesswork, and “revert” has many spellings |
+| **C** A revert proposes in Revisão instead | the owner decides; one more card to read for a commit he already reverted |
+
+**Recommendation: B**, checking the subject for the revert's own words (`reverte`, `revert`) — the safe side of D-01
+(what the signal means is unclear is no signal), and the undo the revert asks for is the owner's one-click Desfazer
+anyway. **Default until the owner answers: B, built here (P4-09b).**
+
+### Q-43 What does a fetch started from the page owe “O que o agente fez sozinho”? (2026-12-24)
+
+spec/07 §3 says every autonomous action appears there, but the page lists only what an agent or an Auto-sync run did
+(`Event.done_alone`). A fetch run from the owner's own session today closes tasks whose closure is absent from the
+page that day. Nothing calls the fetch from the page today (`sources.repos_fetch` is `ui: false`, Auto-sync and the
+tokens ask for it), so this ships only when a fetch button does.
+
+| Option | Trade-off |
+|---|---|
+| **A** The closure is listed there, as the extension's act | spec/07 holds to the letter; “done alone” widens past its name |
+| **B** The page never starts a fetch itself | the list and its rule stay as they are; the owner asks the agent or waits for the round |
+| **C** A fetch from the page only proposes in Revisão | the owner decides each closure; the watcher's whole point (D-01, one click less) is lost |
+
+**Recommendation: A**, listing the extension's closure with its evidence and Desfazer exactly as an agent's — the
+origin stays true either way (the event says `extension`, never the owner), and the undo is the point of D-03.
+**Default until the owner answers: the code stays as it is today** (B in practice: nothing on the page starts a
+fetch), and the answer is taken before a fetch button ships.
+

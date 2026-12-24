@@ -15,6 +15,10 @@ module Watchers
     # What counts as a quote around a mention: straight or curly double quotes and guillemets, and the curly singles.
     # A straight apostrophe is no quote, or English contractions would hide codes.
     QUOTED = /(["“”«»]).*?\1|‘.*?’/m
+    # A revert is no signal (Q-42's default): the git client's own words — `Revert "…"`, `Reverte "…"` — take back what
+    # that commit did, and Brain holds no row of what was taken back. A subject that merely holds the word elsewhere
+    # ("Reverter o panetone (TASK-0908)") cites as any commit does.
+    REVERTED = /\A\s*reverte?\s*["“«]/i
 
     class << self
       # The codes `subject` cites: what the text outside quotes holds, each once.
@@ -23,11 +27,16 @@ module Watchers
       end
 
       # Acts on one repository's fetch event: the commits it lists when the read was the default branch (the event keeps
-      # `default`), one commit at a time, so a refusal costs one cited record and never the fetch.
+      # `default`), one commit at a time, so a refusal costs one cited record and never the fetch. A revert cites
+      # nothing: it takes back, and there is nothing here to take back.
       def watch(event)
         return unless event.particulars["default"]
 
-        event.particulars["commits"].to_a.each { act_on(it, event) }
+        event.particulars["commits"].to_a.each do |commit|
+          next if REVERTED.match?(commit["subject"].to_s)
+
+          act_on(commit, event)
+        end
       end
 
       private
@@ -38,14 +47,18 @@ module Watchers
         end
 
         # The close `actions.close` makes, on the signal the commit is: signal and change in one transaction
-        # (`Evidence.recording`), so a refused close leaves no signal behind (ADR-0021 item 2). The watcher says only
+        # (`Evidence.recording`), so a refused close leaves no signal behind (ADR-0021 item 2). Its own savepoint inside
+        # the fetch's write: a refusal rolls this attempt back alone and the fetch goes on; anything else crashes the
+        # fetch, whose transaction rolls the cursor back, so the next fetch lists the tip again. The watcher says only
         # what it read: the how names the commit, and it invents no outcome, no win.
         def close(commit, fetch, code)
           task = Task.find_by(code: Codes.parse(code))
           return unless task
 
-          Evidence.recording(signal(commit, fetch), prov: "observado", source: fetch.source) do |recorded|
-            task.close(how: commit_how(commit), evidence: recorded, prov: "observado", source: fetch.source)
+          Task.transaction(requires_new: true) do
+            Evidence.recording(signal(commit, fetch), prov: "observado", source: fetch.source) do |recorded|
+              task.close(how: commit_how(commit), evidence: recorded, prov: "observado", source: fetch.source)
+            end
           end
         rescue Brain::Error
           nil
@@ -57,8 +70,10 @@ module Watchers
           deliverable = Deliverable.find_by(code: Codes.parse(code))
           return unless deliverable && !deliverable.marked?("feito")
 
-          Evidence.recording(signal(commit, fetch), prov: "observado", source: fetch.source) do |recorded|
-            deliverable.mark("feito", signal: recorded, how: commit_how(commit), prov: "observado", source: fetch.source)
+          Deliverable.transaction(requires_new: true) do
+            Evidence.recording(signal(commit, fetch), prov: "observado", source: fetch.source) do |recorded|
+              deliverable.mark("feito", signal: recorded, how: commit_how(commit), prov: "observado", source: fetch.source)
+            end
           end
         rescue Brain::Error
           nil

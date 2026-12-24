@@ -93,4 +93,43 @@ class DoneAloneMobileTest < MobileSystemTestCase
     assert_selector "[data-signal-sources-off]", text: /Repositórios Git, Granola ou Google Agenda, pelo agente desligada/
     assert_no_axe_violations
   end
+
+  # Every line of the row breaks inside the card at 390 px, and no word is split: each text node of the row renders in
+  # client rects that end at or before the row card's right edge (P3-12b's phone test, by Range), and each word is one
+  # rect. The mark once read "PR mesclado o" — the cell wrapped at a width past the card's visible edge, where the
+  # table's fixed-width action cell pushed it.
+  test "keeps every line and word of the row inside the card" do
+    acting_as(:agent) do
+      deliverables(:precos).mark("feito", signal: evidences(:pr_receitas), how: "o PR do cardápio foi mesclado",
+        outcome: "cardápio fechado", win: "Cardápio do novo ponto no forno", prov: "observado", source: "SRC-0904")
+    end
+    visit activity_done_alone_path
+
+    check = page.evaluate_script(<<~JS)
+      (function() {
+        const row = document.querySelector("tbody tr");
+        const card = row.closest(".overflow-x-auto") || row.closest("table").parentElement;
+        const right = card.getBoundingClientRect().right;
+        const out = { over: [], split: [] };
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) {
+            if (rect.width > 0 && rect.right > right + 0.5) out.over.push(node.textContent.trim().slice(0, 40));
+          }
+          for (const match of node.textContent.matchAll(/\\S{4,}/g)) {
+            const word = document.createRange();
+            word.setStart(node, match.index);
+            word.setEnd(node, match.index + match[0].length);
+            if (word.getClientRects().length !== 1) out.split.push(match[0]);
+          }
+        }
+        return { over: out.over, split: out.split };
+      })()
+    JS
+    assert_empty check["over"], "a line of the row runs past the card: #{check['over'].inspect}"
+    assert_empty check["split"], "a word of the row is split across lines: #{check['split'].inspect}"
+  end
 end
