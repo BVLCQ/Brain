@@ -5,6 +5,8 @@ require "test_helper"
 # the "Novos, ainda não vistos" block, and the origin beside each inbox row. A Turbo form submit from a page of Brain's,
 # as the owner's browser sends one; the tokens speak for the other presences.
 class DocumentsWritesBTest < ActionDispatch::IntegrationTest
+  include DropFixtures
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
@@ -258,6 +260,85 @@ class DocumentsWritesBTest < ActionDispatch::IntegrationTest
 
     get document_path("SRC-0904")
     assert_select "main", text: /instantâneo, pelo agente/
+  end
+
+  test "says whose send it was: an agent's note and an agent's capture are his own words, the relay's is his" do
+    sign_in
+    post documents_notes_path, params: { document: { text: "Nota do dono na mesa" } }
+    as_token("agente") { post_json documents_notes_path, text: "Nota do agente", prov: "declarado", source: "chat com o dono" }
+    as_token("agente-relay") { post_json documents_notes_path, text: "Nota do relay", quote: "anota isso", prov: "declarado" }
+    as_token("auto-sync") { post_json documents_notes_path, text: "Nota da rotina", prov: "sistema" }
+
+    notes = Original.where(kind: "notes").order(:id)
+    owner_note, agent_note, relay_note, routine_note = notes.to_a
+
+    get documents_path
+    assert_select "[data-document=?]", owner_note.code, text: /enviado por você/
+    assert_select "[data-document=?]", agent_note.code, text: /enviado pelo agente/
+    assert_select "[data-document=?]", routine_note.code, text: /enviado pelo agente/
+    get document_path(agent_note.code)
+    assert_select "main", text: /enviado pelo agente/
+    get document_path(relay_note.code)
+    # the relay spoke with his words, so the send is his
+    assert_select "main", text: /enviado por você/
+  end
+
+  test "an agent's copy is said as his when it lands, and refused where his word is missing" do
+    file = drop_folder.join("orcamento-da-mesa.txt")
+    file.write("Orçamento da mesa")
+    Brain::BearerAuth.with_tokens(TOKENS) do
+      as_token("agente-relay") do
+        assert_difference -> { Original.count }, 1 do
+          post_json documents_captures_path, paths: [ file.to_s ], quote: "traz o orçamento", prov: "declarado"
+        end
+        assert_response :success
+      end
+
+      as_token("agente") do
+        post_json documents_captures_path, paths: [ file.to_s ], prov: "observado"
+        assert_response :forbidden
+      end
+      as_token("auto-sync") do
+        post_json documents_captures_path, paths: [ file.to_s ], prov: "sistema"
+        assert_response :forbidden
+      end
+    end
+
+    sign_in
+    get documents_path
+    assert_select "[data-document=?]", Original.where(origin: "copiado").order(:id).last.code, text: /enviado por você \(copiado\)/
+    assert_equal 1, Original.where(origin: "copiado").count, "nothing landed without his word"
+  end
+
+  # -- the together-undo's receipt ----------------------------------------------------------------------------------------
+
+  test "the receipt offers the together-undo while one undo carries it, and says the truth above that" do
+    sign_in
+    46.times { |n| acting_as(:owner) { Original.capture(io: StringIO.new("conteúdo #{n}"), filename: "novo-#{n}.md") } }
+    post documents_seen_all_path
+    follow_redirect!
+    assert_select "#toasts", text: /51 novos marcados como vistos\./
+    assert_select "#toasts [data-command=undo]" # one undo takes 51 together, and the button is offered
+
+    149.times { |n| acting_as(:owner) { Original.capture(io: StringIO.new("conteúdo da mesa #{n}"), filename: "mesa-#{n}.md") } }
+    post documents_seen_all_path
+    follow_redirect!
+    assert_select "#toasts", text: /149 novos marcados como vistos\. São muitos para um Desfazer só/
+    assert_select "#toasts [data-command=undo]", count: 0 # no button for a together-undo that cannot be carried
+  end
+
+  test "the discard's Desfazer says what came back, without the approval's noise" do
+    sign_in
+    post document_discard_path("SRC-0905"), headers: READER
+    answer_with_reason "repetido"
+    discard_event = originals(:manual_forno).events.where(action: "original_discarded").sole
+
+    post event_undo_path(discard_event) # the toast's form: the one event, no together
+    assert_response :see_other
+    follow_redirect!
+    assert_select "#toasts", text: /Desfeito: descartou SRC-0905\./ # what came back, named
+    refute css_select("#toasts").first.text.include?("aprovou"), "the approval's noise is not the toast's news"
+    assert_equal "inbox", originals(:manual_forno).reload.status
   end
 
   private

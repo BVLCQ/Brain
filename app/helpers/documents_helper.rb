@@ -21,10 +21,10 @@ module DocumentsHelper
     t(state, scope: "documents.states") if state
   end
 
-  # How the original came into Brain (E-16, P3-12b): sent by the owner, copied or moved by the drop, or a snapshot an
-  # agent saved. Beside each inbox row, as P2-09's pick reads, and on the reader's line.
-  def document_origin(origin)
-    t(origin, scope: "documents.origins")
+  # How the original came into Brain (E-16, P3-12b): the owner's send, in person or relayed with his words, or the
+  # sender's own — an agent's note or capture is said as his. Beside each inbox row and on the reader's line.
+  def document_origin(origin, sent_by_owner)
+    t(origin, scope: "documents.origins.#{sent_by_owner ? "owner" : "agent"}")
   end
 
   # "reunião · qui 10/12 · 2 pessoas · enviado por você", and where the original stands when it is not processed.
@@ -37,6 +37,6 @@ module DocumentsHelper
     end
 
     [ t(original.kind, scope: "documents.kinds"), day_label(reading.date), t("documents.show.people", count: reading.people.size),
-      document_origin(original.origin), status ].compact.join(" · ")
+      document_origin(original.origin, reading.sent_by_owner?), status ].compact.join(" · ")
   end
 end

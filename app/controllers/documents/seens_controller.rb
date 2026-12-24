@@ -20,15 +20,24 @@ class Documents::SeensController < ApplicationController
     answer t("documents.seens.seen", code: @original.code), back: document_path(@original.code)
   end
 
-  # One event per original (D-08's batch rule), so Desfazer takes back what this one press did, together.
+  # One event per original (D-08's batch rule). Above what one undo takes together, the receipt says so and each mark
+  # comes back alone (ADR-0003: no promise of a together-undo that the toast does not offer).
   def create_all
     news = Original.unseen.order(:id).to_a
     news.each { it.see(**provenance) }
 
-    answer t("documents.seens.seen_all", count: news.size), back: documents_path, view: "documents/seen_all", codes: news.map(&:code)
+    answer seen_all_line(news.size), back: documents_path, view: "documents/seen_all", codes: news.map(&:code)
   end
 
   private
+    def seen_all_line(count)
+      if count > Event::Undoable::TOGETHER_MAX + 1
+        t("documents.seens.seen_all_many", count:)
+      else
+        t("documents.seens.seen_all", count:)
+      end
+    end
+
     def set_original
       @original = Original.find_by!(code: Codes.parse(params[:document_id]))
     end

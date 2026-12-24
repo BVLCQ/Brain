@@ -5,12 +5,14 @@
 # same number of queries however many originals there are, and every original stops at the newest LIMIT, as the activity
 # drawer does, with the total beside it.
 class Original::Listing
-  Row = Data.define(:code, :title, :kind, :date, :status, :state, :people, :projects, :facts, :refusal, :origin, :unseen) do
+  Row = Data.define(:code, :title, :kind, :date, :status, :state, :people, :projects, :facts, :refusal, :origin, :unseen, :sent_by_owner) do
     def missing?
       refusal == :missing
     end
 
     def unseen? = unseen
+
+    def sent_by_owner? = sent_by_owner
   end
 
   # The records an original's facts are (decisions, tasks, questions), by the original each names as its source.
@@ -62,9 +64,24 @@ class Original::Listing
       originals = scope.includes(file_attachment: :blob, artifact: :people).to_a
       facts = facts_by_source(originals.map(&:code))
       news = Original.unseen.select(:id).to_set
+      voices = captured_voices(originals)
 
-      originals.map { row_of(it, facts.fetch(it.code, 0), news.member?(it.id)) }.sort_by { newest(it.date, it.code) }
+      originals.map do |original|
+        row_of(original, facts.fetch(original.code, 0), news.member?(original.id),
+          voices.fetch(original.id) { default_voice(original.origin) })
+      end.sort_by { newest(it.date, it.code) }
     end
+
+    # Whose send each capture was, in one read: his word (in person, or relayed with it), or the sender's own — so the
+    # origin's words on the row are true for an agent's note and an agent's capture alike. A capture the history does
+    # not name reads by its origin: a snapshot is the agent's work, the rest came on his word (an import included).
+    def captured_voices(originals)
+      Event.where(eventable_type: "Original", action: "original_captured", eventable_id: originals.map(&:id))
+        .select(:eventable_id, :presence, :quote, :actor_kind, :particulars)
+        .each_with_object({}) { |event, voices| voices[event.eventable_id] = event.by_owner? }
+    end
+
+    def default_voice(origin) = origin != "instantaneo"
 
     # The ids of the originals of the kind in the rows' own order, from the few columns that order needs, so the limit
     # keeps the newest rows by the date the page shows.
@@ -83,13 +100,13 @@ class Original::Listing
       occurred_on || captured_at.in_time_zone(Current.zone).to_date
     end
 
-    def row_of(original, facts, unseen)
+    def row_of(original, facts, unseen, sent_by_owner)
       artifact = original.artifact
 
       Row.new(code: original.code, title: artifact&.title || original.file.filename.to_s, kind: original.kind,
         date: date_of(artifact&.occurred_on, original.captured_at), status: original.status,
         state: state_of(original), people: artifact ? artifact.people.size : 0, projects: artifact&.project_codes || [],
-        facts:, refusal: Original::InFolder.new(original).refusal, origin: original.origin, unseen:)
+        facts:, refusal: Original::InFolder.new(original).refusal, origin: original.origin, unseen:, sent_by_owner:)
     end
 
     # Where an original in the inbox stands: waiting for the agent's transcription (audio and video), for the agent with

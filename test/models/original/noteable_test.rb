@@ -63,6 +63,21 @@ class Original::NoteableTest < ActiveSupport::TestCase
     end
   end
 
+  test "names a note whose first line has no letter the name can keep by a digest of its own" do
+    travel_to Time.utc(2026, 12, 18, 10) do
+      acting_as(:owner) do
+        @one = Original.note(text: "私はパンが好きです")
+        @two = Original.note(text: "きょうも焼きたてを買った")
+        @again = Original.note(text: "私はパンが好きです")
+      end
+    end
+
+    assert_match(/\Anota-[0-9a-f]{8}-2026-12-18\.md\z/, @one.file.filename.to_s)
+    assert_match(/\Anota-[0-9a-f]{8}-2026-12-18\.md\z/, @two.file.filename.to_s)
+    assert_not_equal @one.file.filename.to_s, @two.file.filename.to_s
+    assert_equal @one, @again, "the same bytes are one original (E-16)"
+  end
+
   test "an unattended run writes one like any fact" do
     travel_to Time.utc(2026, 12, 18, 10) do
       acting_as(:unattended) { @note = Original.note(text: "Rotina da noite: nada novo") }

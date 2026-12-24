@@ -29,6 +29,14 @@ class Original::Reading
     original.code
   end
 
+  # Whose send the capture was (his word, in person or relayed, or the sender's own): the origin's words on the reader's
+  # line are true for an agent's note and an agent's capture alike. A capture the history does not name reads by its
+  # origin: a snapshot is the agent's work, the rest came on his word (an import included).
+  def sent_by_owner?
+    event = original.events.where(action: "original_captured").order(:id).last
+    event ? event.by_owner? : original.origin != "instantaneo"
+  end
+
   def artifact
     original.artifact
   end

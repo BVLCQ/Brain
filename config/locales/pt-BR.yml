@@ -1479,15 +1479,22 @@ pt-BR:
     # The news (P3-12b): what arrived and the owner has not marked seen yet.
     unseen:
       title: "Novos, ainda não vistos"
-      text: "O que chegou e você ainda não abriu. Marcar como visto é só o seu apontamento de que olhou; o Desfazer traz de volta."
+      text: "O que chegou e você ainda não abriu. Marcar como visto é só o seu apontamento de que olhou; cada marca volta com o seu Desfazer."
       list: "Novos, ainda não vistos, os mais novos primeiro"
       seen_all: "Marcar todos como vistos"
-    # How each original came into Brain (E-16): the owner sent it, the drop copied or moved it, or an agent snapshotted it.
+    # How each original came into Brain (E-16): the owner's send, in person or relayed with his words, or the sender's
+    # own — an agent's note and an agent's capture are said as his, on the row and on the reader's line.
     origins:
-      enviado: "enviado por você"
-      copiado: "enviado por você (copiado)"
-      movido: "enviado por você (movido)"
-      instantaneo: "instantâneo, pelo agente"
+      owner:
+        enviado: "enviado por você"
+        copiado: "enviado por você (copiado)"
+        movido: "enviado por você (movido)"
+        instantaneo: "instantâneo, por você"
+      agent:
+        enviado: "enviado pelo agente"
+        copiado: "enviado pelo agente (copiado)"
+        movido: "enviado pelo agente (movido)"
+        instantaneo: "instantâneo, pelo agente"
     # The quick note (n) and its answer (P3-12b).
     notes:
       created: "%{code} na caixa de entrada: sua nota."
@@ -1497,6 +1504,7 @@ pt-BR:
       seen_all:
         one: "1 novo marcado como visto."
         other: "%{count} novos marcados como vistos."
+      seen_all_many: "%{count} novos marcados como vistos. São muitos para um Desfazer só: cada um volta sozinho, no Desfazer da atividade."
     # The zone's own words (the partial's scope) and what the drop answers (the controller's).
     drop_zone:
       title: "Trazer do computador"
@@ -3951,7 +3959,7 @@ pt-BR:
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
         note: "Cria um original do que você escrever: uma nota de texto (kind notes) que espera na caixa de entrada como qualquer original, com a primeira linha como nome. O mesmo conteúdo duas vezes é um original só (nada é gravado de novo); o desfazer o descarta, como o de um envio."
         seen: "Marca um original como visto: o apontamento do dono de que olhou (o bloco \"Novos, ainda não vistos\" em Documentos). Não muda o registro; o desfazê-lo o traz de volta ao bloco."
-        seen_all: "Marca como vistos todos os originais novos, um evento por original: o bloco \"Novos, ainda não vistos\" fica vazio, e o desfazer traz todos de volta juntos."
+        seen_all: "Marca como vistos todos os originais novos, um evento por original: o bloco \"Novos, ainda não vistos\" fica vazio. Até 51 marcas voltam juntas num Desfazer; acima disso, o recibo diz que cada uma volta sozinha."
       sources:
         list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."
         report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."

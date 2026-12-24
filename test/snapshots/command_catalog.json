@@ -1851,7 +1851,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/documentos/vistos",
-      "summary": "Marca como vistos todos os originais novos, um evento por original: o bloco \"Novos, ainda não vistos\" fica vazio, e o desfazer traz todos de volta juntos.",
+      "summary": "Marca como vistos todos os originais novos, um evento por original: o bloco \"Novos, ainda não vistos\" fica vazio. Até 51 marcas voltam juntas num Desfazer; acima disso, o recibo diz que cada uma volta sozinha.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",

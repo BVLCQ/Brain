@@ -242,7 +242,7 @@ Marca um original como visto: o apontamento do dono de que olhou (o bloco "Novos
 
 ### `brain_inbox.seen_all`
 
-Marca como vistos todos os originais novos, um evento por original: o bloco "Novos, ainda não vistos" fica vazio, e o desfazer traz todos de volta juntos.
+Marca como vistos todos os originais novos, um evento por original: o bloco "Novos, ainda não vistos" fica vazio. Até 51 marcas voltam juntas num Desfazer; acima disso, o recibo diz que cada uma volta sozinha.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
