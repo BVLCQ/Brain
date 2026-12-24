@@ -44,11 +44,15 @@
               aria: { current: ("true" if event == @event) }, data: { navigable_list_target: (event == @event ? "item start" : "item"), done_alone: event.id } do %>
               <td class="w-14 whitespace-nowrap px-1.5 font-mono text-sm text-muted sm:w-auto sm:px-3"><%= activity_time(event) %></td>
               <%# Wide enough that its words wrap whole ("Agente claude-code" / "fechou TASK-0901"); the evidence cell
-                  beside it takes the rest of the card, and its mark and source wrap under the text. %>
+                  beside it takes the rest of the card, and its mark and source wrap under the text. The link is a box for
+                  its touch height, and the sentence is one thing inside it: a code's no-wrap span laid beside it would
+                  stand level with the sentence's middle on a phone, and glued to its last word on a wide screen. %>
               <td class="w-40 px-1.5 sm:w-auto sm:min-w-48 sm:px-3">
-                <%= link_to activity_line_with_codes(activity_line(event)), activity_done_alone_path(evento: event.id),
-                  class: class_names("link link-hover inline-flex min-h-6 items-center", "line-through text-muted": state == :undone, "font-medium": state != :undone),
-                  data: { activity_line: true } %>
+                <%= link_to activity_done_alone_path(evento: event.id),
+                    class: class_names("link link-hover inline-flex min-h-6 items-center", "line-through text-muted": state == :undone, "font-medium": state != :undone),
+                    data: { activity_line: true } do %>
+                  <span><%= activity_line_with_codes(activity_line(event)) %></span>
+                <% end %>
               </td>
               <td class="min-w-0 px-1 text-sm sm:min-w-48 sm:px-3">
                 <span class="flex min-w-0 flex-col gap-0.5">

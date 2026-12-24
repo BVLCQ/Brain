@@ -46,6 +46,17 @@ class DoneAloneTest < ApplicationSystemTestCase
     assert_operator widths.second, :>, widths.third, "the action column stays the wide one: #{widths.inspect}"
   end
 
+  # A record's code stands at the end of its sentence, never beside it (the phone's test of the same name says why).
+  test "keeps a record's code at the end of its sentence" do
+    acting_as(:agent) do
+      deliverables(:precos).mark("feito", signal: evidences(:pr_receitas), how: "o PR do cardápio foi mesclado",
+        outcome: "cardápio fechado", win: "Cardápio do novo ponto no forno", prov: "observado", source: "SRC-0904")
+    end
+    visit activity_done_alone_path
+
+    assert_code_at_the_end_of_its_sentence(1440)
+  end
+
   test "walks the rows with j and k, and ↵ shows the picked one's closure" do
     visit activity_done_alone_path
     assert_selector "[data-closure] h2", text: "Fechamento · TASK-0901"
@@ -158,6 +169,55 @@ class DoneAloneMobileTest < MobileSystemTestCase
     end
   end
 
-  # At a desktop width the table sizes its columns to their content again (the fixed layout and the narrow columns are
-  # the phone's alone, sm:table-auto): measured at 1440x900, not asserted.
+  # A record's code stands at the end of its sentence, never beside it. The line is a link laid out as a box for its
+  # touch height; with the code's no-wrap span a second thing in that box, the browser lays it beside the sentence, level
+  # with its middle on a phone (and glued to its last word on a wide screen). Measured at 390 and again at 360.
+  test "keeps a record's code at the end of its sentence" do
+    acting_as(:agent) do
+      deliverables(:precos).mark("feito", signal: evidences(:pr_receitas), how: "o PR do cardápio foi mesclado",
+        outcome: "cardápio fechado", win: "Cardápio do novo ponto no forno", prov: "observado", source: "SRC-0904")
+    end
+    visit activity_done_alone_path
+
+    [ [ 390, 844 ], [ 360, 780 ] ].each do |width, height|
+      page.driver.browser.manage.window.resize_to(width, height)
+      assert_code_at_the_end_of_its_sentence(width)
+    end
+  end
 end
+
+# Shared by the two classes above: the row's code is on its sentence's last line, with a space before it, or on the
+# line after it; never level with an earlier line, and never touching the word before it.
+module CodeAtTheEndOfItsSentence
+  def assert_code_at_the_end_of_its_sentence(width)
+    place = page.evaluate_script(<<~'JS')
+      (function() {
+        const line = [...document.querySelectorAll("[data-activity-line]")].find((it) => /PROJ-\d+\.\d+/.test(it.textContent));
+        const chip = line.querySelector("span.whitespace-nowrap");
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        let node, before;
+        while ((node = walker.nextNode())) {
+          if (chip.contains(node)) break;
+          if (node.textContent.trim()) before = node;
+        }
+        const words = [...before.textContent.matchAll(/\S+/g)];
+        const lastWord = words[words.length - 1];
+        const word = document.createRange();
+        word.setStart(before, lastWord.index);
+        word.setEnd(before, lastWord.index + lastWord[0].length);
+        const last = word.getClientRects()[0];
+        const box = chip.getBoundingClientRect();
+        return { lastTop: last.top, lastRight: last.right, chipTop: box.top, chipLeft: box.left, text: line.textContent };
+      })()
+    JS
+
+    assert_match(/\bPROJ-\d+\.\d+\z/, place["text"].strip, "the code is the last word of the sentence: #{place['text'].inspect}")
+    assert_operator place["chipTop"], :>=, place["lastTop"] - 4, "at #{width} px the code stands beside the sentence, level with an earlier line"
+    return unless (place["chipTop"] - place["lastTop"]).abs < 4
+
+    assert_operator place["chipLeft"] - place["lastRight"], :>=, 2, "at #{width} px the code is glued to the word before it"
+  end
+end
+
+DoneAloneTest.include CodeAtTheEndOfItsSentence
+DoneAloneMobileTest.include CodeAtTheEndOfItsSentence
