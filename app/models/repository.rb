@@ -197,7 +197,8 @@ class Repository < ApplicationRecord
 
         last = track_event :fetched, prov: "observado", source: snapshot,
           particulars: { name:, branch: plain(branch, 200), from: last_commit_seen, to: tip, full: full == true,
-            commits: slice, more: !full && (more == true || commits.size > listed.size), default: default == true }
+            # The event lists its commits newest first, as a read always did; the slice is walked oldest first for the cursor.
+            commits: slice.reverse, more: !full && (more == true || commits.size > listed.size), default: default == true }
         update!(last_commit_seen: tip)
         Watchers::Commits.watch(last)
       end

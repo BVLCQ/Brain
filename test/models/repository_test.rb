@@ -98,12 +98,15 @@ class RepositoryTest < ActiveSupport::TestCase
 
     acting_as(:unattended) { repository.record_fetch(commit: "a" * 40, branch: "origin/main", snapshot: "SRC-0901", full: false, commits:) }
 
-    # The read closes in chunks of 24 (P4-09b): each chunk its own event, oldest first, the cursor at its tip.
+    # The read closes in chunks of 24 (P4-09b): each chunk its own event, walked oldest first for the cursor; and each
+    # event lists its commits newest first, as a read always did (Brain 2's `repos pull`).
     events = Event.where(action: "repository_fetched").order(:id).to_a
     assert_equal 9, events.count, "200 commits at 24 a chunk"
     assert_equal 200, events.sum { it.particulars["commits"].size }
     assert_equal({ "sha" => format("%040x", 2), "subject" => "Fornada 1 pronta", "author" => "heitor-demo", "at" => "2026-12-18T07:00:00-03:00" },
-      events.first.particulars["commits"].first, "the oldest commit the 200 cap keeps, its text one plain line")
+      events.first.particulars["commits"].last, "the oldest commit the 200 cap keeps, its text one plain line")
+    assert_equal [ format("%040x", 25), format("%040x", 201) ], [ events.first, events.last ].map { it.particulars["commits"].first["sha"] },
+      "each event lists its commits newest first: the first chunk's newest (its 24th commit), then the read's newest"
     assert_equal [ "a" * 40, "SRC-0901", true ], events.last.particulars.values_at("to", "more").then { [ _1[0], events.last.source, _1[1] ] }
     froms, tos = events.pluck("from"), events.pluck("to")
     assert_equal tos.first(8), froms.last(8), "each chunk's cursor starts where the chunk before it ended"
