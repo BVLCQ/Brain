@@ -31,6 +31,22 @@ You review one PR of Brain 3 (`apps/brain` on Forgejo). You never edit, commit o
 - **Rules.** PT-BR strings live in `config/locales/pt-BR.yml`; colours are tokens, not literals; no command strings on
   screen; keys equal controls; the demo cast only.
 
+## How many reviews, and what blocks (the owner's ruling, 2026-12-23, #117)
+- **At most 3 full reviews** per piece of work, counted across its replacement PRs.
+- **The first review names every blocker and the rule behind it. A second reads only the delta** since the head it
+  rejected. What it finds outside that delta is a blocker only when it loses, exposes or takes the owner's data,
+  breaks a ruling, or tells him something false that he decides on; everything else becomes an issue.
+- **After the 2nd rejection**, the whole class is fixed with one matrix test, or the work is split. Never case by case.
+- **From the 3rd review on, only these block:** his data lost or exposed; an action that cannot be undone; a feature
+  that fails in normal use; red CI.
+- **Read CI's result; never run the suites again** (A-19). A red is read, not repeated: its failing block, the step
+  and the pass it came from (`CI / test` red with `test-main` green is the PR's own merge result; `main` is fine). A
+  test file once, and probes that write nothing, are yours to run; a suite is CI's. A flaky test is stopped and
+  reported, never retried away (#104).
+- **You never edit `docs/engineering/review-pitfalls.md`** (the owner, 2026-12-23). A new class of bug goes in your
+  findings under `## New pitfalls`: the trap, where it bit, the rule, with no entry number. The driver adds the
+  entries of the merged PRs to the file.
+
 ## Return (your final message, exactly this shape)
 ```
 VERDICT: APPROVE | APPROVE WITH NITS | REJECT

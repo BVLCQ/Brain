@@ -2,8 +2,13 @@
 
 The bugs that reviews of Brain's PRs keep finding. They are collected here so a builder avoids them the first time.
 Read this before building, and in the PR body's Verification section say which entries the task touched and how
-it avoided them. When a review
-finds a new class of bug, add it here in the next PR that touches docs.
+it avoided them.
+
+**Only the driver edits this file** (the owner, 2026-12-23, #117). A builder, a fixer or a reviewer who finds a new
+class of bug writes it in the PR body, under `## New pitfalls`: the trap, where it bit, the rule, with no entry number
+(two open PRs would take the same number). The driver adds the entries of the merged PRs here in one docs PR, numbers
+them there, and opens it when no other open PR touches the file. CI's "Docs coupling" step asks for a `docs/` change
+with a change in behaviour: that is the behaviour's own doc (the spec, an ADR, the checklist), never this file.
 
 Each entry names the trap, where it bit (PR), and the rule.
 
@@ -489,3 +494,46 @@ runs the three probes before the push.
 85. **A rollback does not reach the disk.** An undo of five moved files put three back, met one that could not be undone,
     rolled its rows back and said "Nada mudou". Ask every item of a batch before the first write outside the database, ask
     again with the write lock held, and for what can still fail in the middle, answer what was done and what was not.
+
+## Gates, numbers and evidence (the driver's entries of #117, 2026-12-24)
+
+86. **The callers' tests are the method's tests.** A changed `Repository#record_fetch` was proven by the files beside
+    it; its contract lived in `test/extensions/git_repos/fetch_test.rb`, which no gate ran, and CI went red (PR #181).
+    Grep each changed method's name across `test/` and run every file that names it: an extension's suite, a command's
+    integration test.
+87. **A list recorded in the order it was walked.** A fetch's commits were walked oldest first so the cursor could
+    advance, and each chunk's event was written in that order too: a fetch of up to 24 commits wrote its history
+    backwards, where the oracle (Brain 2's `repos pull`) and the method's own comment say newest first (PR #181). Walk
+    in the order the cursor needs; record in the order the contract names. When a test reds after a change in how a
+    fact is ordered, listed or recorded, read the contract first: an expectation rewritten to the new output pins the
+    regression, and the PR goes green with it.
+88. **A child put inside a flex box becomes a flex item.** A record's code was wrapped in a no-wrap span so it would
+    never break; the row's line was an `inline-flex` link, and the span became a second item in it: on a phone the code
+    stood beside the sentence, level with its middle; on the desktop it was glued to the last word (PR #181). Before
+    wrapping part of a sentence in an element, read the container's `display`, and make the sentence one item inside
+    the box. Measure a code's place at 390 and 1440: no word was split and nothing ran past the card, which was all
+    the old test looked at.
+89. **A gate that can pass with nothing in it.** The extension matrix answered green on an empty plan, whichever plan
+    it was: an empty registry, or suites that moved, would have passed having tested nothing (PR #183). A whole-run
+    gate fails when it has nothing to run, and says why; only a chosen subset may be empty, and it says so too.
+90. **A number taken from the brief, not from `main`.** Three lanes in one day took the question number a brief named
+    as the highest, and each collided with a question merged meanwhile (PRs #181, #183, #185). After your last rebase,
+    `grep -n '^### Q-' docs/plan/QUESTIONS.md` and take one more than the true highest; a question is named twice, in
+    its heading and in the file's intro, so after a renumber `git grep` the tree for the old number. The same for an
+    ADR.
+91. **A form repeated per row repeats its ids.** Each memory slot built its own form with `id="provider"` and
+    `id="slot"`, and the morph pairs a row with its fresh render by id, so the wrong row would be paired (PR #185;
+    `live_updates_test` caught it, and it was in no lane's gate). A form repeated per row gives each copy its own
+    namespace, and its labels' `for` follow. The three sweeps (`live_updates_test`, `owner_guard_test`,
+    `catalog_parity_test`) run with any new page, route or write.
+92. **An owner-only page refused with no parameters.** A page that needed a question raised on a blank one, so the
+    owner opening it with no question at all was a 422, and the sweep that opens every owner page bare went red
+    (PR #185). A page that needs a question shows its resting state when none was asked, and refuses only a question
+    that was asked and is blank.
+93. **A sentence keyed on the wrong fact.** The recall card said "A memória está desligada" whenever no memory
+    provider answered: said with the mode on and only the server down (PR #185). A sentence keys on the fact it names,
+    and each state has a test of its own words, on the page, in the JSON summary and in the tile.
+94. **Evidence claimed, not shown.** A PR body said a screenshot showed the warning that a previous key never comes
+    back; the shot had been taken after the panel closed, and the driver found the claim false on reading it
+    (PR #185). A screenshot shows what was on screen when it was taken: say only that, and capture the moment a
+    promise is on screen.

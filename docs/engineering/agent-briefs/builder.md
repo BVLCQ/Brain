@@ -5,7 +5,10 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
 
 ## Read before you change anything
 - `AGENTS.md`, `STYLE.md`, and **`docs/engineering/review-pitfalls.md`**: the bugs reviews keep finding. Apply every
-  item that touches your work; the PR body lists which ones the task touched and how you handled them.
+  item that touches your work; the PR body lists which ones the task touched and how you handled them. **You never
+  edit that file** (the owner, 2026-12-23, #117): a new class of bug you find goes in the PR body, under
+  `## New pitfalls`, as the trap, where it bit and the rule, with no entry number. The driver adds the entries of the
+  merged PRs to the file.
 - The task (A-14, amended 2026-12-19): its row in `docs/plan/ROADMAP-TASKS.md` (Depende de, Tela, Decisões), its
   section or row in the phase file in `docs/plan/phases/` (Do, Done when, Rulings: the spec), and its checklist
   `docs/plan/checklists/<id>.md`. Most tasks have no checklist yet: before building, create it with the options table
@@ -17,10 +20,26 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   builders)" says. `docs/design/ui-style.md`, `docs/design/keyboard.md`.
 - Reference apps (the local clones in `~/Github/oss/`: Fizzy, Campfire, Writebook) for the comparable pattern; cite them in the PR body.
 
+## Plan, count, and wait for the GO (the owner's ruling, 2026-12-23, #117)
+- **Plan before any code**: the flow, every file you will touch, whether a migration is needed (a migration ships
+  alone), the test strategy, and the lines the plan will add, tests, docs and the evidence scenario included.
+- **Return the plan with its count and wait.** The driver says GO before you build. A plan past about **1,500 added
+  lines or 30 files** is cut, or its row is split into rows `<id>a`, `<id>b`…, before the lane starts.
+- **Count again when the commit is made.** A plan's estimate is not a measurement: a lane that planned 1,200 can
+  commit 1,700 while its report says it fit (#185). Say the measured number.
+
 ## Build
 - Test first for every rule and invariant the item touches; cover every presence (owner, agent, agent relaying the
   owner, unattended) where it applies, boundaries (empty, max, invalid, unicode incl. U+2028/U+2029/U+0085).
-- Tests never depend on the machine: CI runs in UTC. Run time-sensitive tests with `TZ=UTC` too.
+- Tests never depend on the machine: CI runs in UTC. Run time-sensitive tests with `TZ=UTC` too. A test that proves
+  one thing happens before another starts them at a shared moment (a handshake), never at a process's birth: what is
+  true on a fast Mac loses to a busy runner (#184).
+- **A question or an ADR takes one more than the true highest on `main` as it is after your last rebase**
+  (`grep -n '^### Q-' docs/plan/QUESTIONS.md`), never the number a brief names: a question merged meanwhile can have
+  taken it (#181, #183, #185). A question is named twice, in its heading and in the file's intro; after a renumber,
+  `git grep` the tree for the old number.
+- **A screenshot shows what was on screen when it was taken.** Say only that about it. A panel that had closed, a
+  toast that had gone, are not in the shot, whatever the scenario meant to show (#185).
 - Environment: `export PATH="$HOME/.local/share/mise/shims:$PATH" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`. In the
   worktree run `bin/rails db:prepare` and `bin/rails tailwindcss:build` once.
 - Migrations: a migration ships alone, in its own commit on its own branch, ahead of the code. Check the timestamp is
@@ -32,15 +51,28 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   checklist `docs/plan/checklists/<id>.md` linked from the task's row).
 
 ## Gates
-- The lane's gate (A-19) is the tests of the area you changed plus `bin/rails test test/static`. Save their output in
-  your lane folder. Everything must be green. Do not run `bin/ci` or the whole suite: the full suite runs once, in
-  Forgejo CI, after the push. The pre-push hook (data gate, docs coupling, RuboCop on changed files) runs as it is.
+- **The gate list** (A-19), all green before you return:
+  - the test files you changed;
+  - **the tests of every method you changed, found by its name across `test/`**: a Core method's callers are tested
+    elsewhere (an extension's `test/extensions/<name>`, a command's integration test), which is where CI's first red
+    sits (#181);
+  - **with any new page, route or write, the three sweeps**: `test/integration/live_updates_test.rb` (ids unique on
+    every owner page), `test/integration/owner_guard_test.rb` (the owner's bare GET of every owner page succeeds),
+    `test/integration/catalog_parity_test.rb` (every write is a command, or listed with its reason). They live outside
+    your changed files, so no gate includes them by accident (#185);
+  - with any new or changed command, `test/mcp`;
+  - `test/static`;
+  - the system file of a page you changed, once, `PARALLEL_WORKERS=1`, after `bin/rails tailwindcss:build`;
+  - the changed files again under `TZ=UTC`.
+  Save their output in your lane folder. Do not run `bin/ci` or the whole suite: the full suite runs once, in Forgejo
+  CI, after the push. The pre-push hook (data gate, docs coupling, RuboCop on changed files) runs as it is.
 - **Pre-review (A-16)** before pushing the final head: review your own diff (`git diff origin/main...HEAD`) as a
   hostile reviewer against `review-pitfalls.md` and the task's Done-when (its phase-file section or row). Write
   findings as `file:line · harm · fix`, fix the blockers, re-run the area's tests and `test/static`.
 - **See each guarding test fail once** (#322): for each new test that guards a rule, break the rule once (flip the
-  condition, reorder the stub, add a neighbour row), see the test go red, then put it back. The PR's Verification
-  section names, per such test, what was broken and the failure it gave.
+  condition, reorder the stub, add a neighbour row), see the test go red by name, then put it back. The PR's
+  Verification section names, per such test, what was broken and the failure it gave. **One mutant per new rule: no
+  campaigns** (#117).
 - Before the PR, for each command new or changed, compare what the catalog and `brain://contract` promise with what
   the model does, in every presence. For every field that carries the owner's text or a secret, list where it can be
   copied (Event, log, filtered params, WAL, MCP answer) and test with a known secret (`review-pitfalls.md` 57–58).
@@ -71,7 +103,8 @@ capture". PRs with no UI include a short terminal transcript of the main behavio
 PR slots are capped at four (A-16); the driver opens it. Instead write the PR body to `/tmp/brain-<item>/pr-body.md`
 with these sections: Summary · Change guide · Verification (real commands and their real output) · UI evidence table
 (file names from your evidence folder; the driver uploads) · Scope table (items delivered, each commit's sha) ·
-Pitfalls touched · Ambiguities and the reading taken · Reference apps cited. Add the Jira card key if
+Pitfalls touched · **New pitfalls** (the trap, where it bit, the rule; no entry number) · Ambiguities and the reading
+taken · Reference apps cited. Add the Jira card key if
 `docs/plan/jira-cards.md` has one for the task. End the body with
 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 

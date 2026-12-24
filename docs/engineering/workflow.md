@@ -27,6 +27,18 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      pushes. It never runs `bin/ci`: the full suite runs once, in Forgejo CI. A-16's two machine-wide `bin/ci` slots
      are retired, since a local `bin/ci` uses every core and concurrent gates slowed each other from about 15 minutes
      to 70–90.
+   - **Size, and the GO** (the owner, 2026-12-23, #117): a lane returns its plan with a line count and builds only
+     after the driver's GO. A plan past about 1,500 added lines or 30 files is cut, or its row is split into rows
+     `<id>a`, `<id>b`…, before the lane starts. The first lane of a split writes the rows into the work list and the
+     phase file and creates the checklist; a lane that would rewrite those rows waits for that PR to merge.
+   - **Reviews** (#117): at most 3 full reviews per piece of work, counted across replacement PRs; after the 2nd
+     rejection the whole class is fixed with one matrix test, or the work is split; from the 3rd review on, only the
+     owner's data lost or exposed, an action that cannot be undone, a feature that fails in normal use, and red CI
+     block. A reviewer reads CI's result and never runs the suites again ([`agent-briefs/reviewer.md`](agent-briefs/reviewer.md)).
+   - **[`review-pitfalls.md`](review-pitfalls.md) is the driver's to edit** (the owner, 2026-12-23, #117): a builder,
+     a fixer or a reviewer who finds a new class of bug writes it in the PR body under `## New pitfalls`, with no
+     entry number. The driver adds the entries of the merged PRs in one docs PR, numbers them there, and opens it
+     when no other open PR touches the file.
    - Never build a task that already has an open PR.
    - **Order by unblocking** (A-16): start lanes, and merge PRs, in the order of how many open plan tasks depend on
      each item, counted transitively through the work list's "Depende de", rather than whatever is ready first.
@@ -242,7 +254,8 @@ Passing the gate does not replace reading your own diff.
 1. **Run the area's tests** (A-19): the tests of the area you changed plus `bin/rails test test/static`, then push.
    The pre-push hook runs the data gate, the docs coupling and RuboCop on changed files (§3). The whole gate runs
    once, in Forgejo CI. A developer may run `bin/ci` by hand; a lane does not. `bin/ci` runs these steps
-   (`config/ci.rb`), as Forgejo CI does on every push:
+   (`config/ci.rb`). The composite action the Forgejo jobs run holds the same steps, which `test/static/ci_parity_test.rb`
+   keeps equal, with the Rails suite run in `UTC` and again in `Etc/GMT+3`:
    - `bin/setup --skip-server`;
    - `script/check_agents_docs`;
    - `bin/rubocop`;
@@ -253,6 +266,7 @@ Passing the gate does not replace reading your own diff.
    - `script/data-gate --all`;
    - `actionlint` and `zizmor --offline` over `.github/workflows` and `.forgejo/workflows`;
    - `bin/rails test`;
+   - `script/extension-matrix` (P4-14);
    - `PARALLEL_WORKERS=1 bin/rails test:system`;
    - `RAILS_ENV=test bin/rails db:seed:replant` (the demo seeds still load).
 2. **Review your own diff**, as a reviewer would. Findings are `file:line`, the harm and the minimal fix. Fix the
@@ -260,7 +274,9 @@ Passing the gate does not replace reading your own diff.
    finding. This is the pre-review (A-16): it happens in the lane, before the PR opens, so the PR's review finds
    nothing the lane could have. For each new test that guards a rule, break the rule once (flip the condition, reorder
    the stub, add a neighbour row), see the test go red, then put the rule back. The PR's Verification section names,
-   per such test, what was broken and the failure it gave (#322). Check especially:
+   per such test, what was broken and the failure it gave (#322). One mutant per new rule, no campaigns (#117). A new
+   class of bug found here goes in the PR body under `## New pitfalls`, never into `review-pitfalls.md` by your hand.
+   Check especially:
    - one writer;
    - presence and gates;
    - undo;
