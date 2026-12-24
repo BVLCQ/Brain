@@ -15,10 +15,10 @@ module Watchers
     # What counts as a quote around a mention: straight or curly double quotes and guillemets, and the curly singles.
     # A straight apostrophe is no quote, or English contractions would hide codes.
     QUOTED = /(["“”«»]).*?\1|‘.*?’/m
-    # A revert is no signal (Q-42's default): the git client's own words — `Revert "…"`, `Reverte "…"` — take back what
-    # that commit did, and Brain holds no row of what was taken back. A subject that merely holds the word elsewhere
-    # ("Reverter o panetone (TASK-0908)") cites as any commit does.
-    REVERTED = /\A\s*reverte?\s*["“«]/i
+    # A revert is no signal (Q-42's default): the git client's own words — `Revert "…"`, `Reverte "…"`, `Reverte «…»`,
+    # `Reverte ‘…’` — take back what that commit did, and Brain holds no row of what was taken back. A subject that
+    # merely holds the word elsewhere ("Reverter o panetone (TASK-0908)") cites as any commit does.
+    REVERTED = /\A\s*reverte?\s*["“«‘]/i
 
     class << self
       # The codes `subject` cites: what the text outside quotes holds, each once.

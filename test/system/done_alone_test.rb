@@ -35,6 +35,17 @@ class DoneAloneTest < ApplicationSystemTestCase
     end
   end
 
+  test "sizes the columns to their content at a desktop width, as the auto layout does" do
+    page.driver.browser.manage.window.resize_to(1440, 900)
+    visit activity_done_alone_path
+
+    widths = page.evaluate_script(
+      "Array.from(document.querySelectorAll('tbody tr:first-child td')).map(function(td) { return Math.round(td.getBoundingClientRect().width); })")
+    assert widths.uniq.size > 1, "the columns came out equal (#{widths.inspect}): the phone's fixed layout leaked past it"
+    assert_operator widths.first, :<, widths.second, "the time column stays the narrow one: #{widths.inspect}"
+    assert_operator widths.second, :>, widths.third, "the action column stays the wide one: #{widths.inspect}"
+  end
+
   test "walks the rows with j and k, and ↵ shows the picked one's closure" do
     visit activity_done_alone_path
     assert_selector "[data-closure] h2", text: "Fechamento · TASK-0901"
@@ -94,10 +105,10 @@ class DoneAloneMobileTest < MobileSystemTestCase
     assert_no_axe_violations
   end
 
-  # Every line of the row breaks inside the card at 390 px, and no word is split: each text node of the row renders in
-  # client rects that end at or before the row card's right edge (P3-12b's phone test, by Range), and each word is one
-  # rect. The mark once read "PR mesclado o" — the cell wrapped at a width past the card's visible edge, where the
-  # table's fixed-width action cell pushed it.
+  # Every line of the row breaks inside the card, and no word splits whole: each text node of the row renders in
+  # client rects that end at or before the row card's right edge (P3-12b's phone test, by Range); a word may not
+  # straddle two lines unless it only broke after one of its hyphens ("claude-code" may, a record's code may not —
+  # the code is a no-wrap span in the row). Measured at 390 and again at 360, for wider phone fonts.
   test "keeps every line and word of the row inside the card" do
     acting_as(:agent) do
       deliverables(:precos).mark("feito", signal: evidences(:pr_receitas), how: "o PR do cardápio foi mesclado",
@@ -105,31 +116,48 @@ class DoneAloneMobileTest < MobileSystemTestCase
     end
     visit activity_done_alone_path
 
-    check = page.evaluate_script(<<~JS)
-      (function() {
-        const row = document.querySelector("tbody tr");
-        const card = row.closest(".overflow-x-auto") || row.closest("table").parentElement;
-        const right = card.getBoundingClientRect().right;
-        const out = { over: [], split: [] };
-        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-        let node;
-        while ((node = walker.nextNode())) {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          for (const rect of range.getClientRects()) {
-            if (rect.width > 0 && rect.right > right + 0.5) out.over.push(node.textContent.trim().slice(0, 40));
+    { 390 => 844, 360 => 780 }.each do |width, height|
+      page.driver.browser.manage.window.resize_to(width, height)
+      check = page.evaluate_script(<<~JS)
+        (function() {
+          const row = document.querySelector("tbody tr");
+          const card = row.closest(".overflow-x-auto") || row.closest("table").parentElement;
+          const right = card.getBoundingClientRect().right;
+          const out = { over: [], split: [] };
+          const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const rect of range.getClientRects()) {
+              if (rect.width > 0 && rect.right > right + 0.5) out.over.push(node.textContent.trim().slice(0, 40));
+            }
+            for (const match of node.textContent.matchAll(/\S{4,}/g)) {
+              const word = document.createRange();
+              word.setStart(node, match.index);
+              word.setEnd(node, match.index + match[0].length);
+              if (word.getClientRects().length <= 1) continue;
+              // A name may break after a hyphen: what may not is a part between hyphens, which must sit on one line.
+              let at = match.index;
+              let whole = true;
+              for (const part of match[0].split(/(?<=-)/)) {
+                const partRange = document.createRange();
+                partRange.setStart(node, at);
+                partRange.setEnd(node, at + part.length);
+                if (partRange.getClientRects().length !== 1) { whole = false; break; }
+                at += part.length;
+              }
+              if (!whole) out.split.push(match[0]);
+            }
           }
-          for (const match of node.textContent.matchAll(/\\S{4,}/g)) {
-            const word = document.createRange();
-            word.setStart(node, match.index);
-            word.setEnd(node, match.index + match[0].length);
-            if (word.getClientRects().length !== 1) out.split.push(match[0]);
-          }
-        }
-        return { over: out.over, split: out.split };
-      })()
-    JS
-    assert_empty check["over"], "a line of the row runs past the card: #{check['over'].inspect}"
-    assert_empty check["split"], "a word of the row is split across lines: #{check['split'].inspect}"
+          return { over: out.over, split: out.split, widest: out.over.length };
+        })()
+      JS
+      assert_empty check["over"], "at #{width} px a line of the row runs past the card: #{check['over'].inspect}"
+      assert_empty check["split"], "at #{width} px a word of the row is split across lines: #{check['split'].inspect}"
+    end
   end
+
+  # At a desktop width the table sizes its columns to their content again (the fixed layout and the narrow columns are
+  # the phone's alone, sm:table-auto): measured at 1440x900, not asserted.
 end

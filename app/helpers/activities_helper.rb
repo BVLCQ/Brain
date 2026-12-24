@@ -30,7 +30,16 @@ module ActivitiesHelper
     end.strip.upcase_first
   end
 
-  # The drawer's columns (the owner's pick D of `atividade`): who acted, "Você", "Agente claude-code", and what was done,
+  # A record's code is one unit: the line's codes (`TASK-0146`, `PROJ-3.2`) stand in a no-wrap span, so a narrow row
+  # wraps around them, never through their hyphen (P4-09b). The words around them stay escaped text.
+  def activity_line_with_codes(line)
+    code = /(#{Codes.pattern("TASK")}|#{Codes.pattern("PROJ", deliverable: true)})/
+    safe_join(line.split(code).each_with_index.map do |part, i|
+      i.odd? ? tag.span(part, class: "whitespace-nowrap") : part
+    end)
+  end
+
+  # The drawer's columns (the owner's pick D of `atividade''): who acted, "Você", "Agente claude-code", and what was done,
   # "Fechou TASK-0012"; an undo reads as what it took back, "Desfez: fechou TASK-0012".
   def activity_actor(event)
     activity_who(event).upcase_first

@@ -720,12 +720,14 @@ close a task the revert was undoing.
 | Option | Trade-off |
 |---|---|
 | **A** A revert closes, as now | one rule, no message reading; a revert can close a task its own commit was undoing |
-| **B** A commit whose subject says it reverts is ignored | honest to what the message says; reading intent out of a subject is guesswork, and “revert” has many spellings |
+| **B** A commit the client wrote as a revert (`Revert “…”`, `Reverte “…”`, `Reverte «…»`, `Reverte ‘…’`) is ignored | honest to what the message says; reading intent out of a subject is guesswork, and “revert” has many spellings |
 | **C** A revert proposes in Revisão instead | the owner decides; one more card to read for a commit he already reverted |
 
-**Recommendation: B**, checking the subject for the revert's own words (`reverte`, `revert`) — the safe side of D-01
-(what the signal means is unclear is no signal), and the undo the revert asks for is the owner's one-click Desfazer
-anyway. **Default until the owner answers: B, built here (P4-09b).**
+**Recommendation: B**, checking the subject for the client's own quoted revert — `Revert "…"`, `Reverte "…"`,
+`Reverte «…»`, `Reverte ‘…’`, case-insensitive at the head. A subject with the word and no quote — a task called
+"Reverter o panetone" — is still a signal. The safe side of D-01 (what the signal means is unclear is no signal), and
+the undo the revert asks for is the owner's one-click Desfazer anyway. **Default until the owner answers: B, built
+here (P4-09b).**
 
 ### Q-43 What does a fetch started from the page owe “O que o agente fez sozinho”? (2026-12-24)
 

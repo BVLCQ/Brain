@@ -221,9 +221,129 @@ class Watchers::CommitsTest < ActiveSupport::TestCase
     assert Evidence.where("json_extract(details, '$.commit') is not null").exists?
   end
 
+  test "closes a read in chunks: each chunk its own event and cursor, each record once" do
+    with_chunk_size(1) do
+      push_to(@remote, { "cardapio.md" => "Impresso\n" }, "Cardápio impresso (TASK-0908)")
+      push_to(@remote, { "centeio.md" => "Provado\n" }, "Centeio provado (TASK-0905)")
+      push_to(@remote, { "forno.md" => "Aceso\n" }, "Forno aceso (TASK-0901)")
+      fetch
+
+      events = Event.where(action: "repository_fetched").order(:id).last(3)
+      assert_equal %w[TASK-0908 TASK-0905 TASK-0901],
+        events.map { it.particulars["commits"].sole["subject"][/\((TASK-\d+)\)/, 1] }, "one commit a chunk, oldest first"
+      assert_equal events.last.particulars["to"], @repository.reload.last_commit_seen
+      assert tasks(:cardapio).reload.closed?
+      assert tasks(:centeio).reload.closed?
+      assert tasks(:forno).reload.closed?
+    end
+  end
+
+  test "a crash in the second chunk loses nothing closed, and the next fetch closes the rest, once" do
+    with_chunk_size(1) do
+      push_to(@remote, { "cardapio.md" => "Impresso\n" }, "Cardápio impresso (TASK-0908)")
+      push_to(@remote, { "centeio.md" => "Provado\n" }, "Centeio provado (TASK-0905)")
+      push_to(@remote, { "forno.md" => "Aceso\n" }, "Forno aceso (TASK-0901)")
+      with_watch_raising_on(2) do
+        assert_raises(RuntimeError) { fetch }
+      end
+
+      # The first chunk stands: its close and its cursor. The rest is nobody's yet.
+      assert tasks(:cardapio).reload.closed?
+      assert tasks(:centeio).reload.open?
+      assert tasks(:forno).reload.open?
+      assert_equal Event.where(action: "repository_fetched").order(:id).last.particulars["to"], @repository.reload.last_commit_seen
+
+      fetch
+      assert tasks(:centeio).reload.closed?
+      assert tasks(:forno).reload.closed?
+      assert_equal 1, tasks(:cardapio).events.where(action: "task_closed").count, "what a chunk closed is never closed again"
+    end
+  end
+
+  test "a refusal in one chunk does not stop the others" do
+    with_chunk_size(1) do
+      push_to(@remote, { "obra.md" => "Vidro medido\n" }, "Vidro da vitrine medido (TASK-0904)")
+      push_to(@remote, { "cardapio.md" => "Impresso\n" }, "Cardápio impresso (TASK-0908)")
+      fetch
+
+      assert tasks(:das).reload.open?, "a watched task is refused in its chunk, and its chunk alone"
+      assert tasks(:cardapio).reload.closed?
+    end
+  end
+
+  test "holds the write lock for about a second at most, at 200 commits" do
+    # The read's commits, newest first, as Reading lists them: the tip first, the oldest last.
+    listed = 200.times.map do |i|
+      sha = format("%040x", 299 - i)
+      { "sha" => sha, "subject" => "Fornada #{200 - i}", "author" => "heitor-demo", "at" => Time.current.iso8601 }
+    end
+    holds = with_watch_burning(0.027) do # a close at the measured 27 ms
+      acting_as(:owner) do
+        @repository.record_fetch(commit: listed.first["sha"], branch: "origin/main", snapshot: "snap-demo", full: false,
+          commits: listed, more: false, default: true)
+      end
+    end
+
+    assert_equal 9, holds.size, "200 commits at 24 a chunk"
+    # The nominal hold is 24 closes at 27 ms, ~0.65 s; the run's own jitter (parallel workers on this machine) adds
+    # up to a couple of hundred milliseconds. What the bound rules out is the old single write: 200 closes, ~5.4 s.
+    assert holds.all? { _1 <= 2.0 }, "no chunk held the lock past a second and a half: #{holds.map { _1.round(2) }.inspect}"
+    assert_equal listed.first["sha"], @repository.reload.last_commit_seen, "the cursor stands at the tip"
+  end
+
+  test "closes nothing for a revert in the curly single quotes either" do
+    push_to(@remote, { "cardapio.md" => "Revertido\n" }, %(Reverte ‘Cardápio impresso (TASK-0908)’))
+    assert_no_difference -> { Evidence.count } do
+      fetch
+    end
+    assert tasks(:cardapio).reload.open?
+  end
+
   private
     def fetch(who = :unattended)
       acting_as(who) { Brain::Extensions.routine("git_repos", :fetch) }.fetch("repositories")
+    end
+
+    # Walks the chunking with one commit a chunk, whatever WATCH_CHUNK says.
+    def with_chunk_size(size)
+      original = Repository.instance_method(:watch_chunk_size)
+      Repository.define_method(:watch_chunk_size) { size }
+      yield
+    ensure
+      Repository.define_method(:watch_chunk_size, original)
+    end
+
+    # The watch raises on its `n`th call, and stands down whatever happens in the block.
+    def with_watch_raising_on(n)
+      original = Watchers::Commits.method(:watch)
+      calls = 0
+      Watchers::Commits.define_singleton_method(:watch) do |event|
+        raise "a crash-demo" if (calls += 1) == n
+
+        original.call(event)
+      end
+      yield
+    ensure
+      Watchers::Commits.define_singleton_method(:watch, original)
+    end
+
+    # The watch burns `seconds` per commit (a close at the measured 27 ms) and answers how long each call took:
+    # sleep's granularity lies about a hold this small, so the burn is a busy wait, clocked per commit.
+    def with_watch_burning(seconds)
+      original = Watchers::Commits.method(:watch)
+      holds = []
+      Watchers::Commits.define_singleton_method(:watch) do |event|
+        call_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        event.particulars["commits"].size.times do
+          commit_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          Process.clock_gettime(Process::CLOCK_MONOTONIC) while Process.clock_gettime(Process::CLOCK_MONOTONIC) - commit_started < seconds
+        end
+        holds << Process.clock_gettime(Process::CLOCK_MONOTONIC) - call_started
+      end
+      yield
+      holds
+    ensure
+      Watchers::Commits.define_singleton_method(:watch, original)
     end
 
     # The tip the setup's own fetch left the cursor at.

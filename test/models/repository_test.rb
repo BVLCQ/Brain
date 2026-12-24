@@ -93,14 +93,21 @@ class RepositoryTest < ActiveSupport::TestCase
   # What P4-09 part B's watcher reads: the new commits, capped and cleaned, on the fetch's event.
   test "records a fetch's new commits on its event, at most 200, as plain lines, and nothing for the same tip again" do
     repository = acting_as(:owner) { Repository.add(path: clone_at(File.join(@home, "Github", "forno-demo"))) }
-    commits = 201.times.map { |n| { sha: format("%040x", n + 1), subject: "Fornada \e[1m#{n}\e[0m pronta", author: "heitor-demo", at: "2026-12-18T07:00:00-03:00" } }
+    # The read's commits, newest first, as Reading lists them: the tip first, the oldest last.
+    commits = 201.times.map { |n| { sha: format("%040x", 201 - n), subject: "Fornada \e[1m#{200 - n}\e[0m pronta", author: "heitor-demo", at: "2026-12-18T07:00:00-03:00" } }
 
     acting_as(:unattended) { repository.record_fetch(commit: "a" * 40, branch: "origin/main", snapshot: "SRC-0901", full: false, commits:) }
 
-    event = Event.where(action: "repository_fetched").sole
-    assert_equal [ 200, true, "a" * 40, "SRC-0901" ], [ event.particulars["commits"].size, event.particulars["more"], event.particulars["to"], event.source ]
-    assert_equal({ "sha" => format("%040x", 1), "subject" => "Fornada 0 pronta", "author" => "heitor-demo", "at" => "2026-12-18T07:00:00-03:00" },
-      event.particulars["commits"].first)
+    # The read closes in chunks of 24 (P4-09b): each chunk its own event, oldest first, the cursor at its tip.
+    events = Event.where(action: "repository_fetched").order(:id).to_a
+    assert_equal 9, events.count, "200 commits at 24 a chunk"
+    assert_equal 200, events.sum { it.particulars["commits"].size }
+    assert_equal({ "sha" => format("%040x", 2), "subject" => "Fornada 1 pronta", "author" => "heitor-demo", "at" => "2026-12-18T07:00:00-03:00" },
+      events.first.particulars["commits"].first, "the oldest commit the 200 cap keeps, its text one plain line")
+    assert_equal [ "a" * 40, "SRC-0901", true ], events.last.particulars.values_at("to", "more").then { [ _1[0], events.last.source, _1[1] ] }
+    froms, tos = events.pluck("from"), events.pluck("to")
+    assert_equal tos.first(8), froms.last(8), "each chunk's cursor starts where the chunk before it ended"
+    assert_equal "a" * 40, repository.reload.last_commit_seen
 
     assert_no_difference -> { Event.count } do
       acting_as(:unattended) { repository.record_fetch(commit: "a" * 40, branch: "origin/main", snapshot: "SRC-0901", full: false, commits:) }

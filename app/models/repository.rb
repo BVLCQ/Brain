@@ -161,34 +161,66 @@ class Repository < ApplicationRecord
     end
   end
 
+  # The commits one chunk's transaction closes and advances the cursor over (see #record_fetch). At the measured 27 ms
+  # a close, 24 commits hold SQLite's write lock for at most ~0.7 s, inside the 5 s a concurrent request waits before
+  # SQLITE_BUSY; a test narrows it to walk the chunking with few commits.
+  WATCH_CHUNK = 24
+
   # What a fetch brought (G-04; Brain 2's `repos pull`): the branch's new tip, the snapshot that keeps the read (G-02),
   # and, when the read starts at the last commit seen, the new commits on the branch, newest first. The event lists
   # them (sha, subject, author, when), at most COMMITS_LISTED, so a watcher reads them from it (P4-09 part B); a full
   # read (the first, or one whose last commit is gone) lists none, as nothing in it is new since a commit Brain saw.
   # `default` says the branch read was the remote's default — the watcher acts on these commits alone. Their text is
   # the commits' authors', untrusted: one plain line each, capped.
+  #
+  # The read closes in chunks (P4-09b): each chunk records its slice in an event of its own, advances the cursor to its
+  # last commit and lets the watcher act on it, all in one transaction of its own — no chunk holds the write lock for
+  # more than about a second, and a crash after a chunk loses nothing already closed: the next fetch starts at that
+  # chunk's cursor and closes the rest, once.
   def record_fetch(commit:, branch:, snapshot:, full:, commits: [], more: false, default: false)
     raise ArgumentError, "a fetch records the commit it reached" unless COMMIT.match?(commit.to_s)
     raise ArgumentError, "a fetch records the snapshot it saved" if snapshot.blank?
+    # A second fetch of the same tip records nothing, its cursor already there.
+    return nil if last_commit_seen == commit
 
     listed = full ? [] : commits.first(COMMITS_LISTED).map { listed_commit(it) }
-    transaction do
-      # Read again inside the write (BEGIN IMMEDIATE, as Source#report): a second fetch that reached the same tip while
-      # this one ran records nothing, so no commit is listed twice.
-      lock!
+    ordered = listed.reverse # oldest first: the cursor advances commit by commit, so a chunk's from is the last good tip
+    slices = ordered.each_slice(watch_chunk_size).to_a
+    last = nil
 
-      unless last_commit_seen == commit
-        event = track_event :fetched, prov: "observado", source: snapshot,
-          particulars: { name:, branch: plain(branch, 200), from: last_commit_seen, to: commit, full: full == true, commits: listed,
-            more: !full && (more == true || commits.size > listed.size), default: default == true }
-        update!(last_commit_seen: commit)
-        # The watcher acts inside this write (one transaction): a crash rolls the cursor back with it, so the next
-        # fetch lists this tip again; a refused change rolls back its own savepoint alone (Watchers::Commits).
-        Watchers::Commits.watch(event)
-        event
+    slices.each_with_index do |slice, i|
+      transaction do
+        lock!
+        # The last chunk sets the cursor at the read's tip, even when the cap cut the list short: the fetch reached it.
+        tip = i == slices.size - 1 ? commit : slice.last["sha"]
+        next if last_commit_seen == tip
+
+        last = track_event :fetched, prov: "observado", source: snapshot,
+          particulars: { name:, branch: plain(branch, 200), from: last_commit_seen, to: tip, full: full == true,
+            commits: slice, more: !full && (more == true || commits.size > listed.size), default: default == true }
+        update!(last_commit_seen: tip)
+        Watchers::Commits.watch(last)
       end
     end
+
+    # A whole read lists no commits: one event stands for it, the cursor at the tip, with nothing for the watcher.
+    if last.nil? && last_commit_seen != commit
+      transaction do
+        lock!
+        unless last_commit_seen == commit
+          last = track_event :fetched, prov: "observado", source: snapshot,
+            particulars: { name:, branch: plain(branch, 200), from: last_commit_seen, to: commit, full: full == true,
+              commits: [], more: false, default: default == true }
+          update!(last_commit_seen: commit)
+        end
+      end
+    end
+
+    last
   end
+
+  # The commits one chunk's transaction closes (WATCH_CHUNK); a test narrows it to walk the chunking with few commits.
+  def watch_chunk_size = WATCH_CHUNK
 
   private
     def listed_commit(commit)

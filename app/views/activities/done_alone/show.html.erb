@@ -25,7 +25,7 @@
     <% end %>
 
     <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
-      <table class="table w-full table-fixed" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+      <table class="table w-full table-fixed sm:table-auto" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
         data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
         <thead>
           <tr>
@@ -46,7 +46,7 @@
               <%# Wide enough that its words wrap whole ("Agente claude-code" / "fechou TASK-0901"); the evidence cell
                   beside it takes the rest of the card, and its mark and source wrap under the text. %>
               <td class="w-40 px-1.5 sm:w-auto sm:min-w-48 sm:px-3">
-                <%= link_to activity_line(event), activity_done_alone_path(evento: event.id),
+                <%= link_to activity_line_with_codes(activity_line(event)), activity_done_alone_path(evento: event.id),
                   class: class_names("link link-hover inline-flex min-h-6 items-center", "line-through text-muted": state == :undone, "font-medium": state != :undone),
                   data: { activity_line: true } %>
               </td>
