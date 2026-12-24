@@ -47,6 +47,13 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     # original of its own whose artifact is written.
     "inbox.extract_text" => { "document_id" => "SRC-0905" }, "inbox.artifact_write" => { "document_id" => "SRC-0904" },
     "inbox.discard" => { "document_id" => "SRC-0905" },
+    # The mark of "visto" (P3-12b) on an original of its own, which nothing has seen yet; both faces run rolled back.
+    "inbox.seen" => -> {
+      acting_as(:agent) do
+        original = Original.snapshot(key: "slack-amostra-visto", content: "marina-demo: a amostra da marca de visto.", prov: "doc", source: "slack-amostra-visto")
+        { "document_id" => original.code }
+      end
+    },
     "inbox.archive" => -> {
       acting_as(:agent) do
         original = Original.snapshot(key: "slack-entregas", content: "sonia-demo: a nota fiscal da farinha chegou.", prov: "doc", source: "slack-entregas")
