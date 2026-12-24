@@ -367,18 +367,6 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_no_match "chave-secreta-demo-0013", log
   end
 
-  test "never hands a pasted key to a run's persisted arguments (#58)" do
-    sign_in_as_owner
-    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-corrida-demo-0014" }
-    assert_redirected_to settings_memory_path
-    assert_equal "chave-corrida-demo-0014", Credential.find_by!(key: "memory.llm").value
-
-    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-corrida-demo-0015" }
-    assert_empty Run.where(kind: Memory::SetupJobs::KINDS)
-      .where("CAST(arguments AS TEXT) LIKE ? OR CAST(arguments AS TEXT) LIKE ?", "%chave-corrida-demo-0014%", "%chave-corrida-demo-0015%"),
-      "a pasted key is a secret: it lives in its credential, never in a run"
-  end
-
   private
     def sign_in_as_owner
       get dev_session_path

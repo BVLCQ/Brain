@@ -146,5 +146,6 @@ end
 
 # The mobile subset (testing.md §4, E-21): the shell, the drawer and the main pages at a phone's 390×844.
 class MobileSystemTestCase < ApplicationSystemTestCase
+  include TextFit
   drive_at MOBILE, :chrome_mobile
 end

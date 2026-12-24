@@ -54,12 +54,16 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
       ApplicationController.helpers
     end
 
+    include SweepMemoryRuns
+
     # Runs the command's own example as the presence it serves — the owner by his session for most; an agent-only
     # command (P4-10: questions.applied) with the agent's bearer, whose token the owner issues, the cookie giving way
-    # to it — and answers the events it recorded.
+    # to it — and answers the events it recorded. A Memória job the example starts is cancelled after, under the
+    # sweep's four bounds (SweepMemoryRuns), so the next owner act is not refused busy.
     def run_command(entry)
       path = path_for(entry)
       before = Event.maximum(:id).to_i
+      runs_before = Run.maximum(:id).to_i
       if entry.declaration.agent_only?
         token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read write ]).token }
         session.process entry.verb.downcase.to_sym, "#{path}.json", params: example_for(entry).to_json,
@@ -73,6 +77,7 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
       assert_includes 200..299, session.response.status, "#{entry.name}: #{session.response.body}"
 
       recorded = Event.where(id: (before + 1)..).order(:id).to_a
+      drain_memory_runs(runs_before)
       if NO_EVENT.key?(entry.name)
         assert_empty recorded, "#{entry.name} records events now: take it off NO_EVENT"
         []

@@ -5,10 +5,6 @@
 class Configurations::MemorySlotTestsController < Configurations::BaseController
   include RefusedOnPage
 
-  command "memory.slot_test", on: :create, kind: :owner_act, ui: true, inverse: "events.undo",
-    params: { slot: { type: :string, required: true, enum: MemorySetup::Catalog.slots } },
-    example: { slot: "embeddings" }
-
   def create
     run = Memory::SetupJobs.start_slot_test(params[:slot])
     slot = I18n.t(params[:slot], scope: "memory_setup.slots")

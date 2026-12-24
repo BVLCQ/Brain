@@ -238,4 +238,31 @@ class MemoryScreenMobileTest < MobileSystemTestCase
       assert_selector "#memory-cost"
     end
   end
+
+  # The numbers sentence of each bank wraps inside its card (the evidence found "pendentes" cut off at 390), and
+  # while a job runs its status has a place of its own — the run card above, in flow — never over a row: measured
+  # with Range, every text box of the Bancos and the Servidor cards inside its card, no two intersecting, at 390 and
+  # again at 360. The toast is the shell's fixed overlay (E-11), not a text of either card.
+  test "keeps every line of the banks and the server inside their cards, with a sync queued" do
+    visit settings_memory_path
+    assert_selector "[data-memory-bank=knowledge]"
+    click_button "Sincronizar agora"
+    assert_selector "#toasts .alert", text: "Sincronizando os bancos."
+    assert_selector "[data-memory-bank-numbers]", count: 2 # the page came back: the frame's rows are read again
+
+    # The sentence's shape, whichever font the phone has: allowed to wrap, and on a line of its own under the bank.
+    # The geometry is the proof where the fonts are wide — CI's Linux Chrome measured the page at 409 against the
+    # phone's 390 — and the value is pinned here only because this Mac's fonts let the sentence fit.
+    shape = page.evaluate_script(%q{(() => { const n = document.querySelector("[data-memory-bank-numbers]"); const d = n.previousElementSibling; return { wrap: getComputedStyle(n).whiteSpace, own: n.getBoundingClientRect().top >= d.getBoundingClientRect().bottom - 0.5 }; })()})
+    assert_equal "normal", shape["wrap"], "the numbers sentence must be allowed to wrap"
+    assert shape["own"], "the numbers sentence takes its own line under the bank and its description"
+
+    assert_text_fits "section[aria-labelledby=memory-bancos]", "section"
+    assert_text_fits "section[aria-labelledby=memory-servidor]", "section"
+    assert page.evaluate_script(<<~JS), "the run card's label is not in its own place above the Bancos card"
+      (() => { const h = [...document.querySelectorAll("section[aria-labelledby] h2")].find(it => it.textContent.trim() === "Sincronizar os bancos").getBoundingClientRect();
+        const c = document.querySelector("section[aria-labelledby=memory-bancos]").getBoundingClientRect();
+        return h.bottom <= c.top + 0.5; })()
+    JS
+  end
 end

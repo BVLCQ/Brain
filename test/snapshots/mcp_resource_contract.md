@@ -306,14 +306,6 @@ Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as 
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `ref` (texto, obrigatório)
 
-### `brain_memory.mode_set`
-
-Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele — a chave vai pelo stdin, nunca por flag. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
-
-- escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
-- Parâmetros: `mode` (none | embed | full, obrigatório), `provider` (texto), `secret` (texto), `base_url` (texto), `model` (texto)
-
 ### `brain_memory.model_show`
 
 Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar.
@@ -346,14 +338,6 @@ Só no modo completo, com os modelos mentais ligados: cria os modelos do catálo
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: nenhum
 
-### `brain_memory.provider_set`
-
-Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
-
-- escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
-- Parâmetros: `slot` (llm | embeddings | reranker | decider, obrigatório), `provider` (texto), `secret` (texto), `base_url` (texto), `model` (texto)
-
 ### `brain_memory.rebuild`
 
 Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). É do dono: um agente só repassa a fala dele.
@@ -385,14 +369,6 @@ Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequê
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: nenhum
-
-### `brain_memory.slot_test`
-
-Faz a prova de um slot da memória: o servidor responde, e a prova que o slot realmente tem roda num job ao vivo. Um slot que o modo não roda é recusado. Um job de memória por vez.
-
-- escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
-- Parâmetros: `slot` (llm | embeddings | reranker | decider, obrigatório)
 
 ### `brain_memory.sync`
 

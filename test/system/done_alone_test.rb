@@ -129,41 +129,7 @@ class DoneAloneMobileTest < MobileSystemTestCase
 
     { 390 => 844, 360 => 780 }.each do |width, height|
       page.driver.browser.manage.window.resize_to(width, height)
-      check = page.evaluate_script(<<~JS)
-        (function() {
-          const row = document.querySelector("tbody tr");
-          const card = row.closest(".overflow-x-auto") || row.closest("table").parentElement;
-          const right = card.getBoundingClientRect().right;
-          const out = { over: [], split: [] };
-          const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-          let node;
-          while ((node = walker.nextNode())) {
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            for (const rect of range.getClientRects()) {
-              if (rect.width > 0 && rect.right > right + 0.5) out.over.push(node.textContent.trim().slice(0, 40));
-            }
-            for (const match of node.textContent.matchAll(/\S{4,}/g)) {
-              const word = document.createRange();
-              word.setStart(node, match.index);
-              word.setEnd(node, match.index + match[0].length);
-              if (word.getClientRects().length <= 1) continue;
-              // A name may break after a hyphen: what may not is a part between hyphens, which must sit on one line.
-              let at = match.index;
-              let whole = true;
-              for (const part of match[0].split(/(?<=-)/)) {
-                const partRange = document.createRange();
-                partRange.setStart(node, at);
-                partRange.setEnd(node, at + part.length);
-                if (partRange.getClientRects().length !== 1) { whole = false; break; }
-                at += part.length;
-              }
-              if (!whole) out.split.push(match[0]);
-            }
-          }
-          return { over: out.over, split: out.split, widest: out.over.length };
-        })()
-      JS
+      check = page.evaluate_script(format(TextFit::TEXT_FIT_JS, "tbody tr".to_json, ".overflow-x-auto".to_json, ".overflow-x-auto".to_json))
       assert_empty check["over"], "at #{width} px a line of the row runs past the card: #{check['over'].inspect}"
       assert_empty check["split"], "at #{width} px a word of the row is split across lines: #{check['split'].inspect}"
     end
