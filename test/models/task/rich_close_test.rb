@@ -152,7 +152,8 @@ class Task::RichCloseTest < ActiveSupport::TestCase
   end
 
   test "closes without a win that is the owner's to bring back, and says so" do
-    acting_as(:owner) { Win.record(title: "Forno novo instalado").withdraw }
+    # His withdrawal speaks for its own ref (blocker B): the close's win would be this task's, the same place.
+    acting_as(:owner) { Win.record(title: "Forno novo instalado", ref: tasks(:forno_novo)).withdraw }
 
     %i[ agent unattended ].each do |who|
       Task.transaction(requires_new: true) do
@@ -165,18 +166,26 @@ class Task::RichCloseTest < ActiveSupport::TestCase
       end
     end
 
-    acting_as(:owner) { tasks(:forno_novo).reload.close(win: "Forno novo instalado") }
-    assert_equal 1, Win.where(title: "Forno novo instalado").count
+    # A win he withdrew without a ref is another place (blocker B): the close records the title for the task, and its
+    # event says the win it made, with the refusal note gone.
+    acting_as(:owner) { Win.record(title: "Forno novo religado").withdraw }
+    task = Task.find(tasks(:forno_novo).id) # a clean face: the withdrawn attempts above left their note on the cached one
+    acting_as(:agent) { rich_close(task, win: "Forno novo religado") }
+    won = Win.where(title: "Forno novo religado").sole
+    assert_equal tasks(:forno_novo), won.ref
+    closed = task.events.where(action: "task_closed").sole
+    assert_equal won.code, closed.particulars["win"]
+    assert_nil closed.particulars["win_refused"]
   end
 
   private
     # Reopened, and not by the owner, whose reopening an agent never closes again (#70).
     def reopened_by_system(task) = acting_as(:system) { task.reopen(reason: "faltou conferir o centeio") }
 
-    def rich_close(task, documents: %w[ SRC-0902 src-0901 ], who: :agent)
+    def rich_close(task, documents: %w[ SRC-0902 src-0901 ], who: :agent, win: "Forno novo instalado")
       acting_as(who) do
         task.close(how: "instalado e testado pelo Heitor-demo", outcome: "primeira fornada saiu às 5h", evidence: evidences(:forno_conferido),
-          documents:, win: "Forno novo instalado", impact: IMPACT, prov: "doc", source: "SRC-0904")
+          documents:, win:, impact: IMPACT, prov: "doc", source: "SRC-0904")
       end
     end
 end
