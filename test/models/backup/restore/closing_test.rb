@@ -4,6 +4,7 @@ require "test_helper"
 # copy stays on with today's settings; on today and off in the copy stays off, and he is told; and the way back is exact. The Brain
 # of this process is the one that comes; the one that leaves is in a file.
 class Backup::Restore::ClosingTest < ActiveSupport::TestCase
+  include QuietWatchMachine
   include Restoring
 
   HOSTED = { mode: "full", providers: { "llm" => "openai" }, mental_models: true }.freeze
@@ -182,16 +183,10 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     memory_on = -> { Services::Watch.new(Memory::Runtime.new).send(:memory_on?) }
     assert memory_on.call
     going_live(changed(&OPENINGS["extension:hindsight"][1])) do
-      # The watch's off look still asks the decider's lock (P5-10c): the fake machine answers, and answers quietly.
-      Memory::Runtime.machine = FakeRuntimeMachine.new
       assert_not memory_on.call
       assert_no_difference(-> { Run.count }) { Services::WatchJob.perform_now }
       assert_no_enqueued_jobs(only: Memory::SyncJob) { Memory::Sync.request_later }
     end
-  ensure
-    machine = Memory::Runtime.machine
-    FileUtils.rm_rf(machine.data_dir) if machine.is_a?(FakeRuntimeMachine)
-    Memory::Runtime.machine = RefusingRuntimeMachine.new
   end
 
   test "keeps a withdrawn yes to a door withdrawn, and never writes a token's digest or a repository's folder" do

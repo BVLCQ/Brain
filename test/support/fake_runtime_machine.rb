@@ -230,3 +230,21 @@ class RefusingRuntimeMachine
     define_method(name) { |*, **| raise Touched, "a test reached Memory::Runtime##{name} without a FakeRuntimeMachine" }
   end
 end
+
+# The tests that run the watch — a round's Serviços step, a restore's closing, the watch itself — take this quiet
+# fake: the look asks the local decider's lock even with memory off (P5-10c), and the refusing machine stops every
+# test that reaches it. The fake answers the probe (a file nobody holds) and runs nothing; the refusing machine
+# comes back after each test.
+module QuietWatchMachine
+  extend ActiveSupport::Concern
+
+  included do
+    setup { Memory::Runtime.machine = FakeRuntimeMachine.new }
+
+    teardown do
+      machine = Memory::Runtime.machine
+      FileUtils.rm_rf(machine.data_dir) if machine.is_a?(FakeRuntimeMachine)
+      Memory::Runtime.machine = RefusingRuntimeMachine.new
+    end
+  end
+end

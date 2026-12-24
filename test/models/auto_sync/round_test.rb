@@ -7,7 +7,7 @@ require "test_helper"
 # denials as questions (P4-10), and revokes the token; with no agent, a warning and the round goes on. Who may start a
 # round is the kind's class (ADR-0003). In a fake home (FakeHarnessMachine), whose answer stands in for the agent.
 class AutoSync::RoundTest < ActiveSupport::TestCase
-  include ActiveJob::TestHelper, GitFixtures, ConnectedAgent
+  include ActiveJob::TestHelper, GitFixtures, ConnectedAgent, QuietWatchMachine
 
   URL = FakeHarnessMachine::URL
   SESSION = "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d"

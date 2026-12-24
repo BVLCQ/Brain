@@ -3,6 +3,7 @@ require "test_helper"
 # Configurações writes, part B (P3-13; B-12, B-14, G-03, G-04, spec/06 §2): Rotina, Fontes, Repositórios, Portas and the
 # theme, through the owner's page and the JSON face, for every presence.
 class SettingsWritesBTest < ActionDispatch::IntegrationTest
+  include QuietWatchMachine
   TOKENS = {
     "escrita" => { client_id: "claude-code", scopes: %w[ read write ] },
     "relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },

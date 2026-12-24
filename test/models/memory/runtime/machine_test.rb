@@ -196,6 +196,9 @@ class Memory::Runtime::MachineTest < ActiveSupport::TestCase
   end
 
   test "answers who has a file open, by their pids, and nobody when lsof is not there" do
+    skip "no lsof on this machine; the stop's refusals without it are tested on the fake (the lock held, the kernel naming nobody)" unless
+      Memory::Runtime::Machine.lsof_programs.any? { File.file?(it) && File.executable?(it) }
+
     Dir.mktmpdir do |dir|
       path = Pathname(dir).join("server.lock")
       File.open(path, "w") do |held|

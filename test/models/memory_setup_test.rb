@@ -447,14 +447,16 @@ class MemorySetupTest < ActiveSupport::TestCase
     pin_decider_lock
     MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
 
-    acting_as(:owner) { MemorySetup.current.configure(mode: "none") }
+    Brain::Platform.as("apple_silicon") { acting_as(:owner) { MemorySetup.current.configure(mode: "none") } }
     assert_equal 1, Run.where(kind: "decider_stop").count, "a local decider with no memory is a server left running"
 
     MemorySetup.delete_all
     MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
     assert_no_difference -> { Run.where(kind: "decider_stop").count } do
-      acting_as(:owner) { MemorySetup.current.configure(mode: "embed", slots: { llm: { provider: "anthropic", key: LLM_KEY } }) }
-      acting_as(:owner) { MemorySetup.current.configure(slots: { llm: { key: "outra-chave-demo" } }) }
+      Brain::Platform.as("apple_silicon") do
+        acting_as(:owner) { MemorySetup.current.configure(mode: "embed", slots: { llm: { provider: "anthropic", key: LLM_KEY } }) }
+        acting_as(:owner) { MemorySetup.current.configure(slots: { llm: { key: "outra-chave-demo" } }) }
+      end
     end
   end
 
@@ -492,6 +494,18 @@ class MemorySetupTest < ActiveSupport::TestCase
       assert_not Run.exists?(kind: "decider_stop"), who.to_s
     end
     assert_equal "local", MemorySetup.current.reload.provider_of("decider")
+  end
+
+  test "an agent relaying the owner's quoted ok stops the decider too: the stop follows his words" do
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+
+    Current.set(presence: "agent", actor_name: "claude-code", quote: "Ok") do
+      MemorySetup.current.configure(slots: { decider: { provider: "hindsight" } })
+    end
+
+    run = Run.find_by!(kind: "decider_stop")
+    assert_equal "agent", run.presence
+    assert_equal "hindsight", MemorySetup.current.reload.provider_of("decider")
   end
 
   test "a decider or memory job under way keeps the stop out, and says so where the owner acted" do
