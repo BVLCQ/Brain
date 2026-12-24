@@ -1,0 +1,27 @@
+<%# Bancos (spec/05 §7, P5-10b; the prototype's bancosHtml): one row per bank — the documents and the pending from
+    Brain's own record, when its last sync was, the facts from the server in the frame below, so the page never
+    waits —, then Sincronizar agora (a live job, a run card beside the others) and Reconstruir…, whose dropdown
+    carries the preview the owner confirms: what it wipes and sends again, the cost the model computed, and the
+    digest that binds what he saw to what runs (spec/05 §2: the cost confirmed is the cost paid). The act is
+    irreversible: what comes back is Brain's corpus. Keys: S sincroniza, R abre o Reconstruir (keyboard.md). %>
+<section class="card <%= local_assigns[:klass] %> border border-base-300 bg-base-100" aria-labelledby="memory-bancos">
+  <div class="card-body gap-3">
+    <h2 id="memory-bancos" class="text-lg font-semibold"><%= t(".title") %></h2>
+
+    <%= turbo_frame_tag "memory_bancos", src: settings_memory_banks_path do %>
+      <p class="text-sm text-muted"><%= t(".loading") %></p>
+    <% end %>
+
+    <div class="flex flex-wrap gap-2">
+      <%= hotkey_button_to t(".sync"), settings_memory_syncs_path, key: "s", class: "btn btn-sm",
+        form: { class: "contents" }, data: { command: "memory-sync" } %>
+      <details class="dropdown dropdown-end" data-memory-rebuild>
+        <summary class="btn btn-ghost btn-sm"><%= t(".rebuild") %></summary>
+        <%= turbo_frame_tag "memory_rebuild_preview", src: settings_memory_rebuild_path,
+          class: "dropdown-content z-10 card card-sm w-80 border border-base-300 bg-base-100 p-3 shadow flex flex-col gap-2 items-stretch" do %>
+          <p class="text-sm text-muted"><%= t(".rebuild_loading") %></p>
+        <% end %>
+      </details>
+    </div>
+  </div>
+</section>

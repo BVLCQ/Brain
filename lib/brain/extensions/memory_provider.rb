@@ -11,6 +11,10 @@ module Brain
     #   `queued` maps each id to the Document that store sent, and a bank holding another version of it is not done. A
     #   nil Document (one removed or changed since) is done once the bank holds any version;
     # - `forget(id, bank:)` removes the document and what was drawn from it; a document the bank lacks is forgotten;
+    # - `facts(bank)` (P5-10b) answers an Integer: the facts the bank holds (the server's own count, its nodes by
+    #   fact type), for the Bancos card. A server that does not answer raises Unavailable;
+    # - `version` (P5-10b) answers a String, the server's own API version, for the Servidor card. A server that does
+    #   not answer raises Unavailable;
     # - `environment(setup)`, when its server runs in a container, answers the variables that container reads for the
     #   Setup: a Hash of name → String, or → Secret where a slot's key goes. The provider never reads a key (spec/11 R8):
     #   the Core's Memory::EnvFile puts each in, and writes only the `HINDSIGHT_API_*` variables (ADR-0004 §4);

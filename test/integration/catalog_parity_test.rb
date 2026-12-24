@@ -11,11 +11,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face.
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
   # shrinks.
-  # P5-10a's three are the Memória screen's applies: a mode or provider change and a slot's test are the owner's act
-  # with his key and consent (they carry no agent face; the JSON answers his session alone), and they become commands
-  # with the rest of this screen's writes — the debt is homed in P5-10b (docs/plan/checklists/P5-10.md).
+  # P5-10a's three left this list in P5-10b (they became `memory.mode_set`, `memory.provider_set` and
+  # `memory.slot_test`, with the rest of the screen's writes — docs/plan/checklists/P5-10.md); Atualizar waits for
+  # P5-10e.
   NOT_YET_COMMANDS = %w[
-    configurations/memory_modes#update configurations/memory_providers#update configurations/memory_slot_tests#create
     configurations/native_extensions#create configurations/native_extensions#destroy
     configurations/extensions/activations#create configurations/extensions/deactivations#create
     configurations/uninstalls#create
@@ -123,6 +122,11 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "questions.retract_answer" => -> { acting_as(:owner) { questions(:empreiteiro).respond(answer: "caio-demo") }; "/revisao/ASK-0901" },
     "review.accept_batch" => "/revisao",
     "memory.ask" => "/perguntas/nova", "memory.conversation_rename" => "/perguntas/9101/renomear", "memory.conversation_delete" => "/perguntas/9102",
+    # The Memória screen's writes (P5-10b): the mode's and the slots' forms, and the banks' and server's buttons, on
+    # the screen; the rebuild's form is the dialog the preview frame draws (its own URL is where the form is).
+    "memory.mode_set" => "/configuracoes/memoria", "memory.provider_set" => "/configuracoes/memoria",
+    "memory.slot_test" => "/configuracoes/memoria", "memory.sync" => "/configuracoes/memoria",
+    "memory.rebuild" => "/configuracoes/memoria/reconstrucao", "memory.repair" => "/configuracoes/memoria",
     "settings.profile_update" => "/configuracoes/perfil/editar",
     "settings.profile_apply" => "/configuracoes/perfil",
     "settings.profile_discard" => "/configuracoes/perfil",
@@ -306,6 +310,12 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     Brain::Commands::Catalog.entries.each do |entry|
       path = "#{path_for(entry)}.json"
 
+      # The Memória screen is one live job at a time (spec/05 §7), and a queued job never runs in tests: the sweep
+      # cancels, as the owner and through the model's own method, only the run the entry it just posted started
+      # (by id, captured before), so the screen's own busy rule cannot fail the next entry — and cannot hide its
+      # loss either: the rule keeps its own tests in real use (MemoryScreenWritesTest, Memory::SetupJobsTest).
+      started_before = Run.maximum(:id).to_i
+
       if entry.declaration.agent_only?
         token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read write ]) }.token
         process entry.verb.downcase.to_sym, path, params: example_for(entry).to_json,
@@ -320,7 +330,20 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       assert_response :success, "#{entry.name}: #{response.body}"
       assert_equal true, response.parsed_body["ok"], entry.name
       assert response.parsed_body["data"], entry.name
+
+      acting_as(:owner) do
+        Run.where(kind: Memory::SetupJobs::KINDS).where("id > ?", started_before)
+          .where.not(status: Run::STATUSES.slice(:canceled, :succeeded, :failed).values).find_each(&:cancel)
+      end
     end
+  end
+
+  # The rebuild's example is pinned to the demo corpus (the command's own example must succeed on the demo
+  # fixtures, and the digest is the one argument a rebuild takes): the demo is fixed, and a corpus that ever
+  # changes fails here, naming the re-pin.
+  test "pins the rebuild's example digest to the demo corpus" do
+    assert_equal Memory::Corpus.new.digest, Brain::Commands::Catalog.find("memory.rebuild").example["digest"],
+      "memory.rebuild's example digest is not the demo corpus's: re-pin it from Memory::Corpus.new.digest on the fixtures"
   end
 
   private

@@ -1,0 +1,115 @@
+{
+  "name": "P5-10b",
+  "description": "P5-10b on the bakery demo: the Memória screen's part b — the Bancos card (documents, pending, last sync from Brain's own record; the facts in the frame), Sincronizar agora as a live job cancelled in-scenario, the rebuild's dialog with the model's own preview (what it wipes and sends, the cost the model computed, the digest that binds it) opened and cancelled, the Servidor card (state, version, the loopback address) with Reparar started and cancelled, and Custo do mês inside the Servidor card as the owner picked. The capture machine has no memory server, so the cards say what the checks answered and the facts say the server did not tell. Every job the scenario starts is cancelled in-scenario, so it reruns after itself; it ends with memory none, as P5-10a's does.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'MemorySetup.destroy_all; Credential.where(\"key LIKE ?\", \"memory.%\").destroy_all; Run.where(kind: %w[memory_apply memory_slot_test memory_sync memory_rebuild memory_repair]).find_each { |run| next if run.finished?; Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { run.cancel } }' — so every run of the scenario starts from memory's defaults (mode embed, no providers, no keys) with nothing unfinished, whatever ran before. Events are immutable, so the seed cancels the screen's jobs; it never deletes them.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-tiles]"
+    },
+    {
+      "expect_text": "Bancos"
+    },
+    {
+      "expect_text": "Servidor"
+    },
+    {
+      "expect_text": "Custo do mês"
+    },
+    {
+      "wait_for": "turbo-frame#memory_bancos [data-memory-bank=memory]"
+    },
+    {
+      "wait_for": "turbo-frame#memory_servidor [data-memory-servidor-state]"
+    },
+    {
+      "expect_text": "um servidor remoto não é permitido"
+    },
+    {
+      "screenshot": "memoria-b-pagina"
+    },
+    {
+      "click": "role=button[name='Sincronizar agora']"
+    },
+    {
+      "expect_text": "Sincronizando os bancos · pode sair desta tela."
+    },
+    {
+      "screenshot": "memoria-b-sincronizar"
+    },
+    {
+      "click": "role=button[name='Cancelar o job']"
+    },
+    {
+      "wait_for": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "expect_text": "cancelado"
+    },
+    {
+      "click": "[data-memory-rebuild] summary"
+    },
+    {
+      "wait_for": "turbo-frame#memory_rebuild_preview form[action='/configuracoes/memoria/reconstrucao']"
+    },
+    {
+      "expect_text": "Reconstruir os dois bancos?"
+    },
+    {
+      "expect_text": "Custo estimado:"
+    },
+    {
+      "screenshot": "memoria-b-reconstruir-previa"
+    },
+    {
+      "click": "turbo-frame#memory_rebuild_preview role=button[name='Cancelar']"
+    },
+    {
+      "click": "role=button[name='Reparar']"
+    },
+    {
+      "expect_text": "Reparando a memória · pode sair desta tela."
+    },
+    {
+      "click": "role=button[name='Cancelar o job']"
+    },
+    {
+      "wait_for": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "expect_text": "cancelado"
+    },
+    {
+      "screenshot": "memoria-b-jobs-cancelados"
+    },
+    {
+      "click": "role=button[name='Usar nenhuma']"
+    },
+    {
+      "expect_text": "Memória no modo nenhuma"
+    },
+    {
+      "screenshot": "memoria-b-modo-nenhuma"
+    }
+  ]
+}

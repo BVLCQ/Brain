@@ -47,6 +47,20 @@ class Hindsight::ProviderTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Hindsight::Provider.check("reflect", server:) }
   end
 
+  # P5-10b: the facts the bank holds (the server's own count) and its version, for the Bancos and Servidor cards.
+  test "answers the facts a bank holds and the server's version, and a bank the server lacks holds none" do
+    Hindsight::Provider.store([ decision, win ], bank: "memory")
+
+    assert_equal 2, Hindsight::Provider.facts("memory")
+    assert_equal 0, Hindsight::Provider.facts("knowledge")
+    assert_equal "1.3.0", Hindsight::Provider.version
+
+    stub_request(:get, "http://127.0.0.1:8890/v1/default/banks/brain-knowledge/stats").to_return(body: { detail: "Bank not found" }.to_json, status: 404)
+    assert_equal 0, Hindsight::Provider.facts("knowledge"), "a bank the server does not hold yet answers zero"
+    stub_request(:any, %r{/stats\z}).to_raise(Errno::ECONNREFUSED)
+    assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { Hindsight::Provider.facts("memory") }
+  end
+
   test "says why a check failed, in words, and treats a server that does not answer as unavailable" do
     stub_request(:get, "http://127.0.0.1:8890/health").to_return(body: { status: "healthy", database: "disconnected" }.to_json)
     error = assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { Hindsight::Provider.check("health", server: "http://127.0.0.1:8890") }

@@ -5,8 +5,8 @@
 # (ADR-0027). The owner asks for them in person; an agent alone or an unattended run is refused by the kinds and by
 # Autonomy::Policy before anything starts.
 class Memory::SetupJobs
-  # The kinds this screen starts, as Run stores them.
-  KINDS = %w[ memory_apply memory_slot_test ].freeze
+  # The kinds this screen starts, as Run stores them (P5-10b adds the banks' and the server's).
+  KINDS = %w[ memory_apply memory_slot_test memory_sync memory_rebuild memory_repair ].freeze
 
   class << self
     # The settings' apply: the server recreated with what the owner saved, then the verify sequence. Nothing applies
@@ -31,6 +31,37 @@ class Memory::SetupJobs
 
       refuse_when_busy
       Run.start(:memory_slot_test, arguments: { "slot" => slot })
+    end
+
+    # The banks' sync asked now (P5-10b, spec/05 §7 "sincronizar agora"): the run the debounced asks would run, on a
+    # card. Memory off has nothing to feed, refused in words; the sync itself stays bookkeeping — its rows record no
+    # event, whatever voice asked.
+    def sync_now
+      if Memory.provider.nil?
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.nothing_to_sync"), field: "mode")
+      end
+
+      refuse_when_busy
+      Run.start(:memory_sync)
+    end
+
+    # The rebuild (P5-10b, spec/05 §2): the banks cleared and everything sent again, only what the owner confirmed in
+    # the dialog — the digest the preview showed rides the run, and a corpus that changed since is refused in the
+    # step, so the cost confirmed is the cost paid. Memory off is refused here, before the run exists.
+    def rebuild(digest)
+      if Memory.provider.nil?
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.nothing_to_rebuild"), field: "mode")
+      end
+
+      refuse_when_busy
+      Run.start(:memory_rebuild, arguments: { "digest" => digest })
+    end
+
+    # The server's Reparar (P5-10b, spec/05 §1): what the runtime's own diagnose names, repaired, then the verify
+    # sequence — never an install (a Reparar press never asks for the owner's password; the step says so).
+    def repair
+      refuse_when_busy
+      Run.start(:memory_repair)
     end
 
     # The local decider's stop, as the system (P5-10c, ADR-0028): the owner's act that turned it off or picked
@@ -76,6 +107,34 @@ class Memory::SetupJobs
         runtime.check("forget")
         I18n.t("runs.kinds.memory_slot_test.results.bank")
       end
+    end
+
+    # The words a sync's or a rebuild's step answers with (P5-10b): the report's numbers, in the screen's terms.
+    # Nothing to do says so.
+    def sync_report(report, kind: "memory_sync")
+      if report.sent.zero? && report.confirmed.zero? && report.forgotten.zero?
+        I18n.t("runs.kinds.#{kind}.results.nothing", pending: report.pending)
+      else
+        I18n.t("runs.kinds.#{kind}.results.done", sent: report.sent, confirmed: report.confirmed,
+          forgotten: report.forgotten, pending: report.pending)
+      end
+    end
+
+    # The repair the runtime's own diagnose names (P5-10b): the repair run, or a skip that says why — nothing to
+    # fix, or a runtime that was never installed, which a Reparar press does not install (it may ask the owner's
+    # password; installing the memory is its own act, with its own job).
+    def repair_diagnosed
+      runtime = Memory::Runtime.new
+      repair = runtime.diagnose.repair
+
+      if repair.blank?
+        raise Run::Skipped, I18n.t("runs.kinds.memory_repair.skips.nothing")
+      elsif repair == "install"
+        raise Run::Skipped, I18n.t("runs.kinds.memory_repair.skips.install")
+      end
+
+      runtime.repair(repair)
+      I18n.t("runs.kinds.memory_repair.results.done", repair: I18n.t(repair, scope: "runs.kinds.memory_repair.repairs"))
     end
 
     # The runs of this screen, newest last, for the page's cards: the ones under way, and the last one that ended, so

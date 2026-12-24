@@ -94,4 +94,92 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
     assert_equal "falhou", run.steps.find_by(key: "server").state
     assert_predicate run.steps.find_by(key: "probe"), :pending?
   end
+
+  # P5-10b: the banks' and the server's own jobs — the sync asked now, the rebuild the dialog confirmed, the repair
+  # the diagnose names — each one owner act, one memory job at a time.
+  test "starts the banks' sync now, and refuses memory off and a second memory job" do
+    run = acting_as(:owner) { Memory::SetupJobs.sync_now }
+
+    assert_equal [ "memory_sync", %w[ sync ], "Sincronizar os bancos" ], [ run.kind, run.steps.order(:position).map(&:key), run.title ]
+
+    assert_raises(Brain::Error::Validation, "one memory job at a time") do
+      acting_as(:owner) { Memory::SetupJobs.sync_now }
+    end
+    acting_as(:owner) { run.cancel }
+
+    MemorySetup.current.update!(mode: "none")
+    assert_raises(Brain::Error::Validation, "nothing to feed when memory is off") do
+      acting_as(:owner) { Memory::SetupJobs.sync_now }
+    end
+    assert_equal 1, Run.where(kind: "memory_sync").count
+  end
+
+  test "starts the rebuild with the digest the owner confirmed, and refuses memory off" do
+    digest = Memory::Sync.new.preview.digest
+
+    run = acting_as(:owner) { Memory::SetupJobs.rebuild(digest) }
+    assert_equal [ "memory_rebuild", digest ], [ run.kind, run.arguments["digest"] ]
+    assert_equal %w[ rebuild ], run.steps.order(:position).map(&:key)
+    acting_as(:owner) { run.cancel }
+
+    MemorySetup.current.update!(mode: "none")
+    assert_raises(Brain::Error::Validation, "nothing to rebuild when memory is off") do
+      acting_as(:owner) { Memory::SetupJobs.rebuild(digest) }
+    end
+    assert_equal 1, Run.where(kind: "memory_rebuild").count
+  end
+
+  test "runs the sync's step and answers with the report's numbers" do
+    acting_as(:owner) { Memory::SetupJobs.sync_now }
+    Run.order(:id).last.execute_now
+    step = Run.order(:id).last.steps.find_by(key: "sync")
+
+    assert_equal "feito", step.state
+    assert_match(/Bancos sincronizados|Nada a enviar/, step.message, "the report's numbers, in the screen's words")
+  end
+
+  test "runs the rebuild's step, and refuses a corpus that changed since the preview, wiping nothing" do
+    digest = Memory::Sync.new.preview.digest
+
+    acting_as(:owner) { Memory::SetupJobs.rebuild(digest) }
+    Run.order(:id).last.execute_now
+    assert_equal "concluido", Run.order(:id).last.reload.status
+    rows = Memory::Document.count
+
+    acting_as(:owner) { Memory::SetupJobs.rebuild("0#{digest}") }
+    Run.order(:id).last.execute_now
+    run = Run.order(:id).last
+
+    assert_equal "falhou", run.reload.status
+    assert_includes run.steps.find_by(key: "rebuild").message, I18n.t("memory.rebuild.stale")
+    assert_equal rows, Memory::Document.count, "a stale rebuild wipes nothing"
+  end
+
+  test "runs the repair's step over what the diagnose names, and never installs" do
+    machine = FakeRuntimeMachine.new.installed!.answer(/ compose .* ps /, %({"Service":"hindsight","State":"running","Health":"healthy"}))
+    Memory::Runtime.machine = machine
+    stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(body: { data: [ { id: Memory::Runtime::LmStudio::MODEL } ] }.to_json)
+
+    acting_as(:owner) { Memory::SetupJobs.repair }
+    Run.order(:id).last.execute_now
+    run = Run.order(:id).last.reload
+
+    assert_equal "concluido", run.status
+    assert_equal I18n.t("runs.kinds.memory_repair.skips.nothing"), run.steps.find_by(key: "repair").message
+    assert_equal "feito", run.steps.find_by(key: "health").state, "the repair's verify sequence ran"
+
+    bare = FakeRuntimeMachine.new
+    Memory::Runtime.machine = bare
+    acting_as(:owner) { Memory::SetupJobs.repair }
+    Run.order(:id).last.execute_now
+    run = Run.order(:id).last.reload
+
+    assert_equal "concluido", run.status
+    assert_equal I18n.t("runs.kinds.memory_repair.skips.install"), run.steps.find_by(key: "repair").message
+    assert_empty bare.calls.grep_v(/which|ps\b/), "a Reparar press never installs"
+  ensure
+    Memory::Runtime.machine = RefusingRuntimeMachine.new
+    FileUtils.rm_rf(machine.data_dir)
+    FileUtils.rm_rf(bare.data_dir)
+  end
 end

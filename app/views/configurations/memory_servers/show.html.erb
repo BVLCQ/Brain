@@ -1,0 +1,15 @@
+<%# The Servidor card's body (P5-10b, spec/05 §7), in its frame: the state as the health check answered it, the
+    server's own version, and the loopback address Brain started it at — the runtime state's record, never an ask of
+    the machine. The card decides nothing: what the port repair offers stays Saúde's (Q-46). %>
+<%= turbo_frame_tag "memory_servidor" do %>
+  <div class="flex flex-wrap items-center gap-2" data-memory-servidor-state="<%= @server.state %>">
+    <span class="font-medium"><%= @server.value %></span>
+    <% if @version.present? %>
+      <span class="text-sm text-muted">· <%= t(".version", version: @version) %></span>
+    <% end %>
+    <% if @port.present? %>
+      <span class="text-sm text-muted">· <code class="font-mono">127.0.0.1:<%= @port %></code> · <%= t(".local") %></span>
+    <% end %>
+  </div>
+  <p class="text-sm"><%= @server.note %></p>
+<% end %>

@@ -64,6 +64,17 @@ module Hindsight
         new.forget(id, bank:)
       end
 
+      # The facts the bank holds (P5-10b, spec/05 §7): the server's own count, its nodes by fact type. The knowledge
+      # bank stores verbatim, so it holds none and answers zero.
+      def facts(bank)
+        new.facts(bank)
+      end
+
+      # The server's own API version (P5-10b, spec/05 §7), for the Servidor card.
+      def version
+        new.version
+      end
+
       # The container's variables for the setup (Environment); the Core fills in the keys.
       def environment(setup)
         Environment.new(setup).variables
@@ -152,6 +163,20 @@ module Hindsight
       true
     rescue Client::Failed => error
       missing?(error) ? true : raise
+    end
+
+    # The facts the bank holds (P5-10b, spec/05 §7): the server's nodes by fact type, summed. A bank the server does
+    # not hold yet answers zero.
+    def facts(bank)
+      stats = reachable { @client.stats(BANKS.fetch(bank)) }
+      stats.fetch("nodes_by_fact_type", {}).sum { |_kind, count| count.to_i }
+    rescue Client::Failed => error
+      missing?(error) ? 0 : raise
+    end
+
+    # The server's own API version (P5-10b, spec/05 §7).
+    def version
+      reachable { @client.version }.fetch("api_version", "")
     end
 
     # The memory bank's answer, written by the server's LLM. Brain 2 read `text`, or `answer` on older servers. A bank

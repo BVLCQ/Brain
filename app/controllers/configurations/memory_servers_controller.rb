@@ -1,0 +1,35 @@
+# The Servidor card's body (P5-10b, spec/05 §7), read on its own so the page never waits: the server's state as the
+# health check answered it, its own version, and the loopback address Brain started it at — the runtime state's
+# record. It shows what is, and decides nothing: the port repair's offering stays Saúde's (Q-46). Only reads, the
+# owner's on both faces.
+class Configurations::MemoryServersController < Configurations::BaseController
+  def show
+    overview = Memory::Overview.new
+    @server = overview.server
+    @port = port
+    @version = version
+
+    respond_to do |format|
+      format.html
+      format.json do
+        render json: { ok: true, data: { state: @server.state, value: @server.value, port: @port, version: @version },
+          summary: @server.note }
+      end
+    end
+  end
+
+  private
+    # The address Brain started the server at, its own record — never an ask of the machine (spec/05 §1: the state).
+    def port
+      Memory.mode == "none" ? nil : Memory::Runtime.new.state.port
+    end
+
+    # The server's own word on what it is; nothing when it does not answer (the state's words cover that card).
+    def version
+      return if Memory.provider.nil?
+
+      Memory.provider.attributes.fetch(:provider).constantize.version
+    rescue Brain::Extensions::MemoryProvider::Unavailable
+      nil
+    end
+end

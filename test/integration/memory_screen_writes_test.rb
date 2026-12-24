@@ -80,6 +80,85 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_equal "memory_apply", Run.order(:id).last.kind
   end
 
+  test "synchronizes the banks now, as a live job, and refuses what has nothing to feed" do
+    sign_in_as_owner
+    post settings_memory_syncs_path
+
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Sincronizando os bancos", response.body
+    assert_equal "memory_sync", Run.order(:id).last.kind
+
+    post settings_memory_syncs_path
+    assert_redirected_to settings_path, status: :see_other
+    follow_redirect!
+    assert_match "Um job da memória já está rodando", response.body
+
+    acting_as(:owner) { Run.order(:id).last.cancel }
+    MemorySetup.create!(mode: "none")
+    post settings_memory_syncs_path
+    assert_redirected_to settings_path, status: :see_other
+    follow_redirect!
+    assert_match "nada a sincronizar", response.body
+    assert_equal 1, Run.where(kind: "memory_sync").count, "memory off starts nothing"
+  end
+
+  test "shows what a rebuild sends, and starts it only with the digest the owner confirmed" do
+    sign_in_as_owner
+    get settings_memory_rebuild_path
+
+    assert_response :success
+    assert_select "form[action=?][method=post]", settings_memory_rebuild_path
+    assert_select "form[data-turbo-frame=_top] input[name=digest][value=?]", Memory::Corpus.new.digest
+    assert_select "p", text: /Custo estimado/
+
+    post settings_memory_rebuild_path, params: { digest: Memory::Corpus.new.digest }
+    assert_response :unprocessable_content
+    assert_match %r{data-gate="confirm"}, response.body
+    assert_select "p", text: /Apaga os bancos e manda tudo de novo/, count: 0
+
+    post settings_memory_rebuild_path, params: { digest: Memory::Corpus.new.digest,
+      gate: { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Reconstruindo os bancos", response.body
+    rebuild = Run.order(:id).last
+    assert_equal "memory_rebuild", rebuild.kind
+    assert_equal Memory::Corpus.new.digest, rebuild.arguments["digest"]
+  end
+
+  test "refuses a rebuild whose corpus changed since the preview, wiping nothing" do
+    sign_in_as_owner
+    acting_as(:owner) { decisions(:forno_lenha).update!(context: "A reforma da loja troca a cozinha: mudou depois da prévia.") }
+    rows = Memory::Document.count
+    stale = "f#{Memory::Corpus.new.digest[1..]}"
+
+    post settings_memory_rebuild_path, params: { digest: stale }
+    assert_response :unprocessable_content
+    post settings_memory_rebuild_path, params: { digest: stale, gate: { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Reconstruindo os bancos", response.body
+    run = Run.order(:id).last
+    assert_equal stale, run.arguments["digest"], "the digest posted rides the run"
+    assert_equal rows, Memory::Document.count, "nothing wiped before the job refuses"
+  end
+
+  test "repairs what the diagnose names, and never starts a second memory job" do
+    sign_in_as_owner
+    post settings_memory_repairs_path
+
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Reparando a memória", response.body
+    assert_equal "memory_repair", Run.order(:id).last.kind
+
+    post settings_memory_repairs_path
+    assert_redirected_to settings_path, status: :see_other
+    follow_redirect!
+    assert_match "Um job da memória já está rodando", response.body
+  end
+
   test "keeps the writes the owner's: an agent alone and an unattended run are refused on both faces" do
     [ "escrita", "noturno", "leitura" ].each do |token|
       as_token(token, :patch, settings_memory_mode_path(format: :json), { mode: "none" })
@@ -89,6 +168,15 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
       assert_response :forbidden, token
 
       as_token(token, :post, settings_memory_slot_test_path(format: :json), { slot: "embeddings" })
+      assert_response :forbidden, token
+
+      as_token(token, :post, settings_memory_syncs_path(format: :json), {})
+      assert_response :forbidden, token
+
+      as_token(token, :post, settings_memory_rebuild_path(format: :json), { digest: "x" })
+      assert_response :forbidden, token
+
+      as_token(token, :post, settings_memory_repairs_path(format: :json), {})
       assert_response :forbidden, token
     end
 
@@ -124,6 +212,42 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal %w[ cost documents server ], response.parsed_body["data"].keys.sort
     assert_equal "no ar", response.parsed_body.dig("data", "server", "value")
+  end
+
+  test "answers the Bancos and Servidor cards in their frames, on both faces, saying what a missing server means" do
+    sign_in_as_owner
+    acting_as(:owner) do
+      Memory::Document.create!(bank: "memory", document_id: "SRC-0901", signature: "assinatura-demo", state: "stored", stored_at: Time.current)
+    end
+
+    get settings_memory_banks_path
+    assert_response :success
+    assert_select "turbo-frame#memory_bancos [data-memory-bank=memory]", text: /1 documento/
+    assert_select "turbo-frame#memory_bancos [data-memory-bank=knowledge]", text: /nunca/
+
+    get settings_memory_banks_path(format: :json)
+    assert_response :success
+    assert_equal %w[ banks facts ], response.parsed_body["data"].keys.sort
+
+    get settings_memory_server_path
+    assert_response :success
+    assert_select "turbo-frame#memory_servidor [data-memory-servidor-state=up]"
+    assert_select "turbo-frame#memory_servidor", text: /Hindsight 1\.3\.0/
+
+    acting_as(:owner) { Memory::Runtime.new.state.update(port: 8890) }
+    get settings_memory_server_path
+    assert_select "turbo-frame#memory_servidor code", text: /127\.0\.0\.1:8890/
+    assert_select "turbo-frame#memory_servidor", text: /só nesta máquina/
+
+    stub_request(:any, SERVER).to_raise(Errno::ECONNREFUSED)
+    get settings_memory_server_path(format: :json)
+    assert_response :success
+    assert_nil response.parsed_body.dig("data", "version"), "a server that does not answer leaves the version out"
+
+    extensions(:hindsight).update!(enabled: false)
+    get settings_memory_banks_path
+    assert_response :success
+    assert_select "turbo-frame#memory_bancos", text: /o servidor não disse/
   end
 
   test "says Não consta with the banks empty, and answers with a part per leg once they hold documents" do
@@ -228,11 +352,25 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     log = capture_log do
       get settings_memory_recall_test_path, params: { pergunta: "o segredo do forno é este?" }
       patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-secreta-demo-0011" }
+      patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-secreta-demo-0013" }
     end
 
     assert_no_match "o segredo do forno é este?", log
     assert_match("pergunta=[FILTERED]", log, "the GET's query is filtered, in the Started line too")
     assert_no_match "chave-secreta-demo-0011", log
+    assert_no_match "chave-secreta-demo-0013", log
+  end
+
+  test "never hands a pasted key to a run's persisted arguments (#58)" do
+    sign_in_as_owner
+    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-corrida-demo-0014" }
+    assert_redirected_to settings_memory_path
+    assert_equal "chave-corrida-demo-0014", Credential.find_by!(key: "memory.llm").value
+
+    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-corrida-demo-0015" }
+    assert_empty Run.where(kind: Memory::SetupJobs::KINDS)
+      .where("CAST(arguments AS TEXT) LIKE ? OR CAST(arguments AS TEXT) LIKE ?", "%chave-corrida-demo-0014%", "%chave-corrida-demo-0015%"),
+      "a pasted key is a secret: it lives in its credential, never in a run"
   end
 
   private

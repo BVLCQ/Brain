@@ -1,0 +1,24 @@
+<%# What a rebuild sends (P5-10b, spec/05 §2), the dialog's body in its frame: the documents per bank, the tokens the
+    extraction reads, the cost the model computed at the provider's measured price (or the words that say it cannot),
+    and the form that starts the live job with the digest of exactly what is shown here — a corpus that changed
+    since is refused in the step, so the cost confirmed is the cost paid. The act wipes the banks' copies:
+    irreversible, and the words say what comes back. Cancelar writes nothing. %>
+<%= turbo_frame_tag "memory_rebuild_preview" do %>
+  <p class="font-medium"><%= t(".title") %></p>
+  <p class="text-sm"><%= t(".sends", count: @preview.documents.values.sum) %></p>
+  <ul class="flex flex-col gap-1 text-sm text-muted">
+    <% @preview.documents.each do |bank, count| %>
+      <li><%= t(bank, scope: "configurations.memory_banks.show.names") %>: <%= t(".bank_documents", count: count) %></li>
+    <% end %>
+  </ul>
+  <p class="text-sm"><span class="text-muted"><%= t(".cost") %></span> <%= @preview.cost_label %></p>
+  <%= form_with url: settings_memory_rebuild_path, method: :post, class: "flex flex-col gap-2",
+    data: { turbo_frame: "_top", command: "memory-rebuild" } do |form| %>
+    <%= form.hidden_field :digest, value: @preview.digest %>
+    <div class="mt-0 flex flex-wrap gap-2">
+      <button type="button" class="btn btn-ghost btn-sm" data-controller="dropdown-form"
+        data-action="click->dropdown-form#close"><%= t(".cancel") %></button>
+      <%= form.submit t(".confirm"), class: "btn btn-primary btn-sm", data: { command: "memory-rebuild-confirm" } %>
+    </div>
+  <% end %>
+<% end %>

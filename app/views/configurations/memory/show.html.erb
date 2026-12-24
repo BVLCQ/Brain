@@ -3,7 +3,8 @@
     then what he decides: Modo (every choice an owner act through MemorySetup#configure, the apply a live job),
     Provedores por slot (the key write-only, M-05; Trocar says the key it clears never comes back, H-06; Testar a live
     job). The screen's jobs render as cards. The egress card stays: what leaves the machine is what this screen is
-    about. The cost card stays last; part b moves it under Servidor. %>
+    about. Bancos and Servidor (P5-10b) close the page, in the two-card grid the owner picked, with Custo do mês
+    inside the Servidor card (pick C line 1098); Atualizar waits for P5-10e. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -38,4 +39,7 @@
   </div>
 </section>
 
-<%= render "cost" %>
+<div class="grid items-start gap-4 xl:grid-cols-2">
+  <%= render "bancos", klass: "min-w-0" %>
+  <%= render "servidor", klass: "min-w-0" %>
+</div>

@@ -145,7 +145,8 @@ class FakeHindsight
 
     def stats(id)
       if (bank = @banks[id])
-        answer 200, bank_id: id, total_documents: bank[:documents].size, pending_operations: @held.count { it.first == id }, failed_operations: 0
+        answer 200, bank_id: id, total_documents: bank[:documents].size, pending_operations: @held.count { it.first == id }, failed_operations: 0,
+          nodes_by_fact_type: { "world" => bank[:documents].size }
       else
         missing "Bank"
       end

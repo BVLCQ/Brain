@@ -143,6 +143,15 @@ Rails.application.routes.draw do
       # goes as the live job.
       resource :mode, only: :update, path: "modo", controller: "memory_modes"
       resource :provider, only: :update, path: "provedor", controller: "memory_providers"
+      # The banks' and the server's own acts, and the cards that read on their own (P5-10b): the sync asked now, the
+      # rebuild the dialog confirmed (its preview is the frame beside the buttons), the repair the diagnose names.
+      # Atualizar (spec/05 §7) waits for P5-10e. The Bancos and Servidor bodies are frames: the facts and the
+      # version are the server's, and the page never waits for it.
+      resources :syncs, only: :create, path: "sincronizacoes", controller: "memory_syncs"
+      resource :rebuild, only: %i[show create], path: "reconstrucao", controller: "memory_rebuilds"
+      resources :repairs, only: :create, path: "reparos", controller: "memory_repairs"
+      resource :banks, only: :show, path: "bancos", controller: "memory_banks"
+      resource :server, only: :show, path: "servidor", controller: "memory_servers"
     end
     # Fontes (G-03) and Repositórios (G-04), P3-13: what is read, added, edited and taken away by the present owner.
     resource :sources, only: :show, path: "fontes"

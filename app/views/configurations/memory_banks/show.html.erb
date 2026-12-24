@@ -1,0 +1,28 @@
+<%# The Bancos card's rows (P5-10b, spec/05 §7), in their frame: per bank, the documents and the pending from Brain's
+    own record, when its last sync was, and the facts the server holds. A number that is not known says so in words,
+    never a blank: no server, no facts (the row says what that means); nothing synced yet says "nunca". %>
+<%= turbo_frame_tag "memory_bancos" do %>
+  <ul class="flex flex-col">
+    <% Brain::Extensions::MemoryProvider::BANKS.each do |bank| %>
+      <% row = @banks.fetch(bank) %>
+      <li class="flex flex-wrap items-center gap-2 border-t border-base-300 py-2 first:border-t-0" data-memory-bank="<%= bank %>">
+        <span class="w-28 shrink-0 font-medium"><%= t(bank, scope: "configurations.memory_banks.show.names") %></span>
+        <% if bank == "memory" %>
+          <span class="min-w-48 flex-1 text-sm text-muted"><%= t(".memory_what") %></span>
+        <% else %>
+          <span class="min-w-48 flex-1 text-sm text-muted"><%= t(".knowledge_what") %></span>
+        <% end %>
+        <span class="text-sm whitespace-nowrap">
+          <%= t(".documents", count: row.documents) %> ·
+          <% if @facts.key?(bank) %>
+            <%= t(".facts", count: @facts[bank]) %> ·
+          <% else %>
+            <%= t(".facts_unknown") %> ·
+          <% end %>
+          <%= t(".sync", when: row.last_sync_at ? row.last_sync_at.strftime("%d/%m %H:%M") : t(".never")) %> ·
+          <%= t(".pending", count: row.pending) %>
+        </span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

@@ -3863,6 +3863,9 @@ pt-BR:
         repos_fetch: "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir do último commit visto"
       memory:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
+        mode_set: "a chave que o modo anterior usava não fica guardada em lugar nenhum: para voltar, cole-a de novo"
+        provider_set: "trocar o provedor apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo"
+        rebuild: "os bancos foram apagados e reescritos com o que o Brain tem; o que só o servidor tinha, e o custo do LLM no modo completo, não voltam"
         models_sync: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez"
         models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
       runs:
@@ -4017,6 +4020,12 @@ pt-BR:
         model_show: "Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar."
         models_sync: "Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele."
         models_refresh: "Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele."
+        mode_set: "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele — a chave vai pelo stdin, nunca por flag. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
+        provider_set: "Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
+        slot_test: "Faz a prova de um slot da memória: o servidor responde, e a prova que o slot realmente tem roda num job ao vivo. Um slot que o modo não roda é recusado. Um job de memória por vez."
+        sync: "Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele."
+        rebuild: "Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). É do dono: um agente só repassa a fala dele."
+        repair: "Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequência de verificação, num job ao vivo. Reparar nunca instala. Um job de memória por vez."
       runs:
         show: "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro."
         retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo."
@@ -4294,6 +4303,43 @@ pt-BR:
           decider: "O decisor respondeu um julgamento de verdade."
           llm: "O LLM extraiu o documento de prova; ele foi apagado outra vez."
           bank: "Os vetores guardaram e encontraram o documento de prova; ele foi apagado outra vez."
+      memory_sync:
+        title: "Sincronizar os bancos"
+        steps:
+          sync: "Ver o que mudou (pela assinatura do conteúdo), enviar o pendente e apagar o removido"
+        results:
+          done: "Bancos sincronizados: %{sent} enviados, %{confirmed} confirmados, %{forgotten} apagados; %{pending} pendentes."
+          nothing: "Nada a enviar: os bancos já têm o que o Brain tem (%{pending} pendentes)."
+      memory_rebuild:
+        title: "Reconstruir os bancos"
+        steps:
+          rebuild: "Limpar os dois bancos e mandar tudo de novo"
+        results:
+          done: "Bancos reconstruídos: %{sent} enviados, %{confirmed} confirmados, %{forgotten} apagados; %{pending} pendentes."
+          nothing: "Reconstrução terminou sem envios: %{pending} pendentes."
+      memory_repair:
+        title: "Reparar a memória"
+        steps:
+          repair: "Ver o que o diagnóstico nomeia e reparar isso"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+        skips:
+          nothing: "Nada a reparar: o diagnóstico não apontou problema."
+          install: "O ambiente de memória nunca foi instalado: Reparar não instala (pode pedir a sua senha). Instale a memória primeiro."
+        results:
+          done: "Reparado: %{repair}."
+        repairs:
+          start_runtime: "o ambiente de contêineres foi ligado"
+          start_server: "o servidor foi ligado"
+          pull: "a imagem foi baixada de novo"
+          recreate: "o servidor foi recriado com a configuração atual"
+          rollback: "o servidor voltou à imagem anterior"
+          port: "o servidor foi movido a uma porta livre"
+          start_lm_studio: "o LM Studio foi ligado"
+          model: "o modelo de embeddings foi baixado"
       memory_repair_start_runtime:
         title: "Reparar a memória: ligar o ambiente de contêineres"
         steps:
@@ -4634,6 +4680,17 @@ pt-BR:
         placeholder: "Pergunte como o agente perguntaria."
         field: "Pergunta"
         ask: "Testar a recuperação"
+      bancos:
+        title: "Bancos"
+        loading: "lendo os bancos…"
+        sync: "Sincronizar agora"
+        rebuild: "Reconstruir…"
+        rebuild_loading: "contando o que vai…"
+      servidor:
+        title: "Servidor"
+        loading: "lendo o servidor…"
+        repair: "Reparar"
+        note: "O servidor de memória é sempre local; um servidor remoto não é permitido (Q-28). Container pelo OrbStack no macOS e pelo Docker no Linux e no WSL2."
     memory_statuses:
       show:
         cost: "Custo do mês"
@@ -4661,10 +4718,56 @@ pt-BR:
     memory_slot_tests:
       create:
         started: "Testando %{slot}."
+    memory_syncs:
+      create:
+        started: "Sincronizando os bancos · pode sair desta tela."
+    memory_repairs:
+      create:
+        started: "Reparando a memória · pode sair desta tela."
+    memory_rebuilds:
+      create:
+        started: "Reconstruindo os bancos · pode sair desta tela."
+      show:
+        title: "Reconstruir os dois bancos?"
+        sends:
+          one: "Apaga os bancos e manda tudo de novo: 1 documento."
+          other: "Apaga os bancos e manda tudo de novo: %{count} documentos."
+        bank_documents:
+          one: "1 documento"
+          other: "%{count} documentos"
+        cost: "Custo estimado:"
+        cancel: "Cancelar"
+        confirm: "Reconstruir"
+    memory_banks:
+      show:
+        names:
+          memory: "Memória"
+          knowledge: "Conhecimento"
+        memory_what: "conversas, decisões e conquistas"
+        knowledge_what: "documentos de referência"
+        documents:
+          one: "1 documento"
+          other: "%{count} documentos"
+        facts:
+          one: "1 fato"
+          other: "%{count} fatos"
+        facts_unknown: "fatos: o servidor não disse"
+        sync: "sync %{when}"
+        never: "nunca"
+        pending:
+          one: "1 pendente"
+          other: "%{count} pendentes"
+        summary: "%{documents} documentos nos bancos."
+    memory_servers:
+      show:
+        version: "Hindsight %{version}"
+        local: "só nesta máquina"
     memory_setup_jobs:
       busy: "Um job da memória já está rodando: espere ele terminar, ou cancele-o, e tente de novo."
       not_running: "%{slot} não roda neste modo: nada a testar."
       nothing_to_apply: "A memória está no modo nenhuma: nada a aplicar ao servidor."
+      nothing_to_sync: "A memória está no modo nenhuma: nada a sincronizar."
+      nothing_to_rebuild: "A memória está no modo nenhuma: nada a reconstruir."
       decider_stop_busy: "Há um job de memória ou do decisor a correr agora: o decisor local segue rodando, e a Saúde oferece a paragem quando ele acabar."
     overviews:
       show:

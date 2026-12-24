@@ -69,6 +69,33 @@ module Memory::Runtime::Kinds
       step(:probe, idempotent: true) { Memory::SetupJobs.probe(it) }
     end
 
+    # The banks' sync asked now (P5-10b, spec/05 §7): the same run the debounce and the Auto-sync ask, on a card.
+    # Its rows are bookkeeping — no event, whatever voice asked — and the numbers the step answers are the report's.
+    Run.define :memory_sync, as: :owner_act do
+      step(:sync, idempotent: true) { Memory::SetupJobs.sync_report(Memory::Sync.new.run) }
+    end
+
+    # The rebuild (P5-10b, spec/05 §2): clear the banks, send everything again. The step refuses what the owner did
+    # not confirm — a corpus that changed since the preview, an unattended voice, memory off — each in words, and
+    # nothing is wiped before the refusal. The model's refusals become the run's own failure words.
+    Run.define :memory_rebuild, as: :owner_act do
+      step(:rebuild, idempotent: true) do
+        report = Memory::Sync.new.rebuild(digest: it.arguments["digest"])
+      rescue Brain::Error => error
+        raise Run::Failure, error.message
+      else
+        Memory::SetupJobs.sync_report(report, kind: "memory_rebuild")
+      end
+    end
+
+    # The server's Reparar (P5-10b, spec/05 §1): what the runtime's own diagnose names, then the verify sequence —
+    # the same shape every repair's job has. Nothing to fix is a skip that says so; a missing runtime is never
+    # installed by a Reparar press (the installer may ask the owner's password): the step says what installing is.
+    Run.define :memory_repair, as: :owner_act do
+      step(:repair, idempotent: true) { Memory::SetupJobs.repair_diagnosed }
+      Memory::Runtime::Kinds.verify_steps(self)
+    end
+
     REPAIR_KINDS.each do |repair, name|
       Run.define name, as: :owner_act do
         step(:repair, idempotent: true) { Memory::Runtime.new.repair(repair) }
@@ -114,7 +141,8 @@ module Memory::Runtime::Kinds
 
   # The kinds' names, as Run stores them.
   def names
-    [ "memory_install", "memory_verify", "memory_apply", "memory_slot_test", *REPAIR_KINDS.values ]
+    [ "memory_install", "memory_verify", "memory_apply", "memory_slot_test", "memory_sync", "memory_rebuild",
+      "memory_repair", *REPAIR_KINDS.values ]
   end
 
   def decider_names

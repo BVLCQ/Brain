@@ -143,6 +143,51 @@ class MemoryScreenTest < ApplicationSystemTestCase
     end
   end
 
+  test "shows the banks' rows in their frame, syncs on a job, and opens the rebuild's preview" do
+    Memory::Document.create!(bank: "memory", document_id: "SRC-0901", signature: "a", state: "stored", stored_at: Time.current)
+
+    visit settings_memory_path
+
+    within "section[aria-labelledby=memory-bancos]" do
+      assert_selector "[data-memory-bank=memory]", text: "1 documento"
+      assert_selector "[data-memory-bank=memory]", text: /sync \d/
+      assert_selector "[data-memory-bank=knowledge]", text: "nunca"
+      assert_selector "button[data-command=memory-sync]", text: "Sincronizar agora"
+      assert_selector "[data-memory-rebuild] summary", text: "Reconstruir…"
+
+      click_button "Sincronizar agora"
+    end
+    assert_text "Sincronizando os bancos"
+    assert_selector "section[aria-labelledby] h2", text: "Sincronizar os bancos"
+
+    click_button "Cancelar o job"
+    within "dialog[open]" do
+      find("[data-command=gate-submit]").click
+    end
+    assert_text "cancelado"
+
+    find("[data-memory-rebuild] summary").click
+    within "turbo-frame#memory_rebuild_preview" do
+      assert_text "Reconstruir os dois bancos?", wait: 10
+      assert_text "Custo estimado:"
+      assert_selector "input[name=digest][value='#{Memory::Corpus.new.digest}']", visible: :hidden
+      click_button "Cancelar"
+    end
+    assert_no_selector "turbo-frame#memory_rebuild_preview", text: "Reconstruir os dois bancos?"
+  end
+
+  test "shows the server's card with its state and version, Reparar beside it, and the cost card under it" do
+    visit settings_memory_path
+
+    within "section[aria-labelledby=memory-servidor]" do
+      assert_selector "turbo-frame#memory_servidor", text: "no ar"
+      assert_selector "turbo-frame#memory_servidor", text: /Hindsight 1\.3\.0/
+      assert_selector "button[data-command=memory-repair]", text: "Reparar"
+      assert_selector "#memory-cost"
+    end
+    assert_text "um servidor remoto não é permitido"
+  end
+
   %w[light dark].each do |scheme|
     test "passes axe-core WCAG 2.2 AA in the #{scheme} theme, at a desktop and a phone's width" do
       MemorySetup.create!(mode: "embed")
@@ -181,6 +226,16 @@ class MemoryScreenMobileTest < MobileSystemTestCase
     within "turbo-frame#memory_recall_test" do
       assert_selector "input[name=pergunta]"
       assert_selector "button[data-command=memory-recall-test]"
+    end
+    within "section[aria-labelledby=memory-bancos]" do
+      assert_selector "button[data-command=memory-sync]", text: "Sincronizar agora"
+      assert_selector "[data-memory-rebuild] summary", text: "Reconstruir…"
+      assert_selector "[data-memory-bank=memory]"
+    end
+    within "section[aria-labelledby=memory-servidor]" do
+      assert_selector "button[data-command=memory-repair]", text: "Reparar"
+      assert_selector "turbo-frame#memory_servidor"
+      assert_selector "#memory-cost"
     end
   end
 end

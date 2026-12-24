@@ -10,6 +10,13 @@ class Memory::Overview
   Cost = Data.define(:meter)
   Server = Data.define(:state, :value, :note)
 
+  # One bank's line on the Bancos card (P5-10b, spec/05 §7): the documents and the pending Brain's own record holds,
+  # when its last sync was, and the facts the server holds — the only number that is not Brain's, asked in the card's
+  # frame, never in the page.
+  Bank = Data.define(:documents, :pending, :last_sync_at) do
+    def empty? = documents.zero? && pending.zero?
+  end
+
   attr_reader :setup, :cost
 
   def initialize(setup: MemorySetup.current, now: Current.time)
@@ -27,6 +34,22 @@ class Memory::Overview
   def documents
     by_bank = Memory::Document.where(state: "stored").group(:bank).count
     Documents.new(total: by_bank.values.sum, by_bank: Brain::Extensions::MemoryProvider::BANKS.index_with { by_bank.fetch(it, 0) })
+  end
+
+  # The Bancos card's rows (P5-10b): per bank, the documents confirmed and the work not confirmed yet — queued,
+  # waiting for a retry or failed — and when the last sync was, all from Memory::Document (its own record, `stored_at`
+  # the store's confirmation). The facts are the server's and are asked in the frame, never here.
+  def banks
+    counts = Memory::Document.group(:bank, :state).count
+    syncs = Memory::Document.where(state: "stored").group(:bank).maximum(:stored_at)
+
+    Brain::Extensions::MemoryProvider::BANKS.index_with do |bank|
+      Bank.new(
+        documents: counts.fetch([ bank, "stored" ], 0),
+        pending: counts.fetch([ bank, "queued" ], 0) + counts.fetch([ bank, "failed" ], 0),
+        last_sync_at: syncs[bank]
+      )
+    end
   end
 
   # The server, as it answers now: memory off and no provider on are words Brain can say without asking; anything else

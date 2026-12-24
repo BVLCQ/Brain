@@ -41,9 +41,9 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
     FileUtils.rm_rf(@machine.data_dir)
   end
 
-  test "defines the install, the verify, the apply and a slot's test, and one job per repair, each an owner act" do
+  test "defines the install, the verify, the apply, a slot's test, the banks' sync and rebuild, and one job per repair, each an owner act" do
     assert_equal Memory::Runtime::Kinds.names.sort, Run.kinds.keys.grep(/\Amemory_/).sort
-    assert_equal 12, Memory::Runtime::Kinds.names.size
+    assert_equal 15, Memory::Runtime::Kinds.names.size
     assert_equal Memory::Runtime::REPAIRS, Memory::Runtime::Kinds::REPAIR_KINDS.keys
     Memory::Runtime::Kinds.names.each do |name|
       kind = Run.kinds.fetch(name)
@@ -52,6 +52,8 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
       assert_kind_of Run::Kind, kind
       if name == "memory_slot_test"
         assert_equal %w[ server probe ], kind.steps.map(&:key), "#{name}: the slot test's steps are its own"
+      elsif name == "memory_sync" || name == "memory_rebuild"
+        assert_equal 1, kind.steps.size, "#{name}: the banks' job is its one step"
       else
         assert_equal %w[ health bank store recall forget ], kind.steps.map(&:key).last(5)
       end

@@ -8,6 +8,12 @@
 class Configurations::MemoryModesController < Configurations::BaseController
   include RefusedOnPage
 
+  command "memory.mode_set", on: :update, kind: :owner_act, ui: true, irreversible: true,
+    params: { mode: { type: :string, required: true, enum: MemorySetup::MODES },
+      provider: { type: :string, max: 60 }, secret: { type: :secret, max: 4_000 },
+      base_url: { type: :string, max: 2_000 }, model: { type: :string, max: 200 } },
+    example: { mode: "embed" }
+
   def update
     setup = MemorySetup.current.configure(mode: params[:mode], slots: llm_choice)
     applying = setup.mode != "none"

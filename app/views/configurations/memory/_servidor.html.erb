@@ -1,0 +1,23 @@
+<%# Servidor (spec/05 §7, P5-10b; the prototype's servidorHtml): the state the health check answered, the server's
+    own version and the loopback address Brain started it at — read in the frame below, so the page never waits —,
+    then Reparar, which runs what the runtime's diagnose names (never an install: a Reparar press never asks for the
+    owner's password). A servidor remoto não é permitido (Q-28). Atualizar (spec/05 §7) waits for P5-10e. The cost
+    card closes the card, as the owner picked (pick C line 1098). Key: P repara. %>
+<section class="card <%= local_assigns[:klass] %> border border-base-300 bg-base-100" aria-labelledby="memory-servidor">
+  <div class="card-body gap-3">
+    <h2 id="memory-servidor" class="text-lg font-semibold"><%= t(".title") %></h2>
+
+    <%= turbo_frame_tag "memory_servidor", src: settings_memory_server_path do %>
+      <p class="text-sm text-muted"><%= t(".loading") %></p>
+    <% end %>
+
+    <p class="text-xs text-muted"><%= t(".note") %></p>
+
+    <div class="flex flex-wrap gap-2">
+      <%= hotkey_button_to t(".repair"), settings_memory_repairs_path, key: "p", class: "btn btn-sm",
+        form: { class: "contents" }, data: { command: "memory-repair" } %>
+    </div>
+
+    <div class="border-t border-base-300 pt-3"><%= render "cost" %></div>
+  </div>
+</section>
