@@ -82,6 +82,13 @@ class Memory::LooseEndsTest < ActiveSupport::TestCase
       setup.configure(mode: "embed")
     end
 
+    # The preservation arm itself: the provider or the model chosen again, with no endpoint in the choice — what
+    # `choose` keeps whole. A mutant that drops the kept URL makes this configure a refusal, not a silent loss.
+    acting_as(:owner) do
+      setup.configure(slots: { embeddings: { provider: "custom" } })
+      setup.configure(slots: { embeddings: { model: "bge-m3" } })
+    end
+
     setup.reload
     assert_equal "https://vetores.forno-demo.com/v1", setup.base_url_of("embeddings")
     assert_equal "bge-m3", setup.model_of("embeddings")

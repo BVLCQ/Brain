@@ -1,8 +1,11 @@
 <%# The question of "Testar a recuperação", shared by the card and by the frame's answer (the question stays filled
     after it is answered). ↵ in the field submits it, like every form; maxlength is the same cap the command judges. %>
-<%= form_with url: settings_memory_recall_test_path, method: :get, class: "flex gap-2",
+<%= form_with url: settings_memory_recall_test_path, method: :get, class: "flex flex-col gap-2 sm:flex-row",
   data: { recall_test_question: true } do |form| %>
   <%= form.text_field :pergunta, value: question, required: true, maxlength: Memory::QUESTION_MAX,
-    class: "input input-sm flex-1", placeholder: t(".placeholder"), aria: { label: t(".field") } %>
-  <%= form.button t(".ask"), name: nil, class: "btn btn-sm btn-primary", data: { command: "memory-recall-test" } %>
+    class: "input input-sm sm:flex-1", placeholder: t(".placeholder"), aria: { label: t(".field") } %>
+  <%= form.button t(".ask"), name: nil, class: "btn btn-sm btn-primary sm:self-start", data: { command: "memory-recall-test" } %>
+  <% if local_assigns[:refusal] %>
+    <p class="text-sm text-error sm:basis-full" role="alert" data-recall-refusal><%= refusal %></p>
+  <% end %>
 <% end %>

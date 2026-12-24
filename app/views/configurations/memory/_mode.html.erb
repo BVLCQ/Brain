@@ -20,7 +20,7 @@
             <% if mode == "full" %>
               <details class="mt-1" data-memory-full>
                 <summary class="btn btn-sm w-full"><%= t(".choose") %></summary>
-                <%= form_with url: settings_memory_mode_path, method: :patch, class: "mt-2 flex flex-col gap-2 rounded-box border border-warning/60 bg-base-200 p-3",
+                <%= form_with url: settings_memory_mode_path, method: :patch, namespace: "memoria_modo", class: "mt-2 flex flex-col gap-2 rounded-box border border-warning/60 bg-base-200 p-3",
                   data: { memory_full_form: true, controller: "dropdown-form",
                     action: "turbo:submit-end->dropdown-form#close" } do |form| %>
                   <p class="font-medium"><%= t(".full.title") %></p>

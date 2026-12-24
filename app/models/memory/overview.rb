@@ -8,7 +8,7 @@ class Memory::Overview
     def empty? = total.zero?
   end
   Cost = Data.define(:meter)
-  Server = Data.define(:value, :note)
+  Server = Data.define(:state, :value, :note)
 
   attr_reader :setup, :cost
 
@@ -32,19 +32,33 @@ class Memory::Overview
   # The server, as it answers now: memory off and no provider on are words Brain can say without asking; anything else
   # is the provider's health check at the port the runtime picked.
   def server
-    if Memory.mode == "none"
-      Server.new(value: I18n.t("configurations.memory.server.off"), note: I18n.t("configurations.memory.server.off_note"))
-    elsif Memory.provider.nil?
-      Server.new(value: I18n.t("configurations.memory.server.unprovided"), note: I18n.t("configurations.memory.server.unprovided_note"))
+    case
+    when Memory.mode == "none" then Server.new(:off, I18n.t("configurations.memory.server.off"), I18n.t("configurations.memory.server.off_note"))
+    when Memory.provider.nil? then Server.new(:unprovided, I18n.t("configurations.memory.server.unprovided"), I18n.t("configurations.memory.server.unprovided_note"))
     else
       begin
         Memory::Runtime.new.check("health")
-        Server.new(value: I18n.t("configurations.memory.server.up"), note: I18n.t("configurations.memory.server.up_note"))
+        Server.new(:up, I18n.t("configurations.memory.server.up"), I18n.t("configurations.memory.server.up_note"))
       rescue Run::Failure
-        Server.new(value: I18n.t("configurations.memory.server.down"), note: I18n.t("configurations.memory.server.down_note"))
+        Server.new(:down, I18n.t("configurations.memory.server.down"), I18n.t("configurations.memory.server.down_note"))
       end
     end
   end
+
+  # What the recall test's card says before the owner asks: memory off; a mode on with no provider to answer; the
+  # provider on and the server not answering; or nothing — the legs' own states speak when the answer comes. A class
+  # method, so a caller that wants only this word owes no cost-meter read.
+  def self.recall_state
+    return :off if Memory.mode == "none"
+    return :unprovided if Memory.provider.nil?
+
+    Memory::Runtime.new.check("health")
+    :on
+  rescue Run::Failure
+    :down
+  end
+
+  def recall_state = self.class.recall_state
 
   # Whether the machine could be asked right now (the tiles' frame answers this): a memory provider that is on.
   def asks_the_server? = Memory.provider.present?

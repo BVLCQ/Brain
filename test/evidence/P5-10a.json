@@ -89,6 +89,12 @@
       "expect_text": "Trocar o provedor apaga a chave anterior, e ela não volta."
     },
     {
+      "screenshot": "memoria-trocar-provedor-aberto"
+    },
+    {
+      "expect_text": "Trocar o provedor apaga a chave anterior, e ela não volta."
+    },
+    {
       "click": "form[data-memory-provider-form=llm] select[name=provider]"
     },
     {
@@ -171,3 +177,4 @@
     }
   ]
 }
+

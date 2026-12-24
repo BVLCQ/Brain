@@ -7,7 +7,7 @@
 <section class="card border border-base-300 bg-base-100" aria-labelledby="memory-slots">
   <div class="card-body gap-3">
     <h2 id="memory-slots" class="text-lg font-semibold"><%= t(".title") %></h2>
-    <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="memory-slots">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="<%= t(".scroll_region") %>">
       <table class="table table-sm">
         <thead>
           <tr>
@@ -28,7 +28,10 @@
             <tr data-slot="<%= slot %>">
               <td class="font-medium"><%= t(slot, scope: "memory_setup.slots").upcase_first %></td>
               <% if setup.runs?(slot) %>
-                <td><%= t(".providers.#{setup.provider_of(slot)}", default: setup.provider_of(slot)) %></td>
+                <td>
+                  <%= t(".providers.#{setup.provider_of(slot)}", default: setup.provider_of(slot)) %>
+                  <% if setup.leaves_machine?(slot) %><span class="badge badge-sm badge-warning badge-soft"><%= t(".cloud_badge") %></span><% end %>
+                </td>
                 <td class="font-mono text-xs"><%= setup.model_of(slot).presence || t(".none") %></td>
                 <td><%= setup.leaves_machine?(slot) ? t(".places.cloud") : t(".places.local") %></td>
               <% else %>
@@ -38,7 +41,7 @@
                 <% if vendor.nil? || vendor.key %>
                   <%= settings_secret(keys_set.include?(MemorySetup.credential_key(slot))) %>
                   <% if vendor&.key %>
-                    <%= form_with url: settings_memory_key_path(slot), method: :patch, scope: :credential, class: "join mt-1", data: { memory_key: slot } do |form| %>
+                    <%= form_with url: settings_memory_key_path(slot), method: :patch, scope: :credential, namespace: "memoria_key_#{slot}", class: "join mt-1", data: { memory_key: slot } do |form| %>
                       <%= form.password_field :secret, value: nil, autocomplete: "off", required: true, maxlength: 4_000, class: "input input-xs join-item w-36",
                         aria: { label: t(".key_field", slot: t(slot, scope: "memory_setup.slots")) } %>
                       <%= form.button t(".key_save"), name: nil, class: "btn btn-xs join-item", data: { command: "memory-key" } %>
@@ -58,6 +61,7 @@
                     <summary class="btn btn-ghost btn-xs"><%= t(".change") %></summary>
                     <%= form_with url: settings_memory_provider_path, method: :patch,
                       class: "dropdown-content z-10 card card-sm w-72 border border-base-300 bg-base-100 p-3 shadow flex flex-col gap-2",
+                      namespace: "memoria_slot_#{slot}",
                       data: { memory_provider_form: slot, controller: "dropdown-form",
                         action: "turbo:submit-end->dropdown-form#close" } do |form| %>
                       <%= form.hidden_field :slot, value: slot %>
@@ -78,6 +82,6 @@
         </tbody>
       </table>
     </div>
-    <p class="text-xs text-muted"><%= t(".keys_note") %></p>
+    <p class="text-xs text-muted"><%= t(".keys_note") %> <%= t(".scroll_hint") %></p>
   </div>
 </section>

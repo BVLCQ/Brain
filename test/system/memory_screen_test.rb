@@ -42,7 +42,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_selector "[data-memory-tile=mode] .stat-value", text: "nenhuma"
     assert_selector "[data-memory-tile=documents] .stat-value", text: "nenhum"
     assert_selector "[data-memory-tile=server] .stat-value", text: "desligada"
-    assert_selector "[data-recall-off]", text: "o teste percorre só os registros"
+    assert_selector "[data-recall-banner=off]", text: "A memória está desligada: o teste percorre só os registros"
   end
 
   test "applies a mode choice at once, and the server's side as a live job beside the card" do

@@ -148,21 +148,79 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_equal [ "knowledge", "memory" ], response.parsed_body["data"]["parts"].map { it["leg"] }.uniq.sort
   end
 
-  test "refuses a blank and an over-long question, and answers the separators whole" do
+  test "refuses a blank and an over-long question on the page and in the envelope, and answers the separators whole" do
     sign_in_as_owner
     get settings_memory_recall_test_path, params: { pergunta: "   " }
-    assert_redirected_to settings_path, status: :see_other
-    follow_redirect!
-    assert_match "Escreva uma pergunta", response.body
+    assert_response :unprocessable_content
+    assert_select "[data-recall-refusal]", text: /Escreva uma pergunta/
+
+    get settings_memory_recall_test_path(format: :json), params: { pergunta: "   " }
+    assert_response :unprocessable_content
+    assert_equal "usage", response.parsed_body.dig("error", "code")
 
     get settings_memory_recall_test_path, params: { pergunta: "p" * (Memory::QUESTION_MAX + 1) }
-    assert_redirected_to settings_path, status: :see_other
-    follow_redirect!
-    assert_match "encurte", response.body
+    assert_response :unprocessable_content
+    assert_select "[data-recall-refusal]", text: /encurte/
 
     get settings_memory_recall_test_path, params: { pergunta: "pergunta com quebra de linha\u2028 aqui, separador\u2029 e um\u0085" }
     assert_response :success
     assert_select "turbo-frame#memory_recall_test"
+  end
+
+  test "answers a bare GET as the card's resting state, on both faces, in every sweep" do
+    sign_in_as_owner
+    get settings_memory_recall_test_path
+
+    assert_response :success
+    assert_select "turbo-frame#memory_recall_test form input[name=pergunta]"
+    assert_select "[data-recall-parts]", false
+    assert_select "[data-recall-none]", false
+
+    get settings_memory_recall_test_path(format: :json)
+    assert_response :success
+    assert_equal "Nenhuma pergunta feita ainda.", response.parsed_body["summary"]
+  end
+
+  test "says the truth before the question: memory off, no provider, the server down, and nothing when it answers" do
+    sign_in_as_owner
+
+    MemorySetup.create!(mode: "none")
+    get settings_memory_path
+    assert_select "[data-recall-banner=off]", text: /A memória está desligada/
+    get settings_memory_recall_test_path(format: :json)
+    summary = response.parsed_body["summary"]
+    assert_match "A memória está desligada", summary
+    assert_match "Nenhuma pergunta feita ainda", summary
+
+    extensions(:hindsight).update!(enabled: false)
+    MemorySetup.delete_all
+    get settings_memory_path
+    assert_select "[data-recall-banner=unprovided]", text: /Sem provedor de memória no ar/
+
+    extensions(:hindsight).update!(enabled: true)
+    stub_request(:any, SERVER).to_raise(Errno::ECONNREFUSED)
+    get settings_memory_path
+    assert_select "[data-recall-banner=down]", text: /Sem servidor no ar/
+    get settings_memory_recall_test_path(format: :json)
+    assert_match "Sem servidor no ar", response.parsed_body["summary"]
+
+    stub_request(:any, SERVER).to_rack(FakeHindsight.new)
+    get settings_memory_path
+    # the server answered: the legs say theirs, and the card says nothing
+    assert_select "[data-recall-banner]", count: 0
+  end
+
+  test "gives every id on the page its own name, in every state the screen has" do
+    acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "anthropic", "key" => "chave-ids-demo-0012" } }) }
+
+    [ "fresh", "full" ].each do |state|
+      MemorySetup.delete_all if state == "fresh"
+      sign_in_as_owner
+      get settings_memory_path
+      assert_response :success
+      ids = response.body.scan(/id="([^"]+)"/).flatten
+      assert_equal ids.size, ids.uniq.size, "repeated ids in the #{state} state: #{ids.group_by { it }.select { |_, v| v.size > 1 }.keys.inspect}"
+    end
   end
 
   test "keeps the owner's question and every pasted key out of the log" do

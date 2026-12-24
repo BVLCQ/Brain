@@ -4591,6 +4591,9 @@ pt-BR:
         provider_field: "Provedor de %{slot}"
         test: "Testar"
         change: "Trocar provedor"
+        cloud_badge: "nuvem"
+        scroll_region: "Provedores: a tabela corre para os lados"
+        scroll_hint: "A tabela corre para os lados: arraste para ver a chave e as ações de cada parte."
         change_warning: "Trocar o provedor apaga a chave anterior, e ela não volta."
         change_consent: "Na nuvem, o texto vai para esse provedor com a sua chave; escolher é o seu de acordo (fica em Privacidade)."
         change_apply: "Trocar"
@@ -4606,9 +4609,11 @@ pt-BR:
       recall_test:
         title: "Testar a recuperação"
         "off": "A memória está desligada: o teste percorre só os registros."
+        unprovided: "Sem provedor de memória no ar: o teste percorre só os registros."
+        down: "Sem servidor no ar: o teste percorre só os registros até ele voltar."
         note: "Primeiro os registros, depois o banco de memória, depois o de conhecimento; cada resultado com a fonte. O teste não grava nada."
       recall_test_form:
-        placeholder: "Pergunte como o agente perguntaria. Ex.: por que a galeria?"
+        placeholder: "Pergunte como o agente perguntaria."
         field: "Pergunta"
         ask: "Testar a recuperação"
     memory_statuses:
@@ -4617,6 +4622,7 @@ pt-BR:
         server: "Servidor"
     memory_recall_tests:
       show:
+        resting: "Nenhuma pergunta feita ainda."
         blank: "Escreva uma pergunta para testar a recuperação."
         too_long: "A pergunta passa de %{max} caracteres: encurte, como o agente faria."
         none: "Não consta."

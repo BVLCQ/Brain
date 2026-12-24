@@ -11,7 +11,11 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face.
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
   # shrinks.
+  # P5-10a's three are the Memória screen's applies: a mode or provider change and a slot's test are the owner's act
+  # with his key and consent (they carry no agent face; the JSON answers his session alone), and they become commands
+  # with the rest of this screen's writes — the debt is homed in P5-10b (docs/plan/checklists/P5-10.md).
   NOT_YET_COMMANDS = %w[
+    configurations/memory_modes#update configurations/memory_providers#update configurations/memory_slot_tests#create
     configurations/native_extensions#create configurations/native_extensions#destroy
     configurations/extensions/activations#create configurations/extensions/deactivations#create
     configurations/uninstalls#create

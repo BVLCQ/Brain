@@ -4,9 +4,11 @@
     banks' text: data, escaped like all agent text. A source opens its record as the page (_top), not inside the frame
     (pitfall 54). %>
 <%= turbo_frame_tag "memory_recall_test" do %>
-  <%= render "configurations/memory/recall_test_form", question: params[:pergunta] %>
+  <%= render "configurations/memory/recall_test_form", question: params[:pergunta], refusal: @refusal %>
 
-  <% if @recall.none? %>
+  <% if @recall.nil? %>
+    <%# No question yet: the card rests, and no answer is drawn. %>
+  <% elsif @recall.none? %>
     <div class="mt-2 rounded-box border border-base-300 bg-base-100 p-3" data-recall-none>
       <p class="font-semibold"><%= t(".none") %></p>
       <p class="text-sm text-muted"><%= t(".none_detail") %></p>
