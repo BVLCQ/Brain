@@ -1,0 +1,19 @@
+{
+  "name": "P4-09b",
+  "description": "P4-09b on the bakery demo: a deliverable's rich done mark (PROJ-2.2, on a pr_merged signal) in \"O que o agente fez sozinho\", the closure panel drawing how, outcome, record and win for the mark (pick A of sozinho, as the prototype's AUTO-2 draws it), with Desfazer on the row. Read-only, desktop. The undo round-trip is model-tested in test/models/deliverable_test.rb and page-tested in test/integration/done_alone_page_test.rb.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Current.set(presence: \"agent\", actor_name: \"claude-code\") { Evidence.recording({ kind: \"pr_merged\", details: { repository: \"receitas-demo\", commit: \"9ab34cd1f2e4d5a6b7c8\", branch: \"main\" } }, prov: \"observado\", source: \"receitas-demo\") { |signal| Deliverable.find_by_code!(\"PROJ-2.2\").mark(\"feito\", signal:, how: \"o PR do cardápio foi revisado pela Marina-demo e mesclado\", outcome: \"cardápio fechado: 70% clássicas, 30% novas\", win: \"Cardápio do novo ponto no forno\", prov: \"observado\", source: \"receitas-demo\") } }'",
+  "viewports": [ "desktop" ],
+  "themes": [ "light" ],
+  "video": false,
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/atividade/hoje" },
+    { "wait_for": "[data-closure]" },
+    { "expect_text": "Fechamento · PROJ-2.2" },
+    { "expect_text": "o PR do cardápio foi revisado pela Marina-demo e mesclado" },
+    { "expect_text": "Cardápio do novo ponto no forno" },
+    { "wait_for": "tr[aria-current=true] [data-command=undo-entry]" },
+    { "screenshot": "p4-09b-fez-sozinho-entregavel" }
+  ]
+}

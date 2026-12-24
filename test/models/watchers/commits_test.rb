@@ -1,0 +1,172 @@
+require "test_helper"
+
+# The app-side git watcher (G-07, P4-09 part B; ADR-0021 item 1): a fetch's new commits on the remote's default branch
+# whose subject cites a task's or a deliverable's code become `pr_merged` signals, each acted through the same commands'
+# methods — `Task#close`, `Deliverable#mark("feito")` — with signal and change in one transaction, so a refusal records
+# nothing and costs one record, never the fetch. A commit on another branch (pushed, unmerged) and a code the message
+# only quotes close nothing. Every repository is a real git repository in a temporary folder, its remote a bare one;
+# the first fetch sets the tip the next ones read from, as a watched repository lives.
+class Watchers::CommitsTest < ActiveSupport::TestCase
+  include GitFixtures
+
+  setup do
+    # The fetch's git reads HOME: a temporary one, so the machine's own git settings stay out.
+    @before_home = ENV["HOME"]
+    @home = File.realpath(Dir.mktmpdir("casa-demo"))
+    ENV["HOME"] = @home
+    acting_as(:owner) { Extension.turn_on("git_repos") }
+    @folder = File.join(@home, "Github", "forno-site-demo")
+    @remote = remote_with_clone(@folder)
+    @repository = acting_as(:owner) { Repository.add(path: @folder) }
+    fetch
+  end
+
+  teardown do
+    ENV["HOME"] = @before_home
+  end
+
+  test "reads only what a subject cites: the current form of a code, outside quotes" do
+    assert_equal [ "TASK-0908", "PROJ-92.2" ], Watchers::Commits.citations("Fecha TASK-0908 com a tabela PROJ-92.2")
+    assert_equal [ "PROJ-92.2" ], Watchers::Commits.citations("o PR mescla PROJ-92.2.")
+    assert_equal [ "TASK-0908" ], Watchers::Commits.citations("TASK-0908\u2028pronto"), "a line separator does not break the word"
+    assert_equal [ "TASK-0908" ], Watchers::Commits.citations("TASK-0908\u0000pronto"), "nor a null byte"
+
+    assert_empty Watchers::Commits.citations(%(Reabriu "TASK-0908" sem pedir a você)), "a quoted mention is not a citation"
+    assert_empty Watchers::Commits.citations("‘TASK-0908’ disse ele")
+    assert_empty Watchers::Commits.citations("task-0908 pronto"), "lowercase is prose, not the code"
+    assert_empty Watchers::Commits.citations("A-0908 e P92.2 fechados"), "legacy forms are accepted on input, not citations"
+    assert_equal [ "PROJ-92" ], Watchers::Commits.citations("PROJ-92 no ar"), "the project cites no deliverable"
+    assert_equal [ "TASK-09087" ], Watchers::Commits.citations("TASK-09087 ampliado"), "a longer number is another code"
+  end
+
+  test "closes the task a default-branch commit cites, on the commit as its signal" do
+    sha = push_to(@remote, { "cardapio.md" => "Panetone no cardápio\n" }, "Cardápio de Natal impresso (TASK-0908)")
+    fetch
+
+    task = tasks(:cardapio).reload
+    assert task.closed?
+    assert Event.where(action: "repository_fetched").order(:id).last.particulars["default"]
+    evidence = Evidence.where("json_extract(details, '$.commit') = ?", sha).sole
+    assert_equal [ "forno-site-demo", "origin/main" ], evidence.details.values_at("repository", "branch")
+    recorded = evidence.events.sole
+    assert_equal [ "observado", Event.where(action: "repository_fetched").order(:id).last.source ],
+      [ recorded.prov, recorded.source ], "the signal says where it was read: the fetch's snapshot"
+
+    closed = task.events.find_by!(action: "task_closed")
+    assert_equal [ evidence.id, "commit na branch padrão: Cardápio de Natal impresso (TASK-0908)" ],
+      [ closed.particulars["evidence_id"], closed.particulars["how"] ]
+    assert_equal [ "extension", "git_repos", "unattended", "observado" ], [ closed.actor_kind, closed.actor_name, closed.presence, closed.prov ]
+    assert_not closed.by_owner?, "the origin is true: the watcher's act is never the owner's"
+    assert Event.done_alone.include?(closed)
+  end
+
+  test "marks the deliverable the commit cites done, and invents no win" do
+    push_to(@remote, { "precos.md" => "Tabela publicada\n" }, "Tabela de preços no ar (PROJ-92.2)")
+    fetch
+
+    deliverable = deliverables(:precos).reload
+    assert deliverable.done?
+    marked = deliverable.events.find_by!(action: "deliverable_marked")
+    assert marked.particulars["evidence_id"].present?
+    assert marked.particulars["how"].present?
+    assert_empty deliverable.wins, "the watcher invents no win; the agent's rich mark does"
+  end
+
+  test "acts once per cited record, and a second fetch of the same tip adds nothing" do
+    push_to(@remote, { "cardapio.md" => "Panetone\n" }, "Cardápio impresso (TASK-0908), tabela no ar (PROJ-92.2)")
+    assert_difference -> { Evidence.count }, 2 do
+      fetch
+    end
+
+    assert tasks(:cardapio).reload.closed?
+    assert deliverables(:precos).reload.done?
+    assert_equal [ "repository_fetched", "evidence_recorded", "task_closed", "evidence_recorded", "deliverable_marked" ],
+      Event.order(:id).last(5).map(&:action)
+
+    assert_no_difference -> { Evidence.count } do
+      assert_equal "sem_novidade", fetch.sole["outcome"]
+    end
+    assert_equal 1, tasks(:cardapio).events.where(action: "task_closed").count
+    assert_equal 1, deliverables(:precos).events.where(action: "deliverable_marked").count
+  end
+
+  test "acts on nothing when the fetch read was not the default branch" do
+    # The remote names no default, so the read fell back to the branch the work tree follows (P4-07's Branch reads it):
+    # pushed work, unmerged, lists in the event and is no signal — the watcher acts on the default's commits alone.
+    acting_as(:owner) do
+      Brain::Extensions.acting_as("git_repos") do
+        Brain::Extensions.run("git_repos.fetch") do
+          snapshot = Brain::Extensions.snapshot(key: "forno-site-demo", prefix: "github", content: "leitura")[:code]
+          Brain::Extensions::Repositories.fetched(@repository.id, commit: "a" * 40, branch: "origin/vitrine-demo", snapshot:, full: false,
+            commits: [ { sha: "b" * 40, subject: "Cardápio impresso (TASK-0908)", author: "heitor-demo", at: Time.current.iso8601 } ],
+            more: false, default: false)
+        end
+      end
+    end
+
+    event = Event.where(action: "repository_fetched").order(:id).last
+    assert_equal [ "b" * 40, false ], event.particulars.values_at("commits", "default").then { [ it[0].sole["sha"], it[1] ] }
+    assert tasks(:cardapio).reload.open?
+  end
+
+  test "closes a task a hostile subject cites, and keeps its words as data" do
+    push_to(@remote, { "cardapio.md" => "Panetone\n" }, "<script>alert(1)</script> TASK-0908 pronto")
+    fetch
+
+    closed = tasks(:cardapio).reload.events.find_by!(action: "task_closed")
+    assert closed.particulars["how"].include?("<script>alert(1)</script>"), "the subject is kept as it came; the faces render it escaped"
+    assert_nothing_raised { Watchers::Commits.citations("TASK-0908\u0085pronto") }
+  end
+
+  test "takes nothing to a watched task, or to one the owner's word keeps open" do
+    push_to(@remote, { "obra.md" => "Vidro medido\n" }, "Vidro da vitrine medido (TASK-0904)")
+    assert_no_difference -> { Evidence.count } do
+      fetch
+    end
+    assert tasks(:das).reload.open?, "a watched task never closes alone (G-10)"
+
+    # His last word on it is that it stays open, whatever the signal (D-11) — even when he asked for the fetch himself.
+    acting_as(:owner) { tasks(:cardapio).close }
+    acting_as(:owner) { tasks(:cardapio).reopen(reason: "faltou o panetone") }
+    push_to(@remote, { "cardapio.md" => "Panetone\n" }, "Cardápio impresso de novo (TASK-0908)")
+    assert_no_difference -> { Evidence.count } do
+      fetch(:owner)
+    end
+    assert tasks(:cardapio).reload.open?
+  end
+
+  test "adds nothing for a deliverable already done, or a code Brain does not hold" do
+    acting_as(:agent) { deliverables(:precos).mark("feito", prov: "observado", source: "SRC-0001") }
+    push_to(@remote, { "precos.md" => "Tabela publicada\n" }, "Tabela de preços no ar (PROJ-92.2)")
+
+    assert_no_difference -> { Evidence.count } do
+      assert_no_difference -> { deliverables(:precos).events.count } do
+        fetch
+      end
+    end
+    assert deliverables(:precos).reload.done?, "a done mark that changes nothing records no signal, the watcher's included"
+
+    push_to(@remote, { "outra.md" => "x\n" }, "A TASK-9999 saiu do forno")
+    assert_no_difference -> { Evidence.count } do
+      fetch
+    end
+    assert tasks(:cardapio).reload.open?
+  end
+
+  test "closes nothing on a whole read, which lists no new commits" do
+    # A last commit seen that is gone (a force-push, or a repository followed again) reads the whole repository: nothing
+    # in it is new since a commit Brain saw, so the watcher has no new commit to act on.
+    @repository.update_columns(last_commit_seen: "f" * 40)
+    push_to(@remote, { "cardapio.md" => "Panetone\n" }, "Cardápio impresso (TASK-0908)")
+
+    reading = fetch.sole
+    assert_equal true, reading["full"]
+    assert_empty Event.where(action: "repository_fetched").order(:id).last.particulars["commits"]
+    assert tasks(:cardapio).reload.open?
+  end
+
+  private
+    def fetch(who = :unattended)
+      acting_as(who) { Brain::Extensions.routine("git_repos", :fetch) }.fetch("repositories")
+    end
+end

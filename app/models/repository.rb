@@ -165,8 +165,9 @@ class Repository < ApplicationRecord
   # and, when the read starts at the last commit seen, the new commits on the branch, newest first. The event lists
   # them (sha, subject, author, when), at most COMMITS_LISTED, so a watcher reads them from it (P4-09 part B); a full
   # read (the first, or one whose last commit is gone) lists none, as nothing in it is new since a commit Brain saw.
-  # Their text is the commits' authors', untrusted: one plain line each, capped.
-  def record_fetch(commit:, branch:, snapshot:, full:, commits: [], more: false)
+  # `default` says the branch read was the remote's default — the watcher acts on these commits alone. Their text is
+  # the commits' authors', untrusted: one plain line each, capped.
+  def record_fetch(commit:, branch:, snapshot:, full:, commits: [], more: false, default: false)
     raise ArgumentError, "a fetch records the commit it reached" unless COMMIT.match?(commit.to_s)
     raise ArgumentError, "a fetch records the snapshot it saved" if snapshot.blank?
 
@@ -179,7 +180,7 @@ class Repository < ApplicationRecord
       unless last_commit_seen == commit
         event = track_event :fetched, prov: "observado", source: snapshot,
           particulars: { name:, branch: plain(branch, 200), from: last_commit_seen, to: commit, full: full == true, commits: listed,
-            more: !full && (more == true || commits.size > listed.size) }
+            more: !full && (more == true || commits.size > listed.size), default: default == true }
         update!(last_commit_seen: commit)
         event
       end

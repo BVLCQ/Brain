@@ -488,11 +488,11 @@ Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o q
 
 ### `brain_planning.set_deliverable`
 
-Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer.
+Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer. O fechamento rico (D-02) é do agente: how, como foi; outcome, o resultado; win, a conquista que o feito trouxe (nenhum é campo do formulário do dono).
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `deliverable_id` (o código do registro, no caminho), `state` (nao-iniciado | em-andamento | feito | cancelado, obrigatório), `on` (texto), `evidence` (texto), `signal` (tracker_done | pr_merged | meeting_happened | owner_said), `signal_original` (texto), `signal_quote` (texto), `signal_card` (texto), `signal_pr` (texto), `signal_commit` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `deliverable_id` (o código do registro, no caminho), `state` (nao-iniciado | em-andamento | feito | cancelado, obrigatório), `on` (texto), `evidence` (texto), `how` (texto), `outcome` (texto), `win` (texto), `signal` (tracker_done | pr_merged | meeting_happened | owner_said), `signal_original` (texto), `signal_quote` (texto), `signal_card` (texto), `signal_pr` (texto), `signal_commit` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ## brain_portfolio
 
@@ -950,7 +950,7 @@ Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a jan
 
 ### `brain_sources.repos_fetch`
 
-Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Rode antes do dump; precisa da extensão git_repos ligada.
+Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Os commits novos da branch padrão que citam o código de uma tarefa ou de um entregável viram sinal forte: Brain fecha a tarefa ou marca o entregável feito, com Desfazer em O que o agente fez sozinho. Rode antes do dump; precisa da extensão git_repos ligada.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

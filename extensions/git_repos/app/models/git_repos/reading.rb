@@ -57,7 +57,7 @@ module GitRepos
       snapshot = Snapshot.new(@repository, @git, branch:, commits: shown, full:, how:, fetch_error:, more: read.size > limit)
       saved = Brain::Extensions.snapshot(key: @key, prefix: "github", content: snapshot.to_s)
       Brain::Extensions::Repositories.fetched(@repository.id, commit: branch.tip, branch: branch.name, snapshot: saved[:code], full:,
-        commits: shown.map(&:listed), more: read.size > limit)
+        commits: shown.map(&:listed), more: read.size > limit, default: branch.default)
 
       outcome("novidades", fetch_error:, commits: shown.size, full:, snapshot: saved[:code])
     rescue Git::Failed, Refused => error

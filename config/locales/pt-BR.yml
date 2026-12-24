@@ -3935,7 +3935,7 @@ pt-BR:
       plan:
         add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
         revise_deliverable: "Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa."
-        set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer."
+        set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer. O fechamento rico (D-02) é do agente: how, como foi; outcome, o resultado; win, a conquista que o feito trouxe (nenhum é campo do formulário do dono)."
         add_goal: "Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo."
         revise_goal: "Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada."
         close_goal: "Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes."
@@ -3963,7 +3963,7 @@ pt-BR:
       sources:
         list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."
         report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."
-        repos_fetch: "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Rode antes do dump; precisa da extensão git_repos ligada."
+        repos_fetch: "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Os commits novos da branch padrão que citam o código de uma tarefa ou de um entregável viram sinal forte: Brain fecha a tarefa ou marca o entregável feito, com Desfazer em O que o agente fez sozinho. Rode antes do dump; precisa da extensão git_repos ligada."
       events:
         undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta."
       health:
@@ -5521,6 +5521,8 @@ pt-BR:
         home: "é a pasta pessoal"
         brain: "é do próprio Brain, ou guarda as pastas dele"
         private: "é uma pasta do sistema, ou uma pasta oculta da pasta pessoal, onde ficam configurações e segredos"
+  watchers:
+    how_commit: "commit na branch padrão: %{subject}"
   profiles:
     refusals:
       name_blank: "%{action}: o nome no perfil não pode ficar vazio"

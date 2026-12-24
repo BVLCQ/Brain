@@ -111,6 +111,68 @@ class DeliverableTest < ActiveSupport::TestCase
     assert_empty Event.all
   end
 
+  # P4-09 part B: the rich done mark (D-02) carries how, outcome and win in its event, records the deliverable's win,
+  # and its undo takes that win back (D-03), the redo putting both back.
+  test "marks done richly on a signal, records the win, and takes it back on the undo and again on the redo" do
+    deliverable = deliverables(:precos)
+    acting_as(:agent) { deliverable.mark("feito", signal: evidences(:pr_receitas), how: "o PR do cardápio foi mesclado",
+      outcome: "cardápio e preços na vitrine", win: "Cardápio de Natal publicado", prov: "observado", source: "git") }
+
+    marked = deliverable.events.find_by!(action: "deliverable_marked")
+    win = deliverable.wins.sole
+    assert_equal [ "feito", "o PR do cardápio foi mesclado", "cardápio e preços na vitrine", win.code, evidences(:pr_receitas).id ],
+      [ deliverable.state, marked.particulars["how"], marked.particulars["outcome"], marked.particulars["win"], marked.particulars["evidence_id"] ]
+    assert_equal [ "Cardápio de Natal publicado", "cardápio e preços na vitrine", "receitas-demo#7", deliverable ],
+      [ win.title, win.result, win.evidence, win.ref ]
+    recorded = win.events.sole
+    assert_equal [ "win_recorded", marked.particulars["win_event_id"] ], [ recorded.action, recorded.id ]
+    assert Event.done_alone.include?(marked)
+
+    undone = acting_as(:owner) { marked.undo }
+    assert_equal [ "nao-iniciado", nil, :undone ], [ deliverable.reload.state, deliverable.done_on, marked.undo_state ]
+    withdrawn = Event.find_by!(action: "win_withdrawn", undoes_event_id: recorded.id)
+    assert_nil Win.find_by(code: win.code)
+
+    acting_as(:owner) { Event.find_by!(action: "deliverable_marked", undoes_event_id: marked.id).undo }
+    acting_as(:owner) { withdrawn.undo }
+    restored = Win.find_by!(code: win.code)
+    assert_equal [ win.id, win.title, win.result, deliverable.reload.state, :undoable ],
+      [ restored.id, restored.title, restored.result, deliverable.state, marked.reload.undo_state ]
+    assert_equal [ "observado", "git" ], [ restored.prov, restored.source ], "the win keeps the agent's provenance, not the undoer's"
+
+    # The mark undoes again: its win is the same row, so the win's first event still reaches it.
+    acting_as(:owner) { marked.reload.undo }
+    assert_not deliverable.reload.done?
+    assert_nil Win.find_by(code: win.code)
+  end
+
+  test "names the win after the deliverable when only the outcome is given, and keeps what its own win already cited" do
+    deliverable = deliverables(:precos)
+    acting_as(:owner) { Win.record(title: "Cardápio fechado com a Marina-demo", ref: deliverable, evidence: "nota da reunião") }
+
+    assert_no_difference -> { Win.count } do
+      acting_as(:agent) { deliverable.mark("feito", signal: evidences(:pr_receitas), outcome: "preços conferidos", prov: "observado", source: "git") }
+    end
+    win = deliverable.wins.sole
+    assert_equal [ "Cardápio fechado com a Marina-demo", "preços conferidos", "nota da reunião · receitas-demo#7" ],
+      [ win.title, win.result, win.evidence ]
+    assert_equal "win_revised", deliverable.events.find_by!(action: "deliverable_marked").particulars["win_event_id"].then { Event.find(it).action }
+  end
+
+  test "marks done without a win the owner took out, and says why" do
+    deliverable = deliverables(:precos)
+    win = acting_as(:owner) { Win.record(title: "Cardápio de Natal publicado", ref: deliverable) }
+    acting_as(:owner) { win.withdraw }
+
+    acting_as(:agent) { deliverable.mark("feito", signal: evidences(:pr_receitas), win: "Cardápio de Natal publicado",
+      outcome: "cardápio na vitrine", prov: "observado", source: "git") }
+
+    marked = deliverable.events.find_by!(action: "deliverable_marked")
+    assert deliverable.done?
+    assert_empty deliverable.wins
+    assert marked.particulars["win_refused"].present?
+  end
+
   # test_brain.py::PlanAddTests::test_edit_gate_and_factual: a deliverable's title, due and weight change without the gate.
   test "revises a deliverable without the gate, before and after" do
     deliverable = deliverables(:vitrine_nova)

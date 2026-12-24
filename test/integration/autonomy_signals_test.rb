@@ -148,6 +148,30 @@ class AutonomySignalsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # P4-09 part B: the rich done mark through the command layer — how, outcome and win with the signal, in one call —
+  # and the owner's Estado form without any of them.
+  test "marks a deliverable richly through the command layer, and keeps the owner's Estado form to state, day and evidence" do
+    row = COMMANDS.fetch("plan.set_deliverable")
+    call row, :agent, { **SIGNALS[:pr_saved], how: "o PR do manual foi mesclado", outcome: "manual publicado", win: "Manual de rotinas v1" }
+
+    assert_response :success, response.body
+    deliverable = Deliverable.find_by_code!("PROJ-92.2")
+    assert deliverable.done?
+    marked = deliverable.events.find_by!(action: "deliverable_marked")
+    win = deliverable.wins.sole
+    assert_equal [ "o PR do manual foi mesclado", "manual publicado", win.code ], marked.particulars.values_at("how", "outcome", "win")
+    assert_equal [ "Manual de rotinas v1", "manual publicado", deliverable ], [ win.title, win.result, win.ref ]
+    assert_equal %w[ evidence_recorded win_recorded deliverable_marked ], Event.order(:id).last(3).map(&:action)
+
+    get "/dev/session"
+    get "/planejamento/PROJ-92.2/estado/mudar"
+
+    assert_select "dialog#form-dialog[data-form-dialog='plan.set_deliverable']" do
+      assert_select "[name='deliverable[how]'], [name='deliverable[outcome]'], [name='deliverable[win]'], [name^='deliverable[signal']", 0
+      assert_select "[name='deliverable[state]']"
+    end
+  end
+
   private
     def assert_signal(event, signal, alone:)
       if signal == :none

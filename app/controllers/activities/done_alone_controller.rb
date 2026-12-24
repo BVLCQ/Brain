@@ -1,8 +1,9 @@
 # "O que o agente fez sozinho" (D-03, spec/04 §4; the owner's pick A of `sozinho`): today's autonomous changes, those an
 # agent or an Auto-sync run made alone on a hard signal (Event.done_alone, in the machine's zone), each with its evidence,
-# its provenance and Desfazer, and the rich closure (D-02) of the one the owner picked below the table. Read-only: its
-# Desfazer is the drawer's (`events.undo`), with the same answer for each entry (Event.undo_states). When a shipped
-# signal source is off, the page says that signal stopped arriving (#292).
+# its provenance and Desfazer, and the rich closure (D-02) of the one the owner picked below the table — a task's close, or
+# a deliverable's rich done mark (P4-09 part B). Read-only: its Desfazer is the drawer's (`events.undo`), with the same
+# answer for each entry (Event.undo_states). When a shipped signal source is off, the page says that signal stopped
+# arriving (#292).
 class Activities::DoneAloneController < ApplicationController
   # The pick's signal sources that an extension brings (docs/prototipo/telas/revisao.js, SINAIS). A source with no
   # extension (the tracker card, the owner's word) never appears here. Google joins the notice once that extension ships.
@@ -14,6 +15,7 @@ class Activities::DoneAloneController < ApplicationController
     @evidences = Evidence.includes(:original).where(id: @events.filter_map { it.particulars["evidence_id"] }).index_by(&:id)
     @event = @events.find { it.id.to_s == params[:evento] } || @events.first
     @win = closure_win if @event&.eventable_type == "Task" && @event.action.task_closed?
+    @win = @event.particulars["win"].then { |code| Win.find_by(code:) } if @event&.eventable_type == "Deliverable" && @event.action.deliverable_marked?
     @signal_sources_off = signal_sources_off
   end
 

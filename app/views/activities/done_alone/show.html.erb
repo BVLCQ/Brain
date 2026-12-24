@@ -73,7 +73,7 @@
       </table>
     </div>
 
-    <% if @event.action.task_closed? %>
+    <% if @event.action.task_closed? || (@event.action.deliverable_marked? && @event.particulars["how"].present?) %>
       <section class="card card-border bg-base-100" aria-labelledby="done-alone-closure-title" data-closure>
         <div class="card-body gap-2 p-4">
           <h2 id="done-alone-closure-title" class="font-semibold"><%= t(".closure.title", code: @event.code) %></h2>

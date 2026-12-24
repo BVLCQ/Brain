@@ -30,15 +30,18 @@ module Brain
 
         # Records a fetch's news on repository `id` (Repository#record_fetch): the branch's new tip, the snapshot's code,
         # and the new commits when the read started at the last commit seen. Only the owner's extension does, inside a
-        # command of its own.
-        def fetched(id, commit:, branch:, snapshot:, full:, commits: [], more: false)
+        # command of its own. After them, the watcher reads the commits the default branch brought and acts on the codes
+        # they cite (G-07, P4-09 part B): one repository's refused change fails it alone, never the fetch.
+        def fetched(id, commit:, branch:, snapshot:, full:, commits: [], more: false, default: false)
           command = ::Current.command.to_s
           unless ::Current.acting_extension == OWNER && command.start_with?("#{OWNER}.")
             raise Refused.new(:record_not_owned, field: "command", extension: ::Current.acting_extension.to_s.presence || I18n.t("extensions.core"),
               owner: OWNER, command:)
           end
 
-          ::Repository.find(id).record_fetch(commit:, branch:, snapshot:, full:, commits:, more:)
+          ::Repository.find(id).record_fetch(commit:, branch:, snapshot:, full:, commits:, more:, default:).tap do |event|
+            ::Watchers::Commits.watch(event) if event
+          end
           nil
         end
 

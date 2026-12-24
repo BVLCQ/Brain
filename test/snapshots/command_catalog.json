@@ -3213,7 +3213,7 @@
       "owner": "core",
       "method": "PATCH",
       "path": "/planejamento/:deliverable_id/estado",
-      "summary": "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer.",
+      "summary": "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer. O fechamento rico (D-02) é do agente: how, como foi; outcome, o resultado; win, a conquista que o feito trouxe (nenhum é campo do formulário do dono).",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -3243,6 +3243,18 @@
           "evidence": {
             "type": "string",
             "maxLength": 500
+          },
+          "how": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "outcome": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "win": {
+            "type": "string",
+            "maxLength": 300
           },
           "signal": {
             "type": "string",
@@ -5290,7 +5302,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/fontes/repositorios/buscas",
-      "summary": "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Rode antes do dump; precisa da extensão git_repos ligada.",
+      "summary": "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Os commits novos da branch padrão que citam o código de uma tarefa ou de um entregável viram sinal forte: Brain fecha a tarefa ou marca o entregável feito, com Desfazer em O que o agente fez sozinho. Rode antes do dump; precisa da extensão git_repos ligada.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",

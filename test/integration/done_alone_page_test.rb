@@ -197,6 +197,40 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
     assert_select "[data-signal-sources-off]", text: /Repositórios Git/, count: 0
   end
 
+  # P4-09 part B: a deliverable's rich done mark draws its closure like a close does (pick A of `sozinho`), and the win
+  # it named leaves with the undo.
+  test "draws the closure of a rich done mark, and hides its win once the mark is undone" do
+    marked = mark_alone(:unattended, deliverables(:precos), evidences(:pr_receitas), how: "o PR do cardápio foi mesclado",
+      outcome: "cardápio e preços na vitrine", win: "Cardápio de Natal publicado")
+    win = deliverables(:precos).wins.sole
+
+    get activity_done_alone_path
+    assert_select "[data-closure] h2", "Fechamento · PROJ-92.2"
+    assert_select "[data-closure] dd", text: "o PR do cardápio foi mesclado"
+    assert_select "[data-closure] dd", text: /#{win.code}.*Cardápio de Natal publicado/m
+
+    acting_as(:owner) { marked.undo }
+    get activity_done_alone_path(evento: marked.id)
+    assert_select "tr##{row(marked)} [data-undone]", "desfeito"
+    assert_select "[data-closure] dt", { text: "Conquista", count: 0 }
+  end
+
+  test "shows no closure for a done mark that says nothing of how it went" do
+    mark_alone(:agent, deliverables(:precos), evidences(:pr_receitas))
+
+    get activity_done_alone_path
+    assert_select "[data-closure]", 0
+  end
+
+  test "keeps a commit's words data in the closure, however they came" do
+    mark_alone(:unattended, deliverables(:precos), evidences(:commit_cardapio),
+      how: "commit na branch padrão: <script>alert(1)</script> Cardápio\u2028pronto")
+
+    get activity_done_alone_path
+    assert_no_broken_text
+    assert_select "[data-closure] dd", text: /<script>alert\(1\)<\/script> Cardápio\u2028pronto/
+  end
+
   test "reads the page in as many queries however many changes it lists" do
     # A watched task never closes alone (G-10), so the third is one of the owner's own, opened before the count.
     assadeiras = acting_as(:owner) { Task.open(title: "Lavar as assadeiras grandes") }
@@ -237,6 +271,12 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
     def close_alone(who, task, evidence, prov: "doc", source: "SRC-0904", **closure)
       acting_as(who) { task.close(evidence:, prov:, source:, **closure) }
       task.events.where(action: "task_closed").order(:id).last
+    end
+
+    # A done mark made alone on a signal (P4-09), with the rich fields of part B when given.
+    def mark_alone(who, deliverable, evidence, prov: "doc", source: "SRC-0904", **rich)
+      acting_as(who) { deliverable.mark("feito", signal: evidence, prov:, source:, **rich) }
+      deliverable.events.where(action: "deliverable_marked").order(:id).last
     end
 
     def rows_on_page
