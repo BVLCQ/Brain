@@ -25,6 +25,7 @@ class Original::MoveLockTest < ActiveSupport::TestCase
 
     again = Original::MoveLock.take(MARK)
     assert_not Original::MoveLock.leaving?(MARK), "an undo's says nothing of leaving"
+    assert Original::MoveLock.coming_back?(MARK), "and says it is coming back"
     again.release
   end
 
@@ -45,6 +46,20 @@ class Original::MoveLockTest < ActiveSupport::TestCase
     assert_not Original::MoveLock.leaving?(MARK), "what the dead one said is gone"
   ensure
     lock&.release
+  end
+
+  # Whoever is refused reads the word to say why. Only an undo's own word may be answered as an undo under way: for an
+  # instant at the end of a move the holder has let its file go and not yet its lock, and that was answered as an undo.
+  test "is coming back only by an undo's own word: never for a move's, for none written yet, or for no file" do
+    move = Original::MoveLock.take(MARK, leaving: true)
+    unsaid = Original::MoveLock.take("fedcba9876543210").tap { it.instance_variable_get(:@file).truncate(0) }
+
+    refute Original::MoveLock.coming_back?(MARK), "a move holds it"
+    refute Original::MoveLock.coming_back?("fedcba9876543210"), "the word is not written yet"
+    refute Original::MoveLock.coming_back?("ffffffffffffffff"), "the holder's file went between the two lines"
+  ensure
+    move&.release
+    unsaid&.release
   end
 
   # Its last holder takes the file away while another has it open and is about to lock it: that one's would be a lock

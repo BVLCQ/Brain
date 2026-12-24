@@ -84,7 +84,9 @@ class Original::Return
     def lock
       return if (@lock = Original::MoveLock.take_to_move(@mark))
 
-      Original::MoveLock.leaving?(@mark) ? :still_leaving : :coming_back
+      # Only an undo's own word says one is under way: at the end of a move the holder has let its file go and not yet its
+      # lock, and a word that is not there must not be answered as an undo nobody pressed.
+      Original::MoveLock.coming_back?(@mark) ? :coming_back : :still_leaving
     rescue Original::MoveLock::Restoring
       :restoring
     end

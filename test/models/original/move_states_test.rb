@@ -17,6 +17,10 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
   STATES = {
     committed: ->(act) { during_move(->(spy) { spy.before_commit = act }) },
     leaving: ->(act) { during_move(->(_) { just_before(File, :delete) { |*| act.call } }) },
+    # The move still has its lock, and its word is gone or not yet written when the undo reads it: the holder let its file
+    # go before the lock, or has not said its word. Nobody is undoing, and what is answered may not say so.
+    word_gone: ->(act) { during_move(->(_) { word_at_read { |path| File.unlink(path) } && act.call }) },
+    word_unsaid: ->(act) { during_move(->(_) { word_at_read { |path| File.write(path, "") } && act.call }) },
     stayed: ->(act) { during_move(->(spy) { spy.before_commit = -> { raise Original::Shelf::Disk::Busy } }) && act.call },
     parked: ->(act) { move && put(aside) && act.call },
     gone: ->(act) { move && act.call },
@@ -59,7 +63,7 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
     undo: { committed: :still_leaving, leaving: :still_leaving, stayed: :done, parked: :done, gone: :done,
       coming_back: :coming_back, back_uncommitted: :coming_back, draft_left: :done, back_draft_left: :done,
       back: :already_undone, not_returned: :already_undone, processed: :processed_since, disk_out: :disk_away,
-      copy_gone: :done, stick_out: :stick_away, halfway: :done },
+      copy_gone: :done, stick_out: :stick_away, halfway: :done, word_gone: :still_leaving, word_unsaid: :still_leaving },
     redo: { back: :done, not_returned: :done },
     discard: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done,
       draft_left: :done, back_draft_left: :done, back: :refused, not_returned: :refused, processed: :refused,
@@ -108,8 +112,13 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
     end
   end
 
+  # The acts that never read a lock's word cannot meet the two states made of it (nor, like any act but the undo, an
+  # undo whose rows are still to be written): they meet the move as in its committed state. Saúde's check meets that one.
+  WORDLESS = %i[ discard reclassify process copy move move_folder fix ].freeze
+
   test "has every act in every state, or a reason it cannot happen" do
-    never = { undo: [], redo: STATES.keys - %i[ back not_returned ], check: [] }
+    never = { undo: [], redo: STATES.keys - %i[ back not_returned ], check: %i[ word_gone word_unsaid ] }
+    WORDLESS.each { |act| never[act] = %i[ word_gone word_unsaid back_uncommitted ] }
 
     TABLE.each { |act, states| assert_equal STATES.keys.sort, (states.keys + never.fetch(act, [ :back_uncommitted ])).sort, act }
     assert_equal ACTS.keys, TABLE.keys
@@ -167,6 +176,17 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
       with_another_disk_in_the_place { yield }
     ensure
       File.rename(stick, @folder)
+    end
+
+    # The lock's file changes between the undo finding the lock taken and reading its word. The hook stays until a read of
+    # that one file comes, so the test knows the act met the state, and it touches no other read. It says true whatever
+    # Seam answered: on a method hooked before, in the same process, that is nil, and the act must run all the same.
+    def word_at_read(&change)
+      hook = ->(path, *) {
+        if path.to_s.include?(Original::MoveLock::FOLDER) then change.call(path) else Seam.on(File, :read, &hook) end
+      }
+      Seam.on(File, :read, &hook)
+      true
     end
 
     def halfway

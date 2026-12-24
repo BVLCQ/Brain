@@ -3,7 +3,10 @@
 # looking that another is halfway: between the commit and the leaving, the owner's file looks as if it had never moved.
 #
 # The lock is a file of Brain's own corner, named by the move's mark, which the captured event keeps. So every side finds
-# the same one, whatever becomes of the original's stored file (filed under another kind, stored again). The system frees
+# the same one, whatever becomes of the original's stored file (filed under another kind, stored again). Its word says who
+# holds it: `saindo` while a move's files are on their way out, `voltando` while an undo's, or Saúde's fix's, are on their
+# way back. Whoever is refused reads that word to say why, and what is not an undo's word (none written yet, or a file
+# that went between the two lines of `take`) is never answered as an undo. The system frees
 # a dead holder's, in any thread or process.
 #
 # It cannot deadlock with SQLite's one write lock, or with another of these: nobody ever waits for it. Taken, the answer is
@@ -12,6 +15,8 @@
 class Original::MoveLock
   FOLDER = "travas"
   LEAVING = "saindo"
+  # What an undo, or Saúde's fix, says in its lock: its files are on their way back.
+  COMING_BACK = "voltando"
   # A lock file older than this, if nobody holds it, is a dead holder's.
   KEPT_FOR = 1.day
 
@@ -58,6 +63,15 @@ class Original::MoveLock
       false
     end
 
+    # Whether an undo, or Saúde's fix, has it: its files are on their way back. Only this word says so. One that is not
+    # written yet, or a file that went between the two lines of `take` while its holder still had the lock, is read as
+    # no undo at all: whoever is refused is told to come back in an instant, never that an undo is under way.
+    def coming_back?(mark)
+      folder.join(mark).read == COMING_BACK
+    rescue SystemCallError
+      false
+    end
+
     # The files dead holders left.
     def sweep
       folder.glob("*").each { |file| take(file.basename.to_s)&.release if file.mtime < KEPT_FOR.ago }
@@ -91,9 +105,11 @@ class Original::MoveLock
 
   def mark = File.basename(@file.path)
 
+  # The word of whoever holds it: the move's while its files are on their way out, an undo's while they are on their way
+  # back. An undo used to write nothing, and whoever found the lock taken read "not the move" as "an undo".
   def say(leaving)
     @file.truncate(0)
-    @file.write(LEAVING) if leaving
+    @file.write(leaving ? LEAVING : COMING_BACK)
     @file.flush
   end
 
