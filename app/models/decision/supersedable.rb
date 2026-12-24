@@ -27,6 +27,18 @@ module Decision::Supersedable
     superseded? ? "substituida" : "ativa"
   end
 
+  # The event of his that ended it, here or on the decision that replaced it: Brain 2 keeps `decision.made` on the new
+  # decision alone (Brain2::Fold works this row's columns out from it), so his supersede is carried (D-11, #70).
+  def ended_by_owner(ending = self.class.title_ending)
+    super || carried_supersede.then { it if it&.by_owner? }
+  end
+
+  # His supersede, carried: nobody makes or reinstates this one again, whoever read it.
+  def carried_owner_words
+    carried_supersede.then { |event| next [] unless event&.by_owner?
+      [ Autonomy::OwnerWord::Word.new(event:, verb: "superseded", particulars: {}) ] }
+  end
+
   def superseded?
     superseded_on.present?
   end
@@ -92,5 +104,12 @@ module Decision::Supersedable
       if superseded_by && (superseded_by == self || superseded_by.successors.include?(self))
         errors.add(:superseded_by, :cycle)
       end
+    end
+
+    # The `decision.made` of a later decision that names this one in `supersedes`: recorded there, read here.
+    def carried_supersede
+      mine = Codes.parse(code)
+      Event.where(eventable_type: self.class.polymorphic_name, action: "v2_decision_made").where.not(eventable_id: id)
+        .order(:id).find { |event| Codes.parse(event.particulars.dig("v2", "data", "supersedes").to_s) == mine }
     end
 end

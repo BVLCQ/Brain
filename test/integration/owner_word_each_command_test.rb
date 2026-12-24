@@ -20,7 +20,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
         { decision_id: "DEC-0903", reason: "mudou" } ] },
     "decisions.add" => { "a decision he took out of force" => [
       -> { decisions(:vespera_natal).supersede(reason: "mudou") }, -> { { title: decisions(:vespera_natal).title.upcase, decided_by: [ "eu" ] } } ] },
-    "deliveries.record" => { "a win he took out" => [ -> { wins(:farinha).withdraw }, -> { { title: Event.where(action: "win_withdrawn").last.particulars.dig("before", "title").upcase } } ] },
+    "deliveries.record" => { "a win he took out" => [ -> { Win.record(title: "Sementeira à sombra").withdraw }, -> { { title: Event.where(action: "win_withdrawn").order(:id).last.particulars.dig("before", "title").upcase } } ] },
     "deliveries.revise" => { "a result he wrote" => [ -> { wins(:farinha).revise(result: "outra conta") }, { id: "WIN-0901", result: "" } ] },
     "docs.link" => { "a document he took off" => [
       -> { DocLink.link(target: "PROC-0091", kind: "playbook", ref: PLAYBOOK).unlink }, { target: "PROC-0091", kind: "playbook", ref: PLAYBOOK } ] },

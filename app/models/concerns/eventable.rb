@@ -142,8 +142,13 @@ module Eventable
   def owner_words
     owner_events.reverse.flat_map do |event|
       words_of(event).map { |verb, particulars| Autonomy::OwnerWord::Word.new(event:, verb: verb.to_s, particulars:) }
-    end
+    end + carried_owner_words
   end
+
+  # What an event recorded on ANOTHER record decided here, the oldest last (D-11, #70): Brain 2 keeps `decision.made` on the
+  # decision that replaced one (Decision::Supersedable) and a merge on the one who went (Person::Mergeable), and his word must
+  # be read on the record it changes, as a task reads its `unblocks` (Task::Decisions).
+  def carried_owner_words = []
 
   # The owner's word that this change would take back, were an agent to make it (Autonomy::OwnerWord::Matter), or nil.
   def owner_word_against(verb, particulars)

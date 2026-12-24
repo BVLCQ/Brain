@@ -399,7 +399,8 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     win = acting_as(:agent) { Win.record(title: "Forno conferido", ref: "TASK-0901", **provenance_of(:agent)) }
 
     acting_as(:owner) { win.withdraw }
-    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Win.record(title: "forno CONFERIDO", **provenance_of(:agent)) } }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Win.record(title: "forno CONFERIDO", ref: "TASK-0901", **provenance_of(:agent)) } }
+    acting_as(:agent) { Win.record(title: "Forno conferido", **provenance_of(:agent)) } # his word was for TASK-0901: nowhere else
     acting_as(:agent) { Win.record(title: "Outra entrega", ref: "TASK-0901", **provenance_of(:agent)) }
   end
 

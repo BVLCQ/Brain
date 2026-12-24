@@ -186,6 +186,9 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
 
   holds_titles :opportunity,
     "he discarded it" =>                   [ "r r o r r r o r", -> { own(&DISCARD) } ],
+    "one of another area has it" =>        [ "r r o r r r o r", -> { acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") }.then { own(&DISCARD) } } ],
+    "he added one for another area" =>     [ "r r o r r r o r", -> { own(&DISCARD).tap { acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") } } } ],
+    "he discarded the one of another area" => [ "o o o o o r o o", -> { own(acting_as(:owner) { Opportunities::Opportunity.add(title: TITLE, area: "atendimento") }, &DISCARD) } ],
     "he recorded it as discarded" =>       [ "r r o r r r o r", -> { acting_as(:owner) { model.add(title: TITLE, area: "producao", status: "descartada", reason: "não") } } ],
     "he delivered it" =>                   [ "o o o o o o o o", -> { own { it.change_status("entregue") } } ],
     "he discarded two of that title" =>    [ "r r o r r r o r", -> { Array.new(2) { made }.each { own(it, &DISCARD) }.last } ],
@@ -199,6 +202,9 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
 
   holds_titles :process,
     "he retired it" =>                     [ "r r o r r r o r", -> { own(&RETIRE) } ],
+    "one of another area runs it" =>       [ "r r o r r r o r", -> { acting_as(:owner) { Processes::Process.add(title: TITLE, area: "atendimento") }.then { own(&RETIRE) } } ],
+    "he added one for another area" =>     [ "r r o r r r o r", -> { own(&RETIRE).tap { acting_as(:owner) { Processes::Process.add(title: TITLE, area: "atendimento") } } } ],
+    "he retired the one of another area" => [ "o o o o o r o o", -> { own(acting_as(:owner) { Processes::Process.add(title: TITLE, area: "atendimento") }, &RETIRE) } ],
     "he refused the proposal" =>           [ "r r o r r r r r", -> { asked(own(&RETIRE)) { it.reject(reason: "não") } } ],
     "he accepted the proposal" =>          [ "o o o o o r o o", -> { asked(own(&RETIRE)) { it.accept } } ],
     "he accepted, then retired it again" => [ "r r o r r r o r", -> { asked(own(&RETIRE)) { it.accept }.then { own(made, &RETIRE) } } ],
@@ -218,6 +224,7 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
 
   holds_titles :decision,
     "he took it out of force" =>           [ "r r o r - - o r", -> { own(&SUPERSEDE) } ],
+    "one of a project stands beside it" => [ "r r o r - - o r", -> { acting_as(:owner) { Decision.make(title: TITLE, decided_by: [ "eu" ], project: "PROJ-91") }.then { own(&SUPERSEDE) } } ],
     "he refused the proposal" =>           [ "r r o r - - r r", -> { asked(own(&SUPERSEDE)) { it.reject(reason: "não") } } ],
     "he accepted the proposal" =>          [ "o o o o - - o o", -> { asked(own(&SUPERSEDE)) { it.accept } } ],
     "he made it again himself" =>          [ "o o o o - - o o", -> { own(&SUPERSEDE).tap { made(by: :owner) } } ],
@@ -231,16 +238,25 @@ class TitleEndedMatrixTest < ActionDispatch::IntegrationTest
     "he accepted the proposal" =>          [ "o o o o o - o o", -> { asked(own(&:withdraw)) { it.accept } } ],
     "he recorded it again himself" =>      [ "o o o o o - o o", -> { own(&:withdraw).tap { made(by: :owner) } } ],
     "he took out one of two" =>            [ "o o o o o - o o", -> { twice(&:withdraw) } ],
-    "he accepted, then took it out again" => [ "r r o r r - o r", -> { asked(own(&:withdraw)) { it.accept }.then { own(made, &:withdraw) } } ]
+    "he accepted, then took it out again" => [ "r r o r r - o r", -> { asked(own(&:withdraw)) { it.accept }.then { own(made, &:withdraw) } } ],
+    "one of another ref lives" =>          [ "r r o r r - o r", -> { acting_as(:owner) { Win.record(title: TITLE, ref: projects(:cardapio_natal)) }.then { own(&:withdraw) } } ],
+    "he recorded one for another ref" =>   [ "r r o r r - o r", -> { own(&:withdraw).tap { acting_as(:owner) { Win.record(title: TITLE, ref: projects(:cardapio_natal)) } } } ],
+    "he took out the one of a ref" =>      [ "o o o o o - o o", -> { own(acting_as(:owner) { Win.record(title: TITLE, ref: projects(:cardapio_natal)) }, &:withdraw) } ]
 
   test "takes his yes to a title for one record, and asks again for the next" do
-    { opportunity: DISCARD, process: RETIRE }.each do |kind, stop|
+    { opportunity: DISCARD, process: RETIRE, decision: SUPERSEDE, win: ->(record) { record.withdraw } }.each do |kind, stop|
       @kind, @who, @source = KINDS.fetch(kind), :agent, pull("dia 1")
       asked(own(&stop)) { it.accept }
 
       assert_equal "o", open_as(AGAIN)
-      acting_as(:system) { newest.update_columns(status: kind == :process ? "aposentado" : "descartada") }
+      # His yes was for one: whoever comes second asks him again, while the one it let through still holds the title.
       assert_equal "r", open_as(AGAIN), kind
+      assert_equal "r", open_as(AGAIN), kind
+
+      if kind.in?(%i[ opportunity process ])
+        acting_as(:system) { newest.update_columns(status: kind == :process ? "aposentado" : "descartada") }
+        assert_equal "r", open_as(AGAIN), kind
+      end
     end
   end
 
@@ -299,11 +315,67 @@ class TitleEndedInBrain2Test < ActionDispatch::IntegrationTest
     import instance([ owner_added(1), event(2, "area.added", id: "producao", data: { "name" => "Produção" }),
       event(3, "action.opened", id: "TASK-0001", by: "agent", data: { "title" => TitleEndedMatrix::TITLE, "owner" => "voce" }), event(4, "action.dropped", id: "TASK-0001", data: { "reason" => "não" }),
       event(5, "process.added", id: "PROC-0001", by: "agent", data:), event(6, "process.retired", id: "PROC-0001", data: { "reason" => "fim" }),
-      event(7, "opportunity.added", id: "OPP-0001", by: "agent", data:), event(8, "opportunity.status", id: "OPP-0001", data: { "status" => "descartada", "reason" => "não" }) ])
+      event(7, "opportunity.added", id: "OPP-0001", by: "agent", data:), event(8, "opportunity.status", id: "OPP-0001", data: { "status" => "descartada", "reason" => "não" }),
+      event(9, "decision.made", id: "DEC-0001", by: "agent", data: { "title" => TitleEndedMatrix::TITLE, "decided_by" => [ "voce" ] }),
+      event(10, "decision.made", id: "DEC-0002", data: { "title" => "Conferir a farinha", "decided_by" => [ "voce" ], "supersedes" => "DEC-0001" }),
+      event(11, "person.added", id: "marina-demo", data: { "name" => "Marina (demo)" }),
+      event(12, "person.added", id: "sonia-demo", by: "agent", data: { "name" => "Sonia (demo)", "role" => "padeira", "aliases" => [ "So" ] }),
+      event(13, "person.merged", id: "sonia-demo", data: { "into" => "marina-demo" }),
+      event(14, "opportunity.added", id: "OPP-0002", data: { "title" => "Vender o bolo inteiro", "area" => "producao" }),
+      event(15, "opportunity.promoted", id: "OPP-0002", data: { "level" => "goal", "goal" => "GOAL-1" }) ])
     acting_as(:owner) { %w[ processes opportunities ].each { |name| Extension.turn_on(name) unless Extension.find_by(name:)&.enabled? } }
   end
 
   holds_titles :task, "he dropped it in Brain 2" => [ "p p o p r r o p", -> { Task.find_by!(code: "TASK-0001") } ]
   holds_titles :opportunity, "he discarded it in Brain 2" => [ "r r o r r r o r", -> { Opportunities::Opportunity.find_by!(code: "OPP-0001") } ]
   holds_titles :process, "he retired it in Brain 2" => [ "r r o r r r o r", -> { Processes::Process.find_by!(code: "PROC-0001") } ]
+  holds_titles :decision, "he replaced it in Brain 2" => [ "r r o r - - o r", -> { Decision.find_by!(code: "DEC-0001") } ]
+
+  # A Brain 2 event that changed a second record, read on the record it changed (D-11, #70): what he decided by the
+  # decision that replaced one, by a merge on the one who went, and by a promotion's aim, nobody else takes back.
+  test "the supersede Brain 2 wrote on the new decision holds the old one, for agent and unattended" do
+    old = Decision.find_by!(code: "DEC-0001")
+
+    assert old.superseded?, "the import keeps the chain"
+    assert_equal "DEC-0002", old.superseded_by.code
+
+    [ :agent, :unattended ].each do |who|
+      assert_raises(Brain::Error) { acting_as(who) { old.reinstate(reason: "de volta", **PROVENANCE.symbolize_keys) } }
+      assert old.reload.superseded?
+    end
+    acting_as(:owner) { old.superseded_by.reload }
+    assert old.reload.superseded?
+  end
+
+  test "the names and the role Brain 2's merge brought hold on the survivor, for agent and unattended" do
+    marina = Person.find_by!(slug: "marina-demo")
+    names = [ "So", "Sonia (demo)", "sonia-demo" ]
+
+    assert_equal names, marina.aliases.order(:name).pluck(:name)
+    assert_equal "padeira", marina.role
+
+    [ :agent, :unattended ].each do |who|
+      error = assert_raises(Brain::Error) { acting_as(who) { marina.revise(role: "", **PROVENANCE.symbolize_keys) } }
+      assert_match(/Marina \(demo\)/, error.message)
+      assert_equal "padeira", marina.reload.role
+
+      error = assert_raises(Brain::Error) { acting_as(who) { marina.revise(aliases: [ "Sonia (demo)", "sonia-demo" ], **PROVENANCE.symbolize_keys) } }
+      assert_match(/So/, error.message)
+    end
+    assert_equal names, marina.aliases.reload.order(:name).pluck(:name)
+    acting_as(:owner) { marina.revise(role: "") }
+    assert_nil marina.reload.role
+  end
+
+  test "the aim Brain 2's promotion gave the opportunity holds, for agent and unattended" do
+    opportunity = Opportunities::Opportunity.find_by!(code: "OPP-0002")
+
+    assert_equal "GOAL-1", opportunity.goal_code
+    [ :agent, :unattended ].each do |who|
+      assert_raises(Brain::Error) { acting_as(who) { opportunity.revise(goal: "", **PROVENANCE.symbolize_keys) } }
+      assert_equal "GOAL-1", opportunity.reload.goal_code
+    end
+    acting_as(:owner) { opportunity.revise(goal: "") }
+    assert_nil opportunity.reload.goal_code
+  end
 end

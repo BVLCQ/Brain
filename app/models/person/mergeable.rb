@@ -86,6 +86,23 @@ module Person::Mergeable
       [ [ :revised, { "before" => { **filled.transform_values { nil }, "aliases" => [] }, "after" => { **filled, "aliases" => event.particulars["names"].to_a } } ] ]
     end
 
+    # What Brain 2's merges into this person filled, worked out from the ledger (D-11, #70): Brain 2 keeps the merge on
+    # the one who went alone, and his word must be read on the survivor. The names it brought and the fields it filled,
+    # in the words of this record's own revision (Person::Mergeable#words_of).
+    def carried_owner_words
+      merged_people.filter_map do |person, event|
+        old = Autonomy::Brain2Words.new(person).final_state
+        mine = Autonomy::Brain2Words.new(self).state_before(event)
+        names = [ person.slug, old["name"], old["email"].presence, *old["aliases"] ].compact_blank.uniq
+          .reject { |name| names_of(mine).any? { Folding.fold(it) == Folding.fold(name) } }
+        filled = %w[ role relation email ].index_with { |field| old[field].presence if mine[field].blank? }.compact
+        next if names.none? && filled.none?
+
+        Autonomy::OwnerWord::Word.new(event:, verb: "revised",
+          particulars: { "before" => { **filled.transform_values { nil }, "aliases" => [] }, "after" => { **filled, "aliases" => names } })
+      end
+    end
+
     def refuse_merge(survivor)
       refuse_to(:merged, :merge_owner) if owner?
       refuse_to(:merged, :already_merged, into: merged_into.slug) if merged_into
@@ -147,4 +164,17 @@ module Person::Mergeable
       again.each { model.create!(person: duplicate, record => it) }
       back + again.size
     end
+
+    # The people Brain 2 merged into this one, with the ledger event of each merge: recorded on the one who went.
+    def merged_people
+      Person.where(merged_into_id: id).filter_map do |person|
+        event = person.events.find_by(action: "v2_person_merged")
+        next unless event&.particulars&.dig("v2", "data", "into") == slug
+
+        [ person, event ]
+      end
+    end
+
+    # Every name he answered as, the ledger's own (Brain2::Fold#names_of).
+    def names_of(state) = [ state["name"], slug, state["email"].presence, *Array(state["aliases"]) ].compact_blank
 end

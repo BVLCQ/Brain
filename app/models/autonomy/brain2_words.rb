@@ -19,14 +19,33 @@ class Autonomy::Brain2Words
     [ *title, *([ [ verb, { "before" => before.slice(*changed), "after" => after.slice(*changed) } ] ] if changed.any?) ]
   end
 
+  # The fields as the ledger had them just before one of its own events, or at its ledger's end: what a merge carried to the
+  # survivor is worked out from (Person::Mergeable carries it, D-11, #70).
+  def state_before(event)
+    replay_until(event.id)
+  end
+
+  def final_state
+    replay_until(nil)
+  end
+
   private
     # What the record was before each of its Brain 2 events and after it ({ event id => [ before, after ] }).
     def states
       @states ||= begin
-        state = @record.class.column_defaults.slice(*@fields.values)
-        @record.events.where("action LIKE 'v2!_%' ESCAPE '!'").order(:id).to_h { |event| [ event.id, [ state, state = given(state, event.particulars.dig("v2", "data").to_h) ] ] }
+        state = base_state
+        own_events.to_h { |event| [ event.id, [ state, state = given(state, event.particulars.dig("v2", "data").to_h) ] ] }
       end
     end
+
+    def base_state = @record.class.column_defaults.slice(*@fields.values)
+
+    # The ledger played up to an event of its own (nil: to the end).
+    def replay_until(id)
+      own_events.select { id.nil? || it.id < id }.inject(base_state) { |state, event| given(state, event.particulars.dig("v2", "data").to_h) }
+    end
+
+    def own_events = @record.events.where("action LIKE 'v2!_%' ESCAPE '!'").order(:id)
 
     def given(state, data)
       @fields.each_with_object(state.dup) do |(theirs, ours), after|

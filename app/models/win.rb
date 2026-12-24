@@ -23,6 +23,12 @@ class Win < ApplicationRecord
 
   belongs_to :ref, polymorphic: true, optional: true
 
+  # A title he ended counts as in use only where it is still recorded: a win's place is its ref (D-11, #70). One he took
+  # out of a project is not kept from another by a win of the same name there.
+  def title_siblings
+    ref ? self.class.where(ref_type:, ref_id:) : self.class.where(ref_type: nil, ref_id: nil)
+  end
+
   ends_titles(ends: %w[ win_withdrawn ], backs: %w[ win_recorded ]) { none }
 
   # A win that was taken out, as its event keeps it. One that went only because he took back the close that recorded it was
@@ -33,6 +39,18 @@ class Win < ApplicationRecord
     def id = event.eventable_id
     def title = event.particulars.dig("before", "title")
     def ended_by_owner(_ending) = (event if event.by_owner? && !went_with_its_close?)
+
+    # Where it was recorded: its ref, the place its title was his in (D-11, #70). A ref Brain no longer holds says
+    # no place (nil), so its title is read nowhere.
+    def ref_place
+      code = event.particulars.dig("before", "ref").presence
+      return [ nil, nil ] unless code
+
+      record = Win.ref_for(:title_word, code)
+      [ record.class.polymorphic_name, record.id ]
+    rescue Brain::Error
+      nil
+    end
 
     def went_with_its_close?
       Event.where(action: "task_closed").where("json_extract(particulars, '$.win_event_id') = ?", event.undoes_event_id).any?(&:undone?)
@@ -70,9 +88,14 @@ class Win < ApplicationRecord
       end
     end
 
-    # A win he took out leaves its table, so its title is read from his withdrawals (D-11).
-    def title_word(title, among: all, **)
-      withdrawn = Event.where(eventable_type: name, action: "win_withdrawn").map { Withdrawn.new(it) }
+    # A win he took out leaves its table, so its title is read from his withdrawals (D-11); only where it was recorded:
+    # its ref is the place its title was his in, as `title_siblings` says (D-11, #70).
+    def title_word(title, among: all, place: nil, **)
+      place = [ nil, nil ] if place.nil?
+      withdrawn = Event.where(eventable_type: name, action: "win_withdrawn").filter_map do |event|
+        word = Withdrawn.new(event)
+        word if word.ref_place == place
+      end
       Autonomy::TitleWord.new(self, title, among: none, within: among, gone: withdrawn).then { it if it.event }
     end
 
@@ -96,6 +119,16 @@ class Win < ApplicationRecord
         model.constantize.find_by_code!(value)
       end
     end
+  end
+
+  # A win he took out leaves its table, so its title is read from his withdrawals (D-11); only where it was recorded:
+  # its ref is the place its title was his in, as `title_siblings` says (D-11, #70). The place is this win's own ref,
+  # not the living wins': when no other win still holds it, `among` is empty.
+  def title_word_against(verb, particulars, source: nil)
+    title = Autonomy::TitleWord.given(verb, particulars, self.class.title_ending.title) if self.class.title_ending
+    return unless title
+
+    self.class.title_word(title, source: (source unless particulars.key?(:before)), among: title_siblings.where.not(id:), place: [ ref_type, ref_id ])
   end
 
   # Revises what the win says (title, ref, result, evidence, impact). A revision that changes nothing records

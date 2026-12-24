@@ -31,15 +31,21 @@ module Opportunities
     # rating the axes, the suggestion and the reason before. Evidence only accumulates, and the promotion's node stays
     # in the plan: both are irreversible, with their reasons in the locale.
     acts :added, as: :fact, undo: ->(event, **provenance) { change_status("descartada", reason: event.undo_reason, **provenance) }
+    # The promotion he made in Brain 2 decided the aim it gave (`goal`, the node it lives in now): what an agent takes
+    # off takes his promotion back. What the promotion wrote of the plan itself is said where it is (the node).
     brain2_words({ v2_opportunity_updated: :revised, v2_opportunity_added: "what one was added with is no decision on each field (ADR-0003)",
       v2_opportunity_status: "every move of its stage is the owner's", v2_opportunity_scored: "Opportunity::Rateable reads it",
-      v2_opportunity_evidence: "a source seen", v2_opportunity_promoted: "what it gave is in the plan" },
+      v2_opportunity_evidence: "a source seen", v2_opportunity_promoted: :revised },
       fields: { title: "title", area: "area", process: "process", kind: "kind", problem: "problem", suggestion: "suggestion", gain: "gain",
         hours_saved: "hours_saved", goal: "goal", people: "people" })
     acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
     acts :renamed, as: :fact, opposite: :renamed, undo: ->(event, **provenance) { rename(event.particulars["before"], **provenance) }
     acts :status_changed, as: :fact, undo: ->(event, **provenance) { change_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
     ends_titles "descartada", ends: MOVES, backs: MOVES
+
+    # His word on a title is by the area it was discarded in (D-11, #70): one of the same name in another area never kept
+    # the discard from standing, and his word there never holds this one.
+    def title_siblings = self.class.where(area_slug:)
     acts :scored, as: :fact, undo: ->(event, **provenance) { unrate(event.particulars["before"], **provenance) }
     acts :evidenced, as: :fact, irreversible: "a evidência só se acumula: cada fonte vista fica registrada"
     # `promoted` is declared beside the promotion itself (Opportunity::Promotable).

@@ -4,9 +4,11 @@
 # it (`ends_titles`), with the actions that end a record and those that bring one back, Brain 2's included.
 #
 # What he said last stands, over every record with that title: he ended one, he opened or brought back one, or he accepted the
-# proposal to bring it back, which the next record to take the title uses up. Only the title counts, never the source: one task
+# proposal to bring it back, which the next record to take the title uses up — once: his yes lets one record take it, and
+# whoever comes second asks him again. Only the title counts, never the source: one task
 # dropped would silence its whole meeting. And a title in use when he ended one of its records, or since, is not ended: he took
-# away one of two (`title_lives?`).
+# away one of two (`title_lives?`). A title counts as in use only in the same place (the `among` of the type: an area, a
+# project, a win's reference), and so does what he said there.
 class Autonomy::TitleWord
   # `ended` is the scope of the records that ended, `title` the field that names one.
   Ending = Data.define(:ended, :ends, :backs, :title) do
@@ -30,10 +32,21 @@ class Autonomy::TitleWord
     return @event if defined?(@event)
 
     last = ended.filter_map { it.ended_by_owner(@ending) }.max_by(&:id)
-    @event = (last unless last.nil? || lives?(last) || brought_back_since?(last) || agreed_since?(last))
+    @event =
+      if last.nil? || brought_back_since?(last) || agreed_since?(last)
+        nil
+      elsif his_yes_taken?(last)
+        last
+      else
+        last unless lives?(last)
+      end
   end
 
-  def record = ended.find { it.id == event.eventable_id }
+  # The record his ending speaks for: usually the one it was written on; an ending carried from the record that replaced it
+  # (Decision::Supersedable) speaks for the record it ended.
+  def record
+    ended.find { it.id == event.eventable_id } || ended.find { it.ended_by_owner(@ending) == event }
+  end
 
   # What an agent asks him, word for word, so that his yes is to this and to nothing else.
   def sentence(of = record)
@@ -60,14 +73,28 @@ class Autonomy::TitleWord
       Event.where(eventable_type: @model.polymorphic_name, eventable_id: ids, action: @ending.backs, id: last.id.succ..).any?(&:by_owner?)
     end
 
-    # His yes counts for every record he ended under the title, whichever of them the proposal names, and for one record more.
+    # His yes counts for every record he ended under the title, whichever of them the proposal names, until it is used.
     def agreed_since?(last)
-      yes = Proposal.agreement(*ended.map { sentence(it) })
-      yes.present? && yes.id > last.id && !given_since?(yes)
+      yes = agreement_after(last)
+      yes.present? && !given_since?(yes)
+    end
+
+    # His yes to the ask lets one record take the title: the first to give it uses it up, and whoever comes second asks
+    # him again (D-11, #70). His word stands even though the title is now in use: it is in use by the one his yes let
+    # through, not by a decision of his to have it.
+    def his_yes_taken?(last)
+      yes = agreement_after(last)
+      yes.present? && given_since?(yes)
+    end
+
+    def agreement_after(last)
+      @agreement ||= Proposal.agreement(*ended.map { sentence(it) })
+      @agreement&.then { it if it.id > last.id }
     end
 
     def given_since?(yes)
-      Event.where(eventable_type: @model.polymorphic_name, id: yes.id.succ..).any? do |event|
+      ids = [ *same_title(@within).map(&:id), *@gone.map(&:id) ]
+      Event.where(eventable_type: @model.polymorphic_name, eventable_id: ids, id: yes.id.succ..).any? do |event|
         title = self.class.given(event.action.delete_prefix("#{@model.event_prefix}_"), event.particulars, @ending.title)
         title && Folding.same_words?(title, @title)
       end

@@ -34,6 +34,10 @@ module Processes
 
     ends_titles RETIRED, ends: %w[ process_retired v2_process_retired ], backs: %w[ process_added process_reinstated v2_process_added ]
 
+    # His word on a title is by the area it was retired in (D-11, #70): a process of the same name in another area never
+    # kept the retirement from standing, and his word there never holds this one.
+    def title_siblings = self.class.where(area_slug:)
+
     validates :title, :area_slug, presence: true
     validates :status, inclusion: { in: STATUSES }
 
