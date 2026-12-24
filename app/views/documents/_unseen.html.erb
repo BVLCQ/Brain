@@ -1,0 +1,28 @@
+<%# The news (P2-09's "Novos, ainda não vistos", pick B): what arrived and the owner has not marked seen yet, of every
+    kind — a processed original he has not opened is new too. Marcar todos como vistos (t) clears the block at once,
+    one event each, and Desfazer in its toast brings every one back (E-11). j/k and ↵ belong to the inbox's list above. %>
+<section class="card card-border bg-base-100" aria-labelledby="unseen-title" data-unseen>
+  <div class="card-body gap-1">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="unseen-title" class="flex items-center gap-2 flex-1 text-lg font-semibold">
+        <%= t(".title") %> <span class="badge badge-ghost badge-sm text-xs"><%= rows.size %></span>
+      </h2>
+      <% if rows.any? %>
+        <%= hotkey_button_to t(".seen_all"), documents_seen_all_path, key: "t", class: "btn btn-sm",
+          form: { class: "contents" }, data: { command: "inbox-seen-all" } %>
+      <% end %>
+    </div>
+    <p class="text-xs text-muted"><%= t(".text") %></p>
+
+    <ul class="flex flex-col" aria-label="<%= t(".list") %>">
+      <% rows.each do |row| %>
+        <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2">
+          <%= document_kind_chip(row.kind) %>
+          <%= record_code(row.code, row.title) %>
+          <%= link_to row.title, document_path(row.code), class: "link link-hover min-w-0 flex-1 break-words" %>
+          <span class="text-xs text-muted"><%= relative_day(row.date) %></span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</section>

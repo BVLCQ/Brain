@@ -5,10 +5,12 @@
 # same number of queries however many originals there are, and every original stops at the newest LIMIT, as the activity
 # drawer does, with the total beside it.
 class Original::Listing
-  Row = Data.define(:code, :title, :kind, :date, :status, :state, :people, :projects, :facts, :refusal) do
+  Row = Data.define(:code, :title, :kind, :date, :status, :state, :people, :projects, :facts, :refusal, :origin, :unseen) do
     def missing?
       refusal == :missing
     end
+
+    def unseen? = unseen
   end
 
   # The records an original's facts are (decisions, tasks, questions), by the original each names as its source.
@@ -35,6 +37,12 @@ class Original::Listing
     Original::Classifiable::KINDS.select { present.include?(it) }
   end
 
+  # The news (P2-09's "Novos, ainda não vistos"), newest first, of every kind: what the block lists and what
+  # Marcar todos como vistos marks, as uncapped as the inbox itself.
+  def unseen
+    rows(Original.unseen)
+  end
+
   def inbox
     rows(Original.inbox)
   end
@@ -53,8 +61,9 @@ class Original::Listing
     def rows(scope)
       originals = scope.includes(file_attachment: :blob, artifact: :people).to_a
       facts = facts_by_source(originals.map(&:code))
+      news = Original.unseen.select(:id).to_set
 
-      originals.map { row_of(it, facts.fetch(it.code, 0)) }.sort_by { newest(it.date, it.code) }
+      originals.map { row_of(it, facts.fetch(it.code, 0), news.member?(it.id)) }.sort_by { newest(it.date, it.code) }
     end
 
     # The ids of the originals of the kind in the rows' own order, from the few columns that order needs, so the limit
@@ -74,13 +83,13 @@ class Original::Listing
       occurred_on || captured_at.in_time_zone(Current.zone).to_date
     end
 
-    def row_of(original, facts)
+    def row_of(original, facts, unseen)
       artifact = original.artifact
 
       Row.new(code: original.code, title: artifact&.title || original.file.filename.to_s, kind: original.kind,
         date: date_of(artifact&.occurred_on, original.captured_at), status: original.status,
         state: state_of(original), people: artifact ? artifact.people.size : 0, projects: artifact&.project_codes || [],
-        facts:, refusal: Original::InFolder.new(original).refusal)
+        facts:, refusal: Original::InFolder.new(original).refusal, origin: original.origin, unseen:)
     end
 
     # Where an original in the inbox stands: waiting for the agent's transcription (audio and video), for the agent with

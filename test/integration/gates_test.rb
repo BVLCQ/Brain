@@ -93,6 +93,11 @@ class GatesTest < ActionDispatch::IntegrationTest
     "inbox.move" => { command: "inbox.move", gate: "confirm", alone: "gate_required", scope: :document, provenance: true,
       path: "/documentos/movimentos", body: { paths: [] },
       done: -> { Original.exists?(origin: "movido", status: "inbox") && GATES["inbox.move"][:body][:paths].none? { |path| File.exist?(path) } }, real: true },
+    # The discard (P3-12b): the reason gate's dialog, the reason in the act's history. A fact, so an agent alone with a
+    # reason acts, and an unattended run too; nothing of the owner's is taken by it, and the undo is #70's.
+    "inbox.discard" => { command: "inbox.discard", gate: "reason", alone: :acts, unattended: :acts, provenance: true,
+      path: "/documentos/SRC-0905/descarte", body: {}, real: true,
+      done: -> { Original.find_by!(code: "SRC-0905").discarded? } },
     # The `processes` extension's Aposentar (P3-11a): an owner act behind the reason gate, served at the Core's door
     # (ExtensionCommandsController), its form the extension's page.
     "processes.retire" => { command: "processes.retire", gate: "reason", alone: "gate_required", path: "/processes/retire",
@@ -129,6 +134,9 @@ class GatesTest < ActionDispatch::IntegrationTest
       -> { Proposal.pending.map { [ "/revisao/#{it.code}/rejeicao" ] } } ],
     "questions.drop" => [ "it writes his reason; a question's text never changes", %w[ questions.drop_reason questions.status ],
       -> { Question.where(status: %w[ aberta respondida ]).map { [ "/revisao/#{it.code}/descarte" ] } } ],
+    "inbox.discard" => [ "it writes his reason; an original's file, kind and text never change",
+      %w[ originals.status originals.discard_reason originals.updated_at event.original_discarded ],
+      -> { Original.inbox.order(:id).map { [ "/documentos/#{it.code}/descarte" ] } } ],
     "processes.retire" => [ "it writes the stage and his reason on the process its code names", %w[ processes_processes.retired_reason processes_processes.status ],
       -> { Processes::Process.where.not(status: "aposentado").map { [ "/processes/retire", { code: it.code } ] } } ]
   }.freeze

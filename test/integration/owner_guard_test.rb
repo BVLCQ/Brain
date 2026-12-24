@@ -77,6 +77,9 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     # The pipeline's commands on an original (P4-06).
     "document_text" => { document_id: "SRC-0901" }, "document_artifact" => { document_id: "SRC-0901" },
     "document_processing" => { document_id: "SRC-0901" }, "document_discard" => { document_id: "SRC-0901" },
+    "document_seen" => { document_id: "SRC-0901" },
+    # The quick note's form (P3-12b), over Documentos, names no record.
+    "new_documents_note" => {},
     "extension_page" => { path: "fornadas" },
     "extension_command" => { path: "batches/bake" },
     # The form of an extension's command with a control on the owner's page (P3-11a): the processes' extension is on for it.

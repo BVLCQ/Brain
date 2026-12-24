@@ -1,0 +1,27 @@
+{
+  "name": "p3-12b-documentos-movel",
+  "description": "The writes of P3-12b at a phone's width (390×844): the caixa with the origin beside each row and the \"Novos, ainda não vistos\" block on the screen, and the quick note's dialog, which stays inside the viewport.",
+  "seed": "On the head server's checkout (in a neutral folder, so no page shows this machine's home), before the capture and with that server stopped: bin/rails demo:reset.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/documentos"},
+    {"wait_for": "[data-drop]"},
+    {"expect_text": "Novos, ainda não vistos"},
+    {"expect_text": "enviado por você"},
+    {"screenshot": "p3-12b-mobile-caixa"},
+    {"click": "a:has-text('Nota rápida')"},
+    {"wait_for": "dialog[data-form-dialog][open]"},
+    {"fill": "textarea[name='document[text]']", "value": "Nota rápida do balcão: conferir a encomenda da Sonia-demo."},
+    {"screenshot": "p3-12b-mobile-nota-dialogo"},
+    {"click": "dialog[data-form-dialog] button:has-text('Salvar nota')"},
+    {"wait_for": "#toasts :text('na caixa de entrada: sua nota.')"},
+    {"screenshot": "p3-12b-mobile-nota-na-caixa"}
+  ]
+}

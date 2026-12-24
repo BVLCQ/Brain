@@ -103,6 +103,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "actions.unpark" => "/tarefas/TASK-0905", "actions.confirm_due" => "/tarefas/TASK-0903",
     "actions.move" => "/tarefas",
     "inbox.capture" => "/documentos", "inbox.move" => "/documentos",
+    # The writes of P3-12b: the note's form over Documentos, the marks on the reader and the caixa, the discard on the reader.
+    "inbox.note" => "/documentos/notas/nova",
+    "inbox.seen" => -> { "/documentos/#{sample(Brain::Commands::Catalog.find("inbox.seen"), "document_id")}" },
+    "inbox.seen_all" => "/documentos", "inbox.discard" => -> { "/documentos/#{sample(Brain::Commands::Catalog.find("inbox.discard"), "document_id")}" },
     "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); "/configuracoes/agentes?agente=claude-code" },
     "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes/modo-desenvolvedor" },
     # Revisão's (P3-08): the open item's decision, a question's own page, and a duplicate pair, which a task like

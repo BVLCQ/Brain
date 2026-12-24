@@ -129,9 +129,13 @@ is Aceitar, never Apelidos behind it.
 
 Documentos' drop zone (P3-12c, the owner's pick B of `documentos`) has `o` (Copiar: the original stays) and `m` (Mover para o
 Brain), which choose what Enviar does; `c` is a live job's Continuar on the same page. The move's gate has the gate's own
-`a`.
+`a`. The page's own `n` is the quick note, a text note that enters the inbox as an original (P3-12b) — the keycap goes
+with the note, never with Enviar — and `t` is Marcar todos como vistos, which is there only while the block "Novos,
+ainda não vistos" has a row.
 
-The reader's "Ler de novo", there only while Brain could not read that PDF (#68), is `l`.
+The reader's "Ler de novo", there only while Brain could not read that PDF (#68), is `l`. Its "Marcar como visto", there
+only while the original is still new (P3-12b), is `s`, and "Descartar com motivo", there while it waits in the inbox, is
+`x` — the reason gate's own dialog opens over the page, and ⌘↵ is its Aceitar.
 
 Portfólio › Processos (P3-11a, the owner's pick C of `processos`) has `n` (Novo processo, the page header's action). A
 process's page has `e` (Editar), `x` (Aposentar, which opens the reason gate's dialog, whose submit is ⌘↵) while the

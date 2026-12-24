@@ -70,6 +70,7 @@ module RoutePages
     "people/aliases#edit" => "the form of a person's aliases, open over their page, which takes the keys while it is open; records_writes_test checks it with axe in both themes",
     "people/merges#new" => "the form that merges a person into another, open over their page, which takes the keys while it is open; records_writes_test checks it with axe in both themes",
     "decisions#new" => "the form that adds a decision, open over Decisões, which takes the keys while it is open; records_writes_test checks it with axe in both themes",
+    "documents/notes#new" => "the form that writes a quick note, open over Documentos, which takes the keys while it is open; documents_writes_b_test checks it with axe in both themes",
     "decisions/supersessions#new" => "the form that supersedes a decision, open over it, which takes the keys while it is open; records_writes_test checks it with axe in both themes",
     "wins#edit" => "the form that edits a win, open over its week, which takes the keys while it is open; records_writes_test checks it with axe in both themes",
     "deliverables#new" => "the form that adds a deliverable, open over Planejamento's branch, which takes the keys while it is open; forms_test checks it with axe in both themes",

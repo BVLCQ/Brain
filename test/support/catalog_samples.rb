@@ -47,6 +47,8 @@ module CatalogSamples
     # on an original of its own whose artifact is written, as the examples run one after another.
     "inbox.extract_text" => { document_id: "SRC-0905" }, "inbox.artifact_write" => { document_id: "SRC-0904" },
     "inbox.discard" => { document_id: "SRC-0905" }, "inbox.archive" => -> { { document_id: summarized_original.code } },
+    # The notes and the marks (P3-12b): the note is the unseen one the seen_all example then marks with the rest.
+    "inbox.seen" => { document_id: "SRC-0905" },
     # Configurações' writes (P3-13).
     "settings.area_update" => { slug: "producao" },
     "settings.shift_remove" => -> { { id: Shift.add(days: "7", start_time: "09:00", end_time: "12:00").sole.id } },

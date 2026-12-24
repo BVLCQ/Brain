@@ -81,7 +81,9 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
   }, acts: %w[ Win Question Artifact Profile Deliverable DocLink Decision Original Person Area Extension DoorSetting ], no_word: {
     "question_replied" => "the thread, as it happened", "question_asked" => "the agent's own work", "question_applied" => "the agent's own work",
     "profile_created" => "irreversible: a profile always has a name", "profile_proposed" => "a change that waits for him", "person_added" => "irreversible: a slug is kept",
-    "area_added" => "irreversible: a slug is kept", "extension_removed" => "irreversible; installing again is his gate"
+    "area_added" => "irreversible: a slug is kept", "extension_removed" => "irreversible; installing again is his gate",
+    "original_seen" => "a mark that he looked, which inbox.seen records and its undo alone restores; no decision of his is in it",
+    "original_unseen" => "the mark's own undo, which puts the original back in the news and takes nothing he decided"
   })
 
   private

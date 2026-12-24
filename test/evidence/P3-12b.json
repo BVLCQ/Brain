@@ -1,0 +1,44 @@
+{
+  "name": "p3-12b-documentos-nota-vistos-descarte",
+  "description": "The writes of P3-12b on Documentos and the reader (the owner's picks B of `documentos` and C of `leitor`): the origin beside each inbox row with the \"Novos, ainda não vistos\" block; the quick note written from the dialog; Marcar todos como vistos, which empties the block; the discard with a motive behind the reason gate's dialog, from the reader; and Desfazer bringing the original back to the inbox.",
+  "seed": "On the head server's checkout (in a neutral folder, so no page shows this machine's home), before the capture and with that server stopped: bin/rails demo:reset.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": true,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/documentos"},
+    {"wait_for": "[data-drop]"},
+    {"expect_text": "Novos, ainda não vistos"},
+    {"expect_text": "enviado por você"},
+    {"screenshot": "p3-12b-caixa-origem-novos"},
+    {"click": "a:has-text('Nota rápida')"},
+    {"wait_for": "dialog[data-form-dialog][open]"},
+    {"fill": "textarea[name='document[text]']", "value": "A fornada da mesa saiu antes do meio-dia: pedir ao agente para anotar na pauta."},
+    {"screenshot": "p3-12b-nota-dialogo"},
+    {"click": "dialog[data-form-dialog] button:has-text('Salvar nota')"},
+    {"wait_for": "#toasts :text('na caixa de entrada: sua nota.')"},
+    {"screenshot": "p3-12b-nota-na-caixa"},
+    {"click": "button:has-text('Marcar todos como vistos')"},
+    {"wait_for": "#toasts :text('marcados como vistos.')"},
+    {"screenshot": "p3-12b-todos-vistos"},
+    {"goto": "/documentos"},
+    {"click": "[data-inbox] li a"},
+    {"wait_for": "form[action$='/descarte']"},
+    {"click": "button:has-text('Descartar com motivo')"},
+    {"wait_for": "dialog#gate-dialog[open]"},
+    {"expect_text": "sai da caixa de entrada"},
+    {"fill": "dialog#gate-dialog textarea", "value": "Trouxe por engano: já está no orçamento que o Caio-demo mandou."},
+    {"screenshot": "p3-12b-descartar-com-motivo"},
+    {"click": "dialog#gate-dialog button:has-text('Descartar')"},
+    {"wait_for": "#toasts :text('descartado: saiu da caixa de entrada, com o motivo.')"},
+    {"screenshot": "p3-12b-descartado"},
+    {"click": "#toasts button:has-text('Desfazer')"},
+    {"wait_for": "#toasts :text('Desfeito')", "timeout": 20000},
+    {"screenshot": "p3-12b-devolvido-a-caixa"}
+  ]
+}

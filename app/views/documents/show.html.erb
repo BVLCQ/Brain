@@ -1,11 +1,21 @@
 <%# The reader, the owner's pick C of `leitor` ("O que saiu daqui, primeiro"): the owner opens it to check where a fact
     came from, so what came out of the original is on the left, with what it is linked to, and the text on the right
     under the Original and Resumo tabs (E-17), to hold one against the other. Mostrar na pasta (p) only shows the file;
-    Baixar (b) gives a copy. Marcar como visto, Descartar com motivo and Pedir ao agente agora arrive with P3's writes;
-    the memory card with P5. %>
+    Baixar (b) gives a copy; Marcar como visto (s) and Descartar com motivo (x) are P3-12b's; Pedir ao agente agora is
+    P4-11b's; the memory card with P5. %>
 <% reading = @reading %>
 <% content_for :title, "#{reading.code} · #{reading.title}" %>
 <% content_for :page_actions do %>
+  <%# Marcar como visto (s) and Descartar com motivo (x), P3-12b: the mark is his word that he looked; the discard
+      leaves the inbox through the reason gate's dialog, and Desfazer in its toast returns it. %>
+  <% if reading.original.unseen? %>
+    <%= hotkey_button_to t(".seen"), document_seen_path(reading.code), key: "s", class: "btn btn-ghost btn-sm",
+      form: { class: "contents" }, data: { command: "inbox-seen" } %>
+  <% end %>
+  <% if reading.original.inbox? %>
+    <%= hotkey_button_to t(".discard"), document_discard_path(reading.code), key: "x", class: "btn btn-ghost btn-sm",
+      form: { class: "contents" }, data: { command: "inbox-discard" } %>
+  <% end %>
   <%= render "documents/reveal", code: reading.code, refusal: reading.in_folder.refusal, size: "btn-sm", key: "p" %>
   <% if reading.in_folder.missing? %>
     <button type="button" class="btn btn-ghost btn-sm" disabled><%= t(".download") %></button>

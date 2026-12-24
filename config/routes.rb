@@ -287,6 +287,8 @@ Rails.application.routes.draw do
     resources :snapshots, only: :create, path: "instantaneos"
     resources :captures, only: :create, path: "capturas"
     resources :moves, only: :create, path: "movimentos"
+    resources :notes, only: %i[ new create ], path: "notas", path_names: { new: "nova" }
+    post "vistos" => "seens#create_all", as: :seen_all
   end
 
   # The agent's side of Fontes (`brain_sources`, spec/07 §7, P4-07): what to read and from when, how each read went, and
@@ -305,6 +307,7 @@ Rails.application.routes.draw do
       resource :artifact, only: :create, path: "artefato"
       resource :processing, only: :create, path: "processamento"
       resource :discard, only: :create, path: "descarte"
+      resource :seen, only: :create, path: "visto"
     end
   end
 

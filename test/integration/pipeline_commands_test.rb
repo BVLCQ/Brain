@@ -68,7 +68,7 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     assert_no_changes -> { [ Event.count, originals(:manual_forno).reload.status ] } do
       post document_discard_path("SRC-0905"), params: { reason: "pelo formulário" }
     end
-    assert_response :not_acceptable
+    assert_response :unprocessable_content, "the discard now has the owner's face, whose gate opens the dialog"
 
     Brain::BearerAuth.with_tokens("nada" => { client_id: "x", scopes: [] }) do
       get "#{documents_inbox_path}.json", headers: { "Authorization" => "Bearer nada" }
@@ -489,7 +489,8 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
 
   test "discards an original with its reason, refuses one without, and one that already left the inbox" do
     as_token("agente") { post_json document_discard_path("SRC-0905"), { prov: "doc" } }
-    assert_equal [ "usage", "reason" ], response.parsed_body["error"].values_at("code", "field")
+    assert_equal [ "gate_required", "reason" ], response.parsed_body["error"].values_at("code", "field"),
+      "the blank reason is the gate's refusal now, asked of every voice"
 
     as_token("agente") { post_json document_discard_path("SRC-0905"), { reason: "manual repetido", prov: "doc" } }
     assert_response :success
@@ -501,12 +502,20 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
-  test "lets the owner discard from his session, speaking for himself" do
+  test "lets the owner discard from his session, behind his gate, speaking for himself" do
     sign_in
     post "#{document_discard_path("SRC-0905")}.json", params: { reason: "não é nosso forno" }.to_json, headers: { "Content-Type" => "application/json" }
+    assert_response :forbidden
+    assert_equal "gate_required", response.parsed_body.dig("error", "code"), "his face answers the gate without its answer"
 
-    assert_response :success
+    post document_discard_path("SRC-0905"), headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
+    post document_discard_path("SRC-0905"), params: { reason: "não é nosso forno", gate: { ticket: } },
+      headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+
+    assert_response :redirect
     assert_equal [ "owner", "declarado" ], Event.order(:id).last.then { [ it.presence, it.prov ] }
+    assert_equal "descartado", originals(:manual_forno).reload.status
   end
 
   private

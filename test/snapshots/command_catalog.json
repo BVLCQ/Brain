@@ -1583,7 +1583,7 @@
       "path": "/documentos/:document_id/descarte",
       "summary": "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.",
       "kind": "fact",
-      "gate": "none",
+      "gate": "reason",
       "requires": "write",
       "presence": {
         "owner": "allowed",
@@ -1614,9 +1614,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "reason"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "inverse": "events.undo",
@@ -1624,7 +1622,7 @@
       "example": {
         "reason": "manual repetido: o mesmo do forno antigo"
       },
-      "ui": "é o agente que descarta da fila; o dono vê o motivo no leitor"
+      "ui": true
     },
     {
       "name": "inbox.extract_text",
@@ -1754,6 +1752,140 @@
           "/Users/voce/Documentos/contratos-antigos"
         ]
       },
+      "ui": true
+    },
+    {
+      "name": "inbox.note",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/notas",
+      "summary": "Cria um original do que você escrever: uma nota de texto (kind notes) que espera na caixa de entrada como qualquer original, com a primeira linha como nome. O mesmo conteúdo duas vezes é um original só (nada é gravado de novo); o desfazer o descarta, como o de um envio.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "text": "Forno a lenha custa 18% menos na instalação: conferir com a Sonia-demo antes de fechar."
+      },
+      "ui": true
+    },
+    {
+      "name": "inbox.seen",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/:document_id/visto",
+      "summary": "Marca um original como visto: o apontamento do dono de que olhou (o bloco \"Novos, ainda não vistos\" em Documentos). Não muda o registro; o desfazê-lo o traz de volta ao bloco.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "inbox.seen_all",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/vistos",
+      "summary": "Marca como vistos todos os originais novos, um evento por original: o bloco \"Novos, ainda não vistos\" fica vazio, e o desfazer traz todos de volta juntos.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
       "ui": true
     },
     {

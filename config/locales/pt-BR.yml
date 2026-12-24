@@ -798,6 +798,8 @@ pt-BR:
         not_dup: "Manter as duas"
         drop: "Descartar"
         reopen: "Reabrir"
+      inbox:
+        discard: "Descartar"
       decisions:
         supersede: "Substituir"
       people:
@@ -1338,6 +1340,9 @@ pt-BR:
       reason_required: "%{action}: motivo obrigatório"
       not_in_inbox: "%{action}: %{code} não está na inbox (%{status})"
       already_in_inbox: "%{action}: %{code} já está na inbox"
+      note_text_blank: "%{action}: a nota está vazia; escreva o que quer anotar"
+      already_seen: "%{action}: %{code} já está marcado como visto"
+      not_seen: "%{action}: %{code} não está marcado como visto"
       artifact_required: "%{action}: %{code} não tem artefato — escreva o artefato ou descarte o original com um motivo"
       file_kept: "O arquivo de %{code} nunca é trocado: o original é guardado como chegou."
       key_required: "%{action}: chave obrigatória"
@@ -1398,6 +1403,10 @@ pt-BR:
         other: "Artefato de %{code} gravado com %{count} fatos: %{title}."
       archived: "%{code} processado: saiu da caixa de entrada."
       discarded: "%{code} descartado: saiu da caixa de entrada, com o motivo."
+    # The discard's gate line (P3-12b): the one line its dialog shows.
+    discards:
+      create:
+        preview: "%{code} · %{title} sai da caixa de entrada; o arquivo fica no Brain."
     kinds:
       meetings: "reunião"
       documents: "documento"
@@ -1447,10 +1456,14 @@ pt-BR:
       failed: "%{code} · ainda não deu para ler. O motivo está na página."
     index:
       title: "Documentos"
-      purpose: "%{inbox} na caixa de entrada · %{originals}. Cada original tem um código SRC e abre no leitor."
+      purpose: "%{inbox} na caixa de entrada · %{originals}%{novos}. Cada original tem um código SRC e abre no leitor."
       originals:
         one: "1 original"
         other: "%{count} originais"
+      novos:
+        one: " · 1 novo"
+        other: " · %{count} novos"
+      note_new: "Nota rápida"
       tabs: "Caixa de entrada ou todos os originais"
       inbox_tab: "Caixa de entrada"
       all_tab: "Todos os originais"
@@ -1463,6 +1476,27 @@ pt-BR:
       text: "Originais que chegaram e ainda não viraram resumo. O Auto-sync processa sozinho."
       list: "Caixa de entrada, os mais novos primeiro"
       empty: "✓ Caixa vazia: tudo o que chegou já foi lido pelo agente."
+    # The news (P3-12b): what arrived and the owner has not marked seen yet.
+    unseen:
+      title: "Novos, ainda não vistos"
+      text: "O que chegou e você ainda não abriu. Marcar como visto é só o seu apontamento de que olhou; o Desfazer traz de volta."
+      list: "Novos, ainda não vistos, os mais novos primeiro"
+      seen_all: "Marcar todos como vistos"
+    # How each original came into Brain (E-16): the owner sent it, the drop copied or moved it, or an agent snapshotted it.
+    origins:
+      enviado: "enviado por você"
+      copiado: "enviado por você (copiado)"
+      movido: "enviado por você (movido)"
+      instantaneo: "instantâneo, pelo agente"
+    # The quick note (n) and its answer (P3-12b).
+    notes:
+      created: "%{code} na caixa de entrada: sua nota."
+      existing: "O mesmo conteúdo já está no Brain como %{code}; nada foi gravado de novo."
+    seens:
+      seen: "%{code} marcado como visto."
+      seen_all:
+        one: "1 novo marcado como visto."
+        other: "%{count} novos marcados como vistos."
     # The zone's own words (the partial's scope) and what the drop answers (the controller's).
     drop_zone:
       title: "Trazer do computador"
@@ -1604,6 +1638,8 @@ pt-BR:
     show:
       back: "← Documentos"
       download: "Baixar"
+      seen: "Marcar como visto"
+      discard: "Descartar com motivo"
       in_inbox: "na caixa de entrada"
       discarded: "descartado: %{reason}"
       people:
@@ -2458,6 +2494,15 @@ pt-BR:
       unlink:
         title: "Desligar o documento de %{target}: %{doc}"
         submit: "Desligar"
+    inbox:
+      note:
+        title: "Nota rápida"
+        submit: "Salvar nota"
+        fields:
+          text:
+            label: "Nota"
+            placeholder: "O que você quer anotar; a primeira linha vira o nome dela"
+            hint: "Entra na caixa de entrada como um original: o agente o lê com tudo o mais."
     actions:
       fields:
         title:
@@ -3577,8 +3622,10 @@ pt-BR:
       original_processed: "processou %{record}"
       original_reclassified: "reclassificou %{record}"
       original_returned: "devolveu %{record} à inbox"
+      original_seen: "marcou %{record} como visto"
       original_transcribed: "guardou a transcrição de %{record}"
       original_transcription_forgotten: "tirou a transcrição de %{record}"
+      original_unseen: "devolveu %{record} aos ainda não vistos"
       person_added: "adicionou %{record}"
       person_merged: "unificou %{from} em %{into}"
       person_revised: "editou %{record}"
@@ -3823,7 +3870,6 @@ pt-BR:
         snapshot_save: "o agente guarda o que leu das fontes; o dono vê cada snapshot em Documentos"
         artifact_write: "o artefato é a extração do agente; o dono o lê na aba Resumo do leitor"
         archive: "é o passo final do agente em cada original; o dono vê o estado em Documentos"
-        discard: "é o agente que descarta da fila; o dono vê o motivo no leitor"
       sources:
         list: "é a leitura do agente: o dono vê as fontes, as janelas e as falhas em Configurações › Fontes"
         report: "é o agente que diz como foi cada leitura; o dono vê a última leitura e as falhas em Configurações › Fontes e na Saúde"
@@ -3903,6 +3949,9 @@ pt-BR:
         capture: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, copiando: cada arquivo fica onde está, e o mesmo conteúdo não é gravado de novo. Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que veio e o que não veio."
         move: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões, se o disco dele estiver ligado; num disco exFAT ou FAT (quase todo pendrive) o desfazer não o devolve, e o arquivo passa a existir só no Brain (one_way): diga isso ao dono antes, e que copiar (capture) o deixa no disco; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked), como um arquivo vazio de um disco exFAT ou FAT (empty). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio."
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
+        note: "Cria um original do que você escrever: uma nota de texto (kind notes) que espera na caixa de entrada como qualquer original, com a primeira linha como nome. O mesmo conteúdo duas vezes é um original só (nada é gravado de novo); o desfazer o descarta, como o de um envio."
+        seen: "Marca um original como visto: o apontamento do dono de que olhou (o bloco \"Novos, ainda não vistos\" em Documentos). Não muda o registro; o desfazê-lo o traz de volta ao bloco."
+        seen_all: "Marca como vistos todos os originais novos, um evento por original: o bloco \"Novos, ainda não vistos\" fica vazio, e o desfazer traz todos de volta juntos."
       sources:
         list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."
         report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."

@@ -21,7 +21,13 @@ module DocumentsHelper
     t(state, scope: "documents.states") if state
   end
 
-  # "reunião · qui 10/12 · 2 pessoas", and where the original stands when it is not processed.
+  # How the original came into Brain (E-16, P3-12b): sent by the owner, copied or moved by the drop, or a snapshot an
+  # agent saved. Beside each inbox row, as P2-09's pick reads, and on the reader's line.
+  def document_origin(origin)
+    t(origin, scope: "documents.origins")
+  end
+
+  # "reunião · qui 10/12 · 2 pessoas · enviado por você", and where the original stands when it is not processed.
   def document_reader_line(reading)
     original = reading.original
     status = if original.inbox?
@@ -30,7 +36,7 @@ module DocumentsHelper
       t("documents.show.discarded", reason: original.discard_reason)
     end
 
-    [ t(original.kind, scope: "documents.kinds"), day_label(reading.date), t("documents.show.people", count: reading.people.size), status ]
-      .compact.join(" · ")
+    [ t(original.kind, scope: "documents.kinds"), day_label(reading.date), t("documents.show.people", count: reading.people.size),
+      document_origin(original.origin), status ].compact.join(" · ")
   end
 end

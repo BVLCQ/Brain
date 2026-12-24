@@ -59,7 +59,7 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", count: 1, text: "Documentos"
-    assert_select "header p", text: "2 na caixa de entrada · 5 originais. Cada original tem um código SRC e abre no leitor."
+    assert_select "header p", text: "2 na caixa de entrada · 5 originais · 5 novos. Cada original tem um código SRC e abre no leitor."
     assert_select "nav a.tab-active[aria-current=page]", text: /Caixa de entrada\s+2/
     assert_select "nav a[href=?]", "/documentos?aba=todos", text: /Todos os originais\s+5/
     assert_equal %w[ SRC-0904 SRC-0905 ], css_select("[data-inbox] [data-document]").map { it["data-document"] }
@@ -145,7 +145,7 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", count: 1, text: "SRC-0901 · Reunião da obra"
-    assert_select "header p", text: "reunião · qui 10/12 · 2 pessoas"
+    assert_select "header p", text: "reunião · qui 10/12 · 2 pessoas · enviado por você"
     assert_select "nav a.tab-active[href=?]", "/documentos/SRC-0901?aba=resumo", text: "Resumo"
     assert_select "nav a[href=?]", "/documentos/SRC-0901?aba=original", text: "Original"
     assert_select "[data-reader-tab=resumo]" do
@@ -173,7 +173,7 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-reader-tab=original] [data-original-text]", text: /Caio-demo apresentou o cronograma da reforma da cozinha\./
 
     get document_path("SRC-0904")
-    assert_select "header p", text: "Slack · seg 14/12 · 0 pessoas · na caixa de entrada"
+    assert_select "header p", text: "Slack · seg 14/12 · 0 pessoas · instantâneo, pelo agente · na caixa de entrada"
     assert_select "[data-reader-tab=original] [data-original-text]", text: /a massa madre está pronta para amanhã/
     assert_select "[data-facts] p", text: "Nada extraído ainda: o agente ainda não leu este original."
 

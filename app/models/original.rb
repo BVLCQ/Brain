@@ -4,7 +4,7 @@
 # until the agent writes its artifact and marks it processed, or until someone discards it with a reason (spec/07 §2).
 class Original < ApplicationRecord
   include Codeable, Eventable, Memorable, Refusable
-  include Browsable, Classifiable, Discardable, Droppable, Processable, Restorable, Snapshottable, Transcribable
+  include Browsable, Classifiable, Discardable, Droppable, Noteable, Processable, Restorable, Seenable, Snapshottable, Transcribable
 
   self.code_prefix = "SRC"
 

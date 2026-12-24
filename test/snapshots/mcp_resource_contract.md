@@ -196,9 +196,9 @@ Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por cam
 
 Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.
 
-- escopo write · fato, com fonte · sem portão
+- escopo write · fato, com fonte · portão: com o motivo
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `document_id` (o código do registro, no caminho), `reason` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `document_id` (o código do registro, no caminho), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_inbox.extract_text`
 
@@ -223,6 +223,30 @@ Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por cam
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `paths` (lista, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_inbox.note`
+
+Cria um original do que você escrever: uma nota de texto (kind notes) que espera na caixa de entrada como qualquer original, com a primeira linha como nome. O mesmo conteúdo duas vezes é um original só (nada é gravado de novo); o desfazer o descarta, como o de um envio.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `text` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_inbox.seen`
+
+Marca um original como visto: o apontamento do dono de que olhou (o bloco "Novos, ainda não vistos" em Documentos). Não muda o registro; o desfazê-lo o traz de volta ao bloco.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `document_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_inbox.seen_all`
+
+Marca como vistos todos os originais novos, um evento por original: o bloco "Novos, ainda não vistos" fica vazio, e o desfazer traz todos de volta juntos.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_inbox.snapshot_save`
 

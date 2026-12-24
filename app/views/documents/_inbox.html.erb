@@ -26,8 +26,9 @@
             data-document="<%= row.code %>" data-navigable-list-target="item">
             <%= document_kind_chip(row.kind) %>
             <%= record_code(row.code, row.title) %>
-            <%= link_to row.title, document_path(row.code), class: "link link-hover min-w-40 flex-1 break-all" %>
+            <%= link_to row.title, document_path(row.code), class: "link link-hover min-w-0 flex-1 break-words" %>
             <span class="text-xs text-muted"><%= document_state(row.state) %></span>
+            <span class="text-xs text-muted"><%= document_origin(row.origin) %></span>
             <% if row.missing? %>
               <span class="badge badge-soft badge-error badge-sm text-xs"><%= t("documents.reveal.missing") %></span>
             <% end %>
