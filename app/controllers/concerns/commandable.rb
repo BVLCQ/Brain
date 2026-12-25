@@ -20,8 +20,9 @@ module Commandable
   # the owner's session gives a command's gate (Gateable).
   RESERVED = %w[ quote gate ].freeze
 
-  # What a browser adds to a form that is no param of any command.
-  FORM_KEYS = %w[ authenticity_token commit _method utf8 ].freeze
+  # What a form carries that is no param of any command: what the browser adds, and `return_to`, the step of the setup it
+  # was sent from (Configurations::BaseController#back_to).
+  FORM_KEYS = %w[ authenticity_token commit _method utf8 return_to ].freeze
 
   included do
     class_attribute :command_declarations, instance_accessor: false, default: {}.freeze

@@ -1,0 +1,19 @@
+<%# The shifts, each with Tirar: on Rotina, and on the setup's Você e sua rotina (`return_to`, the step to come back to). %>
+<% days = t("configurations.routines.show.weekdays") %>
+<% if shifts.any? %>
+  <ul class="flex flex-col">
+    <% shifts.each do |shift| %>
+      <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-soft py-1.5 first:border-t-0" data-shift="<%= shift.id %>">
+        <span class="w-20 text-sm font-medium"><%= days[shift.weekday - 1] %></span>
+        <span class="flex-1 font-mono text-sm">
+          <%= shift.start_time %>–<%= shift.end_time %>
+          <% if shift.overnight? %><span class="font-sans text-xs text-muted"><%= t("configurations.routines.show.overnight") %></span><% end %>
+        </span>
+        <%= button_to t("configurations.routines.show.remove"), settings_routine_shift_path(shift), method: :delete, class: "btn btn-ghost btn-xs", form: { class: "contents" }, params: { return_to: local_assigns[:return_to] }.compact,
+          aria: { label: t("configurations.routines.show.remove_named", day: days[shift.weekday - 1], start: shift.start_time, end: shift.end_time) }, data: { command: "shift-remove" } %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <%= empty_state t("configurations.routines.show.empty"), t("configurations.routines.show.empty_next") %>
+<% end %>

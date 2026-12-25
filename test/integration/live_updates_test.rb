@@ -20,7 +20,7 @@ class LiveUpdatesTest < ActionDispatch::IntegrationTest
       assert_select "turbo-cable-stream-source[channel='Turbo::StreamsChannel'][signed-stream-name=?]", STREAM, { count: 1 }, path
       assert_select "meta[name='turbo-refresh-method'][content='morph']", { count: 1 }, path
       assert_select "meta[name='turbo-refresh-scroll'][content='preserve']", { count: 1 }, path
-      assert_select "#activity[data-live-keep] turbo-frame#activity_entries", { count: 1 }, path
+      assert_select "#activity[data-live-keep] turbo-frame#activity_entries", { count: RoutePages.shell?(path) ? 1 : 0 }, path
     end
   end
 

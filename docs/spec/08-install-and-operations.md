@@ -226,6 +226,21 @@ conversa" (B-13):
 | Começando | Goals e projetos (`planejamento`) | three ways, as in Brain 2: **describe** the goals in words, **upload a file** (one-pagers, plans) for the agent to read, or **build by hand** in Brain 2's tree editor (goal → project → deliverable, with the legend on every way) | files become originals; the agent's draft is shown before it lands in the tree; the owner approves the tree (structural gate) |
 | Começando | Pronto (`pronto`) | no key card and no "Guardei": the backup has no recovery key (P-20) | what is on and what is off, and the first three things to do |
 
+**How it opens, and where it resumes** (P8-04a, [ADR-0031](../adr/0031-the-readings-of-the-setup-wizard.md)):
+
+- The launcher's link opens it while Brain has no owner `Person`, and Início otherwise. Atualização, when the launcher names
+  it, wins. Início never redirects, so "Sair e continuar depois" leaves. A database that cannot be read opens Início.
+- While Brain has no owner, every page of the shell has "Continuar a configuração" (`q`) in the sidebar's foot, where the owner's
+  name goes later; the icon only brings an open tab forward.
+- `/configuracao/<id>` is a step. `/configuracao` goes to the step the owner saw last in his browser's session, which the
+  launcher's new session keeps; without one, to Boas-vindas while Brain has no owner and no work in it (a person, task, goal,
+  decision, win or original), and otherwise to the first step that still lacks what only he knows.
+- Nothing stores that a step is done. `voce` is settled when the owner, his profile and one shift exist; `inicio` asks for
+  nothing. Each later step adds its own line here. A step is listed once it is built (N-13).
+- `voce` needs a name, how to be called and one shift, and an e-mail that is one, if he gives it. Continuar writes his
+  `Person` (how he is called, with the full name as an alias) and his `Profile` together. Only he may, in person, and it is no
+  command. Sent again, it corrects both. Shifts are saved as he adds them, by `settings.shift_add` and `settings.shift_remove`.
+
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
 ## 5. Updates (B-08, B-15)

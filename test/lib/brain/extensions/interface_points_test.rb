@@ -19,6 +19,7 @@ class Brain::Extensions::InterfacePointsTest < ActiveSupport::TestCase
     @points.settings_panel :batches, label: "batches.settings.label", path: "/configuracoes/fornadas", template: "batches/settings/panel"
     @points.health_check :oven, label: "batches.health.label", with: "Batches::OvenCheck"
     @points.wizard_step :batches, label: "batches.wizard.label", template: "batches/wizard/step"
+    @points.wizard_step :mudanca, label: "batches.wizard.label", template: "batches/wizard/step", at: :inicio
 
     assert_equal [ [ "batches", { label: "batches.nav.label", path: "/fornadas", section: :main } ] ], listed(:nav_item)
     assert_equal [ [ "batches", { path: "/fornadas", title: "batches.nav.label", template: "batches/pages/shelf", with: "Batches::Shelf" } ] ],
@@ -30,7 +31,8 @@ class Brain::Extensions::InterfacePointsTest < ActiveSupport::TestCase
     assert_equal [ [ "batches", { label: "batches.settings.label", path: "/configuracoes/fornadas", template: "batches/settings/panel", with: nil } ] ],
       listed(:settings_panel)
     assert_equal [ [ "oven", { label: "batches.health.label", with: "Batches::OvenCheck" } ] ], listed(:health_check)
-    assert_equal [ [ "batches", { label: "batches.wizard.label", template: "batches/wizard/step" } ] ], listed(:wizard_step)
+    step = { label: "batches.wizard.label", template: "batches/wizard/step" }
+    assert_equal [ [ "batches", step.merge(at: :extensoes) ], [ "mudanca", step.merge(at: :inicio) ] ], listed(:wizard_step)
   end
 
   test "puts a nav item under Mais unless it asks for the numbered areas, and never takes a Core page's key or address" do
@@ -95,6 +97,11 @@ class Brain::Extensions::InterfacePointsTest < ActiveSupport::TestCase
     assert_refused(:point_invalid) { @points.home_block :oven, label: "batches.home.label", template: "batches/home/oven", with: "Cockpit" }
     assert_refused(:point_invalid) { @points.jump_action :today, label: "batches.jump.today", path: "https://example.com" }
     assert_refused(:point_invalid) { @points.wizard_step :batches, label: "batches.wizard.label", template: "wizard/step" }
+    assert_refused(:point_invalid) { @points.wizard_step :batches, label: "batches.wizard.label", template: "batches/wizard/step", at: :pronto }
+    # The Core's own steps, the ones still to be built included: an extension never takes the address of one.
+    Brain::Extensions::Points::CORE_SETUP_STEPS.each do |core|
+      assert_refused(:point_invalid) { @points.wizard_step core, label: "batches.wizard.label", template: "batches/wizard/step" }
+    end
   end
 
   test "refuses a label whose key would print its value unescaped" do

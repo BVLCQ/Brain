@@ -1,0 +1,23 @@
+<%# Boas-vindas, the owner's pick A of `wz-inicio` (cards side by side, the same weight): a new Brain, and each way to begin
+    an extension brings. Choosing changes nothing: Continuar goes on by the one chosen, and turns its extension on. %>
+<div class="grid gap-4 md:grid-cols-3">
+  <%= render "setup/steps/beginning", number: 1, key: nil, title: t("setup.beginnings.new.title"), text: t("setup.beginnings.new.text"), chosen: @chosen.nil? %>
+  <% @setup.beginnings.each.with_index(2) do |step, number| %>
+    <%= render "setup/steps/beginning", number:, key: step.key, title: step.name, text: step.summary, chosen: step == @chosen %>
+  <% end %>
+</div>
+
+<% if @chosen && !@activation.on? %>
+  <% content_for :onward do %>
+    <% if @activation.immediate? %>
+      <%= hotkey_button_to t("setup.frame.onward"), settings_extension_activation_path(@activation.name), key: "mod+enter", class: "btn btn-primary",
+        params: { return_to: @chosen.path }, form: { class: "contents" } %>
+    <% else %>
+      <%= hotkey_link_to t("setup.frame.onward"), new_settings_extension_activation_path(@activation.name, return_to: @chosen.path), key: "mod+enter", class: "btn btn-primary" %>
+    <% end %>
+  <% end %>
+<% elsif @chosen %>
+  <% content_for :onward do %>
+    <%= hotkey_link_to t("setup.frame.onward"), @chosen.path, key: "mod+enter", class: "btn btn-primary" %>
+  <% end %>
+<% end %>

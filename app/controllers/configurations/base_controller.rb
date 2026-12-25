@@ -11,4 +11,10 @@ class Configurations::BaseController < ApplicationController
       @settings = Nav.settings
       @setting = Nav.current_setting(request.path, settings: @settings)
     end
+
+    # Where a write sends the owner back: the step of the setup whose form sent it, and nowhere else it may name, or the
+    # section's own page.
+    def back_to(section)
+      Setup::Step.address(params[:return_to]) || section
+    end
 end

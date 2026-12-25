@@ -1,0 +1,44 @@
+# 0031 — The readings of the setup wizard
+
+**Status:** accepted (interpretation of B-13, B-14, N-02, N-13, O-04, P-17, P-19, U6, U9, spec/08 §4 and the owner's `wz-*`
+picks, P8-04). The owner may overrule any item; each names its fallback.
+
+## Context
+
+Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say when the wizard opens by itself, how it
+knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
+built as eleven rows, and each needs the same answers. Items 1 to 6 are built by P8-04a; 7 and 8 bind P8-04h and P8-04j.
+
+## Decision
+
+1. **Progress is read, never stored.** A step is settled when the records it writes exist (`Setup#settled?`). The last step
+   seen is kept in the session only, and it is the one thing the launcher's new session keeps from the one before, while it is
+   a step's key. The steps he is past are marked ✓ or "!", each in words too. *Fallback:* a `setup` column on the preferences.
+2. **The wizard is a second face of the same commands.** A shift is added by `settings.shift_add`, whose form names the
+   step to come back to (`return_to`, a step's address and nothing else). One writer, two places to press, so "one editor
+   per fact" holds. Its own pages answer the owner's session alone. *Fallback:* each step links to its settings page.
+3. **Its frame is outside the shell**, whose areas are still empty, with the shell's own page width (P-19). It keeps the
+   live refresh, the toasts, the theme and the keys. *Fallback:* the shell's column.
+4. **First run is a Brain with no owner `Person`, asked when the launcher opens the session.** Início never redirects, or he
+   could not leave. While there is no owner, the foot of the sidebar, and of the drawer on a phone, has "Continuar a
+   configuração" (`q`) on every page, because the icon is no way back: with a tab of Brain open, macOS only brings it forward.
+   Only the import and the demo recorded an owner before P8-04a, so a used Brain may have none, and it opens the wizard
+   too. `/configuracao` then resumes at the step he saw last, or at Você e sua rotina, since "Começar do zero" is not true
+   there; on an empty Brain, at Boas-vindas. A Brain is in use when it holds one person, task, goal, decision, win or
+   original; an area, a shift, a setting, a connected agent or an extension's own record does not say so. Boas-vindas is still
+   one Voltar away. A table that cannot be read is no first run (#112). *Fallback:* Início redirects too.
+5. **Who the owner is, only he says, in person, and once** (`Person.introduce`). No relay, agent or Auto-sync may, and it is no
+   command. It has no undo, since a Brain never goes back to having no owner; how he is called changes later with one. A
+   second tab corrects the owner the first one made. A name someone else has is his too, with a code of its own
+   (`marina-demo-2`), and one with no Latin letters gets `voce`. *Fallback:* a command a relay may call.
+6. **A way to begin comes from an extension that may be off** (`wizard_step … at: :inicio`). Boas-vindas reads the registry,
+   choosing changes nothing, and Continuar turns the extension on, through its own dialog when it asks for something. A
+   key that is one of the Core's steps is refused. *Fallback:* `brain2_import` comes on by itself.
+7. **The tree made in the wizard is one structural approval**, recorded on each goal and project. *Fallback:* one gate per goal.
+8. **The demo is another process**, with a data folder of its own, for at most four hours. *Fallback:* only its button closes it.
+
+## Consequences
+
+- Nothing to migrate, and nothing to repair when Configurações undoes what a step did: the step is missing again.
+- A step appears in the frame when its row lands and never before (N-13), so between P8-04a and P8-04k the wizard ends
+  early, at Início. A release should wait for P8-04k.

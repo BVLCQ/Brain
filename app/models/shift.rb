@@ -96,6 +96,13 @@ class Shift < ApplicationRecord
     (0...48).select { |slot| first < (slot + 1) * 30 && last > slot * 30 }
   end
 
+  # Where it sits on the week, a day at a time, for the week the setup draws: [ weekday, from, to ] in minutes, and a night
+  # shift's hours after midnight on the next day.
+  def stretches
+    from, to = minutes(start_time), minutes(end_time)
+    overnight? ? [ [ weekday, from, DAY ], [ weekday % 7 + 1, 0, to ] ].reject { |_, first, last| first == last } : [ [ weekday, from, to ] ]
+  end
+
   def length
     overnight? ? DAY - minutes(start_time) + minutes(end_time) : minutes(end_time) - minutes(start_time)
   end

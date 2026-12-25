@@ -250,6 +250,14 @@ Rails.application.routes.draw do
     end
   end
 
+  # The setup wizard, "Configuração" (spec/08 §4, B-13, P8-04): its address goes to the step to resume at, and each step is a
+  # page of its own, the extensions' included. Você e sua rotina posts to its own address, so a refused save reloads.
+  resource :setup, only: :show, path: "configuracao"
+  scope "configuracao", module: :setup, as: :setup do
+    resource :introduction, only: :create, path: "voce"
+    get ":step", to: "steps#show", as: :step, format: false, constraints: { step: /[a-z][a-z0-9_]*/ }
+  end
+
   # Tarefas and a task's page (spec/04 §4, E-20), with the forms that open and edit one (P3-03; the rest of the writes are P3-07's). A task opens at its
   # code, in any accepted form (Nav.record_path).
   resources :tasks, only: %i[ index show new create edit update ], path: "tarefas", path_names: { new: "nova", edit: "editar" },

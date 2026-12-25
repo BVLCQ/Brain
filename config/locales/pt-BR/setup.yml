@@ -1,0 +1,53 @@
+# The setup wizard, "Configuração" (spec/08 §4, B-13, P8-04): the frame, then a block per step.
+pt-BR:
+  setup:
+    frame:
+      name: "· Configuração"
+      title: "Configuração · %{step}"
+      leave: "Sair e continuar depois"
+      steps: "Passos da configuração"
+      progress: "Progresso da configuração"
+      position: "Passo %{number} de %{total}"
+      missing: "falta preencher"
+      done: "· feito"
+      back: "Voltar"
+      onward: "Continuar"
+    groups:
+      voce: "Você"
+      conexoes: "Conexões"
+    names:
+      inicio: "Boas-vindas"
+      voce: "Você e sua rotina"
+    titles:
+      inicio: "Bem-vindo ao Brain"
+      voce: "Você e sua rotina"
+    purposes:
+      inicio: "Seu segundo cérebro para o trabalho. Fica nesta máquina."
+      voce: "Como o Brain chama você e quando você trabalha."
+    beginnings:
+      choose: "Escolher"
+      chosen: "Escolhido"
+      new:
+        title: "Começar do zero"
+        text: "Quem você é e quando trabalha. Dá para sair e voltar."
+    introduction:
+      title: "Quem é você"
+      fields:
+        name: "Nome"
+        called: "Como chamar"
+        role: "Papel"
+        email: "E-mail"
+      missing:
+        name: "Preencha o seu nome para continuar"
+        called: "Diga como você quer ser chamado"
+        email: "Confira o e-mail: falta algo antes ou depois do @"
+        shifts: "Cadastre pelo menos um turno de trabalho"
+        too_long: "Use até %{max} caracteres"
+    introductions:
+      create:
+        done: "Pronto, %{name}. O Brain já sabe quem você é e quando você trabalha."
+    week:
+      title: "Sua semana"
+      list: "Lista de turnos (%{count})"
+      day: "%{day}: %{hours}"
+      free: "%{day}: sem turno"

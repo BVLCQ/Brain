@@ -1,0 +1,5 @@
+<%# The hours under a drawing of the 24, on Rotina's day lines and the setup's week: beside a day's name, as its lines are. %>
+<div class="flex items-center gap-3 text-2xs text-muted" aria-hidden="true">
+  <span class="w-20 shrink-0"></span>
+  <span class="flex flex-1 justify-between" data-hour-marks><% t("configurations.routines.show.hour_marks").each do |mark| %><span><%= mark %></span><% end %></span>
+</div>

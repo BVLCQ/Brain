@@ -1,5 +1,6 @@
 <%# The sidebar, rendered from lib/nav.rb through the Shell (spec/04 §3): the areas with their number keys and Revisão's
-    count, Mais, Ir para… (⌘K), Configurações, and the foot with the owner, one status per dependency, the theme and the
+    count, Mais, Ir para… (⌘K), Configurações, and the foot with the owner (the way back to the setup until Brain knows
+    him), one status per dependency, the theme and the
     version. The same markup is the drawer below 900 px, where its close button shows and the keys do not (E-21). Its
     keys are the global ones in the cheat sheet (data-hotkeys). %>
 <aside id="shell-sidebar" class="flex min-h-full w-64 flex-col border-r border-base-300 bg-base-100 shell:w-59" data-hotkeys="global">
@@ -41,6 +42,9 @@
           <div class="w-6 rounded-full bg-neutral text-neutral-content"><span class="text-2xs"><%= shell.owner.name.first.upcase %></span></div>
         </div>
         <span class="flex-1 truncate text-sm font-medium"><%= shell.owner.name %></span>
+      <% elsif shell.first_run? %>
+        <%# The way back to a setup he left, on every page: the icon only brings an open tab forward (ADR-0031 item 4). %>
+        <%= hotkey_link_to t(".setup"), setup_path, key: "q", class: "link min-w-0 flex-1 text-sm font-medium", data: { setup: true } %>
       <% else %>
         <span class="flex-1"></span>
       <% end %>

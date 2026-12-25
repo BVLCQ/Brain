@@ -35,7 +35,10 @@ whether Saúde offers the move back to the decider's own port before he asks. Q-
 Drive folder's link is typed, and what Desfazer does to an export on Drive. Q-53 to Q-56 came up planning the
 declarative runtime (P7-01, split into five rows by P7-01a) and are the owner's: they decide where an installed
 extension lives, which screens are built before anything uses them, where a declarative record is exported from, and
-how many cards a board's column shows. Q-70 came up planning the source extensions (P4-13, split
+how many cards a board's column shows.
+Q-57 to Q-68 came up planning the setup wizard
+([`plans/P8-04.md`](plans/P8-04.md) §13, its W1 to W12) and are the owner's; none blocks a row.
+Q-70 came up planning the source extensions (P4-13, split
 into six rows by P4-13a) and is the owner's: it decides how far the restriction of an Auto-sync round may open so that it
 reads his connectors. **P4-13e waits for it.**
 
@@ -951,6 +954,140 @@ A board draws one column per state, and the last one ("retirada", on the sample)
 | C 20 | a shorter page; a busy week no longer fits |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P7-01d.**
+
+### Q-57 Where does the setup's progress live? (2026-12-25)
+
+The wizard has to know where the owner stopped and what is still missing.
+
+- **A** Read from what each step wrote: he exists, he has a shift, an agent is connected: the state never disagrees with what Configurações changed later ← **recommended**
+- B A `setup` column on the preferences
+- C A `setups` table
+- D Read from the events
+
+**Default until the owner answers: A, built by P8-04a.** If not A: B or C: a migration row before the steps still to build. D contradicts ADR-0001.
+
+### Q-58 Where is "como chamar" kept? (2026-12-25)
+
+The prototype asks for a name and for how to be called.
+
+- **A** In the owner's own record (`Person.name`), with the full name on the profile and as an alias of his: both are found by the search, and nothing new is stored ← **recommended**
+- B A `called` column on the profile
+- C Only one name is asked
+- D An alias only
+
+**Default until the owner answers: A, built by P8-04a.** If not A: B: a migration row.
+
+### Q-59 Is a shift required to go on? (2026-12-25)
+
+The step asks who the owner is and when he works.
+
+- **A** Yes, one: the pick's own words, "Cadastre pelo menos um turno de trabalho": focus blocks and Auto-sync's suggested time need it ← **recommended**
+- B No, and Rotina reminds him
+- C Filled in with seg–sex, 9h–18h
+- D May be skipped, with a task
+
+**Default until the owner answers: A, built by P8-04a.** If not A: a small change in the step and its tests.
+
+### Q-60 What reminds the owner of a setup he left unfinished? (2026-12-25)
+
+"Sair e continuar depois" goes to Início, and nothing sends him back by force. The app's icon is no reminder: with a tab of
+Brain open, macOS only brings that tab forward. So, whatever the answer, every page has "Continuar a configuração" in the foot
+of the sidebar while Brain has no owner (P8-04a).
+
+- **A** The tasks of the steps he skipped, a card on Visão geral, and a banner on Início until Brain knows its owner: he is reminded where he works, without being stopped ← **recommended**
+- B The banner until every step is settled
+- C The wizard opens at every launch until "Pronto"
+- D Nothing but the card
+
+**Default until the owner answers: A, built by P8-04b; until it lands, the sidebar's link is the way back.** If not A: a small change in P8-04b.
+
+### Q-61 How does the import from Brain 2 appear while its extension is off? (2026-12-25)
+
+`brain2_import` is off on a new install, and Boas-vindas has to offer it (O-04).
+
+- **A** The extension registers a way to begin (`wizard_step … at: :inicio`), shown while it is off; choosing it turns it on: one optional word on a point that exists, and no trace of the import before P9-01 ← **recommended**
+- B `brain2_import` is on from the install
+- C A new extension point
+- D The Core draws the card itself
+
+**Default until the owner answers: A, built by P8-04a.** If not A: C: a wider contract. D goes against N-13 and N-02.
+
+### Q-62 Which sources come checked in Conectores e fontes? (2026-12-25)
+
+N-09 checks the extensions; nothing says what they read.
+
+- **A** None; each shows a suggestion of what to read: nothing is read that he did not choose ← **recommended**
+- B Every kind of the extensions that are on
+- C Only Gmail and Agenda
+- D What the agent says it can read
+
+**Default until the owner answers: A, built by P8-04d.** If not A: P8-04d only.
+
+### Q-63 What happens to an extension he unchecks that is already on? (2026-12-25)
+
+He may come back to "O que você quer usar" later.
+
+- **A** The dialog that turns an extension off opens, as on Extensões: he sees what goes off before it does ← **recommended**
+- B It goes off with the rest
+- C The wizard only turns on
+- D A list to confirm at the end
+
+**Default until the owner answers: A, built by P8-04c.** If not A: P8-04c only.
+
+### Q-64 With "Iniciar com o sistema" off, what does the icon do? (2026-12-25)
+
+The step A máquina lets him turn the start at login off.
+
+- **A** It starts Brain for this session, and the choice stays off: the icon always works, and a choice is never undone by using it ← **recommended**
+- B It turns the start at login on again
+- C Off also stops Brain now
+- D No switch: always on
+
+**Default until the owner answers: A, built by P8-04f.** If not A: P8-04f only. D contradicts spec/08 §4.
+
+### Q-65 When does an open demo end? (2026-12-25)
+
+"Ver a demo" opens a separate Brain with the bakery's data (P-17).
+
+- **A** At "Fechar e apagar", or after four hours: a forgotten demo does not stay running ← **recommended**
+- B Only at the button
+- C When its tab closes
+- D After 30 minutes without use
+
+**Default until the owner answers: A, built by P8-04j.** If not A: P8-04j only. C cannot be told from a reload.
+
+### Q-66 How is the plan's tree approved? (2026-12-25)
+
+The tree of goals, projects and deliverables is a structural gate.
+
+- **A** One gate for the whole tree, which shows every line: he approves what he has just written, once ← **recommended**
+- B One per goal
+- C One per goal and project
+- D Each becomes a proposal in Revisão
+
+**Default until the owner answers: A, built by P8-04h.** If not A: P8-04h only.
+
+### Q-67 Where does the agent's draft of the plan wait? (2026-12-25)
+
+He describes his goals or uploads a file, and the agent drafts the tree.
+
+- **A** As the artifact of what he wrote: it survives a closed window, and writes nothing in the tree ← **recommended**
+- B A `plan_drafts` table
+- C A proposal in Revisão
+- D Only on the page
+
+**Default until the owner answers: A, built by P8-04i.** If not A: B: a migration row before P8-04i.
+
+### Q-68 What does "Copiar diagnóstico" cover in the wizard? (2026-12-25)
+
+When the memory install fails, he can copy a report to ask for help.
+
+- **A** The failed job's steps and the installer's last run, with the home folder written as `~`: enough to help him, and none of his data ← **recommended**
+- B Only the failed job
+- C The whole support bundle
+- D The last lines of the log
+
+**Default until the owner answers: A, built by P8-04e.** If not A: P8-04e only. D could carry his own text.
 
 ### Q-70 May an Auto-sync round open its restriction to read your connectors? (2026-12-25, blocks P4-13e)
 

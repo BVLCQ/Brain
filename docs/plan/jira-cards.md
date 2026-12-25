@@ -169,7 +169,17 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-01 | Build de release por plataforma | release gerada para todas as plataformas |
 | P8-02 | Instalador de um comando | instala sem compilador e sem sudo; passos no log |
 | P8-03 | Ícone do app, "abrir" e app instalável (PWA) | foca o Brain aberto; checa atualização ao clicar |
-| P8-04 | Assistente de configuração | 11 passos, com "O que você quer usar" e "Instalar como app", ao vivo; pular vira tarefa |
+| P8-04a | Assistente: moldura, primeiro uso, Boas-vindas e Você e sua rotina | sem dono, abre no assistente; o dono é criado uma vez |
+| P8-04b | Assistente: Sobre você, e pular vira tarefa | pular cria uma tarefa só; cartão na Visão geral |
+| P8-04c | Assistente: Seu agente e O que você quer usar | a cadeia de extensões liga junta |
+| P8-04d | Assistente: Conectores e fontes | só a fonte marcada entra |
+| P8-04e | Assistente: Memória | a chave não aparece em nenhum registro |
+| P8-04f | Assistente: A máquina | desligar o início com o sistema resiste a uma nova instalação |
+| P8-04g | Assistente: Instalar como app | o caminho de cada navegador, aqui e em Aparência |
+| P8-04h | Assistente: Goals e projetos à mão | a árvore entra inteira ou não entra |
+| P8-04i | Assistente: Goals e projetos pelo agente | o rascunho não escreve na árvore |
+| P8-04j | Assistente: Ver a demo | nada dos dados do dono muda e nada da demo sobra |
+| P8-04k | Assistente: Pronto | os 11 passos alcançáveis |
 | P8-05 | Atualizações e Novidades | atualização ruim volta sozinha |
 | P8-06 | Extensões locais nativas (modo desenvolvedor) | atualização mantém e religa; a que falha fica desligada sozinha |
 | P8-07 | Saúde que conserta, suporte e desinstalar | cada verificação com botão de correção |

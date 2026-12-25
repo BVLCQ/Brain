@@ -1,0 +1,45 @@
+<%# Você e sua rotina, the owner's pick C of `wz-voce` ("Semana desenhada"): who he is on one line of fields, then his week
+    drawn from his shifts, the form that adds one, and the list that takes one away. Shifts are saved as he adds them, by
+    Rotina's own commands; who he is, by Continuar. What he typed, and what was refused beside it, stays
+    while he adds a shift, until he sends it again. %>
+<% errors = @introduction.errors %>
+<% if errors[:shifts] %>
+  <p role="alert" class="alert alert-soft alert-error" data-missing-shifts><%= errors[:shifts] %></p>
+<% end %>
+
+<section id="setup-introduction" class="card border border-base-300 bg-base-100" aria-labelledby="setup-who" data-live-keep data-live-fresh-on-submit>
+  <div class="card-body gap-3">
+    <h2 id="setup-who" class="text-lg font-semibold"><%= t("setup.introduction.title") %></h2>
+    <%= form_with url: setup_introduction_path, scope: :introduction, id: "introduction", class: "grid gap-x-4 sm:grid-cols-2 lg:grid-cols-4" do |form| %>
+      <% { name: "name", called: "nickname", role: "organization-title", email: "email" }.each do |field, autocomplete| %>
+        <% required = field.in?(%i[ name called ]) %>
+        <fieldset class="fieldset min-w-0">
+          <%= form.label field, class: "fieldset-legend" do %>
+            <%= t("setup.introduction.fields.#{field}") %><% if required %> <span class="text-error" aria-hidden="true">*</span><% end %>
+          <% end %>
+          <%= form.text_field field, value: @introduction.public_send(field), autocomplete:, inputmode: ("email" if field == :email),
+            class: class_names("input w-full", "input-error": errors[field]),
+            aria: { required: (true if required), invalid: (true if errors[field]), describedby: ("introduction_#{field}_error" if errors[field]) } %>
+          <% if errors[field] %><p id="introduction_<%= field %>_error" class="text-xs text-error" role="alert"><%= errors[field] %></p><% end %>
+        </fieldset>
+      <% end %>
+    <% end %>
+    <p class="text-xs text-muted"><%= t("configurations.routines.show.zone", zone: @zone.tzinfo.name) %></p>
+  </div>
+</section>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="setup-week">
+  <div class="card-body gap-3">
+    <h2 id="setup-week" class="text-lg font-semibold"><%= t("setup.week.title") %></h2>
+    <%= render "setup/steps/week", week: @week %>
+    <%= render "configurations/routines/shift_form", return_to: @step.path %>
+    <details id="setup-shifts" class="collapse collapse-arrow border border-base-300">
+      <summary class="collapse-title text-sm"><%= t("setup.week.list", count: @shifts.size) %></summary>
+      <div class="collapse-content"><%= render "configurations/routines/shifts", shifts: @shifts, return_to: @step.path %></div>
+    </details>
+  </div>
+</section>
+
+<% content_for :onward do %>
+  <%= tag.button t("setup.frame.onward"), type: "submit", form: "introduction", class: "btn btn-primary", **hotkey_options("mod+enter") %>
+<% end %>

@@ -28,6 +28,11 @@ module Brain
       # and Brain 2's read tools (`brain_query`, F-05). An extension's group is `brain_<extension>`, so none is named like
       # one. The MCP tests keep this list equal to the tools'.
       CORE_TOOL_AREAS = %w[ overview person planning portfolio project query read records search tasks timeline wins ].freeze
+      # The setup wizard's own steps (spec/08 §4), each an address under /configuracao, those still to be built included: an
+      # extension's step never takes one. BoardTest keeps the list equal to the spec's table.
+      CORE_SETUP_STEPS = %w[ inicio voce sobre agente extensoes conectores memoria maquina app planejamento pronto ].freeze
+      # Where an extension's step stands: after O que você quer usar, or as a way to begin on Boas-vindas.
+      SETUP_PLACES = %i[ extensoes inicio ].freeze
 
       # Where a nav item sits: the numbered areas, or Mais (spec/04 §3). Both get a number key by default (O-09).
       SECTIONS = %w[ main more ].freeze
@@ -203,14 +208,16 @@ module Brain
         register :health_check, key.to_s, label:, with: with.to_s
       end
 
-      # A step of the setup wizard (N-09, B-13): its label and its template. The wizard shows the steps of the
-      # extensions the owner chose, in the order they were turned on (P8-04).
-      def wizard_step(key, label:, template:)
-        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_template?(template)
+      # A step of the setup wizard (N-09, B-13), at `/configuracao/<key>`: its label and its template. The wizard shows the
+      # steps of the extensions the owner chose, after O que você quer usar (`at: :extensoes`) and in the order they were
+      # turned on. `at: :inicio` is another way to begin: a card on Boas-vindas even while the extension is off, whose
+      # choice turns it on and opens its step (ADR-0031).
+      def wizard_step(key, label:, template:, at: :extensoes)
+        unless Manifest::KEY.match?(key.to_s) && CORE_SETUP_STEPS.exclude?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_template?(template) && SETUP_PLACES.include?(at)
           refuse :point_invalid, field: "wizard_step", key: key.to_s, point: point_name(:wizard_step)
         end
 
-        register :wizard_step, key.to_s, label:, template:
+        register :wizard_step, key.to_s, label:, template:, at:
       end
 
       # Hears the Core's events with this action (spec/11 §5.3). The handler is a class of the extension's own, called

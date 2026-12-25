@@ -20,8 +20,12 @@ module RoutePages
     "documents#show" => %w[ /documentos/SRC-0901?aba=original /documentos/SRC-0901?aba=resumo ],
     "runs#show" => %w[ /execucoes/9101 /execucoes/9102 /execucoes/9103 /execucoes/9104 /execucoes/9105 ],
     "conversations#show" => %w[ /perguntas/9101 /perguntas/9102 ],
-    "conversations#edit" => %w[ /perguntas/9101/renomear ]
+    "conversations#edit" => %w[ /perguntas/9101/renomear ],
+    "setup/steps#show" => %w[ /configuracao/inicio /configuracao/voce ]
   }.freeze
+
+  # Its address names a step of the setup, not a record: a fresh install opens it too, and before anything else.
+  RECORDLESS = %w[ setup/steps#show ].freeze
 
   # The same route rendering other markup, opened too: each tab, and one filter of each filtered page.
   VARIANTS = {
@@ -38,6 +42,7 @@ module RoutePages
   # The GET routes that are not a page of the shell, each with its reason.
   EXCLUDED = {
     "sessions#create" => "opens the owner's session from the launcher's one-time code, then redirects; no page",
+    "setups#show" => "goes to the step of the setup to resume at (P8-04a); no page",
     "dev/sessions#create" => "signs the demo owner in (development and test only), then redirects; no page",
     "styleguides#show" => "the development-only styleguide, outside the owner's pages; styleguide_test checks it in both themes",
     "commands#index" => "the command catalog (ADR-0002): JSON for agents, which answers an HTML request 406",
@@ -131,13 +136,19 @@ module RoutePages
       if EXCLUDED.key?(endpoint)
         []
       elsif route.required_parts.any?
-        next [] unless records
+        next [] unless records || RECORDLESS.include?(endpoint)
 
         SAMPLES.fetch(endpoint) { raise KeyError, "#{endpoint} names a record: add a sample to RoutePages::SAMPLES, or exclude it with its reason" }
       else
         [ route.format({}), *VARIANTS[endpoint] ]
       end
     end.uniq
+  end
+
+  # Whether the page is drawn in the shell. The setup wizard has a frame of its own, with no sidebar, no jump menu and no
+  # activity drawer (layouts/setup).
+  def shell?(path)
+    !path.start_with?("/configuracao/")
   end
 
   # The pages, records, tabs and settings panels of the extensions that are on; of those that are off, the page and the

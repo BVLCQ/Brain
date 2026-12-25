@@ -52,6 +52,7 @@ pt-BR:
   people:
     refusals:
       name_blank: "%{action}: dê um nome à pessoa"
+      introduced_in_person: "%{action}: quem é o dono deste Brain só ele diz, em pessoa, na configuração"
       slug_invalid: "%{action}: id curto inválido '%{slug}' (letras minúsculas, números e hífens, até 48; 'eu' e 'nova' não valem)"
       slug_taken: "%{action}: já existe uma pessoa com o id curto '%{slug}'"
       name_taken: "%{action}: '%{name}' já é %{slug}; se for outra pessoa, adicione-a com um id curto próprio, diferente de %{slug}"
@@ -359,6 +360,7 @@ pt-BR:
         area_added: "uma área nunca é removida: o apelido dela é o código que os outros guardam"
         profile_created: "esta edição escreveu o perfil, que sempre tem um nome; edite-o para mudar o que ele diz"
         person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"
+        person_introduced: "o Brain nunca fica sem o dono; o nome, o papel e o e-mail você muda quando quiser"
         approval_withdrawn: "uma aprovação retirada continua retirada: você aprova de novo"
         access_token_revoked: "um token revogado continua revogado: o agente recebe um novo"
         harness_rules_withdrawn: "liberar é ato seu, com o portão que diz até onde vai: o agente pergunta de novo quando for negado"
@@ -3166,6 +3168,7 @@ pt-BR:
         areas: "Áreas"
         more: "Mais"
         jump: "Ir para…"
+        setup: "Continuar a configuração"
         theme: "Trocar o tema"
         version: "%{version} · Novidades"
         statuses:
@@ -3646,7 +3649,9 @@ pt-BR:
       original_transcription_forgotten: "tirou a transcrição de %{record}"
       original_unseen: "devolveu %{record} aos ainda não vistos"
       person_added: "adicionou %{record}"
+      person_introduced: "se apresentou ao Brain"
       person_merged: "unificou %{from} em %{into}"
+      person_renamed: "mudou como o Brain o chama"
       person_revised: "editou %{record}"
       person_unmerged: "desfez a unificação de %{from} em %{into}"
       preference_developer_mode_disabled: "desligou o modo desenvolvedor"

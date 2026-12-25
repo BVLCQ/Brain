@@ -1,0 +1,17 @@
+<%# Adds a shift for a day or a run of days: on Rotina, and on the setup's Você e sua rotina (`return_to`). %>
+<%= form_with url: settings_routine_shifts_path, scope: :shift, class: "flex flex-wrap items-end gap-2", data: { shift_form: true } do |form| %>
+  <%= hidden_field_tag :return_to, return_to, id: nil if local_assigns[:return_to] %>
+  <label class="flex flex-col gap-1 text-xs text-muted">
+    <%= t("configurations.routines.show.fields.days") %>
+    <%= form.select :days, Shift::DAYS.keys.map { [ t("configurations.routines.show.days.#{it}"), it ] }, { selected: "seg-sex" }, class: "select select-sm w-36" %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-muted">
+    <%= t("configurations.routines.show.fields.start_time") %>
+    <%= form.time_field :start_time, value: "08:00", required: true, class: "input input-sm w-28" %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-muted">
+    <%= t("configurations.routines.show.fields.end_time") %>
+    <%= form.time_field :end_time, value: "12:00", required: true, class: "input input-sm w-28" %>
+  </label>
+  <%= form.button t("configurations.routines.show.add"), name: nil, class: class_names("btn btn-sm", local_assigns[:return_to] ? "btn-soft" : "btn-primary"), data: { command: "shift-add" } %>
+<% end %>

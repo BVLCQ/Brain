@@ -227,7 +227,7 @@ rules of its point:
   | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types), never batch-accepted; a kind that fails, or answers anything else, leaves the queue without its items |
   | settings panel | `label`, `path` (one section right under `/configuracoes`, none of the Core's, nor Atalhos or Extensões, still to come), `template`, `with` | after Configurações' own sections; routed like a page |
   | health check | `label`, `with` | Saúde, after the Core's checks; `with` answers a `Brain::Extensions::HealthFinding` (`ok`, `aviso` or `erro`, and its cause), and one that fails is an `erro` |
-  | wizard step | `label`, `template` | the setup wizard (P8-04) |
+  | wizard step | `label`, `template`, `at` (`:extensoes`, the default, or `:inicio`) | the setup wizard (spec/08 §4), at `/configuracao/<key>`, after O que você quer usar while the extension is on; `at: :inicio` is a way to begin on Boas-vindas, shown while the extension is **off** too, whose choice turns it on and opens the step. A key that is a Core step's is refused |
 - an event subscription names a class of the extension's own, called with the event once its change commits; a
   failing subscriber is reported and never undoes the Core's write.
 - a memory provider names a class of the extension's own that answers `recall(question, bank:, limit:)` with

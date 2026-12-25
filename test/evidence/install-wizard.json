@@ -1,0 +1,16 @@
+{
+  "name": "install-wizard",
+  "description": "The setup wizard after a clean install (live-testing.md §7, P8-08): the first screen, and each step reachable. Each P8-04 row adds its step.",
+  "seed": "A clean install, signed in through the launcher's one-time link. It writes nothing.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": true,
+  "steps": [
+    {"goto": "/configuracao/inicio"},
+    {"expect_text": "Bem-vindo ao Brain"},
+    {"screenshot": "install-wizard-inicio"},
+    {"goto": "/configuracao/voce"},
+    {"expect_text": "Sua semana"},
+    {"screenshot": "install-wizard-voce"}
+  ]
+}

@@ -1,0 +1,19 @@
+<%# The week, a line of 24 hours a day with each shift as a bar at its hours (Shift#stretches); a night shift goes on the
+    next day's line. %>
+<ul class="flex flex-col gap-1" data-week>
+  <% t("configurations.routines.show.weekdays").each.with_index(1) do |day, weekday| %>
+    <% stretches = week.fetch(weekday, []) %>
+    <% hours = stretches.map { |_, from, to| [ from, to ].map { format("%02d:%02d", *it.divmod(60)) }.join("–") } %>
+    <li class="flex items-center gap-3">
+      <span class="w-20 shrink-0 text-sm"><%= day %></span>
+      <span class="relative h-6 flex-1 overflow-hidden rounded-field bg-base-200" role="img"
+        aria-label="<%= hours.any? ? t("setup.week.day", day:, hours: hours.to_sentence) : t("setup.week.free", day:) %>">
+        <% stretches.zip(hours) do |(_, from, to), label| %>
+          <span class="absolute inset-y-0 overflow-hidden rounded-field bg-primary px-1 text-2xs/6 whitespace-nowrap text-primary-content"
+            style="left: <%= (from * 100.0 / Shift::DAY).round(2) %>%; width: <%= ((to - from) * 100.0 / Shift::DAY).round(2) %>%" data-stretch="<%= label %>"><%= label.first(5) %></span>
+        <% end %>
+      </span>
+    </li>
+  <% end %>
+</ul>
+<%= render "configurations/routines/hour_marks" %>

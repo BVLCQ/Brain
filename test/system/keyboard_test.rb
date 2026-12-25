@@ -20,7 +20,8 @@ class KeyboardTest < ApplicationSystemTestCase
       focus_page
       controls = keyed_controls
 
-      assert_operator controls.size, :>=, Nav.entries.count(&:number) + 3, path
+      # A step of the setup has its own frame: Sair and `?` at least, with Voltar or Continuar.
+      assert_operator controls.size, :>=, RoutePages.shell?(path) ? Nav.entries.count(&:number) + 3 : 3, path
       controls.each do |control|
         assert control["visible"], "#{path}: the control of #{control["keys"]} (#{control["name"]}) is not visible"
         assert_not control["disabled"], "#{path}: the control of #{control["keys"]} (#{control["name"]}) is disabled"
@@ -200,9 +201,11 @@ class KeyboardTest < ApplicationSystemTestCase
         assert_selector "h3", text: /\Aglobais\z/i
         assert_selector "h3", text: /\A#{Regexp.escape(title)}\z/i
         within(:xpath, ".//section[h3[normalize-space()='Globais']]") do
-          assert_selector "li", text: /Ir para…/
-          assert_selector "li", text: "Início"
-          assert_selector "li", text: "Atividade"
+          if RoutePages.shell?(path)
+            assert_selector "li", text: /Ir para…/
+            assert_selector "li", text: "Início"
+            assert_selector "li", text: "Atividade"
+          end
         end
         if own.zero?
           assert_text "Esta página não tem teclas próprias."

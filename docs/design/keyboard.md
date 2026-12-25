@@ -198,6 +198,12 @@ Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which op
 waits; the same letters as Revisão's aceitar and rejeitar) and `n` (Nova área, on Áreas). Atalhos gives no key to its own
 lines: one Salvar per page, and a number key there would collide with the keys it sets.
 
+Configuração, the setup wizard (P8-04a), is outside the shell and has no global key but `?`. Every step has ⌘↵ (Continuar), `v`
+(Voltar, from the second step on) and `q` (Sair e continuar depois). Boas-vindas has `a`, `b`… (Escolher, on the cards in their
+order). On Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While
+Brain has no owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves
+the setup comes back to it, so no page may use `q` for something else.
+
 Port the rest of Brain 2's per-page keys from:
 
 - the panel's key bar (`brainlib/assets/src/*.js`);

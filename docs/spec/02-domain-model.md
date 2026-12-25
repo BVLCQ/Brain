@@ -172,6 +172,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - A merged person resolves to the one who absorbed them (`merged_into`, followed to the end).
   - The owner flag is read-only once created, a unique partial index backs "exactly one", and the owner cannot be
     deleted. The slug `eu` is the owner's word, so no other person may take it.
+- **The owner introduces himself** (`Person.introduce`, the setup's Você e sua rotina): only he, in person, and only while there
+  is no owner; `person_introduced` has no undo. His slug comes from how he is called, `voce` when that has no Latin letters,
+  with a number when someone has it. Asked again, it only renames him: `person_renamed`, with its undo.
 - **Editing someone** (`Person#revise`, Brain 2's `person update` and `person alias`): name, role, relation, e-mail and
   the alias list; `person_revised` records before and after, and nothing when nothing changed; its inverse is the
   revision back. Aliases are squished, one per folded form, never one of the person's own names, never `eu`, at most 200

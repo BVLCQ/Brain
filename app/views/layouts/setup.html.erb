@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<%# The setup wizard's own frame (spec/08 §4; ADR-0031 item 3): no sidebar, jump menu or activity drawer, since the areas
+    they lead to are still empty. It keeps what every page of the owner has: his theme, the live refresh, the toasts, and
+    the keys with their sheet. %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<html lang="<%= I18n.locale %>" <%= tag.attributes(data: { theme: @shell&.data_theme }) %>>
+  <head>
+    <%= render "layouts/head" %>
+  </head>
+
+  <body class="flex min-h-dvh flex-col bg-base-200 text-base text-base-content" data-controller="cheatsheet keycaps live"
+    data-action="keydown@document->keycaps#show keyup@document->keycaps#hide blur@window->keycaps#hide
+      turbo:before-morph-element@document->live#keep turbo:before-morph-attribute@document->live#keepOpen
+      turbo:click@document->live#follow turbo:submit-start@document->live#submitted turbo:submit-end@document->live#answer
+      turbo:render@document->live#rendered turbo:load@document->live#loaded brain:unanswered@document->live#loaded">
+    <header class="flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3">
+      <span class="size-6 rounded-field bg-base-content" aria-hidden="true"></span>
+      <span class="font-bold"><%= t("app_name") %></span>
+      <span class="text-sm text-muted"><%= t("setup.frame.name") %></span>
+      <span class="flex-1"></span>
+      <%= hotkey_link_to t("setup.frame.leave"), root_path, key: "q", class: "link link-hover text-sm" %>
+      <div class="contents" data-hotkeys="global">
+        <%= tag.button type: "button", class: "btn btn-ghost btn-sm btn-circle max-shell:hidden", title: t("layouts.shell.page_header.shortcuts"),
+          **hotkey_options("?", aria: { label: t("layouts.shell.page_header.shortcuts"), haspopup: "dialog", controls: "cheatsheet" }, data: { action: "cheatsheet#open" }) do %>
+          <%= icon "question-mark-circle", class: "size-5" %>
+        <% end %>
+      </div>
+    </header>
+
+    <%# The shell's own page width (P-19), on a page outside the shell. A toast stays until he dismisses it, and Continuar is
+        the last thing on the page, at the toasts' corner: the room below keeps it clear of one. %>
+    <div class="mx-auto grid w-full max-w-6xl flex-1 content-start gap-4 px-4 pt-4 pb-28 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:px-6 lg:pt-6">
+      <%= yield %>
+    </div>
+
+    <%= render "layouts/shell/toasts" %>
+    <%= render "layouts/shell/cheatsheet" %>
+    <%= turbo_stream_from Event::Broadcastable::STREAM %>
+    <div aria-hidden="true" data-keycaps-target="layer" hidden></div>
+    <template data-keycaps-target="keycap"><kbd class="kbd kbd-sm b-keycap"></kbd></template>
+  </body>
+</html>

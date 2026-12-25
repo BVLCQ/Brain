@@ -29,6 +29,8 @@ Rails.application.config.filter_parameters += [
   # A coding agent's prompt as its recall hook hands it (P5-06): the owner's words to the agent, with the folder it
   # ran in and the transcript it was reading, which are the machine's paths. Matched whole, like the rest.
   /\Aprompt\z/, /\Acwd\z/, /\Atranscript_path\z/,
+  # Who the owner says he is, in the setup (P8-04a): his name, how he is called, role and e-mail, the group of them whole.
+  /\Aintroduction\z/,
   # The files and folders the owner drops (P3-12), by their paths on his machine. An address typed by hand has them under
   # the whole name, `document[paths][]`, which the "Started" line keeps as it was typed.
   /(?:\A|\[|%5B)paths(?:\z|[\[\]]|%5[BD])/i

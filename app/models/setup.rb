@@ -1,0 +1,80 @@
+# The setup wizard, "Configuração" (spec/08 §4, B-13): its steps in order, and where the owner stands in them. Nothing says
+# a step is done: a step is settled when the records it writes are there, so the wizard never disagrees with what
+# Configurações changed meanwhile (ADR-0031 item 1).
+class Setup
+  # The Core's steps, in the spec's order, each listed once its page exists (N-13).
+  CORE = [
+    Step.new(key: "inicio", group: "voce", informs: false),
+    Step.new(key: "voce", group: "voce", informs: true)
+  ].freeze
+
+  class << self
+    # Whether this Brain has not met its owner yet: his first run, which opens the wizard. Before P8-04a only the import and
+    # the demo recorded him, so a Brain in use may not have him either. A table that cannot be read is no first run:
+    # Início and Saúde still open, to say so (issue #112).
+    def first_run?
+      readable(false) { !Person.exists?(owner: true) }
+    end
+
+    # Whether there is work here already, his or an agent's: starting from nothing is no longer a choice (ADR-0031 item 4).
+    # One row of any of these says it, and the first found ends the asking.
+    def used?
+      readable(true) { [ Person, Task, Goal, Decision, Win, Original ].any?(&:exists?) }
+    end
+
+    # Whether a step has this key, its extension on or off: asked of the code alone, so it needs no table.
+    def known?(key)
+      CORE.any? { it.key == key } || Brain::Extensions.registry.entries(:wizard_step).any? { Step.of(it).key == key }
+    end
+
+    private
+      def readable(otherwise)
+        yield
+      rescue ActiveRecord::StatementInvalid => error
+        Rails.error.report(error, handled: true, context: { setup: "read" })
+        otherwise
+      end
+  end
+
+  # The ways to begin that extensions bring to Boas-vindas, on or off: choosing one turns it on (ADR-0031 item 6).
+  def beginnings
+    @beginnings ||= Brain::Extensions.registry.entries(:wizard_step).select { it.attributes[:at] == :inicio }.map { Step.of(it) }
+  end
+
+  def steps
+    @steps ||= CORE.flat_map { |step| step.key == "inicio" ? [ step, *registered(:inicio) ] : [ step ] } + registered(:extensoes)
+  end
+
+  def find(key)
+    steps.find { it.key == key.to_s }
+  end
+
+  # Where to go on: the step he saw last, in this session; Boas-vindas on the first run of an empty Brain; else the first
+  # step that still lacks what only he knows, or the last one.
+  def resume(last = nil)
+    find(last) || (steps.first if self.class.first_run? && !self.class.used?) || steps.find { !settled?(it) } || steps.last
+  end
+
+  def before(step)
+    index = steps.index(step)
+    steps[index - 1] if index.positive?
+  end
+
+  def after(step)
+    steps[steps.index(step) + 1]
+  end
+
+  # A step that asks nothing of the owner has nothing to be missing.
+  def settled?(step)
+    !step.informs || settled_steps.fetch(step.key)
+  end
+
+  private
+    def registered(place)
+      Brain::Extensions.slots(:wizard_step).select { it.attributes[:at] == place }.map { Step.of(it) }
+    end
+
+    def settled_steps
+      @settled_steps ||= { "voce" => Person.exists?(owner: true) && Profile.exists? && Shift.exists? }
+    end
+end

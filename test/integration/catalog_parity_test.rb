@@ -59,7 +59,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create
-    documents/rereadings#create
+    documents/rereadings#create setup/introductions#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

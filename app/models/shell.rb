@@ -16,8 +16,14 @@ class Shell
     @current = Nav.current(path, entries: @entries)
     @review_queue = readable(nil) { ReviewQueue.new }
     @review_count = readable(0) { @review_queue&.total.to_i }
-    @owner = readable(nil) { Person.find_by(owner: true) } # nil before the owner's record exists (a fresh install); the foot omits it
+    @first_run = false
+    @owner = readable(nil) { Person.find_by(owner: true).tap { @first_run = it.nil? } } # nil before the owner's record exists; the foot leads to the setup
     @statuses = [ readable(nil) { memory_status }, readable(nil) { agent_status } ].compact
+  end
+
+  # Whether Brain has not met its owner yet: his table was read, and he is not in it (Setup.first_run?).
+  def first_run?
+    @first_run
   end
 
   def section(name)

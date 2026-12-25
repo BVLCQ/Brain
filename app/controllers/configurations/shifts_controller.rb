@@ -28,7 +28,7 @@ class Configurations::ShiftsController < Configurations::BaseController
   private
     def respond_with(summary, status: :ok)
       respond_to do |format|
-        format.html { redirect_to settings_routine_path, status: :see_other, notice: summary }
+        format.html { redirect_to back_to(settings_routine_path), status: :see_other, notice: summary }
         format.json { render :show, layout: "command", status:, locals: { summary: } }
       end
     end

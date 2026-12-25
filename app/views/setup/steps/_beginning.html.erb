@@ -1,0 +1,16 @@
+<%# A way to begin, as a card: `a`, `b`… press its Escolher, in the cards' order. %>
+<section class="card border bg-base-100 <%= chosen ? "border-primary" : "border-base-300" %>" aria-labelledby="beginning-<%= number %>" data-beginning="<%= key || "novo" %>">
+  <div class="card-body gap-2">
+    <div class="flex items-center gap-2">
+      <span class="badge badge-ghost badge-sm" aria-hidden="true"><%= number %></span>
+      <h2 id="beginning-<%= number %>" class="flex-1 text-lg font-semibold"><%= title %></h2>
+    </div>
+    <p class="flex-1 text-sm text-muted"><%= text %></p>
+    <div class="card-actions">
+      <%= link_to setup_step_path("inicio", caminho: key), hotkey_options(("a".."z").to_a[number - 1], class: class_names("btn btn-sm", chosen ? "btn-active" : "btn-soft"),
+        aria: { current: ("true" if chosen), describedby: "beginning-#{number}" }) do %>
+        <% if chosen %><%= icon "check", class: "size-4" %><% end %><%= t(chosen ? "setup.beginnings.chosen" : "setup.beginnings.choose") %>
+      <% end %>
+    </div>
+  </div>
+</section>

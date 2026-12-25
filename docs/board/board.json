@@ -2842,15 +2842,17 @@
       "title": "Configuração 1 · Boas-vindas",
       "route": "/configuracao/inicio",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "On first run the owner chooses: start a new Brain, import from Brain 2, or look at the demo.",
+      "status": "live",
+      "purpose": "On first run the owner chooses how to begin: a new Brain, or a way an extension brings (the import, P9-01; the demo, P8-04j).",
       "rules": [
-        "\"Importar do Brain 2\" appears only once `brain2_import` registers it (P9-01); there is no placeholder (N-13)."
+        "The launcher opens it while nobody is the owner; Início never sends him here (spec/08 §4).",
+        "\"Importar do Brain 2\" appears only once `brain2_import` registers it (P9-01); there is no placeholder (N-13).",
+        "Choosing changes nothing: Continuar goes on by the card chosen, and turns its extension on."
       ],
       "layout": [
         {
           "kind": "header",
-          "text": "Configuração",
+          "text": "Bem-vindo ao Brain",
           "items": []
         },
         {
@@ -2865,9 +2867,7 @@
         {
           "kind": "cards",
           "items": [
-            "Novo Brain",
-            "Importar do Brain 2",
-            "Ver a demo"
+            "Começar do zero"
           ]
         }
       ]
@@ -2877,7 +2877,7 @@
       "title": "Configuração 2 · Você e sua rotina",
       "route": "/configuracao/voce",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner says who he is and his work shifts.",
       "layout": [
         {
@@ -2890,7 +2890,7 @@
           "text": "Continuar",
           "items": [
             "Nome",
-            "Como te chamar",
+            "Como chamar",
             "Papel",
             "E-mail"
           ]
@@ -2898,11 +2898,15 @@
         {
           "kind": "table",
           "items": [
-            "Dia",
-            "Turno 1",
-            "Turno 2"
+            "Sua semana",
+            "Acrescentar turno",
+            "Lista de turnos"
           ]
         }
+      ],
+      "rules": [
+        "Continuar creates the owner, once and by him in person; later it corrects his name and profile.",
+        "At least one shift, saved as he adds it; the week is drawn over 24 hours."
       ]
     },
     {
@@ -2976,8 +2980,42 @@
       ]
     },
     {
+      "id": "w-extensoes",
+      "title": "Configuração 5 · O que você quer usar",
+      "route": "/configuracao/extensoes",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner picks the official extensions, one sentence each; the steps after it show only what the choice needs.",
+      "rules": [
+        "Hindsight and the agent's sources come checked on the first visit (N-09).",
+        "Checking one also checks what it needs, and says so."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "O que você quer usar",
+          "items": []
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Memória (Hindsight)",
+            "Google",
+            "Granola",
+            "Slack",
+            "Jira"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Continuar",
+          "primary": true
+        }
+      ]
+    },
+    {
       "id": "w-conectores",
-      "title": "Configuração 5 · Conectores e fontes",
+      "title": "Configuração 6 · Conectores e fontes",
       "route": "/configuracao/conectores",
       "access": "signed-in",
       "status": "planned",
@@ -3006,7 +3044,7 @@
     },
     {
       "id": "w-memoria",
-      "title": "Configuração 6 · Memória",
+      "title": "Configuração 7 · Memória",
       "route": "/configuracao/memoria",
       "access": "signed-in",
       "status": "planned",
@@ -3041,7 +3079,7 @@
     },
     {
       "id": "w-maquina",
-      "title": "Configuração 7 · A máquina",
+      "title": "Configuração 8 · A máquina",
       "route": "/configuracao/maquina",
       "access": "signed-in",
       "status": "planned",
@@ -3071,7 +3109,7 @@
     },
     {
       "id": "w-app",
-      "title": "Configuração 8 · Instalar como app",
+      "title": "Configuração 9 · Instalar como app",
       "route": "/configuracao/app",
       "access": "signed-in",
       "status": "planned",
@@ -3131,7 +3169,7 @@
     },
     {
       "id": "w-planejamento",
-      "title": "Configuração 9 · Goals e projetos",
+      "title": "Configuração 10 · Goals e projetos",
       "route": "/configuracao/planejamento",
       "access": "signed-in",
       "status": "planned",
@@ -3178,7 +3216,7 @@
     },
     {
       "id": "w-pronto",
-      "title": "Configuração 10 · Pronto",
+      "title": "Configuração 11 · Pronto",
       "route": "/configuracao/pronto",
       "access": "signed-in",
       "status": "planned",
@@ -3498,7 +3536,7 @@
         },
         {
           "screen": "w-inicio",
-          "action": "Choose \"Novo Brain\""
+          "action": "Choose \"Começar do zero\""
         },
         {
           "screen": "w-voce",

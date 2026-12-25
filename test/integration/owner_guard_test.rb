@@ -37,6 +37,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # A held record for each route that names one, so each refused action would have had something to read.
   SAMPLES = {
     "goal" => { id: "GOAL-91" },
+    "setup_step" => { step: "voce" },
     "project" => { id: "PROJ-91.1" },
     "proposal" => { id: "PROP-0901" },
     "question" => { id: "ASK-0901" },
@@ -253,6 +254,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
 
     owner_routes.select { it.verb == "GET" }.each do |route|
       get path_for(route)
+      # The setup's own address is no page: it goes to the step to resume at (P8-04a).
+      follow_redirect! if route.name == "setup"
 
       assert_response :success, path_for(route)
     end
