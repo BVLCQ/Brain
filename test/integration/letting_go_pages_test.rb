@@ -84,14 +84,11 @@ class LettingGoPagesTest < ActionDispatch::IntegrationTest
     kept = keep_a_brain
     before = everything(kept)
     open_gate kept.basename.to_s
-    granted = Approval.method(:grant)
-    Approval.define_singleton_method(:grant) { |*, **| raise Brain::Error::GateRequired, "usado" }
+    just_before(Approval, :grant) { |*| raise Brain::Error::GateRequired, "usado" }
     let_go(kept.basename.to_s, ticket_shown, "ok")
     assert_response :unprocessable_entity
     assert_equal before, everything(kept)
     assert_not Event.exists?(action: "restore_kept_deleted")
-  ensure
-    Approval.define_singleton_method(:grant, granted) if granted
   end
 
   test "warns when it knows of no copy, when it cannot read it, and when it did not read it all" do
