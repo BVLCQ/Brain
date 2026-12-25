@@ -33,7 +33,7 @@ mode.
 | P5-10c | The local decider's stop ([checklist](../checklists/P5-10.md)) | stopping the local decider when the owner turns it off or picks another decider (its server holds `decider/server.lock`, P5-08, ADR-0020), and a port repair for it once that stop exists | tests with a fake MLX runtime | ADR-0020 | P5-08, P5-10a |
 | P5-10d | The eval ([checklist](../checklists/P5-10.md)) | the gold-set eval on the demo, run in CI on recorded responses | eval green | — | P5-05, P5-10a |
 | P5-10e | The memory server's Atualizar ([checklist](../checklists/P5-10.md)) | export both banks first, pull the pinned image, recreate, roll back and restore on failure (`memory.update`; the Servidor card's button; waits for the archive's shape confirmed from the pinned server) | system test of the update, the rollback exercised | L-14 | P5-10b |
-| P5-10f | The three writes P5-10a left, as commands ([checklist](../checklists/P5-10.md)) | `memory.mode_set`, `memory.provider_set` with the pasted key, `memory.slot_test` — the declarations and their tests ride in `/tmp/brain-p5-10b/p5-10f.patch` | the contract carries them | L-14 | P5-10b |
+| P5-10f | The three writes P5-10a left, as commands ([checklist](../checklists/P5-10.md)) | `memory.mode_set`, `memory.provider_set` with the pasted key, `memory.slot_test` | the contract carries them | L-14 | P5-10b |
 | P5-11 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-10b P5-10c P5-10d P5-10e P5-10f |
 
 **P5-01 checklist** (the rulings are B-04, B-10 and H-03; Q-03 for LM Studio; [spec/05](../../spec/05-memory.md) §1

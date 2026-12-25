@@ -2213,7 +2213,7 @@
         "additionalProperties": false
       },
       "inverse": null,
-      "irreversible": "ligar o modo completo com outro provedor para o LLM, ou com outra chave, apaga a chave que havia, e ela não volta (H-06): para voltar, cole-a de novo",
+      "irreversible": "ligar o modo completo com outro provedor para o LLM, com outra chave ou com outro endereço próprio, apaga a chave que havia, e ela não volta (H-06): para voltar, cole-a de novo",
       "example": {
         "mode": "embed"
       },
@@ -2388,7 +2388,7 @@
         "additionalProperties": false
       },
       "inverse": null,
-      "irreversible": "trocar o provedor, ou colar outra chave, apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo",
+      "irreversible": "trocar o provedor, o endereço próprio ou a chave, apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo",
       "example": {
         "slot": "llm",
         "provider": "openai",
@@ -2532,7 +2532,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/configuracoes/memoria/teste",
-      "summary": "Faz a prova de um slot da memória: o servidor responde, e a prova que o slot realmente tem roda num job ao vivo. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele.",
+      "summary": "Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o slot tem um (o decisor não passa por ele), e roda a prova que o slot realmente tem. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",

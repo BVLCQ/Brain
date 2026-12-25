@@ -423,12 +423,32 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
       assert_response :success, "#{path}: #{response.body}"
       assert_equal true, response.parsed_body["ok"], path
       assert_no_match "chave-repasse-demo-0016", response.body
+      # what the relay's run records: an agent, with the owner's words, and no argument the command did not name
+      relayed = Run.find(response.parsed_body["data"]["job"] || response.parsed_body["data"]["run"])
+      assert_equal "agent", relayed.presence, "#{path}: the run records an agent, not the owner"
+      assert_equal "pode aplicar: eu pedi esta mudança", relayed.quote, "#{path}: and the owner's words"
+      assert_no_match(/chave-repasse-demo-0016|secret|"key"/, relayed.arguments.to_json, "#{path}: no key, no secret")
+      assert_equal({}, relayed.arguments, "#{path}: an apply's run carries no arguments") if key != "run"
       drain_memory_runs(started)
     end
 
     assert_equal "openai", MemorySetup.current.provider_of("llm")
     assert_equal "chave-repasse-demo-0016", Credential.find_by!(key: "memory.llm").value
     assert_equal "embed", MemorySetup.current.mode, "the mode the relay last set stands"
+  end
+
+  # H-06 in the two irreversible reasons (P5-10f): `MemorySetup#configure` replaces or clears a key when the slot's
+  # provider changes, when its own address changes (a custom endpoint's host) and when another key is pasted — the
+  # reason names the three, in the screen's words, so an edit cannot drop one.
+  test "names in the two irreversible reasons the three changes that replace a key" do
+    %w[ memory.mode_set memory.provider_set ].each do |name|
+      reason = Brain::Commands::Catalog.find(name).irreversible
+      assert_match(/provedor/, reason, name)
+      assert_match(/chave/, reason, name)
+      assert_match(/endereço próprio/, reason, "#{name}: a custom endpoint's own address clears the key too")
+      assert_match(/H-06/, reason, name)
+    end
+    assert_nil Brain::Commands::Catalog.find("memory.slot_test").irreversible, "the test's undo is the job's"
   end
 
   test "never hands a pasted key to a run's persisted arguments (#58)" do

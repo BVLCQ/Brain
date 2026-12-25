@@ -388,7 +388,7 @@ Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequê
 
 ### `brain_memory.slot_test`
 
-Faz a prova de um slot da memória: o servidor responde, e a prova que o slot realmente tem roda num job ao vivo. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele.
+Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o slot tem um (o decisor não passa por ele), e roda a prova que o slot realmente tem. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
