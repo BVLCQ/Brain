@@ -279,13 +279,15 @@ changes the gate is therefore proved before the merge with a throwaway mirror wo
 Passing the gate does not replace reading your own diff.
 
 **A branch that changes `script/data-gate` is judged by `main`'s copy, and its own clean run proves nothing.** Run
-`main`'s copy on the range before pushing, from a checkout of `origin/main`:
+`main`'s copy on the range before pushing, in the branch's worktree:
 
 ```sh
-script/data-gate --root <the branch's worktree> --base origin/main
+git show origin/main:script/data-gate > /tmp/gate-from-main && ruby /tmp/gate-from-main --base origin/main
 ```
 
-The script reads its own neighbours, so saving it elsewhere with `git show` and running that copy does not work.
+It needs the project's Ruby, the one `mise` pins. Under an older Ruby the script dies at its line 30, which reads as
+if the copy could not run: on 2026-12-25 that failure was mistaken for the script needing its own folder. From a
+checkout of `origin/main`, the same scan is `script/data-gate --root <the branch's worktree> --base origin/main`.
 
 **A line the gate refused, once pushed, is not fixed by a later commit.** The mirror's gate walks history commit by
 commit, so the line stays refused whatever follows it. Cut a replacement branch from `main` with the line corrected,
