@@ -87,6 +87,11 @@ class Goal < ApplicationRecord
     Health.worst(projects_in_order.map { [ it.code, it.health ] }) || Health.new(level: "em-dia", reason: "")
   end
 
+  # What its export says (J-03, C-09), which the Core writes as Markdown and as the offline page (Export::Document#files).
+  def export_document
+    Goal::Report.new(self).document
+  end
+
   # What the events record as before and after.
   def state
     { title:, status:, horizon: horizon_on&.iso8601, why:, export_folder: }

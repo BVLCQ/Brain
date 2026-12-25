@@ -68,16 +68,16 @@ class Brain::Extensions::AgentPointsTest < ActiveSupport::TestCase
   end
 
   test "registers the export kind with a builder of its own" do
-    @points.export_kind :prateleira, label: "batches.exports.prateleira", build: "Batches::Export"
+    @points.export_kind :prateleira, label: "batches.exports.prateleira", build: "Batches::ShelfExport"
 
     kind = @registry.entries(:export_kind).sole
-    assert_equal [ "batches", "batches.exports.prateleira", "Batches::Export" ],
+    assert_equal [ "batches", "batches.exports.prateleira", "Batches::ShelfExport" ],
       [ kind.extension, kind.attributes[:label], kind.attributes[:build] ]
 
     assert_refused(:point_invalid) { @points.export_kind :bolo, label: "batches.exports.prateleira", build: "Exports::Builder" }
     assert_refused(:point_invalid) { @points.export_kind :bolo, label: "batches.exports.prateleira", build: "Task" }
 
-    assert_refused(:point_taken) { @points.export_kind :prateleira, label: "batches.exports.prateleira", build: "Batches::Export" }
+    assert_refused(:point_taken) { @points.export_kind :prateleira, label: "batches.exports.prateleira", build: "Batches::ShelfExport" }
     assert_refused(:point_taken) { points_for("rolls").export_kind :prateleira, label: "rolls.exports.prateleira", build: "Rolls::Export" }
   end
 

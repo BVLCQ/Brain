@@ -155,7 +155,9 @@ description from its own locale, and a class of its own that answers the text �
 extension is on, as `brain://rubric/ice` is by `opportunities` (P4-12). A `source_kind` registers a kind on Fontes
 (N-02) with the read tools its sources start with, whether it is read on change, and the hard signal its reads feed —
 one of the closed list, or none (G-03, G-07). An `export_kind` registers a kind of export (spec/06 §4) with its label
-and the builder class of its own. A door is the manifest's alone: the loader registers it with its `via` and tools,
+and the builder class of its own, which answers an `Export::Document` that the Core writes in both formats; the Core
+registers its own kinds through the same point
+([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 1). A door is the manifest's alone: the loader registers it with its `via` and tools,
 and no engine registers one. A record type's refusals and owner gates are worded from its
 extension's own locale scope (`opportunities.refusals`). Each registration keeps the
 rules of its point:
@@ -407,7 +409,9 @@ to R1 and R5 (§8).
   JavaScript or CSS.
 - **Formulas** (hours per month, a score) run in an evaluator with no object access, so the model still computes and
   the LLM still judges.
-- **Templates** for exports are Liquid with autoescape.
+- **Templates** for exports are Liquid with autoescape. A kind built in code is not a template: it is a builder class
+  ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 1), and no Liquid is installed until a declarative
+  extension brings a template.
 - **Skills and routines** are Markdown prompts and schedules. They reach Brain through the command layer and the
   outside world through the agent.
 

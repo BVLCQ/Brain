@@ -1,0 +1,5 @@
+/*! A small build, in the shape of the compiled one: both themes, a child selector, quotes and an inline image. */
+[data-theme=brain]{color-scheme:light;--color-base-100:canvas}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark}}
+[data-theme=brain-dark]{color-scheme:dark;--color-base-100:canvastext}
+.tabs>.tab::before{content:"&";mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E")}

@@ -19,7 +19,7 @@ module Batches
       ext.command "batches.count", summary: "batches.commands.count", kind: "read"
       ext.routine :count_batches, with: "Batches::Count", command: "batches.count"
       ext.source_kind :balcao, read_tools: %w[ balcao_read ], signal: "owner_said"
-      ext.export_kind :prateleira, label: "batches.exports.prateleira", build: "Batches::Export"
+      ext.export_kind :prateleira, label: "batches.exports.prateleira", build: "Batches::ShelfExport"
       ext.resource :notas, uri: "brain://batches/notas", description: "batches.resources.notas", read: "Batches::Notes"
       ext.skill :oven
       ext.nav_item :batches, label: "batches.nav.label", path: "/fornadas"

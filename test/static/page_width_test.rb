@@ -12,11 +12,12 @@ class PageWidthTest < ActiveSupport::TestCase
     extensions/*/app/views/**/*.erb
     extensions/*/app/helpers/**/*.rb
   ].freeze
-  # The places a page-sized cap belongs: the shell's column itself, the styleguide (its own layout, outside the shell)
-  # and a dialog's width, which is the dialog's and not the page's.
+  # The places a page-sized cap belongs: the shell's column itself, the styleguide (its own layout, outside the shell),
+  # an exported file (read outside Brain, with no shell) and a dialog's width, which is the dialog's and not the page's.
   ALLOWED = %w[
     app/views/layouts/application.html.erb
     app/views/styleguides/show.html.erb
+    app/views/exports/page.html.erb
     app/views/configurations/extensions/deactivations/new.html.erb
   ].freeze
   PAGE_CAP = /(?<![\w-])(?:[\w-]+:)*max-w-(?:[3-7]xl|screen(?:-[\w]+)?)(?![\w-])/

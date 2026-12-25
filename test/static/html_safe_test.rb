@@ -15,7 +15,8 @@ class HtmlSafeTest < ActiveSupport::TestCase
 
   # Each entry names its file and why the string it marks safe can never carry untrusted text.
   ALLOWED = {
-    "app/helpers/icons_helper.rb" => "the vendored Heroicons, read from app/assets/images/icons/ and never from input"
+    "app/helpers/icons_helper.rb" => "the vendored Heroicons, read from app/assets/images/icons/ and never from input",
+    "app/models/export/page.rb" => "an export's inline parts: Brain's own compiled stylesheet and script, and JSON through json_escape"
   }.freeze
 
   HTML_SAFE = /\.html_safe\b/

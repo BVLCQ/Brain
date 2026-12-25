@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<%# An export's file (Export::Page, spec/06 §4), whole in itself and read without Brain: no layout, no asset, no link and
+    no key of Brain's. Without its script it shows every section, one after the other; with it, the sections are tabs and
+    the tables have a search and a filter. %>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <meta charset="utf-8">
+    <%= tag.meta "http-equiv": "Content-Security-Policy", content: page.policy %>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= document.title %></title>
+    <style><%= page.stylesheet %></style>
+  </head>
+  <% panels = [ *document.sections.map(&:heading), (t("exports.document.sources") if document.sources.any?) ].compact %>
+  <body class="min-h-dvh bg-base-200 text-base text-base-content">
+    <main class="mx-auto flex max-w-5xl flex-col gap-4 p-4 wrap-anywhere">
+      <header class="flex flex-col gap-1">
+        <div class="flex items-start gap-3">
+          <h1 class="min-w-0 flex-1 text-xl font-bold"><%= document.title %></h1>
+          <button type="button" class="btn btn-ghost btn-sm" data-theme-switch hidden><%= t(".theme") %></button>
+        </div>
+        <p class="text-sm text-muted"><%= t("exports.document.exported_on", date: document.exported_on.strftime("%d/%m/%Y")) %></p>
+        <% if document.intro %><p class="whitespace-pre-line"><%= document.intro %></p><% end %>
+      </header>
+
+      <div role="tablist" class="tabs tabs-border" aria-label="<%= t(".sections") %>" hidden>
+        <% panels.each.with_index(1) do |heading, number| %>
+          <button type="button" role="tab" class="tab" id="tab-<%= number %>" aria-controls="panel-<%= number %>"><%= heading %></button>
+        <% end %>
+      </div>
+
+      <% document.sections.each.with_index(1) do |section, number| %>
+        <section class="card card-border bg-base-100" id="panel-<%= number %>" role="tabpanel" aria-labelledby="tab-<%= number %>">
+          <div class="card-body gap-3">
+            <h2 class="text-lg font-semibold"><%= section.heading %></h2>
+            <% section.blocks.each do |block| %>
+              <% case block %>
+              <% when Export::Document::Paragraph %>
+                <p class="whitespace-pre-line"><%= block.text %></p>
+              <% when Export::Document::List %>
+                <ul class="list-disc pl-5"><% block.items.each do |item| %><li><%= item %></li><% end %></ul>
+              <% when Export::Document::Table %>
+                <div class="flex flex-col gap-2" data-table>
+                  <div class="flex flex-wrap items-center gap-2" data-tools hidden>
+                    <input type="search" class="input input-sm w-56" aria-label="<%= t(".search") %>" placeholder="<%= t(".search") %>" data-search>
+                    <% if block.filter %>
+                      <select class="select select-sm w-auto" aria-label="<%= block.columns[block.filter] %>" data-choice>
+                        <option value=""><%= t(".all", column: block.columns[block.filter]) %></option>
+                      </select>
+                    <% end %>
+                    <span class="text-xs text-muted" aria-live="polite" data-count></span>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                      <thead><tr><% block.columns.each do |column| %><th scope="col"><%= column %></th><% end %></tr></thead>
+                      <tbody>
+                        <% block.rows.each do |cells| %>
+                          <tr><% cells.each do |cell| %><td class="min-w-32"><%= cell %></td><% end %></tr>
+                        <% end %>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+
+      <% if document.sources.any? %>
+        <section class="card card-border bg-base-100" id="panel-<%= panels.size %>" role="tabpanel" aria-labelledby="tab-<%= panels.size %>" data-sources>
+          <div class="card-body gap-3">
+            <h2 class="text-lg font-semibold"><%= t("exports.document.sources") %></h2>
+            <ul class="flex flex-col gap-1">
+              <% document.sources.each do |source| %>
+                <li class="text-sm"><span class="font-mono text-xs text-muted"><%= source.code %></span> <%= source.title %></li>
+              <% end %>
+            </ul>
+          </div>
+        </section>
+      <% end %>
+    </main>
+    <script type="application/json" id="export-data"><%= page.data %></script>
+    <script><%= page.script %></script>
+  </body>
+</html>

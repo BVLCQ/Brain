@@ -1,0 +1,42 @@
+# The exports (J-03, E-18, P6-03; spec/06 §4): what every export says around its content, the page's own controls, and the
+# goal's document. Whoever reads them has no Brain.
+pt-BR:
+  exports:
+    document:
+      exported_on: "Exportado em %{date}. Mostra como estava nesse dia."
+      sources: "Fontes"
+      unnamed: "um registro interno"
+    page:
+      theme: "Trocar tema"
+      sections: "Seções"
+      search: "Buscar nesta tabela"
+      all: "%{column}: tudo"
+    goal:
+      sections:
+        progress: "Como está"
+        plan: "Projetos e entregáveis"
+        decisions: "Decisões"
+        wins: "Conquistas"
+      columns:
+        status: "Situação"
+        progress: "Progresso"
+        horizon: "Horizonte"
+        project: "Projeto"
+        deliverable: "Entregável"
+        state: "Estado"
+        due: "Prazo"
+        weight: "Peso"
+        day: "Dia"
+        decision: "Decisão"
+        why: "Por quê"
+        win: "Conquista"
+        result: "Resultado"
+        impact: "Impacto"
+      no_horizon: "não definido"
+      no_due: "sem prazo"
+      no_projects: "Nenhum projeto ainda."
+      no_deliverables: "Nenhum entregável ainda."
+      no_decisions: "Nenhuma decisão registrada."
+      no_wins: "Nenhuma conquista registrada."
+    refusals:
+      no_stylesheet: "A página HTML não pôde ser montada nesta instalação; nada foi gravado."
