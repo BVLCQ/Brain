@@ -171,9 +171,11 @@ contains any of the following:
   rules, tokens and keys included, as on the platform's gate; it never exempts a private term;
 - a **hard-coded password**: a quoted literal of eight or more characters after `password`, `passwd`, `secret`,
   `api_key` / `api-key` / `apikey` or `token`, with `=` or `:` between, unless the literal starts with `app-builder.`.
-  This is the platform's own rule ("password assignment", App-Builder's `datagate.py`), copied exactly: its gate reads
-  the same private list, and the mirror publishes history commit by commit behind it, so a PR that passes this gate
-  must also pass that one;
+  This is the platform's own rule ("password assignment", App-Builder's `datagate.py`), transcribed with one change
+  of alphabet: Python's `\s` is every Unicode whitespace and Ruby's is ASCII only, so `[\x1c-\x1f[:space:]]` stands
+  for it, after the keyword and inside the literal; a no-break space or U+2028 between `token` and `=` must read as
+  the platform reads it, or the mirror is refused on what passed here. Its gate reads the same private list, and the
+  mirror publishes history commit by commit behind it, so a PR that passes this gate must also pass that one;
 - phone, CPF, CNPJ and IP shapes;
 - a term from the **private term list** (below);
 - **opaque attachments**, found by suffix or by magic bytes, including a blob added and deleted inside the range:

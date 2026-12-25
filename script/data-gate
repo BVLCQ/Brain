@@ -155,12 +155,14 @@ module DataGate
     [ "API sk- key", /\bsk-[A-Za-z0-9_-]{20,}/ ],
     [ "private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/ ],
     [ "Google secret", /GOOGLE_(?:CLIENT_SECRET|REFRESH_TOKEN)\s*=\s*[^\s#]{24,}/ ],
-    # "password assignment" is App-Builder's rule (bin/lib/datagate.py), and the pattern is its own, copied exactly: any
-    # quoted literal of eight or more characters after password / passwd / secret / api_key / token, with `=` or `:`
-    # between, reads as a hard-coded password unless it starts with `app-builder.`. The platform's gate reads the same
-    # private list and the mirror publishes history commit by commit behind it, so a PR that passes this gate must also
-    # pass that one.
-    [ PASSWORD_RULE, /\b(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*['"](?!app-builder\.)[^'"\s<>{}$]{8,}['"]/i ]
+    # "password assignment" is App-Builder's rule (bin/lib/datagate.py), and the pattern is its own, transcribed with
+    # one change of alphabet: Python's `\s` is every Unicode whitespace and Ruby's is ASCII only, so
+    # `[\x1c-\x1f[:space:]]` stands for it (the four separators are what str.isspace() counts and Ruby's class does not),
+    # after the keyword and inside the literal. Any quoted literal of eight or more characters after password / passwd /
+    # secret / api_key / token, with `=` or `:` between, reads as a hard-coded password unless it starts with
+    # `app-builder.`. The platform's gate reads the same private list and the mirror publishes history commit by
+    # commit behind it, so a PR that passes this gate must also pass that one.
+    [ PASSWORD_RULE, /\b(password|passwd|secret|api[_-]?key|token)[\x1c-\x1f[:space:]]*[:=][\x1c-\x1f[:space:]]*['"](?!app-builder\.)[^'"\x1c-\x1f[:space:]<>{}$]{8,}['"]/i ]
   ].freeze
 
   # bin/secret-scan's marker, honoured by the platform's gate: a line ending with it is read by no secret rule.

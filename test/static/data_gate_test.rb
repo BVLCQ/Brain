@@ -101,6 +101,14 @@ class DataGateTest < ActiveSupport::TestCase
     assert_empty scan(marked(assignment("secret", quoted("a" * 8))))
   end
 
+  test "refuses a password assignment across Python's Unicode whitespace: NBSP, U+2028, U+2029, U+0085 and U+001C separate, and end the literal" do
+    [ "\u00a0", "\u2028", "\u2029", "\u0085", "\u001c" ].each do |space|
+      assert_includes scan(assignment("token", quoted("a" * 8), "#{space}= ")), DataGate::PASSWORD_RULE, "U+%04X" % space.ord
+      assert_includes scan(assignment("secret", quoted("a" * 8, "'"), "#{space}#{space}:")), DataGate::PASSWORD_RULE, "U+%04X" % space.ord
+      assert_empty scan(assignment("secret", quoted("abcd#{space}efgh1234"))), "inside the literal, U+%04X" % space.ord
+    end
+  end
+
   test "lets the marker skip the secret rules as a block, and nothing else" do
     slack_tok = [ "xoxb", "12345" + "67890", "abcdef12345" ].join("-")
     bad_email = [ "pessoa", "empresa.com.br" ].join("@")
@@ -108,6 +116,15 @@ class DataGateTest < ActiveSupport::TestCase
     assert_empty scan(marked(slack_tok))
     assert_includes scan(marked("reunião com Zephira amanhã")), DataGate::PRIVATE_RULE
     assert_includes scan(marked("fale com #{bad_email}")), "email address"
+  end
+
+  test "reads the marker only at a line's end, after any trailing whitespace" do
+    marked_probe = marked(assignment("secret", quoted("a" * 8)))
+    [ "", " ", "\t", "\r", "\n" ].each do |tail|
+      assert_empty scan(marked_probe + tail), "trailing #{tail.inspect}"
+    end
+    assert_includes scan(marked_probe + " and then more text"), DataGate::PASSWORD_RULE
+    assert_includes scan("# secret-scan: allow " + assignment("secret", quoted("a" * 8))), DataGate::PASSWORD_RULE
   end
 
   # An `allow:` line of a term list, built in code. `main`'s gate reads such a line of the owner's real list as a
@@ -142,6 +159,12 @@ class DataGateTest < ActiveSupport::TestCase
 
   test "fails closed on an allow literal shorter than a term" do
     assert_raises(DataGate::GateError) { DataGate.parse_terms("person: Zephira\n" + allow_line("ab")) }
+  end
+
+  test "parses an allow: literal of four characters, the floor" do
+    entries = DataGate.parse_terms(SYNTHETIC_TERMS + allow_line("abcd"))
+
+    assert_equal :allow, entries.find { |entry| entry.raw == "abcd" }.kind
   end
 
   test "refuses a committed hard-coded password in a range by file, line and rule, and passes the marked line" do
