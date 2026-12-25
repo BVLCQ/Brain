@@ -12,7 +12,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   UNSHOWN = {
     "is read as JSON, or by nobody, and is on no page" => %w[ areas.note artifacts.source conversations.previous_title doors_attempts.actor_name
       doors_attempts.denials doors_attempts.message doors_attempts.read_back doors_attempts.report duplicate_pairs.reason
-      exports.destinations exports.formats exports.links narratives.body
+      exports.destinations exports.formats exports.links extension_records.document narratives.body
       plan_changes.approval_actor plan_changes.approval_quote plan_changes.diff plan_changes.evidence
       plan_changes.reason runs.actor_name runs.arguments runs.quote ],
     "stands where a link's title does, when it has none" => %w[ doc_links.ref ],

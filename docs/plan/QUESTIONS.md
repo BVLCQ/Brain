@@ -32,7 +32,10 @@ matrix in CI (P4-14) and is the owner's: it decides which machine runs the matri
 has a Windows runner. Q-46 came up building the local decider's stop (P5-10c) and is the owner's: it decides
 whether Saúde offers the move back to the decider's own port before he asks. Q-50 to Q-52 came up planning the exports
 (P6-03, split into five rows by P6-03a) and are the owner's: they decide where the default folder is changed, where a
-Drive folder's link is typed, and what Desfazer does to an export on Drive.
+Drive folder's link is typed, and what Desfazer does to an export on Drive. Q-53 to Q-56 came up planning the
+declarative runtime (P7-01, split into five rows by P7-01a) and are the owner's: they decide where an installed
+extension lives, which screens are built before anything uses them, where a declarative record is exported from, and
+how many cards a board's column shows.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -894,3 +897,55 @@ Doc rewritten in place (J-09), so the undo has to write the previous version bac
 
 **Recommendation: A.** **Default until the owner answers: A, built in P6-03d**, behind the `exact_payload` gate again
 (spec/06 §2).
+
+### Q-53 Where does an installed declarative extension live, and does the sample ship? (2026-12-25)
+
+An extension that an agent writes, or that comes from the catalog, is a folder of text files (no code). Brain needs one
+place for the installed ones. The runtime's own test is the `encomendas` sample, which the owner called "só um exemplo
+de extensão" ([`checklists/P7-01.md`](checklists/P7-01.md)).
+
+| Option | Trade-off |
+|---|---|
+| **A** In the data folder, `extensions/<name>/`; the sample only on the demo, installed by `demo:reset` as "local, não listada" | the installed extensions are beside the owner's data and survive an update; the sample never reaches a real Brain ← **recommended** |
+| B The same place, and the sample also ships in the release as an official extension | an example to turn on in every Brain; a bakery's order book in the list of someone who has no bakery |
+| C In the database, as files kept in rows | one thing to back up; Brain reads the packages at boot, before the database is open |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01b** (the place) **and P7-01d** (the sample).
+
+### Q-54 Are the list, timeline and matrix screens built before an extension uses them? (2026-12-25)
+
+A declarative extension's page is assembled from six components: list, board, detail, form, matrix and timeline. The
+sample uses three (board, detail, form), and `reports` (P7-02) two more. Nothing planned uses the matrix, and spec/11
+§7 says the runtime is "built only to the level its first real users need".
+
+| Option | Trade-off |
+|---|---|
+| **A** Board, detail and form in P7-01d; list and timeline in P7-01e, right before `reports`; the matrix with the first extension that needs one | each component is shaped by a page that exists; an agent that asks for a matrix is told there is none yet ← **recommended** |
+| B All six now | the kit is whole from the first day; one component is drawn for nobody |
+| C Only the sample's three; `reports` builds its own two | one PR fewer; the list and the timeline come out shaped for `reports` alone |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01d and P7-01e.**
+
+### Q-55 Where is a declarative extension's record exported from? (2026-12-25)
+
+An extension declares what its export says (a template). The button, the folder, the replace and the Desfazer are the
+export engine's (P6-03), which is being built beside the runtime.
+
+| Option | Trade-off |
+|---|---|
+| **A** P7-01 registers the kind and renders the template; the button is the export engine's, as for every other export | one way to export, with one folder and one Desfazer; no button on the sample's page until the engine serves it ← **recommended** |
+| B P7-01 adds a download of its own meanwhile | a button sooner; a second way to export, with no Desfazer, to be taken out later |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01c** (the kind and the template).
+
+### Q-56 How many cards does a column of a declarative board show? (2026-12-25)
+
+A board draws one column per state, and the last one ("retirada", on the sample) only grows.
+
+| Option | Trade-off |
+|---|---|
+| **A** 50, then "e mais N", which opens the list once P7-01e builds it | the page stays quick and the count stays true; until the list exists the line is a sentence, not a link ← **recommended** |
+| B Every card | nothing hidden; a year of orders on one page |
+| C 20 | a shorter page; a busy week no longer fits |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01d.**

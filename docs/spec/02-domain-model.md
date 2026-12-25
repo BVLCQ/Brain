@@ -982,9 +982,11 @@ The Core adds these models:
 
 - `Extension`: name, kind (`official`, `declarative`, `native_local`), source, version, pinned commit and content
   digest, enabled, the saved state used across updates, and the last error.
-- `ExtensionRecord`: a declarative extension's record. It has the extension, a code from the extension's prefix, a
-  schema version, a JSON document validated against the schema, and links to other records by code. It records
-  events like any model.
+- `ExtensionRecord`: a declarative extension's record, in the one table `extension_records` that every declarative
+  extension shares. It has the extension (its name, with no foreign key: the records stay when the extension is
+  removed, [`11`](11-extensions.md) §5), the record type, a code from the extension's prefix, a schema version, a JSON
+  document validated against the schema, with its links to other records by code inside it, and the state, for a type
+  with a state machine. It records events like any model.
 - `Conversation` and `ConversationTurn` (P-08, P5-05): the /ask sessions, in the tables `conversations` and
   `conversation_turns`. spec/05 §4 and the P5-05 row are their spec: the owner reopens, renames and deletes a
   session; an agent may only continue one (P-15); events about a conversation carry no question or answer text.

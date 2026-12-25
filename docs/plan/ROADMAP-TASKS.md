@@ -163,13 +163,17 @@ How to change it:
 | ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
 | P6-08 | 6 | Portas and Privacidade, with the editor of the export defaults (the default local folder) | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03a P6-03b P6-03c P6-03d P6-03e P6-04 P6-05a P6-05b P6-05c P6-05d P6-06 | H-06, J-07 |
 | P6-09 | 6 | Report | docs | — | P6-08 | — |
-| P7-01 | 7 | Declarative runtime | UI | Sim — relatorios E, encomendas A | P4-12 | N-03, R1, R10, R11 |
-| P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01 P6-03a P6-03b P6-03c | K-03, N-02, O-03 |
-| P7-03 | 7 | Hard-rule enforcement | code | — | P7-01 | N-05, J-07, H-06 |
+| P7-01a | 7 | Declarative runtime, part a: the `extension_records` table, alone (one table for every declarative extension: the extension's name, the record type, the code, the schema version, the JSON document, the state; nothing uses it before part b, beyond the restore's count) ([checklist](checklists/P7-01.md); parts b to e are the rows P7-01b to P7-01e) | migration | — | P4-12 | N-03, R1, R14 |
+| P7-01b | 7 | Declarative runtime, part b: the package and the record — the manifest's `declarative` key, the loader's declarative path (no code in a package), the schema (fields, links by code), `ExtensionRecord` (codes, events, undo of a create), ADR-0030 | code | — | P7-01a | N-03, R1, R5, R10, R13 |
+| P7-01c | 7 | Declarative runtime, part c: the state machine and its gates, the object-free formula evaluator, Liquid templates with autoescape, the export kind, the routines | code | — | P7-01b | N-03, R1, R7, R11 |
+| P7-01d | 7 | Declarative runtime, part d: the screens (board, detail, form), the commands served from a package, the sample `encomendas` on the demo | UI | Sim — encomendas A | P7-01c | N-03, R10, R11, P-19 |
+| P7-01e | 7 | Declarative runtime, part e: the `list` and `timeline` components, right before their first user (P7-02) | UI | Sim — relatorios E | P7-01d | N-03, R10, P-19 |
+| P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01a P7-01b P7-01c P7-01d P7-01e P6-03a P6-03b P6-03c | K-03, N-02, O-03 |
+| P7-03 | 7 | Hard-rule enforcement | code | — | P7-01a P7-01b P7-01c P7-01d | N-05, J-07, H-06 |
 | P7-04 | 7 | The agent kit | UI | Sim — ext-criar A | P7-03 | N-03, F-07 |
 | P7-05 | 7 | The catalog repository | code | — | P7-03 | N-04, R2, R15 |
 | P7-06 | 7 | The store | UI | Sim — ext-loja A, ext-instalar A | P7-05 P3-14 | N-04, R3, R14 |
-| P7-07 | 7 | End to end and the report | code | — | P7-01 P7-02 P7-03 P7-04 P7-05 P7-06 | N-08, N-10 |
+| P7-07 | 7 | End to end and the report | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-02 P7-03 P7-04 P7-05 P7-06 | N-08, N-10 |
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |

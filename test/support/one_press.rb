@@ -27,7 +27,7 @@ module OnePress
   # Texts that are nobody else's.
   BRAINS = {
     "harnesses.name" => "from Brain's own list of agents", "run_steps.label" => "from the locale of the job's kind",
-    "extensions.name" => "a word its manifest is checked for", "extensions.source" => "Brain's word for where it came from",
+    "extensions.name" => "a word its manifest is checked for", "extension_records.extension" => "the same", "extensions.source" => "Brain's word for where it came from",
     "originals.origin" => "one of four words of Brain's", "door_settings.destinations" => "read from the manifest", "doors_attempts.tools" => "names from the manifest"
   }.freeze
 

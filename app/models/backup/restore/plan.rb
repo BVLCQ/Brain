@@ -4,7 +4,8 @@
 class Backup::Restore::Plan
   # Every table is here once (rule A, ADR-0025 item 26; test/static/restore_coverage_test.rb): counted, by its type in the
   # history; said together, under a name of theirs; or left out, for a reason. The words are the locale's.
-  COUNTED = %w[ tasks decisions originals goals projects deliverables people questions proposals wins task_notes conversations exports ].freeze
+  COUNTED = %w[ tasks decisions originals goals projects deliverables people questions proposals wins task_notes conversations exports
+    extension_records ].freeze
   TOGETHER = {
     "profile" => %w[ profiles ], "areas" => %w[ areas ], "routine" => %w[ shifts ], "narratives" => %w[ narratives ], "artifacts" => %w[ artifacts artifact_people ],
     "links" => %w[ doc_links ], "agents" => %w[ harnesses ], "keys" => %w[ credentials ], "egress" => %w[ egress_entries ],

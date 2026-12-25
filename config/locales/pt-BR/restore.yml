@@ -121,6 +121,7 @@ pt-BR:
         task_notes: { one: "1 nota de tarefa", other: "%{count} notas de tarefa" }
         conversations: { one: "1 conversa", other: "%{count} conversas" }
         exports: { one: "1 exportação", other: "%{count} exportações" }
+        extension_records: { one: "1 registro de extensão declarativa", other: "%{count} registros de extensões declarativas" }
         others: { one: "1 registro de extensão", other: "%{count} registros de extensões" }
     refused:
       no_storage: "O Brain não abriu porque a última restauração foi interrompida e uma das pastas dos dados não está no lugar, em %{data}. O que a restauração guardou está em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas antes de mover qualquer uma."

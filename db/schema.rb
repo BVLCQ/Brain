@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_131606) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_164337) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -345,6 +345,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_131606) do
     t.index ["code"], name: "index_exports_on_code", unique: true
     t.index ["previous_id"], name: "index_exports_on_previous_id"
     t.index ["subject_code"], name: "index_exports_on_subject_code"
+  end
+
+  create_table "extension_records", force: :cascade do |t|
+    t.string "extension", null: false
+    t.string "record_type", null: false
+    t.string "code", null: false
+    t.integer "schema_version", null: false
+    t.json "document", null: false
+    t.string "state"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_extension_records_on_code", unique: true
+    t.index ["extension", "record_type"], name: "index_extension_records_on_extension_and_record_type"
+    t.index ["extension", "state"], name: "index_extension_records_on_extension_and_state"
+    t.check_constraint "json_valid(document)", name: "extension_records_document_json"
   end
 
   create_table "extensions", force: :cascade do |t|
