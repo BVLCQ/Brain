@@ -190,6 +190,10 @@ Brain 3 keeps.
   run it live (`bin/rails memory:eval`).
 - A scheduled CI job (weekly) runs the memory integration tests against a real Hindsight container at the pinned
   digest. It catches API drift before an image upgrade.
+- **Live memory work** (`bin/memory-dev`) needs `bge-m3` loaded in the machine's LM Studio, and `bin/memory-dev`
+  refuses while it is not. The server loads a model on the first embeddings request and unloads it after a few idle
+  minutes: send one request, wait for `lms ps` to list the model, and start `bin/memory-dev` at once. An agent never
+  loads or unloads a model by hand (`lms load`, `lms unload`).
 
 ## 7. Performance
 
@@ -258,6 +262,9 @@ the private term list.
 
 - Never retry to green, and never add `sleep`. Wait on DOM state (Capybara's waiting matchers) or on a job's
   completion.
+- **Reproduce before you file.** An issue for a red test names the command, the seed and the clock that make it red.
+  A red seen once and not reproduced is reported with what was tried, not filed as a bug: #189 was filed from a log
+  line read as a full disk and closed as no defect, while #195 was reproduced by the clock alone and fixed in a day.
 - A flaky test is a bug. Fix the root cause in the same PR that sees it, or open an issue and quarantine it, with the
   issue link in a skip message. A quarantined test blocks the phase's closing report until it is fixed.
 - **A frame's content shows before its load event.** Turbo writes a frame's new content a repaint or two before

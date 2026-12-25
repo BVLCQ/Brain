@@ -48,6 +48,14 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    - **Lanes** (A-16): up to three at a time by day, up to five between 22:00 and 08:00 when there is ready work. A
      lane is not a PR: lanes past the fourth build and pre-review, and open their PR only when one of the four PR
      slots frees.
+     - The caps count lanes **in use at once**, never a quota for the day. A lane is in use until its PR is merged,
+       fix rounds included, and a merged PR frees its lane at once. Never let the count sit at zero while the work
+       list has a ready row.
+       - **Sized per machine** (the owner, 2026-12-25). Three and five were measured on the 16 GB machine that hosts
+       the CI runners and the deployer. On a larger machine the run finds its own numbers: start from these, add one
+       lane at a time, and keep the count at which the load, the CI queue and the usage window all stayed healthy for
+        a whole run. Two things no machine makes larger: the usage window, and CI capacity, which a runner gives
+        the Forgejo it is registered to ([`driver-runs.md`](driver-runs.md), "CI capacity").
    - **Agents** (A-16, A-17): builders and fixers run on Opus 5.5; effort high for security, the owner's data on disk,
      the command layer and extensions' runtime, lighter for UI-only and docs-only work. Pass the model and the effort
      on every agent call. Every builder and fixer brief points to [`review-pitfalls.md`](review-pitfalls.md) and asks
@@ -213,6 +221,9 @@ committed**, because publishing it would publish the very data it protects.
     (the whole line, as it always was), which with the blanking matches nothing. The other rules (e-mail, phone,
     home path, IP) never read it. An allowed literal shorter than four characters is an error: it would blank more
     than any term could match.
+  - **A test never carries an `allow:` line as literal text.** A test that needs the shape builds it in code, from
+    an invented literal. A line copied out of the private list is a private term the moment it lands in a diff, and
+    the whole of an allowed line is still read as a plain term (above).
   - Plain lines and `person:` lines are Brain 2's split between its private list and its ledger terms. The list
     builder emits curated name parts of 3+ chars from multi-word ledger names (excluding stopwords and `demo`) as
     their own `person:` lines, and `script/data-gate` matches each line as written.
@@ -230,7 +241,11 @@ committed**, because publishing it would publish the very data it protects.
   - an `allow:` literal shorter than four characters;
   - a `regex:` line that does not compile.
 - **The owner keeps the list.** It is built from his Brain 2 data: people, companies, domains and account IDs. When
-  it changes, the same file is uploaded to the secret again.
+  it changes, the same file is uploaded again to **both** secrets named `BRAIN_PRIVATE_TERMS`: the Forgejo
+  repository's, which its CI reads, and the public mirror's own copy on GitHub, which
+  `.github/workflows/data-gate.yml` reads. One updated without the other turns the mirror's backstop red on the next
+  push: on 2026-12-25 the Forgejo copy alone was rewritten, and GitHub's refused the same eighteen commits until its
+  copy followed.
 
 ### Where it runs, and what it prints
 
@@ -262,6 +277,19 @@ A gate change applies to PRs opened **after** it merges, because `pull_request_t
 changes the gate is therefore proved before the merge with a throwaway mirror workflow (P0-01).
 
 Passing the gate does not replace reading your own diff.
+
+**A branch that changes `script/data-gate` is judged by `main`'s copy, and its own clean run proves nothing.** Run
+`main`'s copy on the range before pushing, from a checkout of `origin/main`:
+
+```sh
+script/data-gate --root <the branch's worktree> --base origin/main
+```
+
+The script reads its own neighbours, so saving it elsewhere with `git show` and running that copy does not work.
+
+**A line the gate refused, once pushed, is not fixed by a later commit.** The mirror's gate walks history commit by
+commit, so the line stays refused whatever follows it. Cut a replacement branch from `main` with the line corrected,
+open a new PR, and close the old one with its reason. Never force-push.
 
 ## 5. Before opening the PR
 
@@ -329,6 +357,8 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 
 1. **CI** runs on Forgejo on every push to the PR: the checks, the tests, the system tests, import parity, the clean
    Ubuntu install when install files change, and the data gate ([`testing.md`](testing.md) §8).
+   - Never push a new head while CI is still running on the previous one. The push cancels the running jobs, and a
+     cancelled run reads as a failure on a head that was passing. Read the run's end, then push.
 2. **The Hermes reviewer** wakes on every new head. A head that already has a verdict is not reviewed again.
    - It posts one comment, with a verdict per task (`APPROVE | APPROVE WITH NITS | REJECT`) and findings as `file:line`,
      the scenario that breaks and the fix.
