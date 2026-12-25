@@ -25,10 +25,13 @@ class Configurations::MemoryServersController < Configurations::BaseController
     end
 
     # The server's own word on what it is; nothing when it does not answer (the state's words cover that card).
+    # The provider is read once: this card is a frame a page asks for late, and one switched off between two reads
+    # is no error of the card's.
     def version
-      return if Memory.provider.nil?
+      provider = Memory.provider
+      return if provider.nil?
 
-      Memory.provider.attributes.fetch(:provider).constantize.version
+      provider.attributes.fetch(:provider).constantize.version
     rescue Brain::Extensions::MemoryProvider::Unavailable
       nil
     end

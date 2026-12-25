@@ -224,6 +224,32 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_equal "no ar", response.parsed_body.dig("data", "server", "value")
   end
 
+  # The Servidor card reads the provider once. A frame a page asks for late can outlive the moment an extension was
+  # switched off (in the suite, the rollback of the test before): the first read saw a provider, the second none, and
+  # the card answered an error where its words belong. Only the reads made from the card's own `version` are counted:
+  # the rest of the request may read the provider as it pleases.
+  test "the Servidor card reads the provider once, so one switched off between two reads is no error" do
+    sign_in_as_owner
+    original = Memory.method(:provider)
+    provider = original.call
+    reads = 0
+    Memory.define_singleton_method(:provider) do |**|
+      from_version = caller_locations.find { |it| !it.path.end_with?("memory_screen_writes_test.rb") }
+                   &.then { |it| it.path.end_with?("memory_servers_controller.rb") && it.base_label == "version" }
+      next provider unless from_version
+
+      reads += 1
+      provider if reads == 1
+    end
+
+    get settings_memory_server_path
+
+    assert_response :success
+    assert_equal 1, reads, "the card asked for the provider once"
+  ensure
+    Memory.define_singleton_method(:provider, original) if original
+  end
+
   test "answers the Bancos and Servidor cards in their frames, on both faces, saying what a missing server means" do
     sign_in_as_owner
     acting_as(:owner) do
