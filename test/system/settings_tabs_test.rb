@@ -1,10 +1,11 @@
 require "application_system_test_case"
 
 # The size of the targets of Configurações' navigation (ui-style.md §8: "Targets are at least 24×24 px"), read from the box
-# itself. axe's target-size is the right rule, but it only tells the truth where the real font renders: #189 was measured
-# on a Mac, at 18 px, on pages CI's fonts drew 24 px or more, so CI was green and the Mac red. So every rendered link's
-# box is read as two lower bounds, never an exact pixel: true on every machine, red wherever a box is short. The bar of
-# layouts/settings is a phone's; on a computer the same section menu is a column.
+# itself. The links are 32 px tall by daisyUI's fixed tab height, whatever the font draws. Issue #189 measured them at
+# 18 px in a worktree that had not built its stylesheet: a page rendered without it draws the tabs at their text's height,
+# and that is what this test names. So every rendered link's box is read as two lower bounds, never an exact pixel: true
+# on every machine, red wherever a box is short or the stylesheet is missing. The bar of layouts/settings is a phone's;
+# on a computer the same section menu is a column.
 module SettingsTargets
   TAB_BOXES = <<~JS
     Array.from(document.querySelectorAll("main .tabs .tab, main nav[aria-label] .menu a"))

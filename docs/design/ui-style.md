@@ -243,8 +243,8 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
 - Visible focus: `focus-visible` outlines in `--color-primary`, never removed.
 - Targets are at least 24×24 px.
 - The Configurações tabs keep that minimum by their box's height, never by their type: daisyUI's `tabs-sm` fixes it
-  whatever the font draws, and the suite reads the box itself as a lower bound, since axe's `target-size` only tells the
-  truth where the real font renders.
+  whatever the font draws, and the suite reads the box itself as a lower bound, so a page rendered without its built
+  stylesheet is caught wherever it renders.
 - `prefers-reduced-motion` turns off transitions and drag animations.
 - Every page has exactly one `h1` and headings in order. Dialogs trap focus and restore it on close. Live job and
   toast regions are `aria-live="polite"`.
