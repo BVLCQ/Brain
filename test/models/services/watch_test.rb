@@ -72,7 +72,15 @@ class Services::WatchTest < ActiveSupport::TestCase
       watch
     end
     assert_equal "lm_studio_stopped", state.watch["problem"]
-    assert_empty @machine.commands_matching(/lms|up |pull|start/), "the watch never touches LM Studio, never pulls, never prompts"
+    # Whole arguments, never a fragment of a path: commands_matching joins the argv with spaces, and a temp folder's
+    # random suffix that happens to end in "up" once faked " up " (about one run in 1,300 — CI caught it here). The
+    # other users of commands_matching anchor " up " with a space in front, which a folder name cannot fake.
+    assert "/tmp/brain-runtime-20261224-tvx8up -f compose.yaml ps --all".match?(/lms|up |pull|start/),
+      "the old pattern flags a harmless status check whose folder ends in up — the flake, pinned"
+    untouched = @machine.calls.reject do |call|
+      call.argv.none? { |arg| %w[up pull start].include?(arg) || File.basename(arg) == "lms" }
+    end
+    assert_empty untouched, "the watch never touches LM Studio, never pulls, never prompts"
   end
 
   test "stays out of the way of a memory job that runs, and of a worker holding the server's lock" do

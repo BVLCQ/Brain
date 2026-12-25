@@ -18,7 +18,7 @@
       <details class="dropdown dropdown-end" data-memory-rebuild>
         <%= tag.summary t(".rebuild"), class: "btn btn-ghost btn-sm", **hotkey_options("r", data: { command: "memory-rebuild" }) %>
         <%= turbo_frame_tag "memory_rebuild_preview", src: settings_memory_rebuild_path,
-          class: "dropdown-content z-10 card card-sm w-80 border border-base-300 bg-base-100 p-3 shadow flex flex-col gap-2 items-stretch" do %>
+          class: "dropdown-content z-10 card card-sm w-80 max-md:static max-md:w-full border border-base-300 bg-base-100 p-3 shadow flex flex-col gap-2 items-stretch" do %>
           <p class="text-sm text-muted"><%= t(".rebuild_loading") %></p>
         <% end %>
       </details>

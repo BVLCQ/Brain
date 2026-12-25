@@ -16,9 +16,10 @@ module TextFit
         const range = document.createRange();
         range.selectNodeContents(node);
         for (const rect of range.getClientRects()) {
-          if (rect.width > 0 && rect.right > edge.right + 0.5) out.over.push(node.textContent.trim().slice(0, 40));
+          if (rect.width <= 0 || rect.height <= 0) continue;
+          if (rect.right > edge.right + 0.5) out.over.push(node.textContent.trim().slice(0, 40));
+          boxes.push([node.textContent.trim().slice(0, 30), rect]);
         }
-        boxes.push([node.textContent.trim().slice(0, 30), range.getBoundingClientRect()]);
         for (const match of node.textContent.matchAll(/\S{4,}/g)) {
           const word = document.createRange();
           word.setStart(node, match.index);

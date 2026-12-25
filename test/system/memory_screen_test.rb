@@ -265,4 +265,28 @@ class MemoryScreenMobileTest < MobileSystemTestCase
         return h.bottom <= c.top + 0.5; })()
     JS
   end
+
+  # The preview must hold inside the window on a phone: the dropdown-end menu hung off the summary's right edge
+  # (x ≈ 283) and a 320 px box started at x = −37, cutting every line's first characters and "Cancelar" (the
+  # evidence at 390 and 360). On a phone the preview is a block inside the card; on a wide screen the dropdown-end
+  # stays. Measured with the box itself and TextFit's lines, at 390 and 360.
+  test "keeps the rebuild's preview inside the window, at both phone widths" do
+    visit settings_memory_path
+    assert_selector "[data-memory-rebuild] summary", text: "Reconstruir…"
+    find("[data-memory-rebuild] summary").click
+    assert_selector "turbo-frame#memory_rebuild_preview p", text: "Reconstruir os dois bancos?", wait: 10, visible: :all
+
+    { 390 => 844, 360 => 780 }.each do |width, height|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 1, mobile: true)
+      boxes = page.evaluate_script(%q{(() => { const f = document.querySelector("turbo-frame#memory_rebuild_preview").getBoundingClientRect();
+        const c = [...document.querySelectorAll("#memory_rebuild_preview button")].find(it => it.textContent.trim() === "Cancelar")?.getBoundingClientRect();
+        return { preview: [f.left, f.right], cancelar: c ? [c.left, c.right] : null, inner: window.innerWidth }; })()})
+      assert boxes["cancelar"], "Cancelar is not rendered with the preview open"
+      assert boxes["preview"][0] >= 0 && boxes["preview"][1] <= boxes["inner"],
+        "at #{width} px the preview's box runs past the window: #{boxes['preview'].inspect} against #{boxes['inner']}"
+      assert boxes["cancelar"][0] >= 0 && boxes["cancelar"][1] <= boxes["inner"],
+        "at #{width} px Cancelar runs past the window: #{boxes['cancelar'].inspect} against #{boxes['inner']}"
+      assert_text_fits "turbo-frame#memory_rebuild_preview", "turbo-frame", widths: { width => height }
+    end
+  end
 end

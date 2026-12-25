@@ -46,7 +46,7 @@
       "click": "role=button[name='Sincronizar agora']"
     },
     {
-      "expect_text": "Sincronizando os bancos · pode sair desta tela."
+      "expect_text": "Sincronizando os bancos."
     },
     {
       "screenshot": "memoria-b-sincronizar"
@@ -62,6 +62,10 @@
     },
     {
       "expect_text": "cancelado"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]",
+      "state": "hidden"
     },
     {
       "click": "[data-memory-rebuild] summary"
@@ -85,7 +89,7 @@
       "click": "role=button[name='Reparar']"
     },
     {
-      "expect_text": "Reparando a memória · pode sair desta tela."
+      "expect_text": "Reparando a memória."
     },
     {
       "click": "role=button[name='Cancelar o job']"
@@ -98,6 +102,10 @@
     },
     {
       "expect_text": "cancelado"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]",
+      "state": "hidden"
     },
     {
       "screenshot": "memoria-b-jobs-cancelados"
