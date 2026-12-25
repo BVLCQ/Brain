@@ -229,7 +229,7 @@ module Intake
 
     # A later completed run of the same workflow on main succeeded: the red run is noise, not a release blocker.
     def superseded?(run, runs)
-      green_after(run, runs).present?
+      !green_after(run, runs).nil?
     end
 
     def green_after(run, runs)

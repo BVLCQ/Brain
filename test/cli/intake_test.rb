@@ -1,4 +1,5 @@
 require "test_helper"
+require "open3"
 require "stringio"
 
 load Rails.root.join("script/intake").to_s
@@ -232,6 +233,77 @@ class IntakeTest < ActiveSupport::TestCase
     assert_equal({ "iat" => 1_799_999_940, "exp" => 1_800_000_540, "iss" => "4242" }, JSON.parse(Base64.urlsafe_decode64(claims)))
     assert key.public_key.verify("SHA256", Base64.urlsafe_decode64(signature), "#{header}.#{claims}")
   end
+
+  # The scheduled job runs `ruby script/intake`: no Bundler, no Rails. This process has both, so only a child without them
+  # sees a method the script borrows from ActiveSupport (#365). The clients are in memory; the child opens no connection.
+  test "runs every step as the scheduled job does, in a Ruby without Rails" do
+    out, status = Bundler.with_unbundled_env do
+      Open3.capture2e(RbConfig.ruby, "-e", PLAIN_RUN, Rails.root.join("script/intake").to_s, close_others: true)
+    end
+
+    assert status.success?, out
+    assert_equal [
+      "intake: copy GitHub #12",
+      "intake: comment on GitHub #13 with #{SHA[0, 9]}",
+      "intake: close superseded run 101 after 201",
+      "intake: re-run red run 301: no step ran",
+      "intake: file red run 401",
+      "active_support: false",
+      "forgejo: post issues, patch issues/3, post issues/9/comments, patch issues/9, post issues",
+      "github: post issues/13/comments, post actions/runs/301/rerun-failed-jobs"
+    ], out.lines(chomp: true)
+  end
+
+  PLAIN_RUN = <<~'RUBY'
+    load ARGV.first
+
+    # A client that answers each path from a table and keeps what was written.
+    class Client
+      attr_reader :writes
+
+      def initialize(repo, answers)
+        @repo, @answers, @writes = repo, answers, []
+      end
+
+      def get(path, query = {}) = @answers.fetch(path.delete_prefix("/repos/#{@repo}/"))
+      def post(path, body) = write("post", path, "number" => 4, "body" => body[:body])
+      def patch(path, body) = write("patch", path, "number" => 4)
+
+      def write(verb, path, answer)
+        @writes << "#{verb} #{path.delete_prefix("/repos/#{@repo}/")}"
+        answer
+      end
+    end
+
+    sha = "a" * 40
+    run = lambda do |id, name, conclusion, day|
+      { "id" => id, "name" => name, "conclusion" => conclusion, "event" => "push", "head_sha" => sha, "run_attempt" => 1,
+        "created_at" => "2026-12-#{day}T12:00:00Z", "html_url" => "https://github.test/#{id}" }
+    end
+
+    github = Client.new("x/y",
+      "issues" => [ { "number" => 12, "title" => "Algo quebrou", "body" => "Detalhes", "user" => { "login" => "marina-demo" } } ],
+      "compare/#{sha}...main" => { "status" => "ahead" },
+      "actions/runs" => { "workflow_runs" => [
+        run.call(101, "Install", "failure", 18), run.call(201, "Install", "success", 19),
+        run.call(301, "Weekly", "failure", 19), run.call(401, "CI macOS", "failure", 19)
+      ] },
+      "actions/runs/301/jobs" => { "jobs" => [ { "steps" => [] } ] },
+      "actions/runs/401/jobs" => { "jobs" => [ { "steps" => [ { "conclusion" => "failure" } ] } ] })
+    forgejo = Client.new("apps/brain",
+      "issues" => [
+        { "number" => 3, "state" => "closed", "body" => "<!-- github-issue: x/y#13 -->" },
+        { "number" => 9, "state" => "open", "body" => "<!-- github-run: 101 -->" }
+      ],
+      "issues/3/timeline" => [ { "type" => "commit_ref", "ref_commit_sha" => sha } ],
+      "labels" => [ { "id" => 7, "name" => "from-github" } ])
+
+    Intake::Run.new(github: github, forgejo: forgejo, forgejo_repo: "apps/brain", github_repo: "x/y").call
+
+    puts "active_support: #{!defined?(ActiveSupport).nil?}"
+    puts "forgejo: #{forgejo.writes.join(", ")}"
+    puts "github: #{github.writes.join(", ")}"
+  RUBY
 
   private
     def call_intake(dry_run: false)
