@@ -149,18 +149,22 @@ How to change it:
 | P6-01b | 6 | Google through the agent, part B: the door run end to end — the approved payload handed over exactly, the result stored as data, the Drive read-back compared with the payload, `falhou` with a retry, a refused tool recorded (its table ships alone, first) ([checklist](checklists/P6-01.md); part C is P6-01c) | code | — | P6-01a P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01c | 6 | Google through the agent, part C: the egress register for door runs and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01a P6-01b P4-12 | J-01, J-03, J-05, F-08 |
 | P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01a P4-12 P4-13 | B-14, D-10, J-01, P-11 |
-| P6-03 | 6 | Exports | code | — | P6-01a | E-18, J-03, K-05 |
-| P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03 | C-09 |
+| P6-03a | 6 | Exports, part a: the `exports` table, alone (`PUB-####`: kind, formats, destinations, payload digest, status, links, the replaced earlier version, the approval and the door attempt; nothing uses it before part c, beyond the restore's count) ([checklist](checklists/P6-03.md); parts b to e are the rows P6-03b to P6-03e) | migration | — | P6-01a | E-18, J-03, K-05 |
+| P6-03b | 6 | Exports, part b: what an export says — `Export::Document`, Markdown and the rich interactive offline HTML (the compiled CSS in both themes, escaped data, inline JS, no network), the goal's document | code | — | — | E-18, J-03 |
+| P6-03c | 6 | Exports, part c: the local destination — the `Export` record and its event, `Export::Folder`, `Export::Writer` (stage, replace, `.previous/`, undo), `Export::Defaults`, the command `doors.export` (local) | code | — | P6-03a P6-03b | J-03 |
+| P6-03d | 6 | Exports, part d: Drive through the agent — the `exact_payload` gate on `doors.export`, the Markdown as a Doc created once and rewritten in place (J-09), the read-back, the retry, the record page, the review item | code | — | P6-03c | J-03, J-09 |
+| P6-03e | 6 | Exports, part e: the opportunity map kind (`opportunities` registers `export_kind :map`) and its panel on the map page | UI | Sim — mapa a | P6-03c | K-05 |
+| P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03a P6-03b P6-03c P6-03d | C-09 |
 | P6-05a | 6 | Backup and restore, part a: the copy, weekly and on demand | UI | Sim — cfg-backup B | P6-01a | C-11, J-04, N-12 |
 | P6-05b | 6 | Backup and restore, part b: the restore's engine, the switch and its way back, reached from nowhere yet | code | — | P6-05a | C-11 |
 | P6-05c | 6 | Backup and restore, part c: the restore itself, with its gate, its page and the way back | UI | Sim — cfg-backup B | P6-05b | C-11, J-04, N-12 |
 | P6-05d | 6 | Backup and restore, part d: letting the kept Brain go | UI | Sim — cfg-backup B | P6-05c | C-11 |
 | P6-06 | 6 | Opportunity folders and one-pagers (the `opportunity_drive` extension: `requires` `opportunities` and `google`, declares its door) | UI | Sim — drive-pastas B | P6-01a P1-14 P4-12 | J-05, J-08, N-07 |
 | ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
-| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03 P6-04 P6-05a P6-05b P6-05c P6-05d P6-06 | H-06, J-07 |
+| P6-08 | 6 | Portas and Privacidade, with the editor of the export defaults (the default local folder) | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03a P6-03b P6-03c P6-03d P6-03e P6-04 P6-05a P6-05b P6-05c P6-05d P6-06 | H-06, J-07 |
 | P6-09 | 6 | Report | docs | — | P6-08 | — |
 | P7-01 | 7 | Declarative runtime | UI | Sim — relatorios E, encomendas A | P4-12 | N-03, R1, R10, R11 |
-| P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01 P6-03 | K-03, N-02, O-03 |
+| P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01 P6-03a P6-03b P6-03c | K-03, N-02, O-03 |
 | P7-03 | 7 | Hard-rule enforcement | code | — | P7-01 | N-05, J-07, H-06 |
 | P7-04 | 7 | The agent kit | UI | Sim — ext-criar A | P7-03 | N-03, F-07 |
 | P7-05 | 7 | The catalog repository | code | — | P7-03 | N-04, R2, R15 |

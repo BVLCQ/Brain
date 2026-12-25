@@ -30,7 +30,9 @@ backup (P6-05a) and was answered on 2026-12-23 (under "Answered"). Q-41 came up 
 #136), and is the owner's: it decides how much an agent may do after one yes. Q-44 came up building the extension
 matrix in CI (P4-14) and is the owner's: it decides which machine runs the matrix under WSL2, since neither pipeline
 has a Windows runner. Q-46 came up building the local decider's stop (P5-10c) and is the owner's: it decides
-whether Saúde offers the move back to the decider's own port before he asks.
+whether Saúde offers the move back to the decider's own port before he asks. Q-50 to Q-52 came up planning the exports
+(P6-03, split into five rows by P6-03a) and are the owner's: they decide where the default folder is changed, where a
+Drive folder's link is typed, and what Desfazer does to an export on Drive.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -849,3 +851,46 @@ restored from the archives. That empties the memory server's own database — th
 **Recommendation: A now, C as a later task; B never by itself.** **Default until the owner answers: A, built in
 P5-10g** (the step fails with the words of where the archives are, and the memory bank is never deleted without a
 healthy previous server and a whole archive).
+
+### Q-50 Where does the owner change the default folder of the exports? (2026-12-25)
+
+`Preference#export_defaults` holds the folder every export goes to when a kind remembers another, and nothing reads it
+before the exports: P3-13 deferred its editor to them, and no screen of the prototype draws a card for it
+([`checklists/P6-03.md`](checklists/P6-03.md)).
+
+| Option | Trade-off |
+|---|---|
+| **A** On Configurações › Portas, beside each door's destination, built by P6-08 under its pick (`cfg-portas` D) | one place for every destination; the folder has no editor until P6-08 lands ← **recommended** |
+| B A card on Configurações › Visão geral now (`cfg-visao` C) | sooner; a control the pick does not draw, and a second place for destinations |
+| C No editor: the folder stays the `exports` folder in the data folder | nothing to build; a folder the owner cannot move to a synced one |
+| D The CLI and MCP set it, as a command | an agent alone could point every export at a folder that uploads |
+
+**Recommendation: A.** **Default until the owner answers: A, built by P6-08**, whose row names it; P6-03c ships the
+change behind it (`Preference#change_export_folder`, the owner's in person, with its undo) and no route.
+
+### Q-51 Where is a kind's Drive folder link typed, the prototype drawing only a toggle? (2026-12-25)
+
+The map panel (`mapa` a) draws "Google Drive (pelo agente)" as a toggle and no field, while the destination is a
+folder the owner chooses by its link (J-03: "a chosen Google Drive folder"), remembered for each kind.
+
+| Option | Trade-off |
+|---|---|
+| **A** In the export form itself: a field shown only while the Drive toggle is on (the map panel in P6-03e; the goal tab in P6-04), remembered per kind | the destination is chosen where the export is asked for; one field per form ← **recommended** |
+| B Only on Portas, by door (P6-08); the forms just toggle | one place; the owner leaves the record to set it, and a kind cannot have a folder of its own |
+| C The agent chooses the folder | a write to a place nobody named; the door's exact payload forbids it |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P6-03d** (the model and the command's `drive`
+param) **and P6-03e** (the field).
+
+### Q-52 What does Desfazer do to an export that went to Drive? (2026-12-25)
+
+A new export replaces the older file and keeps the previous version for Desfazer (J-03). On Drive the Markdown is a
+Doc rewritten in place (J-09), so the undo has to write the previous version back into the same Doc.
+
+| Option | Trade-off |
+|---|---|
+| **A** The previous version is written again as a new revision of the same Doc, behind the same approval: the owner confirms what goes back, a relay brings his words, Auto-sync never | one rule for every write to Drive; the dialog says what it cannot restore (a reader who already opened the file saw the new version) ← **recommended** |
+| B Desfazer restores the local files only and says that Drive keeps the newer version | no second approval; the two copies disagree, and Brain says so |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P6-03d**, behind the `exact_payload` gate again
+(spec/06 §2).

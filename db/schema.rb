@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_131606) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -324,6 +324,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_150000) do
     t.datetime "created_at", null: false
     t.index ["kind"], name: "index_evidences_on_kind"
     t.index ["original_id"], name: "index_evidences_on_original_id"
+  end
+
+  create_table "exports", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "kind", null: false
+    t.string "subject_code"
+    t.json "formats", null: false
+    t.json "destinations", null: false
+    t.string "payload_digest", null: false
+    t.string "status", null: false
+    t.json "links"
+    t.integer "previous_id"
+    t.integer "approval_id"
+    t.integer "attempt_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approval_id"], name: "index_exports_on_approval_id"
+    t.index ["attempt_id"], name: "index_exports_on_attempt_id"
+    t.index ["code"], name: "index_exports_on_code", unique: true
+    t.index ["previous_id"], name: "index_exports_on_previous_id"
+    t.index ["subject_code"], name: "index_exports_on_subject_code"
   end
 
   create_table "extensions", force: :cascade do |t|
@@ -830,6 +851,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_150000) do
   add_foreign_key "egress_entries", "harnesses"
   add_foreign_key "events", "events", column: "undoes_event_id"
   add_foreign_key "evidences", "originals"
+  add_foreign_key "exports", "approvals"
+  add_foreign_key "exports", "doors_attempts", column: "attempt_id"
+  add_foreign_key "exports", "exports", column: "previous_id"
   add_foreign_key "involvements", "people"
   add_foreign_key "involvements", "tasks"
   add_foreign_key "opportunities_opportunities", "areas", column: "area_slug", primary_key: "slug"
