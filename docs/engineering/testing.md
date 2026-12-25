@@ -27,7 +27,9 @@ review approves).
   (`test/import/import_v2_test.rb`). A request reads the machine's zone afresh, so `Current.zone` set in the test never
   reaches the page, while Capybara's server is a thread of the test process and shares its `ENV`.
   `test/system/machine_zone_test.rb` guards it half an hour before the fixtures' midnight; the system tests pass with
-  `TZ=UTC`, `America/Sao_Paulo` and `Pacific/Kiritimati`.
+  `TZ=UTC`, `America/Sao_Paulo` and `Pacific/Kiritimati`. A test that moves the clock (`travel`) starts from a pinned
+  one (`TaskTestHelper`), never from the real one: the minutes it travels reach past the machine's midnight whenever
+  the suite runs late in its day, and what it closed falls out of today (#195).
 - **Pages read as finished.** The integration page tests end with `assert_no_broken_text` (`test/test_helper.rb`).
   It fails on "translation missing" anywhere in the markup, and on `undefined` or `NaN` (case-sensitive, glued to a
   word or not) in what the page shows. What the page shows is its text and these attributes: `title`, `aria-label`,

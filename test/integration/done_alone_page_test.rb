@@ -3,7 +3,10 @@ require "test_helper"
 # "O que o agente fez sozinho" (D-03, P3-15): today's autonomous changes, an agent's or an Auto-sync run's alone on a hard
 # signal, in the machine's day, each with its evidence, provenance and Desfazer, which answers as the drawer's does.
 class DoneAlonePageTest < ActionDispatch::IntegrationTest
-  include MachineZone, QueryCounting
+  # The clock is pinned (TaskTestHelper): the page lists the machine's day, so a test that moves the clock from the
+  # real one crosses that day's midnight whenever the suite runs from 23:57 in its zone, and what it closed is no
+  # longer today's (#195).
+  include MachineZone, TaskTestHelper, QueryCounting
 
   # The zones testing.md names for a day's edge: CI's, the fixtures', and the first to reach a new day.
   ZONES = %w[ UTC America/Sao_Paulo Pacific/Kiritimati ].freeze
