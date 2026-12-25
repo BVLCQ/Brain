@@ -93,8 +93,12 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   by id, and the knowledge bank sent again from Brain's record when it is gone or differs. The bank is never deleted
   unless both hold and the archive on disk is whole, and it is deleted in one place; a failed run keeps its archives and
   says where they are. The next export deletes the archives of the updates that succeeded before the last one; a failed
-  run's stay. The command, its gate and its button come with P5-10h; the starter (`Memory::SetupJobs.update`) refuses,
-  before a run exists, where there is no update to make, comparing the state's image with the file's pin.
+  run's stay. The command is `memory.update` (P5-10h, spec/05 §7), behind a confirm gate whose ticket binds the plan the
+  owner read — the image there, the pin, the documents Brain keeps per bank, the restart and the restore promise — and
+  irreversible, with its reason. The starter (`Memory::SetupJobs.update`) refuses, before a run exists, where there is no
+  update to make (the state's image compared with the file's pin, never `current_image`), where the server does not answer
+  (`reach!`), and while a memory job runs; the gate asks these before its own transaction, since no call that leaves the
+  machine runs inside one, so the page shows the refusal in words with no dialog.
 - **The state** (`Memory::Runtime::State`): `memory-runtime.json` in the data folder (0600, written whole and synced):
   the port, the image and the one before it, and what the watch found. `Brain::Extensions.memory_server_url` gives the
   provider's client the port.
@@ -507,9 +511,15 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   covers; the server down with the table answered still reads, and says so; one with nothing yet shows no number in
   its place; memory off, or nothing that can cost, reads zero. The card loads on its own into the screen, so the
   page never waits for the server. There is no cap and nothing blocks (H-01).
-- **Servidor** shows the version, "atualizar" (export the bank first via `POST /v1/default/banks/{id}/transfer/export`, then roll back via `transfer/import?mode=restore` on failure; `GET /export` exports only the bank template) and "reparar".
+- **Servidor** shows the version, "atualizar" (the command `memory.update`, P5-10h: behind a confirmation whose ticket
+  binds the two images and the counts Brain keeps, and marked irreversible with its reason — the image and the archives
+  stay, and going back is the owner's restore; export the bank first via
+  `POST /v1/default/banks/{id}/transfer/export`, then roll back via `transfer/import?mode=restore` on failure;
+  `GET /export` exports only the bank template) and "reparar". Where there is nothing to update, the server is down or
+  a job is under way, "atualizar" is refused in words before any dialog.
 
-Every apply on this screen is a live job.
+Every apply on this screen is a live job, and every write of this screen is a command (the last, `memory.update`, with
+P5-10h).
 
 The three loose ends Brain 2 fixed on this screen (L-14) are test cases:
 

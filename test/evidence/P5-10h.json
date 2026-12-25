@@ -1,0 +1,71 @@
+{
+  "name": "P5-10h",
+  "description": "P5-10h on the bakery demo: the memory server's Atualizar on the Servidor card of Configurações › Memória — the button beside Reparar (key A), pressed at the pinned image and refused in words (\"Nada a atualizar\") with no dialog, then Reparar started as a live job with both buttons still on the card, and cancelled in-scenario. The capture machine has no memory server and its state names the pin, so this scenario shows the refusal before the gate and nothing of the gate's dialog: the plan the owner reads (the two images, the counts, the restart, the restore promise, and why there is no way back) is captured by the system test on the fake (test/system/memory_screen_test.rb), not here. Every job the scenario starts is cancelled in-scenario, and it leaves memory as the seed set it, the extension on and the mode embed, so the next pass finds what this one did.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { Extension.turn_on(\"hindsight\"); MemorySetup.destroy_all; Credential.where(\"key LIKE ?\", \"memory.%\").destroy_all; Run.where(kind: %w[memory_apply memory_slot_test memory_sync memory_rebuild memory_repair memory_update]).find_each { |run| next if run.finished?; Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { run.cancel } } }; Memory::Runtime.new.state.update(port: Memory::Runtime.profile.default_port, image: Memory::Runtime::Compose::PINNED_IMAGE)' — P5-10b's seed with the update's kind in its list, and one more statement at the end: the runtime state names the development profile's port and the pinned image as the image the server runs, so Atualizar finds nothing to update and the press is refused before any dialog (the state is a file in the checkout's storage/, never the installed Brain's data folder). A state naming another image would be refused too, for the server not answering (\"repare-o antes de atualizar\"): the seed takes no argument, so the scenario keeps this one state and the system test holds the other.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-tiles]"
+    },
+    {
+      "expect_text": "Servidor"
+    },
+    {
+      "wait_for": "turbo-frame#memory_servidor [data-memory-servidor-state]"
+    },
+    {
+      "screenshot": "memoria-h-pagina"
+    },
+    {
+      "click": "role=button[name='Atualizar']"
+    },
+    {
+      "expect_text": "Nada a atualizar"
+    },
+    {
+      "screenshot": "memoria-h-na-versao-fixada"
+    },
+    {
+      "click": "role=button[name='Reparar']"
+    },
+    {
+      "expect_text": "Reparando a memória."
+    },
+    {
+      "screenshot": "memoria-h-um-job-por-vez"
+    },
+    {
+      "click": "role=button[name='Cancelar o job']"
+    },
+    {
+      "wait_for": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "click": "dialog[open] [data-command=gate-submit]"
+    },
+    {
+      "expect_text": "cancelado"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]",
+      "state": "hidden"
+    },
+    {
+      "screenshot": "memoria-h-jobs-cancelados"
+    }
+  ]
+}

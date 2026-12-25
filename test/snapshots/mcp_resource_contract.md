@@ -402,6 +402,14 @@ Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e a
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: nenhum
 
+### `brain_memory.update`
+
+Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. Não tem Desfazer. É do dono: um agente só repassa a fala dele.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: nenhum
+
 ## brain_people
 
 ### `brain_people.add`

@@ -169,6 +169,120 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_match "Um job da memória já está rodando", response.body
   end
 
+  # A Turbo form submit from a page of Brain's, as the owner's browser sends one (GatesTest's).
+  PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/configuracoes/memoria" }.freeze
+
+  # Atualizar (P5-10h, Q-47 A): the gate's plan is what the owner read — the two images, the counts, the restart and
+  # the restore promise, and why there is no way back — and the ticket binds it: an image that changed since the
+  # dialog (a rollback, a Brain that moved on) is refused with the new plan shown, and nothing starts. On the refusing
+  # machine, which raises if anything is asked of it.
+  test "starts the update through its gate with the plan the owner read, and refuses one whose image changed since the dialog" do
+    an_update_to_make
+    older = Memory::Runtime.short_image(SweepMemoryRuns::OLDER_IMAGE)
+    pin = Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
+    stored = Memory::Document.where(bank: "memory", state: "stored").count
+    sign_in_as_owner
+
+    post settings_memory_update_path, headers: PAGE
+    assert_response :unprocessable_content
+    assert_select "dialog#gate-dialog[data-gate=confirm][data-gate-command='memory.update']" do
+      assert_select "[data-gate-act]", text: I18n.t("gates.acts.memory.update")
+      assert_select "[data-gate-when]", text: /O servidor de memória desta máquina reinicia/
+      assert_select "[data-gate-preview] li", text: /\AServidor de memória agora: #{older}\z/
+      assert_select "[data-gate-preview] li", text: /\AVersão fixada desta versão do Brain: #{pin}\z/
+      assert_select "[data-gate-preview] li", text: /O banco de memória é exportado antes \(#{stored} documentos\)/
+      assert_select "[data-gate-preview] li", text: /\AO servidor reinicia: a memória fica fora do ar por alguns minutos\.\z/
+      assert_select "[data-gate-preview] li", text: /\ASe a atualização falhar, o Brain volta à versão anterior e restaura/
+      assert_select "[data-gate-warning]", text: /\A#{Regexp.escape(I18n.t("commands.irreversible.memory.update"))}\z/
+      assert_select "[data-command=gate-submit][aria-keyshortcuts=a]"
+    end
+    assert_select "[data-gate-error]", { count: 0 }, "the first dialog shows no refusal"
+    assert_empty Run.where(kind: "memory_update")
+    ticket = ticket_in
+
+    Memory::Runtime.new.state.update(image: "ghcr.io/vectorize-io/hindsight@sha256:#{"c" * 64}")
+    post settings_memory_update_path, params: { gate: { ticket: } }, headers: PAGE
+    assert_response :unprocessable_content
+    assert_match(/o conteúdo mudou/, response.body)
+    assert_select "[data-gate-preview] li", { text: /\AServidor de memória agora: #{"c" * 12}\z/ }, "the dialog shows the new plan"
+    assert_no_match(/Servidor de memória agora: #{older}/, response.body, "the old image is gone from the plan")
+    assert_empty Run.where(kind: "memory_update"), "a ticket for a plan nobody saw starts nothing"
+
+    post settings_memory_update_path, params: { gate: { ticket: ticket_in } }, headers: PAGE
+    assert_redirected_to settings_memory_path
+    follow_redirect!
+    assert_match "Atualizando o servidor de memória: o banco de memória é exportado antes.", response.body
+    run = Run.order(:id).last
+    assert_equal [ "memory_update", "owner" ], [ run.kind, run.presence ]
+    approval = Approval.last
+    assert_equal [ "owner", "ui", "memory.update", "run_launched", run.id ], [ approval.presence, approval.via, approval.command, approval.approvable.action, approval.approvable.eventable_id ]
+    assert approval.nonce.present?
+    acting_as(:owner) { run.cancel }
+  end
+
+  # The refusal before the gate (ADR-0003 #60 item 3): where there is nothing to update, the starter's own words are
+  # said on the page as a toast and no dialog opens; the JSON face answers the refusal's code. The machine is never
+  # asked, and nothing starts.
+  test "refuses Atualizar in words before any dialog where there is nothing to update, on both faces" do
+    an_update_to_make
+    version = "1.3.0"
+    stub_request(:get, "http://127.0.0.1:8890/version").to_return(body: { api_version: version }.to_json)
+    state = Memory::Runtime.new.state
+    sign_in_as_owner
+
+    state.update(image: Memory::Runtime::Compose::PINNED_IMAGE)
+    post settings_memory_update_path, headers: PAGE
+    assert_redirected_to settings_memory_path, status: :see_other
+    follow_redirect!
+    assert_match "já está na versão fixada desta versão do Brain (#{version}). Nada a atualizar.", response.body
+    assert_select "dialog#gate-dialog", count: 0
+
+    stub_request(:get, "http://127.0.0.1:8890/health").to_return(status: 503, body: "")
+    state.update(image: SweepMemoryRuns::OLDER_IMAGE)
+    post settings_memory_update_path, headers: PAGE
+    assert_redirected_to settings_memory_path, status: :see_other
+    follow_redirect!
+    assert_match "O servidor de memória não está no ar: repare-o antes de atualizar.", response.body
+    assert_select "dialog#gate-dialog", count: 0
+
+    post "#{settings_memory_update_path}.json", params: {}.to_json, headers: { "Content-Type" => "application/json" }
+    assert_response :unprocessable_content
+    assert_equal [ "validation", "server", "O servidor de memória não está no ar: repare-o antes de atualizar." ], response.parsed_body["error"].values_at("code", "field", "message")
+    assert_empty Run.where(kind: "memory_update")
+
+    # While a job runs, a second press is refused at once, before any dialog: the owner does not read a plan to be refused after it.
+    stub_request(:get, "http://127.0.0.1:8890/health").to_return(body: { status: "healthy", database: "connected" }.to_json)
+    acting_as(:owner) { Memory::SetupJobs.update }
+    post settings_memory_update_path, headers: PAGE
+    assert_redirected_to settings_memory_path, status: :see_other
+    follow_redirect!
+    assert_match "Um job da memória já está rodando", response.body
+    assert_select "dialog#gate-dialog", count: 0
+    assert_equal 1, Run.where(kind: "memory_update").count
+  end
+
+  # The Servidor card names the two versions when the image the server runs is not the one this Brain pins (P5-10h),
+  # as short digests of Brain's own record, and nothing when they are the same or the state names none.
+  test "answers the Servidor card with both versions when they differ, on both faces" do
+    sign_in_as_owner
+    versions = { "now" => Memory::Runtime.short_image(SweepMemoryRuns::OLDER_IMAGE), "pinned" => Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE) }
+    get settings_memory_server_path
+    assert_select "[data-memory-servidor-versions]", count: 0
+
+    an_update_to_make
+    get settings_memory_server_path
+    assert_select "turbo-frame#memory_servidor [data-memory-servidor-versions]", text: /\Aagora #{versions["now"]} · fixada nesta versão do Brain #{versions["pinned"]}\z/
+
+    get settings_memory_server_path(format: :json)
+    assert_equal versions, response.parsed_body["data"]["versions"]
+
+    Memory::Runtime.new.state.update(image: Memory::Runtime::Compose::PINNED_IMAGE)
+    get settings_memory_server_path
+    assert_select "[data-memory-servidor-versions]", count: 0
+    get settings_memory_server_path(format: :json)
+    assert_nil response.parsed_body["data"]["versions"]
+  end
+
   test "keeps the writes the owner's: an agent alone and an unattended run are refused on both faces" do
     [ "escrita", "noturno", "leitura" ].each do |token|
       as_token(token, :patch, settings_memory_mode_path(format: :json), { mode: "none" })
@@ -188,10 +302,38 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
       as_token(token, :post, settings_memory_repairs_path(format: :json), {})
       assert_response :forbidden, token
+
+      as_token(token, :post, settings_memory_update_path(format: :json), {})
+      assert_response :forbidden, token
     end
 
     assert_equal "embed", MemorySetup.current.mode, "nothing the refusals could have written"
     assert_empty Run.where(kind: Memory::SetupJobs::KINDS)
+  end
+
+  # A relay through the update's gate (P5-10h): the relay scope alone is an agent alone, and words that are not the
+  # owner's literal yes are refused with no run; his literal "ok" starts the update, recorded as the agent's with his
+  # words. The world is one with an update to make (SweepMemoryRuns).
+  test "lets a relay through the update's gate only with the owner's literal words" do
+    an_update_to_make
+    started = Run.maximum(:id).to_i
+
+    as_token("relay", :post, settings_memory_update_path(format: :json), {})
+    assert_response :forbidden
+    assert_equal "gate_required", response.parsed_body.dig("error", "code")
+
+    as_token("relay", :post, settings_memory_update_path(format: :json), quote: "pode atualizar: eu pedi")
+    assert_response :forbidden
+    assert_equal "gate_required", response.parsed_body.dig("error", "code")
+    assert_empty Run.where(kind: "memory_update")
+
+    as_token("relay", :post, settings_memory_update_path(format: :json), quote: "ok")
+    assert_response :success, response.body
+    assert_equal true, response.parsed_body["ok"]
+    run = Run.find(response.parsed_body.dig("data", "run"))
+    assert_equal [ "memory_update", "agent", "ok" ], [ run.kind, run.presence, run.quote ]
+    assert_equal [ "agent", "cli", "ok", nil ], Approval.last.then { [ it.presence, it.via, it.quote, it.nonce ] }
+    drain_memory_runs(started)
   end
 
   test "starts a slot's test the owner asked for, and refuses a slot the mode does not run" do
@@ -471,6 +613,11 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # The ticket the dialog that was just answered carries (GatesTest's).
+    def ticket_in
+      response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1].tap { assert it, "the dialog carries a ticket" }
+    end
+
     def sign_in_as_owner
       get dev_session_path
     end

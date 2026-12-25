@@ -198,6 +198,11 @@ Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which op
 waits; the same letters as Revisão's aceitar and rejeitar) and `n` (Nova área, on Áreas). Atalhos gives no key to its own
 lines: one Salvar per page, and a number key there would collide with the keys it sets.
 
+Memória (P5-10a, P5-10b, P5-10h, the owner's pick C) has `s` (Sincronizar agora), `r` (Reconstruir…, which opens the
+preview whose Reconstruir is mouse-only), `p` (Reparar) and `a` (Atualizar, which opens its gate, whose Aceitar is `a`
+while the dialog is open); each part's Testar and Trocar stay per row. The live job's card it embeds keeps its `t`, `c`
+and `x`.
+
 Port the rest of Brain 2's per-page keys from:
 
 - the panel's key bar (`brainlib/assets/src/*.js`);

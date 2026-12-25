@@ -2595,6 +2595,32 @@
       "ui": true
     },
     {
+      "name": "memory.update",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/memoria/atualizacao",
+      "summary": "Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. Não tem Desfazer. É do dono: um agente só repassa a fala dele.",
+      "kind": "owner_act",
+      "gate": "confirm",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a imagem que o servidor rodava fica na máquina e o banco de memória fica guardado como arquivo na pasta de dados, mas voltar atrás perderia o que foi escrito na memória depois da atualização: é a restauração do dono, não um desfazer",
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "notes.write",
       "owner": "core",
       "method": "POST",

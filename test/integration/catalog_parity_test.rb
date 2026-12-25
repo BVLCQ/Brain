@@ -13,7 +13,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # shrinks.
   # P5-10b took the screen's new writes (`memory.sync`, `memory.rebuild`, `memory.repair`) and P5-10f the three
   # P5-10a left (`memory.mode_set`, `memory.provider_set` with the pasted key, `memory.slot_test` —
-  # docs/plan/checklists/P5-10.md); Atualizar waits for P5-10e.
+  # docs/plan/checklists/P5-10.md); P5-10h took Atualizar (`memory.update`): every write of the screen is a command.
   NOT_YET_COMMANDS = %w[
     configurations/native_extensions#create configurations/native_extensions#destroy
     configurations/extensions/activations#create configurations/extensions/deactivations#create
@@ -122,13 +122,14 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "questions.retract_answer" => -> { acting_as(:owner) { questions(:empreiteiro).respond(answer: "caio-demo") }; "/revisao/ASK-0901" },
     "review.accept_batch" => "/revisao",
     "memory.ask" => "/perguntas/nova", "memory.conversation_rename" => "/perguntas/9101/renomear", "memory.conversation_delete" => "/perguntas/9102",
-    # The Memória screen's writes (P5-10b, P5-10f): the mode cards' and the slots' forms, and the banks' and server's
-    # buttons, on the screen; the rebuild's form is the dialog the preview frame draws (its own URL is where the form
-    # is).
+    # The Memória screen's writes (P5-10b, P5-10f, P5-10h): the mode cards' and the slots' forms, and the banks' and
+    # server's buttons, on the screen; the rebuild's form is the dialog the preview frame draws (its own URL is where
+    # the form is), and the update's is the gate's dialog over the screen (its button on the Servidor card).
     "memory.mode_set" => "/configuracoes/memoria", "memory.provider_set" => "/configuracoes/memoria",
     "memory.slot_test" => "/configuracoes/memoria",
     "memory.sync" => "/configuracoes/memoria",
     "memory.rebuild" => "/configuracoes/memoria/reconstrucao", "memory.repair" => "/configuracoes/memoria",
+    "memory.update" => "/configuracoes/memoria",
     "settings.profile_update" => "/configuracoes/perfil/editar",
     "settings.profile_apply" => "/configuracoes/perfil",
     "settings.profile_discard" => "/configuracoes/perfil",

@@ -110,6 +110,9 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "memory.reflect" => -> { full_memory }, "memory.models_list" => -> { full_memory(synced: true) },
     "memory.models_sync" => -> { full_memory(synced: true) }, "memory.model_show" => -> { full_memory(synced: true) },
     "memory.models_refresh" => -> { full_memory(synced: true) },
+    # The memory server's update (P5-10h) starts only where there is one to make: the state naming another image,
+    # and the fake Hindsight answering (SweepMemoryRuns).
+    "memory.update" => -> { an_update_to_make },
     # The doc links' target is a process (P3-11c): the processes' extension is on for the Core's two examples, and the
     # unlink's needs the link: the one the relay's example just made, else one of the agent's, which it may lift alone
     # (the owner's it may not, #71).
