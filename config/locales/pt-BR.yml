@@ -3863,6 +3863,8 @@ pt-BR:
         repos_fetch: "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir do último commit visto"
       memory:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
+        mode_set: "ligar o modo completo com outro provedor para o LLM, ou com outra chave, apaga a chave que havia, e ela não volta (H-06): para voltar, cole-a de novo"
+        provider_set: "trocar o provedor, ou colar outra chave, apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo"
         rebuild: "os bancos foram apagados e reescritos com o que o Brain tem; o que só o servidor tinha, e o custo do LLM no modo completo, não voltam"
         models_sync: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez"
         models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
@@ -4018,6 +4020,9 @@ pt-BR:
         model_show: "Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar."
         models_sync: "Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele."
         models_refresh: "Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele."
+        mode_set: "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele — a chave vai pelo stdin, nunca por flag. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
+        provider_set: "Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
+        slot_test: "Faz a prova de um slot da memória: o servidor responde, e a prova que o slot realmente tem roda num job ao vivo. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele."
         sync: "Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele."
         rebuild: "Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). É do dono: um agente só repassa a fala dele."
         repair: "Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequência de verificação, num job ao vivo. Reparar nunca instala. Um job de memória por vez."

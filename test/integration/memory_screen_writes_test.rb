@@ -4,8 +4,12 @@ require "test_helper"
 # slot's provider are the owner's acts (an agent alone and an unattended run refused, on the page and on the JSON),
 # each apply a live job — none when memory is off —, a slot's test started and refused by the mode, the tiles read in
 # their frame, and the recall test answering as the command answers, "Não consta" included, with the question filtered
-# from the log.
+# from the log. Since P5-10f the three are commands (`memory.mode_set`, `memory.provider_set`, `memory.slot_test`):
+# an agent relaying the owner's literal words gets through each on the JSON, the same token without them does not,
+# and a pasted key never reaches a run's arguments.
 class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
+  include SweepMemoryRuns
+
   SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
   TOKENS = {
     "escrita" => { client_id: "claude-code", scopes: %w[ read write ] },
@@ -365,6 +369,59 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_match("pergunta=[FILTERED]", log, "the GET's query is filtered, in the Started line too")
     assert_no_match "chave-secreta-demo-0011", log
     assert_no_match "chave-secreta-demo-0013", log
+  end
+
+  # The three as commands (P5-10f): each answers on the JSON face as the owner, and for a token with the relay scope
+  # only when it carries the owner's words — the scope alone is an agent alone. The applies the first two start are
+  # drained between calls, as the sweeps do (SweepMemoryRuns), so the next is not refused busy.
+  test "answers each of the three on the JSON face as the owner, and lets a relay through only with the owner's words" do
+    choose_hosted_llm
+    [
+      [ :patch, settings_memory_mode_path(format: :json), { mode: "embed" }, "mode" ],
+      [ :patch, settings_memory_provider_path(format: :json), { slot: "llm", provider: "openai", secret: "chave-repasse-demo-0016" }, "provider" ],
+      [ :post, settings_memory_slot_test_path(format: :json), { slot: "embeddings" }, "run" ]
+    ].each do |verb, path, body, key|
+      get dev_session_path # as_token resets the session: the owner signs in again
+      started = Run.maximum(:id).to_i
+      public_send(verb, path, params: body.to_json, headers: { "Content-Type" => "application/json" })
+      assert_response :success, "#{path}: #{response.body}"
+      assert_equal true, response.parsed_body["ok"], path
+      assert response.parsed_body["data"][key], "#{path}: the answer names what changed"
+      assert_no_match "chave-repasse-demo-0016", response.body
+      drain_memory_runs(started)
+
+      as_token("relay", verb, path, body)
+      assert_response :forbidden, "#{path}: the relay scope without the owner's words"
+
+      as_token("relay", verb, path, body.merge(quote: "pode aplicar: eu pedi esta mudança"))
+      assert_response :success, "#{path}: #{response.body}"
+      assert_equal true, response.parsed_body["ok"], path
+      assert_no_match "chave-repasse-demo-0016", response.body
+      drain_memory_runs(started)
+    end
+
+    assert_equal "openai", MemorySetup.current.provider_of("llm")
+    assert_equal "chave-repasse-demo-0016", Credential.find_by!(key: "memory.llm").value
+    assert_equal "embed", MemorySetup.current.mode, "the mode the relay last set stands"
+  end
+
+  test "never hands a pasted key to a run's persisted arguments (#58)" do
+    sign_in_as_owner
+    started = Run.maximum(:id).to_i
+    events_before = Event.maximum(:id).to_i
+    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-corrida-demo-0014" }
+    assert_redirected_to settings_memory_path
+    assert_equal "chave-corrida-demo-0014", Credential.find_by!(key: "memory.llm").value
+    drain_memory_runs(started)
+
+    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-corrida-demo-0015" }
+    assert_redirected_to settings_memory_path
+    runs = Run.where(kind: Memory::SetupJobs::KINDS).where("id > ?", started)
+    assert_equal %w[ memory_apply memory_apply ], runs.order(:id).pluck(:kind), "each write started its apply"
+    assert_empty runs.where("CAST(arguments AS TEXT) LIKE ? OR CAST(arguments AS TEXT) LIKE ?", "%chave-corrida-demo-0014%", "%chave-corrida-demo-0015%"),
+      "a pasted key is a secret: it lives in its credential, never in a run"
+    assert_empty Event.where("id > ?", events_before).select { it.particulars.to_json.match?(/chave-corrida-demo/) },
+      "nor in an event"
   end
 
   private

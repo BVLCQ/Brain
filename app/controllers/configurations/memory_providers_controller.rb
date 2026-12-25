@@ -8,6 +8,12 @@
 class Configurations::MemoryProvidersController < Configurations::BaseController
   include RefusedOnPage
 
+  command "memory.provider_set", on: :update, kind: :owner_act, ui: true, irreversible: true,
+    params: { slot: { type: :string, required: true, enum: MemorySetup::Catalog.slots },
+      provider: { type: :string, max: 60 }, secret: { type: :secret, max: 4_000 },
+      base_url: { type: :string, max: 2_000 }, model: { type: :string, max: 200 } },
+    example: { slot: "llm", provider: "openai", secret: "a chave colada pelo dono" }
+
   def update
     slot = MemorySetup::Catalog.slots.find { it == params[:slot] } or raise ActiveRecord::RecordNotFound
     choice = params.permit(:provider, :secret, :base_url, :model).to_h.compact_blank

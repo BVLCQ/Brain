@@ -2163,6 +2163,63 @@
       "ui": "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
     },
     {
+      "name": "memory.mode_set",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/memoria/modo",
+      "summary": "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele — a chave vai pelo stdin, nunca por flag. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "none",
+              "embed",
+              "full"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 4000,
+            "writeOnly": true
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "ligar o modo completo com outro provedor para o LLM, ou com outra chave, apaga a chave que havia, e ela não volta (H-06): para voltar, cole-a de novo",
+      "example": {
+        "mode": "embed"
+      },
+      "ui": true
+    },
+    {
       "name": "memory.model_show",
       "owner": "core",
       "method": "GET",
@@ -2278,6 +2335,66 @@
       "irreversible": "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez",
       "example": {},
       "ui": "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
+    },
+    {
+      "name": "memory.provider_set",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/memoria/provedor",
+      "summary": "Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "llm",
+              "embeddings",
+              "reranker",
+              "decider"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 4000,
+            "writeOnly": true
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "slot"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "trocar o provedor, ou colar outra chave, apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo",
+      "example": {
+        "slot": "llm",
+        "provider": "openai",
+        "secret": "a chave colada pelo dono"
+      },
+      "ui": true
     },
     {
       "name": "memory.rebuild",
@@ -2408,6 +2525,47 @@
       "inverse": "events.undo",
       "irreversible": null,
       "example": {},
+      "ui": true
+    },
+    {
+      "name": "memory.slot_test",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/memoria/teste",
+      "summary": "Faz a prova de um slot da memória: o servidor responde, e a prova que o slot realmente tem roda num job ao vivo. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "llm",
+              "embeddings",
+              "reranker",
+              "decider"
+            ]
+          }
+        },
+        "required": [
+          "slot"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "slot": "embeddings"
+      },
       "ui": true
     },
     {
