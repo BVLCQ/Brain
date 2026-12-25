@@ -4,7 +4,7 @@ require "application_system_test_case"
 # menu, the owner's picks (Visão geral C, Perfil B, Aparência C, Instância D), and secrets only as "definida" or
 # "ausente" (B-12, M-05).
 class ConfigurationsTest < ApplicationSystemTestCase
-  SECRET = "demo-secret-value-0002-do-not-show"
+  SECRET = "demo-secret-value-0002-do-not-show" # secret-scan: allow
 
   setup do
     reduce_motion

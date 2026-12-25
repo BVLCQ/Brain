@@ -36,7 +36,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
   test "takes full mode with the provider and its key, and records the choice as the consent (P-10)" do
     sign_in_as_owner
-    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-nova-demo-0009" }
+    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-nova-demo-0009" } # secret-scan: allow
 
     assert_redirected_to settings_memory_path
     setup = MemorySetup.current
@@ -74,7 +74,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
   test "changes a slot's provider, clearing the key that belonged to the previous one (H-06)" do
     choose_hosted_llm
     sign_in_as_owner
-    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-openai-demo-0010" }
+    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-openai-demo-0010" } # secret-scan: allow
 
     assert_redirected_to settings_memory_path
     follow_redirect!
@@ -387,8 +387,8 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     log = capture_log do
       get settings_memory_recall_test_path, params: { pergunta: "o segredo do forno é este?" }
-      patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-secreta-demo-0011" }
-      patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-secreta-demo-0013" }
+      patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-secreta-demo-0011" } # secret-scan: allow
+      patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-secreta-demo-0013" } # secret-scan: allow
     end
 
     assert_no_match "o segredo do forno é este?", log
@@ -404,7 +404,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     choose_hosted_llm
     [
       [ :patch, settings_memory_mode_path(format: :json), { mode: "embed" }, "mode" ],
-      [ :patch, settings_memory_provider_path(format: :json), { slot: "llm", provider: "openai", secret: "chave-repasse-demo-0016" }, "provider" ],
+      [ :patch, settings_memory_provider_path(format: :json), { slot: "llm", provider: "openai", secret: "chave-repasse-demo-0016" }, "provider" ], # secret-scan: allow
       [ :post, settings_memory_slot_test_path(format: :json), { slot: "embeddings" }, "run" ]
     ].each do |verb, path, body, key|
       get dev_session_path # as_token resets the session: the owner signs in again
@@ -455,12 +455,12 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     started = Run.maximum(:id).to_i
     events_before = Event.maximum(:id).to_i
-    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-corrida-demo-0014" }
+    patch settings_memory_provider_path, params: { slot: "llm", provider: "openai", secret: "chave-corrida-demo-0014" } # secret-scan: allow
     assert_redirected_to settings_memory_path
     assert_equal "chave-corrida-demo-0014", Credential.find_by!(key: "memory.llm").value
     drain_memory_runs(started)
 
-    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-corrida-demo-0015" }
+    patch settings_memory_mode_path, params: { mode: "full", provider: "anthropic", secret: "chave-corrida-demo-0015" } # secret-scan: allow
     assert_redirected_to settings_memory_path
     runs = Run.where(kind: Memory::SetupJobs::KINDS).where("id > ?", started)
     assert_equal %w[ memory_apply memory_apply ], runs.order(:id).pluck(:kind), "each write started its apply"

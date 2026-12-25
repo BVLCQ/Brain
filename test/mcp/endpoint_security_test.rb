@@ -45,7 +45,7 @@ class McpEndpointSecurityTest < ActionDispatch::IntegrationTest
 
     mcp_rpc "tools/list", {}, token: nil
     assert_response :unauthorized
-    mcp_rpc "tools/list", {}, token: "nunca-emitido"
+    mcp_rpc "tools/list", {}, token: "nunca-emitido" # secret-scan: allow
     assert_response :unauthorized
     mcp_rpc "tools/list", {}, token: nil, headers: { "Authorization" => "Basic #{Base64.strict_encode64("voce:#{token}")}" }
     assert_response :unauthorized
@@ -53,7 +53,7 @@ class McpEndpointSecurityTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
 
     get "/dev/session"
-    mcp_rpc "tools/list", {}, token: "nunca-emitido"
+    mcp_rpc "tools/list", {}, token: "nunca-emitido" # secret-scan: allow
     assert_response :unauthorized
   end
 

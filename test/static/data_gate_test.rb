@@ -85,6 +85,78 @@ class DataGateTest < ActiveSupport::TestCase
     assert_empty scan("https://example.slack.com/archives/C123")
   end
 
+  test "refuses a hard-coded password assignment on the platform's pattern, eight characters or more" do
+    eight = "a" * 8
+    %w[password passwd secret api_key api-key apikey token].each do |keyword|
+      assert_includes scan(assignment(keyword, quoted(eight))), DataGate::PASSWORD_RULE, keyword
+    end
+    assert_includes scan(assignment("PASSWORD", quoted(eight), " = ")), DataGate::PASSWORD_RULE
+    assert_includes scan(assignment("token", quoted(eight, "'"), "=")), DataGate::PASSWORD_RULE
+  end
+
+  test "reads no password assignment below eight characters, behind the platform's prefix, in a bare name or on a marked line" do
+    assert_empty scan(assignment("secret", quoted("a" * 7)))
+    assert_empty scan(assignment("token", quoted([ "app-builder.", "x" * 8 ].join)))
+    assert_empty scan(assignment("secret", "the_pasted_key"))
+    assert_empty scan(marked(assignment("secret", quoted("a" * 8))))
+  end
+
+  test "lets the marker skip the secret rules as a block, and nothing else" do
+    slack_tok = [ "xoxb", "12345" + "67890", "abcdef12345" ].join("-")
+    bad_email = [ "pessoa", "empresa.com.br" ].join("@")
+
+    assert_empty scan(marked(slack_tok))
+    assert_includes scan(marked("reunião com Zephira amanhã")), DataGate::PRIVATE_RULE
+    assert_includes scan(marked("fale com #{bad_email}")), "email address"
+  end
+
+  # An `allow:` line of a term list, built in code. `main`'s gate reads such a line of the owner's real list as a
+  # plain term, so a test file that carries one verbatim is refused by the gate a pull request is judged by; built
+  # here, this file holds none, whatever the list allows.
+  ALLOW_PREFIX = "allow" ": "
+
+  def allow_line(literal)
+    ALLOW_PREFIX + literal + "\n"
+  end
+
+  test "blanks a literal the term list allows from the term view and the secret rules, and from nothing else" do
+    allowed = DataGate.parse_terms(SYNTHETIC_TERMS + allow_line("zephirina-probe-7") + allow_line("Zephira-demo"))
+    bad_path = [ "", "Users", "fulano", "projetos" ].join("/")
+    path_terms = DataGate.parse_terms(SYNTHETIC_TERMS + allow_line(bad_path))
+
+    assert_empty DataGate.scan_line(assignment("secret", quoted("ZEPHIRINA-PROBE-7")), allowed, home: "")
+    assert_includes DataGate.scan_line(assignment("secret", quoted("zephirina-probe-8")), allowed, home: ""), DataGate::PASSWORD_RULE
+    assert_empty DataGate.scan_line("Zephira-demo", allowed, home: "")
+    assert_includes DataGate.scan_line("Zephira sem sufixo", allowed, home: ""), DataGate::PRIVATE_RULE
+    assert_includes DataGate.scan_line(bad_path, path_terms, home: ""), "machine home path"
+  end
+
+  test "keeps reading an allow: line as the plain term it always was, and adds the platform's allowance on top" do
+    entries = DataGate.parse_terms("person: Zephira\n" + allow_line("Zephira-demo"))
+    kept = entries.find { |entry| entry.raw == allow_line("Zephira-demo").chomp }
+
+    assert_equal :plain, kept.kind
+    assert_includes DataGate.scan_line(allow_line("Zephira-demo").upcase.chomp, [ kept ], home: ""), DataGate::PRIVATE_RULE
+    assert_empty DataGate.scan_line(allow_line("Zephira-demo").chomp, entries, home: ""), "with the allowance, as on the platform"
+  end
+
+  test "fails closed on an allow literal shorter than a term" do
+    assert_raises(DataGate::GateError) { DataGate.parse_terms("person: Zephira\n" + allow_line("ab")) }
+  end
+
+  test "refuses a committed hard-coded password in a range by file, line and rule, and passes the marked line" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      probes = [ assignment("token", quoted("nunca-emitido")), marked(assignment("secret", quoted("a" * 8))) ]
+      File.write(File.join(repo, "probe.rb"), probes.join("\n") + "\n")
+      git(repo, "add", "probe.rb")
+      git(repo, "commit", "-m", "Add probe")
+
+      out, _, status = run_gate("--root", repo, "--base", base_sha, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status.exitstatus
+      assert_match(/\A✗ data gate: findings in [^\n]+\n  ✗ probe\.rb \(commit [0-9a-f]{9}\):1 \[password assignment\]\n\z/, out)
+    end
+  end
+
   test "refuses phone, CPF, CNPJ, and non-loopback IP shapes without false positives" do
     phone_fmt = "(11) " + "98765" + "-" + "4321"
     phone_compact = "11" + "98765" + "4321"
@@ -288,6 +360,19 @@ class DataGateTest < ActiveSupport::TestCase
   private
     def scan(line)
       DataGate.scan_line(line, @terms, home: "")
+    end
+
+    # A line as the platform's rule reads it: the keyword, `:` or `=`, then a quoted literal.
+    def assignment(keyword, value, glue = ": ")
+      [ keyword, glue, value ].join
+    end
+
+    def quoted(value, mark = "\"")
+      [ mark, value, mark ].join
+    end
+
+    def marked(line)
+      "#{line}  # secret-scan: allow"
     end
 
     def run_gate(*args)

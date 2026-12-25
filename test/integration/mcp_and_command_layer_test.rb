@@ -100,7 +100,7 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
       mcp_rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "probe", version: "1" } }, token: nil)
       assert_response :unauthorized
 
-      mcp_rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "probe", version: "1" } }, token: "wrong-token")
+      mcp_rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "probe", version: "1" } }, token: "wrong-token") # secret-scan: allow
       assert_response :unauthorized
     end
   end

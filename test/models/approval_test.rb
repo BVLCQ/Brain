@@ -39,10 +39,10 @@ class ApprovalTest < ActiveSupport::TestCase
   end
 
   test "echoes a refused answer only up to 40 characters, so a pasted secret never lands in the message" do
-    secret = "segredo-" + "z" * 50
-    error = assert_raises(Brain::Error::GateRequired) { relaying(secret) { Approval.grant(@task, via: "mcp") } }
+    the_pasted_secret = "segredo-" + "z" * 50
+    error = assert_raises(Brain::Error::GateRequired) { relaying(the_pasted_secret) { Approval.grant(@task, via: "mcp") } }
 
-    assert_not_includes error.message, secret
+    assert_not_includes error.message, the_pasted_secret
     assert_not_includes error.message, "segredo"
     assert_includes error.message, "recebido outra coisa"
     assert_includes relaying("z" * 40) { assert_raises(Brain::Error::GateRequired) { Approval.grant(@task, via: "mcp") } }.message, "z" * 40

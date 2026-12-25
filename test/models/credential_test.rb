@@ -1,7 +1,7 @@
 require "test_helper"
 
 class CredentialTest < ActiveSupport::TestCase
-  SECRET = "demo-credential-value-0001"
+  SECRET = "demo-credential-value-0001" # secret-scan: allow
 
   test "encrypts the value at rest" do
     credential = Credential.create!(key: "llm", value: SECRET)

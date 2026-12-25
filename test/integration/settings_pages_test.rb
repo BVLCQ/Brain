@@ -3,7 +3,7 @@ require "test_helper"
 # Configurações (spec/04 §4, P2-11), read-only: every section renders in the shell with its own menu, and a secret is
 # only ever "definida" or "ausente" (B-12, M-05).
 class SettingsPagesTest < ActionDispatch::IntegrationTest
-  SECRET = "demo-secret-value-0001-do-not-show"
+  SECRET = "demo-secret-value-0001-do-not-show" # secret-scan: allow
 
   test "asks for the owner's session before showing any section" do
     Nav::SETTINGS.each do |setting|

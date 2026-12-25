@@ -167,7 +167,13 @@ contains any of the following:
 - e-mail addresses outside `example.com` / `example.org` / `*.test`;
 - personal paths (`/Users/<name>`, `/home/<name>`), except declared-fictional ones (a user name ending in
   `-demo`);
-- tokens and keys (handed to gitleaks);
+- tokens and keys (handed to gitleaks). A line that ends with `# secret-scan: allow` is read by none of the secret
+  rules, tokens and keys included, as on the platform's gate; it never exempts a private term;
+- a **hard-coded password**: a quoted literal of eight or more characters after `password`, `passwd`, `secret`,
+  `api_key` / `api-key` / `apikey` or `token`, with `=` or `:` between, unless the literal starts with `app-builder.`.
+  This is the platform's own rule ("password assignment", App-Builder's `datagate.py`), copied exactly: its gate reads
+  the same private list, and the mirror publishes history commit by commit behind it, so a PR that passes this gate
+  must also pass that one;
 - phone, CPF, CNPJ and IP shapes;
 - a term from the **private term list** (below);
 - **opaque attachments**, found by suffix or by magic bytes, including a blob added and deleted inside the range:
@@ -200,6 +206,11 @@ committed**, because publishing it would publish the very data it protects.
     express, such as an account ID format. It uses only syntax that Ruby and Python read the same way.
   - `canary: <value>` is one random string with no meaning, matched like a plain line. It is the only term a test
     may plant in a public PR (P0-01). Read it with `grep '^canary:'`, and never open the rest of the file.
+  - `allow: <literal>` is the owner's word that this exact text is fine wherever it appears: it is blanked before any
+    private term or secret rule reads a line, as on the platform's gate. The line is still read as a plain term too
+    (the whole line, as it always was), which with the blanking matches nothing. The other rules (e-mail, phone,
+    home path, IP) never read it. An allowed literal shorter than four characters is an error: it would blank more
+    than any term could match.
   - Plain lines and `person:` lines are Brain 2's split between its private list and its ledger terms. The list
     builder emits curated name parts of 3+ chars from multi-word ledger names (excluding stopwords and `demo`) as
     their own `person:` lines, and `script/data-gate` matches each line as written.
@@ -214,6 +225,7 @@ committed**, because publishing it would publish the very data it protects.
 - **Fail closed.** These are errors, never a pass:
   - a missing, unreadable, empty or comment-only list;
   - a plain or `canary:` term shorter than four characters, or a `person:` term shorter than three;
+  - an `allow:` literal shorter than four characters;
   - a `regex:` line that does not compile.
 - **The owner keeps the list.** It is built from his Brain 2 data: people, companies, domains and account IDs. When
   it changes, the same file is uploaded to the secret again.

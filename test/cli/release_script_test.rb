@@ -13,7 +13,7 @@ load Rails.root.join("script/release").to_s
 class ReleaseScriptTest < ActiveSupport::TestCase
   FORGEJO = "http://forgejo.test/api/v1"
   REPO = "apps/brain"
-  TOKEN = "fj_secret_token_value"
+  TOKEN = "fj_secret_token_value" # secret-scan: allow
   SHA = "a" * 40
   VERSION = Brain::Constants::VERSION
   ENV_VARS = { "FORGEJO_API_URL" => FORGEJO, "FORGEJO_TOKEN" => TOKEN, "FORGEJO_REPOSITORY" => REPO }.freeze

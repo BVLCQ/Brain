@@ -44,6 +44,7 @@ module DataGate
   BIG_BLOB_RULE = "file too large to scan (over #{MAX_BLOB_BYTES / (1024**2)} MB)"
   UNREADABLE_BLOB_RULE = "file the scanner could not read"
   IDENTITY_RULE = "commit e-mail outside the allow-list"
+  PASSWORD_RULE = "password assignment"
 
   STATUS_CONTEXT = "data-gate (status)"
   NO_WHERE = "run script/data-gate locally to see file and line"
@@ -153,8 +154,17 @@ module DataGate
     [ "Google API key", /AIza[0-9A-Za-z_-]{30,}/ ],
     [ "API sk- key", /\bsk-[A-Za-z0-9_-]{20,}/ ],
     [ "private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/ ],
-    [ "Google secret", /GOOGLE_(?:CLIENT_SECRET|REFRESH_TOKEN)\s*=\s*[^\s#]{24,}/ ]
+    [ "Google secret", /GOOGLE_(?:CLIENT_SECRET|REFRESH_TOKEN)\s*=\s*[^\s#]{24,}/ ],
+    # "password assignment" is App-Builder's rule (bin/lib/datagate.py), and the pattern is its own, copied exactly: any
+    # quoted literal of eight or more characters after password / passwd / secret / api_key / token, with `=` or `:`
+    # between, reads as a hard-coded password unless it starts with `app-builder.`. The platform's gate reads the same
+    # private list and the mirror publishes history commit by commit behind it, so a PR that passes this gate must also
+    # pass that one.
+    [ PASSWORD_RULE, /\b(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*['"](?!app-builder\.)[^'"\s<>{}$]{8,}['"]/i ]
   ].freeze
+
+  # bin/secret-scan's marker, honoured by the platform's gate: a line ending with it is read by no secret rule.
+  SECRET_SCAN_ALLOW_RE = /# secret-scan: allow[[:space:]]*\z/
 
   SHA_RE = /\A[0-9a-f]{40}\z/
   REPO_RE = %r{\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z}
@@ -200,6 +210,12 @@ module DataGate
             raise GateError, "private terms file line #{lineno}: canary shorter than #{MIN_TERM} characters"
           end
           add_term_entry(entries, seen, :canary, value)
+        elsif line.start_with?("allow:")
+          # Read as it always was: the whole line stays a plain term. On top of that, the platform's meaning (datagate.py):
+          # the literal is the owner's word that this exact text is fine wherever it appears, so it is blanked before
+          # any term or secret rule reads the line.
+          add_allow_entry(entries, seen, line.delete_prefix("allow:").strip, lineno)
+          add_term_entry(entries, seen, :plain, line)
         else
           if line.length < MIN_TERM
             raise GateError, "private terms file line #{lineno}: term shorter than #{MIN_TERM} characters"
@@ -251,11 +267,14 @@ module DataGate
     def scan_line(raw_text, terms, home:, file_path: nil, line_number: nil, check_secrets: true)
       hits = []
       text = safe_utf8(raw_text)
-      views = leak_views(raw_text)
+      allowed = terms.select { |entry| entry.kind == :allow }
+      views = leak_views(raw_text).map { |view| blank_allowed(view, allowed) }
       allow_license_owner = license_copyright_line?(file_path, line_number, text)
 
       unless allow_license_owner
         terms.each do |entry|
+          next if entry.kind == :allow
+
           if term_matches?(entry, views)
             hits << PRIVATE_RULE
             break
@@ -289,9 +308,10 @@ module DataGate
         hits << "IP address"
       end
 
-      if check_secrets
+      if check_secrets && !SECRET_SCAN_ALLOW_RE.match?(text)
+        secret_text = blank_allowed(text, allowed)
         SECRET_RULES.each do |rule_name, rx|
-          hits << rule_name if rx.match?(text)
+          hits << rule_name if rx.match?(secret_text)
         end
       end
 
@@ -600,6 +620,29 @@ module DataGate
         return unless seen.add?(key)
 
         entries << TermEntry.new(kind: kind, raw: value, regex: term_regex(value, kind))
+      end
+
+      def add_allow_entry(entries, seen, value, lineno)
+        return if value.empty?
+        if value.length < MIN_TERM
+          raise GateError, "private terms file line #{lineno}: allow literal shorter than #{MIN_TERM} characters"
+        end
+
+        key = [ :allow, fold_leak(value) ]
+        return unless seen.add?(key)
+
+        entries << TermEntry.new(kind: :allow, raw: value, regex: allow_regex(value))
+      end
+
+      # An allowed literal as a term could read it: its NFC and its folded form, any case, exact.
+      def allow_regex(value)
+        forms = [ value.unicode_normalize(:nfc), fold_leak(value) ].uniq.map { |form| Regexp.escape(form) }
+        Regexp.new(forms.join("|"), Regexp::IGNORECASE)
+      end
+
+      # Blanks every allowed literal with as many spaces, so what is left keeps its place and its word boundaries.
+      def blank_allowed(text, allowed)
+        allowed.reduce(text) { |blanked, entry| blanked.gsub(entry.regex) { |literal| " " * literal.length } }
       end
 
       def term_body(term)
