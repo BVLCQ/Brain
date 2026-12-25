@@ -1,23 +1,35 @@
 # An export as Markdown (J-03): headings, lists and GitHub's tables, and nothing else. Every text of the document stays
 # text: what Markdown or HTML would read as markup is escaped, so a title is never a heading, a link or a tag.
+#
+# GitHub's Markdown links a bare address by itself, and reads an escape inside one as part of it. So what starts it is
+# escaped (`https\://`, `www\.`). An e-mail is linked after the escapes are read, so no escape stops it: it is written as
+# code, which is never a link.
 class Export::Markdown
   # `&` only where it would start an entity: "P&D" stays as he wrote it.
-  MARKUP = /[\\`*_\[\]<>|~]|&(?=#?\w+;)/
-  # What starts a heading, a list, a rule or an underlined title at the head of a line.
-  LINE_START = /\A(?:[-+=#]|\d+(?=[.)]))/
+  MARKUP = %r{[\\`*_\[\]<>|~]|&(?=\#?\w+;)|:(?=//)|(?<=www)\.}i
+  # The whole run an e-mail is in, so two that touch are one piece of code: two would join their marks and lose both.
+  EMAIL = /(?<![\p{Alnum}._+@-])(?=[\p{Alnum}._+@-]*[\p{Alnum}._+-]@[\p{Alnum}_-]*\.)[\p{Alnum}._+@-]*\p{Alnum}/
+  # What starts a heading, a list, a rule, an underlined title or a table's second line at the head of a line.
+  LINE_START = /\A(?:[-+=#]|:(?=-)|\d+(?=[.)]))/
+  # A run of `#` that Markdown takes for the end of a heading's mark, and drops.
+  HEADING_END = /(?<=\s)#+\z/
 
   def initialize(document)
     @document = document
   end
 
   def to_s
-    [ "# #{escape(@document.title)}", I18n.t("exports.document.exported_on", date: @document.exported_on.strftime("%d/%m/%Y")),
+    [ heading(1, @document.title), I18n.t("exports.document.exported_on", date: @document.exported_on.strftime("%d/%m/%Y")),
       (lines(@document.intro) if @document.intro), *@document.sections.flat_map { section(it) }, *sources ].compact_blank.join("\n\n") << "\n"
   end
 
   private
+    def heading(level, text)
+      "#{"#" * level} #{escape(text).sub(HEADING_END) { "\\#{it}" }}"
+    end
+
     def section(section)
-      [ "## #{escape(section.heading)}", *section.blocks.map { block(it) } ]
+      [ heading(2, section.heading), *section.blocks.map { block(it) } ]
     end
 
     def block(block)
@@ -30,7 +42,7 @@ class Export::Markdown
 
     def sources
       if @document.sources.any?
-        [ "## #{I18n.t("exports.document.sources")}", list(@document.sources.map { "#{it.code}: #{it.title}" }) ]
+        [ heading(2, I18n.t("exports.document.sources")), list(@document.sources.map { "#{it.code}: #{it.title}" }) ]
       end
     end
 
@@ -48,6 +60,7 @@ class Export::Markdown
     end
 
     def escape(text)
-      text.strip.gsub(MARKUP) { "\\#{it}" }.sub(LINE_START) { it.match?(/\d/) ? "#{it}\\" : "\\#{it}" }
+      text.strip.gsub(Regexp.union(EMAIL, MARKUP)) { it.include?("@") ? "`#{it}`" : "\\#{it}" }
+        .sub(LINE_START) { it.match?(/\d/) ? "#{it}\\" : "\\#{it}" }
     end
 end

@@ -125,7 +125,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 
   It is written for readers without Brain: no jargon, codes shown only in the sources section, nothing from
   `watching`, no drafts. In a text, the code of one of the sources gives way to its title and any other to "um registro
-  interno" ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 10). Both files are made or neither is.
+  interno", except inside an address, which stays whole ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 10).
+  Both files are made or neither is.
 - **Destinations.**
   - The local folder (default `<data>/exports`, changeable).
   - Optionally, a **Google Drive folder**, given by its link and written with the agent's Drive tools.

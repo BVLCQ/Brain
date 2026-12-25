@@ -45,6 +45,8 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
 10. **What an export leaves out.** Its reader has no Brain, so:
     - a code is written in the sources only. In a text, the code of one of the sources gives way to its title; any other
       becomes "um registro interno" and is not named, since it may be a task he only watches;
+    - an address (`https://…`) stays as he wrote it, with a code that is part of it: changed, it would lead nowhere;
+    - Brain 2's old forms (`A-0146`, `G1`, `P3.2`) stay as written, since they read as a paper size or a room as often as a code;
     - a goal's export has no tasks, and leaves out the win of a task he only watches; no proposal is in it, so no draft is;
       of its decisions, those in force; no person's name and no evidence, which may be a path on his machine;
     - what a reader cannot see in a text (control and reordering characters) is taken out, as in every text Brain hands
@@ -55,6 +57,8 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
 ## Consequences
 
 - The HTML file carries its own policy: no request leaves it, and no script runs in it but Brain's, by its digest.
+- In the Markdown a bare address is not a link in GitHub's reading of it. A program that looks for addresses after the
+  escapes are read (remark's does) still links one, to the address as written.
 - The page's controls answer the mouse and the browser's own keys. The keys of Brain's pages (E-02) are not in it: its reader
   does not know them.
 - A file is dated, and its name does not change from one export to the next (E-18, J-03).

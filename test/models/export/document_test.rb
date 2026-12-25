@@ -24,6 +24,12 @@ class Export::DocumentTest < ActiveSupport::TestCase
     assert_equal text, document(intro: text).intro
   end
 
+  test "keeps an address whole, with the code in it" do
+    told = document(intro: "PROJ-91: https://x.example/PROJ-91/TASK-0002?a=1 e TASK-0002", sources: [ source("PROJ-91", "Reforma") ])
+
+    assert_equal "Reforma: https://x.example/PROJ-91/TASK-0002?a=1 e um registro interno", told.intro
+  end
+
   test "takes out what a reader cannot see, and keeps a line's breaks only where a text has lines" do
     told = document(title: "um\u2028dois\u0085três\u0000\u202E", intro: "um\u2028dois\u2029três", sections: [ section("a\nb", table([ "c\u2029d" ], [ [ "e\nf" ] ])) ])
 
