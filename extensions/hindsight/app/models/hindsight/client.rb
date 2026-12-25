@@ -186,6 +186,10 @@ module Hindsight
     # same server, under this prefix (a quoted storage key).
     DOWNLOAD_PATH = "#{API}/files/download/"
 
+    # What an archive's address never holds: it is a path and nothing more, so no query and no fragment; and a `..` in
+    # any form (percent-encoded too) would read another path of the same host.
+    DOWNLOAD_UNSAFE = /[?#]|(?:\.|%2e){2}/i
+
     # An operation the server queued (a transfer export, or an import recorded against `bank`): `status` is one of
     # pending, processing, completed, failed, cancelled or not_found, with `error_message` when it failed, and for a
     # completed export the `result_metadata` naming the archive (`storage_key`, `download_url`, `byte_size`, `filename`).
@@ -201,6 +205,7 @@ module Hindsight
     def download(url, into:, limit: nil)
       path = url.to_s.delete_prefix(@base_url)
       raise ArgumentError, "not the memory server's download path: #{url.inspect}" unless path.start_with?(DOWNLOAD_PATH)
+      raise ArgumentError, "not a plain download path: #{url.inspect}" if DOWNLOAD_UNSAFE.match?(path)
 
       stream path, into:, limit:, headers: { "Accept" => "application/zip" }
     end

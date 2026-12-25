@@ -285,8 +285,8 @@ module Hindsight
       transferred { @client.operation(server_bank(recorded_on), operation_id) }
     end
 
-    # Streams the archive into `into` and answers the response's headers (Net::HTTP's own Hash: name → values); past
-    # `limit` bytes the read stops.
+    # Streams the archive into `into` and answers the response's headers (Net::HTTP's own Hash: name → values); `limit:`
+    # nil is unbounded. On any exception the bytes written so far stay in `into`, which the caller discards.
     def transfer_download(path, into:, limit: nil)
       transferred { @client.download(path, into:, limit:) }.to_hash
     end

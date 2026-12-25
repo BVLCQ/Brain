@@ -270,9 +270,12 @@ module Brain
       # written), so the call's row in the register would not outlive it (#125). It is refused before anything is sent.
       #
       # `into:` (an IO) and `limit:` (bytes) are Outbound's streaming read, handed on as they are (P5-10e): a large
-      # answer, a memory bank's archive, is written there as it arrives and never held whole, and the read stops with
-      # Outbound::TooLarge once it passes the limit. The response comes back with its body unread. The option is the
-      # public API's, as every call here is: the Core's runtime and an extension's client use it the same way.
+      # answer, a memory bank's archive, is written there as it arrives and never held whole. `limit:` defaults to
+      # nothing, which is unbounded; with one, the read stops with Outbound::TooLarge once it passes it. On any
+      # exception (TooLarge, Overdue, Unavailable when the host stops answering mid-stream) the bytes written so far
+      # stay in the IO: a caller discards the IO on any exception, and keeps it only on a returned response, whose
+      # body is unread. The option is the public API's, as every call here is: the Core's runtime and an extension's
+      # client use it the same way.
       def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {}, secret: nil, timeout: nil, into: nil, limit: nil)
         manifest = registry.manifest(extension)
         raise Refused.new(:not_loaded, field: "name", extension: extension.to_s) unless manifest

@@ -11,6 +11,7 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
   BANK = "brain"
   # The archive's bytes as the cassette of §1.3 carries them: the fixture generator's tiny ZIP.
   ZIP = FakeHindsight.zip({ "manifest.json" => "{\"bank_id\":\"brain\"}" })
+  DOWNLOAD = "/v1/default/files/download"
   KNOWLEDGE = "brain-knowledge"
 
   setup do
@@ -197,6 +198,19 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
         [ error.status, error.detail ]
       assert_equal [ true, true ], [ @client.delete_bank("brain-restauro-1").fetch("success"), @client.delete_bank("brain-restaurado").fetch("success") ]
     end
+  end
+
+  # The review's finding (#198): the prefix guard admitted `..` inside it, a same-host read of another path. An archive's
+  # address is a path and nothing more: `..` in any form, a query or a fragment is refused before anything is sent.
+  test "refuses a dot-dot in any form, a query and a fragment in the archive's address, before anything is sent" do
+    WebMock.reset_executed_requests!
+    base = "#{DOWNLOAD}/banks/brain/exports/x/transfer.zip"
+    forged = [ "../../banks/brain", "%2e%2e/%2E%2e/banks/brain", ".%2e/banks/brain", "%2e./banks/brain" ].map { "#{DOWNLOAD}/#{it}" }
+    forged += [ "#{base}?limit=1", "#{base}#fragment" ]
+
+    forged.each { |path| assert_raises(ArgumentError, path) { @client.download(path, into: Tempfile.new("archive")) } }
+    assert_not_requested :get, %r{files/download}
+    assert_not_requested :get, %r{/banks/brain\z}
   end
 
   test "on the cassette: the memory export route refuses a knowledge bank's id, and an operation nobody queued answers not_found" do

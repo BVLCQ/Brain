@@ -209,7 +209,19 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
       assert_raises(Outbound::TooLarge) do
         Brain::Extensions.request("caderno", "memory.server", "#{HEALTH}/archive", payload_class: "none", into:, limit: 1.megabyte)
       end
+      assert_operator chunks.sum, :>, 0, "the bytes written before the limit stay in the IO: a caller discards it on any exception"
       assert_operator chunks.sum, :<=, 1.megabyte, "the read stops once past the limit, before the chunk that crossed it is written"
+
+      chunks.clear
+      stopped = Net::HTTPOK.new("1.1", "200", "OK")
+      stopped.define_singleton_method(:read_body) do |&block|
+        block.call(body.byteslice(0, 65_536))
+        raise Errno::EPIPE, "the host stopped answering"
+      end
+      http.define_singleton_method(:request) { |_request, &block| block.call(stopped) }
+      error = assert_raises(StandardError) { Brain::Extensions.request("caderno", "memory.server", "#{HEALTH}/archive", payload_class: "none", into:) }
+      refute_kind_of Outbound::TooLarge, error
+      assert_equal [ 65_536 ], chunks, "the bytes that arrived before the host stopped stay in the IO, which a caller discards"
     end
   end
 

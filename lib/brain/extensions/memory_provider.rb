@@ -24,7 +24,9 @@ module Brain
     #     path of the same server; `byte_size`; `filename`). `recorded_on` is a bank key, or a server bank id as it is;
     #   - `transfer_download(path, into:, limit: nil)` streams the archive at `path` into the IO as it arrives, never
     #     held whole, and answers the response's headers as a Hash (Content-Type, Content-Disposition, and
-    #     Content-Length when the server knew the size); past `limit` bytes the read stops;
+    #     Content-Length when the server knew the size); `limit:` nil is unbounded, and past a limit the read stops. On
+    #     any exception the bytes written so far stay in the IO, which the caller discards: it keeps the IO only on a
+    #     returned answer;
     #   - `delete_bank(bank)` deletes a whole bank on the server; one it does not hold counts as deleted;
     #   - `create_anchor(id)` creates the scratch bank a restore's operation is recorded against: the server needs a bank
     #     that exists, and the restored one must not;
