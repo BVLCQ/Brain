@@ -19,6 +19,8 @@ module Brain
     # - The folder keeps a manifest of what Brain wrote, by digest. A file the user changed since, or one Brain did not
     #   write, is refused before anything is written, unless `--force`; a file of an earlier install that this one no
     #   longer has is removed only if the user left it as it was.
+    # - The skills of the extensions are texts his agent will follow, so only Conectar, which he presses, writes them
+    #   (Extension::Skills), under `extensions/`. The CLI does not know them: it leaves what Conectar wrote as it is.
     # - Each file is written whole (a temporary file, then a rename), 0644.
     #
     # Nothing it writes or prints is a secret, and it opens no connection: it reads the files it ships with. Plain Ruby, no
@@ -36,17 +38,21 @@ module Brain
       NAME = Brain::Constants::MCP_SERVER_NAME
 
       MANIFEST = ".brain-skill.json"
+      EXTENSIONS = "extensions/"
       RELATIVE = %r{\A(?:[a-z0-9][a-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_-]*\.md\z}
 
       Outcome = Data.define(:folder, :written, :unchanged, :removed)
 
       # `root` is the skills folder of an agent's own config folder (Configurações › Agentes, spec/07 §6), in place of the
       # agent's default one; it must lie inside the home all the same.
-      def initialize(agent:, force: false, home: nil, root: nil)
+      #
+      # `extensions` is the texts of the extensions' skills by path inside the skill, or nil for who does not know them.
+      def initialize(agent:, force: false, home: nil, root: nil, extensions: nil)
         @agent = agent
         @force = force == true
         @home = home
         @root = root
+        @extensions = extensions
       end
 
       def call
@@ -54,9 +60,11 @@ module Brain
         home = real_home
         folder = File.join(@root ? @root.to_s : File.join(home, relative), NAME)
 
-        files = self.files
-        preflight!(folder, home, files)
+        inside_home!(folder, home)
         manifest = read_manifest(folder)
+        kept = @extensions ? {} : manifest.select { |path, _| path.start_with?(EXTENSIONS) }
+        files = self.files(extensions: kept.any? || @extensions.to_h.any?)
+        preflight!(folder, home, files)
         states = files.to_h { |path, content| [ path, state(folder, path, content, manifest) ] }
         refuse_changed(states) unless @force
 
@@ -64,8 +72,8 @@ module Brain
           write(folder, home, path, files[path])
           path
         end
-        removed = remove_stale(folder, manifest, files)
-        write(folder, home, MANIFEST, JSON.pretty_generate("brain_skill" => 1, "files" => files.transform_values { digest(it) }.sort.to_h) + "\n")
+        removed = remove_stale(folder, manifest.except(*kept.keys), files)
+        write(folder, home, MANIFEST, JSON.pretty_generate("brain_skill" => 1, "files" => files.transform_values { digest(it) }.merge(kept).sort.to_h) + "\n")
 
         Outcome.new(folder:, written:, unchanged: files.size - written.size, removed:)
       end
@@ -117,16 +125,19 @@ module Brain
       end
 
       # What the skill folder holds, by path inside it: the SKILL.md (its head naming this install's MCP server and CLI
-      # command, B-10), each prompt, and the extraction templates.
-      def files
+      # command, B-10), each prompt, the extraction templates, and the extensions' skills, which the SKILL.md points to when
+      # there is any (`extensions`).
+      def files(extensions: @extensions.to_h.any?)
         prompts = SkillPack.prompts
         index = prompts.map { "- `prompts/#{it.name}.md`: #{it.description}" }
         head = SkillPack.skill_head.gsub("{{servidor}}", NAME).gsub("{{comando}}", Brain::Launcher::Instance::COMMAND)
+        index += [ "", "As skills das extensões ligadas estão em `extensions/index.md`, que diz de qual extensão é cada uma." ] if extensions
         skill = [ head.rstrip, "", *index, "", SkillPack.rules.rstrip, "" ].join("\n")
 
         { "SKILL.md" => skill }
           .merge(prompts.to_h { [ "prompts/#{it.name}.md", it.body ] })
           .merge(SkillPack.extraction_templates.to_h { |kind, text| [ "templates/extraction/#{kind}.md", text ] })
+          .merge(@extensions.to_h)
           .each_key { raise Failure.new("unexpected", "A skill desta instalação tem um arquivo de nome inválido.") unless RELATIVE.match?(it) }
       end
 

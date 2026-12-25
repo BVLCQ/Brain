@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/package_fixtures"
 
 # Native local extensions as the owner and the updater move them (N-06, spec/11 §8): turned on only after a check, by
 # the owner (in person or relayed) or the system, the row first and the boot file after, then Brain starts again to load
@@ -6,7 +7,7 @@ require "test_helper"
 # saved, pre-checked, left out of the Core's start, and turned back on one by one. The checker stands in for the
 # throwaway process (test/lib/brain/native_extensions/check_test.rb runs the real one on the same fixtures).
 class Extension::NativesTest < ActiveSupport::TestCase
-  include NativeFixtures
+  include NativeFixtures, PackageFixtures
 
   setup do
     %w[ forno_painel forno_quebrado forno_migra ].each { place_native(it) }
@@ -24,6 +25,21 @@ class Extension::NativesTest < ActiveSupport::TestCase
     assert_equal({ "extension" => "forno_painel" }, Event.where(action: "extension_enabled").last.particulars)
     assert_equal [ "forno_painel" ], native_state.read["on"]
     assert_equal 1, @restarts
+  end
+
+  test "lists as off one whose name a package took, and still turns it off with developer mode and after a start" do
+    write_package
+    row = Extension.create!(name: "pedidos_demo", kind: "native_local", version: "1.0.0", enabled: true)
+
+    with_packages do
+      assert_equal false, Extension::Natives.list.find { it.name == "pedidos_demo" }.on
+      Extension::Natives.sync_now
+      assert_equal [ false, I18n.t("native_extensions.reasons.not_loaded") ], [ row.reload.enabled, row.last_error ]
+
+      row.update_columns(enabled: true)
+      acting_as(:owner) { Extension::Natives.turn_off_all }
+      assert_not row.reload.enabled
+    end
   end
 
   test "keeps one that fails its check off, says why, and asks for no restart" do

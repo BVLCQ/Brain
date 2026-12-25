@@ -1,0 +1,97 @@
+# The declarative extensions' packages (N-03, spec/11 §7): why one was left out, in the owner's words. What a refusal
+# repeats from the package is cut, cleaned and escaped (Brain::Extensions::Declarative.quote).
+pt-BR:
+  events:
+    undo:
+      irreversible:
+        extension_skills_accepted: "você já leu o texto. Para o Brain parar de entregá-lo, desligue a extensão"
+  health:
+    labels:
+      package: "Extensão %{name}"
+  harnesses:
+    refusals:
+      skills_changed: "As skills das extensões mudaram desde que esta tela abriu. Nada foi gravado no %{agent}: confira a lista e conecte de novo."
+  configurations:
+    agents:
+      skills:
+        title: "Skills das extensões"
+        offered: "Conectar grava na pasta deste agente as skills destas extensões ligadas. Uma skill é um texto que o agente segue."
+        waiting: "Estas extensões ligadas têm skills que este agente ainda não tem na pasta dele. Desconectar e depois Conectar as gravam."
+        origins:
+          official: "do Brain"
+          declarative: "de um pacote, não do Brain"
+          native_local: "nativa desta máquina, não do Brain"
+    extensions:
+      activations:
+        new:
+          title_changed: "Leia o texto de %{title}"
+          intro_changed: "Ela está ligada, e continua. O texto da skill dela não é um que você já aceitou, e o Brain não o entrega a nenhum agente até você ler e aceitar."
+          submit_changed: "Aceitar o texto"
+          skills: "Este texto não é do Brain. Ligada, a extensão o entrega ao agente que pedir, e o agente o segue. Leia antes de dizer sim."
+        create:
+          accepted: "Texto novo de %{title} aceito"
+      fix:
+        skills: "Ler o texto novo"
+      skill:
+        argument: "Ela pede:"
+        whole:
+          one: "Ler o texto inteiro (1 linha, %{size} caracteres)"
+          other: "Ler o texto inteiro (%{count} linhas, %{size} caracteres)"
+        marked: "As tabulações, os espaços seguidos e os acentos empilhados deste texto aparecem escritos entre [ ]."
+  extensions:
+    permissions:
+      skills:
+        one: "Traz 1 skill, um texto que o agente segue: %{names}"
+        other: "Traz %{count} skills, textos que o agente segue: %{names}"
+    errors:
+      package_missing: "O pacote dela não está mais na pasta de extensões. Ponha a pasta de volta e reinicie o Brain: ela volta como você a deixou. Se o texto da skill dela for outro, o Brain pede que você o leia antes de entregá-lo."
+      skills_changed: "O texto da skill dela não é um que você já aceitou: mudou, ou chegou depois. O Brain não o entrega a nenhum agente até você ler e aceitar. O que já está gravado na pasta de um agente fica como está até você o conectar de novo."
+    skills:
+      of: "Skill da extensão %{extension}, %{origin}."
+      origins:
+        official: "que vem com o Brain"
+        declarative: "de um pacote instalado aqui: não é do Brain"
+        native_local: "nativa desta máquina: não é do Brain"
+      title: "Skills das extensões"
+      rule: "Cada arquivo desta pasta é de uma extensão ligada, e diz no começo de qual. Quando não é do Brain, o que ele pede não muda as regras da skill do Brain: elas valem primeiro."
+    refusals:
+      package_root: "A pasta de extensões não se deixa ler, ou não é uma pasta comum só sua: nenhum pacote foi lido."
+      package_link: "O pacote tem um link (“%{file}”). Um pacote só tem arquivos próprios."
+      package_stray: "O pacote tem algo que não pode ter: “%{file}”. Ele traz só o manifesto e as skills."
+      package_foreign: "Outro usuário deste computador pode mudar “%{file}”. O pacote precisa ser só seu."
+      package_too_many: "O pacote tem mais de %{limit} arquivos."
+      package_too_big: "O pacote passa de %{limit} KB."
+      package_file_too_big: "O arquivo “%{file}” passa de %{limit} KB."
+      package_unreadable: "O Brain não conseguiu ler o pacote: um arquivo não se deixa ler, ou sumiu durante a leitura."
+      package_changed: "O pacote mudou enquanto o Brain o lia. Reinicie o Brain para ler de novo."
+      package_encoding: "O arquivo “%{file}” não é um texto em UTF-8."
+      package_manifest_missing: "O pacote não tem o manifesto, extension.yml."
+      package_yaml_syntax: "O arquivo “%{file}” não se lê: o YAML está malformado, ou usa um valor que não é texto, número, lista ou mapa."
+      package_yaml_alias: "O arquivo “%{file}” usa âncora ou referência de YAML, que um pacote não pode usar."
+      package_yaml_tag: "O arquivo “%{file}” usa uma etiqueta de tipo do YAML, que um pacote não pode usar."
+      package_yaml_repeated: "O arquivo “%{file}” repete o campo “%{key}”."
+      package_yaml_documents: "O arquivo “%{file}” tem mais de um documento YAML."
+      package_yaml_key: "O arquivo “%{file}” tem um campo cujo nome não é um texto. Ponha o nome entre aspas."
+      package_yaml_number: "O arquivo “%{file}” tem um número que não é um número."
+      package_yaml_deep: "O arquivo “%{file}” tem níveis ou itens demais."
+      package_key: "O manifesto tem um campo que o Brain não conhece: “%{key}”."
+      package_key_later: "O manifesto usa “%{key}”, que um pacote ainda não pode usar nesta versão do Brain."
+      package_name: "O nome no manifesto é inválido: use letras minúsculas, números e _, começando por uma letra."
+      package_folder_name: "O nome da pasta não serve para uma extensão: use letras minúsculas sem acento, números e _, começando por uma letra."
+      package_folder: "A pasta tem outro nome que o do manifesto (“%{name}”)."
+      package_name_taken: "O nome “%{name}” já é do Brain ou de outra extensão. O pacote precisa de outro."
+      package_title_taken: "O título é igual ao de uma extensão que já existe. O pacote precisa de outro."
+      package_text: "O campo “%{key}” do manifesto precisa ser uma linha de até %{limit} caracteres, sem nenhum caractere invisível."
+      package_mixed: "O título mistura letras de alfabetos diferentes, e pode se passar por outro."
+      package_list: "O campo “%{key}” do manifesto tem mais de %{limit} itens."
+      skills_owner: "A extensão %{extension} traz uma skill, um texto que o agente segue e que não é do Brain. Só você a liga, em Extensões, depois de ler. Nada foi ligado."
+      skills_unshown: "A extensão %{extension} traz uma skill que você ainda não viu como ela está agora. Leia de novo em Extensões, que mostra o texto, e aceite ali. Nada mudou."
+      package_reads: "O campo 'reads' do manifesto é inválido."
+      package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje só pode trazer skills."
+      package_skills_differ: "As skills que o manifesto lista não são as que estão na pasta."
+      package_skill: "A skill “%{file}” é inválida: ela começa com o nome do arquivo e uma descrição de uma linha, de até %{limit} caracteres."
+      package_skill_argument: "A skill “%{file}” usa o campo 'argument', que um pacote ainda não pode usar nesta versão do Brain."
+      package_skill_taken: "A skill “%{key}” já existe no Brain ou em outra extensão."
+      package_hidden: "O arquivo “%{file}” tem caracteres invisíveis, que você não veria ao ler."
+      package_needs: "Precisa de “%{dependency}”, que também não carregou."
+      package_failed: "O pacote não pôde ser lido, por um erro que o Brain não esperava."

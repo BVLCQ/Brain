@@ -50,6 +50,16 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     end
   end
 
+  test "turns off an extension whose package is not loaded, so it does not come back on with the package" do
+    package = extensions(:recall_lite).tap { it.update_columns(enabled: true) }
+    copy = another_brain
+    going_live(changed { Extension.find_by!(name: "recall_lite").turn_off }, arriving: copy) do |told|
+      assert_not package.reload.enabled
+      assert_equal [ "extension:recall_lite" ], told["stays_off"].keys
+      assert_equal "extension_disabled", package.events.order(:id).last.action
+    end
+  end
+
   test "keeps on what is on in both, as he has it today" do
     OPENINGS.each do |name, (_, _, change)|
       next unless change

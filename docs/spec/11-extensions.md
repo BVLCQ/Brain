@@ -349,7 +349,8 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
   What it enhances stays as it is. Each switch records `extension_enabled`, naming the extension that asked for it.
   A chain that brings a memory provider first turns off the provider that is on, with whatever requires it by name
   (§4). Turning on then never acts from the switch alone: the dialog lists the provider that goes off, and what goes
-  with it, before the chain, and counts their pending Revisão items, which leave the queue (O-06). Unattended runs
+  with it, before the chain, and counts their pending Revisão items, which leave the queue (O-06). Nor does it when the chain
+  brings a package's skill (§7): the dialog shows the text whole, and only the owner in person turns it on. Unattended runs
   cannot turn extensions on, and an agent alone does not turn on one the owner turned off, nor a chain that needs it
   (D-11): he does, or the agent relays his words.
 - **Turning off** (`Extension#turn_off`) first turns off whatever is on and would lose something it requires: a
@@ -414,6 +415,39 @@ to R1 and R5 (§8).
   extension brings a template.
 - **Skills and routines** are Markdown prompts and schedules. They reach Brain through the command layer and the
   outside world through the agent.
+
+**The package** (P7-01b, [ADR-0030](../adr/0030-the-declarative-package.md)). A declarative extension is a folder of text
+files in the data folder, `extensions/<name>/`: `extension.yml` (§4) with one more key, `declarative`, which names what the
+package brings, and its skills in `mcp/prompts/<skill>.md`. Records, commands, templates and screens join the layout with
+the part of the runtime that runs each; until then a package that names one is refused.
+
+- Any other file or folder, a link, a pipe, a file another user may change, a folder whose name is not the manifest's, more
+  than 64 files, 1 MB in all or 64 KB in one refuses the package. Each file is read once, with no link followed, and what was
+  read is what is judged and used.
+- Its YAML is plain data: no anchor, alias, tag, merge, repeated key, second document or number that is none, at most 16
+  levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors`, `routines`, `egress` or
+  `outbound` that nothing yet holds it to.
+- `requires`, `enhances`, `requires_capability` and `reads` have at most 32 items each.
+- A name is refused when a loaded or a native extension, an area of the Core's commands or tools, a constant or a root of
+  the Core's texts has it; so are the title of another extension, compared by letters and digits alone, a title in
+  more than one alphabet, and a skill's name already taken. A skill with an `argument` is refused until a package needs one.
+- Packages load after the officials and the natives, the required ones first. One that breaks a rule, whatever the error, is
+  left out with its reason, and so is whoever requires it; Brain starts and the others load. Extensões shows it off with
+  the reason and Saúde an error. Nothing is written: the owner's switch stays, and a repaired package comes back at the next
+  start. What a reason repeats of the package is cut, on one line, with nothing invisible.
+- A package that did not load is off for every reader, whatever its switch says, and one named like a native extension whose
+  row is still there never runs.
+- A package that brings a skill is turned on only by the owner in person, from the dialog that shows its whole text: no agent
+  turns it on, by itself or relaying him (Q-75).
+- A skill is an MCP prompt while its extension is on, and says first which extension it is of and that it is not Brain's, with
+  Brain's rules after it. In an agent's folder it is written only by the owner's press on Conectar, after the page named each
+  extension that brings one, said which is not Brain's and had its text to be read; a skill that is not the one the page
+  showed is not written.
+- A skill that changed since the owner accepted it, or that came later, goes to no agent, as a prompt or by Conectar, until he
+  reads and accepts it in person on the extension's card (`extension_skills_accepted`); the extension stays on meanwhile, and
+  what an agent has in its folder stays until the next Conectar (Q-74).
+- The file says whose it is. `brain skill install` keeps what Conectar wrote and never
+  writes one; a file of the owner's with the same name stays, and the install says so.
 
 The runtime is built only to the level its first real users need (N-08, the evidence rule). The first official
 declarative extension is `reports`.

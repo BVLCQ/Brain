@@ -17,6 +17,21 @@ module Brain
         @manifests = {}
         @engines = {}
         @entries = POINTS.index_with { [] }
+        @packages = {}
+        @broken = {}
+      end
+
+      # The packages in the data folder that loaded, and those left out, by the name their card has (spec/11 §7).
+      attr_reader :packages, :broken
+
+      def add_package(package)
+        add(package.manifest)
+        package.skills.each { register(:skill, extension: package.name, key: it.name, prompt: it) }
+        packages[package.name] = package
+      end
+
+      def leave_out(left)
+        broken[left.name] = left
       end
 
       def add(manifest, engine: nil)
@@ -36,6 +51,7 @@ module Brain
         name = name.to_s
         @manifests.delete(name)
         @engines.delete(name)
+        @packages.delete(name)
         @entries.each_value { |entries| entries.reject! { it.extension == name } }
         @view_resolvers = nil
       end

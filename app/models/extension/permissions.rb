@@ -1,6 +1,7 @@
 # What a set of extensions may do, generated from their manifests (R3): what they read, the records they keep, the
-# doors they declare, the routines they run and where they connect. Summed over a chain that turns on together
-# (spec/11 §5.6), so the screen never says less than the manifests do. Each line is plain words, never a command.
+# doors they declare, the routines they run, where they connect and the skills they bring. Summed over a chain that turns
+# on together (spec/11 §5.6), so the screen never says less than the manifests do. Each line is plain words, never a
+# command.
 class Extension::Permissions
   def initialize(manifests)
     @manifests = manifests
@@ -8,8 +9,14 @@ class Extension::Permissions
   end
 
   def lines
-    lines = [ reads, records, doors, routines, connections ].compact
+    lines = [ reads, records, doors, routines, connections, skills ].compact
     lines.any? ? lines : [ t(:nothing) ]
+  end
+
+  # The texts it brings for his agents to follow, by name; nil when it brings none.
+  def skills
+    names = Extension::Skills.of(@names).flat_map(&:prompts).map(&:name)
+    t(:skills, count: names.size, names: names.to_sentence) if names.any?
   end
 
   private

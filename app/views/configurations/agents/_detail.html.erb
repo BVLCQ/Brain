@@ -78,6 +78,7 @@
       <p class="text-sm text-muted"><%= t(".scopes_default") %></p>
     <% end %>
 
+    <%= render "configurations/agents/skills", entry:, skills: %>
     <%= render "configurations/agents/rules", entry:, rules: %>
 
     <% if entry.connected? %>

@@ -15,8 +15,18 @@ class Configurations::AgentsController < Configurations::BaseController
       @other_agent = params[:agente] == OTHER
       @entry = @roster.pick(params[:agente]) unless @other_agent
       @rules = @entry.harness.readable_rules if @entry
+      set_skills if @entry
       @mcp_url = "#{request.base_url}/mcp"
       @access_tokens = AccessToken.active.includes(:harness).order(created_at: :desc, id: :desc).to_a
       @draft ||= AccessToken.new(scopes: AccessToken::DRAFT_SCOPES)
+    end
+
+    # The extensions' skills Conectar would write, or, for a connected agent, those it does not have yet.
+    def set_skills
+      @skills = Extension::Skills.offered
+      if @entry.connected? && @skills.any?
+        consented = @entry.harness.consented_skills
+        @skills = @skills.reject { consented.include?(it.token) }
+      end
     end
 end

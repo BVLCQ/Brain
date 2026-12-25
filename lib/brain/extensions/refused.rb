@@ -7,8 +7,12 @@ module Brain
 
       def initialize(reason, field: nil, **values)
         @reason = reason
+        @cycle = values[:cycle]
         super(I18n.t(reason, scope: "extensions.refusals", field:, **values), field:)
       end
+
+      # The names that go round, when what was refused is a circle of dependencies (Resolver).
+      def cycle = @cycle.to_s.split(" → ")
     end
   end
 end

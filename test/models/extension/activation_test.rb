@@ -98,7 +98,7 @@ class Extension::PermissionsTest < ActiveSupport::TestCase
     lines = Extension::Permissions.new([ Brain::Extensions.registry.manifest("batches") ]).lines
 
     assert_equal [ "Lê tarefas", "Guarda só os registros dela (BATCH-)", "Porta: Quadro de fornadas · cada envio passa por você",
-      "Roda 1 rotina" ], lines
+      "Roda 1 rotina", "Traz 1 skill, um texto que o agente segue: oven" ], lines
   end
 
   test "names another extension's records by its title, the Core's scopes by name, and connections as Privacidade does" do

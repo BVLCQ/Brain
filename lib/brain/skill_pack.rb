@@ -60,19 +60,21 @@ module Brain
     end
 
     def prompt(path)
-      path = path.to_s
-      relative = path.delete_prefix("#{ROOT}/")
-      match = FRONTMATTER.match(read_file(path)) or raise Invalid, "#{relative} has no frontmatter"
-      meta = YAML.safe_load(match[1])
-      raise Invalid, "#{relative}: the frontmatter is not a map" unless meta.is_a?(Hash)
+      parse(read_file(path.to_s), name: File.basename(path.to_s, ".md"), label: path.to_s.delete_prefix("#{ROOT}/"))
+    end
 
-      name, description, argument = meta.values_at("name", "description", "argument")
-      unless name.is_a?(String) && NAME.match?(name) && name == File.basename(path, ".md")
-        raise Invalid, "#{relative}: the name must be the file's own, in lowercase"
-      end
-      raise Invalid, "#{relative}: no description" unless description.is_a?(String) && !description.strip.empty?
-      raise Invalid, "#{relative}: the argument is a sentence" unless argument.nil? || (argument.is_a?(String) && !argument.strip.empty?)
-      raise Invalid, "#{relative}: only name, description and argument" unless (meta.keys - %w[ name description argument ]).empty?
+    # A prompt from its text, once read: a package's is judged and parsed from the bytes read once, never from its path
+    # again (Brain::Extensions::Declarative::Package). `meta` reads the frontmatter.
+    def parse(text, name:, label: "#{name}.md", meta: ->(yaml) { YAML.safe_load(yaml) })
+      match = FRONTMATTER.match(text) or raise Invalid, "#{label} has no frontmatter"
+      fields = meta.call(match[1])
+      raise Invalid, "#{label}: the frontmatter is not a map" unless fields.is_a?(Hash)
+
+      description, argument = fields.values_at("description", "argument")
+      raise Invalid, "#{label}: the name must be the file's own, in lowercase" unless NAME.match?(name) && fields["name"] == name
+      raise Invalid, "#{label}: no description" unless description.is_a?(String) && !description.strip.empty?
+      raise Invalid, "#{label}: the argument is a sentence" unless argument.nil? || (argument.is_a?(String) && !argument.strip.empty?)
+      raise Invalid, "#{label}: only name, description and argument" unless (fields.keys - %w[ name description argument ]).empty?
 
       Prompt.new(name:, description:, argument:, body: match[2].strip + "\n")
     end

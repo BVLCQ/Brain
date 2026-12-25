@@ -21,6 +21,9 @@ module Brain
         self
       end
 
+      # Refuses extension `name` when what it needs itself cannot be met, whatever the others need.
+      def check_one(name) = check_manifest(@manifests.fetch(name))
+
       # The names, each after what it depends on; ties go by name, so the order is the same on every machine.
       def order(names = @manifests.keys)
         pending = names.index_with { dependencies_of(it) & names }

@@ -6,7 +6,7 @@ class Configurations::AgentConnectionsController < Configurations::BaseControlle
 
   def create
     starts_over = !@harness.connected? || @harness.leftover?
-    @harness.connect(scopes: Harness.scopes(relay: chosen?(:relay), write: chosen?(:write)), url: request.base_url)
+    @harness.connect(scopes: Harness.scopes(relay: chosen?(:relay), write: chosen?(:write)), url: request.base_url, skills: asked[:skills].to_a)
     back_to_agent notice: [ t("configurations.agent_connections.create.started", agent: @harness.name), (aside_left if starts_over) ].compact.join(" ")
   end
 
@@ -33,7 +33,8 @@ class Configurations::AgentConnectionsController < Configurations::BaseControlle
     end
 
     # Reading is always given; relaying and writing are the owner's ticks (F-03). Nothing else is a scope here.
-    def chosen?(scope)
-      params.expect(connection: %i[ relay write ])[scope] == "1"
-    end
+    def chosen?(scope) = asked[scope] == "1"
+
+    # His ticks, and the extensions' skills the page named, by content (Extension::Skills).
+    def asked = params.expect(connection: [ :relay, :write, skills: [] ])
 end

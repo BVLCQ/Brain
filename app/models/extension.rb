@@ -21,12 +21,13 @@ class Extension < ApplicationRecord
     end
 
     # Turns an extension on by name, as Configurações › Extensões does. An official extension ships in the release
-    # (spec/11 §9), so its row, and those of the officials its chain needs, are written the first time it turns on.
+    # (spec/11 §9), and a package waits in the data folder (§7), so the row of either, and those its chain needs, are
+    # written the first time it turns on.
     # Returns the names turned on, like #turn_on.
-    def turn_on(name, consent: [], prov: nil, source: nil)
+    def turn_on(name, consent: [], skills: [], prov: nil, source: nil)
       transaction do
         install_chain(name.to_s)
-        find_by!(name: name.to_s).turn_on(consent:, prov:, source:)
+        find_by!(name: name.to_s).turn_on(consent:, skills:, prov:, source:)
       end
     end
 
@@ -34,15 +35,19 @@ class Extension < ApplicationRecord
       def install_chain(name)
         if Brain::Extensions.registry.manifest(name)
           Brain::Extensions::Resolver.new(Brain::Extensions.registry.manifests).chain(name, on: on.pluck(:name)).each do |member|
-            find_or_create_by!(name: member) { it.version = Brain::Extensions.registry.manifest(member).version }
+            find_or_create_by!(name: member) do |row|
+              row.version = Brain::Extensions.registry.manifest(member).version
+              row.assign_attributes(kind: "declarative", source: "local") if Brain::Extensions.registry.packages.key?(member)
+            end
           end
         end
       end
   end
 
-  # The manifest the loader read for this extension, or nil when it is not loaded in this process.
+  # The manifest the loader read for this extension, or nil when it is not loaded in this process: a package that took a
+  # native's name is not this one.
   def manifest
-    Brain::Extensions.registry.manifest(name)
+    Brain::Extensions.registry.manifest(name) unless native? && Brain::Extensions.registry.packages.key?(name)
   end
 
   private

@@ -47,7 +47,7 @@ module Health::Checks
   extend self
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
-  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore kept memory natives extensions ].freeze
+  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore kept memory natives packages extensions ].freeze
 
   def all
     EVERY.flat_map { |check| guarded(check) { Array(send(check)) } }
@@ -325,6 +325,15 @@ module Health::Checks
         label: I18n.t("health.labels.native", name: row.name), cause: I18n.t("health.checks.natives.failed", name: row.name, error: row.last_error))
     end
     [ suspended, *failed ].compact
+  end
+
+  # The declarative extensions' packages (N-03, spec/11 §7): an error for each one that is left out, with its reason, one
+  # that he left on and whose package is gone among them (Extension::LeftOut). Its reason is `extension`, so the support
+  # bundle never names it.
+  def packages
+    Extension::LeftOut.all(Extension.switched_on).values.map do |left|
+      Finding.new(check: "#{left.name}.package", level: "erro", cause: left.message, reason: "extension", label: I18n.t("health.labels.package", name: left.title))
+    end
   end
 
   # Each extension's check answers a HealthFinding; one that fails is itself an error on Saúde, never a broken page.

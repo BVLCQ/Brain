@@ -1,9 +1,10 @@
 require "test_helper"
+require "support/package_fixtures"
 
 # Configurações › Extensões' list (spec/11 §9; pick B of `ext-instaladas`): every extension the release brings and every
 # one installed, the officials by category, each with its state, chain, doors' consent, waiting items and errors.
 class Extension::InstalledListTest < ActiveSupport::TestCase
-  include TestExtension
+  include TestExtension, PackageFixtures
 
   test "files the officials by category, in the categories' order, and the others after them" do
     list = Extension::InstalledList.new
@@ -45,6 +46,28 @@ class Extension::InstalledListTest < ActiveSupport::TestCase
     with_cold_oven do
       assert_equal [ [ "Forno: O forno esfriou.", :health ] ], card("batches").errors.map { [ it.message, it.fix ] }
     end
+  end
+
+  test "shows a package as declarative, off until he turns it on, and marks nothing of it as Brain's" do
+    write_package
+    with_packages do
+      assert_equal [ "declarative", false, false, [] ], card("pedidos_demo").then { [ it.kind, it.official?, it.on, it.errors ] }
+      assert_includes Extension::InstalledList.new.others.map(&:name), "pedidos_demo"
+    end
+  end
+
+  test "shows a package that was left out off, with its reason and no switch, whatever his switch says" do
+    write_package(files: { "app.js" => "x" })
+    Extension.create!(name: "pedidos_demo", kind: "declarative", version: "1.0.0", enabled: true)
+    with_packages do
+      card = card("pedidos_demo")
+      assert_equal [ "declarative", false, false ], [ card.kind, card.on, card.switchable? ]
+      assert_equal [ [ "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto e as skills.", :package ] ], card.errors.map { [ it.message, it.fix ] }
+    end
+  end
+
+  test "says a package's folder is gone, never that Brain needs an update" do
+    assert_equal [ [ I18n.t("extensions.errors.package_missing"), :package ] ], card("recall_lite").errors.map { [ it.message, it.fix ] }
   end
 
   private

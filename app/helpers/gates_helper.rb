@@ -13,12 +13,15 @@ module GatesHelper
 
   # Under a line whose values were cut: each of them whole, in a box of its own, before he decides.
   def gate_whole(line)
-    return if line.whole.empty?
+    whole_text(t("gates.line.whole"), line.whole) if line.whole.any?
+  end
 
+  # Texts of somebody else's to be read whole, behind the control `label` names; a block's words come before them.
+  def whole_text(label, texts, &note)
     key = (WHOLE_KEY unless @whole_key_given)
     @whole_key_given = true
     tag.details class: "text-xs", data: { whole: true } do
-      safe_join [ tag.summary(t("gates.line.whole"), **hotkey_options(key, class: "link w-fit cursor-pointer")), *line.whole.map { theirs_box(it) } ]
+      safe_join [ tag.summary(label, **hotkey_options(key, class: "link w-fit cursor-pointer")), (capture(&note) if note), *texts.map { theirs_box(it) } ]
     end
   end
 

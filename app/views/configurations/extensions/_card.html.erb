@@ -22,7 +22,11 @@
 
     <% if card.summary %>
       <%# The switch above may act in one press: what an extension that is not Brain's says of itself is marked. %>
-      <p class="text-sm text-muted"><%= card.official? ? card.summary : theirs(card.summary) %></p>
+      <p class="grow-0 text-sm text-muted"><%= card.official? ? card.summary : theirs(card.summary) %></p>
+    <% end %>
+
+    <% if card.skills %>
+      <p class="grow-0 text-xs" data-extension-skills><%= card.skills %></p>
     <% end %>
 
     <%= render "configurations/extensions/chain", label: t("configurations.extensions.card.requires"), links: card.requires, kind: "requires" %>
@@ -53,10 +57,13 @@
     <% end %>
 
     <% card.errors.each do |error| %>
-      <div class="flex flex-wrap items-center gap-2" data-extension-error="<%= error.fix %>">
-        <span class="status status-warning shrink-0" aria-hidden="true"></span>
-        <p class="min-w-0 flex-1 text-xs"><%= error.fix == :turn_on ? theirs(error.message) : error.message %></p>
-        <%= render "configurations/extensions/fix", card:, error: %>
+      <%# The control under the reason: beside it, a long one has a third of the card's width. %>
+      <div class="flex items-start gap-2" data-extension-error="<%= error.fix %>">
+        <span class="status status-warning mt-1 shrink-0" aria-hidden="true"></span>
+        <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <p class="text-xs"><%= error.fix == :turn_on ? theirs(error.message) : error.message %></p>
+          <%= render "configurations/extensions/fix", card:, error: %>
+        </div>
       </div>
     <% end %>
   </div>

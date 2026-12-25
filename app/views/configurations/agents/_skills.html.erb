@@ -1,0 +1,19 @@
+<%# The extensions whose skills Conectar writes in this agent's folder (Extension::Skills), each named, with whose it is:
+    a skill is a text his agent follows, so one that is not Brain's is there to be read whole. Its content goes along with the press, so only what he read here is written. A
+    connected agent shows the ones it does not have yet. %>
+<% if skills.any? && (entry.connectable? || entry.connected?) %>
+  <div class="flex flex-col gap-1" data-agent-skills="<%= entry.connectable? ? "offered" : "waiting" %>">
+    <h3 class="text-sm font-semibold"><%= t(".title") %></h3>
+    <p class="text-xs text-muted"><%= entry.connectable? ? t(".offered") : t(".waiting") %></p>
+    <ul class="flex flex-col gap-1">
+      <% skills.each do |offer| %>
+        <li class="text-sm wrap-anywhere" data-agent-skill="<%= offer.extension %>">
+          <%= hidden_field_tag "connection[skills][]", offer.token, id: nil, form: "agent_connect" if entry.connectable? %>
+          <%= offer.brain? ? offer.title : theirs(offer.title) %>
+          <span class="badge badge-sm <%= offer.brain? ? "badge-ghost" : "badge-soft badge-warning" %>"><%= t(".origins.#{offer.origin}") %></span>
+          <%= render partial: "configurations/extensions/skill", collection: offer.prompts, as: :prompt, locals: { offer: } %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

@@ -1,0 +1,49 @@
+module Brain
+  module Extensions
+    # The declarative extensions (N-03, spec/11 §7, ADR-0030): packages of text files in `<data>/extensions/<name>/`, with
+    # no code that runs in Brain's process. Each boot reads them after the officials and the natives (Loader).
+    module Declarative
+      FOLDER = "extensions"
+      # How much of what a package says a refusal repeats, and how long a refusal gets.
+      QUOTE_MAX = 60
+      MESSAGE_MAX = 400
+
+      class << self
+        attr_writer :root
+
+        # The folder of the packages. In a test there is none until the test gives one.
+        def root
+          @root || (NativeExtensions.data_dir.join(FOLDER) unless ::Rails.env.test?)
+        end
+
+        # The updater's Core-only run (its migration and health check) reads no package, as it loads no native.
+        def register(registry)
+          Loader.new(registry, root).load unless root.nil? || ENV["BRAIN_CORE_ONLY"] == "1"
+        end
+
+        # What a package says, as a refusal may repeat it, between “ ”: short, on one line, with nothing a reader cannot see and
+        # nothing that closes the quotation.
+        def quote(text) = one_line(text).delete("“”").truncate(QUOTE_MAX, omission: "…")
+
+        def message(text) = one_line(text).truncate(MESSAGE_MAX, omission: "…")
+
+        # Whether a folder's name may be an extension's. The disk gives any bytes, and a pattern, as most of Pathname, raises
+        # on what is not UTF-8: it is asked first.
+        def name?(folder) = folder.dup.force_encoding(Encoding::UTF_8).valid_encoding? && Manifest::NAME.match?(folder)
+
+        def refuse(reason, **values)
+          raise Refused.new(reason, field: "package", **values)
+        end
+
+        # Its owner's, and writable by nobody else: the rule the native extensions' folder has (NativeExtensions::Folder).
+        def own?(stat)
+          stat.uid == Process.uid && (stat.mode & 0o002).zero? &&
+            ((stat.mode & 0o020).zero? || stat.gid == NativeExtensions::Folder.private_gid)
+        end
+
+        private
+          def one_line(text) = Cli::Terminal.clean(text.to_s).gsub(/[[:space:]]+/, " ").strip
+      end
+    end
+  end
+end

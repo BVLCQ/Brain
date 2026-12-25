@@ -11,12 +11,23 @@ module Extension::Switchable
     owner_acts :enabled
     brain2_words none: "Brain 2 had no extensions"
     acts :enabled, as: :fact, opposite: :disabled, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
-    acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:) }
+    acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:, skills: self.class.accepted_skills(name).values) }
+    acts :skills_accepted, as: :owner_act, irreversible: "he read the text; turning the extension off stops serving it"
 
-    scope :on, -> { where(enabled: true) }
+    # His switch, whatever became of the extension: what turns one off reads it, a restore and Saúde among them.
+    scope :switched_on, -> { where(enabled: true) }
+    # The extensions that are on. A declarative one is only while its package is loaded, and a native one is not while a
+    # package loaded under its name (its folder went, its row stayed): the switch is of the code he turned on, never of texts
+    # that took its place.
+    scope :on, -> do
+      packages = Brain::Extensions.registry.packages.keys
+      switched_on.where.not(kind: Extension::Native::KIND, name: packages).and(where.not(kind: "declarative").or(where(name: packages)))
+    end
     scope :off, -> { where(enabled: false) }
   end
 
+  # Each keeps the fingerprint of the skills he was shown, if any.
+  ACCEPTS = %w[ extension_enabled extension_skills_accepted ].freeze
   SWITCHES = %w[ extension_enabled extension_disabled extension_removed ].freeze
 
   class_methods do
@@ -26,6 +37,13 @@ module Extension::Switchable
       Event.where(eventable_type: name, action: SWITCHES).order(:id).pluck(:action, :particulars).map do |action, particulars|
         [ particulars["extension"], action == "extension_enabled" ]
       end
+    end
+
+    # What he last accepted of the skills of the extensions `names`, by extension: the fingerprint, or nothing when there
+    # was none to show him.
+    def accepted_skills(names)
+      Event.where(eventable_type: name, eventable_id: where(name: names).select(:id), action: ACCEPTS).order(:id).pluck(:particulars)
+        .to_h { it.values_at("extension", "skills") }.compact
     end
 
     # The names of the extensions that are on, in the order they were last turned on; one with no switch recorded (a
@@ -62,15 +80,20 @@ module Extension::Switchable
   # Returns the names turned on, in order, so the screen can show the chain. `consent` names the doors of the chain the
   # owner consents to now, the first time each is asked (spec/11 §5.6); a door he consented to before comes back with
   # its extension and is not asked again (O-07). Consenting is his act alone, so nothing turns on when it is refused.
-  def turn_on(prov: nil, source: nil, consent: [])
+  # `skills` is what the dialog showed him of the packages' skills in the chain, by content (Extension::Skills). One that is
+  # on already, and whose skills changed since he accepted them, only has them accepted.
+  def turn_on(prov: nil, source: nil, consent: [], skills: [])
     raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: name) if native?
     raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
 
     transaction do
       on = self.class.on.pluck(:name)
       chain = self.class.resolver.chain(name, on:)
+      changed = Extension::Skills.unread.map(&:extension) & [ name ]
+      texts = refuse_unshown(chain | changed, skills)
       replace_memory_provider(on, chain, prov:, source:)
-      installed(chain).each { it.switch_on(required_by: name, prov:, source:) }
+      installed(chain).each { it.switch_on(required_by: name, skills: texts[it.name], prov:, source:) }
+      track_event :skills_accepted, prov:, source:, particulars: { extension: name, skills: texts[name] } if changed.any?
       consent_to_doors(chain, consent.map(&:to_s), prov:, source:)
       chain
     end
@@ -79,17 +102,18 @@ module Extension::Switchable
   # Returns the names turned off, dependents first, so the screen can warn about them.
   def turn_off(prov: nil, source: nil)
     transaction do
-      shutdown = self.class.resolver.shutdown(name, on: self.class.on.pluck(:name))
+      # Its own switch goes off even when its code or its package is not there to be on.
+      shutdown = self.class.resolver.shutdown(name, on: self.class.on.pluck(:name) | (enabled? ? [ name ] : []))
       installed(shutdown).each { it.switch_off(dependency: name, prov:, source:) }
       shutdown
     end
   end
 
   protected
-    def switch_on(required_by:, prov:, source:)
+    def switch_on(required_by:, prov:, source:, skills: nil)
       missed_after = events.where(action: "extension_disabled").maximum(:id)
       update!(enabled: true, last_error: nil)
-      event = track_event :enabled, prov:, source:, particulars: { extension: name, required_by: (required_by unless required_by == name) }.compact
+      event = track_event :enabled, prov:, source:, particulars: { extension: name, required_by: (required_by unless required_by == name), skills: }.compact
 
       if missed_after
         ActiveRecord.after_all_transactions_commit { catch_up((missed_after + 1)...event.id) }
@@ -103,6 +127,19 @@ module Extension::Switchable
     end
 
   private
+    # A package's skill is a text his agents follow, so it goes on only by the owner himself, who was shown each one: no
+    # agent turns it on, by itself or with his words (ADR-0030 item 8). Answers the fingerprint of what he was shown, by
+    # extension, which the switch's event keeps.
+    def refuse_unshown(chain, shown)
+      offers = Extension::Skills.of(chain).reject(&:brain?)
+      return {} if offers.empty?
+
+      raise Brain::Error::ForbiddenPresence, I18n.t("extensions.refusals.skills_owner", extension: name) unless Current.voice == "owner"
+      raise Brain::Extensions::Refused.new(:skills_unshown, field: "skills", extension: name) unless offers.all? { shown.include?(it.token) }
+
+      offers.to_h { [ it.extension, it.token ] }
+    end
+
     # When the chain brings a memory provider, the one that is on goes off first, with whatever requires it by name.
     def replace_memory_provider(on, chain, prov:, source:)
       incoming = self.class.memory_providers_among(chain).first

@@ -1,5 +1,6 @@
 <%# The control that fixes a card's error: turning the extension on again, Saúde for a check that failed, or
-    Atualização for an extension this version of Brain does not bring. %>
+    Atualização for an extension this version of Brain does not bring. A package that was left out has none: its folder is
+    what is repaired, as the reason says. One whose skills changed has the dialog that shows them. %>
 <% case error.fix %>
 <% when :turn_on %>
   <% if card.immediate %>
@@ -9,6 +10,9 @@
     <%= link_to t("configurations.extensions.fix.turn_on"), new_settings_extension_activation_path(card.name), class: "btn btn-xs",
       data: { command: "extension-fix" } %>
   <% end %>
+<% when :skills %>
+  <%= link_to t("configurations.extensions.fix.skills"), new_settings_extension_activation_path(card.name), class: "btn btn-xs",
+    data: { command: "extension-fix" } %>
 <% when :health %>
   <%= link_to t("configurations.extensions.fix.health"), settings_health_path, class: "btn btn-xs" %>
 <% when :update %>

@@ -1,0 +1,84 @@
+# The skills of the extensions that are on, as Conectar writes them in an agent's folder (F-07, spec/11 §7, ADR-0030 item
+# 5). Each is a text his agent will follow, so none gets there but by the owner's press on Agentes, which names each
+# extension and says which is not Brain's: `token` is what he was shown, by content, and only what still matches it is
+# written. A start, a load, a round or the CLI never writes one.
+class Extension::Skills
+  INDEX = "extensions/index.md"
+
+  # What of a skill leaves Brain, to an agent or to its folder. This is the one list: an offer is made of these fields and
+  # no other, so the pages show it, the fingerprint covers it and what is sent is built from it. A field that is not here
+  # is sent to nobody.
+  SENT = %i[ name description argument body ].freeze
+
+  # One extension's skills: its origin (one of Extension::KINDS), and its files as they are written, each saying first
+  # which extension it is of.
+  Offer = Data.define(:extension, :title, :origin, :prompts) do
+    def brain? = origin == "official"
+
+    # By what the package says, never by Brain's words around it: an update that changes those, or adds a field nothing
+    # sends, asks him nothing again.
+    def token = "#{extension}@#{Digest::SHA256.hexdigest([ origin, prompts.map { it.to_h.slice(*SENT).compact } ].to_json)}"
+
+    def files
+      prompts.to_h { [ path(it), text(it) ] }
+    end
+
+    # The same as MCP prompts (BrainMcp::Prompts): whose each is comes first, in its text and where it is listed.
+    def served
+      prompts.map { it.with(description: "#{whose} #{it.description}", body: text(it)) }
+    end
+
+    # Its lines of the index: each file, whose it is and what it is for.
+    def lines
+      prompts.map { "- `#{path(it).delete_prefix("extensions/")}`: #{it.description}. #{whose}" }
+    end
+
+    private
+      def text(prompt) = "> #{whose}\n\n#{prompt.body}"
+
+      def path(prompt) = "extensions/#{extension}/#{prompt.name}.md"
+
+      def whose = I18n.t("extensions.skills.of", extension: "`#{extension}`", origin: I18n.t(origin, scope: "extensions.skills.origins"))
+  end
+
+  class << self
+    # The skills of the extensions that are on, by name; a package's, only while they are the ones he accepted when he read
+    # them last (Q-74).
+    def offered = read.first
+
+    # Those of the packages that are on whose text changed since, or came later: nobody gets them until he reads them.
+    def unread = read.last
+
+    # What the extensions `names` bring, on or not: what the dialog shows him before one goes on.
+    def of(names)
+      Brain::Extensions.registry.entries(:skill).select { names.include?(it.extension) }.group_by(&:extension).sort.map do |name, entries|
+        Offer.new(extension: name, title: Brain::Extensions.registry.manifest(name).title || name, origin: origin(name), prompts: entries.map { sent(it.attributes[:prompt]) })
+      end
+    end
+
+    # The files of the offers he said yes to (`tokens`), the index among them; none when there is none.
+    def files(tokens)
+      offers = offered.select { tokens.include?(it.token) }
+      return {} if offers.empty?
+
+      index = "# #{I18n.t("extensions.skills.title")}\n\n#{I18n.t("extensions.skills.rule")}\n\n#{offers.flat_map(&:lines).join("\n")}\n"
+      offers.map(&:files).reduce({ INDEX => index }, :merge)
+    end
+
+    private
+      def read
+        offers = of(Brain::Extensions.slots(:skill).map(&:extension))
+        accepted = Extension.accepted_skills(offers.map(&:extension))
+        offers.partition { it.origin != "declarative" || accepted[it.extension] == it.token }
+      end
+
+      def sent(prompt) = prompt.class.new(**prompt.to_h.to_h { |field, value| [ field, (value if SENT.include?(field)) ] })
+
+      def origin(name)
+        if Brain::Extensions.registry.packages.key?(name) then "declarative"
+        elsif Brain::NativeExtensions.loaded.include?(name) then Extension::Native::KIND
+        else "official"
+        end
+      end
+  end
+end

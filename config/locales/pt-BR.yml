@@ -3613,6 +3613,7 @@ pt-BR:
       evidence_recorded: "registrou %{record}"
       extension_disabled: "desligou %{record}"
       extension_enabled: "ligou %{record}"
+      extension_skills_accepted: "leu e aceitou o texto novo da skill de %{record}"
       extension_removed: "removeu %{record}"
       goal_added: "adicionou o objetivo %{record}"
       goal_progress_declared: "declarou o progresso de %{record}"

@@ -1,0 +1,16 @@
+<%# One skill an extension brings (Extension::Skills::Offer): its name, what it is for and, when it is not Brain's, its
+    whole text, closed, exactly as an agent gets it: every field of Extension::Skills::SENT. What a box cannot draw (a tab, a
+    run of blanks, a pile of accents) is written out, and said; a character nobody sees refuses the package before it gets here. %>
+<div class="text-xs text-muted" data-extension-skill="<%= prompt.name %>">
+  <%= offer.brain? ? prompt.name : "#{offer.extension} · #{prompt.name}" %>: <%= offer.brain? ? prompt.description : theirs(prompt.description) %>
+  <% if prompt.argument %>
+    <span data-skill-argument><%= t("configurations.extensions.skill.argument") %> <%= offer.brain? ? prompt.argument : theirs(prompt.argument) %></span>
+  <% end %>
+  <% unless offer.brain? %>
+    <%= whole_text(t("configurations.extensions.skill.whole", count: prompt.body.lines.size, size: number_with_delimiter(prompt.body.chomp.size)), [ prompt.body ]) do %>
+      <% if Gate::Line::Marks.visible(prompt.body) != prompt.body %>
+        <p data-skill-marked><%= t("configurations.extensions.skill.marked") %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

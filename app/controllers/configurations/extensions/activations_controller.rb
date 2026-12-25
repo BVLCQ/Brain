@@ -17,9 +17,10 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
   end
 
   def create
+    accepted = @activation.changed.any?
     restored, displaced, left = @activation.restored_doors, @activation.turning_off, @activation.waiting.size
-    turned_on = Extension.turn_on(@activation.name, consent: Array(params[:consent]).compact_blank)
-    summary = summary_of(turned_on, restored, ReviewQueue.new.items_of(turned_on).size, displaced:, left:)
+    turned_on = Extension.turn_on(@activation.name, consent: Array(params[:consent]).compact_blank, skills: Array(params[:skills]).grep(String))
+    summary = summary_of(turned_on, restored, ReviewQueue.new.items_of(turned_on).size, displaced:, left:, accepted:)
 
     respond_to do |format|
       format.html { redirect_to return_path, status: :see_other, notice: summary }
@@ -43,7 +44,7 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
       url_from(params[:return_to]).presence || settings_extensions_path
     end
 
-    def summary_of(turned_on, restored, back, displaced:, left:)
+    def summary_of(turned_on, restored, back, displaced:, left:, accepted:)
       if turned_on.any?
         titles = turned_on.map { @activation.title_of(it) }
         parts = [ turned_on.many? ? t("configurations.extensions.activations.create.chain", titles: titles.join(" → ")) : t("configurations.extensions.activations.create.one", title: titles.first) ]
@@ -52,6 +53,8 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
         parts << t("configurations.extensions.activations.create.restored", doors: restored.map(&:title).to_sentence, count: restored.size) if restored.any?
         parts << t("configurations.extensions.activations.create.back", count: back) if back.positive?
         parts.join(" · ")
+      elsif accepted
+        t("configurations.extensions.activations.create.accepted", title: @activation.title)
       else
         t("configurations.extensions.activations.create.already_on", title: @activation.title)
       end

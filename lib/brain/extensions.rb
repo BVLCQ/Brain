@@ -43,7 +43,8 @@ module Brain
         self.registry = Registry.new.tap { Loader.new(it).load(Rails.root.join(OFFICIAL)) }
       end
 
-      # Whether an extension is on (spec/11 §5.2): what only enhances it shows its extra part then, and only then.
+      # Whether an extension is on (spec/11 §5.2): what only enhances it shows its extra part then, and only then. One
+      # whose package did not load is not, whatever its switch says (Extension.on).
       def on?(name)
         ::Extension.on.exists?(name: name.to_s)
       end

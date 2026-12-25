@@ -146,9 +146,12 @@ class Gate::Line
     # Brain's own words, or an extension's: only what nobody sees is written out.
     def unseen(words) = visible(words.gsub(/\r?\n/, "↵"))
 
-    # A text shown as it was written, but for what nobody sees, and for blanks enough to push what follows away.
+    # A text shown as it was written, but for what nobody sees, for blanks enough to push what follows away, and for a pile of
+    # accents, each one of them named.
     # The one way every box of somebody else's words writes them (`b-theirs-box`, AgentTextHelper).
-    def visible(text) = text.gsub(UNSEEN) { code_of(it) }.gsub(WIDE) { I18n.t("gates.line.blanks", count: it.size) }
+    def visible(text)
+      text.gsub(UNSEEN) { code_of(it) }.gsub(WIDE) { I18n.t("gates.line.blanks", count: it.size) }.gsub(PILE) { it.gsub(/(.)\1*/) { |run| code_of(run) } }
+    end
 
     def code_of(run) = "[#{format("U+%04X", run.ord)}#{" ×#{run.size}" if run.size > 1}]"
   end

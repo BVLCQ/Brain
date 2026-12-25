@@ -100,7 +100,7 @@ class Backup::Restore::Closing
 
       # One that depended on another may be off already.
       def turn_off(extension)
-        row = Extension.on.find_by(name: extension) or return
+        row = Extension.switched_on.find_by(name: extension) or return
         row.native? ? Extension::Natives.turn_off(row.name, source: SOURCE) : row.turn_off(source: SOURCE)
       end
 

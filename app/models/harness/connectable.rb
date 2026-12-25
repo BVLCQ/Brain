@@ -76,16 +76,29 @@ module Harness::Connectable
 
   # Conectar: starts its live job (Harness::Kinds), which a page follows step by step. `url` is this Brain's address, the
   # one the registration names. It starts with no allow rule: one left by a Desconectar from before #138 goes here.
-  def connect(scopes:, url:)
+  # `skills` is the extensions' skills the page named (Extension::Skills): when they are not the ones of now, nothing
+  # starts, and he looks again.
+  def connect(scopes:, url:, skills: [])
     AccessToken.refuse_unless_voice "owner"
     server(url:)
     refuse_while_running
+    if skills.sort != Extension::Skills.offered.map(&:token).sort
+      raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.skills_changed", agent: name), field: "skills")
+    end
 
     transaction do
       save! if new_record?
       withdraw_every_rule unless connected? && !leftover?
-      Run.start(:harness_connect, arguments: { harness: id, scopes:, url: })
+      Run.start(:harness_connect, arguments: { harness: id, scopes:, url:, skills: })
     end
+  end
+
+  # The extensions' skills he said yes to for this agent: those of the newest Conectar that wrote its skill.
+  def consented_skills
+    return [] unless persisted?
+
+    writer = runs.where(kind: "harness_connect").includes(:steps).find { |run| run.steps.any? { it.key == "skill" && it.done? } }
+    writer&.arguments&.dig("skills").to_a
   end
 
   # Testar agora, on its own: the registration read back, and a call through it.
@@ -153,6 +166,7 @@ module Harness::Connectable
       server(url:) if reconnect
       refuse_while_running
       scopes = access_tokens.active.order(:id).last&.scopes || AccessToken::DRAFT_SCOPES
+      skills = consented_skills
       cleaned = traces?
       remove_installed(strict: true) if cleaned
 
@@ -161,7 +175,7 @@ module Harness::Connectable
         access_tokens.active.each(&:revoke) unless reconnect
         update!(config_dir: folder, mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false)
         track_event :config_folder_changed, particulars: { agent: name, folder: folder.present?, reconnect:, cleaned: (true if cleaned && !reconnect) }.compact
-        Run.start(:harness_connect, arguments: { harness: id, scopes:, url: }) if reconnect
+        Run.start(:harness_connect, arguments: { harness: id, scopes:, url:, skills: }) if reconnect
       end
       true
     end
@@ -212,8 +226,8 @@ module Harness::Connectable
     raise Harness::Refused.new(:cli_missing) unless Harness.machine.executable?(Harness.machine.command)
   end
 
-  def install_skill
-    skill.call
+  def install_skill(skills: [])
+    skill(skills).call
   rescue Brain::Cli::Failure
     raise Harness::Refused.new(:skill)
   end
@@ -318,7 +332,9 @@ module Harness::Connectable
       Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: token_file.path)
     end
 
-    def skill
-      Brain::Cli::SkillInstall.new(agent: agent.skill_agent, home: home.root, root: agent.skills_root(home:, config_dir:))
+    # The installer of its skill, with the extensions' skills he said yes to that are still as he was shown them.
+    def skill(consented = consented_skills)
+      Brain::Cli::SkillInstall.new(agent: agent.skill_agent, home: home.root, root: agent.skills_root(home:, config_dir:),
+        extensions: Extension::Skills.files(consented))
     end
 end

@@ -1,11 +1,12 @@
 require "test_helper"
+require "support/package_fixtures"
 
 # Configurações › Extensões (spec/11 §9, P3-14) over requests, with the test-only `batches` extension: the list, its
 # switch, the dialogs that show first what turning it on or off does, and the round trip the task asks for. Off, its
 # counted Revisão item leaves the queue (O-06), its records leave ⌘K while an exact code opens the page that says the
 # area is off, with Ligar (O-05); on again, the item and the door's consent come back (O-07).
 class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
-  include TestExtension
+  include TestExtension, PackageFixtures
 
   setup { get dev_session_path }
 
@@ -129,7 +130,9 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
       assert_select "h2", text: "Ligar Fornadas"
       assert_select "p", text: "Só ela, e a porta pede o seu consentimento:"
       assert_select "[data-extension-step=batches]", text: /Fornadas\s+será ligada por último/
-      assert_select "[data-extension-permissions] li", count: 4
+      assert_select "[data-extension-permissions] li", count: 5
+      assert_select "[data-extension-permissions] li", text: "Traz 1 skill, um texto que o agente segue: oven"
+      assert_select "[data-extension-skills-shown]", count: 0
       assert_select "[data-extension-permissions] li", text: "Lê tarefas"
       assert_select "[data-extension-door-asked=batch_board] input[type=checkbox][name='consent[]'][value=batch_board]:not([checked])"
       assert_select "a[data-dialog-target=dismiss][href=?][aria-keyshortcuts=Escape]", settings_extensions_path, text: /Cancelar/
@@ -210,6 +213,83 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     post settings_extension_activation_path("processes", return_to: "https://exemplo.example/fora")
 
     assert_redirected_to settings_extensions_path
+  end
+
+  test "shows what a broken package says of itself escaped, cut and with nothing hidden, and marks a sound one's words" do
+    write_package("caso_demo", manifest: { "<img src=x>\u202E#{"a" * 300}" => 1 })
+    write_package("Pão <b>forte")
+    write_package(manifest: { "summary" => "Os <i>pedidos</i>." })
+    with_packages { get settings_extensions_path }
+
+    assert_response :success
+    [ "<img", "<b>forte", "<i>pedidos", "\u202E", "a" * 61 ].each { |text| assert_not_includes response.body, text }
+    assert_select "article[data-extension=caso_demo] [data-extension-error=package]", text: /não conhece: “<img src=x>a+…”/
+    assert_select "article[data-extension=caso_demo] button[role=switch][disabled]"
+    assert_select "article[data-extension^=pacote-] h3", text: /Pão <b>forte/
+    assert_select "article[data-extension=pedidos_demo]", text: /declarativa/i
+  end
+
+  test "a package with a skill turns on from the dialog that shows its text, and never from the switch or an old dialog" do
+    write_package
+    with_packages do
+      get settings_extensions_path
+      assert_select "article[data-extension=pedidos_demo]" do
+        assert_select "a[role=switch][href=?]", new_settings_extension_activation_path("pedidos_demo")
+        assert_select "[data-extension-skills]", text: "Traz 1 skill, um texto que o agente segue: pedidosdemo"
+      end
+
+      post settings_extension_activation_path("pedidos_demo")
+      assert_match(/ainda não viu/, flash[:alert])
+      post settings_extension_activation_path("pedidos_demo"), as: :json
+      assert_response :unprocessable_entity
+
+      get new_settings_extension_activation_path("pedidos_demo")
+      assert_select "dialog [data-extension-skills-shown] details li", text: "Leia os pedidos da padaria e diga o que falta entregar."
+      skills = css_select("dialog input[name='skills[]']").map { it["value"] }
+      write_package(body: "Outro texto.")
+      with_packages { post settings_extension_activation_path("pedidos_demo"), params: { skills: } }
+      assert_not Extension.exists?(name: "pedidos_demo")
+
+      post settings_extension_activation_path("pedidos_demo"), params: { skills: }
+      assert Extension.find_by!(name: "pedidos_demo").enabled
+    end
+  end
+
+  test "a card whose skill changed since says so, and opens the dialog where he reads and accepts it" do
+    write_package
+    with_packages { turn_on_package }
+    write_package(body: "Outro texto.")
+    with_packages do
+      get settings_extensions_path
+      assert_select "article[data-extension=pedidos_demo]" do
+        assert_select "[data-extension-state=on]"
+        assert_select "[data-extension-error=skills] p", text: I18n.t("extensions.errors.skills_changed")
+        assert_select "[data-extension-error=skills] a[href=?]", new_settings_extension_activation_path("pedidos_demo"), text: "Ler o texto novo"
+      end
+
+      get new_settings_extension_activation_path("pedidos_demo")
+      assert_select "dialog#extension-activation" do
+        assert_select "h2", text: "Leia o texto de Demo pedidos_demo"
+        assert_select "[data-extension-skills-shown] details li", text: "Outro texto."
+        assert_select "[data-extension-permissions]", count: 0
+        assert_select "button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter']", text: /Aceitar o texto/
+      end
+      post settings_extension_activation_path("pedidos_demo"), params: { skills: css_select("dialog input[name='skills[]']").map { it["value"] } }
+      assert_equal "Texto novo de Demo pedidos_demo aceito", flash[:notice]
+
+      get settings_extensions_path
+      assert_select "[data-extension-error=skills]", count: 0
+    end
+  end
+
+  test "Saúde tells a broken package by its extension's name, with its reason" do
+    write_package("vitrine_demo", files: { "app.js" => "x" })
+    with_packages { get settings_health_path }
+
+    assert_select "article[data-check='vitrine_demo.package']" do
+      assert_select ".badge", text: "extensão vitrine_demo"
+      assert_select "p", text: "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto e as skills."
+    end
   end
 
   test "answers JSON for the owner too" do

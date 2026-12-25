@@ -71,6 +71,11 @@ class Gate::LineTest < ActiveSupport::TestCase
     assert_equal "“nota\uFFFD.md”", Gate::Line.theirs("nota\xFF.md".b).to_s
   end
 
+  test "names each accent of a pile in a text shown as it was written, and leaves a few as they are" do
+    assert_equal [ "e#{"\u0301" * 3}[U+0301 ×2][U+0300]fim", "ã̂ e#{"\u0301" * 3}" ],
+      [ "e#{"\u0301" * 5}\u0300fim", "ã̂ e#{"\u0301" * 3}" ].map { Gate::Line::Marks.visible(it) }
+  end
+
   test "refuses what it does not know how to show, and a sentence no locale has" do
     assert_raises(ArgumentError) { Gate::Line.say("tasks.gates.reopen", code: :x, title: "a") }
     assert_raises(I18n::MissingTranslationData) { Gate::Line.say("tasks.gates.nada") }

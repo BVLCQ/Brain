@@ -14,9 +14,10 @@ module BrainMcp
     module_function
 
     # The prompts of the moment (F-07, P4-12): Brain 2's skills from their files, then the skills of the extensions
-    # that are on (O-05), each from its own one file — the same source `Brain::Extensions.slots(:skill)` reads.
+    # that are on (O-05), each saying first which extension it is of and whether that one is Brain's. That line leaves none
+    # of them a pointer, so the rules always come after it: only a prompt of Brain's own may go without (ADR-0030 item 5).
     def all
-      [ *Brain::SkillPack.prompts.map { build(it) }, *Brain::Extensions.slots(:skill).map { build(it.attributes[:prompt]) } ]
+      [ *Brain::SkillPack.prompts, *Extension::Skills.offered.flat_map(&:served) ].map { build(it) }
     end
 
     def build(prompt)

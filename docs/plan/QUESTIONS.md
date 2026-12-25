@@ -33,14 +33,16 @@ has a Windows runner. Q-46 came up building the local decider's stop (P5-10c) an
 whether Saúde offers the move back to the decider's own port before he asks. Q-50 to Q-52 came up planning the exports
 (P6-03, split into five rows by P6-03a) and are the owner's: they decide where the default folder is changed, where a
 Drive folder's link is typed, and what Desfazer does to an export on Drive. Q-53 to Q-56 came up planning the
-declarative runtime (P7-01, split into five rows by P7-01a) and are the owner's: they decide where an installed
+declarative runtime (P7-01, six rows since P7-01b) and are the owner's: they decide where an installed
 extension lives, which screens are built before anything uses them, where a declarative record is exported from, and
 how many cards a board's column shows.
 Q-57 to Q-68 came up planning the setup wizard
 ([`plans/P8-04.md`](plans/P8-04.md) §13, its W1 to W12) and are the owner's; none blocks a row.
 Q-70 came up planning the source extensions (P4-13, split
 into six rows by P4-13a) and is the owner's: it decides how far the restriction of an Auto-sync round may open so that it
-reads his connectors. **P4-13e waits for it.**
+reads his connectors. **P4-13e waits for it.** Q-73 to Q-75 came up building the declarative package (P7-01b) and are the
+owner's: they decide whether an extension's skill goes to an agent's folder, what happens when the files of one that
+is on change, and who turns on a package that brings one.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -915,7 +917,7 @@ de extensão" ([`checklists/P7-01.md`](checklists/P7-01.md)).
 | B The same place, and the sample also ships in the release as an official extension | an example to turn on in every Brain; a bakery's order book in the list of someone who has no bakery |
 | C In the database, as files kept in rows | one thing to back up; Brain reads the packages at boot, before the database is open |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01b** (the place) **and P7-01d** (the sample).
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01b** (the place) **and P7-01e** (the sample).
 
 ### Q-54 Are the list, timeline and matrix screens built before an extension uses them? (2026-12-25)
 
@@ -925,11 +927,11 @@ sample uses three (board, detail, form), and `reports` (P7-02) two more. Nothing
 
 | Option | Trade-off |
 |---|---|
-| **A** Board, detail and form in P7-01d; list and timeline in P7-01e, right before `reports`; the matrix with the first extension that needs one | each component is shaped by a page that exists; an agent that asks for a matrix is told there is none yet ← **recommended** |
+| **A** Board, detail and form in P7-01e; list and timeline in P7-01f, right before `reports`; the matrix with the first extension that needs one | each component is shaped by a page that exists; an agent that asks for a matrix is told there is none yet ← **recommended** |
 | B All six now | the kit is whole from the first day; one component is drawn for nobody |
 | C Only the sample's three; `reports` builds its own two | one PR fewer; the list and the timeline come out shaped for `reports` alone |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01d and P7-01e.**
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01e and P7-01f.**
 
 ### Q-55 Where is a declarative extension's record exported from? (2026-12-25)
 
@@ -941,7 +943,7 @@ export engine's (P6-03), which is being built beside the runtime.
 | **A** P7-01 registers the kind and renders the template; the button is the export engine's, as for every other export | one way to export, with one folder and one Desfazer; no button on the sample's page until the engine serves it ← **recommended** |
 | B P7-01 adds a download of its own meanwhile | a button sooner; a second way to export, with no Desfazer, to be taken out later |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01c** (the kind and the template).
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01d** (the kind and the template).
 
 ### Q-56 How many cards does a column of a declarative board show? (2026-12-25)
 
@@ -949,11 +951,11 @@ A board draws one column per state, and the last one ("retirada", on the sample)
 
 | Option | Trade-off |
 |---|---|
-| **A** 50, then "e mais N", which opens the list once P7-01e builds it | the page stays quick and the count stays true; until the list exists the line is a sentence, not a link ← **recommended** |
+| **A** 50, then "e mais N", which opens the list once P7-01f builds it | the page stays quick and the count stays true; until the list exists the line is a sentence, not a link ← **recommended** |
 | B Every card | nothing hidden; a year of orders on one page |
 | C 20 | a shorter page; a busy week no longer fits |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01d.**
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01e.**
 
 ### Q-57 Where does the setup's progress live? (2026-12-25)
 
@@ -1129,3 +1131,46 @@ that repair too.
 been seen working. **Default until the owner answers: A.** The restriction stays exactly as it is, and P4-13e is not built:
 its row's Forma is `owner`, which the work list holds, and becomes `code` in the PR that records the answer. The other parts
 of P4-13 do not wait.
+
+### Q-73 Does an extension's skill go to the agent's folder? (2026-12-25)
+
+A skill is a text your agent follows. One that comes in an extension was written by somebody else, or by an agent. Brain
+can serve it when the agent asks (an MCP prompt), and can also write it in the agent's folder, where the agent finds it
+by itself.
+
+| Option | Trade-off |
+|---|---|
+| **A** Both: written when you press Conectar, after the page names each extension and says which is not Brain's; taken away at the next Conectar after you turn the extension off | the agent finds the skill with no question asked; what is in its folder passed by you ← **recommended** |
+| B Only served when the agent asks | nothing of an extension in the agent's folder; an agent that does not read prompts never sees it |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01b.**
+
+### Q-74 The files of an extension that is on changed. What happens to it? (2026-12-25)
+
+A declarative extension is a folder of texts on your computer. You read what it brings and turned it on; later the
+files are not the same.
+
+| Option | Trade-off |
+|---|---|
+| **A** It stays on, and the text of its skill goes to no agent until you read it and accept it on its card in Extensões | what an agent follows is always a text you said yes to, and nothing else of the extension stops; one more press after each change ← **recommended** |
+| B It goes off whole until you turn it on again | the strictest; its pages and records close for a comma changed in a text |
+| C It stays on, with the new text at once | no press; an extension can tell your agent something else with nobody asked |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01b** for a skill, the only thing a package brings
+today, a skill that came later included. What P7-06 installs over an extension that is on goes by the same rule. A change is
+read at the next start, and what an agent already has in its folder stays as it was until you press Conectar again.
+
+### Q-75 Who turns on a package that brings a skill? (2026-12-25)
+
+A skill in a package is a text by somebody else that your agent will follow. You ruled that you may approve on the page, in the
+CLI, or through an agent that relays your words (D-06), and an extension is turned on that way today. Here the agent that
+would relay your yes is the one that will follow the text, and what you say yes to is a text that only the page shows you whole.
+
+| Option | Trade-off |
+|---|---|
+| **A** Only you, on the page, after it shows you the text. The same for a text that changed | nobody can say yes for you to a text you did not read; you have to open Extensões. Applying an update, restoring a backup and uninstalling Brain work like this already ← **recommended** |
+| B You, or an agent that relays your words | as D-06 has it everywhere else; Brain cannot tell whether the agent showed you the text |
+| C Any agent you are present with, as for an extension with no skill | the quickest; a text can reach your agent with no yes of yours |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01b.** An extension that brings no skill is turned on
+as before.

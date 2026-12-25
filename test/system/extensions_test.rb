@@ -1,10 +1,11 @@
 require "application_system_test_case"
+require "support/package_fixtures"
 
 # Configurações › Extensões in a real browser (P3-14), with the test-only `batches` extension: the cards by category
 # (pick B), the chain dialog (pick A of `ext-cadeia`), the before-and-after dialog (pick B of `ext-desligar`) and the
 # page that says an area is off (pick A of `ext-off`), by mouse and by keyboard, in both themes.
 class ExtensionsTest < ApplicationSystemTestCase
-  include TestExtension
+  include TestExtension, PackageFixtures
 
   setup do
     reduce_motion
@@ -69,6 +70,45 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_selector "#toasts", text: "Fornadas ligada"
     assert Brain::Extensions.on?("batches")
     assert DoorSetting.find_by!(door: "batch_board").open?, "⌘↵ from the consent's checkbox sends it"
+  end
+
+  test "reads a package's skill whole with v before Ligar, and again on Agentes before Conectar" do
+    write_package(body: "Leia os pedidos.\n\n#{"Confira cada linha do quadro de fornadas. " * 60}\n\nFim do texto.")
+    Brain::Extensions::Declarative::Loader.new(Brain::Extensions.registry, @packages).load
+
+    visit settings_extensions_path
+    within("article[data-extension=pedidos_demo]") do
+      assert_text "Traz 1 skill, um texto que o agente segue: pedidosdemo"
+      find("[role=switch]").click
+    end
+    within("dialog#extension-activation[open]") do
+      assert_no_text "Fim do texto."
+      press "v"
+      assert_text "Fim do texto."
+      click_on "Ligar"
+    end
+    assert_selector "article[data-extension=pedidos_demo] [data-extension-state=on]"
+
+    @harness_machine.install_cli.install("codex")
+    visit settings_agents_path(agente: "codex")
+    assert_no_text "Fim do texto."
+    press "v"
+    within("[data-agent-skill=pedidos_demo]") { assert_text "Fim do texto." }
+    assert_no_axe_violations
+
+    write_package(body: "Outro texto.")
+    Brain::Extensions.registry.forget("pedidos_demo")
+    Brain::Extensions::Declarative::Loader.new(Brain::Extensions.registry, @packages).load
+    visit settings_extensions_path
+    within("article[data-extension=pedidos_demo]") { click_on "Ler o texto novo" }
+    within("dialog#extension-activation[open]") do
+      press "v"
+      assert_text "Outro texto."
+      assert_no_axe_violations
+      press :meta, :enter
+    end
+    assert_selector "#toasts", text: "Texto novo de Demo pedidos_demo aceito"
+    assert_no_selector "article[data-extension=pedidos_demo] [data-extension-error]"
   end
 
   test "opens the off page's Ligar with l and goes back to Início with Esc" do

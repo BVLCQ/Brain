@@ -68,7 +68,7 @@ Consequences:
 | `Esc` | close the dialog, menu or drawer; otherwise go back |
 | ⌘Z (Ctrl+Z) | presses the Desfazer of the newest toast that has one, when not typing (E-11); with no such toast it does nothing, since a key presses a visible control |
 | ⌘↵ (Ctrl+↵) | save or submit the current form |
-| `v` | mostrar tudo: opens, whole, the first value that a gate's line cut, in the dialog or on the open item (#72); any other one is a Tab away. Only while there is one |
+| `v` | mostrar tudo: opens, whole, the first value that a gate's line cut, in the dialog or on the open item (#72); any other one is a Tab away. Also "Ler o texto inteiro" of a skill that is not Brain's, on Agentes and in the dialog that turns its extension on. Only while there is one |
 | `Tab` / `Shift+Tab` | focus, as the browser defines it. **Never** remapped (E-06) |
 
 ### Lists and boards (`navigable_list`, from Fizzy)

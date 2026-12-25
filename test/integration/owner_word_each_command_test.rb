@@ -83,6 +83,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
     "profile_created" => "irreversible: a profile always has a name", "profile_proposed" => "a change that waits for him", "person_added" => "irreversible: a slug is kept",
     "person_introduced" => "irreversible: a Brain keeps its owner", "person_renamed" => "no command changes how he is called",
     "area_added" => "irreversible: a slug is kept", "extension_removed" => "irreversible; installing again is his gate",
+    "extension_skills_accepted" => "irreversible: he read the text, and only he in person accepts one",
     "original_seen" => "a mark that he looked, which inbox.seen records and its undo alone restores; no decision of his is in it",
     "original_unseen" => "the mark's own undo, which puts the original back in the news and takes nothing he decided"
   })

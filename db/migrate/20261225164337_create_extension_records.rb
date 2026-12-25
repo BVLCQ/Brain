@@ -6,7 +6,7 @@
 #
 # `extension` is a name and no foreign key: a removal "deletes only the installed row. Records stay" (spec/11 §5, R14),
 # so a record outlives its extension's row. Beyond the count a restore's gate makes of the table, nothing reads it until
-# P7-01b.
+# P7-01c.
 class CreateExtensionRecords < ActiveRecord::Migration[8.1]
   def change
     create_table :extension_records do |t|

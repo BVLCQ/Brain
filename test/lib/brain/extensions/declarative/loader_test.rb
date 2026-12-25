@@ -1,0 +1,220 @@
+require "test_helper"
+require "support/package_fixtures"
+require "support/child_brain"
+
+# How the packages of the data folder load (P7-01b, spec/11 §7, ADR-0030): after Brain's own, dependencies first, each
+# one that breaks a rule left out with its reason, the others in, nothing written and the owner's switch as he set it.
+class Brain::Extensions::Declarative::LoaderTest < ActiveSupport::TestCase
+  include PackageFixtures, ChildBrain
+
+  test "loads the sound packages after Brain's own, with their skills, and reads none while a test gives no folder" do
+    assert_nil Brain::Extensions::Declarative.root
+    write_package
+
+    with_packages do |registry|
+      assert_includes registry.manifests.map(&:name), "pedidos_demo"
+      assert_equal [ "pedidos_demo" ], registry.entries(:skill).map(&:extension)
+      assert_empty registry.broken
+    end
+  end
+
+  test "leaves out a package whose needs are not met, and whoever needs it, and keeps the rest" do
+    write_package("a_demo", manifest: { "requires" => { "b_demo" => ">=1.0" } })
+    write_package("b_demo", manifest: { "requires" => { "sumida_demo" => ">=1.0" } })
+    write_package("c_demo", manifest: { "requires" => { "d_demo" => ">=1.0" } })
+    write_package("d_demo")
+    write_package("e_demo", manifest: { "enhances" => { "d_demo" => ">=2.0" } })
+    write_package("f_demo", manifest: { "requires_brain" => ">=9.0" })
+
+    with_packages do |registry|
+      assert_equal %w[ c_demo d_demo ], registry.packages.keys.sort
+      assert_equal "Precisa de “b_demo”, que também não carregou.", registry.broken["a_demo"].message
+      assert_match(/sumida_demo/, registry.broken["b_demo"].message)
+      assert_equal %w[ a_demo b_demo e_demo f_demo ], registry.broken.keys.sort
+    end
+  end
+
+  test "breaks a circle of packages, and keeps the first of two skills of one name" do
+    write_package("a_demo", manifest: { "enhances" => { "b_demo" => ">=1.0" } })
+    write_package("b_demo", manifest: { "enhances" => { "a_demo" => ">=1.0" } })
+    write_package("c_demo", skill: "pedidos")
+    write_package("d_demo", skill: "pedidos")
+
+    with_packages do |registry|
+      assert_equal %w[ b_demo c_demo ], registry.packages.keys.sort
+      assert_match(/em círculo/, registry.broken["a_demo"].message)
+      assert_match(/“pedidos” já existe/, registry.broken["d_demo"].message)
+    end
+  end
+
+  test "survives whatever a read raises, a stack that ends included" do
+    write_package("a_demo")
+    write_package("b_demo")
+    original = Brain::Extensions::Declarative::Package.method(:read)
+    [ SystemStackError, NoMethodError, Errno::EIO ].each do |error|
+      Brain::Extensions::Declarative::Package.define_singleton_method(:read) { |dir, **options| dir.basename.to_s == "a_demo" ? raise(error) : original.call(dir, **options) }
+      with_packages do |registry|
+        assert_equal [ %w[ b_demo ], %w[ a_demo ] ], [ registry.packages.keys, registry.broken.keys ], error.name
+        assert_equal I18n.t("extensions.refusals.package_failed"), registry.broken["a_demo"].message
+      end
+    end
+  ensure
+    Brain::Extensions::Declarative::Package.singleton_class.remove_method(:read)
+    Brain::Extensions::Declarative::Package.define_singleton_method(:read, original)
+  end
+
+  test "starts with no package at all when what Brain already has does not hold together" do
+    write_package
+    registry = Brain::Extensions::Registry.new
+    %w[ um outro ].permutation.each do |name, other|
+      registry.add(Brain::Extensions::Manifest.parse({ "name" => name, "version" => "1.0.0", "requires_brain" => ">=3.0 <4", "requires" => { other => ">=1.0" } }))
+    end
+
+    Timeout.timeout(20) { Brain::Extensions::Declarative::Loader.new(registry, @packages).load }
+    assert_empty registry.packages
+    assert_equal [ "pasta-de-pacotes" ], registry.broken.keys
+  end
+
+  test "gives a package with a taken or a broken name a card of its own, its name cleaned" do
+    write_package("processes")
+    write_package("Pão\u202E <b>\n")
+
+    with_packages do |registry|
+      assert_not_nil registry.manifest("processes")
+      assert_equal [ "Pão <b>", "processes" ], registry.broken.values.map(&:title).sort
+      assert registry.broken.keys.all? { it.match?(/\Apacote-\h{8}\z/) }
+    end
+  end
+
+  test "leaves out a folder of the worst name there is, alone, with a reason of its own, and one that holds a file of such a name" do
+    write_package("bom_demo")
+    good = [ @packages.join("bom_demo") ]
+    # APFS refuses what is not UTF-8, and Linux takes any bytes: the folders are given, as the disk would list them.
+    bad = [ "ped\xE3o", "ped\xE4o", "pao\n", "p\u2028q", "\u2028", "a" * 255, "\xFF".b, "P\u00E3o".b, "demo\n" ].map { Pathname.new(File.join(@packages.to_s, it)) }
+    registry = Brain::Extensions::Registry.new
+    loader = Brain::Extensions::Declarative::Loader.new(registry, @packages)
+    loader.define_singleton_method(:folders) { (bad + good).sort }
+    loader.load
+
+    assert_equal %w[ bom_demo ], registry.packages.keys
+    assert_equal bad.size, registry.broken.size, "a card for each, the two that differ in one bad byte included"
+    assert_equal [ I18n.t("extensions.refusals.package_folder_name") ], registry.broken.values.map(&:message).uniq
+    registry.broken.each_value { |left| assert left.title.valid_encoding? && left.title.present? && left.title.length <= 60 && left.title.lines.one?, left.title.inspect }
+
+    files = Brain::Extensions::Declarative::Files.new(@packages.join("bom_demo"))
+    refused = assert_raises(Brain::Extensions::Refused) { files.send(:judge, "mcp/prompts/p\xE3o.md") }
+    assert_equal :package_stray, refused.reason
+  end
+
+  test "says that nothing of the folder was read, and never that a package went away, when the folder is what is wrong" do
+    write_package
+    with_packages { turn_on_package }
+    row = Extension.find_by!(name: "pedidos_demo")
+    { 0o777 => "aberta", 0o000 => "fechada" }.each do |mode, why|
+      @packages.chmod(mode)
+      with_packages do
+        assert_equal [ I18n.t("extensions.refusals.package_root") ], Extension::LeftOut.all(Extension.all).values_at("pedidos_demo", "pasta-de-pacotes").map(&:message).uniq, why
+        assert_not Extension::InstalledList.new.others.find { it.name == "pedidos_demo" }.on
+      end
+    end
+    assert row.reload.enabled
+  end
+
+  test "reads nothing from a packages' folder that is a link or that others may write" do
+    write_package
+    @packages.chmod(0o777)
+    with_packages { |registry| assert_equal [ [], 1 ], [ registry.packages.keys, registry.broken.size ] }
+
+    @packages.chmod(0o755)
+    link = @packages.parent.join("#{@packages.basename}-link").tap { it.make_symlink(@packages) }
+    registry = Brain::Extensions::Registry.new
+    Brain::Extensions::Declarative::Loader.new(registry, link).load
+    assert_equal [ [], 1 ], [ registry.packages.keys, registry.broken.size ]
+  ensure
+    link&.delete
+  end
+
+  test "keeps the owner's switch while his package is broken, and it comes back on once repaired" do
+    dir = write_package
+    with_packages do
+      turn_on_package
+      assert_equal [ "declarative", "local", true ], Extension.find_by!(name: "pedidos_demo").then { [ it.kind, it.source, it.enabled ] }
+      assert Brain::Extensions.on?("pedidos_demo")
+      assert_equal [ "pedidos_demo" ], Brain::Extensions.slots(:skill).map(&:extension)
+    end
+
+    manifest = dir.join("extension.yml").read
+    dir.join("extension.yml").write("name: [")
+    with_packages do
+      assert_not Brain::Extensions.on?("pedidos_demo")
+      assert_empty Brain::Extensions.slots(:skill)
+      assert Extension.find_by!(name: "pedidos_demo").enabled
+    end
+
+    dir.join("extension.yml").write(manifest)
+    with_packages { assert Brain::Extensions.on?("pedidos_demo") }
+  end
+
+  # A real start, in a process and a data folder of its own, in development, which reads the folder as the installed Brain
+  # does: one broken package per class (one with no read permission, one nested too deep, one whose folder disappears
+  # while it loads), two sound ones, and the owner's two screens read over the app's own routes.
+  test "a real start with one broken package per class loads the others and says why on Extensões and Saúde" do
+    broken = write_broken_packages
+    write_package("forno_demo")
+    write_package("massa_demo", manifest: { "requires" => { "forno_demo" => ">=1.0" } })
+
+    data = child_brain.join("data").tap(&:mkpath)
+    FileUtils.cp_r(@packages, data.join("extensions"), preserve: true)
+    data.join("extensions/fechado_demo/extension.yml").chmod(0o000)
+    # The folder goes as its own read begins, once the loader has listed it.
+    child_brain.join("vanish.rb").write(<<~'RUBY')
+      require "fileutils"
+      TracePoint.new(:call) do |call|
+        if call.method_id == :read && call.path.end_with?("declarative/files.rb") && call.binding.local_variable_defined?(:dir)
+          dir = call.binding.local_variable_get(:dir)
+          FileUtils.rm_rf(dir) if File.basename(dir) == "some_demo"
+        end
+      end.enable
+    RUBY
+    env = { "RAILS_ENV" => "development", "BRAIN_DATA_DIR" => data.to_s, "RUBYOPT" => "-r#{child_brain.join("vanish.rb")}",
+      "QUEUE_DATABASE_URL" => "sqlite3:#{child_brain.join("queue.sqlite3")}", "CABLE_DATABASE_URL" => "sqlite3:#{child_brain.join("cable.sqlite3")}" }
+    result = child_result(<<~'RUBY', env)
+      Rails.cache = ActiveSupport::Cache::MemoryStore.new # Saúde's last report is this checkout's otherwise
+      registry = Brain::Extensions.registry
+      app = ActionDispatch::Integration::Session.new(Rails.application)
+      app.host! "127.0.0.1:3000"
+      written = -> { Rails.application.executor.wrap { [ Extension.count, Event.count ] } }
+      before = written.call
+      app.get "/dev/session"
+      pages = %w[ /configuracoes/extensoes /configuracoes/saude ].map { app.get(it); [ app.response.status, Nokogiri::HTML(app.response.body).text.squish ] }
+      puts "RESULT" + { loaded: registry.packages.keys, broken: registry.broken.transform_values(&:message), pages:, written: written.call != before }.to_json
+    RUBY
+
+    assert_equal %w[ forno_demo massa_demo ], result["loaded"].sort
+    assert_equal broken.size, result["broken"].size
+    assert_empty broken - result["broken"].keys - [ "tasks" ]
+    assert_includes result["broken"].values, "O nome “tasks” já é do Brain ou de outra extensão. O pacote precisa de outro."
+    assert_equal [ 200, 200 ], result["pages"].map(&:first)
+    assert_not result["written"]
+    assert_not data.join("extensions/some_demo").exist?, "the folder did go while the packages loaded"
+    assert_equal I18n.t("extensions.refusals.package_unreadable"), result["broken"]["some_demo"]
+    result["pages"].each { |_, text| result["broken"].each { |name, message| assert_includes text, message.squish, name } }
+  end
+
+  private
+    def write_broken_packages
+      write_package("link_demo").join("mcp/prompts/linkdemo.md").then { |file| file.delete; file.make_symlink("/etc/hosts") }
+      write_package("codigo_demo", files: { "lib/codigo.rb" => "raise 'rodou'" })
+      write_package("aberto_demo").join("extension.yml").chmod(0o666)
+      write_package("longo_demo", files: { "extension.yml" => "a" * 70_000 })
+      write_package("fundo_demo", files: { "extension.yml" => "a: #{"[" * 30_000}" })
+      write_package("repete_demo", files: { "extension.yml" => "name: a\nname: b" })
+      write_package("tasks", skill: nil) # a family of the Core's texts, which a start has only once its locale is set
+      write_package("fechado_demo")
+      write_package("some_demo")
+      write_package("porta_demo", manifest: { "doors" => {} })
+      write_package("oculto_demo", body: "Leia.\u200B")
+      write_package("sozinho_demo", manifest: { "requires" => { "ausente_demo" => ">=1.0" } })
+      %w[ link_demo codigo_demo aberto_demo longo_demo fundo_demo repete_demo fechado_demo porta_demo oculto_demo sozinho_demo some_demo tasks ]
+    end
+end

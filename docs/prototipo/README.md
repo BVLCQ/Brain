@@ -90,7 +90,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `pessoas`, `pessoa` (documentos.js) | #43 P2-10, #58 P3-10, #86 P5-07 |
 | `decisoes`, `conquistas`, `linha` (registros.js) | #43 P2-10, #58 P3-10 |
 | `foco` (registros.js) | #92 P6-02 |
-| `relatorios`, `encomendas` (registros.js) | #101 P7-02, #100 P7-01d and P7-01e |
+| `relatorios`, `encomendas` (registros.js) | #101 P7-02, #100 P7-01e and P7-01f |
 | `portfolio`, `oportunidades`, `oportunidade`, `matriz`, `processos`, `mapa`, `areas` (portfolio.js) | #46 P2-13, #59 P3-11 |
 | `drive-pastas` (portfolio.js) | #96 P6-06 |
 | `cfg-visao`, `cfg-perfil`, `cfg-instancia`, `cfg-aparencia` (configuracoes-1/2.js) | #44 P2-11, #61 P3-13 |

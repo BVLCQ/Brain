@@ -1,11 +1,12 @@
 require "test_helper"
+require "support/package_fixtures"
 
 # Saúde's checks (B-07, spec/08 §6), the port of Brain 2's `doctor`: one finding per check, with its level, its cause in
 # plain words, never a path or a command (L-07), when it ran and what fixes it. P8-07's "done when": a failing state
 # per check, each read from the fake machine (FakeHealthMachine) or the fixtures.
 class Health::ChecksTest < ActiveSupport::TestCase
   include TaskTestHelper
-  include ConnectedAgent
+  include ConnectedAgent, PackageFixtures
 
   test "lists the Core's checks in the spec's order, in order on a healthy machine, with when they ran" do
     connect_agent "claude-code"
@@ -373,6 +374,21 @@ class Health::ChecksTest < ActiveSupport::TestCase
   end
 
   # --- extensions ---------------------------------------------------------------------------------------------------
+
+  test "tells each package left out, and each one that is on with its folder gone, and the support bundle names neither" do
+    write_package(files: { "app.js" => "x" })
+    write_package("Pão <b>")
+    Extension.create!(name: "sumida_demo", kind: "declarative", version: "1.0.0", enabled: true)
+
+    with_packages do
+      findings = Health::Checks.packages
+      assert_equal [ "Extensão Pão <b>", "Extensão pedidos_demo", "Extensão sumida_demo" ], findings.map(&:title).sort
+      assert_equal [ "erro" ], findings.map(&:level).uniq
+      assert_equal I18n.t("extensions.errors.package_missing"), findings.find { it.check == "sumida_demo.package" }.cause
+      bundle = Health::SupportBundle.new(report: Health::Report.new(findings))
+      assert_empty findings.select { bundle.send(:official_check?, it) }
+    end
+  end
 
   test "marks an extension's finding so the support bundle never carries its cause" do
     finding = Health::Checks::Finding.new(check: "oven.temperature", level: "aviso", cause: "Forno da marina-demo frio", reason: "extension", label: "Forno")

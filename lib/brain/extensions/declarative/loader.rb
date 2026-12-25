@@ -1,0 +1,128 @@
+module Brain
+  module Extensions
+    module Declarative
+      # Reads every package of the folder and registers the sound ones, dependencies first. One that breaks a rule is left
+      # out, with its reason, and never stops the boot nor takes another with it. Nothing is written: the owner's switch
+      # stays as he set it, so a repaired package comes back as it was.
+      class Loader
+        # A package left out: the name its card has, its folder's name as a title, and why, in the owner's words.
+        Left = Data.define(:name, :title, :message)
+        # The card of the whole folder, when nothing of it was read. No package can have this name (Manifest::NAME).
+        FOLDER_NAME = "pasta-de-pacotes"
+
+        def initialize(registry, root)
+          @registry = registry
+          @root = Pathname(root)
+          @reserved = Reserved.new(registry)
+        end
+
+        # The outer `attempt` is for what no package is to blame for: the start goes on with none of them.
+        def load
+          attempt do
+            packages = settle(folders.filter_map { |dir| attempt(dir.basename.to_s) { Package.read(dir, reserved: @reserved) } })
+            order = resolver(packages).order
+            packages.sort_by { order.index(it.name) }.each { register(it) }
+          end
+        end
+
+        private
+          # Every folder in the packages' folder, in name order. The folder itself not being the owner's own is the one
+          # refusal that leaves them all out.
+          def folders
+            attempt do
+              stat = @root.lstat
+              Declarative.refuse :package_root unless stat.directory? && Declarative.own?(stat)
+
+              @root.children.select { it.symlink? || it.directory? }.sort
+            rescue Errno::ENOENT
+              []
+            rescue SystemCallError
+              Declarative.refuse :package_root
+            end || []
+          end
+
+          # What the block answers, or nil when it fails, whatever way: a stack that ends is no StandardError. What runs
+          # once it failed has the same bad input in hand, so `leave_out` takes any bytes. No `folder` is the packages' own.
+          def attempt(folder = nil)
+            yield
+          rescue Refused => refused
+            leave_out(folder, refused.message)
+          rescue StandardError, SystemStackError => error
+            ::Rails.logger.warn("extensions: a package was left out: #{error.class}")
+            leave_out(folder, I18n.t("extensions.refusals.package_failed"))
+          end
+
+          def register(package)
+            attempt(package.name) do
+              @registry.add_package(package)
+            rescue StandardError
+              @registry.forget(package.name)
+              raise
+            end
+          end
+
+          # The card of a package whose folder's name is no name (not even UTF-8, perhaps), or is taken, has a name of its
+          # own: it never stands in for the extension that holds that one.
+          def leave_out(folder, message)
+            name = if folder.nil? then FOLDER_NAME
+            elsif Declarative.name?(folder) && !@reserved.name?(folder) then folder
+            else "pacote-#{Digest::SHA256.hexdigest(folder.b)[0, 8]}"
+            end
+            @registry.leave_out(Left.new(name:, title: Declarative.quote(folder || FOLDER).presence || name, message: Declarative.message(message)))
+            nil
+          end
+
+          # The packages that hold together: each one whose own needs are not met leaves, then whoever needed it, until the
+          # rest do.
+          def settle(packages)
+            until (left = unmet(packages).presence || clash(packages) || cycle(packages)).blank?
+              packages = packages.reject { left.key?(it.name) }
+              left.each { |name, message| leave_out(name, message) }
+            end
+            packages
+          end
+
+          def unmet(packages)
+            resolver = resolver(packages)
+            packages.to_h { |package| [ package.name, broken_need(package) || refusal { resolver.check_one(package.name) }&.message ] }.compact
+          end
+
+          def broken_need(package)
+            if (dependency = package.manifest.requires.keys.find { @registry.broken.key?(it) })
+              I18n.t("extensions.refusals.package_needs", dependency:)
+            end
+          end
+
+          # Two skills of one name: the first package's, in name order, stays.
+          def clash(packages)
+            seen = {}
+            packages.each do |package|
+              key = package.skills.map(&:name).find { seen.key?(it) }
+              return { package.name => I18n.t("extensions.refusals.package_skill_taken", key:) } if key
+
+              package.skills.each { seen[it.name] = true }
+            end
+            nil
+          end
+
+          # A circle always goes through a package: the officials and the natives held without them. One that does not is no
+          # package's to answer for, and nothing leaving would end it.
+          def cycle(packages)
+            if (refused = refusal { resolver(packages).order })
+              name = (refused.cycle & packages.map(&:name)).first || raise(refused)
+              { name => refused.message }
+            end
+          end
+
+          def refusal
+            yield
+            nil
+          rescue Refused => refused
+            refused
+          end
+
+          def resolver(packages) = Resolver.new(@registry.manifests + packages.map(&:manifest))
+      end
+    end
+  end
+end

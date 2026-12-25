@@ -18,11 +18,12 @@ class McpExtensionSkillsResourcesTest < ActionDispatch::IntegrationTest
     turn_on_test_extension
 
     oven = rpc("prompts/list").fetch("prompts").find { it["name"] == "oven" }
-    assert_equal prompt.description, oven["description"]
+    whose = "Skill da extensão `batches`, que vem com o Brain."
+    assert_equal "#{whose} #{prompt.description}", oven["description"]
     assert_equal [ { "name" => "pedido", "description" => prompt.argument, "required" => false } ], oven["arguments"]
 
     text = rpc("prompts/get", name: "oven").dig("messages", 0, "content", "text")
-    assert_equal Brain::SkillPack.text(prompt), text, "one source: the same file the install reads, closed by the rules"
+    assert_equal "> #{whose}\n\n#{prompt.body.rstrip}\n\n#{Brain::SkillPack.rules}", text, "one source: the same file the install reads, after whose it is, closed by the rules"
     assert_includes text, "`brain_batches` com a ação `list`"
 
     acting_as(:owner) { @test_extension.reload.turn_off }

@@ -1,0 +1,41 @@
+module Brain
+  module Extensions
+    module Declarative
+      # What a package may not be called, nor its skills (R13): whatever is Brain's already. It is asked while the package
+      # is judged, before anything of it is registered, so a clash leaves the package out with a reason in plain words
+      # instead of an error halfway through its registration.
+      class Reserved
+        def initialize(registry)
+          @registry = registry
+        end
+
+        # The name of an extension that is loaded, or of a native one in its folder, loaded or not; an area of the Core's
+        # commands or tools, whose names the package's own would take; a constant of the Core's (`task`); the root of a
+        # family of the Core's texts (`tasks`).
+        def name?(name)
+          !@registry.manifest(name).nil? || native?(name) || Points::CORE_COMMAND_AREAS.include?(name) || Points::CORE_TOOL_AREAS.include?(name) ||
+            constants.include?(name.camelize) || I18n.exists?(name, I18n.default_locale)
+        end
+
+        # The title of an extension that came with Brain, or of a native one, by its letters and digits alone: a card with
+        # a hyphen, a space or an accent more would pass for it.
+        def title?(title)
+          titles.include?(letters(title))
+        end
+
+        def skill?(name)
+          !SkillPack.find(name).nil? || @registry.entries(:skill).any? { it.key == name }
+        end
+
+        private
+          def native?(name) = File.symlink?(NativeExtensions.root.join(name)) || NativeExtensions.root.join(name).exist?
+
+          def constants = @constants ||= ::Rails.autoloaders.main.all_expected_cpaths.values.to_set
+
+          def titles = @titles ||= @registry.manifests.map { letters(it.title || it.name) }.to_set
+
+          def letters(title) = ::Folding.fold(title).gsub(/[^\p{L}\p{N}]/, "")
+      end
+    end
+  end
+end

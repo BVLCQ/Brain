@@ -41,11 +41,12 @@ module Extension::Natives
       found = folder.extensions.index_by(&:name)
       rows = Extension.native.index_by(&:name)
       failed = state.failed
+      on = Extension.on.pluck(:name)
 
       (found.keys | rows.keys).sort.map do |name|
         manifest, problem = manifest_of(found[name])
         Native.new(name:, title: manifest&.title.presence || name, version: manifest&.version || rows[name]&.version,
-          requires_brain: manifest&.requires_brain, on: !!rows[name]&.enabled, running: running.include?(name),
+          requires_brain: manifest&.requires_brain, on: rows.key?(name) && on.include?(name), running: running.include?(name),
           problem: found[name] ? problem : "missing", error: rows[name]&.last_error.presence || words(failed[name]))
       end
     end
@@ -112,7 +113,7 @@ module Extension::Natives
     def turn_off_all(prov: nil, source: nil)
       names = state.read["on"] | running
       write_file { it.merge!("developer_mode" => false, "on" => [], "restore" => nil) }
-      Extension.native.on.find_each { it.turn_off_native(prov:, source:) }
+      Extension.native.switched_on.find_each { it.turn_off_native(prov:, source:) }
       ActiveRecord.after_all_transactions_commit { unload(names) }
     end
 
@@ -134,7 +135,7 @@ module Extension::Natives
         current = state.read
         pending = current.dig("restore", "names").to_a + current.dig("restore", "passed").to_a
 
-        Extension.native.on.where.not(name: Brain::NativeExtensions.loaded + pending).find_each do |row|
+        Extension.native.switched_on.where.not(name: Brain::NativeExtensions.loaded + pending).find_each do |row|
           row.fail_native(words(current["failed"][row.name] || { "reason" => current["developer_mode"] ? "not_loaded" : "developer_mode_off" }))
         end
         current["failed"].each do |name, failure|

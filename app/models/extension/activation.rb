@@ -2,7 +2,7 @@
 # chain in the order it turns on, with what is already on; the memory provider it replaces, which goes off first with
 # whatever requires it by name, and their pending Revisão items, counted (spec/11 §3, O-06); the permissions of what
 # turns on, summed (R3); and each door of the chain, asked the first time and restored after (O-07). A chain of one
-# that replaces nothing and asks no door turns on at once, from its switch.
+# that replaces nothing, asks no door and brings no package's skill turns on at once, from its switch.
 class Extension::Activation
   # `off` marks a step that goes off before the chain turns on: the memory provider it replaces, and its dependents.
   Step = Data.define(:name, :title, :on, :off)
@@ -74,8 +74,18 @@ class Extension::Activation
     doors.select { it.enabled && it.consented? }
   end
 
+  # The skills of what turns on that are not Brain's: texts he is shown whole here, and whose fingerprint goes with his
+  # Ligar (Switchable#refuse_unshown). Of one that is on already, those that changed since he accepted them.
+  def skills
+    @skills ||= Extension::Skills.of(turning_on).reject(&:brain?) + changed
+  end
+
+  def changed
+    @changed ||= on? ? Extension::Skills.unread.select { it.extension == name } : []
+  end
+
   def immediate?
-    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none?
+    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none?
   end
 
   def title_of(other)
