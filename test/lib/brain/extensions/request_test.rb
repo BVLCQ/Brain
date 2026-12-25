@@ -183,6 +183,36 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
     assert_operator timeouts[4][:read_timeout], :<=, 0.8, "an inner deadline never outlasts the outer one"
   end
 
+  # P5-10e: the streaming read is the public API's (`into:`, `limit:`), for the Core's runtime and an extension's client
+  # alike. A body of a few megabytes lands in the IO as it arrives, a read's chunk at a time and never whole (the
+  # response's own `body` is never asked), and past `limit` the read stops with Outbound::TooLarge.
+  test "streams a large answer into the caller's IO as it arrives, never held whole, and stops past a limit" do
+    body = "pão de queijo ".b * (3.megabytes / 13)
+    chunks = []
+    into = Object.new
+    into.define_singleton_method(:write) { |chunk| chunks << chunk.bytesize }
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response.initialize_http_header("content-type" => "application/zip")
+    response.define_singleton_method(:body) { raise "the body was read whole" }
+    http = Object.new
+    http.define_singleton_method(:request) { |_request, &block| block.call(response) }
+    response.define_singleton_method(:read_body) { |&block| (0...body.bytesize).step(65_536) { |at| block.call(body.byteslice(at, 65_536)) } }
+
+    with_http_start(http) do
+      Brain::Extensions.request("caderno", "memory.server", "#{HEALTH}/archive", payload_class: "none", into:)
+
+      assert_equal body.bytesize, chunks.sum
+      assert_equal [ body.bytesize.fdiv(65_536).ceil, 65_536 ], [ chunks.size, chunks.max ], "written as it arrives, a read at a time"
+      assert_equal [ "memory.server", "127.0.0.1", "local", true, 0, "none" ], register.last
+
+      chunks.clear
+      assert_raises(Outbound::TooLarge) do
+        Brain::Extensions.request("caderno", "memory.server", "#{HEALTH}/archive", payload_class: "none", into:, limit: 1.megabyte)
+      end
+      assert_operator chunks.sum, :<=, 1.megabyte, "the read stops once past the limit, before the chunk that crossed it is written"
+    end
+  end
+
   test "refuses a call once its deadline passed, sending and listing nothing, and puts the outer deadline back" do
     stub_request(:get, HEALTH)
 
@@ -224,5 +254,15 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
 
     def register
       EgressEntry.order(:id).pluck(:purpose, :host, :classification, :allowed, :bytes_out, :payload_class)
+    end
+
+    # Hands Outbound a connection of the test's, as HttpTimeouts does: the policy and the register still run.
+    def with_http_start(http)
+      own = Net::HTTP.singleton_methods(false).include?(:start)
+      original = Net::HTTP.method(:start)
+      Net::HTTP.define_singleton_method(:start) { |*, **, &block| block.call(http) }
+      yield
+    ensure
+      own ? Net::HTTP.define_singleton_method(:start, original) : Net::HTTP.singleton_class.send(:remove_method, :start)
     end
 end

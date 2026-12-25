@@ -182,6 +182,46 @@ module Hindsight
         headers: { "Content-Type" => "multipart/form-data; boundary=#{boundary}" }
     end
 
+    # Where the server streams a stored file from: the `download_url` of an export operation is a relative path of the
+    # same server, under this prefix (a quoted storage key).
+    DOWNLOAD_PATH = "#{API}/files/download/"
+
+    # An operation the server queued (a transfer export, or an import recorded against `bank`): `status` is one of
+    # pending, processing, completed, failed, cancelled or not_found, with `error_message` when it failed, and for a
+    # completed export the `result_metadata` naming the archive (`storage_key`, `download_url`, `byte_size`, `filename`).
+    def operation(bank, id)
+      get "#{bank_path(bank)}/operations/#{segment(id)}"
+    end
+
+    # Streams the archive at a transfer operation's `download_url` into `into` (an IO), never held whole, and answers
+    # the response with its body unread: the server sends application/zip as an attachment, with Content-Length only
+    # when it knows the size, and 404 once it pruned the archive (Failed). `limit:` is the most bytes written before
+    # the read stops (Outbound::TooLarge). Anything but the server's own download path is refused before anything is
+    # sent or listed.
+    def download(url, into:, limit: nil)
+      path = url.to_s.delete_prefix(@base_url)
+      raise ArgumentError, "not the memory server's download path: #{url.inspect}" unless path.start_with?(DOWNLOAD_PATH)
+
+      stream path, into:, limit:, headers: { "Accept" => "application/zip" }
+    end
+
+    # Deletes a whole bank, with everything in it. One the server does not hold answers 404.
+    def delete_bank(bank)
+      request :delete, bank_path(bank)
+    end
+
+    # The memory bank's documents, a page at a time: `items` (each with `id`), `total`, and `limit` as the server
+    # trimmed it (a thousand at most).
+    def documents(bank, limit: 1_000, offset: 0)
+      get "#{bank_path(bank)}/documents?#{URI.encode_www_form(limit:, offset:)}"
+    end
+
+    # The knowledge bank's documents, a page at a time: `documents` (each with `document_id`), `total`, and `limit` as
+    # the server trimmed it (five hundred at most).
+    def knowledge_documents(bank, limit: 500, offset: 0)
+      get "#{knowledge_path(bank)}/documents?#{URI.encode_www_form(limit:, offset:)}"
+    end
+
     private
       def bank_path(bank)
         "#{API}/banks/#{segment(bank)}"
@@ -225,6 +265,20 @@ module Hindsight
 
       def get(path)
         call :get, path, nil, payload_class: "none"
+      end
+
+      # A GET whose body is streamed into `into` as it arrives, through the bridge's `into:`: the answer comes back with
+      # its body unread, or raises Failed when the server did not answer 2xx (nothing was written on a refusal: Outbound
+      # streams a successful answer only).
+      def stream(path, into:, limit:, headers: {})
+        response = Brain::Extensions.request(EXTENSION, PURPOSE, "#{@base_url}#{path}", payload_class: "none", method: :get, body: nil,
+          headers: { "Accept" => "application/json" }.merge(headers), into:, limit:)
+
+        raise Failed.new(status: response.code.to_i) unless response.is_a?(Net::HTTPSuccess)
+
+        response
+      rescue *NETWORK_ERRORS => error
+        raise Unavailable.new(error.class.name)
       end
 
       def request(verb, path, payload = nil, payload_class: "none", timeout: nil)

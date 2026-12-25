@@ -73,7 +73,8 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   "Free port" picks another port; it never stops whoever holds one. A port is taken when a bind on 127.0.0.1 or ::1
   without `SO_REUSEADDR` fails (`Outbound::Loopback`), so a program listening on any address counts. Before `up` and
   `pull`, Docker's current context must be a local socket (`unix://`); a remote one is refused. After a rollback the
-  server stays on the image it went back to while Brain still pins the one it left (`rolled_back_from`).
+  server stays on the image it went back to while Brain still pins the one it left (`rolled_back_from`), until the owner
+  presses Atualizar, which brings the pin (P5-10g, the job; P5-10h, its button).
 - **The lock** (`Memory::Runtime::Lock`): `File#flock(LOCK_EX | LOCK_NB)` on `tmp/memory/<project>.lock` in the data
   folder, around every change to the container or its volumes; a second worker is told the server is busy, and the
   watch leaves it alone.
@@ -101,15 +102,22 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
 **The client** (P5-02). `Hindsight::Client`, in the `hindsight` extension, speaks the endpoints P0-05 verified
 (health, version, bank upsert and config, retain, stats, recall, document read and delete, the knowledge banks'
 create, ingest, search and delete, the template export and the transfer export) plus the transfer restore
-(`POST …/transfer/import?mode=restore&target_bank_id=…`, a multipart upload of the exported archive). Every call goes
+(`POST …/transfer/import?mode=restore&target_bank_id=…`, a multipart upload of the exported archive, recorded against a
+bank that exists and restoring into one that does not), and the calls an update waits by (P5-10e): the operation read
+(`GET …/banks/{bank}/operations/{id}`: `pending`, `processing`, `completed`, `failed`, `cancelled` or `not_found`, with
+the server's `error_message` and, for a completed export, the `result_metadata` naming the archive), the archive download
+(`GET …/files/download/{key}`, streamed through the bridge's `into:` and never held whole), a bank deleted
+(`DELETE …/banks/{bank}`), and the two listings the verify reads (`GET …/banks/{bank}/documents`,
+`GET …/knowledge-banks/{bank}/documents`, a page at a time). Every call goes
 through `Brain::Extensions.request` to `Outbound` with the purpose `memory.server`, so each one is listed in the
 egress register as `local`, with its payload class (`owner_text` for retain, recall, ingest, search and restore;
-`metadata` for bank settings; `none` otherwise), and a server on any other host is refused. It takes a `base_url:`
+`metadata` for bank settings; `none` otherwise, the download among them), and a server on any other host is refused. It takes a `base_url:`
 (the Compose default `http://127.0.0.1:8890`; P5-01 passes the port it picks). A refused connection or a timeout
 raises `Hindsight::Client::Unavailable`, after the egress row is written; a non-2xx answer or one that is not JSON
 raises `Failed` with the status and Hindsight's `detail`; reading a document the bank does not hold answers `nil`.
 Bank and document ids are escaped path segments, and one with `/`, `..` or a control character (U+2028, U+2029 and
-U+0085 among them) raises `ArgumentError` before anything is sent. `Outbound`'s 30-second read timeout is not yet a
+U+0085 among them) raises `ArgumentError` before anything is sent; so does a download URL that is not the server's own
+download path. `Outbound`'s 30-second read timeout is not yet a
 recall deadline (P5-05), and what the server itself sends to a cloud LLM in `full` mode is P5-04's consent.
 
 The **failure causes** each have a plain message and an action:

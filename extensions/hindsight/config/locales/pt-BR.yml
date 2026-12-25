@@ -10,6 +10,8 @@ pt-BR:
       not_recalled: "O servidor guardou o documento de teste, mas não o encontrou de volta: a busca por vetores não respondeu. Confira se o LM Studio está ligado com o modelo bge-m3."
       failed: "O servidor de memória recusou a verificação (HTTP %{status})."
       probe: "Documento de teste do Brain (%{word}): o Brain guarda, encontra e apaga este texto para verificar a memória."
+    transfer:
+      failed: "O servidor de memória recusou o pedido de arquivo do banco (HTTP %{status})."
     decider:
       questions:
         same_task: "As duas tarefas abaixo são a mesma tarefa, uma duplicada da outra? Diga sim ou não, e o motivo em uma frase."

@@ -47,6 +47,9 @@ module Hindsight
     # code names, when it has one.
     LABELS = { "memory" => "[observado]", "knowledge" => "[doc]" }.freeze
 
+    # The name of the scratch bank an update's restore is recorded against (the job, P5-10g).
+    ANCHOR_NAME = "Brain: âncora do restauro"
+
     class << self
       def recall(question, bank:, limit:)
         new.recall(question, bank:, limit:)
@@ -74,6 +77,23 @@ module Hindsight
       def version
         new.version
       end
+
+      # The server's update (P5-10e, spec/05 §1): the archive of a bank and the way back from it, through the memory contract.
+      def transfer_export(bank) = new.transfer_export(bank)
+
+      def transfer_operation(recorded_on, operation_id) = new.transfer_operation(recorded_on, operation_id)
+
+      def transfer_download(path, into:, limit: nil) = new.transfer_download(path, into:, limit:)
+
+      def delete_bank(bank) = new.delete_bank(bank)
+
+      def create_anchor(id) = new.create_anchor(id)
+
+      def transfer_restore(recorded_on, archive, target_bank:) = new.transfer_restore(recorded_on, archive, target_bank:)
+
+      def bank_documents(bank) = new.bank_documents(bank)
+
+      def knowledge_listing(bank) = new.knowledge_listing(bank)
 
       # The container's variables for the setup (Environment); the Core fills in the keys.
       def environment(setup)
@@ -253,7 +273,87 @@ module Hindsight
       raise Unavailable, I18n.t("hindsight.checks.failed", status: error.status)
     end
 
+    # --- the server's update (P5-10e, spec/05 §1): the archive and the way back from it
+
+    # Queues the export of the whole bank and answers the operation's id.
+    def transfer_export(bank)
+      transferred { @client.transfer_export(server_bank(bank)) }.fetch("operation_id")
+    end
+
+    # The operation as the server holds it: `status`, `error_message`, and the `result_metadata` of a completed export.
+    def transfer_operation(recorded_on, operation_id)
+      transferred { @client.operation(server_bank(recorded_on), operation_id) }
+    end
+
+    # Streams the archive into `into` and answers the response's headers (Net::HTTP's own Hash: name → values); past
+    # `limit` bytes the read stops.
+    def transfer_download(path, into:, limit: nil)
+      transferred { @client.download(path, into:, limit:) }.to_hash
+    end
+
+    # Deletes the whole bank. One the server does not hold is already deleted.
+    def delete_bank(bank)
+      @client.delete_bank(server_bank(bank))
+      true
+    rescue Client::Failed => error
+      missing?(error) ? true : refused_transfer(error)
+    end
+
+    # The scratch bank a restore's operation is recorded against (the server's rule: the bank in the path must exist,
+    # the target must not). Created or updated: a run a restart interrupted finds its own by the name.
+    def create_anchor(id)
+      transferred { @client.upsert_bank(id, name: ANCHOR_NAME, retain_extraction_mode: "chunks", enable_observations: false) }
+      true
+    end
+
+    # Posts the archive as a restore into a bank that does not exist yet, recorded against `recorded_on`; answers the
+    # operation's id. A target that exists is the server's 400 (the server's own words are the cause).
+    def transfer_restore(recorded_on, archive, target_bank:)
+      transferred { @client.transfer_import(server_bank(recorded_on), archive, target_bank_id: BANKS.fetch(target_bank.to_s)) }.fetch("operation_id")
+    end
+
+    # Every document id the memory bank holds, a page of a thousand at a time; a bank the server does not hold, none.
+    def bank_documents(bank)
+      listed(items: "items") { |offset| @client.documents(BANKS.fetch(bank), offset:) }.map { it["id"] }
+    end
+
+    # The knowledge bank's rows as the server lists them, a page of five hundred at a time; no bank, no rows.
+    def knowledge_listing(bank)
+      listed(items: "documents") { |offset| @client.knowledge_documents(BANKS.fetch(bank), offset:) }
+    end
+
     private
+      # A bank key as the server names the bank, or a server bank id as it is (an anchor, which is no bank of the Core's).
+      def server_bank(bank)
+        BANKS.fetch(bank.to_s, bank.to_s)
+      end
+
+      # A transfer call's answer, or Unavailable: the server did not answer (`reachable`) or refused it, the status in
+      # words, so the Core's update words the cause and takes the way back.
+      def transferred
+        reachable { yield }
+      rescue Client::Failed => error
+        refused_transfer(error)
+      end
+
+      def refused_transfer(error)
+        raise Unavailable, I18n.t("hindsight.transfer.failed", status: error.status)
+      end
+
+      # Every row of a paged listing, a page at a time: the server echoes the `limit` it trimmed, which says where the
+      # next page starts, until the listing's `total` is covered. A bank the server does not hold holds nothing.
+      def listed(items:)
+        offset, rows = 0, []
+        loop do
+          page = reachable { yield offset }
+          rows.concat(Array(page[items]))
+          offset += page.fetch("limit").to_i
+          break if Array(page[items]).empty? || offset >= page.fetch("total").to_i
+        end
+        rows
+      rescue Client::Failed => error
+        missing?(error) ? [] : refused_transfer(error)
+      end
       # The bank's recorded calls in the period: the items, how many days the server keeps of them (from the first
       # page's answer) and whether every page was read. The server filters by the dates; a call the answer holds outside
       # the period is dropped all the same, and one whose start cannot be read is kept, as the server placed it.

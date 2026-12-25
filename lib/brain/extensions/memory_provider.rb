@@ -15,6 +15,24 @@ module Brain
     #   fact type), for the Bancos card. A server that does not answer raises Unavailable;
     # - `version` (P5-10b) answers a String, the server's own API version, for the Servidor card. A server that does
     #   not answer raises Unavailable;
+    # - the server's update (P5-10e, spec/05 §1), the archive of a bank and the way back from it, one call at a time
+    #   (the job that drives them is P5-10g):
+    #   - `transfer_export(bank)` queues the export of the whole bank and answers the operation's id;
+    #   - `transfer_operation(recorded_on, operation_id)` answers the operation as the server holds it: a Hash whose
+    #     `status` is one of pending, processing, completed, failed, cancelled or not_found, with `error_message` when
+    #     it failed and, for a completed export, the `result_metadata` naming the archive (`download_url`, a relative
+    #     path of the same server; `byte_size`; `filename`). `recorded_on` is a bank key, or a server bank id as it is;
+    #   - `transfer_download(path, into:, limit: nil)` streams the archive at `path` into the IO as it arrives, never
+    #     held whole, and answers the response's headers as a Hash (Content-Type, Content-Disposition, and
+    #     Content-Length when the server knew the size); past `limit` bytes the read stops;
+    #   - `delete_bank(bank)` deletes a whole bank on the server; one it does not hold counts as deleted;
+    #   - `create_anchor(id)` creates the scratch bank a restore's operation is recorded against: the server needs a bank
+    #     that exists, and the restored one must not;
+    #   - `transfer_restore(recorded_on, archive, target_bank:)` posts the archive at the path as a multipart file, as a
+    #     restore into a bank that does not exist yet, and answers the operation's id;
+    #   - `bank_documents(bank)` answers every document id the memory bank holds, a page at a time, and
+    #     `knowledge_listing(bank)` the knowledge bank's rows as the server lists them (each with `document_id`); a bank
+    #     the server does not hold answers nothing. A server that refuses or does not answer raises Unavailable;
     # - `environment(setup)`, when its server runs in a container, answers the variables that container reads for the
     #   Setup: a Hash of name → String, or → Secret where a slot's key goes. The provider never reads a key (spec/11 R8):
     #   the Core's Memory::EnvFile puts each in, and writes only the `HINDSIGHT_API_*` variables (ADR-0004 §4);

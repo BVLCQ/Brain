@@ -6,13 +6,25 @@
 #
 #   stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)
 #
-# The transfer archive is JSON standing in for Hindsight's ZIP: the client never opens it, it only carries it back.
+# The transfer archive is a tiny valid ZIP, stored (no compression, no gem: `FakeHindsight.zip`), standing in for
+# Hindsight's: the client never opens it, it only carries it back, and the update checks it whole by its end records, so
+# it has to be a real one. The export is an operation: answered `pending`, read `completed` afterwards with the
+# `result_metadata` that names the archive (the shapes of the pinned image's code, docs/reports/hindsight.md §3), and the
+# download streams it with the headers the server sends. An import is recorded against the bank in the path, which must
+# exist, into a target that must not (the server's 400).
 #
 # An asynchronous retain is done at once, unless the fake is `holding`: then it waits, counted in the bank's
 # `pending_operations`, until `settle` applies it or `drop` loses it, as a failed operation does.
 class FakeHindsight
   ROOT = %r{\Ahttp://127\.0\.0\.1:\d+/}
   API = %w[ v1 default ].freeze
+
+  # How many reads of an operation answer `pending` before its end (the worker's time).
+  PENDING_READS = 1
+
+  # The most a listing's page holds, as the server trims it.
+  DOCUMENT_PAGE = 1_000
+  KNOWLEDGE_PAGE = 500
 
   # With `nearest:`, the fake searches as the real server's embeddings do: every document is a nearest neighbour of any
   # question, so a question sharing no word with the bank still gets them all, the most shared first. Such a document
@@ -24,18 +36,36 @@ class FakeHindsight
   # When the fake writes a mental model's page.
   REFRESHED_AT = "2026-12-14T09:30:00+00:00"
 
-  attr_reader :banks, :knowledge_banks, :archives, :llm_requests
-  attr_accessor :holding, :retention_days, :now
+  attr_reader :banks, :knowledge_banks, :archives, :llm_requests, :operations
+  attr_accessor :holding, :retention_days, :now, :no_content_length
 
   def initialize(nearest: false)
     @banks = {}
     @knowledge_banks = {}
     @archives = {}
+    @exports = {}
+    @operations = {}
     @held = []
     @holding = false
     @nearest = nearest
     @llm_requests = {}
     @retention_days = nil
+    @no_content_length = false
+    @next_end = {}
+  end
+
+  # A tiny valid ZIP, stored: each entry's local header and bytes, the central directory, the end record.
+  def self.zip(entries)
+    local, central = +"".b, +"".b
+
+    entries.each do |name, content|
+      crc = Zlib.crc32(content)
+      offset = local.bytesize
+      local << [ 0x04034b50, 20, 0, 0, 0, 0, crc, content.bytesize, content.bytesize, name.bytesize, 0 ].pack("Vv5V3v2") << name.b << content.b
+      central << [ 0x02014b50, 20, 20, 0, 0, 0, 0, crc, content.bytesize, content.bytesize, name.bytesize, 0, 0, 0, 0, 0, offset ].pack("Vv6V3v5V2") << name.b
+    end
+    directory_at = local.bytesize
+    local << central << [ 0x06054b50, 0, 0, entries.size, entries.size, central.bytesize, directory_at, 0 ].pack("Vv4V2v")
   end
 
   # The server's own record of the model calls it made for a bank (P5-09): each row as Hindsight 1.3 lists it
@@ -94,9 +124,14 @@ class FakeHindsight
       in [ "GET", "banks", bank, "export" ] then export_template(bank)
       in [ "POST", "banks", bank, "transfer", "export" ] then transfer_export(bank)
       in [ "POST", "banks", bank, "transfer", "import" ] then transfer_import(bank, request)
+      in [ "GET", "banks", bank, "operations", id ] then operation(bank, id)
+      in [ "GET", "banks", bank, "documents" ] then documents_of(bank, request)
+      in [ "DELETE", "banks", bank ] then delete_bank(bank)
+      in [ "GET", "files", "download", *key ] then download(key)
       in [ "POST", "knowledge-banks" ] then create_knowledge_bank(body_of(request))
       in [ "POST", "knowledge-banks", bank, "ingest" ] then ingest(bank, body_of(request))
       in [ "POST", "knowledge-banks", bank, "search" ] then search(bank, body_of(request))
+      in [ "GET", "knowledge-banks", bank, "documents" ] then knowledge_documents_of(bank, request)
       in [ "DELETE", "knowledge-banks", bank, "documents", document ] then forget_knowledge(bank, document)
       else not_found
       end
@@ -278,31 +313,113 @@ class FakeHindsight
       end
     end
 
+    # Queues the export of the whole bank: the operation is recorded against it, `pending` on the first read and ended
+    # after, as the worker would; the archive it names is the bank's documents and config in a tiny ZIP.
     def transfer_export(id)
-      if (bank = @banks[id])
+      if (bank = @banks[id]).nil?
+        @knowledge_banks.key?(id) ? answer(400, detail: "'#{id}' is a knowledge bank; use /v1/default/knowledge-banks/#{id}") : missing("Bank")
+      else
         operation_id = SecureRandom.uuid
-        @archives[operation_id] = JSON.generate(bank_id: id, name: bank[:name], config: bank[:config], documents: bank[:documents])
+        @archives[operation_id] = self.class.zip({ "manifest.json" => JSON.generate(bank_id: id), "documents.json" => JSON.generate(bank[:documents]) })
+        @exports[operation_id] = { bank_id: id, name: bank[:name], config: bank[:config].dup, documents: bank[:documents].transform_values(&:dup) }
+        record_operation(id, operation_id, "export_bank", @next_end.delete(:export) || [ :completed, nil ])
         answer 202, operation_id:, status: "pending"
+      end
+    end
+
+    # The archive at the operation's download_url: application/zip, as an attachment, its length when the server knows
+    # it (`no_content_length`), and 404 once it is gone.
+    def download(key)
+      if key.size == 5 && key.values_at(0, 2, 4) == [ "banks", "exports", "transfer.zip" ] && (archive = @archives[key[3]])
+        headers = { "content-type" => "application/zip", "content-disposition" => "attachment; filename=\"#{key[1]}-documents.zip\"" }
+        headers["content-length"] = archive.bytesize.to_s unless no_content_length
+        [ 200, headers, [ archive ] ]
+      else
+        answer 404, detail: "File not found"
+      end
+    end
+
+    # The operation's status, as the server's status resource answers it; one more `pending` read than PENDING_READS
+    # shows its end, with the server's message when it failed and the archive's name when it is an export that completed.
+    def operation(bank, id)
+      if (recorded = @operations.dig(bank, id))
+        recorded[:reads] += 1
+        state = recorded[:reads] > PENDING_READS ? recorded[:end].first : :pending
+        answer 200, **{ operation_id: id, status: state, operation_type: recorded[:type], created_at: REFRESHED_AT, updated_at: REFRESHED_AT,
+          completed_at: (REFRESHED_AT if state == :completed), error_message: recorded[:end].last,
+          result_metadata: ({ storage_key: "banks/#{bank}/exports/#{id}/transfer.zip", download_url: "/v1/default/files/download/banks/#{bank}/exports/#{id}/transfer.zip",
+            byte_size: @archives[id].bytesize, filename: "#{bank}-bank.zip" } if state == :completed && recorded[:type] == "export_bank") }.compact
+      else
+        answer 200, operation_id: id, status: "not_found"   # the server's own answer to an operation nobody queued
+      end
+    end
+
+    # Restore writes a whole bank under target_bank_id, which must not exist yet (the server's 400), and is recorded
+    # against the bank in the URL, which must: the operation's parent (api/http.py, "Import a bank"). The archive is
+    # the one the fake exported, known by its bytes.
+    def transfer_import(id, request)
+      bytes = request.POST.dig("file", :tempfile).read
+      exported_id = @exports.find { |operation_id, _| @archives[operation_id] == bytes }&.first
+      target = request.GET["target_bank_id"].presence || @exports.fetch(exported_id, {})[:bank_id]
+
+      if @banks[id].nil?
+        missing "Bank"
+      elsif exported_id.nil?
+        answer 400, detail: "Invalid archive"
+      elsif request.GET.fetch("mode", "restore") != "restore"
+        answer 400, detail: "only restore is faked"
+      elsif @banks.key?(target)
+        answer 400, detail: "Target bank '#{target}' already exists; a bank restore writes into a fresh bank (it is not a merge). Delete it first, or choose a different target bank id."
+      else
+        exported = @exports.fetch(exported_id)
+        documents = exported[:documents].transform_values { { text: it.fetch(:text), tags: it.fetch(:tags) } }
+        @banks[target] = { name: exported[:name], config: exported[:config], documents:, mental_models: {} }
+        operation_id = SecureRandom.uuid
+        record_operation(id, operation_id, "import_bank", @next_end.delete(:import) || [ :completed, nil ])
+        answer 202, operation_id:, status: "pending"
+      end
+    end
+
+    # The memory bank's documents, a page at a time (the server trims a page of more than a thousand).
+    def documents_of(id, request)
+      if (bank = @banks[id])
+        page(bank[:documents].map { |document_id, document| { id: document_id, bank_id: id, memory_unit_count: 1, original_text: document[:text] } }, request, DOCUMENT_PAGE, items: "items")
       else
         missing "Bank"
       end
     end
 
-    # Restore writes a whole bank under target_bank_id, which must not exist yet; the operation is recorded against the
-    # bank in the URL (Hindsight's API reference, "Import a bank").
-    def transfer_import(_id, request)
-      archive = JSON.parse(request.POST.dig("file", :tempfile).read)
-      target = request.GET["target_bank_id"].presence || archive.fetch("bank_id")
-
-      if request.GET.fetch("mode", "restore") != "restore"
-        answer 400, detail: "only restore is faked"
-      elsif @banks.key?(target)
-        answer 409, detail: "Bank '#{target}' already exists"
+    def delete_bank(id)
+      if @banks.delete(id)
+        answer 200, success: true, message: "Bank '#{id}' and all associated data deleted successfully", deleted_count: 1
       else
-        documents = archive.fetch("documents").transform_values { { text: it.fetch("text"), tags: it.fetch("tags") } }
-        @banks[target] = { name: archive["name"], config: archive.fetch("config"), documents:, mental_models: {} }
-        answer 202, operation_id: SecureRandom.uuid, status: "pending"
+        missing "Bank"
       end
+    end
+
+    # The knowledge bank's rows as the server lists them (KnowledgeDocumentResponse), a page at a time (five hundred at most).
+    def knowledge_documents_of(id, request)
+      if (bank = @knowledge_banks[id])
+        page(bank.map { |document_id, document| { document_id:, filename: document[:filename], content_type: "text/plain", media_type: "text",
+          size_bytes: document[:text].bytesize, status: "ready", error: nil, passage_count: 1, tags: document[:tags], created_at: REFRESHED_AT,
+          updated_at: REFRESHED_AT, document_url: "/v1/default/knowledge-banks/#{id}/documents/#{document_id}", source_document_id: nil } },
+          request, KNOWLEDGE_PAGE, items: "documents")
+      else
+        missing "Knowledge bank"
+      end
+    end
+
+    # A page of a listing: the `limit` the server trimmed and the `offset` echoed, with the whole's `total`.
+    def page(rows, request, most, items:)
+      limit, offset = [ request.GET.fetch("limit", most).to_i, most ].min, request.GET.fetch("offset", 0).to_i
+      answer 200, **{ items => rows[offset, limit] || [], total: rows.size, limit:, offset: }
+    end
+
+    # An operation recorded against a bank: read `pending` once, then its end (:completed, :failed with the server's
+    # message, or :unfinished, a worker that never comes).
+    def record_operation(bank, operation_id, type, (state, message))
+      (@operations[bank] ||= {})[operation_id] = { type:, reads: 0, end: [ state == :unfinished ? :processing : state, message ] }
+      operation_id
     end
 
     def create_knowledge_bank(body)

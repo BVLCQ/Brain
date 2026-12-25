@@ -1,0 +1,47 @@
+---
+# Recorded live for P5-10e §1.3 (2026-12-25): a knowledge bank's id on the memory export route, and an operation nobody
+# queued. The port rewritten to the default, as the neighbours' were.
+http_interactions:
+- request:
+    method: post
+    uri: "http://127.0.0.1:8890/v1/default/banks/brain-knowledge/transfer/export"
+    body:
+      encoding: UTF-8
+      string: "{}"
+    headers:
+      Accept:
+      - "application/json"
+      Content-Type:
+      - "application/json"
+  response:
+    status:
+      code: 400
+      message: Bad Request
+    headers:
+      Content-Type:
+      - "application/json"
+    body:
+      encoding: UTF-8
+      string: "{\"detail\":\"'brain-knowledge' is a knowledge bank; use /v1/default/knowledge-banks/brain-knowledge\"}"
+  recorded_at: Fri, 25 Dec 2026 05:16:43 GMT
+- request:
+    method: get
+    uri: "http://127.0.0.1:8890/v1/default/banks/brain/operations/00000000-0000-0000-0000-000000000000"
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      Accept:
+      - "application/json"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - "application/json"
+    body:
+      encoding: UTF-8
+      string: "{\"operation_id\":\"00000000-0000-0000-0000-000000000000\",\"status\":\"not_found\",\"operation_type\":null,\"id\":\"00000000-0000-0000-0000-000000000000\",\"task_type\":null,\"mental_model_id\":null,\"created_at\":null,\"updated_at\":null,\"completed_at\":null,\"error_message\":null,\"retry_count\":null,\"next_retry_at\":null,\"progress\":null,\"result_metadata\":null,\"details\":null,\"child_operations\":null,\"task_payload\":null}"
+  recorded_at: Fri, 25 Dec 2026 05:16:43 GMT
+recorded_with: VCR 6.4.0

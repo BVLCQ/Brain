@@ -9,6 +9,8 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
   CASSETTES = Rails.root.join("test/vcr_cassettes")
   CONSENT = "2026-12-14T10:00:00-03:00"
   BANK = "brain"
+  # The archive's bytes as the cassette of §1.3 carries them: the fixture generator's tiny ZIP.
+  ZIP = FakeHindsight.zip({ "manifest.json" => "{\"bank_id\":\"brain\"}" })
   KNOWLEDGE = "brain-knowledge"
 
   setup do
@@ -117,7 +119,92 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
     assert_requested :post, "http://127.0.0.1:8890/v1/default/banks/brain/transfer/import?mode=restore&target_bank_id=brain-restaurado"
 
     error = assert_raises(Hindsight::Client::Failed) { @client.transfer_import(BANK, archive, target_bank_id: BANK) }
-    assert_equal 409, error.status
+    assert_equal [ 400, "Target bank 'brain' already exists; a bank restore writes into a fresh bank (it is not a merge). Delete it first, or choose a different target bank id." ],
+      [ error.status, error.detail ], "the server's 400 for a target that exists (the pinned image's code, api/http.py)"
+  end
+
+  # P5-10e: the calls an update waits by (the shapes of the pinned image's own code, docs/reports/hindsight.md §3): an
+  # operation read to its end, the archive streamed into an IO through the bridge's `into:`, never held whole, a bank
+  # deleted, and an archive restored into a fresh target, recorded against an anchor.
+  test "reads an operation to its end, downloads the archive with the recorded headers, deletes a bank, and restores an archive into a fresh target" do
+    fake = mount_fake
+    @client.upsert_bank(BANK, name: "Forno & Farinha (demo)", retain_extraction_mode: "chunks", enable_observations: false)
+    @client.retain(BANK, demo_corpus.first(3))
+    operation_id = @client.transfer_export(BANK).fetch("operation_id")
+
+    assert_equal "pending", @client.operation(BANK, operation_id)["status"]
+    ended = @client.operation(BANK, operation_id)
+    assert_equal "completed", ended["status"]
+    archive = fake.archives.fetch(operation_id)
+    assert_equal [ "/v1/default/files/download/banks/brain/exports/#{operation_id}/transfer.zip", archive.bytesize, "brain-bank.zip" ],
+      ended.fetch("result_metadata").values_at("download_url", "byte_size", "filename")
+
+    into = Tempfile.new("archive").tap(&:binmode)
+    response = @client.download(ended.dig("result_metadata", "download_url"), into:)
+    into.flush
+    assert_equal [ "application/zip", %q(attachment; filename="brain-documents.zip") ], [ response["Content-Type"], response["Content-Disposition"] ]
+    assert_equal archive, File.binread(into.path)
+    assert_equal [ "memory.server", 0, "none" ], EgressEntry.order(:id).last.then { [ it.purpose, it.bytes_out, it.payload_class ] }
+
+    fake.no_content_length = true
+    other = Tempfile.new("archive").tap(&:binmode)
+    @client.download(ended.dig("result_metadata", "download_url"), into: other)
+    other.flush
+    assert_equal archive.bytesize, other.size
+    assert_equal archive, File.binread(other.path), "a server that sends no Content-Length is read to its end"
+
+    assert_raises(ArgumentError) { @client.download("http://memoria.forno-demo.com/v1/default/files/download/x", into: Tempfile.new) }
+    assert_raises(ArgumentError) { @client.download("/v1/default/banks/brain/documents", into: Tempfile.new) }
+    assert_raises(Hindsight::Client::Failed) { @client.download("/v1/default/files/download/banks/brain/exports/00000000-0000-0000-0000-000000000000/transfer.zip", into: Tempfile.new) }
+
+    assert_equal true, @client.delete_bank("brain").fetch("success")
+    assert_equal 404, assert_raises(Hindsight::Client::Failed) { @client.delete_bank("brain") }.status
+
+    @client.upsert_bank("brain-restauro", name: "âncora", retain_extraction_mode: "chunks", enable_observations: false)
+    restored = @client.transfer_import("brain-restauro", archive, target_bank_id: BANK)
+    assert_equal "pending", @client.operation("brain-restauro", restored.fetch("operation_id"))["status"]
+    assert_equal "completed", @client.operation("brain-restauro", restored.fetch("operation_id"))["status"]
+    assert_equal demo_corpus.third[:content], @client.document(BANK, "SRC-0003")["original_text"]
+  end
+
+  # On the cassettes of the pinned server (P5-10e §1.3, recorded live on `bin/memory-dev` on 2026-12-25; the numbers in
+  # docs/reports/hindsight.md §3). The download's bytes in the cassette are the fixture generator's ZIP, not the archive's;
+  # the upload's is the same ZIP, matched by method and URI.
+  test "on the cassette of the pinned server: exports, reads the operation to its end, downloads with the recorded headers, restores into a fresh bank through an anchor, and deletes" do
+    VCR.use_cassette("hindsight/bank_transfer_operation", match_requests_on: %i[method uri]) do
+      operation_id = @client.transfer_export(BANK).fetch("operation_id")
+      assert_equal "pending", @client.operation(BANK, operation_id)["status"]
+      ended = @client.operation(BANK, operation_id)
+      assert_equal [ "completed", "export_bank", 8_036, "brain-bank.zip" ], [ ended["status"], ended["operation_type"], ended.dig("result_metadata", "byte_size"), ended.dig("result_metadata", "filename") ]
+      assert_match %r{\A/v1/default/files/download/tenants/public/banks/brain/exports/\h{8}-\h{4}-\h{4}-\h{4}-\h{12}/transfer\.zip\z}, ended.dig("result_metadata", "download_url")
+
+      into = Tempfile.new("archive").tap(&:binmode)
+      response = @client.download(ended.dig("result_metadata", "download_url"), into:)
+      into.flush
+      assert_equal [ "application/zip", "attachment; filename=\"brain-documents.zip\"; filename*=UTF-8''brain-documents.zip" ], [ response["Content-Type"], response["Content-Disposition"] ], "the recorded headers"
+      assert_equal ZIP, File.binread(into.path), "the cassette carries the generated ZIP's bytes, not the archive's"
+
+      @client.upsert_bank("brain-restauro-1", name: "Brain: âncora do restauro", retain_extraction_mode: "chunks", enable_observations: false)
+      imported = @client.transfer_import("brain-restauro-1", ZIP, target_bank_id: "brain-restaurado")
+      assert_equal "pending", @client.operation("brain-restauro-1", imported.fetch("operation_id"))["status"]
+      done = @client.operation("brain-restauro-1", imported.fetch("operation_id"))
+      assert_equal [ "completed", "import_bank", 9 ], [ done["status"], done["operation_type"], done.dig("result_metadata", "documents_imported") ]
+      listed = @client.documents("brain-restaurado")
+      assert_equal [ 9, %w[ SRC-0001 SRC-0009 ] ], [ listed["total"], listed["items"].map { it["id"] }.minmax ], "the listing as the server answered it"
+
+      error = assert_raises(Hindsight::Client::Failed) { @client.transfer_import("brain-restauro-1", ZIP, target_bank_id: BANK) }
+      assert_equal [ 400, "Target bank 'brain' already exists; a bank restore writes into a fresh bank (it is not a merge). Delete it first, or choose a different target bank id." ],
+        [ error.status, error.detail ]
+      assert_equal [ true, true ], [ @client.delete_bank("brain-restauro-1").fetch("success"), @client.delete_bank("brain-restaurado").fetch("success") ]
+    end
+  end
+
+  test "on the cassette: the memory export route refuses a knowledge bank's id, and an operation nobody queued answers not_found" do
+    VCR.use_cassette("hindsight/bank_export_knowledge", match_requests_on: %i[method uri]) do
+      error = assert_raises(Hindsight::Client::Failed) { @client.transfer_export("brain-knowledge") }
+      assert_equal [ 400, "'brain-knowledge' is a knowledge bank; use /v1/default/knowledge-banks/brain-knowledge" ], [ error.status, error.detail ]
+      assert_equal "not_found", @client.operation(BANK, "00000000-0000-0000-0000-000000000000")["status"]
+    end
   end
 
   test "reflects on the bank, giving each wait of the call the reflect timeout, listed as the owner's text" do

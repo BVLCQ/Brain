@@ -268,7 +268,12 @@ module Brain
       # read.
       # A command cannot call out: it runs in the transaction of its act (or, a read or a `plan`, where nothing may be
       # written), so the call's row in the register would not outlive it (#125). It is refused before anything is sent.
-      def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {}, secret: nil, timeout: nil)
+      #
+      # `into:` (an IO) and `limit:` (bytes) are Outbound's streaming read, handed on as they are (P5-10e): a large
+      # answer, a memory bank's archive, is written there as it arrives and never held whole, and the read stops with
+      # Outbound::TooLarge once it passes the limit. The response comes back with its body unread. The option is the
+      # public API's, as every call here is: the Core's runtime and an extension's client use it the same way.
+      def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {}, secret: nil, timeout: nil, into: nil, limit: nil)
         manifest = registry.manifest(extension)
         raise Refused.new(:not_loaded, field: "name", extension: extension.to_s) unless manifest
         refuse_undeclared_purpose(manifest, purpose)
@@ -276,7 +281,7 @@ module Brain
         refuse_in_command(manifest)
         headers = headers.reject { |name, _| name.to_s.casecmp?("authorization") }.merge(authorization(manifest, purpose, url, secret)) if secret
 
-        ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout))
+        ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout), into:, limit:)
       end
 
       # How a `request` fails when the host does not answer as it should, for the caller to rescue.
