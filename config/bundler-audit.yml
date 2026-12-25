@@ -1,5 +1,14 @@
 # Audit all gems listed in the Gemfile for known security problems by running bin/bundler-audit.
 # CVEs that are not relevant to the application can be enumerated on the ignore list below.
+# An entry stays only with its reason beside it and an open issue that removes it.
 
 ignore:
-  - CVE-THAT-DOES-NOT-APPLY
+  # CVE-2026-159134 (GHSA-c435-jmvx-qpw9), pdf-reader 2.17.0, published 2026-12-22: text extraction walks
+  # nested form XObjects exponentially, so a small crafted PDF can keep one core busy for minutes. It is a
+  # denial of service; nothing is exposed or altered. No patched release exists. Brain reads PDFs only from
+  # its owner, one at a time, in a process of its own that a wall of a few seconds kills (ADR-0026), and the
+  # advisory's severity is for "applications that run text extraction on PDFs received from untrusted users".
+  # Both identifiers are listed because the audit matches an advisory's identifiers exactly.
+  # Removed when a release past 2.17.0 carries the fix: issue #209, which also owes the test that proves the wall.
+  - CVE-2026-159134
+  - GHSA-c435-jmvx-qpw9
