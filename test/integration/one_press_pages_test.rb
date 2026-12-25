@@ -14,7 +14,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       doors_attempts.denials doors_attempts.message doors_attempts.read_back doors_attempts.report duplicate_pairs.reason
       exports.destinations exports.formats exports.links extension_records.document narratives.body
       plan_changes.approval_actor plan_changes.approval_quote plan_changes.diff plan_changes.evidence
-      plan_changes.reason runs.actor_name runs.arguments runs.quote ],
+      plan_changes.reason runs.actor_name runs.arguments runs.quote sources.target ],
     "stands where a link's title does, when it has none" => %w[ doc_links.ref ],
     "is in the field of the form that edits it" => %w[ sources.read_tools ],
     "is in Atividade's lists, where the only press is Desfazer" => %w[ evidences.quote evidences.details ]

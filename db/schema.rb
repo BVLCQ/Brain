@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_164337) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_171500) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -770,6 +770,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_164337) do
     t.text "last_error"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "target"
     t.index ["kind", "key"], name: "index_sources_on_kind_and_key", unique: true
   end
 

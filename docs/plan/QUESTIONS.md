@@ -35,7 +35,9 @@ whether Saúde offers the move back to the decider's own port before he asks. Q-
 Drive folder's link is typed, and what Desfazer does to an export on Drive. Q-53 to Q-56 came up planning the
 declarative runtime (P7-01, split into five rows by P7-01a) and are the owner's: they decide where an installed
 extension lives, which screens are built before anything uses them, where a declarative record is exported from, and
-how many cards a board's column shows.
+how many cards a board's column shows. Q-70 came up planning the source extensions (P4-13, split
+into six rows by P4-13a) and is the owner's: it decides how far the restriction of an Auto-sync round may open so that it
+reads his connectors. **P4-13e waits for it.**
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -949,3 +951,44 @@ A board draws one column per state, and the last one ("retirada", on the sample)
 | C 20 | a shorter page; a busy week no longer fits |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P7-01d.**
+
+### Q-70 May an Auto-sync round open its restriction to read your connectors? (2026-12-25, blocks P4-13e)
+
+You ruled that a round's agent has Brain's tools **and** the read connectors allowed on Fontes, with no shell (F-08). Today
+it has Brain's tools alone. Brain starts Claude Code with `--strict-mcp-config`, and Claude Code's own help (2.1.345) says
+that this flag uses only the servers Brain names, "ignoring all other MCP configurations". Your Slack, Jira, Granola and
+Google connectors live in your claude.ai account, not in Brain's file, so a round most likely cannot see them. Naming
+their tools would not be enough: the flag itself would have to go, and that flag is part of what protects you.
+
+**The risk of taking it off.** The agent would load every server you have, not only the ones a round needs.
+
+- `dontAsk` refuses each tool that is not allowed, but your own Claude Code settings may already allow one that writes,
+  such as sending a Slack message. That permission, given for when you are present, could then count in a run where nobody
+  is.
+- What a round reads (messages, cards, transcripts) is written by other people, and a text can try to steer the agent. A
+  writing tool within reach is what would turn such a text into an act.
+
+**What is unproven.** None of this was run live: the lane that planned it may not use your connectors.
+
+- That the flag hides the claude.ai connectors is read from the help and from one outside measurement. P0-07 saw the
+  connectors work in a restricted run whose recorded flags do not include this one
+  ([`../reports/google-connector.md`](../reports/google-connector.md) §7).
+- That `--setting-sources ""` keeps your own permissions out, and still loads the connectors, is a guess.
+- The names of the Slack, Jira, Granola and Gmail tools come from documents, not from a run.
+
+**A possible bug on `main`, unverified.** The door runs (`app/models/doors/agent_run.rb`) and the connection check of
+Conexões (`app/models/connections/kinds.rb`) start the agent with the same flag. If it hides the connectors, they may not
+see your Google connector either. It was not tried live, and P4-13 does not change it. Whatever you answer here decides
+that repair too.
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep today's restriction. A round reads no connector; your agent reads the sources when you are with it | nothing opens. P4-13e waits. A round names the Slack, Jira, Gmail and Calendar sources it did not read, and its agent step fails when it read none of them; **it never says a Drive or Granola source went unread**, and with only those on Fontes the step passes, saying there was no source to read ← **recommended** |
+| B Take the flag off only in runs that need a connector, keep your settings out of them (`--setting-sources ""`), and refuse the known writing tools by name | rounds read your sources; it rests on the two unproven points, so one run with you watching comes first; a new writing tool is not on the list of refused ones |
+| C Take the flag off, but in a Claude Code folder of Brain's own, where you sign in once and allow nothing | your permissions and other servers are not there at all; one more sign-in for you, and the claude.ai connectors still come whole, the writing tools included, held by `dontAsk` alone |
+| D Keep the flag, and name each connector's server in Brain's own file | the strictest that reads; each server needs a sign-in of its own from the agent, outside your claude.ai account, and none was tried; for Google it goes against ADR-0007 |
+
+**Recommendation: A.** Opening what an unattended agent can reach is yours to decide, and what B, C and D stand on has not
+been seen working. **Default until the owner answers: A.** The restriction stays exactly as it is, and P4-13e is not built:
+its row's Forma is `owner`, which the work list holds, and becomes `code` in the PR that records the answer. The other parts
+of P4-13 do not wait.

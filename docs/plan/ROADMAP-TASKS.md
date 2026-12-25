@@ -121,9 +121,14 @@ How to change it:
 | P4-11a | 4 | [Auto-sync, part a: the routine, its settings and Rotina's card](checklists/P4-11.md) (part b is P4-11b) | UI | Sim — cfg-rotina B | P4-08 P4-10 | D-10, F-08, G-05, G-06, L-11 |
 | P4-11b | 4 | Auto-sync, part b: what the agent step reports, Saúde's words, and "Pedir ao agente agora" | UI | Sim — cfg-saude D, documentos B | P4-11a | D-10, F-08, G-05, G-06 |
 | P4-12 | 4 | [Agent and service extension points](checklists/P4-12.md) | code | — | P3-02 P4-03 P4-05 P4-11b | N-07, F-03, F-07, G-03 |
-| P4-13 | 4 | Source extensions | code | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03, G-07, N-02 |
+| P4-13a | 4 | Source extensions, part a: what a source reads, its column (`sources.target`), alone; nothing uses it before part d ([checklist](checklists/P4-13.md); parts b to f are the rows P4-13b to P4-13f) | migration | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03 |
+| P4-13b | 4 | Source extensions, part b: the source-kind contract, `google`'s four kinds and `git_repos`' `github` ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a | G-03, G-07, N-02 |
+| P4-13c | 4 | Source extensions, part c: `slack`, `jira` and `granola`, and the Core's own list of kinds gone ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C, sozinho A | P4-13b | G-03, G-07, N-02 |
+| P4-13d | 4 | Source extensions, part d: what a source reads — on Fontes, in the agent's list and in the import ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a P4-13c | G-03 |
+| P4-13e | 4 | Source extensions, part e: the read tools of the round's agent. **Waits for the owner's answer to Q-70** ([QUESTIONS](QUESTIONS.md)): Forma is `owner` until then, and `code` once he answers ([checklist](checklists/P4-13.md)) | owner | — | P4-13c | F-08, G-03, L-11 |
+| P4-13f | 4 | Source extensions, part f: each source's skill, and `brain skill install` by what is on ([checklist](checklists/P4-13.md)) | code | — | P4-13d | F-07, G-07, N-02 |
 | P4-14 | 4 | The extension matrix in CI ([checklist](checklists/P4-14.md)) | code | — | P3-02 P1-07 P4-12 | N-07, N-10 |
-| P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-04a P4-04b P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-12 P4-13 P4-14 P4-07b P4-08d P4-09b P4-11b | G-01 |
+| P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-04a P4-04b P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-12 P4-13a P4-13b P4-13c P4-13d P4-13e P4-13f P4-14 P4-07b P4-08d P4-09b P4-11b | G-01 |
 | P5-01 | 5 | The runtime contract | code | — | P3-06 P0-05 P1-05 | B-04, B-10, H-03 |
 | P5-02 | 5 | Client | code | — | P1-16 | J-07 |
 | P5-03 | 5 | Banks, routing and sync | code | — | P5-02 | H-01, H-02, H-04 |
@@ -149,7 +154,7 @@ How to change it:
 | P6-01a | 6 | Google through the agent, part A: the `google` extension — the probe that reads the agent's Google tools' inputs (not the connector's name), the owner's tool list per door (calendar, drive, docs), availability with reason and the Conexões screen ([checklist](checklists/P6-01.md); part B is P6-01b) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01b | 6 | Google through the agent, part B: the door run end to end — the approved payload handed over exactly, the result stored as data, the Drive read-back compared with the payload, `falhou` with a retry, a refused tool recorded (its table ships alone, first) ([checklist](checklists/P6-01.md); part C is P6-01c) | code | — | P6-01a P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01c | 6 | Google through the agent, part C: the egress register for door runs and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01a P6-01b P4-12 | J-01, J-03, J-05, F-08 |
-| P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01a P4-12 P4-13 | B-14, D-10, J-01, P-11 |
+| P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01a P4-12 P4-13b | B-14, D-10, J-01, P-11 |
 | P6-03a | 6 | Exports, part a: the `exports` table, alone (`PUB-####`: kind, formats, destinations, payload digest, status, links, the replaced earlier version, the approval and the door attempt; nothing uses it before part c, beyond the restore's count) ([checklist](checklists/P6-03.md); parts b to e are the rows P6-03b to P6-03e) | migration | — | P6-01a | E-18, J-03, K-05 |
 | P6-03b | 6 | Exports, part b: what an export says — `Export::Document`, Markdown and the rich interactive offline HTML (the compiled CSS in both themes, escaped data, inline JS, no network), the goal's document | code | — | — | E-18, J-03 |
 | P6-03c | 6 | Exports, part c: the local destination — the `Export` record and its event, `Export::Folder`, `Export::Writer` (stage, replace, `.previous/`, undo), `Export::Defaults`, the command `doors.export` (local) | code | — | P6-03a P6-03b | J-03 |

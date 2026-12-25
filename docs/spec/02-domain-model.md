@@ -831,7 +831,9 @@ by their codes (spec/11 §5.4).
 - `Harness` has: agent kind, config folder (the agent's own login folder, spec/07 §6; empty means the agent's default
   account), MCP registered, CLI installed, skill installed, hook installed, last seen. A test's result lives in its
   `Run`, and drift is computed when Saúde reads the registration, so neither is a column.
-- `Source` (the Fontes screen) has: kind, key, window, enabled, last pull, consecutive failures, last error.
+- `Source` (the Fontes screen) has: kind, key, window, enabled, last pull, consecutive failures, last error, and `target`:
+  what the agent reads there (a channel, folder, project, mailbox or search), in one line of the owner's words. The column
+  is P4-13a's; the form, the agent's list and the import use it from P4-13d.
 - `Repository` (a local git repository) has a path and the last commit seen.
 - `Run` (live job, E-12, P3-06) has: kind, status (`na-fila`, `rodando`, `falhou`, `concluido`, `cancelado`), attempts,
   the resumable action (`arguments`, which with the kind is all a job needs to take the run up again), the voice of
