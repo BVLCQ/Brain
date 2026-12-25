@@ -242,6 +242,9 @@ The expected members, each built only when it is needed (P2-01 shipped `b-code` 
 - WCAG 2.2 AA contrast in both themes. axe-core runs in the system tests, from the `axe-core-api` gem and loaded only in tests.
 - Visible focus: `focus-visible` outlines in `--color-primary`, never removed.
 - Targets are at least 24×24 px.
+- The Configurações tabs keep that minimum by their box's height, never by their type: daisyUI's `tabs-sm` fixes it
+  whatever the font draws, and the suite reads the box itself as a lower bound, since axe's `target-size` only tells the
+  truth where the real font renders.
 - `prefers-reduced-motion` turns off transitions and drag animations.
 - Every page has exactly one `h1` and headings in order. Dialogs trap focus and restore it on close. Live job and
   toast regions are `aria-live="polite"`.
