@@ -1,0 +1,99 @@
+# The recall eval's gold set (P5-10d, spec/05 §6): questions about the fictional bakery, each with the codes that answer
+# it, any of them being right, or none when the right answer is "Não consta". test/integration/memory_eval_test.rb asks
+# them of the real router and MemoryEval scores the answers.
+#
+# `answered_by` says where the answer comes from:
+#   recording    a live answer of Hindsight 1.3 with bge-m3, replayed from test/vcr_cassettes/hindsight/bank_lifecycle.yml
+#   records      Brain's own rows (the fixtures), with a memory server that holds no bank: nothing of recall's quality
+#                on a real server is measured here, only the record leg and its routing
+#   no_recording asked live once in P0-05 (docs/reports/hindsight.md §5), its answer never kept: NOT scored, and
+#                counted as not scored, until P5-10i records it
+#
+# A question the router gets wrong today stays here with its `gap`, outside the score.
+
+# P0-05's 13 questions over its nine documents (SRC-0001 to SRC-0009).
+- question: coracao manteiga
+  expects: [ SRC-0004 ]
+  answered_by: recording
+- question: renegociando contratos
+  expects: [ SRC-0001 ]
+  answered_by: recording
+- question: scheduling deliveries
+  expects: [ SRC-0006 ]
+  answered_by: recording
+- question: reuniao organica
+  expects: [ SRC-0001 ]
+  answered_by: no_recording
+- question: decisao fermentacao paes
+  expects: [ SRC-0002 ]
+  answered_by: no_recording
+- question: fornos eletricos
+  expects: [ SRC-0002 ]
+  answered_by: no_recording
+- question: entregavel eletrico
+  expects: [ SRC-0003 ]
+  answered_by: no_recording
+- question: aprovando receitas
+  expects: [ SRC-0005 ]
+  answered_by: no_recording
+- question: quadro trifasico
+  expects: [ SRC-0003 ]
+  answered_by: no_recording
+- question: baking sourdough oven
+  expects: [ SRC-0007 ]
+  answered_by: no_recording
+- question: reunion produccion
+  expects: [ SRC-0008 ]
+  answered_by: no_recording
+- question: corazon fermentacion
+  expects: [ SRC-0009 ]
+  answered_by: no_recording
+- question: panaderia artesanal
+  expects: [ SRC-0008 ]
+  answered_by: no_recording
+
+# The records: a code, a legacy code, the words of state (PT and ES), a title, the exact words, and what does not exist.
+- question: como está a TASK-0901?
+  expects: [ TASK-0901 ]
+  answered_by: records
+- question: A-0903
+  expects: [ TASK-0903 ]
+  answered_by: records
+- question: status da G91
+  expects: [ GOAL-91 ]
+  answered_by: records
+- question: como está a DEC-0902?
+  expects: [ DEC-0902 ]
+  answered_by: records
+- question: o que foi entregue na WIN-0901?
+  expects: [ WIN-0901 ]
+  answered_by: records
+- question: o que está atrasado?
+  expects: [ TASK-0908 ]
+  answered_by: records
+- question: ¿qué tareas están vencidas?
+  expects: [ TASK-0908 ]
+  answered_by: records
+- question: como vai a reforma da loja?
+  expects: [ PROJ-91 ]
+  answered_by: records
+- question: qual o progresso do segundo ponto da padaria?
+  expects: [ GOAL-93, PROJ-94 ]
+  answered_by: records
+- question: o que exatamente diz a DEC-0901?
+  expects: [ DEC-0901 ]
+  answered_by: records
+- question: como está a TASK-9999?
+  expects: []
+  answered_by: records
+- question: qual a cor preferida do gato do vizinho?
+  expects: []
+  answered_by: records
+- question: quando vence o orçamento do Caio-demo?
+  expects: [ TASK-0903 ]
+  answered_by: records
+  gap: the record leg lists a person's overdue tasks only, and TASK-0903 is due in two days, so it answers anyone's overdue task
+- question: como andam os acordos com produtores?
+  expects: [ PROJ-93 ]
+  answered_by: records
+  gap: the record leg lists the goals a title matches before the projects, so GOAL-92 comes before the project named in full

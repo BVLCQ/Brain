@@ -186,8 +186,11 @@ Brain 3 keeps.
   - Sync tests (`test/models/memory/sync_test.rb`, `corpus_test.rb`, `test/extensions/hindsight/provider_test.rb`) run
     `Memory::Sync` through the hindsight provider against the fake. A stored file planted as a symlink is made in the
     test's own original (never a fixture's blob, which parallel workers share) and removed in `ensure`.
-- The **recall eval** (a gold set on the demo, deterministic scoring) runs on recorded responses in CI. The owner can
-  run it live (`bin/rails memory:eval`).
+- The **recall eval** (`test/integration/memory_eval_test.rb`, the gold set in `test/fixtures/files/memory_gold.yml`,
+  the scoring in `test/support/memory_eval.rb`) runs in CI with the suite and prints its numbers. It scores 3 of the 13
+  questions P0-05 asked live, on their recorded answers; **10 are not scored**, with no recording. A question goes from
+  `no_recording` to `recording` only with its answer in a cassette (a test compares them). The live run
+  (`bin/rails memory:eval`) is **not built yet**: P5-10i.
 - A scheduled CI job (weekly) runs the memory integration tests against a real Hindsight container at the pinned
   digest. It catches API drift before an image upgrade.
 - **Live memory work** (`bin/memory-dev`) needs `bge-m3` loaded in the machine's LM Studio, and `bin/memory-dev`

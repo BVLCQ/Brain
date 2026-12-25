@@ -472,8 +472,13 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     evidence says why (the error, worded in PT-BR). The autonomy policy lets an agent alone make an owner act only with
     a decider's yes, for the verbs that declare it (`merged`, and the duplicate's `dropped`); an unattended run never
     merges.
-- **Eval**: a gold set of questions on the demo data, with deterministic scoring, run in CI against recorded
-  fixtures.
+- **Eval** (P5-10d): a gold set of questions about the bakery, each with the codes that answer it, or none for "Não
+  consta", scored deterministically (hit@1, hit@3, MRR, wrong citations, abstentions) in CI. Of the 13 questions asked
+  live in P0-05, **3 are scored, on their recorded answers, and 10 are not scored**, as their answers were not kept;
+  the questions about the records need no recording and are asked with no memory bank, so whether a real server
+  abstains is not measured (ADR-0013 item 5). Every scored question must cite the right document first. It
+  guards Brain's routing, cut and ranking, not the server's or the embedding model's quality: that takes a live run,
+  which is not built yet (P5-10i).
 
 ## 7. The Memória screen
 

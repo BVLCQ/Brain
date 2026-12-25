@@ -124,4 +124,4 @@ Sanitised VCR cassettes recorded from the `portuguese` run live in `test/vcr_cas
 - `bank_export_transfer.yml` (`GET /export`, `POST /transfer/export`)
 - `llm_requests.yml` (apps/brain #37, 2026-12-22: `GET /llm-requests` for a window reaching before the retention line and for one entirely outside it, two pages of two, a limit of 501 trimmed to 500, and the 404 of a bank the server does not hold; no item, for the reason §3 names)
 
-Replayed offline with `record: :none` in `test/integration/hindsight_contract_test.rb` (the raw calls, as recorded) and `test/extensions/hindsight/client_test.rb` (through `Hindsight::Client`), alongside static Compose invariants in `test/static/hindsight_compose_test.rb`.
+Replayed offline with `record: :none` in `test/integration/hindsight_contract_test.rb` (the raw calls, as recorded) and `test/extensions/hindsight/client_test.rb` (through `Hindsight::Client`), and the three recalls of `bank_lifecycle.yml` in the recall eval (`test/integration/memory_eval_test.rb`, P5-10d; §5's other ten questions have no recording), alongside static Compose invariants in `test/static/hindsight_compose_test.rb`.
