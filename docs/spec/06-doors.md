@@ -259,7 +259,21 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
     the agents' allow rules, which are beside the databases, follow the rows once the restore is told
     (`Backup::Restore::Beside`); no native code runs before that.
   - The page follows the steps through the restart, and says so while the switch waits for a file of his on its way; then it says how it ended, in Saúde's words. A refusal is said beside its copy.
-  - A kept Brain takes space until he lets it go (P6-05d); Brain never deletes it by itself.
+  - A kept Brain takes space until he lets it go; Brain never deletes it by itself.
+- **Letting a kept Brain go, as built (P6-05d, [ADR-0025](../adr/0025-the-readings-of-the-backup.md) item 29).** "Apagar de vez…" on each
+  kept Brain of Configurações › Backup: the owner in person, one at a time, with no undo, no command, no JSON face and no tool.
+  - The gate is the typed one. It says that this cannot be undone, until when that Brain was his, its size and files, and what is lost:
+    the records, the history, the settings and keys, and the files that today's Brain does not have or has different
+    (`Backup::Restore::LettingGo::Comparison`: every row and, up to 256 MB and 10,000 files, every byte). What was not compared is
+    named every time. It says whether the copy made before the switch still has every file of its list, and that today's Brain and the
+    copies stay. Its ticket binds that and every entry of the folder: any of it changed asks again (`Backup::Restore::LettingGo::Plan`).
+  - Only a folder with a name the engine gives, real at every level, on one disk, with Brain's note or a database of Brain's, and
+    with nothing in it that is in use, may go (`Backup::Restore::LettingGo::Proof`). One with a part missing never does here, nor any
+    while a restore that could not be undone waits to be looked at. The look changes nothing in the folder.
+  - It is refused while a restore is under way or not told yet, and while a backup runs.
+  - The folder's name says how far it has come, so a cut at any point leaves it whole and kept, or let go and with its event
+    (`restore_kept_deleted`), and doubt never deletes. The erasing holds nothing up: what a disk refuses is said on the page and in
+    Saúde, and tried again every five minutes.
 
 ## 7. Opportunity folders and one-pagers (J-05, J-08)
 

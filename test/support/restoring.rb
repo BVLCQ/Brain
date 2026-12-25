@@ -215,3 +215,46 @@ module Restoring
     Backup::Copy.new(copy.path)
   end
 end
+
+# A Brain that a restore kept, in the scratch installation of Restoring, and every entry of a folder as it is on the disk.
+module KeptBrain
+  MOMENT = Time.utc(2026, 12, 20, 15, 30)
+
+  def keep_a_brain(id = SecureRandom.hex(6))
+    kept = restores.join("kept-#{id}").tap { it.join("storage").mkpath; it.join("files").mkpath }
+    write_brain kept.join("storage", primary)
+    { "files/ata.md" => "ata", "files/2026/caf\u00E9.md" => "receita", Brain::Updater::Restore::Swap::NOTE => JSON.generate("until" => MOMENT.iso8601(3), "core" => []) }
+      .each { |path, text| kept.join(path).tap { it.dirname.mkpath }.write(text) }
+    kept
+  end
+
+  def id_of(kept) = kept.basename.to_s.delete_prefix("kept-")
+  def note(kept) = kept.join(Brain::Updater::Restore::Swap::NOTE)
+  def plan_of(kept) = Backup::Restore::LettingGo::Plan.of(kept: kept.is_a?(Pathname) ? kept.basename.to_s : kept)
+  def at(moment) = moment.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M")
+
+  # What a process that died leaves: a database in WAL, with rows in its log and none of them in the file.
+  def leave_a_log(kept)
+    database = kept.join("storage", primary)
+    copies = @workspace.join("registro").tap(&:mkpath)
+    SQLite3::Database.new(database.to_s) do |db|
+      db.execute("PRAGMA journal_mode = WAL")
+      db.execute("PRAGMA wal_autocheckpoint = 0")
+      yield db
+      FileUtils.cp(database.dirname.glob("#{primary}*"), copies)
+    end
+    FileUtils.rm(database.dirname.glob("#{primary}*"))
+    FileUtils.mv(copies.children, database.dirname)
+  end
+
+  def everything(root, except: nil)
+    root.find.filter_map do |path|
+      name = path.relative_path_from(root).to_s
+      next if except && path.to_s.start_with?(except.to_s)
+      next if name.end_with?(".lock") || name.match?(%r{\Atmp(/|\z)})
+
+      stat = path.lstat
+      [ name, stat.ftype, stat.ino, *([ stat.mtime.to_r, stat.size, Digest::SHA256.file(path).hexdigest ] if stat.file?) ]
+    end.sort_by(&:first).presence || raise("nothing to compare in #{root}")
+  end
+end

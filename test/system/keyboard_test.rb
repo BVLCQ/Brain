@@ -118,6 +118,20 @@ class KeyboardTest < ApplicationSystemTestCase
       press "j"
       assert_selector "[data-restore-kept]:last-child[data-selected] [data-command=restore-back][aria-keyshortcuts=v]"
       assert_selector "[data-command=restore-back]", count: 2
+      assert_selector "[data-command=restore-let-go][aria-keyshortcuts=x]", count: 1
+      # `x` is Apagar de vez… of that same one: its gate says all before the field, at a phone's width too, and takes no `a`.
+      press "x"
+      assert_selector "dialog#gate-dialog[open][data-gate=typed_consent] [data-gate-act]", text: "Apagar de vez o Brain que estava aqui até"
+      page.current_window.resize_to(390, 844)
+      begin
+        assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth")
+        above = "['[data-gate-act]', '[data-gate-warning]', \"[name='gate[typed]']\"].map((part) => document.querySelector(`dialog#gate-dialog ${part}`).getBoundingClientRect().top)"
+        assert_equal page.evaluate_script(above).sort, page.evaluate_script(above)
+      ensure
+        page.current_window.resize_to(*self.class::DESKTOP)
+      end
+      press :escape
+      assert_no_selector "dialog#gate-dialog"
     end
   end
 
@@ -347,7 +361,7 @@ class KeyboardTest < ApplicationSystemTestCase
         Backup::Work.new(folder: Backup::Folder.default.prepare, token: SecureRandom.hex(8), why: Backup::ASKED, clock: -> { at }).shelve
       end
       available, Backup::Restore.availability = Backup::Restore.availability, -> { true }
-      %w[ kept-ab12 kept-cd34 ].each do |name|
+      %w[ kept-0123456789ab kept-0123456789cd ].each do |name|
         kept = Backup::Restore.directory.join(name).tap { it.join("storage").mkpath; it.join("files").mkpath }
         Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ kept.join("storage", Backup::Restore::Preparation.primary).to_s ]) }
       end

@@ -47,7 +47,7 @@ module Health::Checks
   extend self
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
-  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore memory natives extensions ].freeze
+  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore kept memory natives extensions ].freeze
 
   def all
     EVERY.flat_map { |check| guarded(check) { Array(send(check)) } }
@@ -277,6 +277,15 @@ module Health::Checks
     end
   rescue ArgumentError
     nil
+  end
+
+  # What a kept Brain he let go left on the disk (Backup::Restore::LettingGo), tried again every five minutes; nothing waits for it.
+  def kept
+    left = Backup::Restore::LettingGo.left or return
+
+    if left.stranded.positive? then finding :kept, "aviso", :stranded, count: left.stranded
+    else finding :kept, "aviso", :erasing, count: left.files, size: ActiveSupport::NumberHelper.number_to_human_size(left.bytes)
+    end
   end
 
   # The memory runtime (B-04, spec/05 §1): what Brain's watch found the last time it looked (Services::Watch), read from

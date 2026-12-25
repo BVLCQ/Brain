@@ -5,6 +5,9 @@
 # A name the disk says is not there is tried in its other two spellings. What counts is what the folder still lists at the end,
 # never what a call answered. With `only`, the paths Brain put there, nothing else is deleted, however late it came in. The
 # list a copy is known by goes last, so one cut short halfway can still be told apart from the owner's things.
+#
+# Just before each deletion the folder has to be the very one that was listed: once it is another, or a link stands in its place,
+# nothing more goes in it.
 class Backup::Eraser
   LAST = Backup::Copy::MANIFEST
 
@@ -16,6 +19,8 @@ class Backup::Eraser
     def folder?(path) = File.lstat(path).directory?
     def unlink(path) = File.unlink(path)
     def rmdir(path) = Dir.rmdir(path)
+    # Which folder this is, by its place on the disk; nil for a link, or none.
+    def place(path) = File.lstat(path).then { [ it.ino, it.dev ] if it.directory? }
   end
 
   # One file, by whichever spelling the disk takes.
@@ -51,16 +56,24 @@ class Backup::Eraser
 
   private
     def empty(folder, inside)
+      place = place_of(folder) or return
+
       children(folder).each do |name|
         path, relative = File.join(folder, name), [ inside, name ].compact.join("/")
 
         if folder?(path)
           empty path, relative
-          take(folder, name) { @disk.rmdir(it) }
+          take(folder, name) { @disk.rmdir(it) if place_of(folder) == place }
         elsif relative != LAST && (@only.nil? || @only.include?(relative))
-          take(folder, name) { @disk.unlink(it) }
+          take(folder, name) { @disk.unlink(it) if place_of(folder) == place }
         end
       end
+    end
+
+    def place_of(folder)
+      @disk.place(folder)
+    rescue SystemCallError
+      nil
     end
 
     def spellings(name)

@@ -1,0 +1,20 @@
+{
+  "name": "P6-05d-mobile",
+  "description": "P6-05d at a phone's width (390): the kept Brain with its two buttons, and the typed gate.",
+  "seed": "Before P6-05d.json, on the same scratch Brain, with evidencia-p6-05d in its launch-code, written again after it.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/session/new?code=evidencia-p6-05d"},
+    {"goto": "/configuracoes/backup"},
+    {"wait_for": "[data-command=restore-let-go]"},
+    {"screenshot": "p6-05d-guardado"},
+    {"click": "[data-command=restore-let-go]"},
+    {"wait_for": "dialog#gate-dialog[open]"},
+    {"expect_text": "Isso não pode ser desfeito"},
+    {"expect_text": "Não foram comparados: o índice de busca"},
+    {"screenshot": "p6-05d-portao"},
+    {"click": "dialog#gate-dialog [data-gate-preview] li:last-child"},
+    {"screenshot": "p6-05d-portao-fim"}
+  ]
+}

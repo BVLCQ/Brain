@@ -31,6 +31,10 @@ class Backup::Restore::Told
   end
 
   def kept = @kept ||= Backup::Restore.kept
+  # Whether its name is one the engine gave, which is all that is asked before he presses (Backup::Restore::LettingGo::Proof).
+  def may_go?(kept) = kept.name.match?(Backup::Restore::LettingGo::KEPT)
+  # What one he let go left on the disk, in Saúde's words, or nil.
+  def left = @left ||= Health::Checks.kept
   # The space a kept Brain takes, which only he lets go.
   def size_of(kept) = kept.folder.find.sum { it.lstat.file? ? it.lstat.size : 0 }
   def set = Array(Backup::Restore::Closing.told["kept"]).index_with(nil)

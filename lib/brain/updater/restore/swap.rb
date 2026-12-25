@@ -15,7 +15,8 @@ module Brain
       #   <data>/storage/, <data>/files/   live
       #   <data>/restore/staging-<id>/     the new data folder, made and proved beside the live one
       #   <data>/restore/kept-<id>/        what was live before, whole, until the owner lets it go, with a note (`brain.json`) of
-      #                                    until when it was: a folder's own date moves whenever something in it does
+      #                                    until when it was: a folder's own date moves whenever something in it does.
+      #                                    He lets it go (Backup::Restore::LettingGo): releasing-<id>-<act>, then released-<id>
       #   <data>/restore/discarded-<id>/   a new data folder that never went live
       #   <data>/restore/failed-<id>/      one that did and did not hold, with whatever was written on it
       #

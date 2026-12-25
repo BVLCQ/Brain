@@ -8,7 +8,7 @@
 # Only the owner in person starts one: he is an argument (`by:`, Backup::InPerson), and there is no command. Configurações ›
 # Backup starts it, behind the gate that says what it does (Backup::Restore::Plan).
 class Backup::Restore
-  IRREVERSIBLE = "the Brain that was there is kept whole, and going back to it is the same switch the other way, the owner's in person, not an undo"
+  IRREVERSIBLE = "the Brain that was there is kept whole, and going back to it is the same switch the other way, the owner's in person, not an undo, for as long as he keeps it"
 
   # Why a restore stopped with nothing changed, by a key the owner's words are under (`restores.reasons`). `detail` is for the
   # log, and never names a document.
@@ -29,6 +29,7 @@ class Backup::Restore
     def act_of(action)
       case action.to_s
       when "restore_started" then Eventable::Act.new(kind: "owner_act", undo: nil, irreversible: IRREVERSIBLE, decided: false)
+      when LettingGo::ACTION then Eventable::Act.new(kind: "owner_act", undo: nil, irreversible: LettingGo::IRREVERSIBLE, decided: false)
       when "restore_applied", "restore_rolled_back", "restore_failed", Closing::ACTION then Eventable::Act.new(kind: "fact", undo: nil, irreversible: nil, decided: false)
       end
     end

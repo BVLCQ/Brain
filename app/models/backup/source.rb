@@ -1,9 +1,12 @@
 # What a copy is made from: the live primary database, read on the `sqlite3` gem's connections alone and never as a file
 # (ADR-0001's amendments, issue #89), and the files Active Storage keeps. A test hands it a database of its own.
 class Backup::Source
-  # Opens a database for the block on the gem's connection.
-  def self.open(path, readonly: true)
-    database = SQLite3::Database.new(path.to_s, readonly:)
+  AS_IT_LIES = SQLite3::Constants::Open::READONLY | SQLite3::Constants::Open::URI
+
+  # Opens a database for the block on the gem's connection. `as_it_lies` is for one that nobody else has open and that has to be
+  # the same after it: SQLite then makes no file beside it, and reads none that is there.
+  def self.open(path, readonly: true, as_it_lies: false)
+    database = as_it_lies ? SQLite3::Database.new("file:#{ERB::Util.url_encode(path.to_s)}?immutable=1", flags: AS_IT_LIES) : SQLite3::Database.new(path.to_s, readonly:)
     database.busy_timeout = 5_000
     yield database
   ensure

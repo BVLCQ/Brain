@@ -190,7 +190,8 @@ let the agent do: the first, until j/k move it from inside the list.
 Backup (P6-05a, the owner's pick B) has `b` (Fazer backup agora, off while one is under way), `o` ("Onde e quando", which
 opens and closes the form), `s` (its Salvar, a key only while the form is open), `p` (Mostrar na pasta, of the selected copy:
 the newest, until j/k move it from inside the list), `r` (Restaurar…, of that same copy, which opens its gate), `v` (Voltar para a
-anterior, of the Brain kept last, until j/k move it from inside that list, which opens its gate) and, while the weekly copy is off or waits for his consent, `l` (Ligar or
+anterior, of the Brain kept last, until j/k move it from inside that list, which opens its gate), `x` (Apagar de vez…, of that
+same kept Brain, whose gate asks him to type ok; off while a backup or a restore runs, when `x` is the live job's) and, while the weekly copy is off or waits for his consent, `l` (Ligar or
 Autorizar em Portas). The live job's card keeps `t`, `c` and `x`.
 
 Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which opens the confirm gate, whose Aceitar is

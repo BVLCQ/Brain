@@ -128,16 +128,22 @@ class Backup::Restore::Plan
     # What the copy itself is without, and altered.
     def incomplete = (say(:incomplete, count: origin.copy.incomplete) if !back? && origin.copy.incomplete.positive?)
 
-    # The Core's by name, the extensions' together: their words are their own. "Nothing" is said only when no table differs.
+    # "Nothing" is said only when no table differs.
     def losses
       return ([ say(:nothing_gone) ] unless incomplete) if @gone.empty? && @returns.zero? && @changed.zero? && @together.empty? && @openings.goes_off.empty? && @openings.reconnect.empty? && @openings.reconnect_some.empty?
 
-      core, others = @gone.partition { |table, _| COUNTED.include?(table) }.map(&:to_h)
-      parts = core.map { |table, count| say("records.#{table}", count:) }
-      parts << say("records.others", count: others.values.sum) if others.any?
+      parts = parts_of(@gone)
       [ (say(:gone, what: sentence(parts)) if parts.any?), (say(:moved, count: @moved) if @moved.to_i.positive?), (say(:changed, count: @changed) if @changed.positive?),
         (say(:returns, count: @returns) if @returns.positive?),
         (say(:together, what: @together.sort.map { say("together_names.#{it}") }.then { sentence(it) }) if @together.any?) ]
+    end
+
+    # The Core's by name, the extensions' together: their words are their own.
+    def parts_of(counts)
+      core, others = counts.partition { |table, _| COUNTED.include?(table) }.map(&:to_h)
+      parts = core.map { |table, count| say("records.#{table}", count:) }
+      parts << say("records.others", count: others.values.sum) if others.any?
+      parts
     end
 
     # An agent whose access of today does not work there is connected again, not turned on.

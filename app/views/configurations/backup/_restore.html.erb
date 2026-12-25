@@ -20,13 +20,16 @@
       <p class="text-xs text-muted"><%= t(".leave") %></p>
     </div>
   <% end %>
-<% elsif (restore.finding && !in_list) || restore.kept.any? || refusal %>
+<% elsif (restore.finding && !in_list) || restore.kept.any? || restore.left || refusal %>
   <section class="card border border-base-300 bg-base-100" aria-labelledby="restore-last" data-restore="<%= restore.finding&.reason %>">
     <div class="card-body gap-3 text-sm">
       <h2 id="restore-last" class="text-lg font-semibold"><%= t(".title") %></h2>
       <% if refusal %><div role="alert" class="alert alert-soft alert-error" data-restore-refusal data-live-until-asked><span><%= refusal %></span></div><% end %>
       <% if restore.finding && !in_list %>
         <p class="flex items-start gap-2 break-words" data-restore-outcome><%= settings_level_dot(restore.finding.level) %> <span><%= restore.finding.cause %></span></p>
+      <% end %>
+      <% if restore.left %>
+        <p class="flex items-start gap-2 break-words" data-restore-left><%= settings_level_dot(restore.left.level) %> <span><%= restore.left.cause %></span></p>
       <% end %>
       <% restore.closed.each do |why, names| %>
         <div data-restore-closed="<%= why %>">
@@ -49,6 +52,10 @@
               <% if restore.available? %>
                 <%= button_to t(".back"), settings_backup_restore_path, params: { kept: kept.name }, class: "btn btn-sm", form: { class: "contents" }, disabled: busy,
                   aria: { label: t(".back_named", at: kept.plan["at"]) }, data: { command: "restore-back", **row_hotkey_data("v") } %>
+                <% if restore.may_go?(kept) %>
+                  <%= button_to t(".let_go"), settings_backup_restore_path, method: :delete, params: { kept: kept.name }, class: "btn btn-ghost btn-sm", form: { class: "contents" }, disabled: busy,
+                    aria: { label: t(".let_go_named", at: kept.plan["at"]) }, data: { command: "restore-let-go", **row_hotkey_data("x") } %>
+                <% end %>
               <% end %>
             </li>
           <% end %>

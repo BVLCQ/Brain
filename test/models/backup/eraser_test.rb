@@ -12,6 +12,7 @@ class Backup::EraserTest < ActiveSupport::TestCase
 
     def children(folder) = Dir.children(entry(folder)).map { it.unicode_normalize(:nfd) }
     def folder?(path) = File.lstat(entry(path)).directory?
+    def place(path) = Backup::Eraser::Disk.place(entry(path))
     def unlink(path) = composed(path) { File.unlink(it) }
     def rmdir(path) = composed(path) { Dir.rmdir(it) }
 
@@ -61,6 +62,29 @@ class Backup::EraserTest < ActiveSupport::TestCase
 
     assert_equal 0, Backup::Eraser.new(@folder).call
     assert_equal "meu", outside.join("meu.txt").read
+  end
+
+  test "deletes nothing more in a folder that is another by then, or a link in its place" do
+    outside = @folder.dirname.join("fora").tap(&:mkpath)
+    [ ->(at) { at.make_symlink(outside) }, ->(at) { outside.rename(at) } ].each do |put|
+      write "dois/a.md", "dois/b.md"
+      outside.mkpath
+      %w[ a.md b.md ].each { outside.join(it).write("meu") }
+      moved, inside = false, @folder.join("dois")
+      disk = Backup::Eraser::Disk.dup.tap do |it|
+        it.define_singleton_method(:unlink) do |path|
+          File.unlink(path)
+          next if moved
+          moved = true
+          inside.rename(inside.dirname.dirname.join("levado"))
+          put.call(inside)
+        end
+      end
+
+      assert_operator Backup::Eraser.new(@folder, disk:).call, :>, 0
+      assert_equal %w[ meu meu ], inside.children.sort.map(&:read)
+      FileUtils.rm_rf([ @folder.dirname.join("levado"), inside ])
+    end
   end
 
   private

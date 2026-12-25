@@ -52,13 +52,13 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Testar agora and an agent's config folder go with them, as they start a program or point Brain's writes in the
   # owner's home on his word alone (P4-08, ADR-0016 item 12). Where the backup's copies go, and showing one in its folder,
   # are of the same kind (P6-05a, ADR-0025): no agent names a folder, and none opens a window on his screen. Another Brain in
-  # place of today's is the owner's in person too (P6-05c, ADR-0025 item 26). So is reading again a PDF that broke
-  # the reader (ADR-0026): an agent would ask without end.
+  # place of today's, and the end of one it kept, are the owner's in person too (P6-05c, P6-05d, ADR-0025 items 26 and
+  # 29). So is reading again a PDF that broke the reader (ADR-0026): an agent would ask without end.
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
-    configurations/backup#update configurations/backup_reveals#create configurations/restores#create
+    configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy
     documents/rereadings#create setup/introductions#create
   ].freeze
 

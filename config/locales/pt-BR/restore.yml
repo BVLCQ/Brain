@@ -3,15 +3,18 @@
 pt-BR:
   restores:
     refusals:
-      agent: "Restaurar é só do dono, na tela Backup: um agente não troca o Brain, nem repassando o pedido do dono."
-      unattended: "Restaurar é só do dono, na tela Backup: nada troca o Brain sem ele presente."
+      agent: "Restaurar, e apagar o Brain guardado, é só do dono, na tela Backup: um agente não faz isso, nem repassando o pedido do dono."
+      unattended: "Restaurar, e apagar o Brain guardado, é só do dono, na tela Backup: nada disso acontece sem ele presente."
       used: "Essa confirmação já foi usada. Confirme de novo na tela Backup."
       unavailable: "Este Brain não foi instalado nesta máquina: não há como trocar as pastas dele."
       running: "Já há uma restauração em andamento."
       updating: "Uma atualização está em andamento: espere ela terminar para restaurar."
       copying: "Um backup está em andamento: espere ele terminar para restaurar."
+      letting_go_restoring: "Uma restauração está em andamento, ou acabou de terminar: espere um instante para apagar o Brain guardado."
+      letting_go_copying: "Um backup está em andamento: espere ele terminar para apagar o Brain guardado."
       copy_gone: "Essa cópia não está mais na pasta de backup, ou o Brain não consegue ler a lista dela."
       kept_gone: "O Brain anterior não está mais guardado neste computador."
+    let_go: "O Brain guardado foi embora, e não volta. Os arquivos dele estão sendo apagados."
     undated: "uma data que não ficou anotada"
     # Why one stopped. In all of them the Brain of today is as it was; Saúde and the page add that.
     reasons:
@@ -20,6 +23,11 @@ pt-BR:
       copy_hostile: "A cópia escolhida aponta para arquivos que não são dela, e foi recusada."
       kept_gone: "O Brain anterior não está mais guardado neste computador."
       kept_damaged: "O Brain anterior não passou na checagem."
+      kept_changed: "A pasta do Brain guardado mudou enquanto você confirmava. Nada foi apagado: confira e tente de novo."
+      kept_in_use: "A pasta do Brain guardado tem dentro dela algo que está em uso, ou outro disco. Nada foi apagado: peça ao seu agente para olhar a pasta dos dados."
+      kept_looked_at: "Uma restauração não pôde ser desfeita sozinha, e as pastas dela ficam como estão até alguém olhar. Nada foi apagado: peça ao seu agente para olhar a pasta dos dados."
+      kept_not_brains: "Não dá para ter certeza de que essa pasta é um Brain guardado. Nada foi apagado: peça ao seu agente para olhar a pasta dos dados."
+      kept_stays: "O disco não deixou o Brain mexer na pasta do Brain guardado. Nada foi apagado."
       newer: "Ela foi escrita por uma versão mais nova do Brain. Atualize este Brain primeiro e tente de novo."
       copy_rules: "O banco de dados da cópia escolhida tem regras que não são do Brain, e ela foi recusada. Uma extensão sua pode tê-las posto ali, e isso o Brain não aceita."
       linked: "Uma das pastas de dados do Brain (storage ou files) é um atalho para outro lugar, e a troca não conseguiria guardar inteiro o Brain de hoje. Traga a pasta de volta para dentro da pasta de dados do Brain e tente de novo."
@@ -81,19 +89,29 @@ pt-BR:
         other: "Voltam %{count} registros que hoje não existem mais."
       together: "Também volta ao que era: %{what}."
       together_names:
+        access: "os acessos dos agentes"
         agents: "a lista de agentes"
         appearance: "o tema e as teclas"
         areas: "as áreas"
         artifacts: "o que foi extraído de documentos"
         details: "detalhes dos registros, como participantes, bloqueios, evidências e respostas"
+        doors: "as portas e o que você autorizou nelas"
         egress: "a lista do que saiu do computador"
+        every_key: "as chaves coladas"
+        every_source: "as fontes"
+        extensions: "as extensões"
+        file_rows: "os dados de cada arquivo"
         keys: "as chaves coladas que não são da memória"
         links: "os documentos ligados a processos e oportunidades"
+        memory: "a configuração da memória"
         narratives: "os textos escritos para você"
         others: "registros que esta versão não sabe nomear"
+        preferences: "as preferências"
         profile: "o perfil"
+        repositories: "os repositórios"
         routine: "os horários da rotina"
         sources: "a lista de fontes desligadas"
+        work: "o registro do trabalho do Brain, como as execuções"
       stays_off: "Continua desligado, como está hoje: %{what}."
       goes_off: "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: %{what}. Você liga de novo quando quiser."
       comes_on: "Está desligado hoje e volta ligado, como estava nesse Brain: %{what}."
@@ -102,11 +120,41 @@ pt-BR:
       reconnect: "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: %{agents}."
       reconnect_some: "Destes nomes, que têm mais de um acesso, parte não vale nesse Brain, e você conecta de novo em Agentes o que parar: %{agents}."
       at: "%{day} %{time}"
-      keeps: "Antes da troca, o Brain faz uma cópia do de hoje. Depois dela, o de hoje fica guardado inteiro neste computador, e o botão Voltar para a anterior, nesta tela, o traz de volta."
+      keeps: "Antes da troca, o Brain faz uma cópia do de hoje. Depois dela, o de hoje fica guardado inteiro neste computador até você apagá-lo, e o botão Voltar para a anterior, nesta tela, o traz de volta."
       restarts: "No fim o Brain fecha e abre sozinho, e esta tela espera por ele. O que estiver em andamento para."
       keys_today: "As chaves de provedores da memória continuam as de hoje. Em outro computador, você cola as chaves e conecta os agentes de novo."
       keys: "As chaves de provedores que estão na cópia abrem neste computador. Em outro, você cola as chaves e conecta os agentes de novo."
       keys_of_another: "Esta cópia é de outro Brain: as chaves de provedores dela não abrem aqui. Depois da troca, cole as chaves e conecte os agentes de novo."
+      let_go:
+        one: "Apagar de vez o Brain que estava aqui até %{at}: %{size}, em 1 arquivo. Isso não pode ser desfeito."
+        other: "Apagar de vez o Brain que estava aqui até %{at}: %{size}, em %{count} arquivos. Isso não pode ser desfeito."
+      let_go_when: "Depois do seu ok, esse Brain não volta. Leia antes o que se perde."
+      let_go_only: "Só existe nele, e não no Brain de hoje: %{what}."
+      let_go_changed:
+        one: "1 registro está diferente nele, e a versão que ele tem se perde."
+        other: "%{count} registros estão diferentes nele, e a versão que ele tem se perde."
+      let_go_together: "Também falta no Brain de hoje, ou está diferente, algo que há nele: %{what}."
+      let_go_history:
+        one: "1 registro do histórico dele não está no histórico de hoje, e o que ele conta se perde."
+        other: "%{count} registros do histórico dele não estão no histórico de hoje, e o que eles contam se perde."
+      let_go_files_gone:
+        one: "1 arquivo dele não está, no mesmo lugar, no Brain de hoje."
+        other: "%{count} arquivos dele não estão, no mesmo lugar, no Brain de hoje."
+      let_go_files_changed:
+        one: "1 arquivo tem nele um conteúdo diferente do de hoje, e esse conteúdo se perde."
+        other: "%{count} arquivos têm nele um conteúdo diferente do de hoje, e esse conteúdo se perde."
+      let_go_files_unread:
+        one: "1 arquivo ou pasta dele não foi comparado, e pode ser diferente do de hoje."
+        other: "%{count} arquivos ou pastas dele não foram comparados, e podem ser diferentes dos de hoje."
+      let_go_same: "Os registros, o histórico, as configurações e o conteúdo dos arquivos dele foram comparados um a um, e estão iguais no Brain de hoje."
+      let_go_strange: "Ele é de outra versão do Brain: o que só aquela versão guardava em cada registro não foi comparado."
+      let_go_not_compared: "Não foram comparados: o índice de busca, a fila de trabalhos e os dados temporários dele, nem as etiquetas e os comentários que o computador guarda junto dos arquivos."
+      let_go_copy: "A cópia %{name}, feita antes da troca que o guardou, está na pasta de backup, com todos os arquivos da lista dela. O conteúdo deles não foi conferido agora. O que você escreveu entre ela e a troca só existe nele."
+      let_go_back: "O botão Voltar para a anterior deixa de existir para ele."
+      let_go_stays: "O Brain de hoje e as cópias da pasta de backup ficam como estão."
+      let_go_unread: "O Brain não consegue ler até o fim o banco de dados dele, e não dá para dizer tudo o que se perde."
+      let_go_partly: "O banco de dados dele tem uma parte que o Brain não leu: pode se perder mais do que está escrito abaixo."
+      let_go_no_copy: "O Brain não achou, na pasta de backup, uma cópia completa dele: o que só existe nele se perde para sempre."
       records:
         tasks: { one: "1 tarefa", other: "%{count} tarefas" }
         decisions: { one: "1 decisão", other: "%{count} decisões" }
@@ -132,7 +180,8 @@ pt-BR:
   events:
     undo:
       irreversible:
-        restore_started: "o Brain que estava aqui fica guardado inteiro, e voltar para ele é outra troca, que só você faz"
+        restore_started: "o Brain que estava aqui fica guardado inteiro até você apagá-lo, e voltar para ele é outra troca, que só você faz"
+        restore_kept_deleted: "a pasta apagada era a única inteira daquele Brain"
   activities:
     variants:
       restore_kept_closed:
@@ -149,10 +198,19 @@ pt-BR:
       restore_rolled_back: "não completou a troca pelo Brain de %{at} e voltou para o que estava aqui"
       restore_failed: "não trocou o Brain pelo de %{at}: nada mudou"
       restore_kept_closed: "conferiu, depois da troca, o que fica ligado"
+      restore_kept_deleted: "mandou apagar de vez o Brain guardado até %{at}"
   health:
     labels:
       restore: "Restauração"
+      kept: "Brain guardado"
     checks:
+      kept:
+        erasing:
+          one: "O Brain guardado que você mandou apagar ainda tem 1 arquivo no disco (%{size}). O Brain apaga sozinho o que falta e, se o disco recusar, tenta de novo a cada cinco minutos. Nada espera por isso."
+          other: "O Brain guardado que você mandou apagar ainda tem %{count} arquivos no disco (%{size}). O Brain apaga sozinho o que falta e, se o disco recusar, tenta de novo a cada cinco minutos. Nada espera por isso."
+        stranded:
+          one: "1 Brain guardado está inteiro, mas fora do lugar: apagá-lo não foi adiante, e o disco não deixou devolvê-lo. Nada foi apagado, e o Brain tenta de novo sozinho."
+          other: "%{count} Brains guardados estão inteiros, mas fora do lugar: apagá-los não foi adiante, e o disco não deixou devolvê-los. Nada foi apagado, e o Brain tenta de novo sozinho."
       restore:
         running: "Uma restauração está em andamento."
         done: "Este Brain é o de %{at}. O que estava aqui antes continua guardado inteiro."
@@ -169,6 +227,7 @@ pt-BR:
       backup:
         restore: "Restaurar esta cópia"
         go_back: "Voltar para a anterior"
+        let_go: "Apagar de vez"
   configurations:
     backup:
       show:
@@ -195,6 +254,8 @@ pt-BR:
           reconnect: "O acesso que estes agentes tinham antes da troca não vale no Brain que entrou. Conecte de novo:"
           unread: "Ficou desligado, porque não deu para ler o que estava ligado antes da troca. Ligue de novo se quiser:"
         set: "Ficou como você tinha antes da troca, e não como era no Brain que entrou: %{what}."
-        kept: "Guardado: o Brain que estava aqui até %{at}. Ocupa %{size}, e o Brain não o apaga."
+        kept: "Guardado: o Brain que estava aqui até %{at}. Ocupa %{size}, e só sai daqui se você apagar."
         back: "Voltar para a anterior"
         back_named: "Voltar para a anterior: o Brain de até %{at}"
+        let_go: "Apagar de vez…"
+        let_go_named: "Apagar de vez…: o Brain de até %{at}"

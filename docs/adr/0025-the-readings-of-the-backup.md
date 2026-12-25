@@ -2,7 +2,8 @@
 
 **Status:** accepted (interpretation of C-11, J-04, N-12, P-16, ADR-0001's amendments, ADR-0004, spec/06 §6, P6-05a). The
 owner may overrule any item; each names its fallback. Items 13 to 24 are the
-restore's engine (P6-05b); its gate, its page and what stays closed after one come with P6-05c (items 25 to 27), letting the kept Brain go with P6-05d.
+restore's engine (P6-05b); its gate, its page and what stays closed after one come with P6-05c (items 25 to 28), letting the kept
+Brain go with P6-05d (item 29).
 
 ## Context
 
@@ -259,6 +260,59 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       today's, so they fit); the port, `service.env`, the login service, the instance's key.
     - *Fallback:* everything native off after a switch, and he is told.
 
+29. **Letting a kept Brain go** (P6-05d; `Backup::Restore::LettingGo`). "Apagar de vez…" is the owner's in person, on the page, one
+    kept Brain at a time. The pick has no such button: item 13's "only the owner lets it go" asks for one.
+    - **He types `ok`.** The kept folder is the only whole copy of that Brain, and one key after another would be too little. The gate
+      says before the field that it cannot be undone, the date and the size, then what is lost.
+      *Fallback:* a plain confirm.
+    - **What is lost is its own comparison** (`LettingGo::Comparison`), not the restore's turned round, which asks what *today's* Brain
+      would lose. Nothing is called equal that was not found equal, and what is not compared is named, always. Its inputs:
+
+    | What the kept Brain has | What the gate does with it |
+    |---|---|
+    | the main records (`COUNTED`, and those of extensions) | compared row by row, every column: how many are not in today's, how many are different |
+    | the other records and groups (`TOGETHER`), what is extracted, the rows of the files | the same, said by the name of their group |
+    | the openings: doors and their approvals, extensions, sources, repositories, the agents' accesses, memory's settings, preferences | the same rows, said by name. Whether each would be on is a restore's question, and is not asked |
+    | every pasted key, memory's too | compared as stored, encrypted; said as "as chaves coladas" |
+    | an agent's permissions for good | an answer in the history, so it counts there; the agent's own file is the computer's, and stays |
+    | the history | every event: how many are not in today's. What was recorded and withdrawn lives only there |
+    | Brain's own work: runs, probes, the account of memory, the codes' counters | compared, said as one group |
+    | a table no list has | compared, said as "registros que esta versão não sabe nomear" |
+    | the files: documents, drafts of a cut drop, files no row names | by place, then size, then every byte: how many are not there, how many are different |
+    | a file that does not read, a link where today has a file, one outside `files/`, and what is past 256 MB or 10,000 files read (smallest first) | counted as not compared |
+    | a column only another version had | said as not compared |
+    | the search index, the queue, the cache and the live updates; the tags and comments a computer keeps beside a file | never compared, and named every time |
+    | a database without Brain's own tables, an empty file too | said as one that does not read |
+    | what SQLite left beside the database | not read; the gate warns of it |
+
+      A file that moved is said to be not *in the same place*, which is what was looked at. *Fallback:* only the records and the files.
+    - **The copy the gate names** is the one made before the switch, when its list says it has every document and every file of that list
+      is still there. Its bytes are not read again, and the gate says so. Otherwise he is told that Brain knows of no whole copy.
+    - **There is no undo**: another copy kept for one would free no space.
+    - **What proves the folder**: the name the engine gives (`kept-` and twelve hex digits), equal to one the disk lists; real folders at
+      every level, on one disk; the switch's note, or, with the note gone, a database with Brain's tables; no folder or database in it
+      that is in use, by its place on the disk and not its spelling. *Fallback:* one with no note does not go.
+    - **One that is not whole never goes here**, nor any while a `refused-<id>` mark is there: what is left may be the only copy of
+      something, so somebody looks first. *Fallback:* a gate of its own for those.
+    - **Looking changes nothing.** The database is read as it lies (SQLite's `immutable`), so no file is made beside it and no date moves.
+      What SQLite left beside it is then not read, and the gate says so.
+    - **It waits for a restore to be told**, which still reads the kept database, **and for a backup**, as the gate speaks of the copies
+      in his folder. *Fallback:* only for the restore.
+    - There is no row for a kept Brain: the event, with its approval, is all that is written. The folder's name says how far the act
+      came. **Doubt never deletes**:
+
+    | Cut at | The next look (start, five minutes, or the next restore) |
+    |---|---|
+    | before the first rename | nothing happened |
+    | `releasing-`, no event of that very act (kill or rollback) | renamed back to `kept-`, whole |
+    | `releasing-`, event there | goes on to `released-` |
+    | `released-`, partly erased | goes on erasing, whichever database is live |
+    | the disk refuses a file | the page and Saúde say how much is left; tried again |
+
+    - The name `releasing-<id>-<act>` and the event carry the same mark of the act, so an earlier act's event never answers for it.
+    - The event is brought to the disk itself before `released-`, so a power loss cannot take it back and leave the erasing. The erasing
+      holds no lock: no backup, restore or start waits for it.
+
 ## Consequences
 
 - A copy costs the whole size of the files each time. Four, eight or twelve are kept, and one more while the last ones miss
@@ -274,3 +328,5 @@ The owner answered Q-40 with D, so P6-05d leaves the plan and no copy carries a 
 
 - item 9: on another computer the pasted keys are pasted again, for good. The page already says so.
 - item 19: its fallback, signed copies, has no key to wait for. It would need one of its own.
+
+The row P6-05d of today is another: letting the kept Brain go (item 29).

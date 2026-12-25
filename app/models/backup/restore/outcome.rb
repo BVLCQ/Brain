@@ -15,6 +15,7 @@ module Backup::Restore::Outcome
 
   class << self
     def settle(job = Backup::Restore.job)
+      Backup::Restore::LettingGo.settle
       return unless job.read
 
       # One whose program died is closed here when it never went live, or when what it put in place serves and is sound.

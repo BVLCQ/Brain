@@ -28,18 +28,8 @@ module Run::Lock
 
   # A shared lock is refused only while a holder has its exclusive one, and never keeps a holder waiting longer than
   # the check.
-  def held?(run)
-    File.open(path(run), File::RDONLY) do |file|
-      if file.flock(File::LOCK_SH | File::LOCK_NB)
-        file.flock(File::LOCK_UN)
-        false
-      else
-        true
-      end
-    end
-  rescue Errno::ENOENT
-    false
-  end
+  def held?(run) = held_file?(path(run))
+  def kind_held?(kind) = held_file?(path_of_kind(kind))
 
   # Removes the run's lock file while holding it, never waiting: a lock another process holds stays, as does the file
   # when its name already points at another one. A file left is only tidiness lost, so a failure is reported, never
@@ -76,6 +66,19 @@ module Run::Lock
 
     def path_of_kind(kind)
       directory.join("#{database}-kind-#{kind}.lock")
+    end
+
+    def held_file?(lock_path)
+      File.open(lock_path, File::RDONLY) do |file|
+        if file.flock(File::LOCK_SH | File::LOCK_NB)
+          file.flock(File::LOCK_UN)
+          false
+        else
+          true
+        end
+      end
+    rescue Errno::ENOENT
+      false
     end
 
     def hold_file(lock_path)
