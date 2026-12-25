@@ -192,7 +192,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_text "um servidor remoto não é permitido"
   end
 
-  # Atualizar (P5-10h) beside Reparar with its key: the Servidor card names the two versions, `a` opens the gate's
+  # Atualizar (P5-10h) beside Reparar with its key: the Servidor card names the two versions, `u` opens the gate's
   # dialog with the plan the owner reads and why there is no way back, Escape writes nothing, and the press on the
   # button starts the job as a card, which the one-job rule then guards, and which is cancelled after. On the refusing
   # machine, which raises if anything is asked of it: nothing is pulled, exported or recreated.
@@ -203,13 +203,13 @@ class MemoryScreenTest < ApplicationSystemTestCase
     visit settings_memory_path
 
     within "section[aria-labelledby=memory-servidor]" do
-      assert_selector "button[data-command=memory-update][aria-keyshortcuts=a]", text: "Atualizar"
+      assert_selector "button[data-command=memory-update][aria-keyshortcuts=u]", text: "Atualizar"
       assert_selector "button[data-command=memory-repair][aria-keyshortcuts=p]", text: "Reparar"
       assert_selector "turbo-frame#memory_servidor [data-memory-servidor-versions]", text: "agora #{older} · fixada nesta versão do Brain #{pin}", wait: 10
     end
 
     find("main h1").click
-    page.send_keys("a")
+    page.send_keys("u")
     assert_selector "dialog#gate-dialog[open][data-gate-command='memory.update']" do
       assert_selector "[data-gate-act]", text: "Atualizar o servidor de memória para a versão fixada desta versão do Brain"
       assert_selector "[data-gate-preview] li", text: "Servidor de memória agora: #{older}"
@@ -245,6 +245,39 @@ class MemoryScreenTest < ApplicationSystemTestCase
       find("[data-command=gate-submit]").click
     end
     assert_text "cancelado"
+  end
+
+  # A gate never accepts on the key that opened it (keyboard.md §1; the review of #203): the page's keys are inert while
+  # a dialog is open, so when Atualizar was `a` and the gate's Aceitar is `a` too, a double-tap 120 ms apart started the
+  # update before the owner read the plan. The opener's own key, read from the page, pressed twice: the second press,
+  # 120 ms after the dialog is up, lands on nothing — the dialog stays, no run starts and no toast says one did. And `a`,
+  # with no dialog open, presses no control on the page.
+  test "keeps Atualizar's gate open on a double-tap of its key, with no control behind a" do
+    an_update_to_make
+    started = I18n.t("configurations.memory_updates.create.started")
+    visit settings_memory_path
+    find("main h1").click
+    opener = find("button[data-command=memory-update]")["aria-keyshortcuts"]
+
+    page.send_keys(opener)
+    assert_selector "dialog#gate-dialog[open][data-gate-command='memory.update']"
+    sleep 0.12
+    page.send_keys(opener)
+
+    assert_selector "dialog#gate-dialog[open][data-gate-command='memory.update']"
+    assert_no_selector "#toasts .alert", text: started
+    assert_empty Run.where(kind: "memory_update"), "a double-tap of Atualizar's key started the update"
+
+    page.send_keys(:escape)
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_page_settled
+    find("main h1").click
+    page.send_keys("a")
+
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_no_selector "#toasts .alert", text: started
+    assert_empty Run.where(kind: "memory_update"), "a press of a acted with no dialog open"
+    assert_equal settings_memory_path, current_path
   end
 
   # Where there is nothing to update, the press is refused in words on the page and no dialog opens (P5-10h).

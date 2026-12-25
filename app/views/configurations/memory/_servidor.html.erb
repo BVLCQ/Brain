@@ -5,7 +5,8 @@
     memory server restarts; where there is nothing to update, the press is refused in words, as Reparar's is. The
     button stays while a job runs, and the one-job rule refuses a second press in words (keyboard.md §1: a disabled
     control has no key). A servidor remoto não é permitido (Q-28). The cost card closes the card, as the owner picked
-    (pick C line 1098). Keys: P repara, A tualiza (the gate's Aceitar is `a` too, while its dialog is open). %>
+    (pick C line 1098). Keys: P repara, U tualiza. The pick shows Atualizar on `a`, but `a` is Aceitar on every gate
+    (keyboard.md §1): a gate never accepts on the key that opened it, so the opener takes `u`, as Instância's does. %>
 <section class="card <%= local_assigns[:klass] %> border border-base-300 bg-base-100" aria-labelledby="memory-servidor">
   <div class="card-body gap-3">
     <h2 id="memory-servidor" class="text-lg font-semibold"><%= t(".title") %></h2>
@@ -19,7 +20,7 @@
     <div class="flex flex-wrap gap-2">
       <%= hotkey_button_to t(".repair"), settings_memory_repairs_path, key: "p", class: "btn btn-sm",
         form: { class: "contents" }, data: { command: "memory-repair" } %>
-      <%= hotkey_button_to t(".update"), settings_memory_update_path, key: "a", class: "btn btn-ghost btn-sm",
+      <%= hotkey_button_to t(".update"), settings_memory_update_path, key: "u", class: "btn btn-ghost btn-sm",
         form: { class: "contents" }, data: { command: "memory-update" } %>
     </div>
 
