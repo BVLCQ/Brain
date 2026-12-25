@@ -5,8 +5,8 @@
 # (ADR-0027). The owner asks for them in person; an agent alone or an unattended run is refused by the kinds and by
 # Autonomy::Policy before anything starts.
 class Memory::SetupJobs
-  # The kinds this screen starts, as Run stores them (P5-10b adds the banks' and the server's).
-  KINDS = %w[ memory_apply memory_slot_test memory_sync memory_rebuild memory_repair ].freeze
+  # The kinds this screen starts, as Run stores them (P5-10b adds the banks' and the server's; P5-10g the update's).
+  KINDS = %w[ memory_apply memory_slot_test memory_sync memory_rebuild memory_repair memory_update ].freeze
 
   class << self
     # The settings' apply: the server recreated with what the owner saved, then the verify sequence. Nothing applies
@@ -62,6 +62,39 @@ class Memory::SetupJobs
     def repair
       refuse_when_busy
       Run.start(:memory_repair)
+    end
+
+    # The server's Atualizar (P5-10g, spec/05 §1): the update's job, started only where there is one (`available!`),
+    # one memory job at a time. The command and its gate (P5-10h) ask `available!` before the dialog.
+    def update
+      available!
+      refuse_when_busy
+      Run.start(:memory_update)
+    end
+
+    # Whether there is an update to make, refused in words when there is none: the owner present, memory on, a server
+    # this Brain started, an image that is not the one this Brain pins, and a server that answers. The image is compared
+    # with the file's pin, never with `current_image`: after a rollback the server stays on the image it went back to
+    # until Atualizar brings the pin. Asks the machine nothing, so a queued job performs nothing on a test's machine.
+    def available!
+      if Current.presence == "unattended"
+        raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action: "memory_updated")
+      elsif !Current.owner_voice?
+        raise Brain::Error::GateRequired, I18n.t("memory.update.owner_required")
+      elsif Memory.provider.nil?
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.nothing_to_update"), field: "mode")
+      elsif (image = Memory::Runtime.new.state.image).blank?
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_never_started"), field: "server")
+      elsif image == Memory::Runtime::Compose::PINNED_IMAGE
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.already_pinned", version: pinned_version), field: "server")
+      else
+        begin
+          Memory::Runtime.new.check("health")
+        rescue Run::Failure
+          raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_down"), field: "server")
+        end
+        true
+      end
     end
 
     # The local decider's stop, as the system (P5-10c, ADR-0028): the owner's act that turned it off or picked
@@ -147,6 +180,13 @@ class Memory::SetupJobs
     end
 
     private
+      # The server's own version when it answers, else the pin's short digest.
+      def pinned_version
+        Memory.provider.attributes.fetch(:provider).constantize.version.presence || Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
+      rescue Brain::Extensions::MemoryProvider::Unavailable
+        Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
+      end
+
       def refuse_when_busy
         if Memory::Runtime::Kinds.running?
           raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.busy"), field: "slot")

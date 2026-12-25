@@ -74,10 +74,27 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   without `SO_REUSEADDR` fails (`Outbound::Loopback`), so a program listening on any address counts. Before `up` and
   `pull`, Docker's current context must be a local socket (`unix://`); a remote one is refused. After a rollback the
   server stays on the image it went back to while Brain still pins the one it left (`rolled_back_from`), until the owner
-  presses Atualizar, which brings the pin (P5-10g, the job; P5-10h, its button).
+  presses Atualizar, which brings the pin (the update, below).
 - **The lock** (`Memory::Runtime::Lock`): `File#flock(LOCK_EX | LOCK_NB)` on `tmp/memory/<project>.lock` in the data
   folder, around every change to the container or its volumes; a second worker is told the server is busy, and the
   watch leaves it alone.
+- **The update** (P5-10g, `Memory::Update`, the live job `memory_update`): four idempotent steps. `export` asks the server
+  what it holds, queues the memory bank's transfer export, waits for its operation and streams the archive into
+  `<data folder>/memory-archives/<run id>/memory.zip` (0600, written whole then renamed), where it is checked before the
+  run goes on: its length is the size the server announced, and it opens as a ZIP from its end records (read by hand, no
+  gem: the one ZIP gem in the lock belongs to the test group). The knowledge bank has no transfer on the server, so its
+  documents' listing is kept beside the archive as `knowledge.json`: its texts are Brain's own. A failure here changes
+  nothing on the server. `pull` pulls `Compose::PINNED_IMAGE` by name, never `current_image`, which after a rollback is
+  the image the server already runs; `server` recreates the server on it, the image it ran recorded as the way back;
+  `verify` checks health, then both banks document by document against the counts and ids from before. A failure after
+  the recreate takes the way back inside the step: the previous image up and healthy first (nothing else runs if it does
+  not come up, Q-49 A), then the memory bank restored from the archive into a fresh bank through an anchor
+  (`brain-restauro-<run id>`, the operation's parent: the server restores only into a bank that does not exist), recounted
+  by id, and the knowledge bank sent again from Brain's record when it is gone or differs. The bank is never deleted
+  unless both hold and the archive on disk is whole, and it is deleted in one place; a failed run keeps its archives and
+  says where they are. The next export deletes the archives of the updates that succeeded before the last one; a failed
+  run's stay. The command, its gate and its button come with P5-10h; the starter (`Memory::SetupJobs.update`) refuses,
+  before a run exists, where there is no update to make, comparing the state's image with the file's pin.
 - **The state** (`Memory::Runtime::State`): `memory-runtime.json` in the data folder (0600, written whole and synced):
   the port, the image and the one before it, and what the watch found. `Brain::Extensions.memory_server_url` gives the
   provider's client the port.

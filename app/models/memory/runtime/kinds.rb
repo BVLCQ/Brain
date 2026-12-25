@@ -96,6 +96,22 @@ module Memory::Runtime::Kinds
       Memory::Runtime::Kinds.verify_steps(self)
     end
 
+    # The memory server's update (P5-10g, spec/05 §1): the memory bank's archive and the knowledge bank's listing kept
+    # in the data folder first, then the pin pulled and the server recreated on it, then both banks checked document by
+    # document; a failure after the recreate rolls the server back and restores the bank from the archive
+    # (Memory::Update). The command that starts it, its gate and its button come with P5-10h. The first step refuses
+    # another voice in words, as the rebuild's does.
+    Run.define :memory_update, as: :owner_act do
+      step(:export, idempotent: true) do |run|
+        Memory::Update.new(run).export
+      rescue Brain::Error => error
+        raise Run::Failure, error.message
+      end
+      step(:pull, idempotent: true) { |run| Memory::Update.new(run).pull }
+      step(:server, idempotent: true) { |run| Memory::Update.new(run).server }
+      step(:verify, idempotent: true) { |run| Memory::Update.new(run).verify }
+    end
+
     REPAIR_KINDS.each do |repair, name|
       Run.define name, as: :owner_act do
         step(:repair, idempotent: true) { Memory::Runtime.new.repair(repair) }
@@ -142,7 +158,7 @@ module Memory::Runtime::Kinds
   # The kinds' names, as Run stores them.
   def names
     [ "memory_install", "memory_verify", "memory_apply", "memory_slot_test", "memory_sync", "memory_rebuild",
-      "memory_repair", *REPAIR_KINDS.values ]
+      "memory_repair", "memory_update", *REPAIR_KINDS.values ]
   end
 
   def decider_names

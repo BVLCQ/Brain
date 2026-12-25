@@ -191,6 +191,12 @@ class Run < ApplicationRecord
     update!(arguments: arguments.merge("reading" => { "pulled" => pulled, "missed" => missed }))
   end
 
+  # Keeps what the memory server's update journaled (Memory::Update): the counts before it, the image the server ran,
+  # the archive's size and digest and where it is. The run's own bookkeeping (record_session).
+  def record_update(journal)
+    update!(arguments: arguments.merge("update" => arguments.fetch("update", {}).merge(journal)))
+  end
+
   def active?
     queued? || running?
   end

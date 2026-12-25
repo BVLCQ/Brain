@@ -182,4 +182,53 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
     FileUtils.rm_rf(machine.data_dir)
     FileUtils.rm_rf(bare.data_dir)
   end
+
+  # P5-10g: the update's starter, where there is one to make and where there is none, each in words; the machine is
+  # never asked, so a queued job performs nothing on a test's machine.
+  test "starts the update only where there is one, and refuses in words: the server never started, nothing to update, the server down, a job under way, memory off" do
+    machine = FakeRuntimeMachine.new.installed!
+    Memory::Runtime.machine = machine
+    runtime = Memory::Runtime.new
+    version = "1.3.0"
+    stub_request(:get, "http://127.0.0.1:8890/version").to_return(body: { api_version: version }.to_json)
+    never = I18n.t("configurations.memory_setup_jobs.server_never_started")
+    pinned = I18n.t("configurations.memory_setup_jobs.already_pinned", version: version)
+    down = I18n.t("configurations.memory_setup_jobs.server_down")
+
+    assert_equal never, refused { acting_as(:owner) { Memory::SetupJobs.update } }
+
+    runtime.state.update(port: 8890, image: Memory::Runtime::Compose::PINNED_IMAGE)
+    assert_equal pinned, refused { acting_as(:owner) { Memory::SetupJobs.update } }
+
+    runtime.state.update(image: "ghcr.io/vectorize-io/hindsight@sha256:#{("b" * 64)}", rolled_back_from: Memory::Runtime::Compose::PINNED_IMAGE)
+    stub_request(:get, "http://127.0.0.1:8890/health").to_return(status: 503, body: "")
+    assert_equal down, refused { acting_as(:owner) { Memory::SetupJobs.update } }, "after a rollback there is an update: the pin is compared with the file's, not with current_image"
+
+    stub_request(:get, "http://127.0.0.1:8890/health").to_return(body: { status: "healthy", database: "connected" }.to_json)
+    run = acting_as(:owner) { Memory::SetupJobs.update }
+    assert_equal [ "memory_update", %w[ export pull server verify ], "Atualizar o servidor de memória" ], [ run.kind, run.steps.order(:position).map(&:key), run.title ]
+
+    assert_raises(Brain::Error::Validation, "one memory job at a time") { acting_as(:owner) { Memory::SetupJobs.update } }
+    acting_as(:owner) { run.cancel }
+
+    MemorySetup.current.update!(mode: "none")
+    assert_equal I18n.t("configurations.memory_setup_jobs.nothing_to_update"), refused { acting_as(:owner) { Memory::SetupJobs.update } }
+    assert_equal 1, Run.where(kind: "memory_update").count
+    assert_empty machine.calls, "the starter asks the machine nothing"
+  ensure
+    Memory::Runtime.machine = RefusingRuntimeMachine.new
+    FileUtils.rm_rf(machine&.data_dir)
+  end
+
+  test "refuses an agent alone and an unattended run before the update's run exists, in the catalog's refusals" do
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Memory::SetupJobs.update } }
+    assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Memory::SetupJobs.update } }
+    assert_equal 0, Run.where(kind: "memory_update").count
+  end
+
+  private
+    def refused(&)
+      error = assert_raises(Brain::Error::Validation, &)
+      error.message
+    end
 end

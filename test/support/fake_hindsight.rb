@@ -37,7 +37,7 @@ class FakeHindsight
   REFRESHED_AT = "2026-12-14T09:30:00+00:00"
 
   attr_reader :banks, :knowledge_banks, :archives, :llm_requests, :operations
-  attr_accessor :holding, :retention_days, :now, :no_content_length
+  attr_accessor :holding, :retention_days, :now, :no_content_length, :size_drift
 
   def initialize(nearest: false)
     @banks = {}
@@ -51,6 +51,7 @@ class FakeHindsight
     @llm_requests = {}
     @retention_days = nil
     @no_content_length = false
+    @size_drift = 0
     @next_end = {}
   end
 
@@ -67,6 +68,22 @@ class FakeHindsight
     directory_at = local.bytesize
     local << central << [ 0x06054b50, 0, 0, entries.size, entries.size, central.bytesize, directory_at, 0 ].pack("Vv4V2v")
   end
+
+  # The next export's operation ends failed, with the server's message, or never ends while it is read.
+  def fail_next_export!(message = "embedding provider refused the request")
+    @next_end[:export] = [ :failed, message ]
+  end
+
+  def hold_next_export!
+    @next_end[:export] = [ :unfinished, nil ]
+  end
+
+  # The next import's operation ends failed, with the server's message.
+  def fail_next_import!(message = "embeddings: connection refused")
+    @next_end[:import] = [ :failed, message ]
+  end
+
+  # `size_drift`: how far the size an export's operation announces is from the archive it serves (a lying server).
 
   # The server's own record of the model calls it made for a bank (P5-09): each row as Hindsight 1.3 lists it
   # (`operation`, `scope`, `model`, `status`, `started_at`, `input_tokens`, `output_tokens`). A bank with no record
@@ -348,7 +365,7 @@ class FakeHindsight
         answer 200, **{ operation_id: id, status: state, operation_type: recorded[:type], created_at: REFRESHED_AT, updated_at: REFRESHED_AT,
           completed_at: (REFRESHED_AT if state == :completed), error_message: recorded[:end].last,
           result_metadata: ({ storage_key: "banks/#{bank}/exports/#{id}/transfer.zip", download_url: "/v1/default/files/download/banks/#{bank}/exports/#{id}/transfer.zip",
-            byte_size: @archives[id].bytesize, filename: "#{bank}-bank.zip" } if state == :completed && recorded[:type] == "export_bank") }.compact
+            byte_size: @archives[id].to_s.bytesize + size_drift, filename: "#{bank}-bank.zip" } if state == :completed && recorded[:type] == "export_bank") }.compact
       else
         answer 200, operation_id: id, status: "not_found"   # the server's own answer to an operation nobody queued
       end

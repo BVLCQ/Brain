@@ -803,3 +803,49 @@ fallback port while its own is free again.
 
 **Recommendation: A** — an offer is not an act; the card names the cost ("o decisor reinicia"), and the owner
 presses. **Default until the owner answers: A, built here (P5-10c).**
+
+### Q-47 Does Atualizar do servidor de memória ask for confirmation before updating? (2026-12-25)
+
+The pick C draws Atualizar as a ghost button with no dialog, and its one line is "Já está na 1.3.0, a versão fixada
+desta versão do Brain" — the case with nothing to update. The update itself (P5-10g's job) restarts the owner's memory
+server for a few minutes and has no Desfazer (Q-48).
+
+| Option | Trade-off |
+|---|---|
+| **A** A dialog with the version there, the version this Brain pins, what is kept before, and what happens if it fails | the owner reads two versions before his memory goes off the air; a relay cannot start it without his dialog |
+| B No dialog, one press (as the prototype draws); the promise rides the job's card | faster; a relayed "atualiza a memória" restarts the server with nothing read |
+| C No dialog, but only while an update is there to make | a control that comes and goes; the "nothing to update" words are lost |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P5-10h** (the command's birth; the refusal for
+"nothing to update" comes before the dialog, from the starter).
+
+### Q-48 After a successful update, does Brain offer a way back? (2026-12-25)
+
+The previous image stays on the machine and the archives stay until the next update. Going back means restoring the
+banks as they were at the update — losing what was written to the memory since.
+
+| Option | Trade-off |
+|---|---|
+| **A** No way back in the UI: the act is irreversible with that reason; the archives stay until the next update | honest and small; a regretted update is undone by hand from the archives, outside Brain |
+| B A "Voltar à versão anterior" that rolls back and restores the archive, refused if anything was written since | a real undo while the archives exist; a second command, its gate and its sweeps (~300 lines, another PR) |
+| C "Voltar" rolls the image back only | the old image on the new volumes: maybe not up at all, and the banks are not what they were |
+
+**Recommendation: A.** A failed update restores by itself inside its own run; a successful one is not undone.
+**Default until the owner answers: A, built in P5-10g** (the job keeps the archives and says where they are; the
+command's `irreversible:` reason is P5-10h's).
+
+### Q-49 When an update fails and the previous image does not come up either, what may Brain do? (2026-12-25)
+
+The new image moves the server's database forward when it starts; if the previous image cannot run on what it left,
+the rollback has no healthy server, and the only way back is the previous image on an **empty** database, the banks
+restored from the archives. That empties the memory server's own database — the volumes of the compose project.
+
+| Option | Trade-off |
+|---|---|
+| **A** Brain stops there: the run says the previous image did not come up and where the archives are; nothing is emptied by itself | never destroys what it cannot promise to rebuild; the owner is down until he decides |
+| B The failed-update path empties the server's database, starts the previous image and restores from the archives — its own line in the plan, read before the confirm | comes back by itself; destroys the database on an automatic path, in the one moment things already went wrong |
+| C Brain offers it on Saúde as a repair the owner presses ("Restaurar dos arquivos") | the owner decides when he sees it; one more repair to build and test |
+
+**Recommendation: A now, C as a later task; B never by itself.** **Default until the owner answers: A, built in
+P5-10g** (the step fails with the words of where the archives are, and the memory bank is never deleted without a
+healthy previous server and a whole archive).

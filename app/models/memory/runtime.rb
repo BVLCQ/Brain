@@ -71,6 +71,12 @@ class Memory::Runtime
     def server_url(machine: self.machine)
       "http://127.0.0.1:#{State.new(machine.data_dir).port || profile.default_port}"
     end
+
+    # An image's short digest, Brain's word for it on a card or in words (`d311bdee313f` for a pin by sha256): bare, as
+    # the Compose file pins it.
+    def short_image(image)
+      image.to_s.split("@sha256:").last.first(12)
+    end
   end
 
   attr_reader :machine
@@ -186,9 +192,11 @@ class Memory::Runtime
 
   # --- the server
 
-  def pull_image
+  # Pulls the image to run: the one Brain pins now, unless a caller names another (the update names the file's pin, P5-10g,
+  # which after a rollback is not `current_image`).
+  def pull_image(image: current_image)
     holding_lock do
-      compose = compose(port: state.port || profile.default_port, image: current_image)
+      compose = compose(port: state.port || profile.default_port, image:)
       local_docker!(compose)
       docker! compose, "pull", SERVICE, timeout: 1_800, failure: :download_interrupted
     end
@@ -196,10 +204,11 @@ class Memory::Runtime
 
   # Creates or starts the container on its port, with the owner's current settings, and waits for it to be healthy.
   # `recreate` makes a new container even when nothing changed; `move` takes another free port; `rollback` the image
-  # before the current one.
-  def start_server(recreate: false, move: false, rollback: false)
+  # before the current one, which a caller may name (the update names the image its run replaced). Without `image`, a
+  # rollback goes to the previous image and anything else runs `current_image`.
+  def start_server(recreate: false, move: false, rollback: false, image: nil)
     holding_lock do
-      image = rollback ? previous_image! : current_image
+      image ||= rollback ? previous_image! : current_image
       port = move ? free_port(except: state.port) : chosen_port
       env_file = Memory::EnvFile.new(path: machine.data_dir.join(Memory::EnvFile::FILE_NAME))
 
@@ -366,9 +375,12 @@ class Memory::Runtime
         raise(Run::Failure, I18n.t("memory.runtime.failures.port_busy"))
     end
 
+    # After a rollback the server is off the pin whenever it went back to another image: that is what `rolled_back_from`
+    # names, whichever image the state held before (after an update that failed on the heels of a rollback, the state
+    # already ran the image it goes back to, and the pin it stays off of is the one the update brought).
     def remember(port:, image:, rollback:)
       if rollback
-        state.update(port:, image:, previous_image: nil, rolled_back_from: current_image)
+        state.update(port:, image:, previous_image: nil, rolled_back_from: (Compose::PINNED_IMAGE unless image == Compose::PINNED_IMAGE))
       else
         previous = state.image.present? && state.image != image ? state.image : state.previous_image
         state.update(port:, image:, previous_image: previous, rolled_back_from: (state.rolled_back_from if image != Compose::PINNED_IMAGE))

@@ -478,6 +478,8 @@ pt-BR:
       stale: "Os documentos mudaram desde a prévia: veja a prévia de novo antes de reconstruir."
       owner_required: "Reconstruir a memória exige você presente: confirme pela tela Memória."
       memory_off: "A memória está desligada: não há bancos para reconstruir."
+    update:
+      owner_required: "Atualizar o servidor de memória exige você presente: peça pela tela Memória."
     record:
       task: "%{title} · %{status}%{due} · dono %{owner}"
       due: " · vence %{on}"
@@ -4340,6 +4342,30 @@ pt-BR:
           port: "o servidor foi movido a uma porta livre"
           start_lm_studio: "o LM Studio foi ligado"
           model: "o modelo de embeddings foi baixado"
+      memory_update:
+        title: "Atualizar o servidor de memória"
+        steps:
+          export: "Guardar o arquivo do banco de memória e a lista da base de conhecimento nesta máquina"
+          pull: "Baixar a imagem fixada desta versão do Brain"
+          server: "Recriar o servidor de memória na imagem nova"
+          verify: "Conferir o banco de memória e a base de conhecimento, documento por documento"
+        places:
+          server: "recriar o servidor"
+          verify: "conferir os bancos"
+        results:
+          export: "Banco de memória exportado (%{memory} documentos); base de conhecimento conferida (%{knowledge})."
+          verify: "Servidor de memória atualizado para a versão fixada desta versão do Brain: o banco de memória e a base de conhecimento conferem (%{memory} e %{knowledge} documentos)."
+        failures:
+          export_failed: "A exportação falhou (%{cause}); nada foi alterado no servidor."
+          archive_not_whole: "o arquivo guardado do banco de memória não está inteiro (%{where}, na pasta de dados do Brain), e o Brain não restaura dele nem apaga o banco"
+          rolled_back: "A atualização falhou em %{step}. O servidor voltou à versão anterior; o banco de memória voltou do arquivo e a base de conhecimento do que o Brain guarda (%{memory} e %{knowledge} documentos)."
+          restore_failed: "A atualização falhou em %{step}, e o servidor não voltou como deveria: %{cause}. O banco de memória volta do arquivo recalculando os vetores com o provedor de embeddings configurado (%{embeddings}). Os arquivos estão guardados na pasta de dados do Brain: não os apague; é com eles que a memória volta."
+        causes:
+          mismatch: "depois da atualização, o banco de memória ou a base de conhecimento não tem todos os documentos que o Brain guarda"
+          unexpected: "um erro inesperado"
+          operation_unfinished: "o servidor de memória não terminou a operação a tempo"
+          operation_failed: "o servidor de memória não concluiu a operação"
+          archive_too_large: "o arquivo do banco de memória é maior do que o Brain guarda"
       memory_repair_start_runtime:
         title: "Reparar a memória: ligar o ambiente de contêineres"
         steps:
@@ -4777,6 +4803,10 @@ pt-BR:
       nothing_to_sync: "A memória está no modo nenhuma: nada a sincronizar."
       nothing_to_rebuild: "A memória está no modo nenhuma: nada a reconstruir."
       decider_stop_busy: "Há um job de memória ou do decisor a correr agora: o decisor local segue rodando, e a Saúde oferece a paragem quando ele acabar."
+      nothing_to_update: "A memória está desligada, ou a extensão Hindsight está desligada: não há servidor para atualizar."
+      server_never_started: "Este Brain ainda não ligou o servidor de memória: Instalar ou Reparar vem antes de Atualizar."
+      already_pinned: "O servidor de memória já está na versão fixada desta versão do Brain (%{version}). Nada a atualizar."
+      server_down: "O servidor de memória não está no ar: repare-o antes de atualizar."
     overviews:
       show:
         purpose: "O que está ligado, o que falta e onde fica cada ajuste."

@@ -122,6 +122,14 @@ class Memory::Sync
     end
   end
 
+  # Sends every knowledge document again, as the restore of a failed update does (Memory::Update, P5-10g): the
+  # server's copy is a cache of Brain's own verbatim texts, and a store replaces the document under the same id, so
+  # the rows stay as they are and nothing is forgotten first.
+  def restore_knowledge
+    @rows = Memory::Document.keyed
+    corpus.documents.select { it.bank == "knowledge" }.each_slice(BATCH_SIZE) { send_batch("knowledge", it) }
+  end
+
   private
     attr_reader :corpus
 

@@ -43,7 +43,7 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
 
   test "defines the install, the verify, the apply, a slot's test, the banks' sync and rebuild, and one job per repair, each an owner act" do
     assert_equal Memory::Runtime::Kinds.names.sort, Run.kinds.keys.grep(/\Amemory_/).sort
-    assert_equal 15, Memory::Runtime::Kinds.names.size
+    assert_equal 16, Memory::Runtime::Kinds.names.size
     assert_equal Memory::Runtime::REPAIRS, Memory::Runtime::Kinds::REPAIR_KINDS.keys
     Memory::Runtime::Kinds.names.each do |name|
       kind = Run.kinds.fetch(name)
@@ -54,6 +54,8 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
         assert_equal %w[ server probe ], kind.steps.map(&:key), "#{name}: the slot test's steps are its own"
       elsif name == "memory_sync" || name == "memory_rebuild"
         assert_equal 1, kind.steps.size, "#{name}: the banks' job is its one step"
+      elsif name == "memory_update"
+        assert_equal %w[ export pull server verify ], kind.steps.map(&:key), "#{name}: the archive, the pin, the server, the banks"
       else
         assert_equal %w[ health bank store recall forget ], kind.steps.map(&:key).last(5)
       end
@@ -385,6 +387,23 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
 
     assert_equal I18n.t("memory.runtime.failures.no_previous_image"), assert_raises(Run::Failure) { runtime.repair("rollback") }.message
     assert_empty @machine.commands_matching(/ compose .* up /)
+  end
+
+  # P5-10g: a caller names the image (the update names the file's pin, which after a rollback is not `current_image`), and
+  # after a rollback the way back is the image the state already runs.
+  test "pulls and starts the image a caller names, over current_image, and after a rollback goes back to the image the state runs" do
+    runtime.state.update(port: 8890, image: OLDER, previous_image: nil, rolled_back_from: PINNED)
+
+    runtime.pull_image(image: PINNED)
+    runtime.start_server(recreate: true, image: PINNED)
+    assert_equal [ PINNED, PINNED ], @machine.commands_matching(/ compose .* (pull|up) /).map { it.env["BRAIN_HINDSIGHT_IMAGE"] }
+    assert_equal [ PINNED, OLDER, nil ], [ runtime.state.image, runtime.state.previous_image, runtime.state.rolled_back_from ]
+
+    runtime.state.update(image: OLDER, previous_image: nil, rolled_back_from: PINNED)
+    runtime.start_server(rollback: true, image: OLDER)
+    assert_equal [ OLDER, nil, PINNED ], [ runtime.state.image, runtime.state.previous_image, runtime.state.rolled_back_from ],
+      "the image it went back to is not the one it stays off of"
+    assert_equal "d311bdee313f", Memory::Runtime.short_image(PINNED)
   end
 
   test "pulls the image again and recreates the server on the pull repair" do
