@@ -212,6 +212,39 @@ class Memory::UpdateTest < ActiveSupport::TestCase
   end
 
   # D1, first half: the previous image is up and healthy, or nothing else runs and the bank stays.
+  # The review's finding (#199): an archive of twenty-two bytes or more ending in a partial end record raised
+  # (NoMethodError, TypeError) instead of answering false, so the words fell back to "um erro inesperado". The bank was
+  # never deleted either way; now the words name the archive.
+  test "answers false for a partial end record at the archive's end, and names the archive instead of an unexpected error" do
+    whole = FakeHindsight.zip({ "manifest.json" => "{}" })
+    [ 1, 10, 21 ].each do |length|
+      path = Pathname(Dir.mktmpdir).join("memory.zip")
+      path.binwrite(whole + whole.byteslice(-22, length))
+      assert_not Memory::Update.whole_zip?(path), "#{length} bytes of an end record"
+    end
+    assert Memory::Update.whole_zip?(Pathname(Dir.mktmpdir).tap { |dir| (dir + "memory.zip").binwrite(whole) }.join("memory.zip")), "the whole archive stays whole"
+
+    run = start
+    append_a_partial_end_record_when_the_server_changes(run, 10)
+    recreate_fails
+    run.execute_now
+    message = step(run.reload, "server").message
+    assert_equal words(:restore_failed, step: place("server"), cause: not_whole(run)), message
+    refute_includes message, I18n.t("runs.kinds.memory_update.causes.unexpected")
+    assert_equal @memory_ids.sort, @hindsight.banks.fetch("brain")[:documents].keys.sort, "the bank is never deleted against it"
+    assert_not_requested :delete, %r{/banks/brain\z}
+  end
+
+  # The review's finding (#199): a cause that came closed ("…não ficou saudável a tempo.") met the words' own period.
+  test "does not double the period when the cause of a failed restore comes closed" do
+    run = start
+    @machine.answer(/ compose .* up /, DOWN)
+    run.execute_now
+    message = step(run.reload, "server").message
+    assert_equal words(:restore_failed, step: place("server"), cause: cause_words("memory.runtime.failures.server_unhealthy")), message
+    refute_includes message, "..", message
+  end
+
   test "never deletes the memory bank when the previous image does not come up, and says where the archives are" do
     @machine.answer(/ compose .* up /, DOWN)
     run = start
@@ -219,7 +252,7 @@ class Memory::UpdateTest < ActiveSupport::TestCase
     run.execute_now
 
     message = step(run.reload, "server").message
-    assert_equal words(:restore_failed, step: place("server"), cause: I18n.t("memory.runtime.failures.server_unhealthy")), message
+    assert_equal words(:restore_failed, step: place("server"), cause: cause_words("memory.runtime.failures.server_unhealthy")), message
     assert_equal @memory_ids.sort, @hindsight.banks.fetch("brain")[:documents].keys.sort, "the bank is still there"
     assert_not_requested :delete, %r{/banks/}
     assert_not_requested :post, %r{transfer/import}
@@ -373,6 +406,19 @@ class Memory::UpdateTest < ActiveSupport::TestCase
     end
 
     # The archive on disk loses its last bytes as the server changes, as a disk that cut the write short would leave it.
+    # Appends the first bytes of an end record to the archive when the server changes: a cut archive whose last
+    # signature is not a record.
+    def append_a_partial_end_record_when_the_server_changes(run, length)
+      @machine.on_run = lambda do |call|
+        if call.line.match?(/ compose .* up /)
+          archive = archive_of(run)
+          archive.binwrite(archive.binread + Memory::Update::ZIP_END.b + "0".b * (length - 4))
+        end
+      end
+    end
+
+    def cause_words(key) = I18n.t(key).chomp(".")
+
     def truncate_the_archive_when_the_server_changes(run)
       @machine.on_run = lambda do |call|
         if call.line.match?(/ compose .* up /)

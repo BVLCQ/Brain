@@ -64,6 +64,8 @@ class Memory::Update
       file.seek(-[ size, 22 + ZIP_COMMENT_MAX ].min, IO::SEEK_END)
       tail = file.read
       record = tail.rindex(ZIP_END) or return false
+      # A signature at the very end with less than a record after it is a cut archive, not a record: false, in words.
+      return false unless tail.bytesize >= record + 22
 
       disk, directory_disk, here, total, directory_size, directory_at, comment = tail[record + 4, 18]&.unpack("v4V2v")
       return false unless disk.zero? && directory_disk.zero? && here == total
@@ -205,7 +207,7 @@ class Memory::Update
       if UNFINISHED.include?(operation["status"])
         I18n.t("runs.kinds.memory_update.causes.operation_unfinished")
       else
-        operation["error_message"].presence || I18n.t("runs.kinds.memory_update.causes.operation_failed")
+        operation["error_message"].presence&.then { without_period(it) } || I18n.t("runs.kinds.memory_update.causes.operation_failed")
       end
     end
 
@@ -307,10 +309,14 @@ class Memory::Update
     end
 
     # The cause in words: a failure's own (Brain's words, or the server's message), an unexpected error's a plain sentence.
+    # A cause is a sentence's middle: the words around it close the sentence, so a cause that came closed loses its
+    # period (the server's refusals and the runtime's failures come closed; "…(HTTP 503).." was the review's finding).
+    def without_period(message) = message.to_s.chomp(".")
+
     def cause_of(failure)
       case failure
       when Mismatch then I18n.t("runs.kinds.memory_update.causes.mismatch")
-      when Run::Failure, Unavailable, Outbound::TooLarge then failure.message
+      when Run::Failure, Unavailable, Outbound::TooLarge then without_period(failure.message)
       else I18n.t("runs.kinds.memory_update.causes.unexpected")
       end
     end

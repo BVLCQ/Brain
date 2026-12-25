@@ -82,7 +82,7 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   what it holds, queues the memory bank's transfer export, waits for its operation and streams the archive into
   `<data folder>/memory-archives/<run id>/memory.zip` (0600, written whole then renamed), where it is checked before the
   run goes on: its length is the size the server announced, and it opens as a ZIP from its end records (read by hand, no
-  gem: the one ZIP gem in the lock belongs to the test group). The knowledge bank has no transfer on the server, so its
+  gem: the one ZIP gem in the lock belongs to the test group; a cut archive ending in a partial record reads as not whole). The knowledge bank has no transfer on the server, so its
   documents' listing is kept beside the archive as `knowledge.json`: its texts are Brain's own. A failure here changes
   nothing on the server. `pull` pulls `Compose::PINNED_IMAGE` by name, never `current_image`, which after a rollback is
   the image the server already runs; `server` recreates the server on it, the image it ran recorded as the way back;
