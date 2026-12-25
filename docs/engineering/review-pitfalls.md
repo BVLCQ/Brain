@@ -537,3 +537,70 @@ runs the three probes before the push.
     back; the shot had been taken after the panel closed, and the driver found the claim false on reading it
     (PR #185). A screenshot shows what was on screen when it was taken: say only that, and capture the moment a
     promise is on screen.
+
+## The driver's entries of the run of 2026-12-25
+
+95. **A new table is spoken of outside `test/static`.** A migration-only lane ran `test/static` and stopped, and CI was red
+    on `test/integration/one_press_pages_test.rb` (P6-03a, corrected in `22f0b5aa`). A migration that adds a table or a text
+    column also runs that file, and declares its columns there.
+96. **A new Core constant takes a name from the extensions.** The public-API test compares short names, so the Core's
+    `Export` made a test extension's own `Batches::Export` an offence (PR #363). Before adding a top-level constant,
+    `grep` it in `extensions/` and in `test/fixtures/files/extensions/`.
+97. **A refusal raised inside a view is not that refusal to a plain `rescue`.** Rails wraps it in
+    `ActionView::Template::Error`, so a `rescue Brain::Error` around a render outside a controller, or an `assert_raises`,
+    never sees it (PR #363). `rescue_from` does, since it also tries the cause. What may refuse is asked before the render.
+98. **An escape does not stop an address from being a link.** GitHub's Markdown links `http(s)://…`, `www.…` and e-mails by
+    itself, and a backslash inside one becomes part of the address (PR #363). Escape what starts the address, write an
+    e-mail as code, and test every kind of address in every place a text goes.
+99. **A script's suite that loads Rails cannot see that the script needs Rails.** `script/intake` passed its tests while
+    every scheduled run crashed (#365, PR #369). A script the platform runs as plain Ruby has one test that runs it in a
+    child Ruby, without Bundler or Rails.
+100. **A cached page is on screen before its answer sets the cookie.** Turbo previews a page already visited, so the next
+     request may leave before the last answer's `Set-Cookie`. The wizard wrote its step "only when it changed", and
+     resumed at the wrong one (PR #370). A "last seen" kept in the session is written on every view.
+101. **A link's hover is a GET.** Turbo fetches a page when the pointer rests on its link, so a GET that records "seen"
+     records pages nobody opened (PR #370). Such a GET records nothing when the request
+     carries `X-Sec-Purpose: prefetch`.
+102. **A check repeated inside a transaction may read the request's own old answer.** Rails keeps each `SELECT` for the
+     whole request, so "is there an owner yet?" got the answer the shell had read before, and a second tab was refused
+     (PR #370). A re-check inside a transaction is `uncached`. Its test is a request, since a model test has no such cache.
+103. **A toast hides the last button of a page outside the shell.** It stays at the bottom right until it is dismissed,
+     where the wizard's Continuar is. The browser tests pressed the key and never saw it; the evidence did (PR #370). A
+     page whose main button ends at that corner leaves room below it, and a test compares the two positions.
+104. **A layout of its own is also reached with no shell.** `Accept: */*` leaves `@shell` nil, and the wizard answered 500
+     (PR #370). A new layout is tested with a request that names no format.
+105. **A comparison read backwards must turn every input.** The gate that deletes a kept Brain turned the restore's
+     comparison round, but not its history, openings, keys and files, and said that nothing was lost while a document was
+     (PR #371). For the other direction, list every input and what becomes of it. "Nothing is lost" stands only on all of
+     them, and what was not compared is named.
+106. **A manifest does not vouch for a folder.** The same gate named a safety copy on the word of its list, with its
+     database gone (PR #371). Before a copy is given as the reason that a deletion is safe, look for each file of the
+     list, and say what was not checked.
+107. **A read that changes what it judges.** SQLite, even read-only, can make `-wal` and `-shm` beside the database, which
+     would have changed the seal the gate had just taken (PR #371). What is judged by its files is opened with
+     `immutable=1`, a test compares the folder before and after, and a log that was there and not read is told.
+108. **An event of an earlier act answers for this one.** "Is there an event for this folder?" also finds one that a
+     restored database brought back (PR #371).
+     An act is undone, or confirmed, only by what names that very act (its own token, in the folder's name and in the
+     event), never by the folder alone.
+109. **A test helper that skips by the whole path.** It skipped paths with `/tmp` in them, which on Linux is every path of
+     the scratch folder, so it would have compared nothing in CI (PR #371). Filter by the path inside the folder, and
+     refuse an empty list.
+110. **A text looked up in `to_prepare` at a first start.** Rails sets the locale after that block, so the message is
+     "Translation missing" (PR #373; still open for the native extensions, #375). A test process has
+     started already and never sees it: prove it with a real start in a child process.
+111. **A mutant that survives because two rules cover the same example.** A sample name that breaks two rules does not
+     prove either (PR #373). Pick one that only the rule under test refuses.
+112. **A rescue that handles the bad input again.** A pattern raised on a folder's name that was not UTF-8, inside the
+     rescue that was to leave that one folder out, and every package was lost (PR #373). Feed the worst input to what runs
+     after the failure too.
+113. **A consent that lists the fields it shows, not the fields that leave.** The page, the fingerprint and the MCP answer
+     each named their own fields, and one was sent that the other two did not have (PR #373). Build what is shown, what
+     is fingerprinted and what is sent from one list, and change each field in turn in a test.
+114. **A new act is judged outside its own area.** An irreversible act was added in a fix round with no reason in the
+     locale, so Atividade had none to show. The extensions' tests and `test/static` were green, and only the whole suite
+     saw it (PR #373). A change that declares an act also runs `test/models/event`.
+115. **A method put back by hand over a helper that wraps it.** A test saved `Approval.method(:grant)`, replaced it and put
+     it back. When a `just_before` test had run first, what it saved was the helper's wrapper, and it went back under
+     itself: 42 tests of that process failed, by chance of the order (PR #371, found on #373). A test that replaces a
+     method uses `just_before`, and one failure in a pile of the same error is looked for in what ran before it.

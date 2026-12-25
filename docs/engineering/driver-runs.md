@@ -214,4 +214,8 @@ ways, in order, and the one to avoid.
 | Machine | Lanes by day · at night | Agents at once | Measured |
 |---|---|---|---|
 | 16 GB, hosting the CI runners and the deployer | 3 · 5 | about 5 | 2026-12-22, three days of runs |
-| MacBook Pro M4, 24 GB | not yet | not yet | the first run measures and fills this row |
+| MacBook Pro M4 Pro, 24 GB, hosting two CI jobs and the deployer | 3 · not yet | about 5 | 2026-12-25, one run by day: load 10 to 16 on 12 cores |
+
+On that run CI was the limit, not the lanes. With both jobs busy, `CI / test` took 19 to 41 minutes of its 45, and an
+approved pull request waited for a slot longer than its tests took. So 3 is where
+the next run starts, not a proven count: this one added no lane, and did not measure the usage window.
