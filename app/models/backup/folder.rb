@@ -29,12 +29,10 @@ class Backup::Folder < LocalFolder
     default?
   end
 
-  # Bytes free where the copies go, or nil when the system does not say.
+  # Bytes free where the copies go, or nil when the system does not say, or not in time: a network folder may not answer.
   def free_bytes
-    out, status = Open3.capture2("df", "-Pk", to_s, err: File::NULL, close_others: true)
-    kilobytes = out.lines.last.to_s[/\s\d+\s+\d+\s+(-?\d+)\s+\d+%/, 1]
-    kilobytes.to_i * 1024 if status.success? && kilobytes
-  rescue SystemCallError
-    nil
+    asked = Brain::Launcher::Runner.new.run("df", "-Pk", to_s, timeout: Health::Machine::DISK_TIMEOUT)
+    kilobytes = asked.out.lines.last.to_s[/\s\d+\s+\d+\s+(-?\d+)\s+\d+%/, 1]
+    kilobytes.to_i * 1024 if asked.ok? && kilobytes
   end
 end

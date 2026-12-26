@@ -2,8 +2,8 @@ require "test_helper"
 require_relative "../support/demo_fixtures"
 require_relative "../support/login_service"
 
-# Every Brain of a computer has one name for its login service (Brain::Launcher::Instance::LABEL), so a demo that reached launchd,
-# systemd or the Windows scheduler would start, stop or restart the owner's Brain. These go through every way a page or a job of a
+# The default name of a login service (Brain::Launcher::Instance::LABEL) is the owner's, so a demo that reached launchd, systemd or
+# the Windows scheduler would start, stop or restart the owner's Brain. These go through every way a page or a job of a
 # demo could get there. The PATH holds stand-ins for the programs that would do it, each of which writes its name down: any call
 # fails the test, and none reaches this computer's own.
 class DemoServiceTest < ActiveSupport::TestCase

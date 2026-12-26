@@ -14,8 +14,9 @@ module Brain
     # A service the owner keeps from opening at login (LoginStart) still starts here, for this session, and his choice stays:
     # systemd starts a disabled unit as any other; launchd loads none that is disabled, so it is enabled for the start alone.
     #
-    # Every Brain of a machine has the same service name (Instance#login_service). Nothing here touches a service whose file
-    # names another data folder, or cannot be read: this Brain then starts and stops as one with no service.
+    # Each data folder has a service name of its own, but one installed before #383 has the name every folder had
+    # (Instance#label). Nothing here touches a service whose file names another data folder, or cannot be read, nor one of that
+    # shared name that is loaded with its file gone: this Brain then starts and stops as one with no service.
     class Service
       # Seconds: a page holds the database while it asks, and other writers wait five.
       LOGIN_TIMEOUT = 3
@@ -61,8 +62,8 @@ module Brain
 
       # Stops the service as script/install's stop_brain does: through the service manager, then a Brain that runs without
       # one, by the pid it recorded (a stale file naming another program is left alone). true once nothing of it is
-      # left, or when nothing was running; false when it still runs after `timeout` seconds, or when the service's file
-      # cannot be read: if it is this Brain's, launchd or systemd would bring back one stopped by its pid.
+      # left, or when nothing was running; false when it still runs after `timeout` seconds, or when whose the service is
+      # cannot be told: if it is this Brain's, launchd or systemd would bring back one stopped by its pid.
       def stop(timeout: 20)
         return false if unreadable?
 
@@ -112,7 +113,19 @@ module Brain
       end
 
       # Whether a service manager is there and whose service it has cannot be told: nothing stops or restarts it.
-      def unreadable? = @instance.login_service == :unreadable && !manager.nil?
+      def unreadable? = (@instance.login_service == :unreadable && !manager.nil?) || untold?
+
+      # Whether the service of the shared name is loaded with its file gone, for a folder installed before it had a name of its own:
+      # it may be this Brain's or another's. Installing again gives this folder its name.
+      def untold?
+        return false unless nameless? && @instance.service_env_path.exist?
+
+        if @instance.macos?
+          @runner.run("launchctl", "print", service).ok?
+        else
+          @runner.run("systemctl", "--user", "is-active", "--quiet", service).ok?
+        end
+      end
 
       # Whether the system opens this Brain's service at the next login; nil when it does not say, or the service is not ours.
       def opens_at_login?
@@ -121,7 +134,7 @@ module Brain
         case manager
         when :launchd
           listed = @runner.run("launchctl", "print-disabled", domain, timeout: LOGIN_TIMEOUT)
-          !listed.out.match?(/"#{Regexp.escape(Instance::LABEL)}" => (disabled|true)\b/) if listed.ok?
+          !listed.out.match?(/"#{Regexp.escape(@instance.label)}" => (disabled|true)\b/) if listed.ok?
         when :systemd
           state = @runner.run("systemctl", "--user", "is-enabled", service, timeout: LOGIN_TIMEOUT).out.strip
           state == "enabled" unless state.empty?
@@ -162,14 +175,17 @@ module Brain
       private
         def domain = "gui/#{Process.uid}"
 
-        def service = @instance.macos? ? "#{domain}/#{Instance::LABEL}" : "#{Instance::LABEL}.service"
+        def service = @instance.macos? ? "#{domain}/#{@instance.label}" : "#{@instance.label}.service"
 
         def ours? = @instance.login_service == :ours
 
-        # The manager, unless the service of that name is another folder's or cannot be read. One with no file at all is as it
-        # always was: started or stopped if it is loaded, and its login state never written.
+        # No file, and no name but the one every folder had: nothing there is known to be this Brain's.
+        def nameless? = @instance.login_service == :none && @instance.shared_label?
+
+        # The manager, unless the service of that name is another folder's or whose it is cannot be told. One of this folder's own
+        # name with no file at all is started or stopped if it is loaded, and its login state never written.
         def own_manager
-          manager unless %i[ other unreadable ].include?(@instance.login_service)
+          manager unless %i[ other unreadable ].include?(@instance.login_service) || nameless?
         end
 
         # Enabled before every start, whatever the file says: a change cut in the middle may have left it off. Off again after

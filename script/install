@@ -17,8 +17,8 @@
 #   7. the databases (db:prepare) in <data>/storage/, and first the files of a Brain that kept them at the data folder's
 #      root moved there, never written over (issue #218); a step that fails after the move gives them back to the root,
 #      so the version that ran comes up with its own rows;
-#   8. one login service, `app.brain3.default` (B-09, B-10): a launchd agent on macOS, a systemd user unit on Linux
-#      and WSL2; with no service manager to talk to (a container, WSL2 without systemd) Brain starts now, detached,
+#   8. one login service per data folder (B-09, B-10, #383), `app.brain3.default` for the standard one and a name of its
+#      own for any other: a launchd agent on macOS, a systemd user unit on Linux and WSL2; with no service manager to talk to (a container, WSL2 without systemd) Brain starts now, detached,
 #      and the installer says so. It opens Brain at login, unless the owner turned that off (<data>/login-start, P8-04f);
 #   9. the `brain3` command in ~/.local/bin (and `brain`, when no other program has that name) and the app icon, which
 #      runs `brain3 open` (P8-03; spec/08 §3): Brain 3.app on macOS, a .desktop entry on Linux, a Windows shortcut
@@ -45,8 +45,10 @@ INSTALL_URL="https://raw.githubusercontent.com/BVLCQ/Brain/main/script/install"
 RELEASES_URL="https://github.com/BVLCQ/Brain/releases"
 FIRST_PORT=8790
 LAST_PORT=8799
-INSTANCE=default
-LABEL="app.brain3.$INSTANCE"
+# The login service of the standard data folder, and of every folder before #383. Any other folder has one named after it
+# (name_service), kept in <data>/service.env as BRAIN_SERVICE for the launcher (Brain::Launcher::Instance#label).
+DEFAULT_LABEL=app.brain3.default
+LABEL=$DEFAULT_LABEL
 NL=$(printf '\n_')
 NL=${NL%_}
 
@@ -511,19 +513,115 @@ pidfile_brain() {
   printf '%s' "$_pb_pid"
 }
 
-stop_brain() {
-  SERVICE=$(service_manager)
+# The file of the service of a name.
+service_file() {
+  if [ "$OS" = macos ]; then
+    printf '%s' "$HOME/Library/LaunchAgents/$1.plist"
+  else
+    printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$1.service"
+  fi
+}
+
+# Whether the version being installed knows a service by another name than the default: one from before #383 does not.
+release_knows_names() { grep -q BRAIN_SERVICE "$RELEASE_DIR/lib/brain/launcher/instance.rb" 2>/dev/null; }
+
+# The name of a data folder other than the standard one: made from its address, so it is the same at every install.
+folder_label() {
+  (cd "$DATA_DIR" && pwd -P) >"$TMP_WORK/data-dir" || return 1
+  _fl_sum=$(sha256_of "$TMP_WORK/data-dir") || { err "não encontrei o sha256sum nem o shasum para dar nome ao serviço de login"; return 1; }
+  printf 'app.brain3.%s' "$(printf '%s' "$_fl_sum" | cut -c1-12)"
+}
+
+# Which login service is this data folder's (#383). Sets LABEL, the name it has from now on; HELD, the names whose files say
+# they are this folder's now; NEIGHBOUR=1 when a file names another folder, or none that can be read: a Brain that may run
+# from this app folder too; and TAKEN=1 when there is no name left for this one. A service of another folder keeps its name and
+# its file, the default name too: this folder's then has the name made from its address.
+name_service() {
+  HELD=
+  NEIGHBOUR=
+  TAKEN=
+  _ns_own=
+  _ns_default=
+  _ns_file=$(service_file "$DEFAULT_LABEL")
+  _ns_dir=${_ns_file%/*}
+  _ns_end=${_ns_file##*.}
+  for _ns_file in "$_ns_dir"/app.brain3.*."$_ns_end"; do
+    [ -e "$_ns_file" ] || [ -L "$_ns_file" ] || continue
+    _ns_name=${_ns_file##*/}
+    _ns_name=${_ns_name%".$_ns_end"}
+    case "${_ns_name#app.brain3.}" in '' | *[!a-z0-9]*) continue ;; esac
+    _ns_folder=$(service_folder "$_ns_file")
+    if [ -n "$_ns_folder" ] && same_folder "$_ns_folder" "$DATA_DIR"; then
+      HELD="$HELD $_ns_name"
+      [ "$_ns_name" = "$DEFAULT_LABEL" ] || _ns_own=$_ns_name
+    else
+      NEIGHBOUR=1
+      # The folder may be on a disk that is away, or be this very one before he moved it: his to say, never removed here.
+      [ -z "$_ns_folder" ] || [ -d "$_ns_folder" ] ||
+        warn "o serviço de login $_ns_name é de uma pasta de dados que não está aqui agora ($(tilde "$_ns_folder")). Deixei como está. Se você mudou essa pasta de lugar, peça ao seu agente para remover esse serviço."
+      [ "$_ns_name" = "$DEFAULT_LABEL" ] && [ -n "$_ns_folder" ] && _ns_default=other
+    fi
+  done
+  LABEL=$DEFAULT_LABEL
+  if release_knows_names; then
+    # The name it has is kept: on a Mac the same folder may be typed in other letters, and make another name.
+    if [ -n "$_ns_default" ] || ! same_folder "$STANDARD_DATA_DIR" "$DATA_DIR"; then
+      LABEL=${_ns_own:-$(folder_label)} || return 1
+    fi
+  elif [ -n "$_ns_default" ]; then
+    TAKEN=1
+  fi
+}
+
+service_loaded() {
+  case "$SERVICE" in
+    launchd) launchctl print "gui/$(id -u)/$1" >/dev/null 2>&1 ;;
+    systemd) systemctl --user is-active --quiet "$1.service" 2>/dev/null ;;
+    *) return 1 ;;
+  esac
+}
+
+# The default service is loaded, its file is gone or cannot be read, and this folder, not the standard one, was installed when
+# every folder had that name: it is this Brain's or another's, and nothing tells which.
+service_untold() {
+  [ -f "$DATA_DIR/service.env" ] || return 1
+  if [ -n "$HELD" ] || same_folder "$STANDARD_DATA_DIR" "$DATA_DIR" || grep -q '^BRAIN_SERVICE=' "$DATA_DIR/service.env"; then return 1; fi
+  [ -z "$(service_folder "$(service_file "$DEFAULT_LABEL")")" ] && service_loaded "$DEFAULT_LABEL"
+}
+
+# Stops the service of a name, one that is this folder's.
+stop_service() {
   case "$SERVICE" in
     launchd)
-      if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
-        launchctl bootout "gui/$(id -u)/$LABEL" || return 1
-        printf 'parei o serviço %s\n' "$LABEL"
-      fi ;;
+      service_loaded "$1" || return 0
+      launchctl bootout "gui/$(id -u)/$1" || return 1
+      printf 'parei o serviço %s\n' "$1" ;;
     systemd)
-      if [ -f "$SYSTEMD_UNIT" ]; then
-        systemctl --user stop "$LABEL.service" || return 1
-        printf 'parei o serviço %s\n' "$LABEL.service"
-      fi ;;
+      [ -f "$(service_file "$1")" ] || return 0
+      systemctl --user stop "$1.service" || return 1
+      printf 'parei o serviço %s\n' "$1.service" ;;
+  esac
+}
+
+stop_brain() {
+  SERVICE=$(service_manager)
+  name_service || return 1
+  if service_untold; then
+    _sb_file=$(service_file "$DEFAULT_LABEL")
+    if [ -e "$_sb_file" ] || [ -L "$_sb_file" ]; then
+      err "há um serviço de login do Brain ligado, e o arquivo dele não diz de que pasta de dados ele é: apague o arquivo $(tilde "$_sb_file"), reinicie o computador e tente de novo. Se ele for do Brain de outra pasta, instale aquele de novo também. Nada foi mudado nos seus dados."
+      return 1
+    fi
+    err "há um serviço de login do Brain ligado sem o arquivo dele, e não dá para saber de que pasta de dados ele é; reinicie o computador e tente de novo. Nada foi mudado nos seus dados."
+    return 1
+  fi
+  for _sb_name in $HELD; do
+    stop_service "$_sb_name" || return 1
+  done
+  # Its file may be gone with the service still loaded: the name is this folder's all the same.
+  case " $HELD " in
+    *" $LABEL "*) ;;
+    *) [ -n "$TAKEN" ] || stop_service "$LABEL" || return 1 ;;
   esac
   if _sb_pid=$(pidfile_brain); then
     kill "$_sb_pid" 2>/dev/null
@@ -666,8 +764,23 @@ service_environment() {
   printf 'BRAIN_DEMO=\n'
 }
 
+# A name this folder's service had and has no more: its file goes just before the new one takes its place, so no login ever
+# finds two services of one Brain. Cut between the two, Brain has no service, opens by the icon, and the next install ends it.
+retire_names() {
+  for _rn_name in $HELD; do
+    [ "$_rn_name" != "$LABEL" ] || continue
+    [ "$SERVICE" != systemd ] || systemctl --user disable "$_rn_name.service" >/dev/null 2>&1
+    rm -f "$(service_file "$_rn_name")" || return 1
+    if [ -n "$TAKEN" ]; then
+      printf 'tirei o serviço de login %s\n' "$_rn_name"
+    else
+      printf 'o serviço de login %s agora se chama %s\n' "$_rn_name" "$LABEL"
+    fi
+  done
+}
+
 write_launchd_plist() {
-  mkdir -p "$(dirname "$LAUNCHD_PLIST")" || return 1
+  mkdir -p "$(dirname "$SERVICE_FILE")" || return 1
   {
     printf '<?xml version="1.0" encoding="UTF-8"?>\n'
     printf '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
@@ -688,11 +801,11 @@ write_launchd_plist() {
     printf '  <key>StandardOutPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"
     printf '  <key>StandardErrorPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"
     printf '</dict>\n</plist>\n'
-  } >"$LAUNCHD_PLIST.tmp" && mv -f "$LAUNCHD_PLIST.tmp" "$LAUNCHD_PLIST"
+  } >"$SERVICE_FILE.tmp" && retire_names && mv -f "$SERVICE_FILE.tmp" "$SERVICE_FILE"
 }
 
 write_systemd_unit() {
-  mkdir -p "$(dirname "$SYSTEMD_UNIT")" || return 1
+  mkdir -p "$(dirname "$SERVICE_FILE")" || return 1
   {
     printf '[Unit]\nDescription=Brain 3\n\n[Service]\nType=simple\n'
     printf 'WorkingDirectory=%s\n' "$(systemd_escape "$APP_DIR/current")"
@@ -704,7 +817,7 @@ write_systemd_unit() {
     printf 'StandardOutput=append:%s\n' "$(systemd_escape "$DATA_DIR/log/brain.log")"
     printf 'StandardError=append:%s\n' "$(systemd_escape "$DATA_DIR/log/brain.log")"
     printf '\n[Install]\nWantedBy=default.target\n'
-  } >"$SYSTEMD_UNIT.tmp" && mv -f "$SYSTEMD_UNIT.tmp" "$SYSTEMD_UNIT"
+  } >"$SERVICE_FILE.tmp" && retire_names && mv -f "$SERVICE_FILE.tmp" "$SERVICE_FILE"
 }
 
 # With no service manager to talk to, Brain starts now, detached, and the icon starts it later (P8-03).
@@ -722,9 +835,13 @@ start_detached() {
 }
 
 # The service's environment for whatever starts Brain without the service manager: the icon, when no service manager
-# answers (P8-03). The owner's alone, like everything the installer writes.
+# answers (P8-03). The owner's alone, like everything the installer writes. A service whose name is not the default is named
+# here too, for the launcher; written before its file, and until that file is this folder's the launcher goes by the old one.
 write_service_env() {
-  service_environment >"$DATA_DIR/service.env.tmp" && mv -f "$DATA_DIR/service.env.tmp" "$DATA_DIR/service.env"
+  {
+    service_environment
+    [ "$LABEL" = "$DEFAULT_LABEL" ] || printf 'BRAIN_SERVICE=%s\n' "$LABEL"
+  } >"$DATA_DIR/service.env.tmp" && mv -f "$DATA_DIR/service.env.tmp" "$DATA_DIR/service.env"
 }
 
 # The owner's choice on "Iniciar o Brain com o sistema" (A máquina, P8-04f): off only when he said so, and unknown when the
@@ -735,14 +852,14 @@ login_choice() {
   if [ "$_lc_text" = off ]; then printf 'off'; else printf 'on'; fi
 }
 
-# Whether the system opens the service at login: on, off, or unknown when it does not say.
+# Whether the system opens the service of a name at login: on, off, or unknown when it does not say.
 system_login() {
   case "$SERVICE" in
     launchd)
       _sl_list=$(launchctl print-disabled "gui/$(id -u)" 2>/dev/null) || { printf 'unknown'; return; }
-      if printf '%s\n' "$_sl_list" | grep -Eq "\"$LABEL\" => (disabled|true)"; then printf 'off'; else printf 'on'; fi ;;
+      if printf '%s\n' "$_sl_list" | grep -Eq "\"$1\" => (disabled|true)"; then printf 'off'; else printf 'on'; fi ;;
     systemd)
-      case "$(systemctl --user is-enabled "$LABEL.service" 2>/dev/null)" in
+      case "$(systemctl --user is-enabled "$1.service" 2>/dev/null)" in
         '') printf 'unknown' ;;
         enabled) printf 'on' ;;
         *) printf 'off' ;;
@@ -751,16 +868,19 @@ system_login() {
   esac
 }
 
-# How the service is to open Brain at login: his choice, or, when that cannot be read, how the system has it now. With
-# neither to go by it is unknown, and the start leaves the login as it is.
+# How the service is to open Brain at login: his choice, or, when that cannot be read, how the system has it now, under the
+# name it had until now. With neither to go by it is unknown, and the start leaves the login as it is.
 login_wanted() {
   _lw_choice=$(login_choice)
-  if [ "$_lw_choice" = unknown ]; then system_login; else printf '%s' "$_lw_choice"; fi
+  if [ "$_lw_choice" != unknown ]; then printf '%s' "$_lw_choice"; return; fi
+  _lw_name=$LABEL
+  case " $HELD " in *" $LABEL "*) ;; *) for _lw_held in $HELD; do _lw_name=$_lw_held; done ;; esac
+  system_login "$_lw_name"
 }
 
 # A refusal, or an answer that was lost, may have done it all the same: the system is asked before he is warned.
 warn_still_on() {
-  [ "$(system_login)" != off ] || return 0
+  [ "$(system_login "$LABEL")" != off ] || return 0
   warn "o Brain vai abrir sozinho quando você entrar, porque o sistema não aceitou a sua escolha; desligue de novo em Configuração, no passo A máquina."
 }
 
@@ -768,32 +888,24 @@ warn_still_on() {
 # shellcheck disable=SC3013 # dash, bash and busybox all have -ef
 same_folder() { [ "$1" = "$2" ] || [ "$1" -ef "$2" ]; }
 
-# The data folder a login service's file names, as write_launchd_plist or write_systemd_unit wrote it; nothing when it names none.
+# The data folder a login service's file names, as write_launchd_plist or write_systemd_unit wrote it, or as another program saved
+# it again (tabs, a value with no quotes); nothing when it names none. Brain::Launcher::Instance#named_folder reads the same.
 service_folder() {
-  case "$SERVICE" in
-    launchd)
-      LC_ALL=C sed -n '/<key>BRAIN_DATA_DIR<\/key>/{n;s/^ *<string>\(.*\)<\/string>$/\1/p;}' "$1" 2>/dev/null |
+  case "$OS" in
+    macos)
+      LC_ALL=C sed -n '/<key>BRAIN_DATA_DIR<\/key>/{/<string>/!N;s/^.*<key>BRAIN_DATA_DIR<\/key>[[:space:]]*<string>\([^<]*\)<\/string>.*$/\1/p;}' "$1" 2>/dev/null |
         LC_ALL=C sed -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e 's/&amp;/\&/g' ;;
-    systemd)
-      LC_ALL=C sed -n 's/^Environment="BRAIN_DATA_DIR=\(.*\)"$/\1/p' "$1" 2>/dev/null |
+    *)
+      LC_ALL=C sed -n -e 's/^[[:space:]]*Environment[[:space:]]*=[[:space:]]*"BRAIN_DATA_DIR=\(.*\)"[[:space:]]*$/\1/p' \
+        -e "s/^[[:space:]]*Environment[[:space:]]*=[[:space:]]*BRAIN_DATA_DIR=\([^[:space:]\"']*\)[[:space:]]*\$/\1/p" "$1" 2>/dev/null |
         LC_ALL=C sed -e 's/%%/%/g' -e 's/\\\(.\)/\1/g' ;;
   esac
 }
 
-# The service or the command was another data folder's Brain's, or whose it was cannot be told: that Brain may run from this app
-# folder, so Desinstalar keeps the versions (Brain::Launcher::Instance#app_shared?). Written before either is taken over.
+# Another data folder's Brain has a service or the command, or whose one of them is cannot be told: that Brain may run from this
+# app folder, so Desinstalar keeps the versions (Brain::Launcher::Instance#app_shared?). Written before the command is taken over.
 mark_shared() {
   : >"$APP_DIR/shared" || { err "não consegui escrever em $APP_DIR"; return 1; }
-}
-
-# Every Brain of a machine has the same service name, so the one installed last has the service: he is told when it was another's.
-note_taken_over() {
-  [ -e "$1" ] || [ -L "$1" ] || return 0
-  _nt_folder=$(service_folder "$1")
-  if same_folder "$_nt_folder" "$DATA_DIR"; then return 0; fi
-  mark_shared || return 1
-  [ -z "$_nt_folder" ] ||
-    warn "o serviço de login era do Brain de outra pasta de dados. Agora ele é deste; o outro não abre mais sozinho."
 }
 
 # launchd loads no service that is disabled, so it is enabled first: one he keeps from opening at login, for this start alone,
@@ -801,7 +913,7 @@ note_taken_over() {
 start_launchd() {
   _st_service="gui/$(id -u)/$LABEL"
   [ "$LOGIN" = unknown ] || launchctl enable "$_st_service"
-  launchctl bootstrap "gui/$(id -u)" "$LAUNCHD_PLIST"
+  launchctl bootstrap "gui/$(id -u)" "$SERVICE_FILE"
   _st_status=$?
   if [ "$LOGIN" = off ] && ! launchctl disable "$_st_service"; then warn_still_on; fi
   return $_st_status
@@ -817,17 +929,24 @@ start_systemd() {
 }
 
 register_service() {
-  write_service_env || { err "não consegui escrever $DATA_DIR/service.env"; return 1; }
+  SERVICE_FILE=$(service_file "$LABEL")
   LOGIN=$(login_wanted)
+  write_service_env || { err "não consegui escrever $DATA_DIR/service.env"; return 1; }
+  [ -z "$NEIGHBOUR" ] || mark_shared || return 1
+  if [ -n "$TAKEN" ]; then
+    # The one this folder had would open it at login all the same, under a name that version's launcher does not know.
+    retire_names || { err "não consegui tirar o serviço de login que este Brain tinha"; return 1; }
+    start_detached || { err "não consegui iniciar o Brain"; return 1; }
+    warn "o serviço de login é do Brain de outra pasta de dados, e esta versão só sabe usar aquele. O serviço ficou com o outro: este Brain já está rodando, abre pelo comando brain3 open, e não abre sozinho quando você entra."
+    return 0
+  fi
   case "$SERVICE" in
     launchd)
-      note_taken_over "$LAUNCHD_PLIST" || return 1
-      write_launchd_plist || { err "não consegui escrever $LAUNCHD_PLIST"; return 1; }
+      write_launchd_plist || { err "não consegui escrever $SERVICE_FILE"; return 1; }
       start_launchd || { err "o launchd recusou o serviço $LABEL"; return 1; }
       printf 'serviço de login: launchd %s\n' "$LABEL" ;;
     systemd)
-      note_taken_over "$SYSTEMD_UNIT" || return 1
-      write_systemd_unit || { err "não consegui escrever $SYSTEMD_UNIT"; return 1; }
+      write_systemd_unit || { err "não consegui escrever $SERVICE_FILE"; return 1; }
       if ! start_systemd; then
         err "o systemd recusou o serviço $LABEL.service"
         return 1
@@ -973,14 +1092,13 @@ main() {
   run_step "Conferir o sistema" detect_system
 
   if [ "$OS" = macos ]; then
-    DATA_DIR=${BRAIN_DATA_DIR:-"$HOME/Library/Application Support/Brain"}
+    STANDARD_DATA_DIR="$HOME/Library/Application Support/Brain"
     APP_DIR=${BRAIN_APP_DIR:-"$HOME/.local/share/brain-app"}
   else
-    DATA_DIR=${BRAIN_DATA_DIR:-"${XDG_DATA_HOME:-$HOME/.local/share}/brain"}
+    STANDARD_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/brain"
     APP_DIR=${BRAIN_APP_DIR:-"${XDG_DATA_HOME:-$HOME/.local/share}/brain-app"}
   fi
-  LAUNCHD_PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-  SYSTEMD_UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$LABEL.service"
+  DATA_DIR=${BRAIN_DATA_DIR:-$STANDARD_DATA_DIR}
 
   run_step "Instalar o mise" ensure_mise
   run_step "Baixar o Brain" fetch_release

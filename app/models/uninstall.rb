@@ -19,7 +19,7 @@ class Uninstall
   # Starts the uninstaller in its own process group, with nothing of the server's: not its input or output, nor any other
   # descriptor. After a restart in place the server's port is one a child would keep, and the Brain that an update or a
   # restore starts would have nowhere to listen. The updater and a restore's switch start through here too (Update::Apply), and
-  # all three stop the one login service this computer has, the owner's: the demo starts none.
+  # all three stop the owner's login service: the demo starts none.
   class_attribute :spawner, default: ->(argv, env:) {
     Demo.refuse_inside
     Process.detach(Process.spawn(env, *argv.map(&:to_s), unsetenv_others: true, close_others: true, pgroup: true, in: File::NULL, out: File::NULL, err: File::NULL))

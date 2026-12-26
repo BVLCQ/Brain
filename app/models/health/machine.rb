@@ -195,7 +195,7 @@ class Health::Machine
         :still_on
       elsif !login.on?
         launcher.login_choice == :off ? :off : :disabled
-      elsif launcher.macos? && !runner.run("launchctl", "print", "gui/#{Process.uid}/#{Brain::Launcher::Instance::LABEL}").ok?
+      elsif launcher.macos? && !runner.run("launchctl", "print", "gui/#{Process.uid}/#{launcher.label}").ok?
         :not_loaded
       else
         :running

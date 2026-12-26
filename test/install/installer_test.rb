@@ -622,7 +622,7 @@ class InstallerTest < ActiveSupport::TestCase
   end
 
   # The installer's row of the matrix (LoginMatrixTest): what the file says × what the system says × whose the service was.
-  # Every install takes the one login service for its own folder, so what it leaves is always its own; the acts are read
+  # Every install leaves a login service of its own folder's, and another folder's as it was (#383); the acts are read
   # from the stubs' logs. One Brain is installed, and each meeting is an install of the same version over it.
   { mac: [ "darwin24", "launchctl" ], linux: [ "linux-gnu", "systemctl" ] }.each do |machine, (os, manager)|
     test "leaves the login as each meeting of the file, the system and the service asks, on #{machine}" do
@@ -633,18 +633,21 @@ class InstallerTest < ActiveSupport::TestCase
 
       login_cells.each do |file, system, whose|
         cell = [ machine, file, system, whose ].join(" · ")
-        meet(instance.login_start_path, service, file:, system:, whose:, ours:)
+        met = meet(instance.login_start_path, service, file:, system:, whose:, ours:)
         result = install(machine, **(system == :absent ? { "FAKE_NO_LAUNCHD" => "1", "FAKE_NO_SYSTEMD" => "1" } : {}))
         assert result.ok?, "#{cell}: #{result.output}"
 
-        off = file == :off || (file == :unreadable && system == :off)
+        # A name that is new to the system opens at login: only the one this folder had says otherwise.
+        off = file == :off || (file == :unreadable && system == :off && whose != :other)
         acts = calls(manager).filter_map { it[/\b(enable|disable)\b/] }
         if system == :absent
           assert_empty acts, cell
         else
           assert_equal machine == :mac ? [ "enable", *("disable" if off) ] : [ off ? "disable" : "enable" ], acts, cell
-          assert_equal [ off, :ours ], [ login_disabled?, instance.login_service ], cell
-          assert_equal whose == :other, result.stdout.include?("era do Brain de outra pasta de dados"), "#{cell}: whose it was"
+          assert_equal [ off, :ours ], [ login_disabled?(instance.label), instance.login_service ], cell
+          assert_equal whose == :other, instance.label != LABEL, "#{cell}: its name"
+          assert_equal [ met, system == :off ], [ service.read, login_disabled? ], "#{cell}: another's was touched" if whose == :other
+          assert_not_includes result.stdout, "outra pasta de dados", cell
           assert_equal %i[ other unreadable ].include?(whose), shared_mark.exist?, "#{cell}: the mark that keeps the versions"
         end
         assert_equal file == :off, install_logs.map(&:read).join.include?("como você escolheu"), "#{cell}: his choice, in the log"
@@ -685,17 +688,19 @@ class InstallerTest < ActiveSupport::TestCase
     assert app.join("shared").exist?
     assert_equal %i[ other ours ], [ first, @root.join("segunda") ].map { instance.(it).command_owner }
     assert_equal({ "versions" => :other }, Brain::Launcher::Uninstaller.staying(instance.(@root.join("segunda"))))
+    assert_equal({ "icon" => :other, "command" => :other, "versions" => :other }, Brain::Launcher::Uninstaller.staying(instance.(first)), "each has its own service")
   end
 
   # The service and the command each say it: with one of them lost, the other still does.
-  test "marks the app folder when it takes the service of a Brain whose command is gone, or the command of one whose service is" do
+  test "marks the app folder when it meets the service of a Brain whose command is gone, or the command of one whose service is" do
     { mac: "darwin24", linux: "linux-gnu" }.each do |machine, os|
       first, second = %w[ primeira segunda ].map { @root.join("#{it}-#{machine}") }
       instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => second.to_s }, home: @home, host_os: os, kernel_release: "6.8.0")
-      [ instance.command_path, instance.macos? ? instance.launchd_plist : instance.systemd_unit ].each do |lost|
+      services = instance.launchd_plist.dirname.then { instance.macos? ? it : instance.systemd_unit.dirname }
+      [ instance.command_path, services ].each do |lost|
         FileUtils.rm_f(shared_mark)
         assert install(machine, "BRAIN_DATA_DIR" => first.to_s).ok?
-        FileUtils.rm_f([ lost, shared_mark ])
+        FileUtils.rm_rf([ lost, shared_mark ])
         assert install(machine, "BRAIN_DATA_DIR" => second.to_s).ok?
         assert_equal({ "versions" => :other }, Brain::Launcher::Uninstaller.staying(instance), "#{machine}: #{lost.basename} lost")
       end
@@ -715,6 +720,199 @@ class InstallerTest < ActiveSupport::TestCase
       end
       FileUtils.rm_rf(@home.join(".local/bin/brain3"))
       FileUtils.rm_rf([ @home.join("Library/LaunchAgents"), @home.join(".config/systemd") ])
+    end
+  end
+
+  # A name for each data folder (#383). The Brain before it gave every folder the default name; an update inside Brain runs no
+  # installer, so the service it had stays, and the next install moves it.
+  test "gives a folder's service its own name on the next install, on each system, and leaves no login with two" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, folder|
+      before_names { assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok? }
+      assert_equal [ [ LABEL ], LABEL, :ours ], [ services(folder), instance.label, instance.login_service ], machine
+      data.join("login-start").write("off")
+      @state.join("login-disabled").write("")
+      watch_moves(folder)
+
+      result = install(machine, "BRAIN_DATA_DIR" => data.to_s)
+      assert result.ok?, result.output
+      own = instance.label
+      assert_match(/\Aapp\.brain3\.[0-9a-f]{12}\z/, own)
+      assert_equal [ [ own ], :ours ], [ services(folder), instance.login_service ], machine
+      assert_equal [ own ], loaded, "#{machine}: one Brain runs"
+      assert login_disabled?(own), "#{machine}: his choice did not go with it"
+      assert_equal [ "" ], calls("moves"), "#{machine}: a service's file was there when the new one came"
+      assert_not shared_mark.exist?, "#{machine}: the same folder is no second Brain"
+      assert_not_includes result.stdout, "⚠", machine
+
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      assert_equal [ own ], services(folder), "#{machine}: the same name again"
+    end
+  end
+
+  test "asks how the login was under the name the service had, when his choice cannot be read" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, _folder|
+      before_names { assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok? }
+      data.join("login-start").mkpath
+      @state.join("login-disabled").write("")
+
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      assert_not_equal LABEL, instance.label
+      assert login_disabled?(instance.label), machine
+    end
+  end
+
+  # A Mac's disk ignores case, so the same folder typed in other letters has another address, and would have another name.
+  test "keeps the name a folder's service has, whatever its address would make now" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, folder|
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      file_of(instance).then { it.rename(it.sub(instance.label, "app.brain3.aaaabbbbcccc")) }
+      FileUtils.rm_f([ @state.join("up"), *@state.glob("{launchd-loaded,systemd-active}*") ])
+
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      assert_equal [ [ "app.brain3.aaaabbbbcccc" ], "app.brain3.aaaabbbbcccc" ], [ services(folder), instance.label ], machine
+    end
+  end
+
+  test "leaves the service of another data folder as it is, whichever came first and whichever has the default name" do
+    data = @root.join("dados-da-padaria")
+    { "its own names" => false, "the default name taken by the other" => true }.each do |case_name, before|
+      each_system(data) do |machine, other, folder|
+        cell = "#{machine}: #{case_name}"
+        first = -> { assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok? }
+        before ? before_names(&first) : first.call
+        theirs, was = other.label, services(folder)
+        text = file_of(other).read
+        [ @state.join("launchctl.log"), @state.join("systemctl.log") ].each { FileUtils.rm_f(it) }
+
+        result = install(machine)
+        assert result.ok?, "#{cell}: #{result.output}"
+        standard = Brain::Launcher::Instance.new(env: {}, home: @home, host_os: MACHINE_OS.fetch(machine), kernel_release: "6.8.0")
+        assert_equal [ before, :ours, :ours ], [ standard.label != LABEL, standard.login_service, other.login_service ], cell
+        assert_equal [ (was + [ standard.label ]).sort, text ], [ services(folder), file_of(other).read ], cell
+        assert_includes loaded, theirs, "#{cell}: the other's Brain was stopped"
+        assert_empty (calls("launchctl") + calls("systemctl")).grep(/#{theirs}/), cell
+        assert shared_mark.exist?, "#{cell}: Desinstalar of one would take the versions of both"
+        assert_not_includes result.stdout, "⚠", cell
+
+        # The other's next install moves it off the default name, and this one's next takes that name back.
+        assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+        assert install(machine).ok?
+        assert_equal [ LABEL, :ours, :ours, 2 ], [ standard.label, standard.login_service, other.login_service, services(folder).size ], cell
+      end
+    end
+  end
+
+  test "says there is a service of a data folder that is not there now, and leaves it" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, _folder|
+      before_names { assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok? }
+      moved = @root.join("mudou-#{machine}").tap { data.rename(it) }
+      text = file_of(instance).read
+
+      result = install(machine, "BRAIN_DATA_DIR" => moved.to_s)
+      assert result.ok?, result.output
+      assert_includes result.stdout, "⚠ o serviço de login #{LABEL} é de uma pasta de dados que não está aqui agora"
+      assert_equal text, file_of(instance).read, machine
+    end
+  end
+
+  # A version from before the names, installed again over this one (BRAIN_VERSION): it looks for the default name alone.
+  test "goes back to the default name for a version that knows no other, and takes it from nobody" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, folder|
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      before_names do
+        assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+        assert_equal [ [ LABEL ], [ LABEL ], :ours ], [ services(folder), loaded, instance.login_service ], machine
+        text = file_of(instance).read
+
+        FileUtils.rm_f([ @state.join("launchctl.log"), @state.join("systemctl.log"), @state.join("up") ])
+        result = install(machine)
+        assert result.ok?, result.output
+        assert_includes result.stdout, "O serviço ficou com o outro"
+        assert_equal [ text, [ LABEL ] ], [ file_of(instance).read, loaded ], machine
+        assert_empty (calls("launchctl") + calls("systemctl")).grep(/#{LABEL}/), machine
+        assert_includes calls("rails").last, "server|", "#{machine}: Brain runs with no service"
+      end
+    end
+  end
+
+  # Its own file, left there, would open it at login after all, and that version's launcher stops the default name alone.
+  test "takes this folder's own service away when a version that knows only the default name finds it another's" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, folder|
+      assert install(machine).ok?
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      own = instance.label
+      assert_equal [ LABEL, own ].sort, services(folder)
+      theirs = folder.glob("#{LABEL}.*").sole.read
+
+      before_names do
+        result = install(machine, "BRAIN_DATA_DIR" => data.to_s)
+        assert result.ok?, result.output
+        assert_includes result.stdout, "O serviço ficou com o outro"
+        assert_equal [ [ LABEL ], theirs, [ LABEL ] ], [ services(folder), folder.glob("#{LABEL}.*").sole.read, loaded ], machine
+        assert install_logs.none? { it.read.include?("#{own} agora se chama") }, machine
+      end
+    end
+  end
+
+  test "stops before anything moves when a service of the default name is loaded with no file, and installs after a restart" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, folder|
+      before_names { assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok? }
+      file_of(instance).delete
+
+      refused = install(machine, "BRAIN_DATA_DIR" => data.to_s)
+      assert_not refused.ok?, machine
+      assert_includes refused.stdout, "reinicie o computador e tente de novo"
+      assert_equal [ LABEL ], loaded, "#{machine}: whosever it is, it goes on"
+
+      FileUtils.rm_f(@state.glob("{launchd-loaded,systemd-active}*"))
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      assert_equal [ instance.label ], services(folder), machine
+    end
+  end
+
+  # A tool that saved the file again (plutil's tabs, systemctl edit's bare value) changed how it is written, not whose it is.
+  test "moves a service whose file another program wrote again, which the launcher knows too" do
+    data = @root.join("dados-da-padaria")
+    { mac: [ ->(text) { text.gsub(/^ +/) { "\t" * (it.size / 2) } }, ->(text) { text.gsub(%r{</key>\n +}, "</key>") } ],
+      linux: [ ->(text) { text.gsub(/="([A-Z_]+=.*)"$/, '=\1') }, ->(text) { text.gsub(/^Environment="(.*)"$/, ' Environment = "\1" ') } ] }.each do |machine, rewrites|
+      rewrites.each_with_index do |rewrite, at|
+        each_system(data, only: machine) do |_machine, instance, folder|
+          before_names { assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok? }
+          file = file_of(instance)
+          file.write(rewrite.call(was = file.read))
+          assert_not_equal was, file.read
+          assert_equal :ours, instance.login_service, "#{machine} #{at}"
+
+          result = install(machine, "BRAIN_DATA_DIR" => data.to_s)
+          assert result.ok?, "#{machine} #{at}: #{result.output}"
+          assert_equal [ [ instance.label ], [ instance.label ], true ], [ services(folder), loaded, instance.label != LABEL ], "#{machine} #{at}"
+        end
+      end
+    end
+  end
+
+  test "names the file that says no data folder, whose service is loaded, and installs once it is gone and the computer restarted" do
+    data = @root.join("dados-da-padaria")
+    each_system(data) do |machine, instance, folder|
+      before_names { assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok? }
+      file = file_of(instance).tap { it.write("bplist00") }
+
+      refused = install(machine, "BRAIN_DATA_DIR" => data.to_s)
+      assert_not refused.ok?, machine
+      assert_includes refused.stdout, "apague o arquivo #{file.to_s.sub(@home.to_s, "~")}, reinicie o computador e tente de novo", machine
+      assert_equal [ "bplist00", [ LABEL ] ], [ file.read, loaded ], machine
+
+      file.delete
+      FileUtils.rm_f(@state.glob("{launchd-loaded,systemd-active}*"))
+      assert install(machine, "BRAIN_DATA_DIR" => data.to_s).ok?
+      assert_equal [ instance.label ], services(folder), machine
     end
   end
 
@@ -800,7 +998,7 @@ class InstallerTest < ActiveSupport::TestCase
     data = @root.join("dados 100%")
 
     assert install(:linux, "BRAIN_DATA_DIR" => data.to_s).ok?
-    unit = @home.join(".config/systemd/user/#{LABEL}.service").read
+    unit = @home.join(".config/systemd/user").glob("*.service").sole.read
     assert_includes unit, %(Environment="BRAIN_DATA_DIR=#{@root}/dados 100%%"\n)
     assert_includes unit, "StandardOutput=append:#{@root}/dados 100%%/log/brain.log\n"
   end
@@ -881,6 +1079,45 @@ class InstallerTest < ActiveSupport::TestCase
       file.exist? ? file.readlines(chomp: true) : []
     end
 
+    MACHINE_OS = { mac: "darwin24", linux: "linux-gnu" }.freeze
+
+    # Each system with nothing installed, the Brain of a data folder as its launcher reads it, and where the services' files are.
+    def each_system(data, only: nil)
+      MACHINE_OS.slice(*(only || MACHINE_OS.keys)).each do |machine, os|
+        FileUtils.rm_rf([ data, *%w[ .local/share .local/state Library .config .local/bin/brain3 .local/bin/brain ].map { @home.join(it) }, *@state.children ])
+        instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => data.to_s }, home: @home, host_os: os, kernel_release: "6.8.0")
+        yield machine, instance, file_of(instance).dirname
+      end
+    end
+
+    # With the release of a Brain from before #383, whose launcher knows the default name alone.
+    def before_names
+      build_release(knows_names: false)
+      yield
+    ensure
+      build_release
+    end
+
+    def file_of(instance) = instance.macos? ? instance.launchd_plist : instance.systemd_unit
+
+    def services(folder) = folder.glob("app.brain3.*").map { it.basename.to_s.delete_suffix(it.extname) }.sort
+
+    def loaded = @state.glob("{launchd-loaded,systemd-active}*").map { it.basename.to_s[/-(app\..+)\z/, 1] || LABEL }.sort
+
+    # Notes, as a service's file is put in place, which others are there.
+    def watch_moves(folder)
+      real = tool("mv")
+      @bin.join("mv").delete
+      stub @bin.join("mv"), <<~SH
+        case "$3" in '#{folder}'/*)
+          there=
+          for file in '#{folder}'/app.brain3.*; do case "$file" in *.tmp | *'*') ;; *) there="$there${file##*/} " ;; esac; done
+          printf '%s\n' "$there" >>'#{@state}/moves.log' ;;
+        esac
+        exec #{real} "$@"
+      SH
+    end
+
     # Each value of the three beside each value of the others at least once: an install takes seconds, and 48 of them minutes.
     def shared_mark = @home.join(".local/share/brain-app/shared")
 
@@ -891,7 +1128,7 @@ class InstallerTest < ActiveSupport::TestCase
     end
 
     def meet(choice, service, file:, system:, whose:, ours:)
-      FileUtils.rm_rf([ choice, service, shared_mark, @state.join("login-disabled"), @state.join("up"), @state.join("launchctl.log"), @state.join("systemctl.log"), *install_logs ])
+      FileUtils.rm_rf([ choice, *service.dirname.glob("app.brain3.*"), choice.dirname.join("service.env"), shared_mark, *@state.glob("{login-disabled,launchd-loaded,systemd-active}*"), @state.join("up"), @state.join("launchctl.log"), @state.join("systemctl.log"), *install_logs ])
       file == :unreadable ? choice.mkpath : (choice.write("#{file}\n") unless file == :missing)
       @state.join("login-disabled").write("") if system == :off
       case whose
@@ -899,12 +1136,13 @@ class InstallerTest < ActiveSupport::TestCase
       when :other then service.write(ours.gsub(choice.dirname.to_s, @root.join("outra").to_s))
       when :unreadable then service.write("cortado")
       end
+      service.read if service.exist?
     end
 
     def install_logs = %w[ Library/Logs/Brain .local/state/brain ].flat_map { @home.join(it).glob("install-*.log") }
 
     # Whether the fake service manager keeps Brain from opening at login.
-    def login_disabled? = @state.join("login-disabled").exist?
+    def login_disabled?(label = LABEL) = @state.join(label == LABEL ? "login-disabled" : "login-disabled-#{label}").exist?
 
     def only_log(dir)
       logs = dir.glob("install-*.log")
@@ -971,21 +1209,27 @@ class InstallerTest < ActiveSupport::TestCase
         esac
       SH
       stub @ruby.join("bin/ruby"), 'exec /bin/sh "$@"'
+      # Each service by its name: a service of the default name keeps the plain file names, any other adds its own.
       stub @bin.join("launchctl"), <<~'SH'
         printf '%s\n' "$*" >>"$FAKE_STATE/launchctl.log"
+        name=${2##*/}
+        [ "$1" = bootstrap ] && name=${3##*/} && name=${name%.plist}
+        case "$name" in app.brain3.default | [0-9]*) of= ;; *) of="-$name" ;; esac
         case "$1" in
-          print) case "$2" in gui/*/*) [ -f "$FAKE_STATE/launchd-loaded" ] ;; *) [ -z "$FAKE_NO_LAUNCHD" ] ;; esac ;;
+          print) case "$2" in gui/*/*) [ -f "$FAKE_STATE/launchd-loaded$of" ] ;; *) [ -z "$FAKE_NO_LAUNCHD" ] ;; esac ;;
           print-disabled)
             [ -z "$FAKE_LOGIN_SILENT" ] || exit 1
-            if [ -f "$FAKE_STATE/login-disabled" ]; then echo '    "app.brain3.default" => disabled'; else echo '    "app.brain3.default" => enabled'; fi ;;
-          bootout) rm -f "$FAKE_STATE/launchd-loaded" "$FAKE_STATE/up" ;;
-          enable) rm -f "$FAKE_STATE/login-disabled" ;;
-          disable) [ -z "$FAKE_DISABLE_FAIL" ] || exit 1; touch "$FAKE_STATE/login-disabled"; [ -z "$FAKE_DISABLE_LOST" ] ;;
+            if [ -f "$FAKE_STATE/login-disabled" ]; then echo '    "app.brain3.default" => disabled'; else echo '    "app.brain3.default" => enabled'; fi
+            for file in "$FAKE_STATE"/login-disabled-*; do [ -f "$file" ] && printf '    "%s" => disabled\n' "${file##*/login-disabled-}"; done
+            exit 0 ;;
+          bootout) rm -f "$FAKE_STATE/launchd-loaded$of" "$FAKE_STATE/up" ;;
+          enable) rm -f "$FAKE_STATE/login-disabled$of" ;;
+          disable) [ -z "$FAKE_DISABLE_FAIL" ] || exit 1; touch "$FAKE_STATE/login-disabled$of"; [ -z "$FAKE_DISABLE_LOST" ] ;;
           bootstrap)
-            if [ -f "$FAKE_STATE/login-disabled" ]; then echo "Bootstrap failed: 119: Service is disabled" >&2; exit 119; fi
-            if [ -f "$FAKE_STATE/launchd-loaded" ]; then echo "Bootstrap failed: 5: Input/output error" >&2; exit 5; fi
+            if [ -f "$FAKE_STATE/login-disabled$of" ]; then echo "Bootstrap failed: 119: Service is disabled" >&2; exit 119; fi
+            if [ -f "$FAKE_STATE/launchd-loaded$of" ]; then echo "Bootstrap failed: 5: Input/output error" >&2; exit 5; fi
             [ -z "$FAKE_BOOTSTRAP_FAIL" ] || exit 5
-            touch "$FAKE_STATE/launchd-loaded"
+            touch "$FAKE_STATE/launchd-loaded$of"
             port=$(grep -A1 '<key>PORT</key>' "$3" | sed -n 's/.*<string>\(.*\)<\/string>.*/\1/p')
             [ -n "$FAKE_NEVER_UP" ] || printf '%s' "$port" >"$FAKE_STATE/up" ;;
         esac
@@ -993,15 +1237,20 @@ class InstallerTest < ActiveSupport::TestCase
       stub @bin.join("systemctl"), <<~'SH'
         printf '%s\n' "$*" >>"$FAKE_STATE/systemctl.log"
         [ "$1" = --user ] || exit 1
+        [ "$3" = --quiet ] && set -- "$1" "$2" "$4"
+        name=${3%.service}
+        case "$name" in app.brain3.default | '') of= ;; *) of="-$name" ;; esac
         case "$2" in
           show-environment) [ -z "$FAKE_NO_SYSTEMD" ] ;;
           daemon-reload) ;;
-          is-enabled) [ -z "$FAKE_LOGIN_SILENT" ] || exit 1; if [ -f "$FAKE_STATE/login-disabled" ]; then echo disabled; exit 1; else echo enabled; fi ;;
-          enable) rm -f "$FAKE_STATE/login-disabled" ;;
-          disable) [ -z "$FAKE_DISABLE_FAIL" ] || exit 1; touch "$FAKE_STATE/login-disabled"; [ -z "$FAKE_DISABLE_LOST" ] ;;
-          stop) rm -f "$FAKE_STATE/up" ;;
+          is-enabled) [ -z "$FAKE_LOGIN_SILENT" ] || exit 1; if [ -f "$FAKE_STATE/login-disabled$of" ]; then echo disabled; exit 1; else echo enabled; fi ;;
+          is-active) [ -f "$FAKE_STATE/systemd-active$of" ] ;;
+          enable) rm -f "$FAKE_STATE/login-disabled$of" ;;
+          disable) [ -z "$FAKE_DISABLE_FAIL" ] || exit 1; touch "$FAKE_STATE/login-disabled$of"; [ -z "$FAKE_DISABLE_LOST" ] ;;
+          stop) rm -f "$FAKE_STATE/up" "$FAKE_STATE/systemd-active$of" ;;
           restart)
             port=$(sed -n 's/^Environment="PORT=\(.*\)"$/\1/p' "$HOME/.config/systemd/user/$3")
+            touch "$FAKE_STATE/systemd-active$of"
             [ -n "$FAKE_NEVER_UP" ] || printf '%s' "$port" >"$FAKE_STATE/up" ;;
           *) exit 1 ;;
         esac
@@ -1011,12 +1260,14 @@ class InstallerTest < ActiveSupport::TestCase
     end
 
     # One tarball per platform, each a fake app whose bin/rails records how it was called and plays its part.
-    def build_release
+    def build_release(knows_names: true)
       stage = @root.join("stage")
       sums = %w[macos-arm64 linux-x86_64 linux-arm64].map do |platform|
         name = "brain-#{VERSION}-#{platform}"
         dir = stage.join(name).tap(&:mkpath)
         dir.join("mise.toml").write(%([tools]\nruby = "#{RUBY_PIN}"\n))
+        dir.join("lib/brain/launcher").mkpath
+        dir.join("lib/brain/launcher/instance.rb").write(knows_names ? Rails.root.join("lib/brain/launcher/instance.rb").read : "")
         # The detached server starts with `env -i`, so the fake app finds its state by path, not by FAKE_STATE.
         stub dir.join("bin/rails"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
           printf '%s|%s|%s|%s|%s|%s|%s|%s\\n' "$*" "$RAILS_ENV" "$BRAIN_DATA_DIR" "$BOOTSNAP_CACHE_DIR" "$BRAIN_PREVIEW" "$BRAIN_PREVIEW_HOSTS" "$LEAK_PROBE" "$BRAIN_DEMO" >>"$FAKE_STATE/rails.log"

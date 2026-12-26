@@ -6,8 +6,8 @@ module Brain
     # always as an argument list, never through a shell. Whatever must stay out of every process list (the one-time code)
     # goes on stdin. None gets a descriptor of whoever runs it, the server's port least of all. Tests hand the launcher a fake with the same two methods, as Brain 2's tests faked subprocess.run.
     #
-    # The throwaway demo (spec/08 §4) runs none of them, as if this computer had none: every Brain on it has one name for its
-    # login service, so the demo would start, stop or restart the owner's.
+    # The throwaway demo (spec/08 §4) runs none of them, as if this computer had none: a service it reached would be the owner's.
+    # `df` alone runs there too, which only reads how full a disk is.
     class Runner
       Result = Data.define(:ok, :out, :code) do
         def self.failed = new(ok: false, out: "", code: nil)
@@ -21,7 +21,7 @@ module Brain
       # whatever it wrote by then. A tool whose output nobody reads (an opener) gets `output: false`: its output and
       # errors go to /dev/null, so the browser it starts holds neither this read nor the launcher's caller's.
       def run(*argv, stdin: nil, env: {}, timeout: 10, output: true, chdir: nil, unsetenv_others: false)
-        return Result.failed if demo?
+        return Result.failed if demo? && argv.first != "df"
 
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
         feed, input = IO.pipe

@@ -135,3 +135,25 @@ rebuilt around rules that need none (spec/08 §5 has them in full):
 The pre-update copy stays as `update/backup-<job>/`, flushed, restored by nothing; the newest two of each kind of an earlier
 update's folders are kept after a later success, and an update that ended refused keeps all of its folders. The updater has no gems: the copy and the post-migration check run
 through the new release's own bundle (`lib/brain/updater/snapshot.rb`).
+
+## Amendment (#383, interpretation, 2026-12-26): one login service per data folder
+
+Item 6 of the P8-02 amendment left the instance name at `default` until a second Brain on one machine was a need. It is: with one name, the
+Brain installed last took the other's service, and one loaded with its file gone could not be told apart.
+
+1. **The standard data folder keeps `app.brain3.default`; any other has `app.brain3.<12 hex digits>`**, the start of the SHA-256 of
+   its resolved address. The usual install sees no change at all, not even in its files. *Fallback:* every folder gets a name of its own,
+   and every installed Brain moves once.
+2. **Only the installer gives a name.** It records it in `<data>/service.env`, and the launcher reads it there rather than working it out again,
+   so one place decides. Of the recorded name and the default, the launcher goes by the one whose file names its folder; so an update inside Brain, its way
+   back and an install cut short all find the service that is there. *Fallback:* the update moves it too, from a program that runs
+   with Brain stopped.
+3. **Another folder's service is never taken, not even for the default name.** The standard folder then gets a name from its address, and goes back to the
+   default at an install after the other moved. *Fallback:* the installer takes it with a warning, as before.
+4. **The old file goes before the new one comes.** Both there at a login would be two Brains on the same databases; neither
+   there is a Brain that opens by the icon. *Fallback:* the other order, with the launcher removing what is left.
+5. **What nothing tells is refused**: the default name loaded with its file gone, or with one that names no folder, for a folder outside the standard one that was installed before the
+   names. `launchctl print` and `systemctl show` do say the environment of a loaded service, but launchd's is no format to rely on. *Fallback:* read
+   it there. The refusal says what ends it: a restart, and before it the file to delete, when there is one.
+6. **A version that knows only the default name** (asked for by `BRAIN_VERSION`) is told by its own launcher's code, and gets the default name, or no service where
+   another folder has it; the service this folder had by its own name goes, since that launcher cannot stop it. *Fallback:* the installer refuses to put it beside another Brain.

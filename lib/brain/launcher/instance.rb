@@ -12,15 +12,18 @@ module Brain
     #
     # Plain Ruby, no Rails: `bin/brain` loads it before anything else, and the icon runs `bin/brain open`.
     class Instance
+      # The login service of the standard data folder, and of every folder before #383 (`label`).
       LABEL = "app.brain3.default"
+      NAMED = /\Aapp\.brain3\.[a-z0-9]+\z/
+      RECORDED_LABEL = /^BRAIN_SERVICE=(app\.brain3\.[a-z0-9]+)$/
 
       # B-10: until the switch, the app, the icon and the command are Brain 3's, so they never take Brain 2's names.
       NAME = "Brain 3"
       COMMAND = "brain3"
       COMMAND_MARK = "# brain3-command:"
 
-      # What script/install leaves in the app folder when it takes the service or the command from another data folder's Brain, or
-      # from one it cannot tell.
+      # What script/install leaves in the app folder when another data folder's Brain has a service or the command, or when it
+      # cannot tell whose one of them is.
       SHARED = "shared"
 
       attr_reader :env, :home
@@ -83,16 +86,29 @@ module Brain
 
       def login_start_path = data_dir.join("login-start")
 
-      # Whose the registered login service is. Every Brain of a machine has the same service name, so only its file tells, by
-      # the data folder it names: :ours, :other, :none (no file), or :unreadable, one that cannot be read or names none.
-      def login_service
-        folder = named_folder((macos? ? launchd_plist : systemd_unit).binread) or return :unreadable
-        same_folder?(folder, data_dir.to_s) ? :ours : :other
-      rescue Errno::ENOENT
-        :none
-      rescue SystemCallError
-        :unreadable
+      # The name of this data folder's login service (#383): the one script/install recorded, or the default, which is recorded
+      # nowhere. Only the installer gives a new name, so a Brain that was only updated keeps the default one, and an install cut
+      # before the new file was there leaves the old one in use: the name whose file is this folder's comes first.
+      def label
+        names = [ recorded_label, LABEL ].compact
+        names.find { service_of(it) == :ours } || held_labels.first || names.first
       end
+
+      # Every name whose file is this folder's: more than one after an installer from before the names, saved and run again,
+      # wrote the default file beside this folder's own.
+      def held_labels
+        file = macos? ? launchd_plist(LABEL) : systemd_unit(LABEL)
+        file.dirname.glob("app.brain3.*#{file.extname}").map { it.basename(file.extname).to_s }.sort
+          .select { NAMED.match?(it) && service_of(it) == :ours }
+      end
+
+      # Whose the registered login service is, by the data folder its file names: :ours, :other, :none (no file), or
+      # :unreadable, one that cannot be read or names none.
+      def login_service = service_of(label)
+
+      # Whether this folder still goes by the name every folder had, with none of its own: then only the file tells whose the
+      # service is.
+      def shared_label? = label == LABEL && !same_folder?(standard_data_dir.to_s, data_dir.to_s)
 
       # Whose a command of ~/.local/bin is, by the data folder its wrapper names, as login_service says: the last Brain
       # installed has the command, and the icon, which runs it. A file without Brain 3's mark is nobody's here (:none).
@@ -110,14 +126,14 @@ module Brain
         :unreadable
       end
 
-      # Whether another Brain is known to run from this app folder: script/install said so when it took the command from one,
+      # Whether another Brain is known to run from this app folder: script/install said so when it met one's service or command,
       # or the standard data folder is not this one and holds an installed Brain.
       def app_shared?
         app_dir.join(SHARED).exist? || (!same_folder?(standard_data_dir.to_s, data_dir.to_s) && standard_data_dir.join("service.env").exist?)
       end
 
-      def launchd_plist = home.join("Library/LaunchAgents/#{LABEL}.plist")
-      def systemd_unit = Pathname(present(env["XDG_CONFIG_HOME"]) || home.join(".config")).join("systemd/user/#{LABEL}.service")
+      def launchd_plist(name = label) = home.join("Library/LaunchAgents/#{name}.plist")
+      def systemd_unit(name = label) = Pathname(present(env["XDG_CONFIG_HOME"]) || home.join(".config")).join("systemd/user/#{name}.service")
 
       def log_file = data_dir.join("log/brain.log")
 
@@ -125,13 +141,30 @@ module Brain
       def command_path = home.join(".local/bin", COMMAND)
 
       private
-        # As script/install writes it: xml_escape in the plist, systemd_quote in the unit.
+        def recorded_label
+          service_env_path.binread[RECORDED_LABEL, 1]
+        rescue SystemCallError
+          nil
+        end
+
+        def service_of(name)
+          folder = named_folder((macos? ? launchd_plist(name) : systemd_unit(name)).binread) or return :unreadable
+          same_folder?(folder, data_dir.to_s) ? :ours : :other
+        rescue Errno::ENOENT
+          :none
+        rescue SystemCallError
+          :unreadable
+        end
+
+        # As script/install writes it (xml_escape in the plist, systemd_quote in the unit), or as another program saved it again:
+        # tabs, a value with no quotes. Its service_folder reads the same.
         def named_folder(file)
           text = file.force_encoding(Encoding::UTF_8).scrub
           if macos?
             text[%r{<key>BRAIN_DATA_DIR</key>\s*<string>([^<]+)</string>}, 1]&.gsub(/&(lt|gt|quot|amp);/) { { "lt" => "<", "gt" => ">", "quot" => '"', "amp" => "&" }[$1] }
           else
-            text[/^Environment="BRAIN_DATA_DIR=(.+)"$/, 1]&.gsub(/\\(.)|%%/) { $1 || "%" }
+            value = text[/^\s*Environment\s*=\s*"BRAIN_DATA_DIR=(.+)"\s*$/, 1] || text[/^\s*Environment\s*=\s*BRAIN_DATA_DIR=([^\s"']+)\s*$/, 1]
+            value&.gsub(/\\(.)|%%/) { $1 || "%" }
           end
         end
 

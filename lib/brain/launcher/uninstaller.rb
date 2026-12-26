@@ -18,8 +18,8 @@ module Brain
     # - `command`: ~/.local/bin/brain3, and ~/.local/bin/brain when it is Brain 3's;
     # - `versions`: the app folder, with every version and `current`.
     #
-    # Another data folder's Brain may be on this machine too, with the one service, icon and command, or running from the same
-    # app folder: what is its own, or may be, stays (`staying`). While the service's file cannot be read nothing is removed at
+    # Another data folder's Brain may be on this machine too, with the one icon and command, the one service from before each
+    # folder had its own (Instance#label), or running from the same app folder: what is its own, or may be, stays (`staying`). While the service's file cannot be read nothing is removed at
     # all (`blocked?`): the system may start this Brain again over data that were deleted. Installing again writes that file.
     #
     # The data folder stays, unless the owner also asked to delete it and typed its name (`confirms?`). Removing the
@@ -129,7 +129,7 @@ module Brain
       end
 
       def check!(items, delete_data, confirmation)
-        raise Error, "o arquivo do serviço de login não pode ser lido: instale o Brain de novo, que refaz esse arquivo, e tente outra vez" if self.class.blocked?(@instance)
+        raise Error, "o arquivo do serviço de login não pode ser lido: instale o Brain de novo, que refaz esse arquivo, e tente outra vez" if self.class.blocked?(@instance) || service.untold?
         raise Error, "nada a remover" if items.empty? && !delete_data
         raise Error, "remover as versões ou apagar os dados também remove o serviço" if (items.include?("versions") || delete_data) && !items.include?("service")
         raise Error, "o nome digitado não é o da pasta de dados" if delete_data && !self.class.confirms?(confirmation, @instance.data_dir)
@@ -139,18 +139,20 @@ module Brain
       end
 
       private
-        # The service file goes first, so a stop that also ends this process leaves nothing to start Brain again.
+        # Every file that names this folder, not only the one it goes by: one left would open Brain at login over data that are
+        # gone. The files go first, so a stop that also ends this process leaves nothing to start Brain again.
         def remove_service
+          labels = [ @instance.label, *@instance.held_labels ].uniq
           if @instance.macos?
-            plist = @instance.launchd_plist
-            FileUtils.rm_f(plist)
-            @runner.run("launchctl", "bootout", "gui/#{Process.uid}/#{Instance::LABEL}", timeout: 30)
+            labels.each { FileUtils.rm_f(@instance.launchd_plist(it)) }
+            labels.each { @runner.run("launchctl", "bootout", "gui/#{Process.uid}/#{it}", timeout: 30) }
           else
-            unit = @instance.systemd_unit
-            @runner.run("systemctl", "--user", "disable", "#{Instance::LABEL}.service", timeout: 30)
-            FileUtils.rm_f(unit)
+            labels.each do |label|
+              @runner.run("systemctl", "--user", "disable", "#{label}.service", timeout: 30)
+              FileUtils.rm_f(@instance.systemd_unit(label))
+            end
             @runner.run("systemctl", "--user", "daemon-reload", timeout: 30)
-            @runner.run("systemctl", "--user", "stop", "#{Instance::LABEL}.service", timeout: 30)
+            labels.each { @runner.run("systemctl", "--user", "stop", "#{it}.service", timeout: 30) }
           end
           stop_detached
           true
@@ -159,9 +161,9 @@ module Brain
         # A Brain started without a service manager (or by the icon there) is stopped through its pid file, as the
         # launcher's own stop does (#286): only Brain's Puma is signalled, and the files go only once it has stopped or
         # the bounded wait is over. The service file is gone by now, so nothing starts it again.
-        def stop_detached
-          Service.new(@instance, runner: @runner, up: -> { false }).stop_recorded
-        end
+        def stop_detached = service.stop_recorded
+
+        def service = Service.new(@instance, runner: @runner, up: -> { false })
 
         def remove_icon
           icon = Icon.new(@instance, runner: @runner)

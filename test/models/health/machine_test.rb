@@ -167,6 +167,17 @@ class Health::MachineTest < ActiveSupport::TestCase
     assert_equal "wsl", @machine.system_name
   end
 
+  test "asks launchd for the service of this data folder's own name" do
+    fake = LoginService.new(@data_dir.join("mac"), service: :none, data_dir: "minha")
+    fake.instance.service_env_path.write("BRAIN_SERVICE=app.brain3.0f1e2d3c4b5a\n")
+    fake.write_service(:ours)
+    fake.loaded = true
+
+    assert_equal :running, installed(fake).service
+    assert_includes fake.runner.argv_text, "launchctl print gui/#{Process.uid}/app.brain3.0f1e2d3c4b5a"
+    assert_not_includes fake.runner.argv_text, Brain::Launcher::Instance::LABEL
+  end
+
   test "asks how much of the disk is free with a limit, and says nothing when it does not answer" do
     asked = []
     runner = Object.new

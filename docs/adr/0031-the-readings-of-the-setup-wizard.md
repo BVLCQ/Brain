@@ -56,7 +56,7 @@ the computer's own, about its card, way in and band, by P8-04l; the three about 
     the demo's own folder. *Fallback:* an event, "demonstração aberta", in Atividade.
 14. **The demo does nothing outside its folder.** It calls no host, this computer's own included, starts no live job, takes no file,
     turns on no extension but the bakery's own and has no developer mode. It says so in plain words when asked. Its programs find none
-    of this computer's but `df` and `ps`, since every Brain on it has one name for its login service. *Fallback:* each page hides
+    of this computer's but `df` and `ps`, since a login service it reached would be the owner's. *Fallback:* each page hides
     what the demo refuses.
 15. **A demo's folder is deleted by one program, `bin/brain-demo`**, and only when its name, its owner, its mode and the mark
     inside prove it is a demo's and its locks prove nobody uses it. In doubt it stays, in the system's temporary folder, which
@@ -80,8 +80,8 @@ the computer's own, about its card, way in and band, by P8-04l; the three about 
    the repositories itself, with his own credentials, and the pick leaves it unticked. The plan said every source.
    *Fallback:* it comes ticked too.
 21. **Starting with the system is the owner's in person, and a file, not a row** (P8-04f). It changes the computer, and the
-    installer reads it with no database, so it is `<data>/login-start`; the history records it and undoes it. Every Brain of a
-    machine has the same service name, so Brain changes only a service whose file names its own data folder. *Fallback:* a
+    installer reads it with no database, so it is `<data>/login-start`; the history records it and undoes it. Brain
+    changes only a service whose file names its own data folder. *Fallback:* a
     command, with the owner's word.
 22. **Once there is a demo, its card has its own buttons, and Continuar goes on with his own Brain.** Escolher and Continuar open one;
     from then on the card says where it stands, with Abrir a demo, Cancelar, Fechar e apagar, Tentar de novo or Abrir outra. The demo

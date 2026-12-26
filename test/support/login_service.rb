@@ -8,7 +8,7 @@ class LoginService
   SYSTEMS = %i[ on off absent ].freeze
   SERVICES = %i[ ours other none unreadable ].freeze
   # What only looks.
-  READS = %w[ print print-disabled show-environment is-enabled ].freeze
+  READS = %w[ print print-disabled show-environment is-enabled is-active ].freeze
 
   attr_reader :instance, :runner
   # `loses_answers`: a change takes effect and its command fails all the same. `silent`: what login opens is not said.
@@ -46,7 +46,7 @@ class LoginService
   # What was asked of the service manager that is more than a look, without the program and the name.
   def acts
     runner.calls.map(&:argv).select { it.first.in?(%w[ launchctl systemctl ]) }.map { it.drop(1) - %w[ --user ] }.reject { it.first.in?(READS) }
-      .map { |argv| argv.reject { |word| word.include?("/") || word.include?(Brain::Launcher::Instance::LABEL) }.join(" ") }
+      .map { |argv| argv.reject { |word| word.include?("/") || word.include?(instance.label) }.join(" ") }
   end
 
   # Those of them that change what login opens.
@@ -58,8 +58,8 @@ class LoginService
     file == :unreadable ? path.mkpath : (path.write("#{file}\n") unless file == :missing)
   end
 
-  def write_service(whose)
-    path = instance.macos? ? instance.launchd_plist : instance.systemd_unit
+  def write_service(whose, name: instance.label)
+    path = instance.macos? ? instance.launchd_plist(name) : instance.systemd_unit(name)
     path.dirname.mkpath
     folder = whose == :ours ? instance.data_dir : instance.home.join("outra")
     case whose
@@ -86,6 +86,7 @@ class LoginService
       when "enable", "disable" then !refuses && (self.opens_at_login = argv.include?("enable")).then { !loses_answers }
       when "is-enabled", "print-disabled" then silent ? nil : says_login(argv)
       when "print" then whole || loaded
+      when "is-active" then loaded
       when "bootstrap" then opens_at_login && !loaded && (self.loaded = true)
       when "bootout" then loaded && !(self.loaded = false)
       else true
@@ -94,6 +95,6 @@ class LoginService
 
     def says_login(argv)
       state = opens_at_login ? "enabled" : "disabled"
-      argv.first == "systemctl" ? "#{state}\n" : %(\t\t"#{Brain::Launcher::Instance::LABEL}" => #{state}\n)
+      argv.first == "systemctl" ? "#{state}\n" : %(\t\t"#{instance.label}" => #{state}\n)
     end
 end

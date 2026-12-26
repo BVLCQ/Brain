@@ -6,8 +6,8 @@ module Brain
     # data folder, memory server or agent folder of the owner's reaches them, whatever it is called (spec/08 §4). What passes is
     # where Ruby's libraries are and the zone; the home, the scratch folder and the data are the demo's own.
     #
-    # Its PATH is a folder of its own with TOOLS and nothing else. Every Brain of a computer has one name for its login service, so a
-    # `launchctl` or a `systemctl` from the demo would start, stop or restart the owner's: there is none to be found, nor an
+    # Its PATH is a folder of its own with TOOLS and nothing else. A `launchctl` or a `systemctl` from
+    # the demo could start, stop or restart the owner's Brain: there is none to be found, nor an
     # opener, an installer or an agent, whichever code asks and whoever writes it later (test/static/demo_programs_test.rb).
     module Environment
       SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"

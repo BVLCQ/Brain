@@ -83,7 +83,8 @@ idempotent: running it again checks and repairs.
    (the main file moves last going forward, first going back).
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
    Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
-   (B-09, B-10). Until the switch the label is `app.brain3.default` (§7), and the port is recorded in `<data>/port`
+   (B-09, B-10). Until the switch the label is `app.brain3.default` for the standard data folder and `app.brain3.<12 hex digits>`,
+   made from the folder's address, for any other (§7, #383), and the port is recorded in `<data>/port`
    and kept on the next run. Where no service manager answers (a container, WSL2 without systemd), the installer
    starts Brain detached, says so, and says how to turn systemd on in WSL2. **Starting with the system** is on, unless the
    owner turned it off in the step A máquina (§4, P8-04f). His choice is `<data>/login-start` (`on` or `off`; no file is on),
@@ -92,9 +93,23 @@ idempotent: running it again checks and repairs.
    the unit left disabled under systemd. When the system refuses, or the choice cannot be read (the login then stays as the
    system has it), the installer warns. When the system does not say how it has it either, no start changes the login. Under WSL2 it is WSL's start that opens Brain, not Windows' (Q-78).
 
-   Every Brain of a machine has the same service name, so whose the service is, is told by the data folder its file names. The
-   installer takes the service for the folder it installs, and warns when it was another's. Nothing else touches a service
-   whose file names another folder, or cannot be read: the icon, an update and Desinstalar start and stop their own Brain
+   **Each data folder has its own service** (#383), and whose a service is, is told by the data folder its file names. The installer
+   never takes another folder's: where that one has the default name, the standard folder gets a name from its address too. A name
+   other than the default is recorded in `<data>/service.env` (`BRAIN_SERVICE`), for the launcher.
+   - *The move.* Before #383 every folder had the default name. An update inside Brain leaves the service as it is, and the launcher
+     goes on using it; the next install stops it, takes its file away just before the new one takes its place (so no login finds two), and keeps
+     the login as he chose. Cut in between, Brain opens by the icon, and the next install ends the move. A version from before the
+     names, installed again, gets the default name back, or runs with no service where another folder has it, and this folder's own goes
+     then too: that version's launcher could neither stop it nor keep it from login.
+   - *A service of the default name that is loaded with its file gone*, met by another folder that has no name of its own yet, is this Brain's
+     or another's: nothing tells. The installer stops before it moves anything and asks for a restart of the computer; an update, a restore and Desinstalar
+     refuse, as below. With a file there that names no folder, it names the file and asks him to delete it first. A file another program
+     saved again (tabs in the plist, `Environment=` with no quotes) still names its folder, to the installer and the launcher alike.
+   - *Two files that name one folder* (an installer from before the names, saved and run again): Desinstalar removes both, and never one that
+     names another folder or cannot be read.
+   - *A service of a folder that is not there now* (he moved it, or its disk is away) is left as it is, and the installer says so.
+
+   Nothing touches a service whose file names another folder, or cannot be read: the icon, an update and Desinstalar start and stop their own Brain
    with no service, and where the file cannot be read a stop and a restart refuse; an update, a restore or Desinstalar then
    refuses before it touches anything, and says why.
 6. Install the **app icon** and the CLI on PATH (§3): `~/.local/bin/brain3`, and `~/.local/bin/brain` too when no other
@@ -706,7 +721,7 @@ them, the live job's steps, how the last update ended, and Novidades.
 ## 7. Coexistence with Brain 2 (B-10)
 
 - Until the switch, the new app is labelled **"Brain 3"**, uses port 8790 (Brain 2 uses 8787) and the login
-  service label `app.brain3.<instance>`, and registers its MCP server as `brain3`.
+  service label `app.brain3.<instance>` (§2 step 5), and registers its MCP server as `brain3`.
 - Its Hindsight uses its own Compose project, container name and port. It never takes over Brain 2's `hindsight`
   container.
 - At the switch ([`09`](09-import-from-v2.md) §4) it becomes `brain`, and Brain 2's services are stopped. They are
@@ -764,8 +779,8 @@ install log.
   - What another data folder's Brain has, or may be using, stays, and the page says what and why before the press (P8-04f): the
     service when its file names another folder (its box then stops this Brain alone); the icon and the command when `brain3`
     names another folder or cannot be read; and the versions in any of these cases, or when the app folder may serve a second
-    Brain (`<app>/shared`, which the installer writes when it takes the service or the command from another data folder's
-    Brain or from one it cannot tell, or an installed Brain in the standard data folder). Folders are compared resolved: a
+    Brain (`<app>/shared`, which the installer writes when it meets another data folder's service or command, or one whose
+    owner it cannot tell, or an installed Brain in the standard data folder). Folders are compared resolved: a
     slash at the end or a link is no other folder. In doubt, the versions stay; the mark is never cleared, so the page says
     that Brain is not certain, and where the versions are, to be deleted by hand.
   - While the service's file cannot be read, nothing is removed at all, and the page asks for a reinstall first, which writes

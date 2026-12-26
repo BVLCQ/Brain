@@ -111,6 +111,28 @@ class Backup::FolderTest < ActiveSupport::TestCase
     assert_nil Backup::Folder.new(@workspace.join("nada")).free_bytes
   end
 
+  # A network folder that is gone keeps `df` waiting for good (#383), and the copy with it.
+  test "waits for the disk's room only so long, and goes on without it" do
+    stuck = @workspace.join("bin").tap(&:mkpath)
+    stuck.join("df").tap { it.write("#!/bin/sh\nexec sleep 60\n") }.chmod(0o755)
+    path, ENV["PATH"] = ENV["PATH"], "#{stuck}:#{ENV["PATH"]}"
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    assert_nil folder.free_bytes
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 25
+  ensure
+    ENV["PATH"] = path
+  end
+
+  test "says the room in the demo too, where no other tool of the computer runs" do
+    demo, ENV["BRAIN_DEMO"] = ENV["BRAIN_DEMO"], "1"
+
+    assert_operator folder.free_bytes, :>, 1.megabyte
+    assert_not Brain::Launcher::Runner.new.run("ps").ok?
+  ensure
+    ENV["BRAIN_DEMO"] = demo
+  end
+
   private
     def assert_refused(reason, text)
       error = assert_raises(Backup::Refused, text.inspect) { Backup::Folder.choose(text) }
