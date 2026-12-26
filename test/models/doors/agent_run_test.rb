@@ -184,6 +184,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     assert attempt.ok?, "a denial alone does not fail a run that wrote and read back right"
     assert_equal recorded, attempt.denials
 
+    approve(PAYLOAD)
     @machine.answer = ->(_call) { answer_written(PAYLOAD, ok: false, code: 1, denials: denials) }
     failed = acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }
     assert failed.falhou?
@@ -299,7 +300,8 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     presses.each(&:join)
 
     assert_equal [ 1, 1 ], [ retried.size, refusals.size ]
-    assert_equal [ I18n.t("doors.agent_run.refusals.retried") ], refusals.map(&:message), "the second press finds the first's row before anything starts"
+    # The second press finds the first's run under way, or its row when that has just ended.
+    assert_includes [ I18n.t("doors.agent_run.refusals.retried"), I18n.t("doors.agent_run.refusals.under_way", door: "Drive") ], refusals.sole.message
     assert_equal runs_before + 1, agent_calls.size, "one agent run: the second press trashed and wrote nothing"
     assert_equal 1, Doors::Attempt.where(retry_of_id: failed.id).count
   end
@@ -346,13 +348,15 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     end
     assert_not Doors::Attempt.exists?, "no row"
     assert_empty agent_calls, "nothing started"
-    assert Approval.active.exists?(@approval.id), "the approval stays in force: a run does not consume it, for the retry needs it"
+    assert Approval.active.exists?(@approval.id), "a refused run spends nothing"
 
     # The owner's literal yes relayed (D-06) runs the door, as it approved it; the attempt and its event say the relay's.
     attempt = acting_as(:relay) { Current.set(via: "mcp", quote: "aprovo") { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
     assert attempt.ok?
     assert_equal [ "agent", "claude-code", "aprovo", "mcp" ], [ attempt.presence, attempt.actor_name, attempt.events.sole.quote, attempt.events.sole.particulars["via"] ]
 
+    # One yes is one send: the next run needs the owner's again (DoorApprovalTest).
+    approve(PAYLOAD)
     attempt = acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }
     assert attempt.ok?
     assert_equal "owner", attempt.presence

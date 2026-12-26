@@ -324,7 +324,7 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     assert_match(/rejeitada/, flash[:notice])
     assert flash[:undo].present?, "the toast offers Desfazer"
 
-    post event_undo_path(flash[:undo].last), params: { together: flash[:undo][0...-1] }
+    post event_undo_path(flash[:undo].sole)
     assert proposal.reload.pending?
   end
 
@@ -350,9 +350,9 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "http://127.0.0.1/revisao/ASK-0901"
     assert_equal "ASK-0901 respondida. O agente aplica a resposta e grava como aplicou.", flash[:notice]
 
-    post event_undo_path(flash[:undo].last), params: { together: flash[:undo][0...-1] }
+    post event_undo_path(flash[:undo].sole)
     assert_equal [ "aberta", nil ], [ question.reload.status, question.answer ]
-    assert Approval.where(command: "questions.answer").sole.withdrawn?, "the approval goes back with the answer"
+    assert_not Approval.where(command: "questions.answer").sole.withdrawn?, "the record of his yes stays: the answer used it (#374)"
   end
 
   test "refuses an option's ticket for another answer: the ticket binds the answer it shows" do
@@ -447,7 +447,7 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     post question_drop_path("ASK-0901"), params: { reason: "já resolvido na reunião", gate: { ticket: ticket_in } }, headers: PAGE
     assert_equal [ "descartada", "já resolvido na reunião" ], Question.find_by!(code: "ASK-0901").then { [ it.status, it.drop_reason ] }
 
-    post event_undo_path(flash[:undo].last), params: { together: flash[:undo][0...-1] }
+    post event_undo_path(flash[:undo].sole)
     assert Question.find_by!(code: "ASK-0901").pending?
   end
 
@@ -464,7 +464,7 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     assert_equal "TASK-0901 entrou em #{keep.code}, que fica.", flash[:notice]
     assert flash[:undo].present?
 
-    post event_undo_path(flash[:undo].last), params: { together: flash[:undo][0...-1] }
+    post event_undo_path(flash[:undo].sole)
     assert_equal "aberta", tasks(:forno).reload.status, flash[:alert]
   end
 
@@ -489,7 +489,7 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     assert_match(/par julgado como tarefas diferentes/, flash[:notice])
     assert_empty DuplicatePair.unjudged.map { it.review_item.code }
 
-    post event_undo_path(flash[:undo].last), params: { together: flash[:undo][0...-1] }
+    post event_undo_path(flash[:undo].sole)
     assert_equal [ "DUPE:#{keep.code}:TASK-0901" ], DuplicatePair.unjudged.map { it.review_item.code }
   end
 

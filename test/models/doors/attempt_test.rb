@@ -1,11 +1,12 @@
 require "test_helper"
+require "turbo/broadcastable/test_helper"
 
 # The door run's record (P6-01b, spec/06 §2): an immutable row, written with its event in one transaction, whose
 # verdict comes from reading the agent's answer as data — tolerant of the prose around the document, strict of its
 # shape, bounded on agent-controlled text — and never from trusting it. The judgements the runner test does not reach
 # from outside: the cap on the answer's scan, a read-back with no content to compare, and what a row refuses to be.
 class Doors::AttemptTest < ActiveSupport::TestCase
-  include ConnectedAgent
+  include ConnectedAgent, Turbo::Broadcastable::TestHelper
 
   SESSION = "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d"
   CONTENT = "Broa de milho\n".freeze
@@ -33,6 +34,18 @@ class Doors::AttemptTest < ActiveSupport::TestCase
     assert_no_difference -> { Doors::Attempt.count } do
       acting_as(:agent) { assert_raises(Brain::Error::Validation) { Doors::Attempt.read(result, door: @drive, payload: PAYLOAD, approval: @approval, harness: harnesses(:claude_code), tools: @drive.tools) } }
     end
+  end
+
+  # The drawer stays open as it is, so the entry of the approval the door ran under is sent again (#374): with its Desfazer
+  # after a run that failed, whose retry runs under it, and with none once a run ended well.
+  test "sends its approval's entry again to the pages that are open, as the run left it" do
+    entry = ActionView::RecordIdentifier.dom_id(@approval.events.sole)
+    sent = ->(&run) { capture_turbo_stream_broadcasts(Event::Broadcastable::STREAM, &run).find { it["action"] == "replace" && it["target"] == entry }.to_html }
+
+    assert_match "/eventos/#{@approval.events.sole.id}/", sent.call { read(ok_result("nada")) }
+    spent = sent.call { read_ok }
+    assert_match "Não se desfaz: a aprovação já foi usada", spent
+    assert_no_match(/<form/, spent)
   end
 
   test "is never changed once written" do

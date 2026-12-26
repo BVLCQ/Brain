@@ -60,18 +60,20 @@ class Doors::AgentRun
       end
       refuse_unreadable_write(setting, tools, payload["kind"])
 
-      approval = Approval.verify(setting, payload:)
-      refuse_retry(setting, tools, payload, retry_of) if retry_of
+      # Before anything is held or started, and again under the claim.
+      approval_for(setting, tools, payload, retry_of)
 
       harness ||= Harness.order(:id).to_a.select(&:connected?).find { it.agent.restrictable? }
       raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_agent"), field: "door") unless harness
 
-      # The retry's claim (spec/06 §2, J-09): the check that nobody took the attempt up and the run itself hold the
-      # attempt's lock together (Run::Lock, as AutoSync's starters hold their kind's), so two presses racing cannot both
-      # pass the check and write twice — the second finds the first's row before anything starts. The unique `retry_of_id`
-      # stands behind it still; the row and its event are written together when the agent has answered, as before.
-      with_claim_on(retry_of) do
-        refuse_retried(retry_of) if retry_of
+      # The run's claim (spec/06 §2, J-09): the check of its approval, and for a retry that nobody took the attempt up, and
+      # the run itself hold the payload's lock together (Run::Lock), so two presses racing cannot both pass the check and
+      # write twice. A press that finds it held is refused and never waits: the run under way may end having written with
+      # nothing to confirm it, and the owner sees that before he sends again (Approval#unsettled_run). The unique
+      # `retry_of_id` stands behind it still; the row and its event are written together when the agent has answered, as
+      # before. A withdrawal needs no claim: it stops what has not started, and a run under way ends as it would.
+      with_claim_on(setting, payload) do
+        approval = approval_for(setting, tools, payload, retry_of)
         # The run is declared in the egress register before the agent starts (P6-01c, ADR-0007), as every `Outbound`
         # call's row goes before its request: what left (the payload's digest and kind, never its content), when,
         # through which door, on which agent, with which tools, under which approval and whose yes. The prompt's size
@@ -88,6 +90,16 @@ class Doors::AgentRun
     end
 
     private
+      # The approval this run starts under, or the refusal: a retry's own reasons come before the approval's.
+      def approval_for(setting, tools, payload, retry_of)
+        if retry_of
+          refuse_retry(setting, tools, payload, retry_of)
+          refuse_retried(retry_of)
+        end
+
+        Approval.verify(setting, payload:)
+      end
+
       # Where the tools allow the read-back (spec/06 §2 step 4): a write whose kind is compared with its payload needs
       # the tools that read it back, by operation, in the door's list — without them the agent cannot confirm what the
       # connector stored, and the run refuses before anything starts.
@@ -101,8 +113,7 @@ class Doors::AgentRun
       # The retry is a NEW run with the same payload, never a silent second write (spec/06 §2): of an attempt that
       # failed, with the payload it ran under (its digest says so), on the same door; the failed attempt named the file
       # it left, for a Drive create is not idempotent and the prompt asks the agent to trash that file before writing
-      # again (J-09); and the door lists the tool that trashes. That nobody took it up yet is judged under the claim
-      # (refuse_retried), never before it.
+      # again (J-09); and the door lists the tool that trashes.
       def refuse_retry(setting, tools, payload, retry_of)
         unless retry_of.falhou?
           raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retry_succeeded"), field: "door")
@@ -121,19 +132,21 @@ class Doors::AgentRun
         end
       end
 
-      # Under the claim: no run took this attempt up yet — the unique `retry_of_id` is the database's word on it.
+      # No run took this attempt up yet, which only the check under the claim settles: the unique `retry_of_id` is the
+      # database's word on it.
       def refuse_retried(retry_of)
         if Doors::Attempt.exists?(retry_of_id: retry_of.id)
           raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retried"), field: "door")
         end
       end
 
-      # A retry holds its attempt's lock (Run::Lock.hold_kind, one starter at a time per key) across the claim and the
-      # run; a first run claims nothing. The key names the attempt, so the file is never a run's (`Run::Lock.ids` reads
-      # run ids alone), and it is held outside any run's execution — flock is per open file description, and a hold
-      # nested in itself would wait for itself (Run::Lock).
-      def with_claim_on(retry_of, &)
-        retry_of ? Run::Lock.hold_kind("attempt-#{retry_of.id}", &) : yield
+      # One run at a time of a payload through a door, a first one and each retry alike, across the claim and the run. The
+      # key names the payload, so the file is never a run's (`Run::Lock.ids` reads run ids alone). The empty file stays:
+      # another process may have just opened it, and would then lock a file that is gone while a third locks a new one.
+      def with_claim_on(setting, payload, &)
+        Run::Lock.hold_kind("door-#{setting.door}-#{Approval.digest(payload)}", wait: false, &)
+      rescue Run::Lock::Busy
+        raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.under_way", door: setting.title), field: "door")
       end
 
       # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before

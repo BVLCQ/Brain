@@ -1,0 +1,42 @@
+{
+  "name": "fix-374",
+  "description": "#374 on the bakery demo: Atividade after a task was dropped through its reason gate and a door was approved. The approval of the act that has run says what was approved and why it has no Desfazer, the act keeps its own, and the approval of the door that has not run keeps its Desfazer. Read-only, so both viewports find the same state.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { task = Task.find_by_code!(\"TASK-0011\"); task.drop(reason: \"a prefeitura já indicou a empresa\"); Approval.grant(task.events.last, command: \"actions.drop\", nonce: \"demo-374\"); Approval.grant(DoorSetting.find_or_create_by!(door: \"exports\"), payload: \"# Relatório da semana\") }'",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/atividade"
+    },
+    {
+      "wait_for": "[data-irreversible]"
+    },
+    {
+      "expect_text": "Aprovou “Descartar a tarefa” (TASK-0011)"
+    },
+    {
+      "expect_text": "Não se desfaz: a aprovação já foi usada"
+    },
+    {
+      "expect_text": "Aprovou “Enviar pela porta Exportações para o Drive”"
+    },
+    {
+      "wait_for": "tr:has-text('Enviar pela porta') button:has-text('Desfazer')"
+    },
+    {
+      "expect_text": "Vale para o que ainda não saiu: o que já foi enviado fica lá."
+    },
+    {
+      "screenshot": "fix-374-atividade"
+    }
+  ]
+}

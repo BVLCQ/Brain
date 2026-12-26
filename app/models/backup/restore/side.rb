@@ -145,9 +145,12 @@ class Backup::Restore::Side
     # What he let an agent do for good ("liberar sempre", Question::Answerable).
     def rules = rule_rows.to_h { |key,| [ key, { "on" => true } ] }
 
-    # His yes to one exact payload of a door: it opens nothing by itself, and one he withdrew must not count again.
+    # His yes to one exact payload of a door: it opens nothing by itself, and one he withdrew, or that a send already spent
+    # (Approval.spent), must not count again.
     def approvals
-      rows("SELECT created_at, withdrawn_at FROM approvals WHERE approvable_type = 'DoorSetting'").to_h { [ "approval:#{it["created_at"]}", switch(it, it["withdrawn_at"].nil?) ] }
+      spent = rows(Approval.spent.where(approvable_type: "DoorSetting").select(:id).to_sql).pluck("id")
+      rows("SELECT id, created_at, withdrawn_at FROM approvals WHERE approvable_type = 'DoorSetting'")
+        .to_h { [ "approval:#{it["created_at"]}", switch(it, it["withdrawn_at"].nil? && spent.exclude?(it["id"])) ] }
     end
 
     def repository_rows = @repository_rows ||= rows("SELECT path FROM repositories")

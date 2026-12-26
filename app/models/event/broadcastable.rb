@@ -44,10 +44,11 @@ module Event::Broadcastable
 
     # The entries this one changes in the drawer, which stays open as it is (data-live-keep): the event it undoes, which
     # now says so, and the last few of the same record that have an undo, whose Desfazer this change takes away or an undo
-    # gives back (E-11).
+    # gives back (E-11); and the approval a door ran under, which a run that ended well has spent (#374).
     def entries_changed_by_this
       earlier = eventable_id ? Event.where(eventable_type:, eventable_id:).where(id: ...id).order(id: :desc).limit(5).select(&:undo_declared?) : []
-      [ undoes_event, *earlier ].compact.uniq
+      approval = eventable.approval.events.where(action: "approval_granted") if eventable_type == "Doors::Attempt"
+      [ undoes_event, *earlier, *approval ].compact.uniq
     end
 
     # A socket that fails keeps no extension from hearing of the event.

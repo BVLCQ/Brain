@@ -193,10 +193,9 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     post goals_path, params: { goal: { title: "Vender para cafés" } }, headers: PAGE
     post goals_path, params: { goal: { title: "Vender para cafés", reason: REASON }, gate: { ticket: ticket_in } }, headers: PAGE
     goal = Goal.find_by!(title: "Vender para cafés")
-    undo = flash[:undo]
-    assert_equal 2, undo.size, "the goal's event and its approval's"
+    assert_equal [ goal.events.sole.id ], flash[:undo], "the goal's event alone: its approval was used by it (#374)"
 
-    post event_undo_path(undo.last), params: { together: undo[0...-1] }, headers: { "Referer" => "http://127.0.0.1/planejamento" }
+    post event_undo_path(flash[:undo].sole), headers: { "Referer" => "http://127.0.0.1/planejamento" }
     assert_nil flash[:alert]
     assert_not Goal.exists?(goal.id)
   end
@@ -206,8 +205,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     post project_closure_path("PROJ-93"), params: { project: { reason: REASON }, gate: { ticket: ticket_in } }, headers: PAGE
     assert_equal "finalizado", projects(:acordos).reload.status
 
-    undo = flash[:undo]
-    post event_undo_path(undo.last), params: { together: undo[0...-1] }
+    post event_undo_path(flash[:undo].sole)
     assert_equal "ativo", projects(:acordos).reload.status
   end
 

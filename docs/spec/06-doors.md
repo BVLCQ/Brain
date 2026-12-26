@@ -70,10 +70,19 @@ mapping with a `kind` the runner knows (`drive_file`); one it does not know refu
 A failed run leaves the record `falhou`, with the agent's message and a retry. The retry is a NEW run under the same
 approval and payload, never a silent second write: its prompt names the file the failed attempt reported and asks the
 agent to trash it before writing again (a Drive `create` is not idempotent, J-09); a failed attempt that reported no
-file refuses the retry, and the owner checks Drive himself. An attempt is retried once, and the retry claims it
-before the agent starts — the check that nobody took it up and the run itself hold the attempt's lock together, as
-Auto-sync's starters hold their kind's — so two presses racing cannot both write: the second finds the first's row
-before anything starts. A door whose tools the connector lacks stays off, and
+file refuses the retry, and the owner checks Drive himself. An attempt is retried once, and every run claims its payload
+before the agent starts — the check of the approval, for a retry that nobody took the attempt up, and the run itself hold
+the payload's lock together — so two presses racing cannot both write. A press that finds the lock held never waits: it is
+refused, saying that a send of this content is under way, and records and spends nothing.
+
+**What one yes covers** (#374). A run that ended `ok` spends the approval, and the runner refuses another under it: each
+run is approved on its exact payload (O-07), and only a failed one is taken up again under the same yes. Until then the
+owner may withdraw it (spec/02 §Approval), during a run too: the withdrawal waits for nobody, the run under way ends as it
+would and what left stays out, and no retry or new run starts after it. A run that timed out, was stopped, or whose
+answer was lost may have written all the same, so whoever starts a new run under the same yes first shows the owner how
+the last one ended (`Approval#unsettled_run`: the register's row, with its attempt when the agent answered).
+
+A door whose tools the connector lacks stays off, and
 Conexões › Google gives the reason. The egress register's row for a door run — what left (the payload's digest and
 kind, never its content), when, through which door, on which agent, with which tools, under which approval and whose
 yes — is written before the agent starts, and the attempt names it; the row names no host, for Brain opened no

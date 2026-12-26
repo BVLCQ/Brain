@@ -371,6 +371,10 @@ pt-BR:
             - "facilidade 5 é bom (fácil). Não confunda com esforço."
   # The activity drawer's line for each event its manifest exports (`exports.events`), as the Core words its own.
   activities:
+    # What the owner approved, in short: the gate's dialog has a sentence (`gates.acts`).
+    approved:
+      opportunities:
+        promote: "Promover a oportunidade ao plano"
     actions:
       opportunity_added: "adicionou a oportunidade %{record}"
       opportunity_evidenced: "reforçou %{record} com uma fonte"

@@ -798,6 +798,18 @@ by their codes (spec/11 §5.4).
     dono", or "vale para outro conteúdo" when the payload changed). One approval per item (D-08).
   - `withdraw` (the inverse of granting; an owner act) records `approval_withdrawn`, and a withdrawn approval no longer
     counts. A withdrawal is final: the owner approves again.
+  - **One yes is one act, or one send** (#374). `Approval.active` is the one answer to "may a run still start under it?":
+    neither withdrawn nor **spent** (`Approval.spent`). The runner (`Approval.verify`), the undo and Atividade all read it.
+    A gate's approval is of the act's event, so it was spent as it was given. A door's is spent once a run under it ended
+    `ok`, since "each door run is still approved item by item on its exact payload" (O-07): the same payload goes out again
+    only under a new yes. A run that failed, or never answered, spends nothing (its retry needs the approval, spec/06 §2).
+    The standing approval J-05 names (P6-06) is not built yet, and is the one that will not end so.
+  - **A spent approval is not undone**: withdrawing it would bring nothing back. `Event.undo_states` answers `:irreversible`
+    for its event and `Event#undo` refuses it (`validation`) with the reason, in every presence and on every face, an
+    approval of before this rule included; the toast of a gated act offers the act's undo without it. A door's approval
+    keeps its undo while it is in force, a run under way or failed included, and Atividade says beside it that what already
+    left stays out. A door's approval is of the door or its draft, never of the act's event (a test holds that no gated
+    command is a door until one does so).
 - `Autonomy::Policy` is the one table of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md): the class × who speaks
   × the evidence gives allowed or the refusal code. Who speaks is `Current.voice`: `owner`, `relay` (an agent with
   the owner's quote), `agent`, `unattended`, `system` or `extension`. An extension acting for itself

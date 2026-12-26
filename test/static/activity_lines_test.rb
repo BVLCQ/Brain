@@ -71,6 +71,28 @@ class ActivityLinesTest < ActiveSupport::TestCase
     assert_equal "não conseguiu atualizar o Brain para a 3.0.4", line.(rollback: { "nested" => "x" })
   end
 
+  # What the owner approved is named by the command he approved (#374): every command behind a gate, an extension's and the
+  # restore's three (which no catalog has) included, by its own short name or by its dialog's words when they fit a line.
+  test "names the act of every gate, short enough for a line, and no act that has no gate" do
+    Rails.application.eager_load!
+    gated = Brain::Commands::Catalog.declarations(ExtensionCommand.all).select { it.gate != "none" }.map(&:name) + Configurations::RestoresController::GATES.values.map(&:name)
+    named = I18n.t("activities.approved", locale: LOCALE).flat_map { |area, verbs| verbs.keys.map { "#{area}.#{it}" } }
+
+    assert_operator gated.size, :>=, 30
+    gated.each do |command|
+      name = I18n.t("activities.approved.#{command}", locale: LOCALE, default: nil) || I18n.t("gates.acts.#{command}", locale: LOCALE, default: nil)
+      assert name, "#{command}: an approval of it has no name in activities.approved or gates.acts"
+      assert_operator name.size, :<=, ActivitiesHelper::ACT_MAX, "#{command}: too long for a line, give it a short name in activities.approved"
+    end
+    assert_empty named - gated, "a name in activities.approved for a command with no gate"
+  end
+
+  # An approval is told spent by being of an act's event (Approval.spent). A door's runs later, so the day a door gets a
+  # command its approval must be of the door or its draft, or Atividade would call it spent before anything went out.
+  test "has no door behind a command's gate, whose approval would read as spent before the door ran" do
+    assert_empty Brain::Commands::Catalog.declarations(ExtensionCommand.all).select { it.kind == "door" && it.gate != "none" }.map(&:name)
+  end
+
   test "falls back by the last word only for an action nobody declared" do
     helper = Object.new.extend(ActivitiesHelper)
     def helper.t(...) = I18n.t(...)

@@ -9,6 +9,10 @@
 #
 # A command's gate (P3-04, Gate) approves the act's event, names the command and binds what ran; the owner's dialog
 # gives it the nonce of its one-time ticket, which the unique index lets approve once.
+#
+# One yes is one act or one send ("Each door run is still approved item by item on its exact payload", O-07), so an
+# approval ends in one of two ways: the owner withdraws it, or it is spent. `active` is the one answer to whether a run may
+# still start under it: the runner (`verify`), the undo that withdraws it and Atividade (Event::Undoable) all read it there.
 class Approval < ApplicationRecord
   include Eventable, Refusable
 
@@ -26,12 +30,15 @@ class Approval < ApplicationRecord
 
   belongs_to :approvable, polymorphic: true
 
+  # It lets nothing more happen: an act's event used it as it was given, and a door's went with the run that ended well. A
+  # run that failed, or never answered, spends nothing, since its retry runs under the same yes (spec/06 §2).
+  scope :spent, -> { where(approvable_type: "Event").or(where(id: Doors::Attempt.ok.select(:approval_id))) }
+  scope :active, -> { where(withdrawn_at: nil).where.not(id: spent.select(:id)) }
+
   attr_readonly :approvable_type, :approvable_id, :presence, :via, :quote, :payload_digest, :command, :nonce
 
   validates :presence, inclusion: { in: Current::PRESENCES }
   validates :via, inclusion: { in: VIAS }
-
-  scope :active, -> { where(withdrawn_at: nil) }
 
   class << self
     # `payload` is what the owner saw, for a door: its exact content (a String, digested as it is) or its structure
@@ -54,12 +61,14 @@ class Approval < ApplicationRecord
       raise Brain::Error::GateRequired, I18n.t("gates.refusals.used", action: command || "approval_granted")
     end
 
-    # The approval in force for this exact payload, or `gate_required`: an approval of another payload does not count.
+    # The approval in force for this exact payload, or `gate_required`: an approval of another payload does not count, nor
+    # one that is spent.
     def verify(approvable, payload: nil)
-      approvals = active.where(approvable:).order(:id)
+      given = where(approvable:)
+      same = given.where(payload_digest: digest(payload))
 
-      approvals.where(payload_digest: digest(payload)).last || raise(Brain::Error::GateRequired,
-        I18n.t(approvals.exists? ? :payload_changed : :required, scope: "approvals.refusals", approvable: label_of(approvable)))
+      same.active.order(:id).last || raise(Brain::Error::GateRequired,
+        I18n.t(why_none(given, same), scope: "approvals.refusals", approvable: label_of(approvable)))
     end
 
     def digest(payload)
@@ -98,6 +107,16 @@ class Approval < ApplicationRecord
     end
 
     private
+      def why_none(given, same)
+        if same.spent.where(withdrawn_at: nil).exists?
+          :spent
+        elsif given.active.exists?
+          :payload_changed
+        else
+          :required
+        end
+      end
+
       def refuse_via(via)
         unless VIAS_OF_VOICE.fetch(Current.voice).include?(via)
           raise refusal(:granted, :via_invalid, field: :via, value: via, vias: VIAS_OF_VOICE.fetch(Current.voice).join(", "))
@@ -120,6 +139,13 @@ class Approval < ApplicationRecord
 
   def binds?(payload)
     payload_digest == self.class.digest(payload)
+  end
+
+  # The last run of a door under it, when nothing confirms what it wrote: its register row, whose `attempt` says how it
+  # failed, or is nil when the agent never answered. Whoever starts another shows it to the owner first (spec/06 §2).
+  def unsettled_run
+    last = EgressEntry.door_runs.where(approval: self).last
+    last unless last&.attempt&.ok?
   end
 
   # What the events record of the approval.

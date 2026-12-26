@@ -27,12 +27,6 @@ class Documents::DiscardsController < ApplicationController
       @original = Original.find_by!(code: Codes.parse(params[:document_id]))
     end
 
-    # The toast's Desfazer takes back the discard alone, which is the change this request made: what came back is the
-    # original, and the record of his yes stays as it is, never read back as "aprovou uma aprovação".
-    def undo_event_ids
-      [ Current.recorded_event_ids.first ].compact
-    end
-
     # The dialog shows the one line of what is discarded: the original's code and its title, its file staying in Brain.
     def gate_preview
       [ Gate::Line.say("documents.discards.create.preview", code: Gate::Line.id(@original.code),

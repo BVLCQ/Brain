@@ -3,7 +3,8 @@
     the event's id, so an entry that arrives twice shows once, and one that was undone is replaced in place. Its columns
     are the time, who acted, what was done, the record's code, which opens it, and Desfazer when its event takes one
     (E-11), "desfeito" once undone, or why it never is: the list answers that for all its entries at once
-    (`undo_states`), a live entry for itself. An autonomous change says, under what was done, the hard signal it rested
+    (`undo_states`), a live entry for itself. The Desfazer of an approval, a door's still in force, says that it takes
+    back nothing that already left. An autonomous change says, under what was done, the hard signal it rested
     on (spec/04 §3): the list preloads the signals (`evidences`), a live entry reads its own. The row says whose it is
     for the filter by who acted. The agent's words in it are data, escaped like everywhere else. %>
 <% undo = local_assigns[:undo_states] ? undo_states.fetch(event.id) { event.undo_state } : event.undo_state %>
@@ -33,6 +34,9 @@
     <% when :undoable %>
       <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs", form: { class: "contents", data: { turbo_frame: "_top" } },
         data: { command: "undo-entry" } %>
+      <% if event.action.approval_granted? %>
+        <span class="block min-w-40 text-left text-xs text-muted" data-undo-note><%= t(".only_ahead") %></span>
+      <% end %>
     <% when :undone %>
       <span class="badge badge-sm badge-ghost" data-undone><%= t(".undone") %></span>
     <% when :irreversible %>

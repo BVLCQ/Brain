@@ -9,6 +9,9 @@
 # undoing the later change first opens the earlier one. A later undo that takes back something older than the event
 # also changed the record after it, so it counts like any change: whatever the chain, an undo applies only to the newest
 # standing state, and the history never says a change stands that the record does not hold.
+#
+# An approval already spent is not undone either (#374, Approval.spent): its inverse only withdraws it, which brings nothing
+# of the act back, so it says why, like an irreversible event, and the act's own event is the one that may be undone.
 module Event::Undoable
   extend ActiveSupport::Concern
 
@@ -91,20 +94,28 @@ module Event::Undoable
     # of their undos and one read of what came after them, however many there are (the drawer's 300 entries).
     def undo_states(events, ignoring: [])
       acts = events.to_h { [ it.id, it.declared_act ] }
-      open = events.select { acts[it.id]&.undo && !acts[it.id].irreversible }
+      spent = spent_approvals(events).to_set
+      open = events.select { acts[it.id]&.undo && !acts[it.id].irreversible && !spent.include?(it) }
       later = later_changes(open, ignoring:)
       undoers, holds = undo_chains([ *open.map(&:id), *later.values.flatten ])
 
       events.to_h do |event|
         act = acts[event.id]
         state =
-          if act&.irreversible
+          if act&.irreversible || spent.include?(event)
             :irreversible
           elsif act&.undo
             if undoers[event.id].any? && !holds.(event.id) then :undone elsif later[event.id].none?(&holds) then :undoable end
           end
         [ event.id, state ]
       end
+    end
+
+    # Of these events, those that gave an approval that is spent by now (Approval.spent), in one read.
+    def spent_approvals(events)
+      grants = events.select { it.eventable_type == "Approval" && it.action.approval_granted? }
+      spent = grants.any? ? Approval.spent.where(id: grants.map(&:eventable_id)).ids.to_set : Set.new
+      grants.select { spent.include?(it.eventable_id) }
     end
 
     # What each of these events' records did after it that writes over it ({ id => [ ids ] }), standing or not: a later
@@ -210,8 +221,9 @@ module Event::Undoable
     Event.standing(Event.later_changes([ self ], ignoring:).fetch(id)).any?
   end
 
-  # What the drawer offers on the event: `:undoable` (Desfazer), `:undone`, `:irreversible` (with its reason), or nil for
-  # one with nothing to say: no inverse, or a record that changed since. Event.undo_states answers it for many at once.
+  # What the drawer offers on the event: `:undoable` (Desfazer), `:undone`, `:irreversible` (with its reason; a spent
+  # approval too), or nil for one with nothing to say: no inverse, or a record that changed since. Event.undo_states
+  # answers it for many at once.
   def undo_state(ignoring: [])
     Event.undo_states([ self ], ignoring:).fetch(id)
   end
@@ -232,7 +244,7 @@ module Event::Undoable
   def undo_refusal(ignoring: [])
     act = declared_act
 
-    if act&.irreversible
+    if act&.irreversible || spent_approval?
       :irreversible
     elsif act&.undo.nil?
       :not_undoable
@@ -243,9 +255,19 @@ module Event::Undoable
     end
   end
 
-  # The words of an irreversible event's reason, from the locale (the declaration's own is the developer's).
+  # Whether it gave an approval that is spent by now.
+  def spent_approval?
+    Event.spent_approvals([ self ]).any?
+  end
+
+  # The words of an irreversible event's reason, from the locale (the declaration's own is the developer's). Asked only of
+  # an event already judged irreversible: a granted approval is one once it is spent.
   def irreversible_reason
-    declared_act&.irreversible&.then { I18n.t(action, scope: "events.undo.irreversible", default: it) }
+    if (reason = declared_act&.irreversible)
+      I18n.t(action, scope: "events.undo.irreversible", default: reason)
+    elsif action.approval_granted?
+      I18n.t("events.undo.approval_spent")
+    end
   end
 
   # What its model declared for the verb: the inverse, or why it is irreversible; nil when none did.
@@ -262,7 +284,7 @@ module Event::Undoable
   def refuse_undo(ignoring: [])
     if (key = undo_refusal(ignoring:))
       key = :processed_since if key == :superseded && eventable.try(:processed_since?, self)
-      refuse_undo_with key, why: irreversible_reason
+      refuse_undo_with key, why: (irreversible_reason if key == :irreversible)
     end
   end
 end

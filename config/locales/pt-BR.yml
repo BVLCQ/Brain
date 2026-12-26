@@ -330,6 +330,7 @@ pt-BR:
       refused: "%{action}: o dono encerrou %{code}, e este título só volta com a palavra dele. Para pedir: proposals.propose com kind \"outro\" e summary \"%{sentence}\"; se ele aceitar, repita este comando. Ou repasse a fala literal dele (quote)"
     undo:
       reason: "desfeito (%{action})"
+      approval_spent: "a aprovação já foi usada, e retirá-la não desfaz o que ela liberou: quando isso tem como se desfazer, o Desfazer fica na linha do próprio ato"
       refusals:
         not_undoable: "%{action}: não há como desfazer isto"
         irreversible: "%{action}: não se desfaz — %{why}"
@@ -705,6 +706,7 @@ pt-BR:
       received_other: "recebido outra coisa"
       required: "%{approvable}: precisa da aprovação do dono"
       payload_changed: "%{approvable}: a aprovação vale para outro conteúdo — mostre o novo ao dono e aprove de novo"
+      spent: "%{approvable}: a aprovação já foi usada num envio que deu certo — mostre o conteúdo ao dono e aprove de novo"
       already_withdrawn: "%{action}: esta aprovação já foi retirada"
   dialogs:
     close: "Fechar"
@@ -3524,6 +3526,8 @@ pt-BR:
     entry:
       details: "detalhes"
       undo: "Desfazer"
+      # Under the Desfazer of a door's approval still in force: it only withdraws the yes.
+      only_ahead: "Vale para o que ainda não saiu: o que já foi enviado fica lá."
       undone: "desfeito"
       irreversible: "Não se desfaz: %{why}."
       evidence: "evidência: %{kind}"
@@ -3596,8 +3600,8 @@ pt-BR:
     actions:
       access_token_issued: "emitiu %{record}"
       access_token_revoked: "revogou %{record}"
-      approval_granted: "aprovou %{record}"
-      approval_withdrawn: "retirou %{record}"
+      approval_granted: "aprovou %{approved}"
+      approval_withdrawn: "retirou a aprovação de %{approved}"
       area_added: "adicionou %{record}"
       area_revised: "editou %{record}"
       attempt_failed: "não concluiu o envio pela porta"
@@ -3779,9 +3783,37 @@ pt-BR:
           none: "não conseguiu atualizar o Brain para a %{to}; nada mudou"
           start_failed: "não conseguiu atualizar o Brain para a %{to}; nada mudou"
           incomplete: "não conseguiu atualizar o Brain para a %{to} nem voltar sozinho; seus dados estão guardados nas pastas da atualização"
+    # What an approval was of: the act of its gate, the record that has a code, or what goes out by a door.
+    approved_act: "“%{act}”"
+    approved_of: "%{act} (%{code})"
+    approved_door: "Enviar pela porta %{door}"
+    # A gated act's short name, by its command, where the dialog has no words of its own (`gates.acts`) or has a sentence. A
+    # test asks that every command behind a gate has one or the other, short enough for a line.
+    approved:
+      backup:
+        restore: "Restaurar uma cópia"
+        go_back: "Voltar para o Brain anterior"
+        let_go: "Apagar de vez um Brain guardado"
+      decisions:
+        supersede: "Substituir a decisão"
+      inbox:
+        discard: "Descartar o documento da caixa de entrada"
+        move: "Mover arquivos para o Brain"
+      memory:
+        rebuild: "Reconstruir a memória"
+        update: "Atualizar o servidor de memória"
+      people:
+        merge: "Unificar duas pessoas"
+      questions:
+        resume: "Responder e retomar o agente"
+      review:
+        accept_batch: "Aceitar a proposta"
+      settings:
+        door_on: "Ligar uma porta"
     # What a particular an older event lacks reads as, so its line still says something true.
     missing:
       agent: "um agente"
+      approved: "uma ação"
       blocked_by: "outra tarefa"
       from: "versão anterior"
       into: "outra pessoa"
@@ -4622,6 +4654,7 @@ pt-BR:
         retry_unnamed: "A tentativa anterior não reportou o arquivo que escreveu: o Brain não repete a escrita, para não deixar dois arquivos. Confira no Drive e exclua o que houver, e envie de novo."
         no_trash_tool: "%{door}: sem trash_file na lista de ferramentas, o agente não troca o arquivo que ficou incompleto: nada foi iniciado."
         retried: "Esta tentativa já teve a sua nova tentativa."
+        under_way: "%{door}: um envio deste conteúdo já está em andamento. Espere ele terminar e veja como acabou antes de enviar de novo: nada foi iniciado."
       failures:
         timed_out: "O agente não respondeu a tempo: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
         exit: "O agente saiu com o código %{code} antes de confirmar a escrita: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."

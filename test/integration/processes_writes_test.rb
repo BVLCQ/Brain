@@ -449,7 +449,9 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
     assert_equal [ "owner", "ui", nil, "processes.retire" ], Approval.last.values_at(:presence, :via, :quote, :command)
     follow_redirect!
     assert_select "#toasts .alert", text: /PROC-0091 aposentado/
-    assert_select "#toasts form[action=?] input[name='together[]'][value=?]", event_undo_path(Approval.last.events.sole), process.events.sole.id
+    assert_select "#toasts form[action$='/desfazer']", 1
+    assert_select "#toasts form[action=?]", event_undo_path(process.events.sole)
+    assert_select "#toasts input[name='together[]']", 0
 
     # A replayed ticket opens the gate again and writes nothing.
     assert_no_difference [ -> { Approval.count }, -> { Event.count } ] do

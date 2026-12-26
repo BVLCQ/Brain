@@ -106,6 +106,10 @@ pt-BR:
       gate: "%{action}: aposentar ou trazer de volta %{code} é decisão do dono, na sessão dele ou repassada com a fala dele"
   # The activity drawer's line for each event its manifest exports (`exports.events`), as the Core words its own.
   activities:
+    # What the owner approved, in short: the gate's dialog has a sentence (`gates.acts`).
+    approved:
+      processes:
+        retire: "Aposentar o processo"
     actions:
       process_added: "adicionou o processo %{record}"
       process_reinstated: "trouxe de volta %{record}"

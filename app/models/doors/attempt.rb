@@ -47,6 +47,8 @@ class Doors::Attempt < ApplicationRecord
   # nil only on attempts written before the register carried door runs.
   belongs_to :egress_entry, optional: true
 
+  scope :ok, -> { where(status: "ok") }
+
   validates :door, :kind, :payload_digest, :status, presence: true
   validates :status, inclusion: { in: STATUSES }
   validates :presence, inclusion: { in: Current::PRESENCES }

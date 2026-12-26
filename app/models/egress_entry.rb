@@ -17,6 +17,8 @@ class EgressEntry < ApplicationRecord
 
   belongs_to :harness, optional: true
   belongs_to :approval, optional: true
+  # What a door run's agent answered; nil while it works, and for good when it never did.
+  has_one :attempt, class_name: "Doors::Attempt"
 
   validates :host, presence: true, unless: :door_run?
   validates :classification, inclusion: { in: CLASSIFICATIONS }

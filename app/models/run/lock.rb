@@ -10,6 +10,9 @@
 module Run::Lock
   extend self
 
+  # Another holder has it, for one who would not wait.
+  Busy = Class.new(StandardError)
+
   def hold(run, &)
     hold_file(path(run), &)
   end
@@ -22,8 +25,10 @@ module Run::Lock
   # Never held inside a run's execution: flock is taken per open file description, so a nested hold would wait for
   # itself. Nothing nests it today — the starters only enqueue (Run.start), and a run's worker holds the run's lock,
   # never a kind's — keep it that way.
-  def hold_kind(kind, &)
-    hold_file(path_of_kind(kind), &)
+  #
+  # Without `wait`, raises Busy at once when another holds it.
+  def hold_kind(kind, wait: true, &)
+    hold_file(path_of_kind(kind), wait:, &)
   end
 
   # A shared lock is refused only while a holder has its exclusive one, and never keeps a holder waiting longer than
@@ -81,11 +86,12 @@ module Run::Lock
       false
     end
 
-    def hold_file(lock_path)
+    def hold_file(lock_path, wait: true)
       FileUtils.mkdir_p(directory)
 
       File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |file|
-        file.flock(File::LOCK_EX)
+        raise Busy, lock_path.basename.to_s unless file.flock(wait ? File::LOCK_EX : File::LOCK_EX | File::LOCK_NB)
+
         yield
       ensure
         file.flock(File::LOCK_UN)

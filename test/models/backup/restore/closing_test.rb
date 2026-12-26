@@ -208,6 +208,19 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     end
   end
 
+  # His yes was spent by a send after the copy was made (#374): the Brain that comes back never sends under it again.
+  test "withdraws a yes to a door that the Brain that left had already spent" do
+    door = DoorSetting.find_by!(door: "exports")
+    yes = Approval.create!(approvable: door, presence: "owner", via: "ui", payload_digest: "a")
+    sent = lambda do
+      Doors::Attempt.create!(door: door.door, kind: "drive_file", payload_digest: "a", presence: "owner", status: "ok", harness: harnesses(:claude_code),
+        approval: yes, tools: [], report: {}, denials: [], read_back: {})
+    end
+
+    assert Approval.active.exists?(yes.id)
+    going_live(another_brain(&sent)) { assert_not Approval.active.exists?(yes.id) }
+  end
+
   test "turns all of it off when the Brain that left cannot be read, and says why; and when it cannot, nothing is half done" do
     going_live(nil) do |told|
       assert_empty open_now

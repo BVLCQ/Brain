@@ -3,6 +3,8 @@
 module ActivitiesHelper
   # The longest a particular reads in a line: a line is one line, whatever an agent wrote in the event.
   LINE_VALUE_MAX = 80
+  # An approved act's name, so that the code after it still fits in the value.
+  ACT_MAX = 60
 
   # The drawer's filter by who acted (the owner's pick D of `atividade`): everyone (""), then the owner, an agent, an
   # Auto-sync run, an extension and the system.
@@ -21,9 +23,9 @@ module ActivitiesHelper
   end
 
   # An undo reads as what it took back (E-11), so the history says both: "Você fechou TASK-0012", then "Você desfez:
-  # fechou TASK-0012".
+  # fechou TASK-0012". An approval's reads as its own line, "retirou a aprovação de …": the act it approved was not undone.
   def activity_line(event)
-    if event.undoes_event
+    if reads_as_undo?(event)
       t("activities.line_undo", who: activity_who(event), what: activity_what(event.undoes_event))
     else
       t("activities.line", who: activity_who(event), what: activity_what(event))
@@ -46,7 +48,7 @@ module ActivitiesHelper
   end
 
   def activity_summary(event)
-    if event.undoes_event
+    if reads_as_undo?(event)
       t("activities.summary_undo", what: activity_what(event.undoes_event))
     else
       activity_what(event)
@@ -108,6 +110,8 @@ module ActivitiesHelper
   end
 
   private
+    def reads_as_undo?(event) = event.undoes_event && !event.action.approval_withdrawn?
+
     def activity_who(event)
       t(event.actor_kind, scope: "activities.who", name: event.actor_name.present? ? Gate::Line.id(event.actor_name) : t("activities.who.unnamed"))
     end
@@ -129,11 +133,34 @@ module ActivitiesHelper
     def activity_value(event, name)
       return activity_record(event) if name == "record"
 
-      value = event.particulars[name]
+      value = name == "approved" ? activity_approved(event) : event.particulars[name]
       value = value.join(", ") if value.is_a?(Array)
       if value.is_a?(String) || value.is_a?(Numeric)
         value.to_s.squish.truncate(LINE_VALUE_MAX, omission: "…").presence
       end || t(name, scope: [ :activities, :missing_in, event.action.to_sym ], default: t(name, scope: "activities.missing"))
+    end
+
+    # What an approval was of, from its own event (Approval#state): the act a gate asked about, by its command's name and the
+    # code of its record; without a command, the record, or what goes out by a door. Nil when the event names none of them.
+    def activity_approved(event)
+      command, approvable = event.particulars.values_at("command", "approvable").map(&:to_s)
+      code = approvable if Codes.parse(approvable) == approvable
+
+      if command.present?
+        act = activity_approved_act(command)
+        code ? t("activities.approved_of", act:, code:) : act
+      elsif approvable.present? && !approvable.match?(/#\d+\z/)
+        code || t("activities.approved_act", act: t("activities.approved_door", door: approvable))
+      end
+    end
+
+    # A command's short name: its own, or the words its gate's dialog has for it, or an extension's summary of it; a command
+    # this Brain does not know any more is just an act.
+    def activity_approved_act(command)
+      name = I18n.t("activities.approved.#{command}", default: [ :"gates.acts.#{command}", "" ])
+      name = ExtensionCommand.all.find { it.name == command }&.declaration&.summary unless name.is_a?(String) && name.present?
+
+      name ? t("activities.approved_act", act: name.truncate(ACT_MAX, omission: "…")) : t("activities.missing.approved")
     end
 
     # An undeclared action's generic verb: the longest of `other_verbs` its last words are, or "mudou".

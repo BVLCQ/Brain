@@ -19,13 +19,15 @@ class ApplicationController < ActionController::Base
     # The toast of a write the owner made offers Desfazer for what the request recorded (E-11), which a redirect carries
     # to the next page in the flash. It is offered only when every event of the request takes an undo: one that does not
     # (a Saúde fix with no inverse) is a toast with no button, and its reason is in the drawer, never half of a change.
-    # Nor is it offered for more events than one undo takes together: the button would only be refused.
+    # Nor is it offered for more events than one undo takes together: the button would only be refused. The approval a gate
+    # took is no part of it: it was spent by the act, which is what comes back, and the record of his yes stays (#374).
     def offer_undo
       ids = undo_event_ids
-      return if ids.size > Event::Undoable::TOGETHER_MAX + 1
-
       events = Event.where(id: ids).order(:id).to_a
-      flash[:undo] = ids.sort if events.size == ids.size && Event.undo_states(events, ignoring: ids).values.all?(:undoable)
+      changes = events - Event.spent_approvals(events)
+      if changes.size.between?(1, Event::Undoable::TOGETHER_MAX + 1) && events.size == ids.size && Event.undo_states(changes, ignoring: ids).values.all?(:undoable)
+        flash[:undo] = changes.map(&:id)
+      end
     end
 
     # The events the toast's Desfazer takes back: what the request recorded, unless a controller knows that one inverse
