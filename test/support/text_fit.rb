@@ -63,4 +63,27 @@ module TextFit
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: own[0], height: own[1], deviceScaleFactor: 1, mobile: true)
     end
   end
+
+  # Every part of a table's rows (a word, a code, a button) stands inside the window, and none is cut in a box of its own,
+  # with this computer's letters and with wider ones, as CI's Linux draws them.
+  def assert_rows_fit(scope)
+    assert_page_settled
+    %w[ normal 0.12em ].each do |spacing|
+      past = page.evaluate_script(<<~JS, "#{scope} tbody tr", spacing)
+        ((rows, spacing) => {
+          const letters = new CSSStyleSheet()
+          letters.replaceSync(`* { letter-spacing: ${spacing} !important; transition: none !important }`)
+          document.adoptedStyleSheets.push(letters)
+          const past = [ ...document.querySelectorAll(`${rows}, ${rows} *`) ].filter((part) => {
+            const { left, right } = part.getBoundingClientRect()
+            const cut = getComputedStyle(part).display !== "inline" && part.scrollWidth > part.clientWidth + 1
+            return part.checkVisibility() && (left < 0 || right > innerWidth || cut)
+          }).map((part) => part.outerHTML.slice(0, 120))
+          document.adoptedStyleSheets.pop()
+          return past
+        })(arguments[0], arguments[1])
+      JS
+      assert_empty past, "#{scope}, letter spacing #{spacing}"
+    end
+  end
 end

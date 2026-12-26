@@ -6,21 +6,22 @@
     for all its entries at once (`undo_states`), a live entry for itself. The Desfazer of an approval, a door's still in
     force, says that it takes back nothing that already left. An autonomous change says, under what was done, the hard signal it rested
     on (spec/04 §3): the list preloads the signals (`evidences`), a live entry reads its own. The row says whose it is
-    for the filter by who acted. The agent's words in it are data, escaped like everywhere else. %>
+    for the filter by who acted. The agent's words in it are data, escaped like everywhere else. On a phone the columns stand
+    one under the other, so nothing is past the edge (issue 389): when, who and the code, then what was done, then Desfazer. %>
 <% undo = local_assigns[:undo_states] ? undo_states.fetch(event.id) { event.undo_state } : event.undo_state %>
 <% evidence = local_assigns[:evidences] ? evidences[event.particulars["evidence_id"]] : event.evidence %>
-<%= tag.tr id: (dom_id(event) if local_assigns[:live]), class: "align-top",
+<%= tag.tr id: (dom_id(event) if local_assigns[:live]), class: "align-top max-shell:grid max-shell:grid-cols-[auto_minmax(0,1fr)_auto] max-shell:gap-x-3 max-shell:gap-y-1 max-shell:border-b max-shell:border-base-300 max-shell:px-1 max-shell:py-3 max-shell:last:border-b-0 max-shell:*:border-0 max-shell:*:p-0",
   data: { activity_filter_target: "entry", actor: activity_filter(event) } do %>
   <td class="whitespace-nowrap font-mono text-xs text-muted"><%= activity_time(event) %></td>
-  <td class="min-w-28 text-xs" data-activity-who><%= activity_actor(event) %></td>
-  <td class="min-w-64">
+  <td class="text-xs shell:min-w-28 max-shell:wrap-anywhere" data-activity-who><%= activity_actor(event) %></td>
+  <td class="shell:min-w-64 max-shell:order-1 max-shell:col-span-full max-shell:wrap-anywhere">
     <span class="<%= class_names("block", "line-through text-muted": undo == :undone, "font-medium": undo != :undone) %>" data-activity-what><%= activity_summary(event) %></span>
     <% if evidence %>
       <span class="block text-xs text-muted" data-activity-evidence><%= t(".evidence", kind: activity_evidence_kind(evidence)) %></span>
     <% end %>
     <details class="text-xs">
       <summary class="cursor-pointer text-muted"><%= t(".details") %></summary>
-      <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+      <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 max-shell:grid-cols-[auto_minmax(0,1fr)]">
         <% activity_fields(event).each do |label, value| %>
           <dt class="text-muted"><%= label %></dt>
           <dd class="break-words font-mono"><%= value %></dd>
@@ -29,7 +30,7 @@
     </details>
   </td>
   <td class="whitespace-nowrap"><%= record_code(event.code) if event.code.present? %></td>
-  <td class="text-right">
+  <td class="text-right max-shell:order-2 max-shell:col-span-full max-shell:text-left">
     <% case undo %>
     <% when :undoable %>
       <% if (left_out = event.undo_leaves_out).any? %>

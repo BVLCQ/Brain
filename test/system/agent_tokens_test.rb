@@ -136,3 +136,27 @@ class AgentTokensSystemTest < ApplicationSystemTestCase
       Current.set(presence: "agent", actor_name: "claude-code") { Task.open(title:, prov: "observado", source: "SRC-0007") }
     end
 end
+
+# On a phone each token's columns stand one under the other, with Revogar in sight (#389).
+class AgentTokensMobileTest < MobileSystemTestCase
+  setup do
+    reduce_motion
+    acting_as(:owner) { AccessToken.issue(name: "Codex no notebook da padaria da esquina", scopes: %w[ read relay write ]) }
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "shows each token whole, with its Revogar, and a new one's box, inside the screen" do
+    visit settings_agents_path
+    fill_in "Nome do agente", with: "Cursor do balcão"
+    click_button "Criar token"
+    assert_selector "[data-issued-token='Cursor do balcão']"
+    assert_rows_fit "#access_tokens_list"
+    assert_selector "#access_tokens_list tbody tr", text: /Criado: .*Último uso: /m, count: 2
+    assert_no_axe_violations
+
+    accept_confirm { within("tr[data-access-token^='Codex']") { click_button "Revogar" } }
+    assert_no_selector "tr[data-access-token^='Codex']"
+    assert_text_fits "[data-issued-token]", "[data-issued-token]"
+  end
+end

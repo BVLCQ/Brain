@@ -1,0 +1,23 @@
+{
+  "name": "fix-389",
+  "description": "Issue 389: on a phone each entry of Atividade shows what was done, its code and its Desfazer (or why it has none) inside the screen, on the page and in the drawer, and so does each token on Agentes with its Revogar; the desktop tables are as they were.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'owner = ->(&act) { Current.set(presence: \"owner\", actor_kind: \"owner\", &act) }; owner.() { AccessToken.issue(name: \"Codex no notebook da padaria\", scopes: %w[ read relay ]) }; owner.() { AccessToken.issue(name: \"Cursor do balcão\", scopes: %w[ read ]).revoke }; Current.set(presence: \"agent\", actor_kind: \"agent\", actor_name: \"claude-code\") { Task.open(title: \"Conferir a tabela de preços do balcão\", prov: \"observado\", source: \"SRC-0001\") }', then start the server. It changes nothing.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/atividade"},
+    {"wait_for": "main tbody tr [data-command=undo-entry]"},
+    {"expect_text": "Não se desfaz: um token revogado continua revogado"},
+    {"screenshot": "fix-389-atividade"},
+    {"goto": "/"},
+    {"click": "button[aria-controls=activity]"},
+    {"wait_for": "#activity_list [data-command=undo-entry]"},
+    {"screenshot": "fix-389-gaveta"},
+    {"goto": "/configuracoes/agentes"},
+    {"click": "#access-tokens-title"},
+    {"wait_for": "[data-command=token-revoke]"},
+    {"screenshot": "fix-389-tokens"}
+  ]
+}
