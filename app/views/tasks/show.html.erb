@@ -133,7 +133,7 @@
             <%= render "tasks/field", label: t(".fields.origin") do %><%= @task.origin %><% end %>
           <% end %>
           <% if @task.link.present? %>
-            <%= render "tasks/field", label: t(".fields.link") do %><span class="break-all"><%= @task.link %></span><% end %>
+            <%= render "tasks/field", label: t(".fields.link") do %><% if @page.step %><%= link_to @page.step.name, @page.step.path, class: "link" %><% else %><span class="break-all"><%= @task.link %></span><% end %><% end %>
           <% end %>
         </dl>
 

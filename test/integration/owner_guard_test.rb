@@ -38,6 +38,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   SAMPLES = {
     "goal" => { id: "GOAL-91" },
     "setup_step" => { step: "voce" },
+    "setup_skip" => { step: "sobre" },
     "project" => { id: "PROJ-91.1" },
     "proposal" => { id: "PROP-0901" },
     "question" => { id: "ASK-0901" },

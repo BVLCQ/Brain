@@ -1,0 +1,25 @@
+<%# What the agent makes of what he wrote, one thing at a time, so no key has two controls: the proposal that waits for him;
+    the draft under way, or stopped where he can take it up; or Pedir a proposta (`p`), with how the last one ended when it
+    proposed nothing. %>
+<% ended = draft.steps.first if draft&.succeeded? %>
+<% if profile&.proposal %>
+  <%= render "configurations/profiles/proposal", profile:, return_to: @step.path %>
+<% else %>
+  <% if draft && !draft.finished? %><%= render "runs/run", run: draft %><% end %>
+  <% unless draft&.active? && !draft.interrupted? %>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="setup-draft" data-setup-draft>
+      <div class="card-body gap-3">
+        <h2 id="setup-draft" class="font-semibold"><%= t("setup.drafts.title") %></h2>
+        <% if ended && (ended.warned? || ended.asked?) %>
+          <p role="status" class="text-sm" data-draft-ended><%= Gate::Line::Marks.visible(ended.message) %></p>
+          <% if ended.asked? %><%= link_to t("runs.actions.review"), reviews_path(tipo: "perguntas"), class: "link w-fit text-sm" %><% end %>
+        <% end %>
+        <p class="text-sm text-muted"><%= agent ? t("setup.drafts.text", agent: agent.name) : t("setup.drafts.no_agent", reason: no_agent) %></p>
+        <% if agent %>
+          <%= tag.button t(draft ? "setup.drafts.ask_again" : "setup.drafts.ask"), type: "submit", form: "answers", name: "ask", value: "1", class: "btn btn-soft btn-sm w-fit",
+            **hotkey_options("p", data: { command: "setup-draft" }) %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+<% end %>

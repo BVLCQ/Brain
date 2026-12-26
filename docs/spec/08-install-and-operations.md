@@ -252,6 +252,30 @@ conversa" (B-13):
   `Person` (how he is called, with the full name as an alias) and his `Profile` together. Only he may, in person, and it is no
   command. Sent again, it corrects both. Shifts are saved as he adds them, by `settings.shift_add` and `settings.shift_remove`.
 
+**Sobre você, and Pular** (P8-04b):
+
+- `sobre` is settled when the profile has its "about", or when he gave the step an original that he did not discard.
+- It asks three short questions, takes up to five documents of 32 MB, or both. Continuar keeps the answers as one original
+  and each document as another, with the source "configuração: sobre". One event (`setup_given`, with an undo) names every
+  original he gave, one Brain already had included, since the same bytes record nothing when they come again: the step's
+  list, whether it is settled, the documents of the task it closes and what the agent reads all come from it. Nothing here
+  writes the profile. A refusal says everything at once and keeps what he typed.
+- "Pedir a proposta" (`p`) keeps the same form and starts the live job `setup_draft`: the first connected agent Brain can
+  restrict, unattended, with a token of its own that ends with the step. It follows the prompt `profile` on the newest 20
+  originals of the step, which asks for a proposal and nothing else; its token is any unattended run's, so it could write
+  what such a run may, and never an act of the owner's. A second one waits until the agent of a canceled one ends. The
+  proposal shows on the step, as on Configurações › Perfil, and he applies (`a`) or discards (`x`) it there, by the same
+  commands. With no agent, the step says so and what he wrote stays kept.
+- **Pular** (`u`) is on every step that carries what only he knows, but `voce`, whom the task needs. It leaves one task of
+  his (`mine`, origin "Configuração", `link` to the step: "Completar seu perfil" for `sobre`). While that task is open, a
+  second press or tab finds it, its page has the step as a link, the step says which task it became, and the resume passes
+  over the step. Doing the step and Continuar closes the task, with the newest 20 originals as its documents; Pular after
+  that opens a new one. An agent's task with that link, or one he linked by hand, is not the skip's and is never closed by
+  it. With no owner yet, Pular is refused.
+- **Configuração guiada**, on Configurações › Visão geral, lists every step with where it stands (feito, falta preencher,
+  pulado with its task, nada a preencher) and a link. **Início** has a banner, "A configuração não terminou", while there is
+  no owner (Q-60 A).
+
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
 ## 5. Updates (B-08, B-15)

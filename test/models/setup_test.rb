@@ -37,7 +37,9 @@ class SetupTest < ActiveSupport::TestCase
     assert_equal "inicio", Setup.new.resume("inicio").key
     assert_equal "voce", Setup.new.resume("memoria").key, "a step that is not there is no place to go"
     introduce(name: "Você (demo)", called: "Você (demo)")
-    assert_equal Setup.new.steps.last, Setup.new.resume
+    assert_equal "sobre", Setup.new.resume.key
+    Profile.first.update_columns(about: "Cuido da padaria.")
+    assert_equal Setup.new.steps.last, Setup.new.resume, "nothing is missing"
 
     forget_the_owner
     assert_equal "voce", Setup.new.resume.key, "a Brain in use has nothing to start from zero"
@@ -71,11 +73,11 @@ class SetupTest < ActiveSupport::TestCase
   end
 
   test "lists only the steps that are built, and an extension's while it is on" do
-    assert_equal %w[ inicio voce app ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre app ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio voce batches app ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre batches app ], Setup.new.steps.map(&:key)
     turn_off_test_extension
-    assert_equal %w[ inicio voce app ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre app ], Setup.new.steps.map(&:key)
   end
 
   test "offers another way to begin while its extension is off, and its step once it is on" do
@@ -83,9 +85,9 @@ class SetupTest < ActiveSupport::TestCase
 
     register_a_beginning
     assert_equal %w[ mudanca ], Setup.new.beginnings.map(&:key)
-    assert_equal %w[ inicio voce app ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre app ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio mudanca voce batches app ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio mudanca voce sobre batches app ], Setup.new.steps.map(&:key)
   end
 
   test "creates the owner and his profile together, his full name as an alias" do

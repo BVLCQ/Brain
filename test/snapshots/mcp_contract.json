@@ -3228,6 +3228,10 @@
       ]
     },
     {
+      "name": "profile",
+      "description": "Propõe o perfil do dono a partir do que ele escreveu ou enviou no passo Sobre você da configuração. Use quando o pedido nomear os originais desse passo; o dono aplica ou descarta a proposta."
+    },
+    {
       "name": "project",
       "description": "O estado de um projeto: entregáveis, tarefas abertas, saúde do prazo, pessoas envolvidas e a evidência recente. Use quando o dono perguntar por um projeto.",
       "arguments": [

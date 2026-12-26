@@ -11,6 +11,9 @@ class PromptsTest < ActiveSupport::TestCase
     project publish recap setup share slack timeline todo update upgrade week
   ].freeze
 
+  # Brain 3's own: the setup's draft of the profile (C-10, P8-04b).
+  OWN = %w[ profile ].freeze
+
   # Dropped, with the ruling that dropped each: the outbox (Slack messages) and the feedback moulds.
   DROPPED = { "outbox" => "J-02", "feedback" => "P-07" }.freeze
 
@@ -88,9 +91,10 @@ class PromptsTest < ActiveSupport::TestCase
   # not built yet.
   TOOL_REFERENCE = /`((?:brain_[a-z_]+|#{BrainMcp::Group::READ_TOOLS.join("|")}))(?:\.([a-z_]+))?`/
 
-  test "has one prompt for every kept Brain 2 skill, and none for a dropped one" do
+  test "has one prompt for every kept Brain 2 skill, none for a dropped one, and Brain 3's own" do
     assert_equal 29, V2_SKILLS.size
-    assert_equal V2_SKILLS.sort, (prompt_names + DROPPED.keys).sort
+    assert_equal V2_SKILLS.sort, (prompt_names - OWN + DROPPED.keys).sort
+    assert_empty OWN - prompt_names
     assert_empty prompt_names & DROPPED.keys
     assert_equal({ "outbox" => "J-02", "feedback" => "P-07" }, DROPPED)
   end

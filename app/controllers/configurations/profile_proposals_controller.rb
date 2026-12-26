@@ -22,7 +22,7 @@ class Configurations::ProfileProposalsController < Configurations::BaseControlle
     @profile = Profile.order(:id).first!.discard_proposal
 
     respond_to do |format|
-      format.html { redirect_to settings_profile_path, status: :see_other, notice: t("configurations.profile_proposals.destroy.done") }
+      format.html { redirect_to back_to(settings_profile_path), status: :see_other, notice: t("configurations.profile_proposals.destroy.done") }
       format.json { render :show, layout: "command", locals: { summary: t("configurations.profile_proposals.destroy.done") } }
     end
   end

@@ -83,8 +83,7 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
 
     assert_select "h1", count: 1, text: "Bem-vindo ao Brain"
     assert_select "nav [aria-current=step]", text: "Boas-vindas"
-    assert_select "[data-step]", count: 3
-    assert_equal %w[ 1 2 3 ], css_select("[data-step]").map { it["data-content"] }
+    assert_equal (1..Setup.new.steps.size).map(&:to_s), css_select("[data-step]").map { it["data-content"] }
     assert_select "[data-beginning]", count: 1, text: /Começar do zero/
     assert_select "main", text: /importa|demonstração|em breve/i, count: 0
     assert_select "a[href='/configuracao/voce'][aria-keyshortcuts='Meta+Enter Control+Enter']", text: "Continuar"
@@ -97,7 +96,7 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
 
     get "/configuracao/batches"
     assert_equal [ [ "✓", "Boas-vindas · feito" ], [ "!", "Você e sua rotina falta preencher" ] ], shown.call.first(2)
-    assert_equal "3", shown.call.third.first
+    assert_equal "4", shown.call.fourth.first
     acting_as(:owner) { Setup::Introduction.new(name: "Você (demo)", called: Person.owner.name).save }
     get "/configuracao/batches"
     assert_equal [ "✓", "Você e sua rotina · feito" ], shown.call.second

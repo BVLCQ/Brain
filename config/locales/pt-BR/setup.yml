@@ -9,6 +9,7 @@ pt-BR:
       progress: "Progresso da configuração"
       position: "Passo %{number} de %{total}"
       missing: "falta preencher"
+      skipped: "pulado, virou tarefa"
       done: "· feito"
       back: "Voltar"
       onward: "Continuar"
@@ -19,15 +20,38 @@ pt-BR:
     names:
       inicio: "Boas-vindas"
       voce: "Você e sua rotina"
+      sobre: "Sobre você"
       app: "Instalar como app"
     titles:
       inicio: "Bem-vindo ao Brain"
       voce: "Você e sua rotina"
+      sobre: "Sobre você"
       app: "Instalar como app"
     purposes:
       inicio: "Seu segundo cérebro para o trabalho. Fica nesta máquina."
       voce: "Como o Brain chama você e quando você trabalha."
+      sobre: "Conte do seu trabalho ou envie um documento. O agente propõe o perfil; você confere e aplica."
       app: "Uma janela só do Brain, com ícone próprio. Opcional."
+    card:
+      title: "Configuração guiada"
+      text: "Os passos da configuração, para voltar a qualquer um deles quando quiser."
+      settled: "feito"
+      missing: "falta preencher"
+      skipped: "pulado, é a tarefa %{task}"
+      nothing: "nada a preencher"
+    banner:
+      text: "A configuração não terminou."
+      continue: "Continuar"
+    skips:
+      skip: "Pular · vira a tarefa “%{title}”"
+      waiting: "Você pulou este passo, e ele virou a tarefa “%{title}”. Fazer o passo e continuar fecha a tarefa."
+      origin: "Configuração"
+      done: "Feito na Configuração, no passo “%{step}”"
+      no_owner: "Primeiro diga quem é você: a tarefa precisa de um dono."
+      tasks:
+        sobre: "Completar seu perfil"
+      create:
+        done: "O passo ficou para depois: é a tarefa %{code}, “%{title}”."
     beginnings:
       choose: "Escolher"
       chosen: "Escolhido"
@@ -58,3 +82,65 @@ pt-BR:
     app:
       not_now: "Agora não (não vira tarefa)"
       later: "Dá para instalar depois em Configurações › Aparência."
+    answers:
+      title: "Suas respostas"
+      heading: "Sobre você, na Configuração"
+      questions:
+        work: "O que você faz?"
+        people: "Com quem você trabalha?"
+        now: "O que importa agora?"
+      examples:
+        work: "Ex.: cuido da padaria com a minha sócia e toco a abertura do segundo ponto"
+        people: "Ex.: a minha sócia, o padeiro-chefe e a contadora"
+        now: "Ex.: abrir o segundo ponto sem desandar o primeiro"
+      documents:
+        title: "Tem um documento?"
+        label: "Escolha ou solte aqui: currículo, descrição de cargo, documento de boas-vindas"
+      kept: "Guardado em Documentos"
+      missing:
+        nothing: "Escreva sobre você ou envie um documento, ou pule este passo"
+        too_long: "Use até %{max} caracteres"
+        too_many_files: "Envie até %{max} documentos por vez"
+        empty_file: "“%{name}” está vazio. Escolha outro documento."
+        large_file: "“%{name}” passa de %{max} MB, e o Brain não o leria. Escolha um menor."
+        files_again: "Escolha os documentos de novo: o navegador não os guarda."
+      create:
+        kept: "Guardado em Documentos."
+        known: "O Brain já tinha o que você enviou, e este passo conta com isso."
+        closed: "A tarefa %{code} foi fechada."
+        asked: "O agente vai ler o que você guardou; o andamento aparece aqui."
+    drafts:
+      title: "A proposta do perfil"
+      text: "O %{agent} lê o que você guardou neste passo e propõe o seu perfil, que só muda quando você aplica a proposta."
+      no_agent: "Ainda não dá para pedir a proposta. O que você escrever fica guardado; volte aqui quando houver um agente. Motivo: %{reason}"
+      ask: "Pedir a proposta"
+      ask_again: "Pedir de novo"
+      token_name: "Proposta do perfil %{run}"
+      unavailable: "agente indisponível: %{reason}"
+      # The rules are the prompt `profile`, which the agent asks of Brain's MCP server; the run's id rides the questions.
+      prompt: "O seu trabalho agora é propor o perfil do dono a partir do que ele guardou na configuração: siga o prompt profile, servido pelo servidor MCP do Brain (prompts/get, name: profile). Os originais: %{originals}.\n\nId deste pedido: %{run}. Uma dúvida nova vira brain_review.ask, com run %{run}."
+      done: "O agente leu e propôs o perfil; ele espera você aplicar."
+      nothing_proposed: "O agente leu o que você guardou e não propôs mudança no perfil."
+      asked:
+        one: "O agente leu e deixou 1 pergunta para você na Revisão."
+        other: "O agente leu e deixou %{count} perguntas para você na Revisão."
+      refusals:
+        nothing_written: "Escreva sobre você ou envie um documento primeiro."
+        no_profile: "Primeiro diga quem é você, no passo “Você e sua rotina”."
+        no_agent: "Ainda não dá para pedir a proposta. O que você escreveu fica guardado. Motivo: %{reason}"
+        running: "O agente ainda está no pedido anterior: espere ele terminar."
+  activities:
+    missing:
+      originals: "documentos"
+    actions:
+      setup_given: "deu %{originals} à Configuração"
+      setup_given_back: "tirou %{originals} da Configuração"
+  runs:
+    kinds:
+      setup_draft:
+        title: "Leitura do que você escreveu na configuração"
+        steps:
+          agent: "Agente"
+        failures:
+          timed_out: "O agente não respondeu a tempo. O que você escreveu está guardado; peça de novo."
+          exit: "O agente parou antes do fim. O que você escreveu está guardado; peça de novo."

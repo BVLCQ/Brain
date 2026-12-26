@@ -2914,10 +2914,11 @@
       "title": "Configuração 3 · Sobre você",
       "route": "/configuracao/sobre",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner writes about his work or drops a file (CV, role description); the agent proposes a profile.",
       "rules": [
-        "Skipping a step that carries information creates a visible task (U6)."
+        "Skipping it leaves one open task of his (U6); doing the step closes it.",
+        "The agent proposes the profile; only the owner applies it."
       ],
       "layout": [
         {
@@ -2926,12 +2927,19 @@
           "items": []
         },
         {
-          "kind": "field",
-          "text": "Texto livre"
+          "kind": "form",
+          "text": "Continuar",
+          "items": [
+            "O que você faz?",
+            "Com quem você trabalha?",
+            "O que importa agora?",
+            "Tem um documento?"
+          ]
         },
         {
-          "kind": "image",
-          "text": "ou solte um arquivo"
+          "kind": "button",
+          "text": "Pedir a proposta",
+          "primary": false
         },
         {
           "kind": "button",
@@ -2940,7 +2948,7 @@
         },
         {
           "kind": "button",
-          "text": "Pular (vira tarefa)",
+          "text": "Pular · vira a tarefa “Completar seu perfil”",
           "primary": false
         }
       ]

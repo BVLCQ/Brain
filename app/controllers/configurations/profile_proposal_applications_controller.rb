@@ -9,7 +9,7 @@ class Configurations::ProfileProposalApplicationsController < Configurations::Ba
     @profile = Profile.order(:id).first!.apply_proposal
 
     respond_to do |format|
-      format.html { redirect_to settings_profile_path, status: :see_other, notice: t("configurations.profile_proposal_applications.create.done") }
+      format.html { redirect_to back_to(settings_profile_path), status: :see_other, notice: t("configurations.profile_proposal_applications.create.done") }
       format.json { render "configurations/profile_proposals/show", layout: "command", locals: { summary: t("configurations.profile_proposal_applications.create.done") } }
     end
   end

@@ -7,15 +7,22 @@ class Setup::BaseController < ApplicationController
   layout "setup"
 
   private
-    def load_step(step, introduction: nil)
+    # `form` is what he sent and was refused, to show it again as he typed it.
+    def load_step(step, form: nil)
       @step = step
-      @settled = @setup.steps.index_with { @setup.settled?(it) }
+      @lines = @setup.lines
 
       case step.key
       when "inicio" then load_beginnings
-      when "voce" then load_week(introduction)
+      when "voce" then load_week(form)
+      when "sobre" then load_answers(form)
       when "app" then @browser = BrowserName.of(request)
       end
+    end
+
+    # Where Continuar and Pular go from a step.
+    def onward_path(step)
+      @setup.after(step)&.path || root_path
     end
 
     # The way to begin that Continuar takes: the one he chose (`caminho`), or none, which is a new Brain.
@@ -29,5 +36,14 @@ class Setup::BaseController < ApplicationController
       @shifts = Shift.ordered.to_a
       @week = @shifts.flat_map(&:stretches).group_by(&:first)
       @zone = Current.zone
+    end
+
+    def load_answers(answers)
+      @answers = answers || Setup::Answers.new
+      @originals = Setup::Answers.originals.with_attached_file.to_a
+      @profile = Profile.order(:id).first
+      @draft = Setup::Draft.last
+      @agent = AutoSync.agent
+      @no_agent = Harness::AgentStep.unavailable_reason
     end
 end

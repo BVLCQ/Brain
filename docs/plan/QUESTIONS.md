@@ -1001,7 +1001,7 @@ of the sidebar while Brain has no owner (P8-04a).
 - C The wizard opens at every launch until "Pronto"
 - D Nothing but the card
 
-**Default until the owner answers: A, built by P8-04b; until it lands, the sidebar's link is the way back.** If not A: a small change in P8-04b.
+**Default until the owner answers: A, built by P8-04b.** If not A: a small change to those three.
 
 ### Q-61 How does the import from Brain 2 appear while its extension is off? (2026-12-25)
 

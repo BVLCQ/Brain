@@ -15,9 +15,11 @@ class Configurations::Overview
     end
   end
 
-  attr_reader :lines, :extensions_off
+  # `setup` is the guided setup's steps, each with where it stands (Setup::Line).
+  attr_reader :lines, :extensions_off, :setup
 
   def initialize
+    @setup = setup_lines
     @lines = Nav::SETTINGS.drop(1).map { line_for(it) }
     @extensions_off = Extension.off.order(:name).map { it.manifest&.title || it.name }
   rescue ActiveRecord::StatementInvalid # Extensões' own line says that it could not be read
@@ -34,6 +36,14 @@ class Configurations::Overview
   end
 
   private
+    # A table that cannot be read leaves the setup's card out: Saúde's line says so.
+    def setup_lines
+      Setup.new.lines
+    rescue ActiveRecord::StatementInvalid => error
+      Rails.error.report(error, handled: true, context: { overview: "setup" })
+      []
+    end
+
     def line_for(setting)
       level, summary = send(setting.key)
       Line.new(setting:, level:, summary:)

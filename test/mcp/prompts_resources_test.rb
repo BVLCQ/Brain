@@ -24,7 +24,7 @@ class McpPromptsResourcesTest < ActionDispatch::IntegrationTest
     prompts = rpc("prompts/list").fetch("prompts").index_by { it["name"] }
 
     assert_equal Brain::SkillPack.prompts.map(&:name).sort, prompts.keys.sort
-    assert_equal 27, prompts.size
+    assert_equal 28, prompts.size
     assert_equal Brain::SkillPack.find("dump").description, prompts.dig("dump", "description")
     assert_nil prompts.dig("dump", "arguments")
     assert_equal [ { "name" => "pedido", "description" => Brain::SkillPack.find("todo").argument, "required" => false } ], prompts.dig("todo", "arguments")

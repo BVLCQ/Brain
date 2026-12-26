@@ -3,6 +3,14 @@
     did alone on the right, to check at a glance; the extensions' blocks join the right column after the goals, where
     pick A draws Foco da semana. One column below lg. Read-only until P3-08 wires the inline answers. %>
 <% content_for :title, t(".title") %>
+<% if @shell&.first_run? %>
+  <% content_for :banner do %>
+    <div role="status" class="alert alert-soft alert-warning mb-4" data-setup-banner>
+      <span><%= t("setup.banner.text") %></span>
+      <%= link_to t("setup.banner.continue"), setup_path, class: "btn btn-sm btn-primary" %>
+    </div>
+  <% end %>
+<% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose", day: day_label(Current.today)) %>
 <%= render "home/shift_hint" %>
 

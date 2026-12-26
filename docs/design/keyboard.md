@@ -204,12 +204,15 @@ Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which op
 waits; the same letters as Revisão's aceitar and rejeitar) and `n` (Nova área, on Áreas). Atalhos gives no key to its own
 lines: one Salvar per page, and a number key there would collide with the keys it sets.
 
-Configuração, the setup wizard (P8-04a), is outside the shell and has no global key but `?`. Every step has ⌘↵ (Continuar), `v`
-(Voltar, from the second step on) and `q` (Sair e continuar depois). Boas-vindas has `a`, `b`… (Escolher, on the cards in their
-order). Instalar como app (P8-04g) has `u` (Agora não), and its panel, there and on Aparência › App, `i` (Instalar o Brain como
-app, only while the browser offers it) and `o` (Usa outro navegador?). On Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While
-Brain has no owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves
-the setup comes back to it, so no page may use `q` for something else.
+Configuração, the setup wizard (P8-04a), is outside the shell and has no global key but `?`. Every step has ⌘↵ (Continuar),
+`v` (Voltar, from the second step on) and `q` (Sair e continuar depois). Boas-vindas has `a`, `b`… (Escolher, on the cards in
+their order). A step that can be skipped has `u` (Pular). Sobre você has `p` (Pedir a proposta) and, while a proposal waits
+in its place, `a` (Aplicar) and `x` (Descartar), as on Perfil; ⌘↵ works from inside its boxes, where ↵ breaks the line.
+Instalar como app (P8-04g) has `u` (Agora não), and its panel, there and on Aparência › App, `i` (Instalar o Brain como app,
+only while the browser offers it) and `o` (Usa outro navegador?). On
+Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While Brain has no
+owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves the setup
+comes back to it, so no page may use `q` for something else.
 
 Memória (P5-10a, P5-10b, P5-10h, the owner's pick C) has `s` (Sincronizar agora), `r` (Reconstruir…, which opens the
 preview whose Reconstruir is mouse-only), `p` (Reparar) and `u` (Atualizar, which opens its gate, whose Aceitar is `a`

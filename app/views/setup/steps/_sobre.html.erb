@@ -1,0 +1,58 @@
+<%# Sobre você, the owner's pick C of `wz-sobre` ("Três perguntas guiadas"): three short questions, a document beside them, and
+    under it what the agent makes of both. Continuar keeps what he wrote and goes on; Pedir a proposta keeps it, asks the
+    agent and stays. What he typed stays through a live refresh until he sends it. %>
+<% errors = @answers.errors %>
+<% if errors[:nothing] %>
+  <p role="alert" class="alert alert-soft alert-error"><%= errors[:nothing] %></p>
+<% end %>
+
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+  <%= form_with url: setup_answers_path, scope: :answers, id: "answers", class: "contents", multipart: true,
+    data: { controller: "composer", action: "keydown.meta+enter->composer#send keydown.ctrl+enter->composer#send", live_keep: true, live_fresh_on_submit: true } do |form| %>
+    <section class="card border border-base-300 bg-base-100 lg:row-span-2" aria-label="<%= t("setup.answers.title") %>">
+      <div class="card-body gap-3">
+        <% Setup::Answers::QUESTIONS.each do |question| %>
+          <fieldset class="fieldset min-w-0">
+            <%= form.label question, t("setup.answers.questions.#{question}"), class: "fieldset-legend" %>
+            <%= form.text_area question, value: @answers.public_send(question), rows: 3, placeholder: t("setup.answers.examples.#{question}"),
+              class: class_names("textarea w-full", "textarea-error": errors[question]),
+              aria: { invalid: (true if errors[question]), describedby: ("answers_#{question}_error" if errors[question]) } %>
+            <% if errors[question] %><p id="answers_<%= question %>_error" class="text-xs text-error" role="alert"><%= errors[question] %></p><% end %>
+          </fieldset>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="setup-documents">
+      <div class="card-body gap-3">
+        <h2 id="setup-documents" class="text-lg font-semibold"><%= t("setup.answers.documents.title") %></h2>
+        <%# The browser never lets a page empty a file field: once a document is kept, the field is another one, and empty. %>
+        <% field = "answers_files_#{@originals.size}" %>
+        <%= form.label :files, t("setup.answers.documents.label"), for: field, class: "text-sm text-muted" %>
+        <%= form.file_field :files, id: field, multiple: true, class: class_names("file-input w-full", "file-input-error": errors[:files]),
+          aria: { invalid: (true if errors[:files]), describedby: ("answers_files_error" if errors[:files]) } %>
+        <% if errors[:files] %><p id="answers_files_error" class="text-xs text-error" role="alert"><%= errors[:files] %></p><% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <div class="flex min-w-0 flex-col gap-4 lg:col-start-2">
+    <% if @originals.any? %>
+      <section class="card border border-base-300 bg-base-100" aria-labelledby="setup-kept">
+        <div class="card-body gap-2">
+          <h2 id="setup-kept" class="font-semibold"><%= t("setup.answers.kept") %></h2>
+          <ul class="flex flex-col gap-1 text-sm">
+            <% @originals.each do |original| %>
+              <li class="wrap-anywhere" data-kept="<%= original.code %>"><%= link_to original.code, document_path(original), class: "b-code" %> <%= original.file.filename %></li>
+            <% end %>
+          </ul>
+        </div>
+      </section>
+    <% end %>
+    <%= render "setup/steps/draft", profile: @profile, draft: @draft, agent: @agent, no_agent: @no_agent %>
+  </div>
+</div>
+
+<% content_for :onward do %>
+  <%= tag.button t("setup.frame.onward"), type: "submit", form: "answers", class: "btn btn-primary", **hotkey_options("mod+enter") %>
+<% end %>

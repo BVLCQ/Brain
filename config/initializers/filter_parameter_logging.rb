@@ -31,6 +31,8 @@ Rails.application.config.filter_parameters += [
   /\Aprompt\z/, /\Acwd\z/, /\Atranscript_path\z/,
   # Who the owner says he is, in the setup (P8-04a): his name, how he is called, role and e-mail, the group of them whole.
   /\Aintroduction\z/,
+  # What he writes of his work there, and the documents he gives, by name (P8-04b).
+  /\Aanswers\z/,
   # The files and folders the owner drops (P3-12), by their paths on his machine. An address typed by hand has them under
   # the whole name, `document[paths][]`, which the "Started" line keeps as it was typed.
   /(?:\A|\[|%5B)paths(?:\z|[\[\]]|%5[BD])/i

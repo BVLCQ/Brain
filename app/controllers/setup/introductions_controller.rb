@@ -6,9 +6,9 @@ class Setup::IntroductionsController < Setup::BaseController
     introduction = Setup::Introduction.new(**introduction_params)
 
     if introduction.save
-      redirect_to @setup.after(@setup.find("voce"))&.path || root_path, status: :see_other, notice: t("setup.introductions.create.done", name: introduction.called)
+      redirect_to onward_path(@setup.find("voce")), status: :see_other, notice: t("setup.introductions.create.done", name: introduction.called)
     else
-      load_step @setup.find("voce"), introduction: introduction
+      load_step @setup.find("voce"), form: introduction
       render "setup/steps/show", status: :unprocessable_entity
     end
   end

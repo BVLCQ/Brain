@@ -392,7 +392,8 @@ what somebody wrote, never Brain's own statement; so in `title` and `why`. A val
 - **Prompts** are the skills (F-07). Each Brain 2 skill (`dump`, `update`, `brief`, `week`, `ask`, `recap`,
   `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`, `slack`, `gmail`,
   `drive`, `calendar`, `connect`, `focus`, `share`, `publish`, …; no `feedback` since P-07) is one Markdown file in
-  `app/mcp/prompts/`. Each is rewritten to name tool actions instead of `./brain`. `outbox` is dropped (J-02).
+  `app/mcp/prompts/`. `profile` is Brain 3's own: the proposal of the owner's profile from what he wrote in the setup's Sobre
+  você (P8-04b, [`08`](08-install-and-operations.md) §4). Each is rewritten to name tool actions instead of `./brain`. `outbox` is dropped (J-02).
   `init`, `setup`, `backup` and `upgrade` become one-line pointers to their screens. The same files feed
   `brain skill install`.
 - **Resources:**

@@ -1,19 +1,20 @@
 <%# One step of the setup wizard, the frame of every pick of it: the steps with where each stands, the step's own part, and
-    Voltar and Continuar. On a phone the list is one line with a bar. A step he is past is marked done (✓) or missing (!),
-    each in words too; a step ahead keeps its number. %>
+    Voltar, Pular and Continuar. On a phone the list is one line with a bar. A step he is past is marked done (✓), missing or
+    skipped (!), each in words too; a step ahead keeps its number. %>
 <% number, total = @setup.steps.index(@step) + 1, @setup.steps.size %>
 <% back, onward = @setup.before(@step), @setup.after(@step) %>
+<% skipped = @setup.line(@step).task %>
 <% body = capture { @step.entry ? render(template: @step.entry.attributes[:template]) : render("setup/steps/#{@step.key}") } %>
 <% content_for :title, t("setup.frame.title", step: @step.name) %>
 
 <nav class="max-lg:hidden" aria-label="<%= t("setup.frame.steps") %>">
   <ol class="steps steps-vertical">
-    <% @setup.steps.each.with_index(1) do |step, position| %>
-      <% passed, here = position < number, step == @step %>
-      <% missing, done = passed && !@settled[step], passed && @settled[step] %>
+    <% @lines.each.with_index(1) do |line, position| %>
+      <% step, passed, here = line.step, position < number, line.step == @step %>
+      <% missing, done = passed && line.standing != :settled, passed && line.standing == :settled %>
       <li class="<%= class_names("step", "step-primary": here || done, "step-warning": missing) %>" data-content="<%= missing ? "!" : done ? "✓" : position %>" data-step="<%= step.key %>">
         <%= link_to step.path, class: class_names("text-left text-sm", here ? "font-semibold" : "link-hover"), aria: { current: ("step" if here) } do %>
-          <%= step.name %> <% if missing %><span class="block text-xs text-warning"><%= t("setup.frame.missing") %></span><% elsif done %><span class="sr-only"><%= t("setup.frame.done") %></span><% end %>
+          <%= step.name %> <% if missing %><span class="block text-xs text-warning"><%= t("setup.frame.#{line.standing}") %></span><% elsif done %><span class="sr-only"><%= t("setup.frame.done") %></span><% end %>
         <% end %>
       </li>
     <% end %>
@@ -30,6 +31,11 @@
     <p class="text-xs uppercase tracking-wider text-muted"><%= @step.group_name %> · <%= t("setup.frame.position", number:, total:) %></p>
     <h1 class="mt-1 text-xl font-bold"><%= @step.title %></h1>
     <% if @step.purpose %><p class="mt-1 text-sm text-muted"><%= @step.purpose %></p><% end %>
+    <% if skipped %>
+      <p role="status" class="alert alert-soft alert-warning mt-3 py-2 text-sm" data-skipped>
+        <span><%= t("setup.skips.waiting", title: @step.skipping) %> <%= link_to skipped.code, task_path(skipped), class: "b-code" %></span>
+      </p>
+    <% end %>
   </header>
 
   <%= body %>
@@ -37,6 +43,10 @@
   <footer class="mt-2 flex flex-wrap items-center gap-2 border-t border-base-300 pt-4">
     <% if back %><%= hotkey_link_to t("setup.frame.back"), back.path, key: "v", class: "btn btn-ghost" %><% end %>
     <span class="flex-1"></span>
+    <% if @step.skippable? %>
+      <%= hotkey_button_to t("setup.skips.skip", title: @step.skipping), setup_skip_path(@step.key), key: "u",
+        class: "btn btn-ghost btn-sm h-auto min-h-8 py-1 text-left whitespace-normal", form: { class: "contents" }, data: { command: "setup-skip" } %>
+    <% end %>
     <% if content_for?(:onward) %>
       <%= yield :onward %>
     <% else %>

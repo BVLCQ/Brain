@@ -32,6 +32,22 @@ class Setup::Step < Data.define(:key, :group, :informs, :entry)
     I18n.t("setup.purposes.#{key}") unless entry
   end
 
+  # Whether Pular is offered, which leaves a task (Setup::Skip): what only the owner knows may wait, but for who he is, whom
+  # the task needs.
+  def skippable?
+    informs && key != "voce"
+  end
+
+  # The task that skipping it leaves, by its title.
+  def skipping
+    I18n.t("setup.skips.tasks.#{key}")
+  end
+
+  # What the originals he gives a step say of where they came from.
+  def source
+    "configuração: #{key}"
+  end
+
   def group_name
     I18n.t("setup.groups.#{group}")
   end

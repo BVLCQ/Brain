@@ -7,7 +7,8 @@ picks, P8-04). The owner may overrule any item; each names its fallback.
 
 Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say when the wizard opens by itself, how it
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
-built as eleven rows, and each needs the same answers. Items 1 to 6 are built by P8-04a; 7 and 8 bind P8-04h and P8-04j.
+built as eleven rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
+P8-04b; 7 and 8 bind P8-04h and P8-04j.
 
 ## Decision
 
@@ -36,9 +37,19 @@ built as eleven rows, and each needs the same answers. Items 1 to 6 are built by
    key that is one of the Core's steps is refused. *Fallback:* `brain2_import` comes on by itself.
 7. **The tree made in the wizard is one structural approval**, recorded on each goal and project. *Fallback:* one gate per goal.
 8. **The demo is another process**, with a data folder of its own, for at most four hours. *Fallback:* only its button closes it.
-9. **Whether Brain is installed as an app is the browser's to say, and Brain keeps nothing of it** (P8-04g). The panel shows what the
-   browser said since the page was loaded, and where it says nothing (Safari) the words cover both cases. *Fallback:* a preference that
-   he installed it, which goes stale when he takes the app away in the browser.
+9. **A skipped step is its open task, the one Pular made**: found by its `link` and by the event that opened it, his own, with
+   the button's source. Closing it anywhere ends the skip. A task an agent opened with that link does not count, and neither does
+   one he linked by hand: he wrote it for a reason Brain does not know, and only the button said that doing the step closes it. It opens even beside a task with the same words (G-08's refusal is for a task he writes): the button named the task it
+   makes. Doing the step means Continuar with something kept: applying a proposal on Perfil alone does not close it.
+   *Fallback:* a table of skipped steps.
+10. **What he gave a step is on a record of its own**, the events `setup_given`, each naming the originals he sent together. What
+   was captured there would miss a document Brain already had, and an event on the document itself would keep its own earlier
+   changes from being undone. Only the owner's word writes it. *Fallback:* a table of the originals of each step.
+11. **"Pedir a proposta" is Continuar that stays**: one form and one action, with `ask`, so the agent always reads what is on
+   the screen. While a proposal waits, the button gives way to it. *Fallback:* a button of its own that reads only what was kept.
+12. **Whether Brain is installed as an app is the browser's to say, and Brain keeps nothing of it** (P8-04g). The panel shows what the
+    browser said since the page was loaded, and where it says nothing (Safari) the words cover both cases. *Fallback:* a preference that
+    he installed it, which goes stale when he takes the app away in the browser.
 
 ## Consequences
 

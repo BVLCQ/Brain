@@ -6,8 +6,12 @@ class Setup
   CORE = [
     Step.new(key: "inicio", group: "voce", informs: false),
     Step.new(key: "voce", group: "voce", informs: true),
+    Step.new(key: "sobre", group: "voce", informs: true),
     Step.new(key: "app", group: "cerebro", informs: false)
   ].freeze
+
+  # A step and where the owner stands in it: `settled`; `skipped`, with the task that waits for him; or `missing`.
+  Line = Data.define(:step, :standing, :task)
 
   class << self
     # Whether this Brain has not met its owner yet: his first run, which opens the wizard. Before P8-04a only the import and
@@ -55,9 +59,21 @@ class Setup
   end
 
   # Where to go on: the step he saw last, in this session; Boas-vindas on the first run of an empty Brain; else the first
-  # step that still lacks what only he knows, or the last one.
+  # step that still lacks what only he knows and was not skipped, or the last one.
   def resume(last = nil)
-    find(last) || (steps.first if self.class.first_run? && !self.class.used?) || steps.find { !settled?(it) } || steps.last
+    find(last) || (steps.first if self.class.first_run? && !self.class.used?) || lines.find { it.standing == :missing }&.step || steps.last
+  end
+
+  # Every step, in order. A skipped one says so until its task is closed, whatever its records hold by then.
+  def lines
+    @lines ||= steps.map do |step|
+      task = skipped[step.path]
+      Line.new(step:, task:, standing: task ? :skipped : settled?(step) ? :settled : :missing)
+    end
+  end
+
+  def line(step)
+    lines.find { it.step == step }
   end
 
   def before(step)
@@ -67,6 +83,11 @@ class Setup
 
   def after(step)
     steps[steps.index(step) + 1]
+  end
+
+  # The step at this address, or nil: what a task's link opens, since anyone may have written it.
+  def at(address)
+    steps.find { it.path == address }
   end
 
   # A step that asks nothing of the owner has nothing to be missing.
@@ -80,6 +101,13 @@ class Setup
     end
 
     def settled_steps
-      @settled_steps ||= { "voce" => Person.exists?(owner: true) && Profile.exists? && Shift.exists? }
+      @settled_steps ||= {
+        "voce" => Person.exists?(owner: true) && Profile.exists? && Shift.exists?,
+        "sobre" => Profile.where.not(about: [ nil, "" ]).exists? || Answers.originals.exists?
+      }
+    end
+
+    def skipped
+      @skipped ||= Skip.tasks(steps)
     end
 end

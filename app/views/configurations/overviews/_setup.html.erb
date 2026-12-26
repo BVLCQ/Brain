@@ -1,0 +1,19 @@
+<%# Configuração guiada (U9): every step of the setup, where it stands and the way to it, for as long as Brain is used. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="settings-setup" data-settings-setup>
+  <div class="card-body gap-3">
+    <h2 id="settings-setup" class="text-lg font-semibold"><%= t("setup.card.title") %></h2>
+    <p class="text-sm text-muted"><%= t("setup.card.text") %></p>
+    <ol class="grid gap-x-4 md:grid-cols-2">
+      <% lines.each do |line| %>
+        <% standing = line.step.informs || line.task ? line.standing : :nothing %>
+        <li class="min-w-0" data-setup-step="<%= line.step.key %>" data-standing="<%= standing %>">
+          <%= link_to line.step.path, class: "link-hover flex items-center gap-2 py-1" do %>
+            <span class="<%= class_names("status shrink-0", "status-success": standing == :settled, "status-warning": standing.in?(%i[ missing skipped ])) %>" aria-hidden="true"></span>
+            <span class="font-medium"><%= line.step.name %></span>
+            <span class="truncate text-sm text-muted">· <%= t("setup.card.#{standing}", task: line.task&.code) %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  </div>
+</section>

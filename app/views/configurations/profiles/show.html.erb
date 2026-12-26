@@ -18,29 +18,7 @@
 </div>
 
 <% if @tab == "voce" && @profile&.proposal %>
-  <section class="card border border-info/50 bg-base-100" aria-labelledby="profile-proposal" data-profile-proposal>
-    <div class="card-body gap-3">
-      <h2 id="profile-proposal" class="font-semibold"><%= t(".proposal.title") %></h2>
-      <p class="text-xs text-muted"><%= gate_line(Gate::Line.say("configurations.profiles.show.proposal.from",
-        by: @profile.proposal["by"].present? ? Gate::Line.id(@profile.proposal["by"]) : Gate::Line.say("configurations.profiles.show.proposal.someone"),
-        source: @profile.proposal["source"].present? ? Gate::Line.id(@profile.proposal["source"]) : Gate::Line.say("configurations.profiles.show.proposal.no_source"))) %></p>
-      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-        <% @profile.proposed_changes.each do |field, (now, proposed)| %>
-          <dt class="text-muted"><%= t(".fields.#{field}") %></dt>
-          <dd data-proposed="<%= field %>">
-            <% if now.present? %><del class="text-muted whitespace-pre-line"><%= now %></del> → <% end %>
-            <% if proposed.present? %><%= theirs_box(proposed) %><% else %><%= t(".proposal.cleared") %><% end %>
-          </dd>
-        <% end %>
-      </dl>
-      <div class="flex flex-wrap gap-2">
-        <%= hotkey_button_to t(".proposal.apply"), settings_profile_proposal_application_path, key: "a", class: "btn btn-primary btn-sm",
-          form: { class: "contents" }, data: { command: "profile-apply" } %>
-        <%= hotkey_button_to t(".proposal.discard"), settings_profile_proposal_path, method: :delete, key: "x", class: "btn btn-ghost btn-sm",
-          form: { class: "contents" }, data: { command: "profile-discard" } %>
-      </div>
-    </div>
-  </section>
+  <%= render "configurations/profiles/proposal", profile: @profile %>
 <% end %>
 
 <section class="card border border-base-300 bg-base-100" data-profile-tab="<%= @tab %>">

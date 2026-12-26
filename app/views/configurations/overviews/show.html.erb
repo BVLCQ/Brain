@@ -33,13 +33,15 @@
   </div>
 <% end %>
 
+<%= render "configurations/overviews/setup", lines: @overview.setup if @overview.setup.any? %>
+
 <section class="card border border-base-300 bg-base-100" aria-labelledby="settings-in-order" data-settings-in-order>
   <div class="card-body gap-3">
     <h2 id="settings-in-order" class="text-lg font-semibold"><%= t(".in_order") %></h2>
 
     <div class="grid gap-4 md:grid-cols-2">
       <% @overview.in_order.each do |group, lines| %>
-        <div class="flex flex-col gap-1">
+        <div class="flex min-w-0 flex-col gap-1">
           <h3 class="text-xs uppercase tracking-wider text-muted"><%= t(".groups.#{group}") %></h3>
           <ul class="flex flex-col">
             <% lines.each do |line| %>

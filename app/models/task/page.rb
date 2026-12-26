@@ -48,6 +48,11 @@ class Task::Page
     @due_proposals ||= task.open? ? task.due_proposals.to_a : []
   end
 
+  # The step of the setup its link names, whose address alone becomes a link: any other text there may be anybody's.
+  def step
+    @step ||= Setup.new.at(task.link) if task.link&.start_with?(Setup::Step::PATH)
+  end
+
   # Every event of the task, oldest first: the history the page tells.
   def history
     @history ||= Event.where(eventable_type: "Task", eventable_id: task.id).order(:created_at, :id).to_a

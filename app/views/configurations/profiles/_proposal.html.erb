@@ -1,0 +1,26 @@
+<%# The change an agent proposed to the profile (C-10), field by field, with Aplicar (a) and Descartar (x): on Perfil, and on
+    the setup's Sobre você (`return_to`). What the agent wrote is data, drawn as somebody else's. %>
+<% back = { return_to: local_assigns[:return_to] }.compact %>
+<section class="card border border-info/50 bg-base-100" aria-labelledby="profile-proposal" data-profile-proposal>
+  <div class="card-body gap-3">
+    <h2 id="profile-proposal" class="font-semibold"><%= t("configurations.profiles.show.proposal.title") %></h2>
+    <p class="text-xs text-muted"><%= gate_line(Gate::Line.say("configurations.profiles.show.proposal.from",
+      by: profile.proposal["by"].present? ? Gate::Line.id(profile.proposal["by"]) : Gate::Line.say("configurations.profiles.show.proposal.someone"),
+      source: profile.proposal["source"].present? ? Gate::Line.id(profile.proposal["source"]) : Gate::Line.say("configurations.profiles.show.proposal.no_source"))) %></p>
+    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+      <% profile.proposed_changes.each do |field, (now, proposed)| %>
+        <dt class="text-muted"><%= t("configurations.profiles.show.fields.#{field}") %></dt>
+        <dd data-proposed="<%= field %>">
+          <% if now.present? %><del class="text-muted whitespace-pre-line"><%= now %></del> → <% end %>
+          <% if proposed.present? %><%= theirs_box(proposed) %><% else %><%= t("configurations.profiles.show.proposal.cleared") %><% end %>
+        </dd>
+      <% end %>
+    </dl>
+    <div class="flex flex-wrap gap-2">
+      <%= hotkey_button_to t("configurations.profiles.show.proposal.apply"), settings_profile_proposal_application_path, key: "a", class: "btn btn-primary btn-sm",
+        params: back, form: { class: "contents" }, data: { command: "profile-apply" } %>
+      <%= hotkey_button_to t("configurations.profiles.show.proposal.discard"), settings_profile_proposal_path, method: :delete, key: "x", class: "btn btn-ghost btn-sm",
+        params: back, form: { class: "contents" }, data: { command: "profile-discard" } %>
+    </div>
+  </div>
+</section>
