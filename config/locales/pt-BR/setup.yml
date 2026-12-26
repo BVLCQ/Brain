@@ -17,21 +17,25 @@ pt-BR:
       voce: "Você"
       conexoes: "Conexões"
       cerebro: "O cérebro"
+      comecando: "Começando"
     names:
       inicio: "Boas-vindas"
       voce: "Você e sua rotina"
       sobre: "Sobre você"
       app: "Instalar como app"
+      planejamento: "Goals e projetos"
     titles:
       inicio: "Bem-vindo ao Brain"
       voce: "Você e sua rotina"
       sobre: "Sobre você"
       app: "Instalar como app"
+      planejamento: "Goals e projetos"
     purposes:
       inicio: "Seu segundo cérebro para o trabalho. Fica nesta máquina."
       voce: "Como o Brain chama você e quando você trabalha."
       sobre: "Conte do seu trabalho ou envie um documento. O agente propõe o perfil; você confere e aplica."
       app: "Uma janela só do Brain, com ícone próprio. Opcional."
+      planejamento: "Monte à mão o que você quer alcançar. Nada é criado antes de você aprovar."
     card:
       title: "Configuração guiada"
       text: "Os passos da configuração, para voltar a qualquer um deles quando quiser."
@@ -50,6 +54,7 @@ pt-BR:
       no_owner: "Primeiro diga quem é você: a tarefa precisa de um dono."
       tasks:
         sobre: "Completar seu perfil"
+        planejamento: "Cadastrar seus objetivos e projetos"
       create:
         done: "O passo ficou para depois: é a tarefa %{code}, “%{title}”."
     beginnings:
@@ -129,6 +134,91 @@ pt-BR:
         no_profile: "Primeiro diga quem é você, no passo “Você e sua rotina”."
         no_agent: "Ainda não dá para pedir a proposta. O que você escreveu fica guardado. Motivo: %{reason}"
         running: "O agente ainda está no pedido anterior: espere ele terminar."
+    trees:
+      title: "Fazer à mão"
+      terms:
+        goals: "Goal"
+        projects: "Projeto"
+        deliverables: "Entregável"
+      meanings:
+        goals: "objetivo grande"
+        projects: "como chegar lá"
+        deliverables: "o que sai pronto"
+      levels:
+        goals: "Objetivo"
+        projects: "Projeto"
+        deliverables: "Entregável"
+      why: "Por quê"
+      fields:
+        goals:
+          title: "Título do objetivo"
+          horizon: "Prazo do objetivo"
+          why: "Por quê do objetivo"
+        projects:
+          title: "Título do projeto"
+        deliverables:
+          title: "Título do entregável"
+          due: "Prazo do entregável"
+      examples:
+        goals: "Ex.: Abrir o segundo ponto"
+        projects: "Ex.: Reforma da galeria"
+        deliverables: "Ex.: Licença de funcionamento"
+        why: "o que isto destrava (opcional)"
+        horizon: "prazo: 30/06/2027"
+        due: "prazo: 30/06/2027"
+      remove:
+        goals: "Tirar o objetivo e o que há nele"
+        projects: "Tirar o projeto e o que há nele"
+        deliverables: "Tirar o entregável"
+      submit: "Aprovar e criar"
+      left_out: "Linhas em branco ficam de fora."
+      standing:
+        title: "Já no seu plano"
+        text: "Para mudar o que já existe, ou pôr projetos num objetivo daqui, abra o objetivo."
+      counts:
+        goals:
+          one: "1 objetivo"
+          other: "%{count} objetivos"
+        projects:
+          one: "1 projeto"
+          other: "%{count} projetos"
+        deliverables:
+          one: "1 entregável"
+          other: "%{count} entregáveis"
+      lines:
+        project: "projeto: %{title}"
+        deliverable: "entregável de %{project}: %{title}"
+        deliverable_due: "entregável de %{project}: %{title} · prazo: %{due}"
+      missing:
+        nothing: "Adicione pelo menos um objetivo com título, ou pule este passo"
+        too_many_lines: "A árvore tem %{count} linhas, e cabem %{max} por vez. Crie uma parte agora e o resto depois."
+        too_many:
+          goals: "Cabem %{max} objetivos por vez. Crie uma parte agora e o resto depois."
+          projects: "Cabem %{max} projetos por objetivo aqui"
+          deliverables: "Cabem %{max} entregáveis por projeto aqui"
+        untitled:
+          goals: "Dê um título a este objetivo ou tire o que há nele"
+          projects: "Dê um título a este projeto ou tire os entregáveis dele"
+          deliverables: "Dê um título a este entregável ou tire o prazo dele"
+        one_line: "Use uma linha só no título"
+        too_long: "Use até %{max} caracteres"
+        standing_goal: "O objetivo %{code} já tem este título. Use outro, ou tire este daqui e abra o %{code}."
+        repeated:
+          goals: "Outro objetivo daqui já tem este título"
+          projects: "Outro projeto deste objetivo já tem este título"
+          deliverables: "Outro entregável deste projeto já tem este título"
+      create:
+        done: "No seu plano: %{counts}."
+  gates:
+    acts:
+      setup:
+        plan_tree: "Criar tudo o que está abaixo no seu plano, de uma vez"
+    whens:
+      setup:
+        plan_tree: "Muda o plano: ou tudo o que está abaixo é criado, ou nada é. O motivo fica em cada objetivo e em cada projeto."
+    submits:
+      setup:
+        plan_tree: "Aprovar e criar"
   activities:
     missing:
       originals: "documentos"

@@ -303,6 +303,27 @@ conversa" (B-13):
   `Brain::Launcher::Runner` and the updater's and the uninstaller's spawner refuse too, and a native
   extension's restart leaves the release's `tmp/restart.txt`, which the owner's Brain follows.
 
+**Goals e projetos, by hand** (P8-04h):
+
+- `planejamento` is settled when the plan has a goal. The step lists what the plan has already, each goal with a link; changing it
+  is Planejamento's.
+- The editor is a tree of lines: goals (title, why, by when), their projects (title) and their deliverables (title, by when).
+  Nothing the model computes is a field, and one sent anyway is refused. Blank lines are left out. A line with something in it or under it
+  and no title is refused, as is a title a goal that is not finished has already, or a sibling in the tree, whatever the case
+  and the accents. Limits: 20 goals, 20 projects a goal, 50 deliverables a project, 200 lines in all, and the lengths of
+  `plan.add_goal` and its kin.
+- Aprovar e criar (`c`) and Continuar open **one structural gate** with every line that will be written, each date as Brain read
+  it. His yes binds those lines, and is judged again as they are written: a title that another tab gave a goal meanwhile
+  is refused beside its line. The tree is created whole or not at all, by the same methods as the commands, with one
+  `PlanChange` for each goal and project, all with his reason. An agent has `plan.add_goal`, `plan.add_project` and
+  `plan.add_deliverable`, and no command for the tree.
+- One Desfazer takes back the tree, his approval and the closing of the skip's task, together. It is refused, whole, once a
+  task, a mark, a decision, a win or a document rests on something of the tree, or one of its goals changed. A project or a
+  deliverable renamed since, or added under one of its goals by another tab or an agent, does not stop it: it goes with the goal, and the toast does not
+  name it. Any goal taken back does the same (issue #386). Later, each goal and project has its own undo.
+- What he typed stays through a refusal, Cancelar, another's change and leaving the step, in that browser tab, until the tree is made.
+- Continuar with nothing typed goes on when there is a goal; with none, it asks for one or for Pular.
+
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
 ## 5. Updates (B-08, B-15)

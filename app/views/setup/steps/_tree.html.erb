@@ -1,0 +1,38 @@
+<%# The tree by hand: a goal, its projects, their deliverables, a line each. A live refresh leaves it as he has it; a refusal
+    replaces it whole, with what he typed and what is wrong beside it. %>
+<% rows = tree.goals.presence || Setup::Tree::Node.list(:goals, [ { projects: [ { deliverables: [ {} ] } ] } ]) %>
+<section id="setup-tree" class="card border border-base-300 bg-base-100" aria-labelledby="setup-tree-title" data-live-keep
+  data-controller="tree-editor" data-tree-editor-refused-value="<%= refusal.present? || tree.errors.any? || rows.any?(&:refused?) %>"
+  data-action="turbo:submit-end@document->tree-editor#sent">
+  <div class="card-body gap-3 max-sm:p-4">
+    <h2 id="setup-tree-title" class="text-lg font-semibold"><%= t("setup.trees.title") %></h2>
+    <p class="flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted" data-legend>
+      <% Setup::Tree::Node::LEVELS.each_key.with_index do |level, index| %>
+        <span><% if index.positive? %><span aria-hidden="true">→ </span><% end %><span class="font-semibold text-base-content"><%= t("setup.trees.terms.#{level}") %></span> · <%= t("setup.trees.meanings.#{level}") %></span>
+      <% end %>
+    </p>
+
+    <% [ *refusal, *tree.errors.values ].each do |message| %>
+      <p role="alert" tabindex="-1" class="alert alert-soft alert-error text-sm" data-tree-editor-target="alert"><%= message %></p>
+    <% end %>
+
+    <%= form_with url: setup_tree_path, id: "tree", class: "flex flex-col gap-3", autocomplete: "off",
+      data: { action: "input->tree-editor#keep keydown.enter->tree-editor#under keydown.meta+enter->tree-editor#onward keydown.ctrl+enter->tree-editor#onward" } do %>
+      <ul class="flex flex-col gap-3" data-tree-editor-target="goals" data-lines="goals">
+        <% rows.each_with_index do |goal, index| %><%= render "setup/steps/tree_line", node: goal, name: "tree[goals][#{index}]" %><% end %>
+      </ul>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= tag.button type: "button", class: "btn btn-soft btn-sm", **hotkey_options("n", data: { action: "tree-editor#add", level: "goals" }) do %>
+          <span aria-hidden="true">+</span> <%= t("setup.trees.levels.goals") %>
+        <% end %>
+        <span class="flex-1"></span>
+        <span class="text-xs text-muted"><%= t("setup.trees.left_out") %></span>
+        <%= tag.button t("setup.trees.submit"), type: "submit", class: "btn btn-soft btn-sm", **hotkey_options("c", data: { command: "setup-tree" }) %>
+      </div>
+    <% end %>
+
+    <% Setup::Tree::Node::LEVELS.each_key do |level| %>
+      <template data-tree-editor-target="template" data-level="<%= level %>"><%= render "setup/steps/tree_line", node: Setup::Tree::Node.new(level), name: "__LINE__" %></template>
+    <% end %>
+  </div>
+</section>

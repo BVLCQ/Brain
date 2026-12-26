@@ -1,0 +1,38 @@
+<%# A line of the tree, with the lines under it. `name` is where the form nests its fields. ↵ in a field presses the button
+    that adds a line under it, or beside a deliverable. %>
+<% level, id = node.level, name.parameterize(separator: "_") %>
+<% field = ->(key, **options) do
+  tag.input type: "text", name: "#{name}[#{key}]", value: node[key], placeholder: t("setup.trees.examples.#{key == :title ? node.name : key}"),
+    maxlength: Setup::Tree::Node::LIMITS.fetch(key), class: class_names("input input-sm min-w-0", options[:class], "input-error": node.errors[key]),
+    data: { field: key },
+    aria: { label: t("setup.trees.fields.#{node.name}.#{key}"), invalid: (true if node.errors[key]), describedby: ("#{id}_error" if node.errors[key]) }
+end %>
+<li class="<%= class_names("flex min-w-0 flex-col gap-2", "rounded-box border border-base-300 p-3": node.name == :goals,
+  "ml-1 border-l-2 border-base-300 pl-3 sm:ml-5": node.name == :projects, "sm:ml-5": node.name == :deliverables) %>" data-line="<%= node.name %>" data-name="<%= name %>">
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-0">
+      <span class="w-20 shrink-0 text-xs font-semibold" aria-hidden="true"><%= t("setup.trees.levels.#{node.name}") %></span>
+      <%= field.call(:title, class: "flex-1") %>
+      <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="<%= t("setup.trees.remove.#{node.name}") %>" title="<%= t("setup.trees.remove.#{node.name}") %>" data-action="tree-editor#remove"><%= icon "x-mark", class: "size-4" %></button>
+    </div>
+    <% if node.name == :deliverables %><%= field.call(:due, class: "ml-22 flex-1 sm:ml-0 sm:w-40 sm:flex-none") %><% end %>
+  </div>
+  <% if node.name == :goals %>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-0">
+        <span class="w-20 shrink-0 text-xs text-muted" aria-hidden="true"><%= t("setup.trees.why") %></span>
+        <%= field.call(:why, class: "flex-1") %>
+      </div>
+      <%= field.call(:horizon, class: "ml-22 flex-1 sm:ml-0 sm:w-40 sm:flex-none") %>
+    </div>
+  <% end %>
+  <% if node.errors.any? %>
+    <p id="<%= id %>_error" role="alert" tabindex="-1" class="text-xs text-error"><%= node.errors.values.join(". ") %></p>
+  <% end %>
+  <% if level.under %>
+    <ul class="flex flex-col gap-2" data-lines="<%= level.under %>">
+      <% node.children.each_with_index do |child, index| %><%= render "setup/steps/tree_line", node: child, name: "#{name}[#{level.under}][#{index}]" %><% end %>
+    </ul>
+    <button type="button" class="btn btn-ghost btn-sm w-fit sm:ml-5" data-action="tree-editor#add" data-level="<%= level.under %>"><span aria-hidden="true">+</span> <%= t("setup.trees.levels.#{level.under}") %></button>
+  <% end %>
+</li>

@@ -33,6 +33,8 @@
       <%= yield %>
     </div>
 
+    <%# A gate's dialog over the step, when it asks for the owner's yes (gates/_dialog), as in the shell. %>
+    <div id="gate"><%= render "gates/dialog", dialog: @gate if @gate %></div>
     <%= render "layouts/shell/toasts" %>
     <%= render "layouts/shell/cheatsheet" %>
     <%= turbo_stream_from Event::Broadcastable::STREAM %>

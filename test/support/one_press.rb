@@ -43,6 +43,7 @@ module OnePress
     "configurations/support_bundles#create" => "makes a file for him to read, and changes nothing",
     "configurations/extensions/activations#create" => "Desfazer, or the switch itself, takes it back", "configurations/extensions/deactivations#create" => "the same",
     "setup/answers#create" => "keeps his own words: Desfazer takes them back", "setup/skips#create" => "opens a task of his: Desfazer takes it back",
+    "setup/trees#create" => "opens its gate, which shows every line of what he typed there",
     "event_undos#create" => "it is Desfazer", "events/undos#create" => "it is Desfazer", "tasks/_board" => "the form a dragged card sends: Desfazer takes it back"
   }.freeze
 

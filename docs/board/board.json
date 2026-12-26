@@ -3179,10 +3179,11 @@
       "title": "Configuração 10 · Goals e projetos",
       "route": "/configuracao/planejamento",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner describes the goals, uploads plan files, or builds the tree by hand; describe and upload start an agent draft, and he approves the tree.",
+      "status": "live",
+      "purpose": "The owner builds goals, projects and deliverables by hand and approves the whole tree at once. Describing them, or giving a file, comes with P8-04i.",
       "rules": [
-        "Fazer à mão builds the tree directly, as in Brain 2; approval goes through the structural gate."
+        "One structural gate shows every line of the tree and binds it; it is created whole or not at all, with one Desfazer.",
+        "Skipping it leaves one open task of his (U6); making the tree closes it."
       ],
       "layout": [
         {
@@ -3191,33 +3192,39 @@
           "items": []
         },
         {
-          "kind": "tabs",
+          "kind": "list",
+          "text": "Já no seu plano",
           "items": [
-            "Descrever",
-            "Subir arquivo",
-            "Fazer à mão"
+            "Objetivo",
+            "Projeto",
+            "Entregáveis"
           ]
         },
         {
-          "kind": "field",
-          "text": "Goals"
-        },
-        {
-          "kind": "image",
-          "text": "ou solte one-pagers e planos"
-        },
-        {
-          "kind": "table",
+          "kind": "form",
+          "text": "Fazer à mão",
           "items": [
-            "Proposta",
-            "Antes",
-            "Depois"
+            "Objetivo",
+            "Por quê",
+            "Prazo",
+            "Projeto",
+            "Entregável"
           ]
         },
         {
           "kind": "button",
-          "text": "Aprovar árvore",
+          "text": "Aprovar e criar",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Continuar",
           "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Pular · vira a tarefa “Cadastrar seus objetivos e projetos”",
+          "primary": false
         }
       ]
     },

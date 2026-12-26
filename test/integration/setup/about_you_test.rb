@@ -173,7 +173,8 @@ class Setup::AboutYouTest < ActionDispatch::IntegrationTest
   test "lists every step on Visão geral, with where it stands and the way to it" do
     introduce
     shown = -> { get(settings_path) && css_select("[data-setup-step]").map { [ it["data-setup-step"], it["data-standing"], it.at_css("a")["href"] ] } }
-    assert_equal [ [ "inicio", "nothing", "/configuracao/inicio" ], [ "voce", "settled", "/configuracao/voce" ], [ "sobre", "missing", PATH ] ], shown.call.first(3)
+    assert_equal [ [ "inicio", "nothing", "/configuracao/inicio" ], [ "voce", "settled", "/configuracao/voce" ], [ "sobre", "missing", PATH ],
+      [ "app", "nothing", "/configuracao/app" ], [ "planejamento", "settled", "/configuracao/planejamento" ] ], shown.call
 
     post "#{PATH}/pular"
     assert_equal [ "sobre", "skipped", PATH ], shown.call.third
@@ -202,7 +203,7 @@ class Setup::AboutYouTest < ActionDispatch::IntegrationTest
 
   private
     # The step that follows, whichever is built.
-    def onward = Setup.new.then { it.after(it.find("sobre")) }&.path || "/"
+    def onward = Setup.new.then { it.after(it.find("sobre")) }.path
 
     def introduce
       acting_as(:owner) { Setup::Introduction.new(name: "Você (demo)", called: Person.owner.name).save }

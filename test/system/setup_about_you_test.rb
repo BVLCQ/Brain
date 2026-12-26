@@ -73,7 +73,7 @@ class SetupAboutYouTest < ApplicationSystemTestCase
 
   private
     # The step that follows, whichever is built.
-    def onward = Setup.new.then { it.after(it.find("sobre")) }&.title || "Início"
+    def onward = Setup.new.then { it.after(it.find("sobre")) }.title
 end
 
 class SetupAboutYouMobileTest < MobileSystemTestCase

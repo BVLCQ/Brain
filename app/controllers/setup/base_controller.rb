@@ -17,6 +17,7 @@ class Setup::BaseController < ApplicationController
       when "voce" then load_week(form)
       when "sobre" then load_answers(form)
       when "app" then @browser = BrowserName.of(request)
+      when "planejamento" then load_plan(form)
       end
     end
 
@@ -45,5 +46,11 @@ class Setup::BaseController < ApplicationController
       @draft = Setup::Draft.last
       @agent = AutoSync.agent
       @no_agent = Harness::AgentStep.unavailable_reason
+    end
+
+    # `@goals` is what the plan has already, with all of each goal's projects and deliverables.
+    def load_plan(tree)
+      @tree = tree || Setup::Tree.new
+      @goals = Goal.includes(projects: :deliverables).sort_by(&:code_number)
     end
 end

@@ -252,11 +252,12 @@ Rails.application.routes.draw do
   end
 
   # The setup wizard, "Configuração" (spec/08 §4, B-13, P8-04): its address goes to the step to resume at, and each step is a
-  # page of its own, the extensions' included. Você e sua rotina and Sobre você post to their own address, so a refused save reloads.
+  # page of its own, the extensions' included. Você e sua rotina, Sobre você and Goals e projetos post to their own address, so a refused save reloads.
   resource :setup, only: :show, path: "configuracao"
   scope "configuracao", module: :setup, as: :setup do
     resource :introduction, only: :create, path: "voce"
     resource :answers, only: :create, path: "sobre"
+    resource :tree, only: :create, path: "planejamento"
     post ":step/pular", to: "skips#create", as: :skip, format: false, constraints: { step: /[a-z][a-z0-9_]*/ }
     get ":step", to: "steps#show", as: :step, format: false, constraints: { step: /[a-z][a-z0-9_]*/ }
   end

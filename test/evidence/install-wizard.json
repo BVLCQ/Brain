@@ -17,6 +17,9 @@
     {"screenshot": "install-wizard-sobre"},
     {"goto": "/configuracao/app"},
     {"expect_text": "Instalado como app"},
-    {"screenshot": "install-wizard-app"}
+    {"screenshot": "install-wizard-app"},
+    {"goto": "/configuracao/planejamento"},
+    {"expect_text": "Fazer à mão"},
+    {"screenshot": "install-wizard-planejamento"}
   ]
 }

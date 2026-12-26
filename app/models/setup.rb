@@ -7,7 +7,8 @@ class Setup
     Step.new(key: "inicio", group: "voce", informs: false),
     Step.new(key: "voce", group: "voce", informs: true),
     Step.new(key: "sobre", group: "voce", informs: true),
-    Step.new(key: "app", group: "cerebro", informs: false)
+    Step.new(key: "app", group: "cerebro", informs: false),
+    Step.new(key: "planejamento", group: "comecando", informs: true)
   ].freeze
 
   # A step and where the owner stands in it: `settled`; `skipped`, with the task that waits for him; or `missing`.
@@ -103,7 +104,8 @@ class Setup
     def settled_steps
       @settled_steps ||= {
         "voce" => Person.exists?(owner: true) && Profile.exists? && Shift.exists?,
-        "sobre" => Profile.where.not(about: [ nil, "" ]).exists? || Answers.originals.exists?
+        "sobre" => Profile.where.not(about: [ nil, "" ]).exists? || Answers.originals.exists?,
+        "planejamento" => Goal.exists?
       }
     end
 

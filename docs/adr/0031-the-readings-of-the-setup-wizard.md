@@ -8,7 +8,7 @@ picks, P8-04). The owner may overrule any item; each names its fallback.
 Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say when the wizard opens by itself, how it
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
 built as twelve rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
-P8-04b; 7 binds P8-04h; 8, and the three about the demo at the end, are built by P8-04j.
+P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo, by P8-04j.
 
 ## Decision
 
@@ -60,6 +60,12 @@ P8-04b; 7 binds P8-04h; 8, and the three about the demo at the end, are built by
 15. **A demo's folder is deleted by one program, `bin/brain-demo`**, and only when its name, its owner, its mode and the mark
     inside prove it is a demo's and its locks prove nobody uses it. In doubt it stays, in the system's temporary folder, which
     the system empties in its own time. *Fallback:* Saúde lists one that stayed.
+16. **The whole tree is a page's act, not a command.** Its gate is declared by the page's controller, outside the catalog, so an agent finds
+   no way to it: relaying him, it adds one node at a time, each with his words. The approval rests on the first goal's event, and each goal and project keeps
+   who approved it and his reason. No event stands for the tree: its one undo is the toast's, over the goals' own undos.
+   *Fallback:* a command `plan.add_tree`, with an event of its own.
+17. **A title the plan has already is refused in the wizard**, though Planejamento accepts it: a tree sent again from another tab
+   is likelier than two goals with one name. *Fallback:* the gate warns and lets it through.
 
 ## Consequences
 

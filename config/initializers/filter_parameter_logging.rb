@@ -33,6 +33,8 @@ Rails.application.config.filter_parameters += [
   /\Aintroduction\z/,
   # What he writes of his work there, and the documents he gives, by name (P8-04b).
   /\Aanswers\z/,
+  # The goals, projects and deliverables he types there, the whole tree of them (P8-04h).
+  /\Atree\z/,
   # The files and folders the owner drops (P3-12), by their paths on his machine. An address typed by hand has them under
   # the whole name, `document[paths][]`, which the "Started" line keeps as it was typed.
   /(?:\A|\[|%5B)paths(?:\z|[\[\]]|%5[BD])/i

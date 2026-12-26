@@ -214,6 +214,9 @@ Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is rea
 owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves the setup
 comes back to it, so no page may use `q` for something else.
 
+Goals e projetos, a step of it (P8-04h), has `n` (Objetivo, a new one) and `c` (Aprovar e criar). In a line's field, ↵
+presses the button that adds a line under it, or the next deliverable, and ⌘↵ presses Continuar; each ✕ is reached by Tab.
+
 Memória (P5-10a, P5-10b, P5-10h, the owner's pick C) has `s` (Sincronizar agora), `r` (Reconstruir…, which opens the
 preview whose Reconstruir is mouse-only), `p` (Reparar) and `u` (Atualizar, which opens its gate, whose Aceitar is `a`
 while the dialog is open; the pick showed `a`, and §1's rule moved it, #203); each part's Testar and Trocar stay per

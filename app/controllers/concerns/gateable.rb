@@ -70,15 +70,20 @@ module Gateable
     end
 
     def gated_command?
-      command? && declared_command.gate != "none" && !query_only?
+      gate_declaration.present? && gate_declaration.gate != "none" && !query_only?
     end
+
+    # What declares the gate, and the reason it was answered with: the command's. A page's own write, which is no command and
+    # so no agent's, says its own, with its `carried_params` (Setup::TreesController), and the rest of the gate is this one.
+    def gate_declaration = declared_command
+    def gate_reason = @checked_params["reason"]
 
     def through_gate(&action)
       gate = nil
       prepare_gated_act
 
       gate_transaction do
-        gate = Gate.new(declared_command, payload: gate_payload, destination: gate_destination)
+        gate = Gate.new(gate_declaration, payload: gate_payload, destination: gate_destination)
         nonce = admit(gate)
         @gate_admitted = true
         act_through(gate, nonce, &action)
@@ -131,7 +136,7 @@ module Gateable
       answer = Current.presence == "owner" ? request.request_parameters[KEY] : nil
       answer = {} unless answer.is_a?(Hash)
 
-      { ticket: answer["ticket"].presence, typed: answer["typed"], reason: @checked_params["reason"] }
+      { ticket: answer["ticket"].presence, typed: answer["typed"], reason: gate_reason }
     end
 
     def gate_plan
@@ -149,7 +154,7 @@ module Gateable
 
     # The params the dialog shows and carries: all but the reason of a gate that asks one, which is its answer.
     def carried_params
-      Gate::REASONED.include?(declared_command.gate) ? @checked_params.except("reason") : @checked_params
+      Gate::REASONED.include?(gate_declaration.gate) ? @checked_params.except("reason") : @checked_params
     end
 
     # The method and the path, whichever face asks: `/x.json` and `/x` are one destination.
@@ -184,13 +189,18 @@ module Gateable
     end
 
     def show_gate(gate, refusal: nil)
-      @gate = Gate::Dialog.new(gate, ticket: gate.ticket, params: carried_params, scope: declared_command.scope,
+      @gate = Gate::Dialog.new(gate, ticket: gate.ticket, params: carried_params, scope: gate_declaration.scope,
         url: request.path, method: request.request_method, back: gate_back, preview: gate_preview, warning: gate_warning, refusal:, **gate_words)
 
       respond_to do |format|
         format.turbo_stream { render turbo_stream: turbo_stream.update("gate", partial: "gates/dialog", locals: { dialog: @gate }), status: :unprocessable_entity }
-        format.html { render "gates/show", status: :unprocessable_entity }
+        format.html { show_gate_page }
       end
+    end
+
+    # The dialog when the page that asked was not a Turbo one.
+    def show_gate_page
+      render "gates/show", status: :unprocessable_entity
     end
 
     # Back where the owner acted: the page underneath, when it is one of Brain's.
