@@ -2958,8 +2958,13 @@
       "title": "Configuração 4 · Seu agente",
       "route": "/configuracao/agente",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner picks a detected agent (or another) and connects it, watching the job.",
+      "rules": [
+        "Detection highlights and never picks, not even the only agent found (U4).",
+        "Conectar and Testar agora are those of Configurações › Agentes, and come back here.",
+        "Continuar closes the task a skip left once an agent is connected."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -2967,13 +2972,21 @@
           "items": []
         },
         {
+          "kind": "list",
+          "items": [
+            "Procurar",
+            "Escolher",
+            "Conectar e testar"
+          ]
+        },
+        {
           "kind": "cards",
           "items": [
-            "Claude Code (detectado)",
+            "Claude Code",
             "Codex",
             "Cursor",
             "Hermes",
-            "Outro"
+            "Outro agente"
           ]
         },
         {
@@ -2982,8 +2995,14 @@
           "primary": true
         },
         {
-          "kind": "image",
-          "text": "tarefa ao vivo: token · registro · skill · testar"
+          "kind": "button",
+          "text": "Continuar",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Pular · vira a tarefa “Conectar seu agente”",
+          "primary": false
         }
       ]
     },
@@ -2992,11 +3011,12 @@
       "title": "Configuração 5 · O que você quer usar",
       "route": "/configuracao/extensoes",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner picks the official extensions, one sentence each; the steps after it show only what the choice needs.",
       "rules": [
         "Hindsight and the agent's sources come checked on the first visit (N-09).",
-        "Checking one also checks what it needs, and says so."
+        "Checking one also checks what it needs, and says so.",
+        "Continuar turns the choice on in one act, all or none, with one Desfazer; one that is on goes off by its dialog (Q-63)."
       ],
       "layout": [
         {
@@ -3007,11 +3027,11 @@
         {
           "kind": "cards",
           "items": [
-            "Memória (Hindsight)",
+            "Hindsight",
             "Google",
-            "Granola",
-            "Slack",
-            "Jira"
+            "Repositórios git",
+            "Oportunidades",
+            "Processos"
           ]
         },
         {

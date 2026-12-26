@@ -1,0 +1,24 @@
+<%# O que você quer usar, the owner's pick B of `wz-extensoes` ("Cartões em grade"): a card per official extension, with its switch.
+    Ticking one ticks what it needs, in the page; Continuar turns them on, and the server works the chain out again. %>
+<% cards = @choices.cards %>
+<% if @choices.error %>
+  <p role="alert" class="alert alert-soft alert-error"><%= @choices.error %></p>
+<% end %>
+
+<%= form_with url: setup_extension_choices_path, id: "choices", class: "flex flex-col gap-3", data: { controller: "requires", action: "turbo:render@document->requires#count" } do %>
+  <%= hidden_field_tag "choices[extensions][]", "", id: nil %>
+  <p class="text-sm" role="status">
+    <span class="font-semibold" data-requires-target="count" data-on="<%= cards.count(&:on) %>"><%= @choices.ticked %></span>
+    <%= t("setup.extension_choices.count", total: cards.size) %>
+  </p>
+
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <% cards.each do |card| %>
+      <%= render "setup/steps/extension_card", card:, choices: @choices %>
+    <% end %>
+  </div>
+<% end %>
+
+<% content_for :onward do %>
+  <%= tag.button t("setup.frame.onward"), type: "submit", form: "choices", class: "btn btn-primary", **hotkey_options("mod+enter") %>
+<% end %>

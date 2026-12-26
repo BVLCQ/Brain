@@ -19,12 +19,12 @@ class Configurations::Extensions::DeactivationsController < Configurations::Base
     summary = summary_of(turned_off, waiting)
 
     respond_to do |format|
-      format.html { redirect_to settings_extensions_path, status: :see_other, notice: summary }
+      format.html { redirect_to @return_path, status: :see_other, notice: summary }
       format.json { render json: { ok: true, data: { turned_off: }, summary: } }
     end
   rescue Brain::Error => refusal
     respond_to do |format|
-      format.html { redirect_to settings_extensions_path, status: :see_other, alert: refusal.message }
+      format.html { redirect_to @return_path, status: :see_other, alert: refusal.message }
       format.json { render json: { ok: false, error: refusal.to_h }, status: refusal.status }
     end
   end
@@ -32,6 +32,7 @@ class Configurations::Extensions::DeactivationsController < Configurations::Base
   private
     def set_deactivation
       @deactivation = Extension::Deactivation.new(params[:extension_name])
+      @return_path = back_to(settings_extensions_path)
     end
 
     def summary_of(turned_off, waiting)

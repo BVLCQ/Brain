@@ -41,13 +41,19 @@ class AccessToken < ApplicationRecord
 
   scope :active, -> { where(revoked_at: nil).where("expires_at IS NULL OR expires_at > ?", Time.current) }
 
+  # Those he made from "Outro agente", for an agent Brain does not connect by itself: what their issue recorded. A terminal's,
+  # one of the tokens' card and one from before the origin was recorded have none, and are not told apart.
+  scope :for_other_agent, -> do
+    where(id: Event.where(eventable_type: name, action: "access_token_issued").where("json_extract(particulars, '$.origin') = ?", Harness::Roster::OTHER).select(:eventable_id))
+  end
+
   class << self
     # The owner, in person, gives an agent a token: a new one, shown once (`token`), or the one a terminal made, by its
-    # digest (`brain auth login`), so that token never travels.
-    def issue(scopes:, name: nil, harness: nil, expires_at: nil, digest: nil)
+    # digest (`brain auth login`), so that token never travels. `origin` is the card that asked, when it matters later.
+    def issue(scopes:, name: nil, harness: nil, expires_at: nil, digest: nil, origin: nil)
       refuse_unless_voice "owner"
 
-      record scopes:, name: name.presence || harness&.name, harness:, expires_at:, token_digest: digest
+      record scopes:, name: name.presence || harness&.name, harness:, expires_at:, token_digest: digest, origin:
     end
 
     # The system gives an Auto-sync run its token (D-10, L-02): unattended, read and write, never relay, and gone by
@@ -93,10 +99,10 @@ class AccessToken < ApplicationRecord
     end
 
     private
-      def record(**attributes)
+      def record(origin: nil, **attributes)
         transaction do
           create!(**attributes).tap do |access_token|
-            access_token.track_event :issued, particulars: access_token.state
+            access_token.track_event :issued, particulars: { **access_token.state, origin: }.compact
           end
         end
       end

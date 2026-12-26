@@ -1,0 +1,37 @@
+<%# One extension and its switch: a tick that waits for Continuar, or, for one that is on or that asks him something first, the link
+    to the same dialog Extensões opens. %>
+<section class="card border bg-base-100 <%= card.on ? "border-primary" : "border-base-300" %>" aria-labelledby="extension-<%= card.name %>"
+  data-extension-choice="<%= card.name %>">
+  <div class="card-body gap-2 p-4">
+    <div class="flex items-center gap-2">
+      <span class="badge badge-ghost badge-sm"><%= t("extensions.categories.#{card.category}") %></span>
+      <span class="flex-1"></span>
+      <% if card.on || card.asks %>
+        <% label = t(card.on ? "turn_off" : "turn_on", scope: "configurations.extensions.switch", title: card.title) %>
+        <% dialog = card.on ? new_settings_extension_deactivation_path(card.name, return_to: @step.path) : new_settings_extension_activation_path(card.name, return_to: @step.path) %>
+        <%= link_to "", dialog, class: "toggle toggle-sm toggle-primary shrink-0", role: "switch", title: label, aria: { checked: card.on, label: },
+          data: { command: "extension-switch" } %>
+      <% else %>
+        <%= check_box_tag "choices[extensions][]", card.name, card.ticked, id: "choice_#{card.name}", class: "toggle toggle-sm toggle-primary shrink-0",
+          disabled: !card.tickable?, aria: { labelledby: "extension-#{card.name}" },
+          data: { requires_target: "choice", requires_names: card.requires.join(" "), action: "requires#follow" } %>
+      <% end %>
+    </div>
+    <h2 id="extension-<%= card.name %>" class="font-semibold"><%= card.title %></h2>
+    <p class="grow-0 text-sm text-muted"><%= card.summary %></p>
+    <% if card.on %>
+      <span class="badge badge-soft badge-success badge-sm"><%= t("setup.extension_choices.on") %></span>
+    <% elsif card.refusal %>
+      <p class="text-xs text-warning wrap-anywhere"><%= card.refusal %></p>
+    <% else %>
+      <% if card.suggested %><span class="badge badge-soft badge-primary badge-sm"><%= t("setup.extension_choices.suggested") %></span><% end %>
+      <% if card.asks %>
+        <p class="text-xs text-warning"><%= t("setup.extension_choices.asks") %></p>
+      <% else %>
+        <% if card.requires.any? %><p class="text-xs text-warning"><%= t("setup.extension_choices.requires", titles: card.requires.map { choices.title_of(it) }.to_sentence) %></p><% end %>
+        <% if card.closed_doors.any? %><p class="text-xs text-muted"><%= t("setup.extension_choices.closed_doors", count: card.closed_doors.size, doors: card.closed_doors.to_sentence) %></p><% end %>
+        <% if card.restored_doors.any? %><p class="text-xs text-muted"><%= t("setup.extension_choices.restored_doors", count: card.restored_doors.size, doors: card.restored_doors.to_sentence) %></p><% end %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

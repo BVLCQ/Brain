@@ -1,0 +1,46 @@
+<%# The agent he picked: Conectar with its scopes and skills, the live job while it is not over, then Testar agora. They are Agentes'
+    own acts, which bring him back here; the rest of what may be done with an agent is there. The button he pressed goes while its
+    job runs, so the focus goes to the agent's name. %>
+<section id="agent-connection" class="flex flex-col gap-3" aria-labelledby="agent-picked"
+  data-controller="refocus" data-action="turbo:submit-start->refocus#expect turbo:render@document->refocus#land" data-agent-detail="<%= entry.kind %>" data-state="<%= entry.state %>">
+  <div class="flex flex-wrap items-center gap-2">
+    <%= render "configurations/agents/dot", state: entry.state %>
+    <h2 id="agent-picked" class="font-semibold" tabindex="-1" data-refocus-target="landing"><%= entry.name %></h2>
+  </div>
+
+  <% if entry.state == :connected && entry.tested_at %>
+    <p role="status" class="alert alert-soft alert-success py-2 text-sm" data-agent-answered><%= t("setup.agent.connect.answered", agent: entry.name) %></p>
+  <% elsif entry.state == :absent %>
+    <p class="text-sm"><%= t("setup.agent.missing.absent", agent: entry.name) %></p>
+  <% else %>
+    <p class="text-sm text-muted"><%= t(entry.state, scope: "configurations.agents.detail.states") %></p>
+  <% end %>
+
+  <% if entry.connectable? %>
+    <h3 class="text-sm font-semibold"><%= t("configurations.agents.detail.scopes") %></h3>
+    <%= render "configurations/agents/connect_scopes" %>
+    <%= render "configurations/agents/skills", entry:, skills: %>
+  <% end %>
+
+  <%# A job that ended well is told by the line above: its card has a button of the shell's, which is not here. %>
+  <% if (run = entry.card_run) && !run.succeeded? %>
+    <%= render "runs/run", run: %>
+  <% end %>
+
+  <% if entry.connectable? || entry.testable? %>
+    <div class="flex flex-wrap gap-2">
+      <% if entry.connectable? %>
+        <%= hotkey_button_to t("configurations.agents.detail.connect"), settings_agent_connection_path(entry.kind), key: "o", class: "btn btn-sm btn-primary",
+          params: { return_to: @step.path }, form: { id: "agent_connect", class: "contents" }, data: { command: "agent-connect" } %>
+      <% else %>
+        <%= hotkey_button_to t("configurations.agents.detail.test"), settings_agent_probe_path(entry.kind), key: "p", class: "btn btn-sm",
+          params: { return_to: @step.path }, form: { class: "contents" }, data: { command: "agent-test" } %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% unless entry.agent.restrictable? %>
+    <p class="text-xs text-muted"><%= t("configurations.agents.detail.unrestricted") %></p>
+  <% end %>
+  <%= link_to t("setup.agent.connect.settings"), settings_agents_path(agente: entry.kind), class: "link link-hover w-fit text-xs" %>
+</section>

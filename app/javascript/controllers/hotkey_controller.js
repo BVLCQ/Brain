@@ -46,9 +46,10 @@ export default class extends Controller {
     return dialog && !dialog.contains(this.element)
   }
 
+  // Nor does a control folded away in a closed <details>: only its summary is on the page.
   get #isClickable() {
     // A disabled control is no control (the Sondar press while a probe run is unfinished): the key does nothing.
     return !this.element.disabled && this.element.getAttribute("aria-disabled") !== "true" &&
-      getComputedStyle(this.element).pointerEvents !== "none"
+      getComputedStyle(this.element).pointerEvents !== "none" && !this.element.closest("details:not([open]) > :not(summary)")
   }
 }

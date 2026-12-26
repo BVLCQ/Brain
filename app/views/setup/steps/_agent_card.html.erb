@@ -1,0 +1,16 @@
+<%# An agent he may pick: one found here is highlighted, and one that is not here has no Escolher. %>
+<section class="card border bg-base-100 <%= chosen || found ? "border-primary" : "border-base-300" %>" aria-labelledby="agent-<%= kind %>"
+  data-agent-card="<%= kind %>" data-found="<%= found %>">
+  <div class="card-body gap-2 p-4">
+    <h2 id="agent-<%= kind %>" class="font-semibold"><%= name %></h2>
+    <p class="flex-1 text-sm <%= found ? "text-base-content" : "text-muted" %>"><%= text %></p>
+    <% if open %>
+      <div class="card-actions">
+        <%= link_to setup_step_path("agente", agente: kind), hotkey_options(key, class: class_names("btn btn-sm", chosen ? "btn-active" : "btn-soft"),
+          aria: { current: ("true" if chosen), describedby: "agent-#{kind}" }) do %>
+          <% if chosen %><%= icon "check", class: "size-4" %><% end %><%= t(chosen ? "setup.beginnings.chosen" : "setup.beginnings.choose") %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>

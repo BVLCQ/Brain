@@ -21,6 +21,15 @@ class AccessTokenTest < ActiveSupport::TestCase
     assert_not_includes event.to_json, access_token.token
   end
 
+  test "tells the one made at Outro agente by what its issue recorded, and no other" do
+    other = AccessToken.issue(name: "Forno", scopes: %w[ read ], origin: "outro")
+    AccessToken.issue(name: "Forno", scopes: %w[ read ])
+    AccessToken.issue(harness: harnesses(:claude_code), scopes: %w[ read ])
+
+    assert_equal "outro", other.events.sole.particulars["origin"]
+    assert_equal [ other ], AccessToken.for_other_agent
+  end
+
   test "authenticates by the token" do
     access_token = AccessToken.issue(name: "Forno", scopes: %w[ read write ])
 

@@ -209,7 +209,10 @@ Configuração, the setup wizard (P8-04a), is outside the shell and has no globa
 their order). A step that can be skipped has `u` (Pular). Sobre você has `p` (Pedir a proposta) and, while a proposal waits
 in its place, `a` (Aplicar) and `x` (Descartar), as on Perfil; ⌘↵ works from inside its boxes, where ↵ breaks the line.
 Instalar como app (P8-04g) has `u` (Agora não), and its panel, there and on Aparência › App, `i` (Instalar o Brain como app,
-only while the browser offers it) and `o` (Usa outro navegador?). On
+only while the browser offers it) and `o` (Usa outro navegador?).
+Seu agente has `a`, `b`… (Escolher, on the cards in their order, while he has picked none), then `o` (Conectar) or `p` (Testar
+agora), as on Agentes, and the live job's `t`, `c` and `x`; a stage folded away takes its keys with it. On O que você quer usar
+the switches are reached by Tab. On
 Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While Brain has no
 owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves the setup
 comes back to it, so no page may use `q` for something else.

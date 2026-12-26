@@ -1,0 +1,6 @@
+<%# A stage's line: its number, or ✓ once done, its name, and where it stands. A token made here replaces it (access_tokens/create). %>
+<summary id="agent-stage-<%= key %>-summary" class="collapse-title flex flex-wrap items-center gap-2">
+  <span class="<%= class_names("badge badge-sm", "badge-soft badge-success": passed, "badge-primary": here && !passed, "badge-ghost": !here && !passed) %>" aria-hidden="true"><%= passed ? "✓" : number %></span>
+  <span class="font-semibold"><%= t("setup.agent.#{key}.title") %></span>
+  <span class="ml-auto text-xs text-muted"><%= summary %></span>
+</summary>

@@ -43,20 +43,7 @@
 
     <h3 class="text-sm font-semibold"><%= t(".scopes") %></h3>
     <% if entry.connectable? %>
-      <div class="flex flex-wrap gap-x-4 gap-y-2" data-connect-scopes>
-        <label class="label gap-2">
-          <input type="checkbox" class="toggle toggle-sm" checked disabled>
-          <span class="text-sm text-base-content"><%= t(".read") %></span>
-        </label>
-        <% { relay: true, write: false }.each do |scope, on| %>
-          <label class="label gap-2">
-            <%= hidden_field_tag "connection[#{scope}]", "0", id: nil, form: "agent_connect" %>
-            <%= check_box_tag "connection[#{scope}]", "1", on, id: "agent_connect_#{scope}", class: "toggle toggle-sm", form: "agent_connect" %>
-            <span class="text-sm text-base-content"><%= t(".#{scope}") %></span>
-          </label>
-        <% end %>
-      </div>
-      <p class="text-xs text-muted"><%= t(".scopes_note") %></p>
+      <%= render "configurations/agents/connect_scopes" %>
     <% elsif entry.connected? && entry.scopes %>
       <div class="flex flex-wrap gap-x-4 gap-y-2" data-agent-scopes>
         <label class="label gap-2" data-scope="read">

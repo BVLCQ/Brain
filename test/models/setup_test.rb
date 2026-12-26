@@ -73,11 +73,11 @@ class SetupTest < ActiveSupport::TestCase
   end
 
   test "lists only the steps that are built, and an extension's while it is on" do
-    assert_equal %w[ inicio voce sobre app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes app planejamento ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio voce sobre batches app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes batches app planejamento ], Setup.new.steps.map(&:key)
     turn_off_test_extension
-    assert_equal %w[ inicio voce sobre app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes app planejamento ], Setup.new.steps.map(&:key)
   end
 
   test "offers another way to begin while its extension is off, and its step once it is on" do
@@ -85,9 +85,9 @@ class SetupTest < ActiveSupport::TestCase
 
     register_a_beginning
     assert_equal %w[ mudanca ], Setup.new.beginnings.map(&:key)
-    assert_equal %w[ inicio voce sobre app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes app planejamento ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio mudanca voce sobre batches app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio mudanca voce sobre agente extensoes batches app planejamento ], Setup.new.steps.map(&:key)
   end
 
   test "creates the owner and his profile together, his full name as an alias" do

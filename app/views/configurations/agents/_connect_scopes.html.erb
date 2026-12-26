@@ -1,0 +1,15 @@
+<%# What Conectar gives an agent (F-03): reading always, relaying and writing as he ticks them here, for the form `agent_connect`. %>
+<div class="flex flex-wrap gap-x-4 gap-y-2" data-connect-scopes>
+  <label class="label gap-2">
+    <input type="checkbox" class="toggle toggle-sm" checked disabled>
+    <span class="text-sm text-base-content"><%= t("configurations.agents.detail.read") %></span>
+  </label>
+  <% { relay: true, write: false }.each do |scope, on| %>
+    <label class="label gap-2">
+      <%= hidden_field_tag "connection[#{scope}]", "0", id: nil, form: "agent_connect" %>
+      <%= check_box_tag "connection[#{scope}]", "1", on, id: "agent_connect_#{scope}", class: "toggle toggle-sm", form: "agent_connect" %>
+      <span class="text-sm text-base-content"><%= t("configurations.agents.detail.#{scope}") %></span>
+    </label>
+  <% end %>
+</div>
+<p class="text-xs text-muted"><%= t("configurations.agents.detail.scopes_note") %></p>

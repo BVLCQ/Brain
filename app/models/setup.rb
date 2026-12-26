@@ -7,6 +7,8 @@ class Setup
     Step.new(key: "inicio", group: "voce", informs: false),
     Step.new(key: "voce", group: "voce", informs: true),
     Step.new(key: "sobre", group: "voce", informs: true),
+    Step.new(key: "agente", group: "conexoes", informs: true),
+    Step.new(key: "extensoes", group: "conexoes", informs: false),
     Step.new(key: "app", group: "cerebro", informs: false),
     Step.new(key: "planejamento", group: "comecando", informs: true)
   ].freeze
@@ -105,6 +107,7 @@ class Setup
       @settled_steps ||= {
         "voce" => Person.exists?(owner: true) && Profile.exists? && Shift.exists?,
         "sobre" => Profile.where.not(about: [ nil, "" ]).exists? || Answers.originals.exists?,
+        "agente" => AgentChoice.connected?,
         "planejamento" => Goal.exists?
       }
     end

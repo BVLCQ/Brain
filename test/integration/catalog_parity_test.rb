@@ -54,14 +54,15 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # are of the same kind (P6-05a, ADR-0025): no agent names a folder, and none opens a window on his screen. Another Brain in
   # place of today's, and the end of one it kept, are the owner's in person too (P6-05c, P6-05d, ADR-0025 items 26 and
   # 29). So is reading again a PDF that broke the reader (ADR-0026): an agent would ask without end. The setup's own buttons are
-  # his page's: who he is, what he answers there (an agent has `inbox.note` and `inbox.capture`), Pular (it has `actions.open`) and
-  # the tree of his goals, approved whole (it has `plan.add_goal`, `plan.add_project` and `plan.add_deliverable`, each with his words).
+  # his page's: who he is, what he answers there (an agent has `inbox.note` and `inbox.capture`), Pular (it has `actions.open`),
+  # Continuar on Seu agente and on O que você quer usar, whose switches are Extensões' own, and the tree of his goals, approved
+  # whole (it has `plan.add_goal`, `plan.add_project` and `plan.add_deliverable`, each with his words).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy
-    documents/rereadings#create setup/introductions#create setup/answers#create setup/skips#create setup/trees#create
+    documents/rereadings#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/trees#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

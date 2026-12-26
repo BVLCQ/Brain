@@ -1,5 +1,6 @@
 module GatesHelper
-  # The key of "mostrar tudo", on the first one of the page or of the dialog; the others are a Tab away.
+  # The key of "mostrar tudo", on the first one of the page or of the dialog; the others are a Tab away. In the
+  # setup `v` is Voltar, so there all of them are.
   WHOLE_KEY = "v"
 
   # A gate's line (Gate::Line) on a page: Brain's words, and each value somebody else wrote set apart from them, in a box
@@ -18,7 +19,7 @@ module GatesHelper
 
   # Texts of somebody else's to be read whole, behind the control `label` names; a block's words come before them.
   def whole_text(label, texts, &note)
-    key = (WHOLE_KEY unless @whole_key_given)
+    key = (WHOLE_KEY unless @whole_key_given || @step.is_a?(Setup::Step))
     @whole_key_given = true
     tag.details class: "text-xs", data: { whole: true } do
       safe_join [ tag.summary(label, **hotkey_options(key, class: "link w-fit cursor-pointer")), (capture(&note) if note), *texts.map { theirs_box(it) } ]

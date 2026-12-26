@@ -21,7 +21,7 @@ module RoutePages
     "runs#show" => %w[ /execucoes/9101 /execucoes/9102 /execucoes/9103 /execucoes/9104 /execucoes/9105 ],
     "conversations#show" => %w[ /perguntas/9101 /perguntas/9102 ],
     "conversations#edit" => %w[ /perguntas/9101/renomear ],
-    "setup/steps#show" => %w[ /configuracao/inicio /configuracao/voce /configuracao/sobre /configuracao/app /configuracao/planejamento ]
+    "setup/steps#show" => %w[ /configuracao/inicio /configuracao/voce /configuracao/sobre /configuracao/agente /configuracao/extensoes /configuracao/app /configuracao/planejamento ]
   }.freeze
 
   # Its address names a step of the setup, not a record: a fresh install opens it too, and before anything else.
@@ -35,6 +35,7 @@ module RoutePages
     "configurations/profiles#show" => %w[ /configuracoes/perfil?aba=areas ],
     "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ],
     "configurations/agents#show" => %w[ /configuracoes/agentes?agente=codex /configuracoes/agentes?agente=outro ],
+    "setup/steps#show" => %w[ /configuracao/agente?agente=codex /configuracao/agente?agente=outro ],
     "configurations/agent_authorizations#new" =>
       [ "/configuracoes/agentes/autorizar/confirmar?digest=#{"ab" * 32}&state=#{"s" * 43}&callback_port=49152&name=Codex" ]
   }.freeze

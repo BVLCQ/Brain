@@ -8,7 +8,8 @@ picks, P8-04). The owner may overrule any item; each names its fallback.
 Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say when the wizard opens by itself, how it
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
 built as twelve rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
-P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo, by P8-04j.
+P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo, by P8-04j;
+the three about his agent and his extensions by P8-04c.
 
 ## Decision
 
@@ -66,6 +67,18 @@ P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three abou
    *Fallback:* a command `plan.add_tree`, with an event of its own.
 17. **A title the plan has already is refused in the wizard**, though Planejamento accepts it: a tree sent again from another tab
    is likelier than two goals with one name. *Fallback:* the gate warns and lets it through.
+18. **An agent of his is connected when Conectar left it so, or when a token he made at "Outro agente" is active.** Brain cannot
+   see whether he pasted that token, and asking for its first use would hold him at the step. The token's issue records that it came
+   from there. One a terminal asked for (`brain auth login`), one of the tokens' card, a run's and a revoked one connect no agent.
+   A token from before the origin was recorded does not count either: it cannot be told from a terminal's, and a step that asks once
+   more costs less than one that says an agent is connected when none is. The step is settled by any agent of his; the stage's ✓,
+   its words and Continuar, which closes the skip's task, speak of the one he picked. *Fallback:* the token counts once it was used.
+19. **His choice of extensions is on record** (`setup_extensions_chosen`), with nothing chosen too: only that tells a first visit
+   from a later one, since an extension's row may be there for another reason. Its undo turns off what still stands of what it turned
+   on. *Fallback:* a first visit is one with no extension on.
+20. **"The agent's sources" (N-09) are the source extensions with no routine of their own.** Repositórios git has one: Brain fetches
+   the repositories itself, with his own credentials, and the pick leaves it unticked. The plan said every source.
+   *Fallback:* it comes ticked too.
 
 ## Consequences
 

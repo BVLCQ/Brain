@@ -1,10 +1,15 @@
 <%# A new token shows once, here: in the tokens' card, or in Outro agente's when that card asked for it. A refused one
-    keeps the owner's draft with its error. %>
+    keeps the owner's draft with its error. In the setup, the stage that asked for it says so at once. %>
 <% target = @other ? "other_issued_token" : "issued_token" %>
 <% if @issued %>
   <%= turbo_stream.update target, partial: "configurations/access_tokens/issued", locals: { access_token: @issued } %>
   <%= turbo_stream.replace "access_tokens_list", partial: "configurations/access_tokens/list", locals: { access_tokens: @access_tokens } %>
   <%= turbo_stream.replace "access_token_form", partial: "configurations/access_tokens/form", locals: { draft: AccessToken.new(scopes: AccessToken::DRAFT_SCOPES) } unless @other %>
+  <% if @other %>
+    <%= turbo_stream.remove "agent-missing" %>
+    <%= turbo_stream.replace "agent-stage-connect-summary", partial: "setup/steps/stage_summary",
+      locals: { number: 3, key: :connect, here: true, passed: true, summary: t("setup.agent.connect.standings.token") } %>
+  <% end %>
 <% elsif @other %>
   <%= turbo_stream.update target do %>
     <p role="alert" class="text-sm text-error"><%= @draft.errors.full_messages.to_sentence %></p>

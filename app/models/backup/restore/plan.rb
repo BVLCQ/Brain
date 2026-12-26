@@ -20,7 +20,7 @@ class Backup::Restore::Plan
   # A conversation he deleted is not his any more (P-14); memory's keys go with its settings.
   ONLY = { "conversations" => "discarded_at IS NULL", "credentials" => "key NOT LIKE 'memory.%'" }.freeze
   # The history's types that are no table.
-  NO_RECORD = %w[ Backup::Restore Uninstall Update::Apply Health::Fix Setup::Given ].freeze
+  NO_RECORD = %w[ Backup::Restore Uninstall Update::Apply Health::Fix Setup::Given Setup::ExtensionChoices ].freeze
 
   attr_reader :origin
 

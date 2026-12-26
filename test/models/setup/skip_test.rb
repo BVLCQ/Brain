@@ -5,7 +5,7 @@ class Setup::SkipTest < ActiveSupport::TestCase
   setup { @step = Setup.new.find("sobre") }
 
   test "offers it on what only he knows, never on who he is or on a step that asks nothing" do
-    assert_equal %w[ sobre planejamento ], Setup.new.steps.select(&:skippable?).map(&:key)
+    assert_equal %w[ sobre agente planejamento ], Setup.new.steps.select(&:skippable?).map(&:key)
   end
 
   test "leaves one task of his, however many times he skips" do

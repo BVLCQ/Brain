@@ -276,6 +276,27 @@ conversa" (B-13):
   pulado with its task, nada a preencher) and a link. **Início** has a banner, "A configuração não terminou", while there is
   no owner (Q-60 A).
 
+**Seu agente, and O que você quer usar** (P8-04c):
+
+- `agente` has three stages, one open at a time: Procurar, Escolher, Conectar e testar. Detection highlights and never picks,
+  not even the only agent here (U4). An agent Brain already works with is his earlier pick, and the step opens on it.
+- Conectar and Testar agora are Configurações › Agentes' own acts, with the same scopes and skills on the form; `return_to`
+  brings him back to the step, a refusal too. "Outro agente" gives the address and a token, as there.
+- `agente` is settled while an agent is connected, or while a token he made at "Outro agente" is active; the token's record
+  says it came from there, and one from a terminal does not count. Visão geral, the list of steps and the resume read this.
+- The last stage's ✓ and words, and Continuar, read the agent he picked. Once that one is connected (for "Outro agente", its
+  token made), Continuar closes the task a skip left ("Conectar seu agente"). While it is connecting he may go on, and that
+  task stays open until he comes back. Otherwise Continuar says what is missing.
+- `extensoes` shows a card for each official extension of the release, but the import, which Boas-vindas offers; a package or a
+  native extension is not there. It informs nothing, so it cannot be skipped.
+- On the first visit the memory and the sources the agent reads come ticked, but for one he turned on or off before.
+  Repositórios git, which Brain reads itself, does not. Once he answered, with nothing too, nothing is ticked for him again.
+- Ticking one ticks what it requires and says so. Continuar turns the choice on in one act: the server works the chain out
+  again, all of it goes on or none, one Desfazer takes it back, and doors stay closed. The answer is on record
+  (`setup_extensions_chosen`).
+- An extension that is on goes off by the dialog of Extensões alone (Q-63 A), and one that would take another memory
+  provider's place, or bring a text he has to read, goes on by its own. Both come back to the step.
+
 **The demo** (P-17, P8-04j, ADR-0031's items about the demo; its card, way in and band are P8-04l's):
 
 - `bin/brain-demo`, a process of its own, makes and serves it: a whole Brain in production mode with the bakery's data, on a

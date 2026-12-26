@@ -2,6 +2,9 @@
 # this machine, its harness, the live job of it the card follows, when it last answered Testar agora, and its token's
 # scopes. Everything is read here, in a fixed number of queries, so the page renders its instance variables only.
 class Harness::Roster
+  # What the pages call an agent Brain does not connect by itself, beside the kinds of the ones it does.
+  OTHER = "outro".freeze
+
   # `state` is what the list's dot and line say: :connected, :running (a job under way), :failed (a job stopped on an
   # error, or interrupted), :leftover (a Desconectar the home did not let finish, Harness#leftover?), :detected (on this
   # machine, not connected) or :absent.

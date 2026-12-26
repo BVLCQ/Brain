@@ -1,0 +1,7 @@
+<%# A numbered stage of Seu agente: the browser keeps one open at a time, since they share a name. Its id
+    pairs it with its own fresh render, so a refusal or a live refresh leaves open the one that was. %>
+<% here = key == at %>
+<%= tag.details id: "agent-stage-#{key}", name: "agent-stage", open: here, class: "collapse collapse-arrow border border-base-300 bg-base-100", data: { agent_stage: key } do %>
+  <%= render "setup/steps/stage_summary", number:, key:, here:, passed:, summary: %>
+  <div class="collapse-content flex min-w-0 flex-col gap-3"><%= yield %></div>
+<% end %>

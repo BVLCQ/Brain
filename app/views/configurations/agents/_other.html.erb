@@ -1,5 +1,6 @@
 <%# "Outro agente…" (spec/07 §6): an agent Brain does not connect by itself gets this Brain's MCP address to copy, and a
-    token made for it alone, reading and relaying, shown once here. Nothing is written in its files. %>
+    token made for it alone, reading and relaying, shown once here. Nothing is written in its files. `token_note` says where to find
+    that token later, on a page that has no list of them. %>
 <section id="agent_detail" class="card border border-base-300 bg-base-100" aria-labelledby="agent-detail-title" data-agent-detail="outro">
   <div class="card-body gap-3">
     <h2 id="agent-detail-title" class="text-lg font-semibold"><%= t(".title") %></h2>
@@ -24,7 +25,7 @@
       </label>
       <%= form.submit t(".token"), class: "btn btn-sm", data: { command: "token-create" } %>
     <% end %>
-    <p class="text-xs text-muted"><%= t(".token_note") %></p>
+    <p class="text-xs text-muted"><%= local_assigns.fetch(:token_note, t(".token_note")) %></p>
 
     <div id="other_issued_token"></div>
 

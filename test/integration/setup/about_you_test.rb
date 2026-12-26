@@ -174,6 +174,7 @@ class Setup::AboutYouTest < ActionDispatch::IntegrationTest
     introduce
     shown = -> { get(settings_path) && css_select("[data-setup-step]").map { [ it["data-setup-step"], it["data-standing"], it.at_css("a")["href"] ] } }
     assert_equal [ [ "inicio", "nothing", "/configuracao/inicio" ], [ "voce", "settled", "/configuracao/voce" ], [ "sobre", "missing", PATH ],
+      [ "agente", "settled", "/configuracao/agente" ], [ "extensoes", "nothing", "/configuracao/extensoes" ],
       [ "app", "nothing", "/configuracao/app" ], [ "planejamento", "settled", "/configuracao/planejamento" ] ], shown.call
 
     post "#{PATH}/pular"

@@ -16,6 +16,8 @@ class Setup::BaseController < ApplicationController
       when "inicio" then load_beginnings
       when "voce" then load_week(form)
       when "sobre" then load_answers(form)
+      when "agente" then load_agents
+      when "extensoes" then @choices = form || Setup::ExtensionChoices.new
       when "app" then @browser = BrowserName.of(request)
       when "planejamento" then load_plan(form)
       end
@@ -52,5 +54,11 @@ class Setup::BaseController < ApplicationController
     def load_plan(tree)
       @tree = tree || Setup::Tree.new
       @goals = Goal.includes(projects: :deliverables).sort_by(&:code_number)
+    end
+
+    def load_agents
+      @agents = Setup::AgentChoice.new(params[:agente])
+      @skills = Extension::Skills.offered
+      @mcp_url = "#{request.base_url}/mcp"
     end
 end

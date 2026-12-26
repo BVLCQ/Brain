@@ -96,7 +96,8 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
 
     get "/configuracao/batches"
     assert_equal [ [ "✓", "Boas-vindas · feito" ], [ "!", "Você e sua rotina falta preencher" ] ], shown.call.first(2)
-    assert_equal "4", shown.call.fourth.first
+    current = Setup.new.then { it.steps.index(it.find("batches")) }
+    assert_equal (current + 1).to_s, shown.call[current].first
     acting_as(:owner) { Setup::Introduction.new(name: "Você (demo)", called: Person.owner.name).save }
     get "/configuracao/batches"
     assert_equal [ "✓", "Você e sua rotina · feito" ], shown.call.second

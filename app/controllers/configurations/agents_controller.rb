@@ -3,8 +3,6 @@
 # folder, or "Outro agente…" with the address an agent of any other kind connects to; then the tokens the owner issued
 # (P4-01). A token is never shown after the answer that made it: Brain keeps only its digest.
 class Configurations::AgentsController < Configurations::BaseController
-  OTHER = "outro".freeze
-
   def show
     load_agents
   end
@@ -12,7 +10,7 @@ class Configurations::AgentsController < Configurations::BaseController
   private
     def load_agents
       @roster = Harness::Roster.new
-      @other_agent = params[:agente] == OTHER
+      @other_agent = params[:agente] == Harness::Roster::OTHER
       @entry = @roster.pick(params[:agente]) unless @other_agent
       @rules = @entry.harness.readable_rules if @entry
       set_skills if @entry

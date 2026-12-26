@@ -1,0 +1,47 @@
+<%# Seu agente, the owner's pick C of `wz-agente` ("Três etapas numeradas"): Procurar, Escolher, Conectar e testar, one open at a
+    time, the one he is at. What detection finds is highlighted, and only his Escolher picks one (U4). %>
+<% if @missing %>
+  <p id="agent-missing" role="alert" class="alert alert-soft alert-error"><%= @missing %></p>
+<% end %>
+<% entry, stage = @agents.entry, @agents.stage %>
+<% turbo_exempts_page_from_cache if @agents.other? %>
+
+<section class="flex flex-col gap-2" aria-label="<%= t("setup.agent.stages") %>">
+  <%= render layout: "setup/steps/stage", locals: { number: 1, key: :search, at: stage, passed: stage != :search,
+    summary: t("setup.agent.search.found", count: @agents.found.size, total: @agents.entries.size) } do %>
+    <p class="text-sm"><%= t(@agents.found.any? ? "setup.agent.search.text" : "setup.agent.search.nothing") %></p>
+    <div><%= link_to t("setup.agent.search.again"), @step.path, class: "btn btn-sm" %></div>
+  <% end %>
+
+  <%= render layout: "setup/steps/stage", locals: { number: 2, key: :choose, at: stage, passed: stage == :connect,
+    summary: @agents.other? ? t("setup.agent.choose.other") : entry&.name || t("setup.agent.choose.none") } do %>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <% letters = stage == :choose ? ("a".."z").to_a : [] %>
+      <% @agents.entries.each do |offered| %>
+        <% open = offered.detected || offered.harness.connected? %>
+        <%= render "setup/steps/agent_card", kind: offered.kind, name: offered.name, chosen: offered == entry, found: offered.detected,
+          text: t(offered.detected ? "setup.agent.choose.here" : "setup.agent.choose.absent"), open:, key: (letters.shift if open) %>
+      <% end %>
+      <%= render "setup/steps/agent_card", kind: Harness::Roster::OTHER, name: t("setup.agent.choose.other"), chosen: @agents.other?, found: false,
+        text: t("setup.agent.choose.other_text"), open: true, key: letters.shift %>
+    </div>
+  <% end %>
+
+  <%= render layout: "setup/steps/stage", locals: { number: 3, key: :connect, at: stage, passed: @agents.done?,
+    summary: t(@agents.standing, scope: "setup.agent.connect.standings") } do %>
+    <% if @agents.other? %>
+      <%= render "configurations/agents/other", mcp_url: @mcp_url, token_note: t("setup.agent.connect.token_note") %>
+    <% elsif entry %>
+      <%= render "setup/steps/agent_connection", entry:, skills: @skills %>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("setup.agent.connect.choose_first") %></p>
+    <% end %>
+  <% end %>
+</section>
+
+<p class="text-xs text-muted"><%= t("setup.agent.note") %></p>
+
+<% content_for :onward do %>
+  <%= hotkey_button_to t("setup.frame.onward"), setup_agent_path, key: "mod+enter", class: "btn btn-primary",
+    params: { agente: @agents.key }.compact, form: { class: "contents" } %>
+<% end %>

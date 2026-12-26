@@ -22,18 +22,24 @@ pt-BR:
       inicio: "Boas-vindas"
       voce: "Você e sua rotina"
       sobre: "Sobre você"
+      agente: "Seu agente"
+      extensoes: "O que você quer usar"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
     titles:
       inicio: "Bem-vindo ao Brain"
       voce: "Você e sua rotina"
       sobre: "Sobre você"
+      agente: "Seu agente"
+      extensoes: "O que você quer usar"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
     purposes:
       inicio: "Seu segundo cérebro para o trabalho. Fica nesta máquina."
       voce: "Como o Brain chama você e quando você trabalha."
       sobre: "Conte do seu trabalho ou envie um documento. O agente propõe o perfil; você confere e aplica."
+      agente: "O agente que trabalha com o Brain. O Brain encontra os deste computador e destaca; quem escolhe e conecta é você."
+      extensoes: "As extensões oficiais, uma frase cada. Marque o que quer; dá para mudar depois em Configurações › Extensões."
       app: "Uma janela só do Brain, com ícone próprio. Opcional."
       planejamento: "Monte à mão o que você quer alcançar. Nada é criado antes de você aprovar."
     card:
@@ -54,6 +60,7 @@ pt-BR:
       no_owner: "Primeiro diga quem é você: a tarefa precisa de um dono."
       tasks:
         sobre: "Completar seu perfil"
+        agente: "Conectar seu agente"
         planejamento: "Cadastrar seus objetivos e projetos"
       create:
         done: "O passo ficou para depois: é a tarefa %{code}, “%{title}”."
@@ -134,6 +141,67 @@ pt-BR:
         no_profile: "Primeiro diga quem é você, no passo “Você e sua rotina”."
         no_agent: "Ainda não dá para pedir a proposta. O que você escreveu fica guardado. Motivo: %{reason}"
         running: "O agente ainda está no pedido anterior: espere ele terminar."
+    agent:
+      stages: "Etapas para conectar seu agente"
+      search:
+        title: "Procurar"
+        found: "%{count} de %{total} encontrados"
+        text: "O Brain procurou os agentes que sabe conectar. O que você instalar depois aparece ao procurar de novo."
+        nothing: "Nenhum deles está neste computador. Um agente de outro lugar também serve: escolha “Outro agente”."
+        again: "Procurar de novo"
+      choose:
+        title: "Escolher"
+        none: "nenhum ainda"
+        here: "encontrado neste computador"
+        absent: "não instalado neste computador"
+        other: "Outro agente"
+        other_text: "Um que o Brain não conecta sozinho, neste computador ou em outro."
+      connect:
+        title: "Conectar e testar"
+        standings:
+          connected: "conectado"
+          stopped: "conectado · parou num erro"
+          token: "token criado"
+          no_token: "falta criar o token"
+          waiting: "falta conectar"
+          none: "—"
+        choose_first: "Escolha um agente na etapa 2."
+        settings: "Pasta própria, desconectar e o que está liberado: Configurações › Agentes"
+        answered: "A conexão do %{agent} passou no teste."
+        token_note: "O token novo lê e retransmite o que você aprova, e aparece uma vez só, aqui. Depois ele fica na lista de Configurações › Agentes, onde você o revoga."
+      missing:
+        none: "Escolha um agente e conecte"
+        detected: "Clique em Conectar para ligar o %{agent}"
+        absent: "O %{agent} não está neste computador: escolha outro"
+        failed: "O %{agent} não terminou de conectar: veja o motivo abaixo"
+        leftover: "Algo do Brain ficou nos arquivos do %{agent}: resolva em Configurações › Agentes"
+        other: "Crie um token para o seu agente"
+      missing_or_skip: "%{what}, ou pule este passo"
+      missing_or_back: "%{what}, ou volte ao que já está conectado"
+      note: "Sem agente o Brain funciona; o processamento de documentos espera."
+    agents:
+      create:
+        under_way: "O agente ainda está conectando; você pode seguir enquanto isso."
+        under_way_skipped: "O agente ainda está conectando; você pode seguir enquanto isso. A tarefa %{code} continua aberta: volte a este passo e continue para fechá-la."
+    extension_choices:
+      count: "de %{total} escolhidas"
+      suggested: "sugerida"
+      "on": "já ligada"
+      requires: "Precisa de %{titles} (marca junto)"
+      closed_doors:
+        one: "Liga com a porta %{doors} fechada, até você abrir em Configurações › Portas"
+        other: "Liga com as portas %{doors} fechadas, até você abrir em Configurações › Portas"
+      restored_doors:
+        one: "%{doors} volta com o consentimento de antes"
+        other: "%{doors} voltam com o consentimento de antes"
+      asks: "Ligar pede uma confirmação sua antes"
+      create:
+        done:
+          one: "Ligada: %{titles}"
+          other: "Ligadas: %{titles}"
+      refusals:
+        unknown: "Uma das extensões escolhidas não está nesta lista. Nada foi ligado: confira e continue de novo."
+        asks: "%{title} pede uma confirmação própria. Nada foi ligado: desmarque e ligue pela chave dela."
     trees:
       title: "Fazer à mão"
       terms:
@@ -222,9 +290,12 @@ pt-BR:
   activities:
     missing:
       originals: "documentos"
+      titles: "nenhuma extensão"
     actions:
       setup_given: "deu %{originals} à Configuração"
       setup_given_back: "tirou %{originals} da Configuração"
+      setup_extensions_chosen: "escolheu na Configuração: %{titles}"
+      setup_extensions_taken_back: "desfez a escolha na Configuração: %{titles}"
   runs:
     kinds:
       setup_draft:
