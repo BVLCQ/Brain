@@ -85,8 +85,11 @@ class Export::Drive
   # The payload as a person reads it, one line of the text a line.
   def shown = payload.merge("content" => payload["content"].split("\n", -1))
 
-  # The same, line by line, for a page and for whoever relays it; nil while nothing can leave.
+  # The same, line by line, for whoever relays it; nil while nothing can leave.
   def text = (JSON.pretty_generate(Approval.canonical(shown)) unless trouble)
+
+  # The same as a page draws it; nil while nothing can leave.
+  def document = (Gate::Document.of(shown, destination:) unless trouble)
 
   # Where it goes, and after which run that nothing confirms: a yes given before that run ended is not a yes to this.
   def destination

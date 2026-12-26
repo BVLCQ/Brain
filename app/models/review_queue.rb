@@ -44,6 +44,9 @@ class ReviewQueue
     # A door's exact payload, as it would leave. An export's is read from its file, so only for whoever shows it.
     def payload = kind == "export" ? record.drive.text : effect
 
+    # The same as the document it is, for a page (Gate::Document); nil when it is none, or nothing can leave.
+    def document = (record.drive.document if kind == "export")
+
     # What he has to know before he decides, beside why it is here: an export's, of the Doc it would go to.
     def notes = kind == "export" ? record.drive.notes : []
 

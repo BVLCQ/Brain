@@ -1,0 +1,20 @@
+<%# A document that waits for his yes (Gate::Document), the same in Revisão, on its page and in the gate's dialog: where it
+    goes, the text line by line, and what else is handed over with it. `data` names the box for whoever holds it; `digest` is
+    the dialog's. %>
+<div class="flex min-w-0 flex-col gap-2" data-document>
+  <p class="text-sm wrap-anywhere" data-document-destination><%= t("gates.dialog.destination", destination: document.destination) %></p>
+  <%= tag.ul class: "b-more max-h-[min(24rem,45dvh)] overflow-auto rounded-box border border-base-300 p-3 text-sm", tabindex: 0,
+    aria: { label: t("gates.document.text") }, data: local_assigns.fetch(:data, {}) do %>
+    <% document.lines.each do |line| %><li class="b-line min-h-5 whitespace-pre-wrap"><%= gate_line(line) %></li>
+<% end %><% end %>
+  <dl class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-xs" data-document-fields>
+    <% document.fields.each do |label, value| %>
+      <dt class="text-muted wrap-anywhere"><%= label %></dt>
+      <dd class="wrap-anywhere"><%= gate_line(value) %></dd>
+    <% end %>
+    <% if local_assigns[:digest] %>
+      <dt class="text-muted"><%= t("gates.dialog.digest") %></dt>
+      <dd class="font-mono" data-gate-digest><%= digest %></dd>
+    <% end %>
+  </dl>
+</div>

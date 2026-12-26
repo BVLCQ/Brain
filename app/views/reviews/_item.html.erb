@@ -61,9 +61,11 @@
     <% else %>
       <p class="text-sm text-muted"><%= t("reviews.item.free") %></p>
     <% end %>
+  <% elsif (document = item.document) %>
+    <%= render "gates/document", document:, data: { payload: true } %>
   <% elsif item.gate == "exact_payload" && (payload = item.payload) %>
     <p class="text-sm text-muted"><%= t("reviews.item.effect") %></p>
-    <ul class="<%= class_names("rounded-field border border-base-300 bg-base-100 p-2 text-sm", "max-h-72 overflow-auto font-mono text-xs": item.kind == "export") %>" <%= "tabindex=0" if item.kind == "export" %> data-payload>
+    <ul class="rounded-field border border-base-300 bg-base-100 p-2 text-sm" data-payload>
       <% Gate::Line.payload(payload).each do |line| %><li class="b-line min-h-5 whitespace-pre-wrap wrap-anywhere"><%= gate_line(line) %></li>
 <% end %></ul>
   <% elsif item.effect.present? %>

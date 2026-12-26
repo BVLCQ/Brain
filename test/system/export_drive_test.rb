@@ -72,4 +72,41 @@ class ExportDriveMobileTest < MobileSystemTestCase
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     assert_no_axe_violations
   end
+
+  test "reads a long document with a very long line to its end, on the page and in the dialog, with wide letters too" do
+    open_the_drive
+    acting_as(:owner) { 40.times { |n| Project.find_by!(code: "PROJ-91").plan_deliverable(title: "Entregável #{n}", reason: "teste") } }
+    export = to_drive("Forno #{"semespaço" * 60}")
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+    visit export_path(export)
+    assert_document_fits "[data-payload]"
+
+    click_on "Enviar ao Drive"
+    assert_selector "dialog#gate-dialog[open]"
+    assert_document_fits "dialog [data-gate-payload]"
+    assert_no_axe_violations
+  end
+
+  private
+    # Its last line is reached by scrolling the box alone, and nothing runs past the screen or is cut inside the box.
+    def assert_document_fits(box)
+      assert_page_settled
+      %w[ normal 0.12em ].each do |spacing|
+        page_width, inner, seen = page.evaluate_script(<<~JS, box, spacing)
+          ((name, spacing) => {
+            const letters = new CSSStyleSheet()
+            letters.replaceSync(`* { letter-spacing: ${spacing} !important; transition: none !important }`)
+            document.adoptedStyleSheets.push(letters)
+            const box = document.querySelector(name), last = [ ...box.querySelectorAll("li") ].findLast((line) => line.textContent.trim())
+            box.scrollTop = box.scrollHeight
+            const answer = [ document.documentElement.scrollWidth, box.scrollWidth - box.clientWidth, last.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom + 1 ]
+            document.adoptedStyleSheets.pop()
+            return answer
+          })(arguments[0], arguments[1])
+        JS
+        assert_operator page_width, :<=, 390, spacing
+        assert_equal [ 0, true ], [ inner, seen ], spacing
+      end
+    end
 end

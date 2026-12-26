@@ -39,7 +39,7 @@ pt-BR:
       no_decisions: "Nenhuma decisão registrada."
       no_wins: "Nenhuma conquista registrada."
     kinds:
-      goal: "Meta"
+      goal: "Objetivo"
     create:
       done: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação."
       replaced: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação, no lugar de %{previous}. A versão anterior ficou guardada em “.previous”, na mesma pasta, e o Desfazer a traz de volta. Essas versões se somam: apague as que não quiser mais."
@@ -230,7 +230,7 @@ pt-BR:
   commands:
     summaries:
       doors:
-        export: "Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele."
+        export: "Exporta um objetivo (kind “goal”, com o código dele em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele."
         export_show: "Mostra uma exportação: se está no Drive, se espera, os avisos e o texto exato que sairia, com o digest que o envio pede."
         export_send: "Envia ao Google Drive, pelo agente, a exportação que o dono pediu para lá: um documento criado uma vez e reescrito no lugar, com o mesmo link. Só com o sim do dono ao texto exato: mostre a ele payload, destination e warnings de doors.export_show e mande o digest de lá com a resposta literal dele."
         export_drop: "Tira uma exportação da espera pelo Drive. O que já está lá fica como está."
@@ -239,4 +239,4 @@ pt-BR:
         export_send: "quem abriu o documento já leu: para voltar atrás, desfaça a exportação, e a versão anterior espera o seu sim para ir ao mesmo documento"
     no_ui:
       doors:
-        export: "o botão de exportar chega com o mapa de oportunidades e com a página de cada meta"
+        export: "o botão de exportar chega com o mapa de oportunidades e com a página de cada objetivo"

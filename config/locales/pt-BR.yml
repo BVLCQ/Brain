@@ -791,6 +791,22 @@ pt-BR:
         resume: "O agente volta a trabalhar neste computador com a sua resposta: confira e aceite."
       memory:
         update: "O servidor de memória desta máquina reinicia, e a memória fica fora do ar por alguns minutos: leia as duas versões e aceite."
+    # A document that waits for his yes (Gate::Document): what is handed over beside its text, by the payload's own keys.
+    document:
+      text: "O texto do documento, linha por linha"
+      none: "não há"
+      "true": "sim"
+      "false": "não"
+      kinds:
+        drive_doc: "Documento do Google"
+      fields:
+        kind: "O que é"
+        export: "Exportação"
+        title: "Nome do documento"
+        folder: "Pasta no Drive"
+        document: "Documento de antes"
+        expects: "Versão que o Brain viu nele"
+        create_if_gone: "Se ele não voltar, cria outro"
     dialog:
       destination: "destino: %{destination}"
       digest: "digest"

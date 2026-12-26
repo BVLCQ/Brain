@@ -73,6 +73,37 @@ class ExportsTest < ActionDispatch::IntegrationTest
     assert_equal [ true, "https://docs.google.com/document/d/#{docs.keys.sole}/edit", nil ], read_export(export).values_at("there", "document", "digest")
   end
 
+  # The three places he reads it in are one form (#402), and drawing it changes nothing of what he approves.
+  test "shows the document as a document in Revisão, on its page and in the dialog, whole and escaped" do
+    open_the_drive
+    get dev_session_path
+    export = to_drive("Forno <b>novo</b> | #{"a" * 300}")
+    acting_as(:owner) { goals(:sem_sustos).update_columns(why: "Uma razão\n\nOutra") }
+    lines = text_of(export).split("\n", -1)
+    drive = fresh(export)
+    ticket = Gate.new(Exports::SendingsController.command_declarations.fetch("create"), payload: drive.shown, destination: drive.destination)
+
+    shown = { reviews_path(tipo: "exportacoes", item: export.code) => "[data-payload]", export_path(export) => "[data-payload]" }.map do |path, box|
+      get path
+      assert_select "h2, h3", text: "Enviar ao Drive: Objetivo #{GOAL}"
+      read_document(box)
+    end
+    post export_sending_path(export), headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    assert_response :unprocessable_entity
+    assert_select "[data-gate-digest]", text: ticket.short_digest
+    dialog = read_document("[data-gate-payload]")
+
+    assert_equal [ lines ], shown.map(&:first).uniq
+    assert_equal lines, dialog.first
+    assert_includes lines, ""
+    assert_match(/um documento novo na pasta #{FakeDocs::FOLDER_ID}/, dialog.second)
+    assert_equal [ dialog ], shown.uniq
+    assert_equal drive.payload.except("content").size, dialog.last.size
+    assert_includes dialog.last, [ "Nome do documento", "brain-goal-91" ]
+    assert_no_match(/<b>novo/, response.body)
+    assert_equal drive.shown, JSON.parse(read_export(export)["payload"])
+  end
+
   test "says on the page why nothing can leave, offers Não enviar alone, and has no page for an unknown code" do
     open_the_drive
     get dev_session_path
@@ -94,5 +125,12 @@ class ExportsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # The lines, where it goes, and the rest that is handed over, but for the digest, which is the dialog's.
+    def read_document(box)
+      assert_select "[data-document]", count: 1
+      [ css_select("[data-document] #{box} li").map(&:text), css_select("[data-document-destination]").text,
+        css_select("[data-document-fields] dt").map(&:text).zip(css_select("[data-document-fields] dd").map { it.text.strip }).reject { it.first == "digest" } ]
+    end
+
     def read_export(export) = mcp_call("brain_doors", { action: "export_show", params: { id: export.code } }, token: mcp_token(:read)).first.dig("data", "drive")
 end

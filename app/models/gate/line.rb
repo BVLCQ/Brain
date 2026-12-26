@@ -36,9 +36,9 @@ Gate::Line = Data.define(:parts, :nested) do
   end
 
   # A door's exact payload: somebody's text from its first letter to its last, so it is read as it will go, line by line,
-  # in a box of its own; only what nobody sees is written out.
+  # in a box of its own; only what nobody sees is written out. One that comes in lines keeps them as they are.
   def self.payload(text)
-    text.to_s.split(/\r?\n/).map { new(parts: [ it ]) }
+    (text.is_a?(Array) ? text : text.to_s.split(/\r?\n/)).map { new(parts: [ it ]) }
   end
 
   def self.parts_of(value)

@@ -68,6 +68,11 @@ class Gate::Dialog
     kind == "typed_consent"
   end
 
+  # The document the payload is, for the dialog to show it as one; nil for any other payload.
+  def document
+    @document ||= Gate::Document.of(gate.payload, destination:) if exact_payload?
+  end
+
   # The payload exactly as it will run, keys in the order the digest reads them, one JSON line each: a text of it cannot
   # end its line or its quotation, and a character nobody sees is written as JSON's escape.
   def payload_lines

@@ -166,7 +166,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   sent to his gate, and an unattended run is refused. Writing to Drive passes the door gate (§2).
 - **To Drive** (P6-03d, [ADR-0029](../adr/0029-the-readings-of-the-exports.md) items 16 to 21). `doors.export` with `drive`, a folder's
   link, writes the local files and asks: nothing leaves. The export waits in Revisão and on its page (`/exportacoes/PUB-0001`),
-  with the exact text, until his yes to it (`doors.export_send`) or his no (`doors.export_drop`).
+  with the exact text, until his yes to it (`doors.export_send`) or his no (`doors.export_drop`). He reads it as the document it
+  is, line by line, what else is handed over with it below; an agent that relays him reads the payload's JSON (#402).
   - **What leaves is the export's own file**, compared with its digest, though the record changed since; the page says that it did.
     A relay sends back the `digest` of what it showed him (`doors.export_show`): a yes to an older text is refused.
   - **The run** (`export_send`, one at a time) hands the agent the text, the Doc and the revision Brain last saw. The agent looks

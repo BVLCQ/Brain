@@ -14,7 +14,10 @@
     <div role="note" class="alert alert-soft alert-warning text-sm" data-gate-warning><div class="min-w-0 wrap-anywhere"><%= gate_line(dialog.warning) %><%= gate_whole(dialog.warning) %></div></div>
   <% end %>
 
-  <% if dialog.exact_payload? %>
+  <% if (document = dialog.document) %>
+    <%= render "gates/document", document:, digest: dialog.short_digest, data: { gate_payload: true } %>
+    <p class="text-xs text-muted"><%= t("gates.dialog.editing_cancels") %></p>
+  <% elsif dialog.exact_payload? %>
     <p class="text-xs text-muted" data-gate-destination>
       <%= t("gates.dialog.destination", destination: dialog.destination) %> ·
       <%= t("gates.dialog.digest") %> <span class="font-mono" data-gate-digest><%= dialog.short_digest %></span>
