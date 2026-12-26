@@ -15,6 +15,26 @@ module MemoryChange
       end
     end
 
+    # A key alone, applied the same way where the server here holds it, since it reads its keys only as it is created (#393): the
+    # job, or nil where there is none to start. With the extension off the server keeps the one it was made with, and the notice says so
+    # (told_waiting): the new one goes there as the extension comes back (Memory::SetupJobs.apply_missed).
+    def change_memory_key(slot, key)
+      held = Memory::EnvFile.new.holds_key_of?(slot)
+      Memory::SetupJobs.refuse_when_busy if held
+
+      MemorySetup.current.configure(slots: { slot => { "key" => key } })
+      Memory::SetupJobs.apply if held && Memory::SetupJobs.server_started?
+    end
+
+    # Said of a key saved that the server here does not have yet, as its extension is off; nil of any other.
+    def told_waiting(slot)
+      holder = Brain::Extensions.registry.memory_providers.find { Memory::EnvFile.new(provider: it).holds_key_of?(slot) }
+
+      if holder && Memory::SetupJobs.server_started?
+        t("configurations.memory_keys.waiting", extension: Brain::Extensions.registry.manifest(holder.extension).title)
+      end
+    end
+
     # What happens next, for the notice: the job that applies it, or the install he has still to press for.
     def told_next(setup)
       if @applying then t("configurations.memory_modes.update.applying")

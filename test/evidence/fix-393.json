@@ -1,0 +1,45 @@
+{
+  "name": "fix-393",
+  "description": "Issue 393 on the bakery demo: a memory key pasted with the Hindsight extension off, while the server started here goes on with the one before it, is saved, and Memória says it is not in use yet and what puts it there. It starts no job, so nothing is asked of Docker, and each viewport finds the same state.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"owner\", actor_kind: \"owner\") { MemorySetup.current.configure(mode: \"embed\", slots: { \"embeddings\" => { \"provider\" => \"openai\", \"key\" => \"chave-evidencia-demo-0393\" } }); Extension.on.find_by(name: \"hindsight\")&.turn_off }; Memory::Runtime.new.state.update(port: 18890, image: Memory::Runtime::Compose::PINNED_IMAGE)', then start the server. No server is started: the last line only writes, in this checkout, that one was. Leave the extension off, and delete storage/memory-runtime.json after the capture.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "form[data-memory-key=embeddings]"
+    },
+    {
+      "fill": {
+        "selector": "form[data-memory-key=embeddings] input[type=password]",
+        "value": "chave-evidencia-demo-0394"
+      }
+    },
+    {
+      "click": "form[data-memory-key=embeddings] button"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "Ela ainda não está em uso: a extensão Hindsight está desligada, e o servidor de memória continua com a chave de antes."
+    },
+    {
+      "wait_for": "turbo-frame#memory_status_tiles [data-memory-tile=server]"
+    },
+    {
+      "screenshot": "393-chave-espera-a-extensao"
+    }
+  ]
+}

@@ -21,6 +21,20 @@ class Memory::SetupJobs
       Run.start(:memory_apply)
     end
 
+    # What he changed of memory while its extension was off, after that event: a key pasted alone waits for the server that holds the one
+    # before it (#393). It goes there as the extension comes back, as the system, for the change was his and whoever turns it on only
+    # lets it through. Refused while a memory job is at work, and the extension stays off: what waits is never left behind.
+    def apply_missed(after:)
+      if server_started? && Memory.mode != "none" && Event.where(action: "memory_setup_changed", id: after.succ..).exists?
+        Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil) { Run.start(:memory_apply, prov: "sistema") }
+      end
+    end
+
+    # Whether turning these extensions on started that job, for the notice.
+    def applying_missed?(turned_on)
+      turned_on.include?(Memory.extension) && Run.at_work("memory_apply").present?
+    end
+
     # Whether this Brain ever started its server here, by the runtime's own record: until then there is nothing to apply to.
     def server_started?
       Memory::Runtime.new.state.image.present?

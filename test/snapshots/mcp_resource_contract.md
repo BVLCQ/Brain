@@ -844,7 +844,7 @@ Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida 
 
 ### `brain_settings.credential_set`
 
-Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar.
+Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar. Se o servidor de memória já está nesta máquina e usa essa chave, ele é recriado com a nova num job ao vivo.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode

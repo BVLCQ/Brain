@@ -33,6 +33,11 @@ class Memory::EnvFile
     variables.keys
   end
 
+  # Whether the container holds this slot's key: not the decider's, which Brain sends itself, nor one the mode does not run.
+  def holds_key_of?(slot)
+    declared.values.any? { it.is_a?(Secret) && it.slot == slot }
+  end
+
   # Writes the file whole, or not at all, and answers its path.
   def write
     text = variables.map { |name, value| "#{name}=#{value}\n" }.join

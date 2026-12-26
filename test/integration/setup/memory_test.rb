@@ -127,12 +127,13 @@ class Setup::MemoryTest < ActionDispatch::IntegrationTest
     assert_select "[data-memory-install=working]"
   end
 
-  # His key was wrong: the server is up and healthy, and the check that needs the key fails. A new install writes the right one.
-  test "puts a corrected key on the server by a new install, the one button left once he changed it" do
+  # His key was wrong: the server never came up, and a new install writes the right one; or it is up, the check that needs the key
+  # failed, and the job the key starts puts it there (#393).
+  test "puts a corrected key on the server, by a new install where it never came up and by itself where it did" do
     @memory_env = []
     @memory_machine.on_run = ->(call) { @memory_env << @memory_machine.data_dir.join(Memory::EnvFile::FILE_NAME).read if call.line.match?(/ compose .* up /) }
     acting_as(:owner) { MemorySetup.current.configure(mode: "embed", slots: { "embeddings" => { "provider" => "openai", "key" => "chave-errada-demo" } }) } # secret-scan: allow
-    @hindsight_up = false
+    @memory_machine.answer(/ compose .* up /, false)
     post "#{PATH}/instalacao"
     perform_enqueued_jobs
     get PATH
@@ -142,11 +143,22 @@ class Setup::MemoryTest < ActionDispatch::IntegrationTest
     get PATH
     assert_buttons "Instalar a memória"
     assert_select "[data-failure-advice]", text: /Você mudou a escolha depois desta falha/
-    @hindsight_up = true
+    @memory_machine.answer(/ compose .* up /, true)
+    @hindsight_up = false
     post "#{PATH}/instalacao"
     perform_enqueued_jobs
-    assert_predicate Run.last, :succeeded?
+    assert_predicate Run.last, :failed?
     assert_equal [ false, true ], [ @memory_env.first.include?(KEY), @memory_env.last.include?(KEY) ]
+
+    patch settings_memory_key_path("embeddings"), params: { credential: { secret: "#{KEY}-2" }, return_to: PATH }
+    assert_redirected_to PATH
+    get PATH
+    assert_select "[data-memory-install=under_way]"
+    assert_buttons
+    @hindsight_up = true
+    perform_enqueued_jobs
+    assert_equal [ "memory_apply", true ], [ Run.last.kind, Run.last.succeeded? ]
+    assert_includes @memory_env.last, "#{KEY}-2"
   end
 
   test "installs LM Studio when he goes to local embeddings after a failure" do

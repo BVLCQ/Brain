@@ -23,7 +23,8 @@ class Setup::ExtensionChoicesController < Setup::BaseController
         restored, back = choices.restored_doors, ReviewQueue.new.items_of(choices.turned_on).size
         [ t("setup.extension_choices.create.done", count: choices.turned_on.size, titles: choices.turned_on.map { choices.title_of(it) }.to_sentence),
           (t("configurations.extensions.activations.create.restored", doors: restored.map(&:title).to_sentence, count: restored.size) if restored.any?),
-          (t("configurations.extensions.activations.create.back", count: back) if back.positive?) ].compact.join(" · ")
+          (t("configurations.extensions.activations.create.back", count: back) if back.positive?),
+          (t("configurations.extensions.activations.create.memory") if Memory::SetupJobs.applying_missed?(choices.turned_on)) ].compact.join(" · ")
       end
     end
 end

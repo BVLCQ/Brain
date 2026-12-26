@@ -4082,7 +4082,7 @@ pt-BR:
         area_update: "Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda."
         number_key_set: "Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem."
         number_key_reset: "Devolve a uma página a tecla que o Brain dá a ela."
-        credential_set: "Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar."
+        credential_set: "Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar. Se o servidor de memória já está nesta máquina e usa essa chave, ele é recriado com a nova num job ao vivo."
         shift_add: "Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem."
         shift_remove: "Tira um turno da rotina."
         source_add: "Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), o que ler (target), numa linha das palavras do dono, janela (12h, 2d, 1w; no máximo 14 dias) e as ferramentas de leitura. Só o dono presente muda as fontes."
@@ -5074,6 +5074,7 @@ pt-BR:
         lost: "%{pages} ficou sem tecla."
     memory_keys:
       done: "Chave de %{slot} definida."
+      waiting: "Ela ainda não está em uso: a extensão %{extension} está desligada, e o servidor de memória continua com a chave de antes. Ligue a extensão, e o Brain leva a nova para ele."
       blank: "Cole a chave antes de salvar."
     routines:
       show:
@@ -5700,6 +5701,7 @@ pt-BR:
           left:
             one: "1 item saiu da Revisão e volta quando você ligar de novo o que foi desligado."
             other: "%{count} itens saíram da Revisão e voltam quando você ligar de novo o que foi desligado."
+          memory: "o que mudou da memória enquanto ela estava desligada vai agora para o servidor, num job em Memória"
           already_on: "%{title} já estava ligada"
       deactivations:
         new:

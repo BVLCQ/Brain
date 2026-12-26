@@ -52,6 +52,7 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
         parts << t("configurations.extensions.activations.create.left", count: left) if left.positive?
         parts << t("configurations.extensions.activations.create.restored", doors: restored.map(&:title).to_sentence, count: restored.size) if restored.any?
         parts << t("configurations.extensions.activations.create.back", count: back) if back.positive?
+        parts << t("configurations.extensions.activations.create.memory") if Memory::SetupJobs.applying_missed?(turned_on)
         parts.join(" · ")
       elsif accepted
         t("configurations.extensions.activations.create.accepted", title: @activation.title)

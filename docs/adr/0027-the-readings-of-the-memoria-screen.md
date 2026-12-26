@@ -87,7 +87,7 @@ fallback.
    nothing else runs (Q-49 A: nothing is emptied by itself).
    - *Fallback:* Q-49 C — a repair on Saúde, "Restaurar dos arquivos", the owner presses.
 
-## Amendment (#392, interpretation, 2026-12-26)
+## Amendment (#392 and #393, interpretation, 2026-12-26)
 
 10. **A server keeps its version until he presses Atualizar.** Before, whatever recreated the server (a change of mode or
     provider, a repair, the watch's start after a restart of the computer) also moved it to the version this Brain pins, with
@@ -96,3 +96,8 @@ fallback.
     itself either; Atualizar asks for a server that answers, so that one stays with him. A lost `memory-runtime.json` changes
     nothing in this: the container that is here says its version, and one whose version cannot be read is refused, never started over.
     - *Fallback:* the change is refused until he updates, as the setup's step refuses its Instalar.
+11. **A key alone is a change of memory** (#393). The server reads its keys only as it is created, so one that leaked or ran out stayed
+    in use after the page said the new one was saved. It starts `memory_apply`, which takes memory off the air for a moment, as item 1's changes do.
+    With the extension off nothing can apply it, and the server, which goes on by itself, keeps the old one: the page says so, and
+    turning the extension on starts the job, for what he changed is his act already, whoever presses the switch.
+    - *Fallback:* the key is only saved, and the page says so, with a button beside it that applies it.

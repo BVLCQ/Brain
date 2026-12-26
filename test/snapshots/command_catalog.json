@@ -4824,7 +4824,7 @@
       "owner": "core",
       "method": "PATCH",
       "path": "/configuracoes/memoria/chaves/:slot",
-      "summary": "Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar.",
+      "summary": "Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar. Se o servidor de memória já está nesta máquina e usa essa chave, ele é recriado com a nova num job ao vivo.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",

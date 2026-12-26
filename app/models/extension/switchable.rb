@@ -117,6 +117,7 @@ module Extension::Switchable
       event = track_event :enabled, prov:, source:, particulars: { extension: name, required_by: (required_by unless required_by == name), skills: }.compact
 
       if missed_after
+        Memory::SetupJobs.apply_missed(after: missed_after) if self.class.memory_providers_among([ name ]).any?
         ActiveRecord.after_all_transactions_commit { catch_up((missed_after + 1)...event.id) }
       end
     end

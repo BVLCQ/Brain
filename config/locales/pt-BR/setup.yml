@@ -382,7 +382,7 @@ pt-BR:
         runtime_stopped: "Abra o OrbStack (no Mac) ou ligue o Docker (no Linux), confirme o que o sistema pedir e tente de novo."
         port_busy: "Feche os programas que não está usando, ou reinicie o computador, e tente de novo."
         server_unhealthy_embed: "Reinicie o computador, espere o Docker ou o OrbStack abrir e tente de novo. Se parar outra vez, copie o diagnóstico e peça ajuda com ele."
-        server_unhealthy: "No modo completo, confira a chave do LLM em “Provedores”, acima; trocada a chave, esta página passa a oferecer “Instalar a memória”. Com a mesma chave, tente de novo."
+        server_unhealthy: "No modo completo, confira a chave do LLM em “Provedores”, acima; trocada a chave, o Brain a aplica sozinho, ou esta página passa a oferecer “Instalar a memória”. Com a mesma chave, tente de novo."
         lm_studio_missing: "Use “Instalar a memória”, abaixo: ela instala o que falta, desde o primeiro passo."
         lm_studio_stopped: "Abra o LM Studio e tente de novo."
         model_missing: "Confira a internet e tente de novo."

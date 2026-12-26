@@ -527,6 +527,13 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   `GET /export` exports only the bank template) and "reparar". Where there is nothing to update, the server is down or
   a job is under way, "atualizar" is refused in words before any dialog.
 
+A key pasted alone is applied too (#393): a server that holds the one before it is recreated with the new one, by the same job. Where
+none holds it, it is only saved: before the first install, with memory off, for a part the mode does not run, and for the
+decider, whose key Brain sends itself. While a memory job runs, such a key is refused before anything is saved. With the extension
+off, the server started here goes on with the key it was made with: the notice says the new one is not in use yet, and what changed
+in memory while it was off goes to the server as the extension comes back, by the same job, started by the system. The extension
+stays off while another memory job runs.
+
 Every apply on this screen is a live job, and every write of this screen is a command (the last, `memory.update`, with
 P5-10h).
 
