@@ -13,6 +13,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # main's check again, on the same commit: a run the runner cut (60 minutes, whatever is below) is not a red test
 
 # Brain's own group, so a run of this workflow never waits behind another workflow's job.
 concurrency:
@@ -65,7 +66,7 @@ jobs:
         uses: ./.forgejo/actions/bin-ci # zizmor: ignore[self-repository] Forgejo has no `$/` form
 
   test-main:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ci
     timeout-minutes: 75 # the whole gate, the suite in two time zones: 30 to 45 minutes when builders share the machine
     container:

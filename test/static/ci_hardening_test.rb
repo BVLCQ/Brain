@@ -183,8 +183,10 @@ class CiHardeningTest < ActiveSupport::TestCase
 
     assert_equal %w[test test-main], doc["jobs"].keys
     assert_equal "github.event_name == 'pull_request'", doc.dig("jobs", "test", "if")
-    assert_equal "github.event_name == 'push' && github.ref == 'refs/heads/main'", doc.dig("jobs", "test-main", "if")
-    assert_equal %w[pull_request push], triggers(doc).keys
+    # A run of main the runner cut at its 60 minutes is started again by hand, on main alone and never for a PR's check.
+    assert_equal "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'", doc.dig("jobs", "test-main", "if")
+    assert_equal %w[pull_request push workflow_dispatch], triggers(doc).keys
+    assert_equal %w[main], triggers(doc).dig("push", "branches")
     doc["jobs"].each_value do |job|
       assert_equal "ci", job["runs-on"]
       assert_includes job["steps"].map { |s| s["uses"] }, "./.forgejo/actions/bin-ci"

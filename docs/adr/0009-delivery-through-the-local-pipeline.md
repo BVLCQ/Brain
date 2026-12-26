@@ -176,6 +176,10 @@ Brain differs from the platform's other apps in four ways:
       `security` or `data`.
     - **"`main` is green" enforced.** The merge check reads a job named `test-main` on `main` and the
       `CI / test (pull_request)` status. Brain's `ci.yml` names its aggregate job and its main-branch run to match.
+      *Amended 2026-12-26:* `ci.yml` also takes `workflow_dispatch`, for `test-main` on `main` only. The runner cut a
+      run of `main` at its 60 minutes with no test red, and the build driver had no way to start it again: Forgejo
+      re-runs a job from its page, signed in, and not through its API. The deployer already reads a run started by
+      hand as `main`'s.
     - **The lane's push gate.** `bin/lane` looks up a Postgres Keychain item and stops without it. A `sqlite` entry
       skips that lookup.
     - **The builder's prompt,** in a Rails variant: the framework's checks are static tests, the UI variations are
