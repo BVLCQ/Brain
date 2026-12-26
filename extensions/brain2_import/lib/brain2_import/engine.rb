@@ -5,5 +5,9 @@ module Brain2Import
   # database outside the repository and writes the check report.
   class Engine < ::Rails::Engine
     isolate_namespace Brain2Import
+
+    def self.register_points(ext)
+      ext.instance_import :brain2, with: "Brain2Import::Arrival"
+    end
   end
 end

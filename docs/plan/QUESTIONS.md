@@ -53,7 +53,9 @@ decides whether he can change how much focus Brain plans in a day. Q-110 came up
 owner's, and blocks no row: it decides what the mode without an LLM is called. Q-114 came up in the same work, is the owner's, and
 blocks no row: it decides whether turning memory off stops its server. Q-113 came up building the routines of the extensions made of
 files (P7-01e), is the owner's, and blocks no row: it decides whether each routine has a switch of its own on Rotina. Q-115 came up
-building the goals' export folders (P6-04), is the owner's, and blocks no row: it decides how many old versions stay.
+building the goals' export folders (P6-04), is the owner's, and blocks no row: it decides how many old versions stay. Q-111 came up
+building the import in the app (P9-01), is the owner's, and blocks P9-01d alone: it decides whether Brain runs Brain 2's program to
+compare the goals.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1331,3 +1333,17 @@ so that Desfazer can bring it back. Each is about 219 KB, and Brain deletes none
 
 **Recommendation: A.** **Default until the owner answers: A, built in P6-04.** If B: a small row of its own. If C: a line in
 `Export::Refresh`.
+
+### Q-111 May Brain run Brain 2's program to compare the goals? (2026-12-26)
+
+The check report shows each goal with its progress and health as Brain 3 works them out. Brain 2 works them out in its own way when it
+runs and does not write them in its history, so showing its numbers beside means running its program, which is in the folder you point
+to. The rest of the report needs nothing of the kind.
+
+| Option | Trade-off |
+|---|---|
+| **A** Run it on a temporary copy of the plan and the history, never on your folder, and only after your yes | the two numbers side by side, which is what tells you to trust the switch; it runs a program from that folder, and needs Python ← **recommended** |
+| **B** Show only what Brain 2 last wrote in its own pages, with its date | runs nothing; the numbers may be days old and differ for that reason alone |
+| **C** Never: Brain 3's numbers alone | the simplest; you compare by eye with Brain 2 open beside |
+
+**Default until the owner answers:** C is what P9-01b ships, and the report says so in words. P9-01d is built on A.

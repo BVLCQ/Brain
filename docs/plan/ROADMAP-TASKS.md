@@ -209,15 +209,18 @@ How to change it:
 | P8-10 | 8 | Report | docs | — | P8-09 | — |
 | P8-11 | 8 | Intel macOS release | code | — | P8-01 P8-02 | B-08 |
 | P8-12 | 8 | First release run | code | — | P8-01 | B-08, B-18 |
-| P9-01 | 9 | Import in the app | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P1-20 P8-04a | C-07, C-08, O-04 |
-| P9-02 | 9 | Settings and secrets | code | — | P9-01 | B-12, M-05 |
+| P9-01a | 9 | Import in the app: the folder read and never written, what is in it, and an import bound to what was seen ([checklist](checklists/P9-01.md)) | code | — | P1-20 | C-07, C-08, N-02 |
+| P9-01b | 9 | Import in the app: the ways in, the gate, the live job into a Brain with no records, the report ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01a P8-04a | C-07, C-08, O-04 |
+| P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |
+| P9-01d | 9 | Import in the app: Brain 2's own numbers for the goals in the report (Q-111, [checklist](checklists/P9-01.md)) | UI | Sim — imp-relatorio D | P9-01b | C-07 |
+| P9-02 | 9 | Settings and secrets | code | — | P9-01b | B-12, M-05 |
 | P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P7-07 | B-10, C-07, H-02, N-08 |
 | P9-04 | 9 | OWNER: user 1 | owner | — | P9-03 | A-06 |
 | P9-05 | 9 | Report | docs | — | P9-04 | — |
-| P10-01 | 10 | Hardening | code | — | P9-01 P9-02 P9-03 P9-04 P9-05 | M-06 |
-| P10-02 | 10 | Accessibility pass | code | — | P9-01 P9-02 P9-03 P9-04 P9-05 | E-01, E-19 |
-| P10-03 | 10 | User guide | docs | — | P9-01 P9-02 P9-03 P9-04 P9-05 | L-07, U5 |
-| P10-04 | 10 | Performance at scale | code | — | P9-01 P9-02 P9-03 P9-04 P9-05 | E-19 |
+| P10-01 | 10 | Hardening | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | M-06 |
+| P10-02 | 10 | Accessibility pass | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | E-01, E-19 |
+| P10-03 | 10 | User guide | docs | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | L-07, U5 |
+| P10-04 | 10 | Performance at scale | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | E-19 |
 | P10-05 | 10 | OWNER: retire Brain 2 locally | owner | — | P9-04 | A-04, A-05 |
 | P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P6-09 P8-06 P8-07 P8-10 P10-01 P10-02 P10-03 P10-04 P10-05 | M-07 |
 

@@ -50,7 +50,7 @@ class Brain2Import::CheckTest < ActiveSupport::TestCase
     check = acting_as(:owner) { Brain2Import::Check.new(folder, dir: @reports).tap(&:run) }
 
     assert_not check.ok?
-    assert_match "Nada foi importado: Brain 2: a linha 2 do livro-razão não pôde ser lida", File.read(check.report_path)
+    assert_match "Nada foi importado: A linha 2 do histórico do Brain 2 não pôde ser lida", File.read(check.report_path)
   end
 
   test "refuses to write the report inside the repository" do

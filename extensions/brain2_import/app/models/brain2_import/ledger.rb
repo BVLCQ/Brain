@@ -79,6 +79,11 @@ module Brain2Import
       records.map { it["type"].to_s }.tally.sort.to_h
     end
 
+    # The types of event this Brain does not know: theirs stay in the history alone.
+    def unknown_types
+      records.map { it["type"].to_s }.uniq - TYPES.keys
+    end
+
     # How many records name a record by a legacy code (`A-0146`, `G1`, `P3.2`): read as the current one (C-04).
     def legacy_codes
       records.count { it != normalized(it) }

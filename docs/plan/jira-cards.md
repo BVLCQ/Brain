@@ -197,7 +197,10 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 
 | Card | Resumo | Pronto quando |
 |---|---|---|
-| P9-01 | Importar pelo app com relatório de checagem | importação do demo com relatório na tela |
+| P9-01a | Ler uma pasta do Brain 2 sem tocar nela | a pasta fica igual, até nas datas |
+| P9-01b | Importar pelo app, num Brain novo, com relatório de conferência | importação do demo com relatório na tela |
+| P9-01c | Importar num Brain que já tem dados, e importar de novo | o Brain de antes fica guardado e dá para voltar |
+| P9-01d | Números do próprio Brain 2 no relatório | progresso e saúde lado a lado |
 | P9-02 | Configurações e segredos na importação | segredos nunca exibidos; mapeamento testado |
 | P9-03 | Virada e volta para o Brain 2 (depois da fase 7) | ensaio de volta no demo |
 | P9-04 | (DONO) Usuário 1: importar e virar | dono usando o Brain 3 no dia a dia |

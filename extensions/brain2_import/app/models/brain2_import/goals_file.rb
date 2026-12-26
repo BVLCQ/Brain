@@ -3,7 +3,8 @@ module Brain2Import
   # `### PROJ-1 — título`, and deliverable lines `- [ ] PROJ-1.1 título · prazo: … · peso: …`, with `[x]` done and `[-]`
   # cancelled. Legacy codes (`G1`, `P1`, `P1.1`) are read as the current ones (C-04). Comments and fenced blocks are
   # skipped, keeping line numbers; the `<!-- removidos: … -->` tombstone names retired codes, which are never reused.
-  # Lines split on "\n" only (planning._lines). The result is plain data, for Brain::Extensions::CoreImport.
+  # Lines split on "\n" only (planning._lines). The result is plain data, for Brain::Extensions::CoreImport. What the parser
+  # passes over, as Brain 2's does, is in `left` with its rule: the plan is his file, and no event of the ledger repeats it.
   class GoalsFile
     PATH = "vault/PLANNING/goals.md"
 
@@ -16,29 +17,38 @@ module Brain2Import
     STATUS_ALIASES = { "fechado" => "finalizado", "fechada" => "finalizado", "ativa" => "ativo", "congelada" => "congelado" }.freeze
     DATE = /\A\d{4}-\d{2}-\d{2}\z/
 
-    attr_reader :goals, :retired, :warnings
+    # What Brain reads of each, in Brain 2's words folded.
+    GOAL_META = [ "status", "horizonte", "por que", "porque" ].freeze
+    PROJECT_META = %w[ status dono ].freeze
+    STATES = [ "em-andamento", "em andamento", "nao-iniciado", "nao iniciado" ].freeze
 
-    def self.read(path)
-      new(File.file?(path) ? File.read(path, encoding: "UTF-8") : "")
+    attr_reader :goals, :retired, :left
+
+    # Lines of a file that became nothing, as one name a run of them: "goals.md: 12–18".
+    def self.lines_left(file, numbers)
+      numbers.slice_when { |one, other| other > one + 1 }.map { { "record" => "#{file}: #{[ it.first, it.last ].uniq.join("–")}", "rule" => "plan_lines" } }
     end
 
     def initialize(text)
-      @goals, @warnings = [], []
+      @goals, @left = [], []
       @retired = text.scan(RETIRED).flat_map { it.first.split(/\s*·\s*/) }.compact_blank.map { code(it) }.uniq
       parse(text)
     end
 
     # Goals with their projects and deliverables, as frozen hashes.
     def to_h
-      { goals:, retired:, warnings: }.deep_dup.then { JSON.parse(it.to_json, freeze: true) }
+      { goals:, retired: }.deep_dup.then { JSON.parse(it.to_json, freeze: true) }
     end
 
     private
       def parse(text)
         goal = project = nil
         in_deliverable = false
+        written = text.split("\n", -1)
+        passed = []
 
         lines(text).each.with_index(1) do |line, number|
+          passed << number if line != written[number - 1] && !written[number - 1].match?(RETIRED)
           in_deliverable = false if line.start_with?("#")
 
           if (match = GOAL.match(line))
@@ -47,41 +57,62 @@ module Brain2Import
             project = nil
           elsif H2.match?(line)
             goal = project = nil
+            passed << number
           elsif (match = PROJECT.match(line))
-            project = add_project(goal, code(match[1]), match[2], number)
+            project = add_project(goal, code(match[1]), match[2])
           elsif (match = DELIVERABLE.match(line))
-            in_deliverable = add_deliverable(project, match, number)
+            in_deliverable = add_deliverable(project, match)
           elsif in_deliverable && line[0]&.match?(/[[:space:]]/)
-            next
+            passed << number if line.present?
           elsif (match = META.match(line)) && (target = project || goal)
-            target["meta"][fold(match[1])] = match[2]
+            read_meta(target, match[1], match[2], known: project ? PROJECT_META : GOAL_META)
+          elsif line.present? && !line.match?(/\A#\s/)
+            passed << number
           end
         end
         finish
+        @left.concat(self.class.lines_left("goals.md", passed.uniq))
       end
 
-      def add_project(goal, code, title, number)
+      def leave(record, rule)
+        @left << { "record" => record, "rule" => rule }
+        nil
+      end
+
+      def read_meta(target, key, value, known:)
+        known.include?(fold(key)) ? target["meta"][fold(key)] = value : leave("#{target["code"]}: #{key.strip}", "plan_fields")
+      end
+
+      def add_project(goal, code, title)
         if goal
           { "code" => code, "title" => title, "meta" => {}, "deliverables" => [] }.tap { goal["projects"] << it }
         else
-          @warnings << "linha #{number}: projeto #{code} fora de um goal — ignorado"
-          nil
+          leave("#{code} — #{title}", "project_outside_goal")
         end
       end
 
-      def add_deliverable(project, match, number)
+      def add_deliverable(project, match)
         box, code, rest = match[2], code(match[4]), match[5]
-        unless project
-          @warnings << "linha #{number}: entregável #{code} fora de um projeto — ignorado"
-          return false
-        end
-
         title, segments = segments_of(rest)
+        return leave("#{code} — #{title}", "deliverable_without_project") unless project
+
+        unread_in(segments).each { leave("#{code}: #{it}", "plan_fields") }
         project["deliverables"] << {
           "code" => code, "title" => title, "state" => state_of(box, segments), "due_on" => date(segments["prazo"]),
           "done_on" => date(segments["feito"]), "weight" => weight(segments["peso"])
         }
         true
+      end
+
+      # What a deliverable's line says that Brain does not read, or cannot. Brain 2 writes `?` for a day nobody knows.
+      def unread_in(segments)
+        segments.reject do |key, value|
+          case key
+          when "prazo", "feito" then value == "?" || date(value)
+          when "peso" then value.match?(/\A-?\d+\z/)
+          when "estado" then STATES.include?(fold(value))
+          end
+        end.keys
       end
 
       def state_of(box, segments)
@@ -109,6 +140,7 @@ module Brain2Import
       def finish
         @goals.each do |goal|
           meta = goal.delete("meta")
+          leave("#{goal["code"]}: horizonte", "plan_fields") unless [ nil, "?" ].include?(meta["horizonte"]) || date(meta["horizonte"])
           goal.merge!("status" => status(meta["status"]), "horizon_on" => date(meta["horizonte"]), "why" => meta["por que"] || meta["porque"])
           goal["projects"].each do |project|
             meta = project.delete("meta")

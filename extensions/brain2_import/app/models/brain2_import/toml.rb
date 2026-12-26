@@ -5,7 +5,17 @@ module Brain2Import
   # literal strings (escapes included), integers, floats, booleans, and arrays over one or more lines. Anything else is
   # refused, so a config the importer cannot read stops the import instead of being read wrong.
   class Toml
-    Unreadable = Class.new(StandardError)
+    class Unreadable < StandardError
+      attr_reader :line
+
+      def initialize(line, reason)
+        @line = line
+        super("line #{line}: #{reason}")
+      end
+    end
+
+    # How deep a table or a list may be inside another: far more than Brain 2 writes, and far less than Ruby's stack.
+    DEEPEST = 32
 
     ESCAPES = { "b" => "\b", "t" => "\t", "n" => "\n", "f" => "\f", "r" => "\r", "\"" => "\"", "\\" => "\\" }.freeze
     BARE_KEY = /\A[A-Za-z0-9_-]+/
@@ -20,6 +30,7 @@ module Brain2Import
       @pos = 0
       @root = {}
       @table = @root
+      @depth = 0
     end
 
     def parse
@@ -69,14 +80,19 @@ module Brain2Import
         skip_spaces
         target = path[0...-1].reduce(table) { |inner, key| descend(inner, key) }
         unreadable("#{path.join(".")} is defined twice") if target.key?(path.last)
-        target[path.last] = value
+        target[path.last] = deeper(path.size) { value }
       end
 
       def key_path
         keys = [ key ]
         keys << key while skip_spaces && peek(".") && (@pos += 1)
         skip_spaces
-        keys
+        keys.size > DEEPEST ? unreadable("nested too deep") : keys
+      end
+
+      def deeper(levels = 1)
+        @depth += levels
+        @depth > DEEPEST ? unreadable("nested too deep") : yield.tap { @depth -= levels }
       end
 
       def key
@@ -163,7 +179,7 @@ module Brain2Import
           skip_blank
           break @pos += 1 if peek("]")
 
-          items << value
+          items << deeper { value }
           skip_blank
           if peek(",")
             @pos += 1
@@ -241,7 +257,7 @@ module Brain2Import
 
       def unreadable(reason)
         line = @text[0...@pos].count("\n") + 1
-        raise Unreadable, "line #{line}: #{reason}"
+        raise Unreadable.new(line, reason)
       end
   end
 end

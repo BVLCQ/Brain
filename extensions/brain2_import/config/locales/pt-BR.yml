@@ -1,5 +1,13 @@
 pt-BR:
   brain2_import:
+    parts:
+      vault: "a pasta de dados dele (vault)"
+      ledger: "o histórico (livro-razão)"
+      plan: "o plano"
+      plan_log: "o diário do plano"
+      profile: "o perfil"
+      brain: "a configuração"
+      watch: "a lista de fontes"
     check:
       usage: "Diga a pasta do Brain 2: bin/rails import:check <pasta>"
       written: "Relatório gravado em %{path} (fora do repositório)."
@@ -33,3 +41,13 @@ pt-BR:
       skip_reasons:
         symlink: "link simbólico"
         too_large: "grande demais"
+        hidden: "item oculto"
+        unreadable: "sem permissão de leitura"
+        not_a_file: "não é um arquivo"
+        name: "nome ilegível"
+        secrets: "chaves e senhas, nunca abertas"
+        derived: "feito pelo próprio Brain 2"
+        notes: "resumo escrito pelo agente"
+        processed: "texto que o agente escreveu de um documento"
+        profile: "fora dos textos do perfil"
+        other: "não é de uma parte que o Brain traz"

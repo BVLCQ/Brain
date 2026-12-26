@@ -8,12 +8,17 @@
 class Brain2::Writer
   CODE = /\b(?:GOAL-\d+|PROJ-\d+(?:\.\d+)?|G\d+|P\d+(?:\.\d+)?)\b/
 
-  attr_reader :adjusted, :missing
+  attr_reader :adjusted, :missing, :repeated
 
-  def initialize(records, plan:, plan_log:, profile:, settings:, originals:)
+  # Called with each file's key before the file is written, by whoever has to find the files again after a crash
+  # (Brain2::Import::Journal).
+  thread_mattr_accessor :journal
+
+  # `left` is what the importer read and found no place for, each `{ "record", "rule" }`: the first of what the report adjusted.
+  def initialize(records, plan:, plan_log:, profile:, settings:, originals:, left: [])
     @fold = Brain2::Fold.new(records)
     @plan, @plan_log, @profile, @settings, @files = plan, plan_log, profile, settings, originals
-    @adjusted, @missing = [], []
+    @adjusted, @missing, @repeated = left + @fold.passed_over.map { { "record" => it, "rule" => "event_id_unread" } }, [], []
     @people, @originals, @artifacts, @tasks = {}, {}, {}, {}
   end
 
@@ -57,7 +62,18 @@ class Brain2::Writer
 
     # Brain 2 names a source by its vault path, RAW or PROCESSED; Brain names it by the original's code (E-17).
     def source_of(value)
-      sources[value] || value.presence
+      sources[path_key(value)] || value.presence
+    end
+
+    # The lines of PLANNING/log.md that no plan.changed event records, as `[ day, text ]`.
+    def only_in_log(plan_log, plan_changes)
+      logged = plan_changes.map { [ it["date"]&.iso8601, it["diff"].to_s ] }
+      plan_log.map { it.split(/\s*·\s*/, 2) }.reject { |day, text| logged.any? { |on, diff| on == day && text.to_s.include?(diff) } }
+    end
+
+    # A path in one Unicode form: a Mac may have written "pão" in two characters on the disk and in one in the ledger.
+    def path_key(path)
+      path.is_a?(String) && path.valid_encoding? && path.encoding == Encoding::UTF_8 ? path.unicode_normalize(:nfc) : path
     end
 
     # The vault paths this import copied, RAW files and their artifacts, each with its original's code.
@@ -79,11 +95,17 @@ class Brain2::Writer
   private
     def summary
       { "people" => Person.count, "originals" => Original.count, "artifacts" => Artifact.count, "tasks" => Task.count, "adjusted" => adjusted,
-        "missing" => missing }
+        "missing" => missing, "repeated" => repeated }
     end
 
     def adjust(record, rule, **details)
       @adjusted << { "record" => record.to_s, "rule" => rule, **details.transform_keys(&:to_s) }
+      nil
+    end
+
+    # What a record cites, found; one Brain 2 does not have either is named and left out.
+    def cited(record, values)
+      Array.wrap(values).compact_blank.uniq.filter_map { |value| yield(value) || adjust("#{record} → #{value}", "refs_unknown") }
     end
 
     # The owner (config [owner].id) is a person even when the ledger never added him.
@@ -122,7 +144,7 @@ class Brain2::Writer
 
     def write_plan
       Array(@plan["goals"]).each do |goal|
-        next adjust(goal["code"], "plan_duplicate") if Goal.exists?(code: goal["code"])
+        next [ goal, *goal["projects"].flat_map { [ it, *it["deliverables"] ] } ].each { adjust(it["code"], "plan_duplicate") } if Goal.exists?(code: goal["code"])
 
         record = Goal.create!(code: goal["code"], title: goal["title"], status: goal["status"], horizon_on: goal["horizon_on"], why: goal["why"].presence)
         goal["projects"].each { write_project(record, it) }
@@ -131,7 +153,7 @@ class Brain2::Writer
     end
 
     def write_project(goal, project)
-      return adjust(project["code"], "plan_duplicate") if Project.exists?(code: project["code"])
+      return [ project, *project["deliverables"] ].each { adjust(it["code"], "plan_duplicate") } if Project.exists?(code: project["code"])
 
       record = goal.projects.create!(code: project["code"], title: project["title"], status: project["status"], owner: project_owner(project))
       project["deliverables"].each do |deliverable|
@@ -156,26 +178,36 @@ class Brain2::Writer
     # it, the path the capture date, and an artifact written from it makes it processed. A file whose bytes another
     # already brought is the same original.
     def write_originals
+      @read_by_brain2 = @fold.artifacts.each_value.to_set { key(it["raw"]) }
+
       @files.each do |file|
         sha256 = Digest::SHA256.file(file["file"]).hexdigest
-        @originals[file["path"]] = Original.find_by(sha256:) || capture(file, sha256)
-        self.class.sources[file["path"]] = @originals[file["path"]].code
+        same = Original.find_by(sha256:)
+        @repeated << file["path"] if same
+        @originals[key(file["path"])] = same || capture(file, sha256)
+        self.class.sources[key(file["path"])] = @originals[key(file["path"])].code
       end
     end
+
+    def key(path) = self.class.path_key(path)
 
     # Filed as Brain 2 kept it (P-05): the RAW path's year, month and type folder make the key `<AAAA>/<MM>/<kind>/<name>`.
     def capture(file, sha256)
       kind = file["type"] if Original::Classifiable::KINDS.include?(file["type"])
       kind ||= Original.classify(file["filename"])
       captured_at = captured_at(file)
-      key = Original.browsable_key(filename: file["filename"], kind:, captured_at:, sha256:)
+      stored_as = Original.browsable_key(filename: file["filename"], kind:, captured_at:, sha256:)
+      # A file that is there already is somebody else's copy: undoing the import leaves it.
+      unless File.exist?(ActiveStorage::Blob.service.path_for(stored_as))
+        journal&.call(stored_as)
+        self.class.uploaded << stored_as
+      end
 
       blob = File.open(file["file"], "rb") do |io|
-        ActiveStorage::Blob.create_and_upload!(io:, key:, filename: file["filename"], metadata: { "identified" => true, "analyzed" => true })
+        ActiveStorage::Blob.create_and_upload!(io:, key: stored_as, filename: file["filename"], metadata: { "identified" => true, "analyzed" => true })
       end
-      Brain2::Writer.uploaded << blob.key
 
-      status = @fold.artifacts.each_value.any? { it["raw"] == file["path"] } ? "processed" : "inbox"
+      status = @read_by_brain2.include?(key(file["path"])) ? "processed" : "inbox"
 
       Original.create!(kind:, status:, captured_at:, sha256:, file: blob).tap do |original|
         original.track_event :captured, prov: "doc", source: file["path"], particulars: original.state
@@ -191,23 +223,24 @@ class Brain2::Writer
 
     def write_artifacts
       @fold.artifacts.each_value do |artifact|
-        original = @originals[artifact["raw"]]
+        original = @originals[key(artifact["raw"])]
         next @missing << { "artifact" => artifact["id"], "raw" => artifact["raw"] } unless original
         next adjust(artifact["id"], "artifact_shares_original", original: original.code) if original.artifact
 
         @artifacts[artifact["id"]] = write_artifact(artifact, original)
-        self.class.sources[artifact["id"]] = original.code
+        self.class.sources[key(artifact["id"])] = original.code
       end
     end
 
     def write_artifact(artifact, original)
-      deliverable = artifact["deliverable"].presence if Deliverable.exists?(code: artifact["deliverable"].presence)
-      projects = (artifact["projects"].map { Codes.parse(it) || it }.select { Project.exists?(code: it) } | [ deliverable && Codes.split(deliverable).first ]).compact
+      deliverable = cited(artifact["id"], artifact["deliverable"]) { it if Deliverable.exists?(code: it) }.first
+      projects = cited(artifact["id"], artifact["projects"]) { |project| (Codes.parse(project) || project).then { it if Project.exists?(code: it) } }
+      projects |= [ deliverable && Codes.split(deliverable).first ].compact
 
       record = Artifact.create!(original:, kind: Artifact::KIND_SPELLINGS.fetch(artifact["kind"].to_s, artifact["kind"].to_s), title: artifact["title"],
         summary: artifact["summary"].presence, occurred_on: artifact["date"] || original.captured_at.in_time_zone(Current.zone).to_date, project_codes: projects,
         deliverable_code: deliverable, prov: artifact["prov"].presence, source: original.code)
-      artifact["people"].filter_map { person(it) }.uniq.each { record.artifact_people.create!(person: it) }
+      cited(artifact["id"], artifact["people"]) { person(it) }.uniq.each { record.artifact_people.create!(person: it) }
       record
     end
 
@@ -226,8 +259,9 @@ class Brain2::Writer
       list = "waiting".tap { adjust(action["id"], "mine_is_the_owner", owner: owner.slug) } if list == "mine" && !owner.owner?
       suggested = action["due_suggested"] && action["due_reason"].present?
       adjust(action["id"], "suggested_due_without_reason") if action["due_suggested"] && !suggested
-      deliverable = Deliverable.find_by(code: action["deliverable"]) if action["deliverable"].present?
-      project = deliverable&.project || (Project.find_by(code: action["project"]) if action["project"].present?)
+      deliverable = cited(action["id"], action["deliverable"]) { Deliverable.find_by(code: it) }.first
+      project = cited(action["id"], action["project"]) { Project.find_by(code: it) }.first
+      project = deliverable.project if deliverable
 
       task = Task.create!(code: action["id"], title: action["title"], owner:, list:, status: action["status"], priority: action["priority"],
         due_on: action["due"], due_suggested: suggested, due_reason: (action["due_reason"] if suggested),
@@ -236,16 +270,17 @@ class Brain2::Writer
         prov: action["prov"].presence, source: source_of(action["source"]), opened_on: action["opened"] || Current.today, project:, deliverable:)
       task.create_closure!(how: action["how"].presence || I18n.t("tasks.closure.default_how"), outcome: action["outcome"].presence,
         closed_on: action["closed"] || task.opened_on) if task.closed?
-      action["people"].filter_map { person(it) }.uniq.each { task.involvements.create!(person: it) }
+      cited(action["id"], action["people"]) { person(it) }.uniq.each { task.involvements.create!(person: it) }
       task
     end
 
     # Brain 2 keeps `blocked_by` and `unblocks` as two lists; Brain keeps the one relation both read.
     def link_task(task, action)
-      task.update!(duplicate_of: @tasks[action["duplicate_of"]]) if @tasks[action["duplicate_of"]]
-      action["blocked_by"].filter_map { @tasks[it] }.each { block(blocker: it, blocked: task) }
-      action["unblocks"].filter_map { @tasks[it] }.each { block(blocker: task, blocked: it) }
-      action["not_dup"].filter_map { @tasks[it] }.uniq.excluding(task).each do |other|
+      cites = ->(field) { cited(action["id"], action[field]) { @tasks[it] } }
+      cites["duplicate_of"].each { task.update!(duplicate_of: it) }
+      cites["blocked_by"].each { block(blocker: it, blocked: task) }
+      cites["unblocks"].each { block(blocker: task, blocked: it) }
+      cites["not_dup"].uniq.excluding(task).each do |other|
         task.duplicate_pairs.create!(other:, reason: I18n.t("tasks.duplicates.judged_on_open"))
       end
     end
@@ -257,16 +292,17 @@ class Brain2::Writer
     def write_decisions
       decisions = @fold.decisions.values.sort_by { Codes.split(it["id"]).last }.to_h do |decision|
         record = Decision.create!(code: decision["id"], title: decision["title"], decided_on: decision["date"] || Current.today,
-          context: decision["context"].presence, rationale: decision["rationale"].presence, project: plan_project(decision["project"]),
+          context: decision["context"].presence, rationale: decision["rationale"].presence, project: cited(decision["id"], decision["project"]) { plan_project(it) }.first,
           prov: decision["prov"].presence, source: source_of(decision["source"]))
-        decision["decided_by"].filter_map { person(it) }.uniq.each { record.deciders.create!(person: it) }
+        cited(decision["id"], decision["decided_by"]) { person(it) }.uniq.each { record.deciders.create!(person: it) }
         [ decision["id"], record ]
       end
 
       @fold.decisions.each_value do |decision|
         next unless decision["superseded_on"]
 
-        decisions.fetch(decision["id"]).update!(superseded_by: decisions[decision["superseded_by"]], superseded_on: decision["superseded_on"],
+        by = cited(decision["id"], decision["superseded_by"]) { decisions[it] }.first
+        decisions.fetch(decision["id"]).update!(superseded_by: by, superseded_on: decision["superseded_on"],
           supersede_reason: decision["supersede_reason"].presence)
       end
     end
@@ -297,7 +333,7 @@ class Brain2::Writer
       @fold.proposals.each_value do |proposal|
         target = @tasks[proposal["target"]]
         Proposal.create!(code: proposal["id"], kind: proposal["kind"], summary: proposal["summary"], target:,
-          target_code: (proposal["target"].presence unless target), into: @tasks[proposal["into"]], evidence: proposal["evidence"].presence,
+          target_code: (proposal["target"].presence unless target), into: cited(proposal["id"], proposal["into"]) { @tasks[it] }.first, evidence: proposal["evidence"].presence,
           status: proposal["status"], reason: proposal["quote"].presence, issue_title: proposal["issue_title"].presence,
           issue_body: proposal["issue_body"].presence, proposed_on: proposal["date"] || Current.today, closed_on: proposal["closed"],
           prov: proposal["prov"].presence, source: source_of(proposal["source"]))
@@ -333,12 +369,10 @@ class Brain2::Writer
           relayed: change["by"] == "agent", quote: change["approval"])
       end
 
-      logged = @fold.plan_changes.map { [ it["date"]&.iso8601, it["diff"].to_s ] }
-      @plan_log.each do |line|
-        day, text = line.split(/\s*·\s*/, 2)
-        next if logged.any? { |on, diff| on == day && text.to_s.include?(diff) }
+      self.class.only_in_log(@plan_log, @fold.plan_changes).each do |day, text|
+        next adjust([ day, text ].compact.join(" · "), "plan_log_line") unless text.to_s.match?(CODE)
 
-        plan_change(text.to_s, reason: text, on: (Date.iso8601(day) rescue nil), relayed: false, quote: nil)
+        plan_change(text, reason: text, on: (Date.iso8601(day) rescue nil), relayed: false, quote: nil)
       end
     end
 

@@ -45,7 +45,7 @@ class Brain2::History
 
     # An artifact is named by its vault path in Brain 2, and by its original in Brain.
     def artifact(path)
-      Original.find_by(code: Brain2::Writer.sources[path.to_s])&.artifact
+      Original.find_by(code: Brain2::Writer.sources[Brain2::Writer.path_key(path.to_s)])&.artifact
     end
 
     def coded(code)

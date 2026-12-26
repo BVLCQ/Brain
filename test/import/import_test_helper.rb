@@ -1,4 +1,5 @@
 require "open3"
+require_relative "../support/brain2_folder"
 
 # What the import tests share. The importer writes only into a fresh database (C-08), and the test database holds the
 # fixtures, so each test imports into a scratch database of its own, as DemoContentTest builds the demo, and puts the
@@ -6,6 +7,7 @@ require "open3"
 # hand, from ledger lines, or by the oracle's generator when the pinned Brain 2 checkout is present (P0-03).
 module ImportTestHelper
   extend ActiveSupport::Concern
+  include Brain2Folder
 
   ORACLE_DIR = Rails.root.join("test/import/oracle")
   # The oracle's "now" (dump_state.DEFAULT_NOW): the day its derived values are computed on.
@@ -35,28 +37,8 @@ module ImportTestHelper
     acting_as(as) { Brain2Import::Import::V2.run(folder) }
   end
 
-  # A Brain 2 instance with these ledger lines (hashes are written as JSON, strings as they are), the bakery's owner and
-  # plan, and whatever files the block adds.
-  def instance(lines = [], goals: GOALS, brain_toml: BRAIN_TOML, watch_toml: nil, name: SecureRandom.hex(4))
-    root = Pathname(@instances).join(name)
-    root.join("vault/PROCESSED/_ledger").mkpath
-    root.join("vault/PLANNING").mkpath
-    root.join("config").mkpath
-    root.join("vault/PROCESSED/_ledger/events.jsonl").binwrite(lines.map { it.is_a?(String) ? it : it.to_json }.join("\n") + "\n")
-    root.join("vault/PLANNING/goals.md").write(goals)
-    root.join("config/brain.toml").write(brain_toml)
-    root.join("config/watch.toml").write(watch_toml) if watch_toml
-    yield root if block_given?
-    root
-  end
-
-  def event(seq, type, id: nil, data: {}, by: "owner", date: "2026-11-20", source: "chat", **extra)
-    { "seq" => seq, "ts" => "2026-11-20T09:00:00-03:00", "type" => type, "id" => id, "date" => date, "by" => by,
-      "prov" => (by == "agent" ? "observado" : "declarado"), "source" => source, "data" => data, **extra.transform_keys(&:to_s) }.compact
-  end
-
-  def owner_added(seq = 1)
-    event(seq, "person.added", id: "voce", data: { "name" => "Você (demo)", "role" => "sócio-padeiro" })
+  def instance(lines = [], name: SecureRandom.hex(4), **files, &)
+    write_brain2(File.join(@instances, name), lines, **files, &)
   end
 
   def brain2_checkout
@@ -85,23 +67,4 @@ module ImportTestHelper
     note.gsub(/(?<![\w'"])(True|False|None)(?![\w'])/) { PYTHON_STR.fetch(Regexp.last_match(1)) }
       .gsub(/\[[^\[\]]*\]/) { it.tr("'", '"') }
   end
-
-  GOALS = <<~MARKDOWN
-    # PLANNING
-
-    ## GOAL-1 — Abrir o segundo ponto da Forno & Farinha
-    - status: ativo
-    - horizonte: 2027-02-15
-
-    ### PROJ-1 — Reforma do novo ponto
-    - status: ativo
-    - dono: voce
-    - [ ] PROJ-1.1 Projeto executivo aprovado · prazo: 2026-12-10 · peso: 2
-  MARKDOWN
-
-  BRAIN_TOML = <<~TOML
-    [owner]
-    id = "voce"
-    name = "Você (demo)"
-  TOML
 end

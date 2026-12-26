@@ -2,7 +2,7 @@
 # only by it: the Core's records, from people to doc links, as they stand after the last event. It reads the frozen
 # ImportRecords the importer hands over and writes nothing; Brain2::Writer turns its result into rows. Legacy codes in
 # the envelope and in the fields that name records are read as the current ones (schema.normalize_event, C-04). An
-# event whose id Brain 2 would not fold (state._event_id_ok) is skipped here too, and kept as history.
+# event whose id Brain 2 would not fold (state._event_id_ok) is skipped here too, kept as history, and named (`passed_over`).
 class Brain2::Fold
   REF_FIELDS = %w[ project deliverable goal ref link target blocked_by unblocks supersedes by process projects context not_dup not_dup_add
     duplicate_of ].freeze
@@ -10,13 +10,15 @@ class Brain2::Fold
   LONG_PREFIXES = %w[ TASK DEC WIN PROP MSG PUB FOCUS PROC OPP ASK FB ].freeze
 
   attr_reader :people, :merged, :actions, :decisions, :deliveries, :artifacts, :proposals, :progress, :plan_changes, :questions, :areas,
-    :doc_links
+    :doc_links, :passed_over
 
   def initialize(records)
     @people, @merged, @actions, @decisions, @deliveries, @artifacts = {}, {}, {}, {}, {}, {}
     @proposals, @progress, @plan_changes, @questions, @areas, @doc_links = {}, [], [], {}, {}, {}
 
-    records.each { fold(it) if foldable?(it) }
+    folded, passed = records.partition { foldable?(it) }
+    folded.each { fold(it) }
+    @passed_over = passed.map { it.id.to_s }.uniq
   end
 
   # The current form of a code, or the value as it came (ids.normalize).

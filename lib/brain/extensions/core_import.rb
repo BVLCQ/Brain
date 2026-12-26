@@ -21,13 +21,14 @@ module Brain
       end
 
       # The Core's records — people to sources — from the ledger records of the Core's types, the plan read from
-      # goals.md, the plan log, the profile, the RAW files and the config. Returns what the check report counts.
-      def write(records, plan:, plan_log:, profile:, settings:, originals:, by:)
+      # goals.md, the plan log, the profile, the RAW files and the config. `left` is what the importer read there and has no
+      # place for, which the report names. Returns what the check report counts.
+      def write(records, plan:, plan_log:, profile:, settings:, originals:, by:, left: [])
         refuse_unattended
         refuse_stale
 
         as_import(by) do
-          writer = ::Brain2::Writer.new(records.map { ImportRecord.from(it) }, plan:, plan_log:, profile:, settings:, originals:)
+          writer = ::Brain2::Writer.new(records.map { ImportRecord.from(it) }, plan:, plan_log:, profile:, settings:, originals:, left:)
           JSON.parse(writer.write.to_json, freeze: true)
         end
       end
@@ -43,6 +44,11 @@ module Brain
           ::Brain2::History.new(records).write
         end
         ::ActiveRecord.after_all_transactions_commit { ::Event.broadcast_refresh }
+      end
+
+      # Once all of it is written: every kind of record, as Brain 2 has it beside what is here, for the check report.
+      def compare(records, plan:, plan_log:, settings:, left:)
+        JSON.parse(::Brain2::Tally.new(records.map { ImportRecord.from(it) }, plan:, plan_log:, settings:, left:).to_h.to_json, freeze: true)
       end
 
       # Takes back out of Active Storage the files an import copied, once its transaction has rolled back; after a commit,

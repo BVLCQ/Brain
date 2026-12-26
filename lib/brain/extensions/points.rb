@@ -252,6 +252,17 @@ module Brain
         register :import_entry, key.to_s, to: to.to_s, types: types.map { -it }.freeze
       end
 
+      # A whole instance of another Brain, brought in from Brain's own page (P9-01a, spec/09 §3): a class of the extension's own that
+      # answers `look(folder)`, what is there in counts, and `bring(folder, fingerprint:)`, the import. The page, the owner's
+      # yes, the live job and the report are the Core's (Brain2::Import). One is offered: the first registered.
+      def instance_import(key, with:)
+        unless Manifest::KEY.match?(key.to_s) && own_class?(with) && @registry.entries(:instance_import).none?
+          refuse :point_invalid, field: "instance_import", key: key.to_s, point: point_name(:instance_import)
+        end
+
+        register :instance_import, key.to_s, with: with.to_s
+      end
+
       # A routine of the manifest's `routines`, which the Core runs (Brain::Extensions.routine): Auto-sync's step the
       # extension owns, or a Core command that runs it on demand (P4-07: git_repos' fetch). Its class, the extension's
       # own, is called with no arguments as the extension, inside `command`, one of the extension's own (R5). A routine
@@ -332,7 +343,7 @@ module Brain
       end
 
       (Registry::POINTS - %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind
-        settings_panel health_check wizard_step subscription memory_provider import_entry routine skill resource
+        settings_panel health_check wizard_step subscription memory_provider import_entry instance_import routine skill resource
         source_kind export_kind door ]).each do |point|
         define_method(point) { |key, **attributes| register(point, key.to_s, **attributes) }
       end

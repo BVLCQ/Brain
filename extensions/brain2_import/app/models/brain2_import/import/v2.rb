@@ -18,6 +18,7 @@ module Brain2Import
         @instance = Instance.new(folder)
       end
 
+      # With a block, calls it with the result as the last thing the transaction does: what it raises undoes the import too.
       def run
         ledger = instance.ledger
         extensions = Ledger::EXTENSIONS.index_with { ledger.for(it) }.select { |_, records| records.any? }
@@ -27,9 +28,11 @@ module Brain2Import
           core = Brain::Extensions::CoreImport.write(ledger.for("core"), **instance.to_h, by: BY)
           imported = extensions.to_h { |name, records| [ name, Brain::Extensions.import(name, records, by: BY) ] }
           Brain::Extensions::CoreImport.finish(ledger.records, by: BY)
+          compared = Brain::Extensions::CoreImport.compare(ledger.records, **instance.to_h.except(:originals, :profile))
 
-          @result = { core:, extensions: imported, skipped_files: instance.skipped_files, events: ledger.counts, legacy_codes: ledger.legacy_codes,
+          @result = { core:, compared:, extensions: imported, skipped_files: instance.skipped_files, events: ledger.counts, legacy_codes: ledger.legacy_codes,
             conflicts: ledger.conflicts }
+          yield @result if block_given?
         end
         Brain::Extensions::CoreImport.keep_files
         self
