@@ -79,8 +79,8 @@ class Harness::Agent
     RESTRICTABLE.include?(kind)
   end
 
-  # Whether Brain can run this agent with no tool at all (Harness::Restriction::NO_TOOLS): its command line can say so, and
-  # its answer comes back as data.
+  # Whether Brain can run this agent apart from itself: with no tool at all (Harness::Restriction::NO_TOOLS), or with a
+  # door's alone. Its command line can say so, and its answer comes back as data.
   def toolless?
     kind == "claude-code"
   end

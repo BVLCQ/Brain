@@ -52,6 +52,11 @@ Every door has the following:
    approval; an agent alone is `gate_required`, nobody present and the system's own steps `forbidden_presence` (D-10).
    An approval in force is no voice — the retry needs it as much as the first run — and a run is unattended only where
    §7 allows it.
+   The run reaches no Brain, which reads what was done from the answer: its config names no server, no token is minted for it,
+   and the hooks are off, so Brain's own adds nothing of his memory. What his own agent settings add (his `CLAUDE.md`,
+   the tools they already allow) is not closed off here (Q-70). An agent that cannot be held
+   to the door's tools alone (Hermes, whose toolset is Brain's whole) runs no door. A door that one day records through a
+   tool of Brain's (§6's closing tool, P6-06) needs a token good for that tool alone.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
 4. Where the tools allow it, the agent reads the result back, in the same run, and Brain compares it with the
    payload: a Drive file's size (`get_file_metadata`) with the content's bytes, and its text

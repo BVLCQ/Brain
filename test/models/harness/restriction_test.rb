@@ -62,11 +62,25 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
     restriction = Harness::Restriction.new(@harness, prompt: "Cria a pasta da encomenda.", url: URL, work_dir: @work_dir,
       allowed: %w[ mcp__google__drive_folder_create ])
 
-    allowed = restriction.argv[11...restriction.argv.index("--permission-mode")]
+    allowed = restriction.argv[11...restriction.argv.index("--settings")]
     assert_equal %w[ mcp__google__drive_folder_create ], allowed, "the door's tools alone, named as the agent knows them"
     assert_not_includes allowed, "mcp__brain3__brain_tasks"
     assert_not_includes allowed, "Read", "no allow rule rides with a door's tools"
     assert_equal program, restriction.argv.first
+
+    restriction.write_config
+    assert_equal({ "mcpServers" => {} }, JSON.parse(File.read(restriction.config_path)), "no way into Brain beside the door's tools")
+  end
+
+  test "refuses a door run on an agent whose toolset would be Brain's whole" do
+    @machine.install_program("hermes")
+    harness = Harness.of("hermes").tap { it.mcp_registered = true }
+
+    refused = assert_raises(Harness::Refused) do
+      Harness::Restriction.new(harness, prompt: "x", url: URL, work_dir: @work_dir, allowed: %w[ mcp__google__create_file ])
+    end
+    assert_equal :door_unsupported, refused.reason
+    assert_equal I18n.t("harnesses.refusals.door_unsupported"), Harness::Kinds.message_for(refused)
   end
 
   test "refuses a door run with no tool to hand" do

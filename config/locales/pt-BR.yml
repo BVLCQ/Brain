@@ -317,6 +317,7 @@ pt-BR:
       signed_out: "%{agent} está sem conta: entre na sua conta no próprio agente e tente de novo."
       over_limit: "%{agent} chegou ao limite de uso da sua conta. Tente de novo mais tarde."
       no_tools_unsupported: "Sondar sem ferramenta nenhuma ainda não roda neste agente: nada foi iniciado."
+      door_unsupported: "O Brain ainda não consegue dar a este agente só as ferramentas da porta: nada foi iniciado."
       other: "O Brain não conseguiu terminar este passo. Nada além do que tem ✓ foi feito."
   events:
     refusals:
@@ -5383,7 +5384,7 @@ pt-BR:
         consent_missing: "A porta %{door} não tem o seu consentimento registrado: autorize-a em Portas para executar. Nada foi iniciado."
         no_tools: "%{door} não declarou as ferramentas do agente: nada foi iniciado."
         no_agent: "Nenhum agente conectado em Agentes: a porta não corre."
-        no_token: "A porta corre com um token da rodada dela, nunca com o seu."
+        no_door_agent: "Nenhum agente conectado em Agentes aceita só as ferramentas da porta: conecte o Claude Code. Nada foi iniciado."
         missing_tools: "%{door}: o conector não tem mais %{tools}. Sonde de novo em Conexões › Google: nada foi iniciado."
       show:
         title: "Portas"

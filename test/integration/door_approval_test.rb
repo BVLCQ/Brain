@@ -166,19 +166,17 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
     end
 
     def run_the_door
-      token = acting_as(:system) { AccessToken.issue_run(name: "Porta Drive", expires_at: 1.hour.from_now) }.token
-      acting_as(:owner) { Doors::AgentRun.call("drive", payload: @payload, token:) }
+      acting_as(:owner) { Doors::AgentRun.call("drive", payload: @payload) }
     end
 
     # Done, or the refusal.
     def try(act, who)
-      token = acting_as(:system) { AccessToken.issue_run(name: "Porta Drive", expires_at: 1.hour.from_now) }.token
       acting_as(who) do
         Current.set(quote: ("ok" if who == :relay)) do
           case act
           when :withdraw then Event.undo_together([ @granted ], **provenance_of(who))
-          when :retry then @attempt.retry(payload: @payload, token:, **provenance_of(who))
-          when :fresh_run then Doors::AgentRun.call("drive", payload: @payload, token:, **provenance_of(who))
+          when :retry then @attempt.retry(payload: @payload, **provenance_of(who))
+          when :fresh_run then Doors::AgentRun.call("drive", payload: @payload, **provenance_of(who))
           end
         end
       end

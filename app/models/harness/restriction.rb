@@ -14,7 +14,7 @@
 #
 # Whose token the agent reaches Brain with: the harness's own (its token file, Harness::TokenFile), or, for an Auto-sync
 # round, the round's `unattended` token in a file of Brain's inside the working folder (`token_file`), which goes with it.
-# The owner's token is never handed to a round.
+# The owner's token is never handed to a round. A door's run, like one with no tool, reaches no Brain at all (`apart?`).
 class Harness::Restriction
   # The flags no restricted run ever passes (AGENTS.md, spec/07 §5).
   BYPASS_FLAGS = %w[ --dangerously-skip-permissions --yolo --full-auto --force ].freeze
@@ -24,10 +24,10 @@ class Harness::Restriction
   CONFIG_FILE = "brain-mcp.json"
   # A prompt Brain sends is capped as every text a command takes is (spec/03).
   PROMPT_MAX = 10_000
-  # The tool names a door's list may never carry: Brain's own — the door run's config registers Brain's server, so
-  # they would resolve in the run — by this Brain's prefix, or by the `brain_*` shape Brain 2's read tools carry
-  # behind another server's name. The match is case-insensitive: a capital changes no letter of the name Brain
-  # refuses (`MCP__brain3__brain_tasks` is the same tool as its lowercase spelling). The manifest refuses them at
+  # The tool names a door's list may never carry: Brain's own, by this Brain's prefix, or by the `brain_*` shape Brain
+  # 2's read tools carry behind another server's name. The run's config names no server of Brain's, so none would resolve; a
+  # door that asks for one is refused all the same. The match is case-insensitive: a capital changes no letter of the name
+  # Brain refuses (`MCP__brain3__brain_tasks` is the same tool as its lowercase spelling). The manifest refuses them at
   # load; this is the run's own second door.
   BRAIN_TOOLS = /\Amcp__(?:#{Regexp.escape(Brain::Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/i
   # Claude Code's session ids (UUIDs), as its output names them. The first character is a letter or a digit, never the
@@ -61,6 +61,7 @@ class Harness::Restriction
     @prompt = prompt.to_s
     raise Harness::Refused.new(:prompt_invalid) if @prompt.blank? || @prompt.length > PROMPT_MAX
     raise Harness::Refused.new(:no_tools_unsupported) if allowed == NO_TOOLS && !harness.agent.toolless?
+    raise Harness::Refused.new(:door_unsupported) if allowed.is_a?(Array) && !harness.agent.toolless?
     @session = session.presence
     @token_file = token_file&.to_s
     @allowed = allowed
@@ -92,9 +93,9 @@ class Harness::Restriction
 
   # Brain's server alone, in the working folder, as Claude Code's `--mcp-config` reads it: the `brain3` entry Conectar
   # registered (stdio, the wrapper by its absolute path, the token file), never the token. The token file is the one the
-  # caller named, or the harness's own. A run with no tool gets no server.
+  # caller named, or the harness's own. A run apart from Brain gets no server, so no token either.
   def write_config
-    File.open(config_path, "w", 0o600) { it.write(JSON.pretty_generate({ "mcpServers" => (toolless? ? {} : { Harness::Registration::NAME => server.entry }) })) }
+    File.open(config_path, "w", 0o600) { it.write(JSON.pretty_generate({ "mcpServers" => (apart? ? {} : { Harness::Registration::NAME => server.entry }) })) }
   end
 
   # What the agent may call. A door run (P4-12): exactly the tools its declaration registered, named as the agent
@@ -120,13 +121,18 @@ class Harness::Restriction
   private
     def toolless? = @allowed == NO_TOOLS
 
+    # A run that never reaches Brain: one with no tool, and a door's. What a door's agent did is read from its answer
+    # (Doors::Attempt), so Brain's server would only give an agent that reads the owner's Drive a way into his records, and
+    # his hooks would hand it his memory beside the payload he approved.
+    def apart? = toolless? || @allowed.is_a?(Array)
+
     def server
       file = token_file || Harness::TokenFile.new(slug: harness.slug, home: Harness.machine.home).path
       Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: file)
     end
 
     def hook_flags
-      toolless? ? [ "--settings", NO_HOOKS ] : []
+      apart? ? [ "--settings", NO_HOOKS ] : []
     end
 
     def resume_flags

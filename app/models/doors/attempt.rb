@@ -199,10 +199,10 @@ class Doors::Attempt < ApplicationRecord
   end
 
   # The retry (spec/06 §2): a NEW run with the same payload, under the same approval, whose prompt names this
-  # attempt's file. `payload` is handed again — the runner refuses one whose digest is not this attempt's — and
-  # `token` is the new run's own. Answers the new attempt.
-  def retry(payload:, token:, **options)
-    Doors::AgentRun.call(door, payload:, token:, retry_of: self, **options)
+  # attempt's file. `payload` is handed again, and the runner refuses one whose digest is not this attempt's. Answers
+  # the new attempt.
+  def retry(payload:, **options)
+    Doors::AgentRun.call(door, payload:, retry_of: self, **options)
   end
 
   private
