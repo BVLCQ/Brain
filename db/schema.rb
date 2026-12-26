@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_171500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_114500) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -375,6 +375,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_171500) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_extensions_on_name", unique: true
+  end
+
+  create_table "focus_plans", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "status", default: "proposto", null: false
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.string "zone", null: false
+    t.json "blocks", default: [], null: false
+    t.json "left_out", default: [], null: false
+    t.json "basis", default: {}, null: false
+    t.string "digest", null: false
+    t.integer "previous_id"
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_focus_plans_on_code", unique: true
+    t.index ["previous_id"], name: "index_focus_plans_on_previous_id"
+    t.index ["status"], name: "index_focus_plans_on_the_proposed_one", unique: true, where: "status = 'proposto'"
   end
 
   create_table "goals", force: :cascade do |t|
@@ -870,6 +890,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_171500) do
   add_foreign_key "exports", "approvals"
   add_foreign_key "exports", "doors_attempts", column: "attempt_id"
   add_foreign_key "exports", "exports", column: "previous_id"
+  add_foreign_key "focus_plans", "focus_plans", column: "previous_id"
   add_foreign_key "involvements", "people"
   add_foreign_key "involvements", "tasks"
   add_foreign_key "opportunities_opportunities", "areas", column: "area_slug", primary_key: "slug"

@@ -138,7 +138,10 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | Card | Resumo | Pronto quando |
 |---|---|---|
 | P6-01 | Google pelo agente | ferramentas detectadas; cada porta usa só as ferramentas liberadas |
-| P6-02 | Extensão Foco: agenda pelo agente (ou ICS) | plano aprovado vira blocos; evento sem marca nunca é tocado |
+| P6-02a | Foco: a tabela dos planos | criada e desfeita sem perder nada |
+| P6-02b | Foco: o plano da semana e a tela | a semana planejada em volta da agenda; arrastar e redimensionar, com Desfazer |
+| P6-02c | Foco: a agenda pelo agente (ou ICS) | plano aprovado vira blocos; evento sem marca nunca é tocado |
+| P6-02d | Foco: tirar da agenda os blocos de tarefas fechadas | só blocos futuros com a marca do Brain; cada um com Desfazer |
 | P6-03 | Exportações em Markdown e HTML interativo | arquivo abre sem internet; substituir e desfazer |
 | P6-04 | Pasta de exportação por goal | goal exportado e atualizado na pasta local |
 | P6-05a | Backup: a cópia, toda semana e quando você pede | a cópia é conferida antes de ser anunciada; queda ou disco cheio não deixam meia cópia |
