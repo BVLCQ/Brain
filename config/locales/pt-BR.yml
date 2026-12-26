@@ -482,20 +482,23 @@ pt-BR:
         decider_holder_changed: "O processo que segurava a trava do decisor saiu ou mudou enquanto o Brain parava, e nada foi sinalizado. Tente de novo."
         decider_stop_failed: "O decisor local não parou: ele segue rodando, com o modelo na memória. Tente de novo pela Saúde, ou reinicie o Mac."
       problems:
-        runtime_missing: "O ambiente de contêineres não está instalado: a memória local não roda."
-        runtime_stopped: "O ambiente de contêineres está desligado: a memória local não responde."
+        runtime_missing: "O ambiente de contêineres não está instalado: a memória não roda."
+        runtime_stopped: "O ambiente de contêineres está desligado: a memória não responde."
         server_missing: "O servidor de memória ainda não foi instalado."
         server_stopped: "O servidor de memória está parado."
         server_unhealthy: "O servidor de memória está ligado, mas não está saudável."
         lm_studio_missing: "O LM Studio não está instalado: a memória não calcula vetores neste computador."
         lm_studio_stopped: "O servidor do LM Studio está desligado: a memória não calcula vetores."
         model_missing: "O LM Studio está ligado, mas sem o modelo de vetores bge-m3."
+        settings_stale: "O servidor de memória ainda está configurado como antes da sua última escolha, e só muda quando for recriado."
+        settings_unknown: "O Brain não sabe com que provedores o servidor de memória foi criado: ele pode mandar texto para fora desta máquina até ser recriado."
         decider_missing: "O decisor local foi escolhido, mas ainda não foi instalado: sem ele, as duplicadas viram propostas na Revisão."
         decider_stopped: "O decisor local está parado: enquanto isso, as duplicadas viram propostas na Revisão."
         decider_still_running: "Há um servidor do decisor local rodando, mas você não o escolheu mais: a Saúde pode pará-lo."
         decider_port_moved: "O decisor local está ligado numa porta que sobrou, e a de costume está livre de novo: a Saúde pode movê-lo de volta."
       skips:
         decider_not_running: "O decisor local já está parado: nada havia para fazer."
+    withheld: "Nada foi enviado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"
@@ -545,6 +548,7 @@ pt-BR:
       tagged: "Trechos com a etiqueta %{tag}"
       empty: "Não consta nada na memória sobre %{subject}."
       unavailable: "O servidor de memória não respondeu."
+      held: "O servidor de memória ainda está configurado com um provedor que você não escolhe mais, e o Brain não perguntou nada a ele. Para recriá-lo: “Reparar”, em Configurações › Memória."
       kinds:
         person: "esta pessoa"
         project: "este projeto"
@@ -557,6 +561,7 @@ pt-BR:
       summary: "Reflexão da memória [memória]: confirme no documento antes de afirmar."
       empty: "Não consta: a memória não tem o que responder a isso."
       unavailable: "O servidor de memória não respondeu: sem reflexão agora. A busca e o dossiê ainda respondem pelos registros."
+      held: "Nada foi perguntado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
     mental_models:
       name: "%{title} — leitura atual"
       queries:
@@ -650,6 +655,9 @@ pt-BR:
         unavailable:
           title: "O servidor de memória não respondeu."
           detail: "Sem reflexão agora. A busca e o dossiê ainda respondem pelos registros."
+        held:
+          title: "O Brain não perguntou à memória."
+          detail: "O servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
       status:
         vale: "vale"
         supercedado: "substituído por %{code}"
@@ -659,6 +667,7 @@ pt-BR:
         "off": "Memória desligada: esta perna não roda."
         unavailable: "Fora do ar agora: a resposta veio das outras pernas."
         skipped: "Não consultada: os registros respondem a esta pergunta."
+        held: "Não consultada: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
     sessions:
       intro: "Suas conversas com o Brain ficam guardadas aqui. Abra uma para continuar de onde parou."
       count:
@@ -677,6 +686,31 @@ pt-BR:
       embeddings: "o texto dos seus documentos e das perguntas, para gerar os vetores da busca"
       reranker: "cada pergunta e os trechos candidatos, para reordenar as respostas"
       decider: "o código, o título e as pessoas de duas tarefas, para julgar se uma é duplicada da outra"
+    # What leaves this computer (MemorySetup::Leaving): no other sentence says "nada sai" of memory by itself.
+    leaving:
+      nothing: "Nada sai desta máquina."
+      names: "Sai texto desta máquina para %{names}."
+      "off": "Nada sai agora: a extensão de memória está desligada. Com ela ligada, sai texto desta máquina para %{names}."
+      would: "Com a extensão de memória ligada, sai texto desta máquina para %{names}."
+      # The server that is here, while it is not the one his choice would create (Memory::ServerSetup).
+      server:
+        until: "O servidor de memória deste computador ainda está configurado para mandar texto para %{names}, e só deixa de mandar quando for recriado. Até lá, o Brain não entrega a ele nem documentos nem perguntas. Para recriá-lo: “Reparar”, em Configurações › Memória."
+        still_on: "O servidor de memória deste computador continua configurado para mandar texto para %{names}. O Brain não entrega mais nada a ele, mas o que ele já recebeu e ainda tem na fila pode sair. Para recriá-lo sem isso, ligue a memória com provedores desta máquina."
+        unknown: "O Brain não sabe com que provedores o servidor de memória deste computador foi criado, se houver um: ele pode mandar texto para fora desta máquina. Para recriá-lo com o que você escolheu: “Reparar”, em Configurações › Memória."
+        unknown_off: "O Brain não sabe com que provedores o servidor de memória deste computador foi criado, se houver um: o que ele já recebeu e ainda tem na fila pode sair desta máquina. Para recriá-lo sem isso, ligue a memória com provedores desta máquina."
+      part: "para %{where}, %{what}"
+      network: "%{host} (outro computador da sua rede)"
+      modes:
+        none: "nada sai: a recuperação usa busca, documento e original"
+        embed:
+          here: "nada sai: os vetores ficam nesta máquina (LM Studio, bge-m3)"
+          own: "nada sai: os vetores ficam nesta máquina, no endereço que você deu"
+          out: "sem LLM, mas sai texto desta máquina: %{parts}"
+        full:
+          here: "nada sai: o LLM do endereço que você deu roda nesta máquina"
+          unchosen: "o texto dos seus registros vai ao LLM escolhido, com a sua chave; o custo do mês aparece em Configurações › Memória, sem teto"
+          unchosen_and: "o texto dos seus registros vai ao LLM escolhido, com a sua chave; e sai também: %{parts}. O custo do mês aparece em Configurações › Memória, sem teto"
+          out: "sai texto desta máquina: %{parts}. O custo do mês aparece em Configurações › Memória, sem teto"
     refusals:
       slot_unknown: "A memória não tem '%{slot}' para escolher aqui: nada foi salvo."
       key_unused: "O provedor %{provider} não usa chave: nada foi salvo."
@@ -1765,7 +1799,7 @@ pt-BR:
       clock: "Relógio e fuso"
       service: "Serviço de login"
       update: "Atualização"
-      memory: "Memória local"
+      memory: "Servidor de memória"
       natives: "Extensões nativas"
       native: "Extensão nativa %{name}"
     databases:
@@ -1909,9 +1943,10 @@ pt-BR:
         start_failed: "A versão %{version} não passou e o Brain voltou para a %{from}, com seus dados como estavam, mas não ligou sozinho depois da volta: ele só abriu quando você clicou no ícone. A tela Atualização e Novidades conta o que houve."
         stuck: "A atualização para a versão %{version} ficou aberta: o programa que a fazia parou antes de terminar, e a versão nova está ligada sem ter passado pela checagem até o fim. Nada foi apagado. Até isso ser resolvido, o Brain não instala outra versão; peça ajuda ao seu agente."
       memory:
-        ok: "A memória local respondeu na última olhada do Brain (a cada 5 minutos)."
+        ok: "O servidor de memória respondeu na última olhada do Brain (a cada 5 minutos)."
         "off": "A memória está desligada, ou nenhuma extensão de memória está ligada: não há servidor para olhar."
-        unchecked: "O Brain ainda não olhou a memória local; ele olha a cada 5 minutos."
+        off_with_server: "A memória está desligada, ou nenhuma extensão de memória está ligada. %{server}"
+        unchecked: "O Brain ainda não olhou o servidor de memória; ele olha a cada 5 minutos."
         problem: "%{problem} O conserto inicia um job ao vivo, com cada passo à vista."
       natives:
         suspended:
@@ -3700,7 +3735,7 @@ pt-BR:
       health_originals_undone: "tirou de novo os arquivos de originais devolvidos"
       health_search_repaired: "pôs a busca em dia com o que está salvo"
       health_service_repaired: "ligou de novo o serviço de login"
-      health_memory_repaired: "iniciou o conserto da memória local"
+      health_memory_repaired: "iniciou o conserto da memória"
       health_moves_repaired: "devolveu o nome dos arquivos que um movimento cortado deixou"
       health_storage_repaired: "guardou à parte o banco de dados antigo"
       health_storage_undone: "trouxe de volta o banco de dados guardado à parte"
@@ -4369,7 +4404,7 @@ pt-BR:
         steps:
           probe: "Perguntar ao agente, sem ferramenta nenhuma permitida, e guardar a lista como dados"
       memory_install:
-        title: "Instalar a memória local"
+        title: "Instalar a memória"
         steps:
           runtime: "Instalar o ambiente de contêineres (OrbStack no Mac, Docker no Linux; o sistema pode pedir a sua senha)"
           runtime_start: "Ligar o ambiente de contêineres (no primeiro uso, o sistema pede a sua senha e aprovações)"
@@ -4384,7 +4419,7 @@ pt-BR:
           recall: "Encontrar o documento de teste"
           forget: "Apagar o documento de teste"
       memory_verify:
-        title: "Verificar a memória local"
+        title: "Verificar a memória"
         steps:
           health: "Ver se o servidor de memória responde"
           bank: "Ver o banco de memória (cria se faltar)"
@@ -4419,6 +4454,9 @@ pt-BR:
         results:
           done: "Bancos sincronizados: %{sent} enviados, %{confirmed} confirmados, %{forgotten} apagados; %{pending} pendentes."
           nothing: "Nada a enviar: os bancos já têm o que o Brain tem (%{pending} pendentes)."
+          held:
+            one: "1 documento espera, e não foi enviado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
+            other: "%{count} documentos esperam, e não foram enviados: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
       memory_rebuild:
         title: "Reconstruir os bancos"
         steps:
@@ -4599,7 +4637,7 @@ pt-BR:
     memory:
       modes:
         none: "nenhuma"
-        embed: "embed (local)"
+        embed: "embed"
         full: "completa"
     overview:
       lines:
@@ -4654,9 +4692,9 @@ pt-BR:
             other: "%{count} de %{total} ligadas · o backup roda sozinho"
         privacy:
           left:
-            zero: "nada saiu da máquina nos últimos 30 dias"
-            one: "1 envio para fora nos últimos 30 dias"
-            other: "%{count} envios para fora nos últimos 30 dias"
+            zero: "o Brain não mandou nada para fora nos últimos 30 dias"
+            one: "1 envio do Brain para fora nos últimos 30 dias"
+            other: "%{count} envios do Brain para fora nos últimos 30 dias"
         update:
           version: "versão %{version}"
         news:
@@ -4738,7 +4776,7 @@ pt-BR:
         purpose: "Como a memória roda, o que cada parte usa e o que sai da máquina."
         jobs: "Os jobs da memória"
         egress: "O que sai da máquina"
-        egress_line: "%{slot}: %{what}, para %{hosts}"
+        egress_line: "%{slot}: %{what}, para %{where}"
         egress_none: "Nada da memória sai desta máquina."
       tiles:
         label: "Os quatro números da memória"
@@ -4754,13 +4792,10 @@ pt-BR:
         current: "atual"
         use: "Usar %{mode}"
         choose: "Escolher…"
-        descriptions:
-          none: "nada sai: a recuperação usa busca, documento e original"
-          embed: "nada sai: os vetores ficam nesta máquina (LM Studio, bge-m3)"
-          full: "o texto dos seus registros vai ao LLM escolhido, com a sua chave; o custo do mês aparece em Configurações › Memória, sem teto"
         full:
           title: "Modo completo: o que sai e para onde"
-          sends: "O texto dos seus registros vai ao provedor de LLM escolhido, com a sua chave."
+          sends: "Com um provedor fora desta máquina, sai para ele %{what}, com a sua chave."
+          others: "Neste modo sai também: %{parts}."
           consent: "Escolher um provedor na nuvem já é o seu de acordo com o envio; fica registrado em Privacidade."
           provider: "Provedor do LLM"
           custom: "endereço próprio"
@@ -4781,8 +4816,14 @@ pt-BR:
           local: "nesta máquina (LM Studio)"
           "off": "desligado (fusão de rankings)"
           custom: "endereço próprio"
+        # Where a part's words are not the others'.
+        providers_of:
+          decider:
+            local: "nesta máquina (MLX)"
+            "off": "desligado"
         places:
           local: "nesta máquina"
+          network: "em outro computador da sua rede"
           cloud: "fora da máquina"
         not_running: "não roda neste modo"
         not_chosen: "nenhum provedor escolhido"
@@ -4794,11 +4835,15 @@ pt-BR:
         provider_field: "Provedor de %{slot}"
         test: "Testar"
         change: "Trocar provedor"
-        cloud_badge: "nuvem"
+        badges:
+          cloud: "nuvem"
+          network: "sua rede"
         scroll_region: "Provedores: a tabela corre para os lados"
         scroll_hint: "A tabela corre para os lados: arraste para ver a chave e as ações de cada parte."
         change_warning: "Trocar o provedor apaga a chave anterior, e ela não volta."
-        change_consent: "Na nuvem, o texto vai para esse provedor com a sua chave; escolher é o seu de acordo (fica em Privacidade)."
+        change_sends: "Com um provedor fora desta máquina, sai para ele %{what}."
+        change_consent: "Escolher é o seu de acordo (fica em Privacidade)."
+        change_not_running: "Esta parte não roda no modo %{mode}: enquanto for assim, nada dela sai."
         change_apply: "Trocar"
       server:
         "off": "desligada"
@@ -4849,12 +4894,12 @@ pt-BR:
       update:
         applying: "O servidor está sendo aplicado no job ao lado."
         done:
-          none: "Memória no modo nenhuma: as respostas usam a busca, os documentos e os originais."
-          embed: "Memória no modo embed: nada sai desta máquina. %{job}"
-          full: "Modo completo ligado com %{provider}; o consentimento fica em Privacidade. %{job}"
+          none: "Memória no modo nenhuma: as respostas usam a busca, os documentos e os originais. %{server}"
+          embed: "Memória no modo embed. %{leaving} %{job}"
+          full: "Modo completo ligado com %{provider}. %{leaving} %{job}"
     memory_providers:
       update:
-        done: "%{slot}: provedor %{provider}. %{job}"
+        done: "%{slot}: provedor %{provider}. %{leaving} %{job}"
     memory_slot_tests:
       create:
         started: "Testando %{slot}."
@@ -5468,10 +5513,12 @@ pt-BR:
         title: "Privacidade"
         purpose: "O que sai da máquina: para quê, para onde, quando e que tipo de dado."
         left:
-          zero: "Nada saiu desta máquina nos últimos 30 dias."
-          one: "1 envio para fora desta máquina nos últimos 30 dias."
-          other: "%{count} envios para fora desta máquina nos últimos 30 dias."
+          zero: "O Brain não mandou nada para fora desta máquina nos últimos 30 dias."
+          one: "1 envio do Brain para fora desta máquina nos últimos 30 dias."
+          other: "%{count} envios do Brain para fora desta máquina nos últimos 30 dias."
         memory: "O que a memória envia"
+        by_server: "Quem manda esse texto para %{names} é o próprio servidor de memória, e não o Brain: esses envios não aparecem no registro abaixo."
+        by_itself: "O que o próprio servidor de memória manda para fora desta máquina não passa pelo Brain: esses envios não aparecem no registro abaixo."
         register: "Registro de saídas"
         columns:
           when: "Quando"
@@ -5516,7 +5563,7 @@ pt-BR:
           owner_text: "seu texto"
         allowed: "enviado"
         refused: "recusado"
-        empty: "Nada saiu desta máquina ainda."
+        empty: "O Brain ainda não mandou nada."
       index:
         summary:
           zero: "O registro de saídas está vazio."

@@ -1,6 +1,7 @@
 # What the memory runtime keeps between runs, in a file of the data folder only the owner reads (0600): the loopback
 # port the server listens on, the image it runs and the one before it (the way back of a rollback), the local decider's
-# port, and what the last watch found (Services::Watch), which Saúde reads without asking the machine again.
+# port, what the server was created with, without a key (Memory::ServerSetup), and what the last watch found (Services::Watch),
+# which Saúde reads without asking the machine again.
 #
 # It is the runtime's bookkeeping, not the owner's data, so it is a file and no row: nothing in it is a fact he would want
 # in his history. It is written whole to a draft, synced, and renamed over the old one, so a crash leaves one or the
@@ -30,6 +31,13 @@ class Memory::Runtime::State
     Integer(data["decider_port"], exception: false)
   end
 
+  # What the server was created with (Memory::ServerSetup): one record, or the old and the new while a start did not end well.
+  # Empty when nobody wrote it, or what is there is not a record.
+  def made_with
+    records = data["made_with"]
+    records.is_a?(Array) && records.all? { record?(it) } ? records : []
+  end
+
   def watch
     data["watch"].is_a?(Hash) ? data["watch"] : {}
   end
@@ -40,6 +48,10 @@ class Memory::Runtime::State
   end
 
   private
+    def record?(record)
+      record.is_a?(Hash) && record.values.all? { it.is_a?(Hash) && it["provider"].is_a?(String) && it["hosts"].is_a?(Array) }
+    end
+
     def data
       @data ||= begin
         parsed = JSON.parse(@path.read)

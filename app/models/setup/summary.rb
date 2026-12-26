@@ -127,10 +127,10 @@ class Setup::Summary
 
     def memoria
       memory = @setup.memory
-      standing, egress = memory.standing, memory.egress
+      standing, leaving = memory.standing, memory.leaving
       working?(memory.run)
       facts = [ (say("memoria.mode", mode: I18n.t(memory.setup.mode, scope: "settings.memory.modes")) if memory.chosen? && !memory.off?), say("memoria.#{standing}"),
-        (say(standing == :working ? "memoria.leaves" : "memoria.will_leave", providers: egress.map(&:provider).uniq.to_sentence) if memory.chosen? && egress.any?) ]
+        (say(standing == :working ? "memoria.leaves" : "memoria.will_leave", names: leaving.names) if memory.chosen? && leaving.any?), leaving.server ]
       [ facts, [ (say("memoria.look") if standing.in?(%i[ interrupted failed canceled down ])) ], standing == :under_way ]
     end
 

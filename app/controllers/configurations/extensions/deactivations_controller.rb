@@ -39,9 +39,15 @@ class Configurations::Extensions::DeactivationsController < Configurations::Base
       if turned_off.any?
         titles = turned_off.map { @deactivation.title_of(it) }
         [ (turned_off.many? ? t("configurations.extensions.deactivations.create.many", titles: titles.to_sentence) : t("configurations.extensions.deactivations.create.one", title: titles.first)),
-          (t("configurations.extensions.deactivations.create.waiting", count: waiting) if waiting.positive?) ].compact.join(" ")
+          (t("configurations.extensions.deactivations.create.waiting", count: waiting) if waiting.positive?),
+          still_running(turned_off) ].compact.join(" ")
       else
         t("configurations.extensions.deactivations.create.already_off", title: @deactivation.title)
       end
+    end
+
+    # Turning memory off never stops the server that is here, which may still send what it was created to send (issue 407).
+    def still_running(turned_off)
+      MemorySetup.current.leaving.server if Brain::Extensions.registry.memory_providers.any? { turned_off.include?(it.extension) }
     end
 end

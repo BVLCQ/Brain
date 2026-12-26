@@ -18,8 +18,9 @@ class Memory::Sync
   Unavailable = Brain::Extensions::MemoryProvider::Unavailable
 
   # What one run did: the documents sent, confirmed and forgotten; what is still pending (never sent, changed, queued,
-  # waiting for a retry, or removed and not forgotten yet); and the originals whose stored file was skipped.
-  Report = Data.define(:sent, :confirmed, :forgotten, :pending, :skipped)
+  # waiting for a retry, or removed and not forgotten yet); the originals whose stored file was skipped; and whether documents were
+  # held, for a server that would send them to a provider he does not choose now (Memory.withheld?).
+  Report = Data.define(:sent, :confirmed, :forgotten, :pending, :skipped, :held)
 
   # What a rebuild sends, shown before the owner confirms it: documents and characters per bank, the tokens the memory
   # bank's extraction reads, and their cost in full mode at the given price (per million tokens). With no price, the
@@ -82,6 +83,7 @@ class Memory::Sync
     @corpus = corpus
     @provider = provider&.attributes&.fetch(:provider)&.constantize
     @sent = @confirmed = @forgotten = 0
+    @held = false
   end
 
   def run
@@ -126,6 +128,8 @@ class Memory::Sync
   # server's copy is a cache of Brain's own verbatim texts, and a store replaces the document under the same id, so
   # the rows stay as they are and nothing is forgotten first.
   def restore_knowledge
+    return if Memory.withheld?
+
     @rows = Memory::Document.keyed
     corpus.documents.select { it.bank == "knowledge" }.each_slice(BATCH_SIZE) { send_batch("knowledge", it) }
   end
@@ -140,6 +144,8 @@ class Memory::Sync
         raise Brain::Error::GateRequired, I18n.t("memory.rebuild.owner_required")
       elsif @provider.nil?
         raise Brain::Error::Validation.new(I18n.t("memory.rebuild.memory_off"), field: "mode")
+      elsif Memory.withheld?
+        raise Brain::Error::Validation.new(I18n.t("memory.withheld"), field: "mode")
       end
     end
 
@@ -189,12 +195,17 @@ class Memory::Sync
       row.retry_forget_later(error.message)
     end
 
-    # The memory bank first, then the knowledge bank, as the router reads them.
+    # The memory bank first, then the knowledge bank, as the router reads them. He may refuse a provider while a sync is at work, so it
+    # is asked before each batch.
     def send_pending
       documents = pending.group_by(&:bank)
 
       Brain::Extensions::MemoryProvider::BANKS.each do |bank|
-        documents.fetch(bank, []).each_slice(BATCH_SIZE) { send_batch(bank, it) }
+        documents.fetch(bank, []).each_slice(BATCH_SIZE) do |batch|
+          return if (@held = Memory.withheld?)
+
+          send_batch(bank, batch)
+        end
       end
     end
 
@@ -226,7 +237,7 @@ class Memory::Sync
     end
 
     def report
-      Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped)
+      Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped, held: @held)
     end
 
     def pending_count

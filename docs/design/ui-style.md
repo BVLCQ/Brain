@@ -153,7 +153,7 @@ Weights: 400 body, 500 nav, 600 card titles and chips, 700 page titles and numbe
 | sidebar, off-canvas | `drawer lg:drawer-open` | `lib/nav.rb` renders it; below 900 px the toggle is a real button |
 | activity drawer | `modal modal-bottom` + `modal-box`, held by a `modal-toggle` checkbox (not a `<dialog>`), its entries a `table table-sm table-pin-rows` | the owner's pick D of `atividade`: a panel from the bottom, the page in view above; overlay, internal scroll; below 900 px each row is a block (`max-shell:grid`) |
 | menus and dropdowns | `dropdown` + `menu` | `aria-expanded` kept in sync (L-19) |
-| toast with undo | `toast toast-end` + `alert` | one line plus **Desfazer** (E-11); in the setup it stands beside the step, and at the page's end on a phone (spec/08 §4) |
+| toast with undo | `toast toast-end` + `alert` | one line plus **Desfazer** (E-11), and a long one wraps, no wider than a card (`sm:max-w-md`, #407); in the setup it stands beside the step, and at the page's end on a phone (spec/08 §4) |
 | banners | `alert alert-soft alert-<color>` | one slot, the highest priority wins |
 | live job steps | `steps steps-vertical` or `list` with `loading`, `✓` / `✗` | in place on the page, never blocking (E-12) |
 | setup wizard progress | `steps` | each step reachable later (U9) |

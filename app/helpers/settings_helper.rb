@@ -23,6 +23,13 @@ module SettingsHelper
       data: { secret: state }
   end
 
+  # A memory provider's name in a part's line: the words of one of this computer are the part's own, as the decider's local
+  # runs on another program than the vectors'.
+  def memory_provider_label(slot, name, default: name)
+    t("configurations.memory.slots.providers_of.#{slot}.#{name}",
+      default: [ :"configurations.memory.slots.providers.#{name}", default ])
+  end
+
   # A tab that is a link to its own page: the active one is marked for screen readers too, and the others take the
   # muted colour, as daisyUI's faded tab text reads under AA (E-19).
   def settings_tab_link(label, path, active:, classes: nil)

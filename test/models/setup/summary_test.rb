@@ -183,7 +183,7 @@ class Setup::SummaryTest < ActiveSupport::TestCase
       server_started if status == :succeeded
       @hindsight_up = answers
 
-      assert_equal [ state, [ "Modo: embed (local).", words ] ], tell(:memoria)
+      assert_equal [ state, [ "Modo: embed.", words ] ], tell(:memoria)
       assert_equal state == :under_way ? [ run ] : [], summary.following
       assert_equal state == :attention, needs(:memoria).any?
     end
@@ -202,13 +202,13 @@ class Setup::SummaryTest < ActiveSupport::TestCase
   test "says text leaves the machine only while memory works, and that it will before that" do
     turn_on "hindsight"
     acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "openai", "key" => "chave-demo-0012" } }) }
-    will = "Vai sair texto da máquina para openai, quando a memória funcionar."
+    will = "Vai sair texto desta máquina para openai, quando a memória funcionar."
     assert_equal [ "Escolhida, mas ainda não instalada neste computador.", will ], facts(:memoria).last(2)
     run = memory_run(:failed)
     assert_equal will, facts(:memoria).last
     run.update_columns(status: Run::STATUSES[:succeeded], finished_at: Time.current)
     server_started
-    assert_equal "Sai texto da máquina para openai.", facts(:memoria).last
+    assert_equal "Sai texto desta máquina para openai.", facts(:memoria).last
     @hindsight_up = false
     assert_equal will, facts(:memoria).last
   end

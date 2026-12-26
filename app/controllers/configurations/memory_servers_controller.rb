@@ -10,11 +10,12 @@ class Configurations::MemoryServersController < Configurations::BaseController
     @port = port
     @version = version
     @versions = versions
+    @setup_of_it = MemorySetup.current.leaving.server
 
     respond_to do |format|
       format.html
       format.json do
-        render json: { ok: true, data: { state: @server.state, value: @server.value, port: @port, version: @version, versions: @versions },
+        render json: { ok: true, data: { state: @server.state, value: @server.value, port: @port, version: @version, versions: @versions, setup: @setup_of_it },
           summary: @server.note }
       end
     end

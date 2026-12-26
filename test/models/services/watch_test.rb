@@ -12,6 +12,7 @@ class Services::WatchTest < ActiveSupport::TestCase
     @machine = FakeRuntimeMachine.new.installed!.answer(/ compose .* ps /, HEALTHY)
     Memory::Runtime.machine = @machine
     extensions(:hindsight).update!(enabled: true)
+    state.update(made_with: [ Memory::ServerSetup.record(MemorySetup.current) ])
     stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(body: { data: [ { id: Memory::Runtime::LmStudio::MODEL } ] }.to_json)
   end
 

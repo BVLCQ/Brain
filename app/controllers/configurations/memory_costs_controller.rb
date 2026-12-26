@@ -7,7 +7,7 @@ class Configurations::MemoryCostsController < Configurations::BaseController
 
   def show
     @setup = MemorySetup.current
-    @egress = @setup.egress
+    @leaving = @setup.leaving
     @meter = Memory::CostMeter.new(setup: @setup)
 
     respond_to do |format|

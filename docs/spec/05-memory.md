@@ -104,7 +104,7 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   (`reach!`), and while a memory job runs; the gate asks these before its own transaction, since no call that leaves the
   machine runs inside one, so the page shows the refusal in words with no dialog.
 - **The state** (`Memory::Runtime::State`): `memory-runtime.json` in the data folder (0600, written whole and synced):
-  the port, the image and the one before it, and what the watch found. `Brain::Extensions.memory_server_url` gives the
+  the port, the image and the one before it, what the server was created with (§3), and what the watch found. `Brain::Extensions.memory_server_url` gives the
   provider's client the port.
 - **LM Studio** runs only when the embeddings slot is local. One that already serves `bge-m3` is used as it is: Brain
   never stops its server, unloads a model or restarts it.
@@ -206,6 +206,26 @@ The **failure causes** each have a plain message and an action:
 | embed (default) | nothing with local embeddings (LM Studio on loopback); vault text to the provider with cloud embeddings | no LLM |
 | full | vault text to the LLM provider, with the owner's key; also to the embeddings provider if cloud | monthly cost meter, no cap |
 
+- **One place says what leaves** (`MemorySetup::Leaving`, #407; [ADR-0027](../adr/0027-the-readings-of-the-memoria-screen.md) item 12),
+  from the same reading Outbound's policy goes by (`leaves_machine?`, per part). The mode's cards, the form before the yes, the
+  notice after it, "O que sai da máquina", the cost, the setup's step and Privacidade take their words from it, and no other
+  sentence says that nothing leaves. An address of the owner's own on this computer leaves nothing; one on his network
+  leaves this computer for another of his, and the words say so. The card of a mode that is not on is told with the providers
+  he has. With the memory extension off, nothing is sent, and the words say that too, and what would be with it on. The
+  mode's name is "embed", with no place in it (Q-110).
+- **What leaves is the server's, not only the choice's** (`Memory::ServerSetup`, #407; ADR-0027 item 14). A container reads its
+  settings as it is created, so an apply that failed or was canceled, memory in `none` and the extension off all leave a server
+  set as before. The runtime keeps, in its state file (§1), what it creates the server with: per part, the provider and the hosts
+  outside, never a key nor an address.
+  - While that differs from the choice, every sentence says it still goes to the old provider until the server is created
+    again, and that **Reparar** does it; Reparar finds the difference (`settings_stale`) and creates the server again.
+  - Until then Brain hands the server nothing of the owner's: the sync holds the documents and says how many, a rebuild is refused
+    before it clears a bank, and recall, the dossier's excerpts, reflect and the mental models do not ask (`held`). What was held
+    goes once the server is created again.
+  - A server created before Brain kept this, or with the state file lost, is one Brain does not know: the words say so, never
+    that nothing leaves, and Reparar settles it (`settings_unknown`). Its documents are not held.
+  - With memory in `none` or its extension off, the server still runs and may send what it had queued; the words say that. Brain
+    does not stop it (Q-114).
 - There is a **provider per slot**: LLM, embeddings, reranker, decider (H-07). Each slot is local or cloud and keeps
   Brain 2's curated provider list; the LLM, embeddings and reranker add a `custom` base URL. The decider's list is
   Brain 2's `decision` slot: `off` (the default), `local`, and the hosted `hindsight`, `openai` and `typesafe` (§6),
@@ -285,7 +305,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     on the banks. P0-05 measured a recall at 20–38 ms and a knowledge search at 23 ms on a warm server; the margin
     covers a cold embedding model within the ~2 s Brain 2's hook took. The recall hook (§5) passes shorter ones. A leg
     out of time is reported and skipped.
-  - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `unavailable` (failed or out
+  - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `held` (§3: the server would send the question to a provider the owner no longer chooses), `unavailable` (failed or out
     of time) or `skipped` (not asked).
 - **Commands** (spec/03 `brain_memory`): `memory.recall` (`GET /memoria/recordar?question=`) and `memory.dossier`
   (`GET /memoria/dossie?ref=`), reads for every presence. A token's read writes nothing, except the egress register's
@@ -492,8 +512,9 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 
 - **Modo** shows none, embed or full, each with what it costs and what it sends, and where it goes. Choosing a cloud
   provider is the consent: there is no consent field and no typed "ok" (P-10).
-- **Provedores** lists one row per slot: provider, model per operation, where it runs, key status
-  ("definida"/"ausente"), and "testar".
+- **Provedores** lists one row per slot: provider, model per operation, where it runs (this computer, another of his network, or
+  outside), key status ("definida"/"ausente"), and "testar". "Trocar provedor" says, before the press and in every mode, what
+  that part sends to a provider outside.
 - **Bancos** shows, for the memory and knowledge banks: documents, facts, last sync, pending, "sincronizar agora",
   and "reconstruir" (with confirmation and the cost preview).
 - **Custo do mês** is the cost meter (P5-09, `Memory::CostMeter`, the command `memory.cost`;

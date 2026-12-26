@@ -118,7 +118,7 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get settings_privacy_path
 
-    assert_select "[data-privacy-summary]", text: /1 envio para fora/
+    assert_select "[data-privacy-summary]", text: /1 envio do Brain para fora/
     assert_select "tr[data-egress=remote]", text: /procurar atualização.*example\.com/m
   end
 

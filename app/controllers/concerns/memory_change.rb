@@ -35,6 +35,13 @@ module MemoryChange
       end
     end
 
+    # A provider by its name, and an address of his own as the page calls it.
+    def told_provider(setup, slot)
+      if setup.vendor(slot)&.custom? then t("configurations.memory.slots.providers.custom")
+      else setup.provider_of(slot).presence || t("configurations.memory.slots.none")
+      end
+    end
+
     # What happens next, for the notice: the job that applies it, or the install he has still to press for.
     def told_next(setup)
       if @applying then t("configurations.memory_modes.update.applying")

@@ -10,14 +10,12 @@
 <section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-memory">
   <div class="card-body gap-3">
     <h2 id="privacy-memory" class="text-lg font-semibold"><%= t(".memory") %></h2>
-    <% if @egress.any? %>
-      <ul class="flex flex-col gap-1 text-sm">
-        <% @egress.each do |egress| %>
-          <li><%= t("configurations.memory.show.egress_line", slot: t(egress.slot, scope: "memory_setup.slots"), what: egress.what, hosts: egress.hosts.join(", ")) %></li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-muted"><%= t("configurations.memory.show.egress_none") %></p>
+    <%= render "configurations/memory/leaving", leaving: @leaving %>
+    <%# The server's own calls are not Brain's, so the register has none of them (P-18). %>
+    <% if @leaving.by_server.any? && @leaving.provided && @leaving.server.nil? %>
+      <p class="text-sm" data-privacy-by-server><%= t(".by_server", names: @leaving.names(@leaving.by_server)) %></p>
+    <% elsif @server_here %>
+      <p class="text-sm" data-privacy-by-server><%= t(".by_itself") %></p>
     <% end %>
   </div>
 </section>

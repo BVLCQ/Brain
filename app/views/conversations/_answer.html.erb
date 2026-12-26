@@ -9,6 +9,9 @@
   <div class="rounded-box border border-base-300 bg-base-100 p-3" data-answer="none">
     <p class="font-semibold"><%= t("conversations.answer.none") %></p>
     <p class="text-sm text-muted"><%= t("conversations.answer.none_detail") %></p>
+    <% if turn.leg_state("memory") == "held" %>
+      <p class="text-sm text-muted" data-memory-held><%= t("conversations.answer.states.held") %></p>
+    <% end %>
   </div>
 <% else %>
   <div class="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3" data-answer="parts">

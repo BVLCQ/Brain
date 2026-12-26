@@ -20,10 +20,23 @@ class MemorySetup < ApplicationRecord
   SLOT_MODES = Hash.new(%w[ embed full ]).merge("llm" => %w[ full ]).freeze
 
   # What the setup lets leave the machine, and to where: the screen shows it before the owner saves (P-10), and
-  # Privacidade lists it beside the egress register.
-  Egress = Data.define(:slot, :provider, :hosts) do
+  # Privacidade lists it beside the egress register. `network` is an address of his own on another computer of his network.
+  Egress = Data.define(:slot, :provider, :hosts, :network) do
     def what
       I18n.t(slot, scope: "memory_setup.sends")
+    end
+
+    def where
+      network ? I18n.t("memory_setup.leaving.network", host: hosts.to_sentence) : hosts.to_sentence
+    end
+
+    # The provider by its name; an address of his own by its host.
+    def called
+      provider == Catalog::CUSTOM ? hosts.to_sentence : provider
+    end
+
+    def name
+      network ? where : called
     end
   end
 
@@ -89,13 +102,25 @@ class MemorySetup < ApplicationRecord
     end
   end
 
-  # Whether the slot is in use in this mode.
-  def runs?(slot)
+  # Whether they go to another computer of his own network, not outside it.
+  def on_network?(slot)
+    leaves_machine?(slot) && vendor(slot).custom? && Outbound::Destination.new(endpoint_of(base_urls[slot.to_s])).private_network?
+  end
+
+  # Whether the slot is in use in this mode, or would be in another with the providers he has.
+  def runs?(slot, mode: self.mode)
     SLOT_MODES[slot.to_s].include?(mode) && vendor(slot).present?
   end
 
-  def egress
-    Catalog.slots.select { runs?(it) && leaves_machine?(it) }.map { Egress.new(slot: it, provider: provider_of(it), hosts: hosts_of(it)) }
+  def egress(mode: self.mode)
+    Catalog.slots.select { runs?(it, mode:) && leaves_machine?(it) }.map do |slot|
+      Egress.new(slot:, provider: provider_of(slot), hosts: hosts_of(slot), network: on_network?(slot))
+    end
+  end
+
+  # The same in words: every sentence of a page, a notice or a job that says whether something leaves asks it (#407).
+  def leaving(mode: self.mode)
+    Leaving.new(self, mode:, provided: Memory.extension.present?)
   end
 
   # The setup as the memory provider receives it (Brain::Extensions::MemoryProvider::Setup): the slots that run in this

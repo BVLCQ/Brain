@@ -103,8 +103,8 @@ class Setup::MemoryChoice
   end
 
   # What leaves this computer, and to where (P-10).
-  def egress
-    setup.egress
+  def leaving
+    @leaving ||= setup.leaving
   end
 
   # Starts the install he pressed for, once: a second press or tab finds the first one, or the end of one he canceled.

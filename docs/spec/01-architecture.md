@@ -192,7 +192,7 @@ and the usage fold do:
     `outbound` and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,
     which judges and lists it like any other.
   - A refusal raises `Outbound::Refused` (`door_closed`, F-06) with the reason (`purpose_off`, `https_required`).
-- Every call **Brain makes** is logged in the egress register (the memory server's own calls to its providers in `full` mode are not; Privacidade explains them once in words, P-18): when, purpose, host, bytes out, payload class. The content is never
+- Every call **Brain makes** is logged in the egress register (the memory server's own calls to its providers are not, in any mode; Privacidade explains them once in words, P-18, and what it counts it calls Brain's): when, purpose, host, bytes out, payload class. The content is never
   logged.
   - `EgressEntry` keeps exactly that, plus whether the host was `local` or `remote` and whether the policy allowed
     the call: no path, query, header or body. A refused call is listed with zero bytes. The row is written before the

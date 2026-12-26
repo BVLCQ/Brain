@@ -185,9 +185,11 @@ class Memory::SetupJobs
     end
 
     # The words a sync's or a rebuild's step answers with (P5-10b): the report's numbers, in the screen's terms.
-    # Nothing to do says so.
+    # Nothing to do says so, and so do documents held.
     def sync_report(report, kind: "memory_sync")
-      if report.sent.zero? && report.confirmed.zero? && report.forgotten.zero?
+      if report.held
+        I18n.t("runs.kinds.memory_sync.results.held", count: report.pending)
+      elsif report.sent.zero? && report.confirmed.zero? && report.forgotten.zero?
         I18n.t("runs.kinds.#{kind}.results.nothing", pending: report.pending)
       else
         I18n.t("runs.kinds.#{kind}.results.done", sent: report.sent, confirmed: report.confirmed,
@@ -197,19 +199,21 @@ class Memory::SetupJobs
 
     # The repair the runtime's own diagnose names (P5-10b): the repair run, or a skip that says why — nothing to
     # fix, or a runtime that was never installed, which a Reparar press does not install (it may ask the owner's
-    # password; installing the memory is its own act, with its own job).
+    # password; installing the memory is its own act, with its own job). One mended may uncover another, as LM Studio off hides a server
+    # that has to be created again: each is mended once, in the same press.
     def repair_diagnosed
-      runtime = Memory::Runtime.new
-      repair = runtime.diagnose.repair
+      runtime, done = Memory::Runtime.new, []
 
-      if repair.blank?
-        raise Run::Skipped, I18n.t("runs.kinds.memory_repair.skips.nothing")
-      elsif repair == "install"
-        raise Run::Skipped, I18n.t("runs.kinds.memory_repair.skips.install")
+      while (repair = runtime.diagnose(decider: false).repair) && repair != "install" && done.exclude?(repair)
+        runtime.repair(repair)
+        done << repair
       end
 
-      runtime.repair(repair)
-      I18n.t("runs.kinds.memory_repair.results.done", repair: I18n.t(repair, scope: "runs.kinds.memory_repair.repairs"))
+      if done.any?
+        I18n.t("runs.kinds.memory_repair.results.done", repair: done.map { I18n.t(it, scope: "runs.kinds.memory_repair.repairs") }.to_sentence)
+      else
+        raise Run::Skipped, I18n.t(repair ? "install" : "nothing", scope: "runs.kinds.memory_repair.skips")
+      end
     end
 
     # The runs of this screen, newest last, for the page's cards: the ones under way, and the last one that ended, so

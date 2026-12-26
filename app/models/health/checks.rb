@@ -310,7 +310,8 @@ module Health::Checks
         finding :memory, "aviso", :problem,
           problem: I18n.t(decider["problem"], scope: "memory.runtime.problems", default: ""), fix: "memory"
       else
-        finding :memory, "ok", :off
+        server = MemorySetup.current.leaving.server
+        server ? finding(:memory, "ok", :off_with_server, server:) : finding(:memory, "ok", :off)
       end
     elsif (problem = watch["problem"]).present?
       finding :memory, "aviso", :problem, problem: I18n.t(problem, scope: "memory.runtime.problems", default: ""), fix: "memory"

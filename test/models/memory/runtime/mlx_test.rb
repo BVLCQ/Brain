@@ -307,7 +307,8 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     @machine.installed!.answer(/ compose .* ps /, %({"Service":"hindsight","State":"running","Health":"healthy"}))
     stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(body: { data: [ { id: Memory::Runtime::LmStudio::MODEL } ] }.to_json)
 
-    assert_equal [ "decider_missing", "decider_install" ], diagnosis
+    assert_equal [ "decider_missing", "decider_install" ], diagnosis, "a server Brain does not know hides no decider"
+    runtime.state.update(made_with: [ Memory::ServerSetup.record(MemorySetup.current) ])
     @machine.decider_installed!
     assert_equal [ "decider_stopped", "decider_start" ], diagnosis
     @up << 8870

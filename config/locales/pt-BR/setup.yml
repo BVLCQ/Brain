@@ -307,7 +307,7 @@ pt-BR:
       unavailable: "O Brain não consegue perguntar ao seu agente se ele tem o conector do Google. Você pode listar mesmo assim. Motivo: %{reason}"
       others: "O Brain só sabe sondar o conector do Google. Os outros, confira no próprio agente."
     memory:
-      choose: "Escolha um modo. Para começar, o recomendado é embed (local): o Brain encontra pelo sentido, neste computador e de graça."
+      choose: "Escolha um modo. Para começar, o recomendado é embed, com os vetores feitos aqui: o Brain encontra pelo sentido, neste computador e de graça."
       standing: "Memória"
       standings:
         "off": "desligada"
@@ -323,7 +323,7 @@ pt-BR:
         nothing: "nada"
         free: "nada é cobrado"
         text: "texto"
-        to: "para %{providers}, com a sua chave; pago pelo uso, sem teto"
+        to: "para %{names}; o que o provedor cobrar é pelo uso, sem teto"
       other_job: "Outro job da memória está rodando, e só “nenhuma” dá para escolher antes de ele terminar:"
       manage: "Configurações › Memória"
       install_next: "Escolher não instala nada: instalar é à parte, neste passo."

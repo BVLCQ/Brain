@@ -1,0 +1,20 @@
+<%# What leaves because of memory, part by part (MemorySetup::Leaving), on Memória, on the setup's step and on Privacidade.
+    With the extension off it is what would leave, and the first line says nothing does now. A server that is not the one his
+    choice would create has its own line. %>
+<% if leaving.nothing? %>
+  <p class="text-sm text-muted"><%= t("configurations.memory.show.egress_none") %></p>
+<% else %>
+  <% if leaving.any? && !leaving.provided %>
+    <p class="text-sm"><%= leaving.choice %></p>
+  <% end %>
+  <% if leaving.any? %>
+    <ul class="flex flex-col gap-1 text-sm">
+      <% leaving.parts.each do |part| %>
+        <li class="wrap-anywhere"><%= t("configurations.memory.show.egress_line", slot: t(part.slot, scope: "memory_setup.slots"), what: part.what, where: part.where) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if leaving.server %>
+    <p class="text-sm wrap-anywhere" data-memory-server-setup><%= leaving.server %></p>
+  <% end %>
+<% end %>

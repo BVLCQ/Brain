@@ -49,7 +49,9 @@ owner's, and blocks no row: it decides whether Brain starts with Windows itself.
 is the owner's, and takes the place of Q-67. Q-99 came up in the polish of the setup (P8-04k), is the owner's, and blocks no row: it
 decides whether the plan's step says "Goal" or "Objetivo". Q-103 came up building what a source reads (P4-13d), is the owner's, and
 blocks no row: it decides whether you still type a source's short name. Q-105 came up building Foco (P6-02b), is the owner's, and blocks no row: it
-decides whether he can change how much focus Brain plans in a day.
+decides whether he can change how much focus Brain plans in a day. Q-110 came up making Memória say what leaves (#407), is the
+owner's, and blocks no row: it decides what the mode without an LLM is called. Q-114 came up in the same work, is the owner's, and
+blocks no row: it decides whether turning memory off stops its server.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1269,3 +1271,33 @@ free beside each commitment. You can move or resize any block, but the next Reca
 | D A number for each shift | the night shift can have less focus than the morning; the most to fill in |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P6-02b.** If B: a small row of its own.
+
+### Q-110 What is the memory mode without an LLM called, now that part of it can run outside? (2026-12-26)
+
+The screen called it "embed (local)" and said "nada sai". You ruled both that this mode sends nothing out (H-01) and that each part
+of memory may use a provider here or outside (H-07). With the vectors made by OpenAI, say, the text of your documents does leave, so
+the name was not true. The card now says what leaves and to where, in every mode; only the name is left to you.
+
+| Option | Trade-off |
+|---|---|
+| **A** "embed" | short, the name your prototype uses, and true whatever you choose; the card under it says what leaves ← **recommended** |
+| B "embed (local)" while nothing leaves, "embed" when something does | the name itself tells you; but the same mode changes its name when you change a provider |
+| C "embed (sem LLM)" | says what sets it apart from the full mode; longer, and "LLM" is one more word to know |
+
+**Recommendation: A.** **Default until the owner answers: A, built with #407.** If B or C: one word in `config/locales/pt-BR.yml`
+(B also asks what leaves) and the tests that quote it.
+
+### Q-114 Should turning memory off also stop its server? (2026-12-26)
+
+When you choose "nenhuma", or turn the memory extension off, Brain stops using the memory server, and the server goes on running
+in the background, as it always did. If it was created to use a provider outside (OpenAI's vectors, say), what it had
+received and not finished can still go there. Today the pages say exactly that, and nothing stops it.
+
+| Option | Trade-off |
+|---|---|
+| A leave it running, and say so (today) | coming back is instant; it uses the computer's memory for nothing, and what it had queued can still leave |
+| **B** stop it, keeping its data | nothing more leaves and the computer gets its memory back; turning memory on has to start it again first ← **recommended** |
+| C ask each time: "parar também o servidor?" | you decide with the case in front of you; one more question on a button that has none |
+
+**Recommendation: B.** **Default until the owner answers: A, with the words that say so, built with #407.** If B: one job that stops
+Brain's own container, started by "nenhuma" and by turning the extension off, and the words change with it.

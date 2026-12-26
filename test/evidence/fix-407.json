@@ -1,0 +1,75 @@
+{
+  "name": "fix-407",
+  "description": "Issue 407 on the bakery demo: memory in the mode without an LLM, with the vectors and the reranker at providers outside. The card of each mode and the form of a provider say what leaves and to where before his yes, a long notice wraps within a card's width, Privacidade says the same, and so does the setup's step with its notice. No mode is applied from Memória itself, so no job starts and nothing is asked of Docker.",
+  "seed": "bin/rails demo:reset, then, before each viewport: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"hindsight\") }; MemorySetup.delete_all; MemorySetup.create!(mode: \"embed\", providers: { \"embeddings\" => \"openai\", \"reranker\" => \"cohere\" })'. Start the server without Solid Queue (no SOLID_QUEUE_IN_PUMA). No key is given and no memory server was started here (storage/memory-runtime.json must not exist).",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_status_tiles [data-memory-tile=server]"
+    },
+    {
+      "expect_text": "sem LLM, mas sai texto desta máquina: para api.openai.com"
+    },
+    {
+      "click": "[data-memory-slot-change=embeddings] summary"
+    },
+    {
+      "expect_text": "Com um provedor fora desta máquina, sai para ele o texto dos seus documentos e das perguntas"
+    },
+    {
+      "wait_for": "form[data-memory-provider-form=embeddings] button[data-command=memory-provider]"
+    },
+    {
+      "screenshot": "407-antes-do-sim"
+    },
+    {
+      "goto": "/configuracoes/privacidade"
+    },
+    {
+      "expect_text": "Quem manda esse texto para openai e cohere é o próprio servidor de memória"
+    },
+    {
+      "screenshot": "407-privacidade"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "click": "[data-memory-mode=none] button"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "screenshot": "407-aviso-com-largura"
+    },
+    {
+      "goto": "/configuracao/memoria"
+    },
+    {
+      "click": "[data-memory-mode=embed] button"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "Memória no modo embed. Sai texto desta máquina para openai e cohere."
+    },
+    {
+      "screenshot": "407-configuracao"
+    }
+  ]
+}

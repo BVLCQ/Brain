@@ -114,7 +114,7 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
   end
 
   test "finds everything in place and installs, downloads and asks nothing" do
-    runtime.state.update(port: 8890, image: PINNED)
+    runtime.state.update(port: 8890, image: PINNED, made_with: [ Memory::ServerSetup.record(MemorySetup.current) ])
     run = start(:memory_install)
 
     run.execute_now
@@ -509,6 +509,7 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
   end
 
   test "diagnoses what is wrong, worst first, and changes nothing" do
+    runtime.state.update(made_with: [ Memory::ServerSetup.record(MemorySetup.current) ])
     assert runtime.diagnose.ok?
 
     @lm_studio_up = false

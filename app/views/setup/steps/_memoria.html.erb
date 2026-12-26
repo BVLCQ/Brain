@@ -21,7 +21,7 @@
 
 <% if @memory.chosen? && !@memory.off? %>
   <%= render "configurations/memory/slots", setup: @memory.setup, slots: @slots, keys_set: @keys_set, return_to: @step.path, testable: false %>
-  <%= render "configurations/memory/egress", setup: @memory.setup %>
+  <%= render "configurations/memory/egress", leaving: @memory.leaving %>
 <% end %>
 
 <% if @memory.chosen? || @memory.under_way? %>

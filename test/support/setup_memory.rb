@@ -41,7 +41,8 @@ module SetupMemory
       end
     end
 
+    # A server started here, with what he chose by now.
     def server_started
-      Memory::Runtime.new.state.update(port: 8890, image: IMAGE)
+      Memory::Runtime.new.state.update(port: 8890, image: IMAGE, made_with: [ Memory::ServerSetup.record(MemorySetup.current) ])
     end
 end

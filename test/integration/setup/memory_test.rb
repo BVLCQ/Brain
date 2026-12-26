@@ -29,7 +29,7 @@ class Setup::MemoryTest < ActionDispatch::IntegrationTest
   test "keeps the mode with no job while there is no server, and comes back here" do
     assert_no_difference(-> { Run.count }) { patch settings_memory_mode_path, params: { mode: "embed", return_to: PATH } }
     assert_redirected_to PATH
-    assert_equal "Memória no modo embed: nada sai desta máquina. Escolher não instala nada: instalar é à parte, neste passo.", flash[:notice]
+    assert_equal "Memória no modo embed. Nada sai desta máquina. Escolher não instala nada: instalar é à parte, neste passo.", flash[:notice]
 
     get PATH
     assert_select "[data-memory-mode=embed] .badge", text: "atual"

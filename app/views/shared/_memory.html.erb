@@ -19,7 +19,13 @@
       </ul>
     <% else %>
       <p class="text-sm text-muted" data-memory-state>
-        <%= state == "unavailable" ? t("memory.excerpts.unavailable") : t("memory.excerpts.empty", subject:) %>
+        <% if state == "unavailable" %>
+          <%= t("memory.excerpts.unavailable") %>
+        <% elsif state == "held" %>
+          <%= t("memory.excerpts.held") %>
+        <% else %>
+          <%= t("memory.excerpts.empty", subject:) %>
+        <% end %>
       </p>
     <% end %>
   </div>

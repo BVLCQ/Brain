@@ -52,7 +52,7 @@
         <div class="card-body gap-2">
           <h2 id="where-title" class="text-lg font-semibold"><%= t(".where.title", name: @person.name) %></h2>
           <p><%= people_where_we_are(@person, @owes_me, @i_owe, @decisions) %></p>
-          <p class="text-xs text-muted"><%= t(".where.#{@dossier && @dossier.memory != "unavailable" ? "from_records_memory" : "from_records"}") %></p>
+          <p class="text-xs text-muted"><%= t(".where.#{@dossier && !@dossier.memory.in?(%w[ unavailable held ]) ? "from_records_memory" : "from_records"}") %></p>
         </div>
       </section>
 

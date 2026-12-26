@@ -1,0 +1,42 @@
+{
+  "name": "fix-407-servidor",
+  "description": "Issue 407 on the bakery demo: the server was created with the vectors at a provider outside, and he has gone back to this computer without the server being created again. Memória and Privacidade say it still goes there and what to press, and no page says that nothing leaves. Nothing is pressed, so no job starts and nothing is asked of Docker.",
+  "seed": "bin/rails demo:reset, then, before each viewport: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"hindsight\") }; MemorySetup.delete_all; MemorySetup.create!(mode: \"embed\"); Memory::Runtime.new.state.update(port: 18890, image: Memory::Runtime::Compose::PINNED_IMAGE, made_with: [ { \"embeddings\" => { \"provider\" => \"openai\", \"hosts\" => [ \"api.openai.com\" ], \"network\" => false }, \"reranker\" => { \"provider\" => \"off\", \"hosts\" => [], \"network\" => false } } ])'. Start the server without Solid Queue (no SOLID_QUEUE_IN_PUMA). No memory server is started: the last line only writes, in this checkout, that one was created with the vectors outside. Delete storage/memory-runtime.json after the capture.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_servidor [data-memory-servidor-setup]"
+    },
+    {
+      "expect_text": "ainda está configurado para mandar texto para openai, e só deixa de mandar quando for recriado"
+    },
+    {
+      "screenshot": "407-servidor-memoria"
+    },
+    {
+      "goto": "/configuracoes/privacidade"
+    },
+    {
+      "expect_text": "ainda está configurado para mandar texto para openai, e só deixa de mandar quando for recriado"
+    },
+    {
+      "expect_text": "O que o próprio servidor de memória manda para fora desta máquina não passa pelo Brain"
+    },
+    {
+      "screenshot": "407-servidor-privacidade"
+    }
+  ]
+}

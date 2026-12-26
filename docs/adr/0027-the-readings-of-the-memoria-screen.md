@@ -101,3 +101,25 @@ fallback.
     With the extension off nothing can apply it, and the server, which goes on by itself, keeps the old one: the page says so, and
     turning the extension on starts the job, for what he changed is his act already, whoever presses the switch.
     - *Fallback:* the key is only saved, and the page says so, with a button beside it that applies it.
+
+## Amendment (#407, interpretation, 2026-12-26)
+
+12. **What leaves is said by what is chosen, never by the mode.** H-01 says of embed "nothing leaves the machine"; H-07 lets each of its
+    parts run at a provider outside, and P-10 asks the screen to say "what leaves the machine and to where". So "nada sai" is
+    a finding, not embed's description: every sentence about it comes from `MemorySetup::Leaving`. Four readings with it:
+    an address on his own network leaves this computer, and is called another computer of his network, not the cloud; a part
+    whose provider has no key yet is told as leaving, since the text would go with the first call; what a part sends is on its form
+    in every mode, `none` included, because what he chooses there leaves the day the mode is on; and Privacidade's count is
+    "do Brain", since the memory server's own sends are not in the register (P-18), which one line there now says.
+    - *Fallback:* the cards describe the mode with the default providers, and only "O que sai da máquina" says what is so.
+13. **The mode is called "embed", not "embed (local)".** The place was never the mode's, and the prototype's card is just
+    "Embed". It is a word on his screen, so it is put to him (Q-110).
+    - *Fallback:* Q-110 B or C.
+14. **A server is what it was created with, and Brain keeps that.** Item 12 took the words from the choice alone, and a server
+    whose apply never reached it went on sending to the provider he had just left while the screen said that nothing leaves. So the
+    runtime writes, beside the version and as it does it (#392), each part's provider and outside hosts; between the
+    writing and the server answering, both the old and the new are kept, since either may be the one that runs. A difference is told on every
+    page, mended by Reparar, and holds what Brain would hand the server: the documents he asked about, and by the same reason his
+    questions, which the vectors' provider reads too. A server Brain does not know is told as unknown and is not held: every
+    server started before this would stop learning until he pressed a button, for a difference that most of them do not have.
+    - *Fallback:* the words and Reparar stay, and the sync goes on as before.

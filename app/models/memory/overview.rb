@@ -28,10 +28,10 @@ class Memory::Overview
     @cost ||= Memory::CostMeter.new(setup:, now: @now)
   end
 
-  # The mode with what it means, in the screen's words.
+  # The mode with what it means and what leaves with it, in the words of its card.
   def mode
     Mode.new(mode: setup.mode, label: I18n.t(setup.mode, scope: "settings.memory.modes"),
-      detail: I18n.t(setup.mode, scope: "configurations.memory.mode.descriptions"))
+      detail: setup.leaving.description)
   end
 
   # What Brain handed the banks and they confirmed (its own record, Memory::Document): per bank, and the total.

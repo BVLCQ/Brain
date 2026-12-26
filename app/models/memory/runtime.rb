@@ -205,19 +205,24 @@ class Memory::Runtime
   # `recreate` makes a new container even when nothing changed; `move` takes another free port; `rollback` the image
   # before the current one, which a caller may name (the update names the image its run replaced). Without `image`, a
   # rollback goes to the previous image and anything else runs `current_image`. Another image than the one that was here is
-  # written down before its container meets the database: a start cut there never goes back to the one before by itself.
+  # written down before its container meets the database: a start cut there never goes back to the one before by itself. So are
+  # the settings it is created with, beside those of the one that was here (Memory::ServerSetup), and other settings make another
+  # container. What the sync held for the old ones goes once it is up.
   def start_server(recreate: false, move: false, rollback: false, image: nil)
     holding_lock do
       image ||= rollback ? previous_image! : current_image
       port = move ? free_port(except: state.port) : chosen_port
-      env_file = Memory::EnvFile.new(path: machine.data_dir.join(Memory::EnvFile::FILE_NAME))
+      made_with = Memory::ServerSetup.record(@setup)
+      withheld = Memory.withheld?
+      env_file = Memory::EnvFile.new(setup: @setup, path: machine.data_dir.join(Memory::EnvFile::FILE_NAME))
 
       begin
         env_file.write
-        fresh = recreate || move || rollback || image != state.image || port != state.port
+        fresh = recreate || move || rollback || image != state.image || port != state.port || state.made_with != [ made_with ]
         compose = compose(port:, image:, env_file: env_file.path)
         local_docker!(compose)
         remember(port:, image:, rollback:) if image != state.image && (state.image || image != Compose::PINNED_IMAGE)
+        about_to_make(made_with)
         docker! compose, "up", "--detach", "--wait", "--wait-timeout", SERVER_WAIT.to_s,
           *("--force-recreate" if fresh), SERVICE, timeout: SERVER_WAIT + 600, failure: :server_unhealthy
       ensure
@@ -225,6 +230,8 @@ class Memory::Runtime
       end
 
       remember(port:, image:, rollback:)
+      state.update(made_with: [ made_with ])
+      Memory::Sync.request_later if withheld
     end
   end
 
@@ -281,11 +288,12 @@ class Memory::Runtime
 
   # --- watch
 
-  # What is wrong now, if anything, and the job that fixes it. Reads Docker and LM Studio; changes nothing.
-  def diagnose
+  # What is wrong now, if anything, and the job that fixes it. Reads Docker and LM Studio; changes nothing. Reparar, the memory
+  # server's own, leaves the decider to Saúde.
+  def diagnose(decider: true)
     if !container_runtime.installed? then Diagnosis.new(problem: "runtime_missing", repair: "install")
     elsif !container_runtime.running? then Diagnosis.new(problem: "runtime_stopped", repair: "start_runtime")
-    else diagnose_server
+    else diagnose_server(decider:)
     end
   rescue Run::Failure
     Diagnosis.new(problem: "runtime_stopped", repair: "start_runtime")
@@ -388,6 +396,13 @@ class Memory::Runtime
       state.update(port:, image:, previous_image: (previous unless rollback))
     end
 
+    # Until the container is up it may be the old one or the new. One whose settings Brain never knew stays unknown.
+    def about_to_make(record)
+      unless Memory::ServerSetup.new(@setup, state:).unknown?
+        state.update(made_with: [ *state.made_with, record ].uniq)
+      end
+    end
+
     # Compose prints one JSON object per line (2.21 and later) or one array (before), among its warnings. A list it cut is
     # not one with no server in it.
     def containers_in(out)
@@ -396,24 +411,34 @@ class Memory::Runtime
       raise Run::Failure, I18n.t("memory.runtime.failures.unknown_version")
     end
 
-    def diagnose_server
+    def diagnose_server(decider:)
       case server_status
       when :missing then Diagnosis.new(problem: "server_missing", repair: "install")
       when :exited then Diagnosis.new(problem: "server_stopped", repair: "start_server")
       when :unhealthy then Diagnosis.new(problem: "server_unhealthy", repair: "recreate")
-      else diagnose_lm_studio
+      else diagnose_lm_studio(decider:)
       end
     end
 
     # LM Studio is asked once per look: one line in the egress register, listed as local.
-    def diagnose_lm_studio
+    def diagnose_lm_studio(decider:)
       models = lm_studio.served_models if local_embeddings?
 
-      if !local_embeddings? then diagnose_decider
+      if !local_embeddings? then diagnose_settings(decider:)
       elsif models.nil? && !lm_studio.installed? then Diagnosis.new(problem: "lm_studio_missing", repair: "install")
       elsif models.nil? then Diagnosis.new(problem: "lm_studio_stopped", repair: "start_lm_studio")
       elsif models.exclude?(LmStudio::MODEL) then Diagnosis.new(problem: "model_missing", repair: "model")
-      else diagnose_decider
+      else diagnose_settings(decider:)
+      end
+    end
+
+    # The server here is not the one his choice would create; or Brain does not know what it was created with, which hides nothing
+    # the watch mends by itself, so it comes last.
+    def diagnose_settings(decider:)
+      if Memory::ServerSetup.new(@setup, state:).stale? then Diagnosis.new(problem: "settings_stale", repair: "recreate")
+      elsif decider && !(found = diagnose_decider).ok? then found
+      elsif state.made_with.empty? then Diagnosis.new(problem: "settings_unknown", repair: "recreate")
+      else Diagnosis.new(problem: nil, repair: nil)
       end
     end
 

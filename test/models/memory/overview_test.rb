@@ -11,7 +11,9 @@ class Memory::OverviewTest < ActiveSupport::TestCase
 
     assert_equal "embed", overview.mode.mode
     assert_equal I18n.t("embed", scope: "settings.memory.modes"), overview.mode.label
-    assert_equal I18n.t("embed", scope: "configurations.memory.mode.descriptions"), overview.mode.detail
+    assert_equal "nada sai: os vetores ficam nesta máquina (LM Studio, bge-m3)", overview.mode.detail
+    outside = MemorySetup.new(mode: "embed", providers: { "embeddings" => "openai" })
+    assert_match "sai texto desta máquina: para api.openai.com", Memory::Overview.new(setup: outside).mode.detail
   end
 
   test "counts what the banks hold from Brain's own record, and says so in words when there is none" do

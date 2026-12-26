@@ -29,7 +29,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to settings_memory_path
     follow_redirect!
-    assert_match "Memória no modo embed: nada sai desta máquina.", response.body
+    assert_match "Memória no modo embed. Nada sai desta máquina.", response.body
     assert_equal "embed", MemorySetup.current.mode
     assert_equal "memory_apply", Run.order(:id).last.kind
   end

@@ -60,7 +60,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
 
     get settings_health_path
 
-    assert_select "[data-health-problems] article[data-check=memory] h2", text: "Memória local"
+    assert_select "[data-health-problems] article[data-check=memory] h2", text: "Servidor de memória"
     assert_select "article[data-check=memory] p", text: /O servidor de memória está parado\./
     assert_select "article[data-check=memory] button[data-command=health-fix][data-safe=false]", text: "Reparar"
   end

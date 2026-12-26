@@ -28,7 +28,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
     visit settings_memory_path
 
     within "[data-memory-tiles]" do
-      assert_selector "[data-memory-tile=mode] .stat-value", text: "embed (local)"
+      assert_selector "[data-memory-tile=mode] .stat-value", text: "embed", exact_text: true
       assert_selector "[data-memory-tile=documents] .stat-value", text: "2", exact_text: true
       assert_selector "[data-memory-tile=documents] .stat-desc", text: "1 na memória · 1 no conhecimento"
       assert_selector "turbo-frame#memory_status_tiles[src]"
@@ -87,7 +87,8 @@ class MemoryScreenTest < ApplicationSystemTestCase
     find("[data-memory-slot-change=llm] summary").click
     within "form[data-memory-provider-form=llm]" do
       assert_text "Trocar o provedor apaga a chave anterior, e ela não volta."
-      assert_text "escolher é o seu de acordo"
+      assert_text "Com um provedor fora desta máquina, sai para ele o texto dos seus documentos"
+      assert_text "Escolher é o seu de acordo"
       select "openai", from: "Provedor de LLM"
       fill_in "Nova chave de LLM", with: "chave-openai-0009"
       click_button "Trocar", class: "btn-primary"

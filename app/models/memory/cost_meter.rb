@@ -11,8 +11,8 @@
 # shows a number in place of one it could not compute:
 #
 # - `off`: memory is none; nothing runs and nothing costs;
-# - `local`: the server did not answer and nothing that runs can cost (every slot is on this machine): zero is a
-#   certainty, not a reading;
+# - `local`: the server did not answer and nothing that runs can cost (every slot is on this machine, and the server was
+#   created so): zero is a certainty, not a reading;
 # - `measured`: the rows, their costs and their total, `complete` only when every row is priced, every call read and
 #   the reading reaches the month's first day — the table answered alone still measures, and says so;
 # - `unavailable`: nothing could be read and something can cost;
@@ -129,7 +129,7 @@ class Memory::CostMeter
           .sort_by { |row| [ KIND_ORDER.index(row.kind) || KIND_ORDER.size, row.operation.to_s, row.model ] }
         "measured"
       else
-        @setup.egress.empty? ? "local" : "unavailable"
+        @setup.leaving.nothing? ? "local" : "unavailable"
       end
     end
 

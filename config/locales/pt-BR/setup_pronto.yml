@@ -91,8 +91,8 @@ pt-BR:
           canceled: "O último job da memória foi cancelado."
           working: "O servidor respondeu agora."
           down: "Instalada, mas o servidor não respondeu agora."
-          leaves: "Sai texto da máquina para %{providers}."
-          will_leave: "Vai sair texto da máquina para %{providers}, quando a memória funcionar."
+          leaves: "Sai texto desta máquina para %{names}."
+          will_leave: "Vai sair texto desta máquina para %{names}, quando a memória funcionar."
           look: "A memória não está pronta: veja o motivo e o que fazer"
         maquina:
           auto_sync:

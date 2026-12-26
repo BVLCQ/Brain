@@ -158,6 +158,7 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
   test "runs the repair's step over what the diagnose names, and never installs" do
     machine = FakeRuntimeMachine.new.installed!.answer(/ compose .* ps /, %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"healthy"}))
     Memory::Runtime.machine = machine
+    Memory::Runtime.new.state.update(made_with: [ Memory::ServerSetup.record(MemorySetup.current) ])
     stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(body: { data: [ { id: Memory::Runtime::LmStudio::MODEL } ] }.to_json)
 
     acting_as(:owner) { Memory::SetupJobs.repair }
@@ -180,7 +181,7 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
   ensure
     Memory::Runtime.machine = RefusingRuntimeMachine.new
     FileUtils.rm_rf(machine.data_dir)
-    FileUtils.rm_rf(bare.data_dir)
+    FileUtils.rm_rf(bare.data_dir) if bare
   end
 
   # P5-10g: the update's starter, where there is one to make and where there is none, each in words; the machine is

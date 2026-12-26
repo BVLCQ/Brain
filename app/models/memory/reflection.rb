@@ -12,7 +12,7 @@ class Memory::Reflection
   # The longest answer kept, in characters: a page of synthesis, not a document.
   TEXT_MAX = 8_000
 
-  STATES = %w[ answered empty unavailable ].freeze
+  STATES = %w[ answered empty unavailable held ].freeze
 
   attr_reader :question, :text, :state
 
@@ -33,7 +33,10 @@ class Memory::Reflection
   end
 
   private
+    # A question of his is not handed to a server that would send it to a provider he does not choose now.
     def answer(provider)
+      return [ nil, "held" ] if Memory.withheld?
+
       reflection = provider.reflect(question)
 
       if !reflection.is_a?(Brain::Extensions::MemoryProvider::Reflection)

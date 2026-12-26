@@ -154,6 +154,7 @@ class Memory::Dossier
     def memory_excerpts
       provider = Memory.provider(registry: @registry)
       return [ [], "off" ] unless provider
+      return [ [], "held" ] if Memory.withheld?
 
       linked = linked_codes
       found = Brain::Extensions.deadline(DEADLINE) do

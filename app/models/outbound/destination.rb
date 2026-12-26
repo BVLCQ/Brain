@@ -43,11 +43,11 @@ class Outbound::Destination
     uri.scheme == "https" || local? || private_network?
   end
 
-  private
-    def private_network?
-      host.end_with?(".local") || within?(PRIVATE_NETWORKS)
-    end
+  def private_network?
+    host.end_with?(".local") || within?(PRIVATE_NETWORKS)
+  end
 
+  private
     def within?(networks)
       if (address = ip_address)
         networks.any? { it.include?(address) }

@@ -18,7 +18,8 @@ class Configurations::PrivacyController < Configurations::BaseController
   end
 
   def show
-    @egress = MemorySetup.current.egress
+    @leaving = MemorySetup.current.leaving
+    @server_here = Memory::ServerSetup.new.here?
     @entries = recent
     @remote_count = EgressEntry.remote.allowed.where(created_at: 30.days.ago..).count
     @running = Extension::Natives.running

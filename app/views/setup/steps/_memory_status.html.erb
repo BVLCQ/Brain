@@ -1,9 +1,12 @@
 <%# The two numbers of the pick that say what will happen: what leaves this computer, and where the memory stands. %>
-<% egress = @memory.egress %>
+<% leaving = @memory.leaving %>
 <div class="stat" data-memory-tile="egress">
   <div class="stat-title"><%= t("setup.memory.leaves.title") %></div>
-  <div class="stat-value text-2xl"><%= t(egress.any? ? "setup.memory.leaves.text" : "setup.memory.leaves.nothing") %></div>
-  <div class="stat-desc text-xs whitespace-normal"><%= egress.any? ? t("setup.memory.leaves.to", providers: egress.map(&:provider).uniq.to_sentence) : t("setup.memory.leaves.free") %></div>
+  <div class="stat-value text-2xl"><%= t(leaving.nothing? ? "setup.memory.leaves.nothing" : "setup.memory.leaves.text") %></div>
+  <div class="stat-desc text-xs whitespace-normal wrap-anywhere">
+    <%= t("setup.memory.leaves.to", names: leaving.names) if leaving.any? %>
+    <%= leaving.nothing? ? t("setup.memory.leaves.free") : leaving.server %>
+  </div>
 </div>
 <div class="stat" data-memory-tile="standing" data-memory-standing="<%= @memory.standing %>">
   <div class="stat-title"><%= t("setup.memory.standing") %></div>

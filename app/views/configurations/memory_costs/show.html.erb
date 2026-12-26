@@ -58,11 +58,14 @@
     <% end %>
 
     <p class="text-sm text-muted">
-      <% if @egress.any? %>
-        <%= t("settings.memory.cost.no_cap", list: safe_join(@egress.map { "#{t(it.slot, scope: "memory_setup.slots")} (#{it.provider})" }, ", ")) %>
-      <% else %>
+      <% if @leaving.any? && !@leaving.provided %>
+        <%= @leaving %>
+      <% elsif @leaving.any? %>
+        <%= t("settings.memory.cost.no_cap", list: safe_join(@leaving.parts.map { "#{t(it.slot, scope: "memory_setup.slots")} (#{it.called})" }, ", ")) %>
+      <% elsif @leaving.nothing? %>
         <%= t("settings.memory.cost.nothing_leaves") %>
       <% end %>
+      <%= @leaving.server if @leaving.provided || @leaving.parts.empty? %>
     </p>
   </div>
 <% end %>

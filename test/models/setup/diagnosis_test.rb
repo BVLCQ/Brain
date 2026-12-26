@@ -68,7 +68,7 @@ class Setup::DiagnosisTest < ActiveSupport::TestCase
     lines = diagnosis(run.reload).lines(chomp: true)
 
     assert_equal "Brain #{Brain::Constants::VERSION} · linux · #{RbConfig::CONFIG["host_cpu"]}", lines.first
-    assert_equal "Instalar a memória local (tentativa 1)", lines.second
+    assert_equal "Instalar a memória (tentativa 1)", lines.second
     assert_match(/\A- Instalar o ambiente .* · falhou · 12 s · O ambiente de contêineres está instalado, mas desligado/, lines.third)
     assert_match(/· a-fazer\z/, lines.fourth)
     assert_equal [ "Última instalação do Brain", "- result=ok", "- step.1=Conferir o sistema|ok|0" ], lines.last(3)

@@ -36,6 +36,12 @@ module Memory
       MemorySetup.current.egress.flat_map(&:hosts).uniq if provider
     end
 
+    # Whether the server here would send what it gets to a provider he does not choose now (Memory::ServerSetup): no document and no
+    # question of his goes to it until it is created again. One Brain does not know is not held: it says so, and Reparar settles it.
+    def withheld?
+      provider.present? && ServerSetup.new.refused.any?
+    end
+
     # The class of the provider that reflects, for reflect and the mental models (P5-07): they run in full mode only, as
     # in Brain 2, on a provider whose manifest says it reflects. Anything else is refused, in PT-BR, before anything is
     # sent.
