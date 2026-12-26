@@ -1,16 +1,19 @@
 require "test_helper"
+require "support/package_fixtures"
 
 # Every record whose removal can be undone, walked by the same steps (issue 391): what comes back is the same record, on its own
 # row, so its earlier entries still reach it, and an entry whose record is gone is neither offered nor run on nothing. The list
 # is checked against the declarations (`brings_back:`, Eventable.acts), so a new one that is not walked fails here.
 class Event::RemovalTest < ActiveSupport::TestCase
-  include GitFixtures
+  include GitFixtures, PackageFixtures
 
   # How each is made, and the method that takes it out. Each is added by its own command, so its first entry is a real one.
   WALKED = {
     "artifact_removed" => [ -> { Artifact.write(original: originals(:slack_forno), kind: "conector", title: "Conversa do forno", summary: "O forno esfria",
       people: [ "heitor-demo" ], projects: [ "PROJ-92" ], deliverable: "PROJ-91.1", occurred_on: Date.new(2026, 11, 3), prov: "observado", source: "SRC-0901") }, :remove ],
     "doc_unlinked" => [ -> { DocLink.link(target: "PROC-0091", kind: "outro", ref: "https://docs.google.com/document/d/ficha-demo/edit", title: "Ficha", prov: "observado", source: "SRC-0901") }, :unlink ],
+    # Written by a command of its package alone, and brought back with no package there (P7-01c).
+    "extension_record_removed" => [ -> { with_orders { add_order({ "paes" => 3 }) } }, ->(record) { with_orders { Brain::Extensions.run("pedidos_demo.create") { record.remove } } } ],
     "goal_removed" => [ -> { Goal.add(title: "Vender em feiras", horizon: "2027-06-30") }, :remove ],
     "project_removed" => [ -> { Goal.add(title: "Vender em feiras").add_project(title: "Barraca", owner: "caio-demo") }, :remove ],
     "repository_removed" => [ -> { Repository.add(path: clone_folder) }, :remove ],
@@ -45,7 +48,7 @@ class Event::RemovalTest < ActiveSupport::TestCase
       before = whole(record)
 
       2.times do
-        acting_as(:owner) { fresh(record).public_send(out) }
+        acting_as(:owner) { take_out(record, out) }
         assert_nil fresh(record)
         earlier.each { |event| assert_not_offered event }
 
@@ -67,7 +70,7 @@ class Event::RemovalTest < ActiveSupport::TestCase
     # One request that made it and took it out, or changed it before: the removal's undo runs first, and brings it back.
     test "undoes with its removal what was done to it before: #{action}" do
       record = acting_as(:owner) { instance_exec(&made) }
-      acting_as(:owner) { fresh(record).public_send(out) }
+      acting_as(:owner) { take_out(record, out) }
       request = entries_of(record)
       ids = request.map(&:id)
 
@@ -86,7 +89,7 @@ class Event::RemovalTest < ActiveSupport::TestCase
 
     test "is brought back by whoever may: #{action}" do
       record = acting_as(:owner) { instance_exec(&made) }
-      acting_as(:owner) { fresh(record).public_send(out) }
+      acting_as(:owner) { take_out(record, out) }
 
       %i[ agent unattended ].each do |presence|
         assert_raises(Brain::Error::GateRequired, Brain::Error::ForbiddenPresence) do
@@ -139,6 +142,13 @@ class Event::RemovalTest < ActiveSupport::TestCase
 
   private
     def clone_folder = @clones.join("site").tap { |folder| remote_with_clone(folder) unless folder.exist? }.to_s
+
+    def take_out(record, out) = out.is_a?(Proc) ? instance_exec(fresh(record), &out) : fresh(record).public_send(out)
+
+    def with_orders(&)
+      write_records
+      with_packages { turn_on("pedidos_demo") && yield }
+    end
 
     def fresh(record) = record.class.find_by(id: record.id)
 

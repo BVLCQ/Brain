@@ -11,7 +11,11 @@ module Brain
       # Extension codes are padded like the Core's long ones (`OPP-0012`).
       CODE_WIDTH = 4
 
-      Entry = Data.define(:point, :extension, :key, :attributes)
+      Entry = Data.define(:point, :extension, :key, :attributes) do
+        # A record type a package declares: every package's share one model and one table (ExtensionRecord), so neither says
+        # whose a record is.
+        def declared? = attributes.key?(:declared)
+      end
 
       def initialize
         @manifests = {}
@@ -27,6 +31,9 @@ module Brain
       def add_package(package)
         add(package.manifest)
         package.skills.each { register(:skill, extension: package.name, key: it.name, prompt: it) }
+        package.types.each { register(:record_type, extension: package.name, key: it.name, model: "ExtensionRecord", table: "extension_records", prefix: it.prefix, declared: it) }
+        points = Declarative::PackagePoints.new(self, package.manifest)
+        package.commands.each { it.register(points) }
         packages[package.name] = package
       end
 
@@ -110,8 +117,9 @@ module Brain
         entries(:record_type).find { it.attributes[:prefix] == prefix }
       end
 
+      # The record type a model is; nil for the one the packages share, whose records say it themselves.
       def record_type_of(model_name)
-        entries(:record_type).find { it.attributes[:model] == model_name.to_s }
+        entries(:record_type).find { it.attributes[:model] == model_name.to_s && !it.declared? }
       end
 
       # The memory provider an extension registered, if any (spec/05 §4).

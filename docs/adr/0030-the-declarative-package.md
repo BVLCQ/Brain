@@ -1,6 +1,6 @@
 # 0030 — The declarative package
 
-**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7; P7-01b, continued by P7-01c). The owner
+**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7, spec/02 §7; P7-01b and P7-01c). The owner
 may overrule any item; each names its fallback.
 
 ## Context
@@ -13,9 +13,9 @@ StandardError` does not catch.
 
 ## Decision
 
-1. **A closed layout, read once.** A package is `extension.yml` and, for now, `mcp/prompts/<skill>.md`. Any other file, a link, a pipe,
-   a file another user may change, more than 64 files, 1 MB in all or 64 KB in one refuses it. Each file is opened once, with no link
-   followed, and must be the one the walk saw. What was read is what is judged and used; no path is opened again. What a file manager
+1. **A closed layout, read once.** A package is `extension.yml`, `records.yml`, `commands.yml`, `locales/pt-BR.yml` and
+   `mcp/prompts/<skill>.md`, for now. Any other file, a link, a pipe, a file another user may change, more than 64 files, 1 MB in all or
+   64 KB in one (256 KB for the records and their words) refuses it. Each file is opened once, with no link followed, and must be the one the walk saw. What was read is what is judged and used; no path is opened again. What a file manager
    leaves behind (`.DS_Store`) is not read and not counted.
    - *Fallback:* each part of the runtime adds its files to the layout, never a kind of file.
 2. **YAML as plain data.** The parser's events are walked before any value is built: an anchor, an alias, a tag, a repeated key, a second
@@ -25,7 +25,8 @@ StandardError` does not catch.
    folder. `capabilities`, `exports`, `records`, `doors`, `routines`, `egress` and `outbound` are refused until the part that runs each: a
    package that offered `memory.recall` would turn the real memory off.
 4. **Names that are taken are refused before anything is registered**: a loaded extension's or a native's, an area of the Core's commands
-   or tools, a constant of the Core's, a root of the Core's texts (`tasks`), a skill's, and the title of an
+   or tools, a constant of the Core's, a root of the Core's texts (`tasks`), an address of the Core's (`tarefas`), a skill's, a record type's, a code
+   prefix, and the title of an
    extension Brain already has (item 9). A list in a manifest has at most 32 items.
    - *Fallback:* a release that adds a name leaves out a package that had it, and says so on its card.
 5. **A skill reaches an agent's folder only by the owner's press on Conectar.** The page names each extension that is on and brings a
@@ -67,9 +68,55 @@ StandardError` does not catch.
     update of Brain asks him nothing again.
     - *Fallback:* the extension goes off whole when its files change (Q-74 B).
 
+11. **A record is judged by the package's fields, and Brain gives the rest.** `records.yml` declares each type: a prefix, a
+    `schema_version`, the field that names a record, and fields of seven kinds (text, integer, money as a decimal text, yes or no,
+    date, choice, link). They become a JSON Schema, and `json_schemer` judges the document, as it judges every command's params. The
+    code, the version and the state are never a param. No field may be called what the command layer, a form or the CLI keeps for
+    itself, the options it refuses as secrets included, nor like a column of the records' table. Every package's records are in one table, with no foreign key to `extensions`: each row says whose it is, and every read and
+    count is by the extension and the type, so a package that takes the prefix of one that is gone does not see its records, and the
+    numbers go on.
+    - *Fallback:* a table per type, which would run a migration a package asked for (R1).
+12. **`schema_version` counts the revisions of one type's fields**, from 1, raised by the author whenever a document that was valid could
+    stop being valid. Nothing is rewritten at a load. A record of an older version is read with today's fields: one it lacks is absent,
+    and one that left stays in the document, unseen. Its next write has to fit today's fields whole, or is refused naming the field, and
+    then takes today's version. A record of a newer version is read and not written, until that version is back. An undo and a redo put
+    the fields back with the version they had, asked of no schema. With the package or the type gone, the record reads with every field
+    it has, can be taken back and brought back, and nothing else writes it. Since a write has to fit the whole, one of a type's
+    `revise` commands takes every required field, or the package is left out: a field that came to be required would close the older records.
+    - *Fallback:* a migration declared by the package, run on the owner's yes.
+13. **A command is one of Brain's acts on one type**: `create`, `revise`, `show` or `list`, with the fields it takes. Its class, its gate, its
+    undo and its sentence are Brain's, and the package's label is quoted in it, for a command's sentence is what an agent reads to
+    choose a tool. The words a package brings are labels: exactly one for each type, field and option, a line of 60 characters with
+    nothing hidden. No line of a package (its title and summary, a skill's description, a label) has a quotation mark or a backtick: it
+    would end the quotation it stands in, and the rest would read as Brain's own order. An apostrophe closes nothing and is fine. A
+    list answers up to 50 records or 256 KB, one at least, and says when there are more. With no page to land on, the page's face of a
+    command is refused before it writes. The request log has none of the values an extension's command was given. What serves them is the one door of the extensions' commands. The two that write are facts, undone by
+    `events.undo`, refused while nobody is there (the class alone would let an unattended run write a fact), and an agent alone never takes
+    back what the owner decided (item 15). There is no act that takes a record out: only the undo of its create does.
+    - *Fallback:* a package's own sentence, shown as its own.
+14. **A link is a code, checked when it is written.** It names a task, a decision, a win, an original, a goal or a project, a record of the
+    package, or one of an extension the package requires; any other prefix leaves the package out. The record has to be there and of that
+    kind when the link is written. One that goes away later is said (`gone`), stops no other change, and is said no more once it is back. Only
+    whether it is there is read: nothing of the other extension runs, and nothing of its record is shown. A person is no link yet: people
+    have no code.
+    - *Fallback:* links to the Core alone.
+15. **The owner's word on a record is the Core's rule, whole** (D-11, ADR-0003's amendment). On a field he changed, an agent alone may write
+    another value of its own, which he sees and undoes; it may not put back a value he replaced, fill a field he emptied, or empty
+    one he filled. A yes or a no he gave has one other value, so an agent changes it not at all. What a record was opened with is no
+    decision on each field. A record he took out stays out: an agent gives its title to no other record of that type, unless one with that title is
+    still there, or he brings it back. Each refusal says the way: `mudar-decisao`, whose sentence names the field by the package's
+    label, quoted, and whose Aceitar makes that one change; or the sentence that frees a title, once. His Aceitar is a new
+    write, so today's fields judge it: a value they refuse is refused when it is proposed, one that would move another field too is not
+    offered, and with the package gone Aceitar is refused with the reason. With the extension off, Aceitar makes the change all the
+    same: off stops the package's commands, and this is the Core's act on his record, as his undo is. An unattended run writes no
+    record at all. For this rule `Autonomy::OwnerWord` reads a "não" as an answer and not as an empty field. In the Core that is
+    preventive: no record of its own can hold the case today, and what it answers for them does not change.
+    - *Fallback:* a field he set by hand is his, and an agent only proposes on it.
+
 ## Consequences
 
 - Whoever can write in the data folder can change a package that is on, and its other files are read at the next start; its skill waits
   for the owner (item 10).
 - The backup does not carry the folder; a restored Brain says the package is gone.
-- P7-01c adds the shared table, `schema_version` and the refusal of unattended writes here.
+- Until a package has a page (P7-01e), its records are read by its commands alone. While it is off or gone, they are in the database, in the
+  backup and in the restore's count, and no screen shows them. A document's link (K-02) does not name one yet, and the search does not find one.

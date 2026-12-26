@@ -288,7 +288,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
 
     assert_select "article[data-check='vitrine_demo.package']" do
       assert_select ".badge", text: "extensão vitrine_demo"
-      assert_select "p", text: "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto e as skills."
+      assert_select "p", text: "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto, as skills, os registros, os comandos e os textos deles."
     end
   end
 

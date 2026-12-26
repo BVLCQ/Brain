@@ -20,7 +20,7 @@ class Proposal::Change
     # place): there he is asked, and presses it himself. Also nil when the change would move more than its field
     # (`extras`, D-11, #70): his yes is to one field, so there is nothing for his yes to make.
     def to_ask(matter)
-      return unless askable?(matter) && (record = matter.event.eventable)
+      return unless (record = askable(matter))
 
       change = new(record:, event: matter.event, verb: matter.verb.to_s, field: matter.field.to_s, value: matter.value.to_s)
       change.extras.blank? ? { kind: "mudar-decisao", event: matter.event.id, field: matter.field, value: matter.value.to_s } : nil
@@ -39,7 +39,7 @@ class Proposal::Change
 
     # The fields it would move besides its own, worded for him (D-11, #70): the refusal that offers no change says why.
     def moved_fields(matter)
-      return [] unless askable?(matter) && (record = matter.event.eventable)&.respond_to?(:owner_words)
+      return [] unless (record = askable(matter))
 
       new(record:, event: matter.event, verb: matter.verb.to_s, field: matter.field.to_s, value: matter.value.to_s).extras_names
     end
@@ -56,9 +56,11 @@ class Proposal::Change
     end
 
     private
-      # Whether it still stands is asked when it is proposed: the refused act has already written on the record, to be rolled back.
-      def askable?(matter)
-        matter.field && matter.value.to_s.length <= LIMIT && I18n.exists?("proposals.change.fields.#{matter.field}")
+      # The record his yes could change, or nil. Whether it still stands is asked when it is proposed: the refused act has
+      # already written on the record, to be rolled back.
+      def askable(matter)
+        record = matter.event.eventable if matter.field && matter.value.to_s.length <= LIMIT
+        record if record.respond_to?(:change_words) && record.change_words(matter.field)
       end
   end
 
@@ -96,9 +98,7 @@ class Proposal::Change
     moved = Current.set(presence: "owner", quote: nil) do
       fields = []
       record.class.transaction(requires_new: true) do
-        in_flight = record.saved_changes.transform_values(&:first)
-        before = record.fields_now.except(field.to_s)
-        before = before.merge(in_flight.slice(*before.keys)) if in_flight.present?
+        before = record.fields_before.except(field.to_s)
         make
         after = record.reload.fields_now.except(field.to_s)
         fields = (before.keys | after.keys).select { |key| before[key] != after[key] }.sort
@@ -113,11 +113,14 @@ class Proposal::Change
   end
 
   # The fields it would move besides its own, worded for him (D-11, #70).
-  def extras_names = extras.map { I18n.t(it, scope: "proposals.change.fields", default: it) }
+  def extras_names = extras.map { record.change_words(it)&.to_s || it }
+
+  # Why his Aceitar could not make it, whatever he decides: the record does not take the value.
+  def problem = record.change_problem(field, given)
 
   # What it would do, whole, for him to read before he accepts.
   def line
-    Gate::Line.say("proposals.change.#{edit? ? edit_words : pair_words}", what: Gate::Line.say("proposals.change.fields.#{field}"),
+    Gate::Line.say("proposals.change.#{edit? ? edit_words : pair_words}", what: record.change_words(field) || Gate::Line.theirs(field),
       record: named, from: shown(now), to: shown(given), name: value, his: shown(decided), day: event.occurred_on, event: Gate::Line.id(event.id.to_s))
   end
 
@@ -146,8 +149,8 @@ class Proposal::Change
 
     def renames? = verb == "renamed"
 
-    # What the field holds after it, of the type it has. What is no number for a number stays as it was written, and so stands
-    # against nothing of his: never read as an empty field.
+    # What the field holds after it, of the type it has. What is no number for a number, or neither yes nor no, stays as it
+    # was written, and so stands against nothing of his: never read as an empty field.
     def given
       if list?
         listed? ? now.reject { same_name?(it) } : [ *now, value ]
@@ -155,7 +158,7 @@ class Proposal::Change
         case [ now, *sides ].compact.first
         when Integer then Integer(value, 10, exception: false) || value
         when Float then Float(value, exception: false) || value
-        when true, false then value == "true"
+        when true, false then { "true" => true, "false" => false }.fetch(value, value)
         else value
         end
       end
@@ -176,26 +179,29 @@ class Proposal::Change
 
     def edit_words
       if list? then listed? ? "take_off" : "put_on"
-      elsif given.blank? then "empty"
-      elsif now.blank? then "fill"
-      else now == decided || decided.blank? ? "set" : "set_over"
+      elsif empty?(given) then "empty"
+      elsif empty?(now) then "fill"
+      else now == decided || empty?(decided) ? "set" : "set_over"
       end
     end
+
+    # A no is an answer, not an empty field.
+    def empty?(value) = value.blank? && value != false
 
     # The verb is the one he is asked to do.
     def pair_words = verb.in?(TAKES_OFF) ? "take_off" : "put_on"
 
-    # By its code and its title, unless the title is what changes.
+    # By its code and its title, unless the title is what changes, or nothing says it any more.
     def named
-      code = Gate::Line.id(about)
-      field.in?(%w[ title name ]) ? code : Gate::Line.say("proposals.change.record", code:, title: record.try(:title) || record.try(:name))
+      code, title = Gate::Line.id(about), record.try(:title) || record.try(:name)
+      field.in?(%w[ title name ]) || title.blank? ? code : Gate::Line.say("proposals.change.record", code:, title:)
     end
 
     def shown(value)
       case value
       when true, false then Gate::Line.say("proposals.change.#{value}")
       when Array then nil
-      else field == "list" ? I18n.t(value, scope: "tasks.lists", default: value) : value
+      else field == "list" && record.is_a?(Task) ? I18n.t(value, scope: "tasks.lists", default: value) : value
       end
     end
 end

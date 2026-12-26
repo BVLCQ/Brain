@@ -1,0 +1,128 @@
+module Brain
+  module Extensions
+    module Declarative
+      # A command a package declares in `commands.yml`: a name, one act of a closed list, and the type of record it acts on
+      # (ADR-0030 item 13). Its class, its gate, its undo and its sentence are Brain's: the package says which act, never what
+      # an act may do. The Core serves it as any extension's (Points#command), and this class answers it.
+      class Command
+        include Part
+
+        # What each act is to the command layer. `takes` are its params beside the fields.
+        ACTS = {
+          "create" => { kind: "fact", inverse: "events.undo", attended: true, owner_word: :guarded },
+          "revise" => { kind: "fact", inverse: "events.undo", attended: true, owner_word: :guarded },
+          "show" => { kind: "read" },
+          "list" => { kind: "read" }
+        }.freeze
+        FILE = "commands.yml"
+        KEYS = %w[ act record fields ].freeze
+        MAX_COMMANDS = 40
+        PAGE = 50
+        # And how much of the records a list answers at once: one record may have 40 fields of 10,000 characters.
+        PAGE_BYTES = 256.kilobytes
+        CODE = { code: { type: :string, required: true, max: Field::LINK_MAX } }.freeze
+
+        class << self
+          # What the Core calls for the command running now.
+          def call(params)
+            entry = Extensions.registry.command(::Current.command)
+            Extensions.registry.packages.fetch(entry.extension).commands.find { it.key == entry.key }.run(params)
+          end
+        end
+
+        attr_reader :name, :act, :type, :fields
+
+        def initialize(name, declared, types:)
+          @name = name
+          declared = mapping(declared, [ name ], known: KEYS)
+          refuse_at [ name ] if name == BrainMcp::Group::DESCRIBE
+          @act = declared["act"]
+          refuse_at [ name, "act" ] unless ACTS.key?(act)
+          @type = types.find { it.name == declared["record"] } || refuse_at([ name, "record" ])
+          @fields = fields_of(declared, [ name, "fields" ])
+          freeze
+        end
+
+        def key = "#{type.extension}.#{name}"
+
+        def register(points)
+          I18n.backend.store_translations(I18n.default_locale, extension_packages: { type.extension.to_sym => { commands: { name.to_sym => summary } } })
+          points.command(key, summary: "extension_packages.#{type.extension}.commands.#{name}", with: self.class.name, path: "/#{type.extension}/#{name}",
+            params:, example:, ui: "extension_records.no_page", **ACTS.fetch(act))
+        end
+
+        def run(params)
+          provenance = params.slice("prov", "source").symbolize_keys
+
+          case act
+          when "create" then ::ExtensionRecord.add(type, params.slice(*fields), **provenance).reading
+          when "revise" then revise(params, provenance)
+          when "show" then record(params["code"]).reading
+          else list(**params.slice("limit", "after").symbolize_keys)
+          end
+        end
+
+        private
+          # Those it takes, every one unless it says which. One that creates takes at least what a record cannot be without.
+          def fields_of(declared, at)
+            names = declared.fetch("fields", type.fields.keys)
+            refuse_at at unless names.is_a?(Array) && names.any? && names.uniq == names && (names - type.fields.keys).empty?
+            refuse_at at if declared.key?("fields") && !act.in?(%w[ create revise ])
+            refuse_at at if act == "create" && (type.required - names).any?
+            names
+          end
+
+          def params
+            given = type.fields.slice(*fields).transform_values(&:param)
+
+            case act
+            when "create" then { **given.to_h { |name, param| [ name, param.merge(required: type.fields[name].required) ] }, **Commands::Declaration::PROVENANCE }
+            when "revise" then { **CODE, **given, clear: { type: :strings, max: Field::LINK_MAX, max_items: RecordType::MAX_FIELDS }, **Commands::Declaration::PROVENANCE }
+            when "show" then CODE
+            else { limit: { type: :integer, min: 1, max: PAGE }, after: CODE[:code].except(:required) }
+            end
+          end
+
+          def example
+            case act
+            when "create" then type.fields.slice(*fields).transform_values(&:sample)
+            when "list" then {}
+            else { "code" => "#{type.prefix}-0001" }
+            end
+          end
+
+          def summary = I18n.t(act, scope: "extension_records.commands", label: type.label, extension: type.extension)
+
+          def revise(params, provenance)
+            clear = params.fetch("clear", [])
+            raise Brain::Error::Usage.new(I18n.t("extension_records.clear_unknown", fields: fields.join(", ")), field: "clear") if (clear - fields).any?
+
+            record = record(params["code"])
+            changed = record.revise({ **params.slice(*fields), **clear.index_with(nil) }, **provenance)
+            { **record.reading, "changed" => changed }
+          end
+
+          def record(code) = ::ExtensionRecord.of(type).find_by!(code: ::Codes.parse(code) || code)
+
+          # A page at a time, in the order they were made, of `limit` records or as many as fit in PAGE_BYTES, one at least.
+          # `more` says there are others, and `next` is the code to go on after.
+          def list(limit: PAGE, after: nil)
+            all = ::ExtensionRecord.of(type).order(:id)
+            rest = after ? all.where(id: record(after).id.succ..) : all
+            shown = rest.where(id: fitting(rest.limit(limit))).to_a
+            more = shown.any? && rest.where(id: shown.last.id.succ..).exists?
+
+            { "records" => ::ExtensionRecord.readings(shown), "total" => all.count, "more" => more, "next" => (shown.last.code if more) }
+          end
+
+          # Measured in the database, so what is not answered is not read either.
+          def fitting(records)
+            bytes = 0
+            records.pluck(:id, Arel.sql("length(CAST(document AS BLOB))")).take_while.with_index { |(_, size), index| (bytes += size) <= PAGE_BYTES || index.zero? }.map(&:first)
+          end
+
+          def file = FILE
+      end
+    end
+  end
+end

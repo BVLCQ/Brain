@@ -1,9 +1,10 @@
 require "test_helper"
+require "support/package_fixtures"
 
 # "Restaurar…" and "Voltar para a anterior" on Configurações › Backup (P6-05c; spec/06 §6; the owner's pick B of `cfg-backup`): the
 # gate that says what they do and binds it, who may, the live job through the restart, and how it ended.
 class RestorePagesTest < ActionDispatch::IntegrationTest
-  include MachineZone, GateLines, Restoring
+  include MachineZone, GateLines, Restoring, PackageFixtures
 
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/configuracoes/backup" }.freeze
 
@@ -54,6 +55,25 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     assert_equal "succeeded", Backup::Restore.job.read["status"]
     assert_not_equal kept.name, Backup::Restore.kept.sole.name
     assert_equal "backup.go_back", Approval.order(:id).last.command
+  end
+
+  # Every package's records are in one table (P7-01c), so two types of one are counted once, and so are those of a package gone.
+  test "counts each record of a declarative extension once, with its package there or gone" do
+    bread, cake = RECORDS["pedido"], RECORDS["pedido"].merge("prefix" => "BOLO")
+    write_records(records: { "pedido" => bread, "bolo" => cake })
+    source
+    writing { it.execute(%(INSERT INTO extension_records (extension, record_type, code, schema_version, document, created_at, updated_at) VALUES ('pedidos_demo', 'pedido', 'PED-0900', 1, '{"cliente":"Sonia"}', '2026-12-01', '2026-12-01'))) }
+    copy = with_a_copy
+    said = [ "O Brain de hoje tem e ele não: 2 registros de extensões declarativas.", "Volta 1 registro que hoje não existe mais." ]
+
+    with_packages do
+      turn_on_package
+      acting_as(:owner) { 2.times { add_order } }
+      open_gate copy: copy.name
+      said.each { assert_includes shown, it }
+    end
+    open_gate copy: copy.name
+    said.each { assert_includes shown, it }
   end
 
   test "asks again when the copy, the newest copy or what he would lose changed, or one ran since; and not for anything else" do

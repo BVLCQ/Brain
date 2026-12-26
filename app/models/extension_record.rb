@@ -1,0 +1,190 @@
+# A record of a declarative extension (N-03, spec/02 §7, ADR-0030): the one table every package shares. It says whose it is
+# (`extension`, `record_type`), its code, its document (the fields the package declares, by name) and the version of those
+# fields it was written with. A package has no code, so what may be written is judged here, by the type as it is loaded now.
+#
+# It is the owner's, and outlives its package: off, updated, broken or gone, the record is still there with every field it
+# was written with. What needs the package is a new write; to read one, to take it back and to bring it back do not.
+class ExtensionRecord < ApplicationRecord
+  include Eventable, Refusable
+
+  facts :created, :revised
+  acts :created, as: :fact, undo: ->(_event, **provenance) { remove(**provenance) }
+  acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { take_back(event, **provenance) }
+  acts :removed, as: :fact, brings_back: true, undo: ->(event, **provenance) { ExtensionRecord.put_back(event, **provenance) }
+  brain2_words(none: "Brain 2 had no declarative extensions")
+
+  attr_readonly :extension, :record_type, :code
+
+  validates :extension, :record_type, :code, :schema_version, presence: true
+
+  # Whoever writes one, by whatever way.
+  before_save :refuse_a_foreign_writer
+  before_destroy :refuse_a_foreign_writer
+
+  # Those of a package's type (RecordType), and no other package's, even of one that had its prefix before.
+  scope :of, ->(type) { where(extension: type.extension, record_type: type.name) }
+
+  class << self
+    # The code is Brain's to give, in the type's own sequence: numbers go on from there whoever has the prefix later (C-04).
+    def add(type, values, prov: nil, source: nil, occurred_on: nil)
+      document = type.tidy(values)
+      refuse_unfit(:created, type, document)
+
+      transaction do
+        create!(extension: type.extension, record_type: type.name, code: IdSequence.next_code(type.prefix), schema_version: type.schema_version, document:)
+          .tap { |record| record.track_event :created, prov:, source:, occurred_on:, particulars: record.kept(:after) }
+      end
+    end
+
+    # The record a removal took, as it was: on its own row, with its code and the fields it had, whatever became of the package.
+    def put_back(event, prov: nil, source: nil, occurred_on: nil)
+      transaction do
+        create!(id: event.eventable_id, document: event.particulars["before"], **event.particulars.slice("extension", "record_type", "code", "schema_version", "state"))
+          .tap { |record| record.track_event :created, prov:, source:, occurred_on:, particulars: record.kept(:after) }
+      end
+    end
+
+    # Refuses a document its type does not take, naming the field. `only` are the fields whose link is new: a record that
+    # went away later is no reason to refuse another change.
+    def refuse_unfit(verb, type, document, only: type.fields.keys)
+      if (key, field, words = type.problem_in(document))
+        raise refusal(verb, key, field:, name: field, **words)
+      end
+
+      links = type.links.select { document.key?(it.name) }
+      links.each { |link| raise refusal(verb, :field_link, field: link.name, name: link.name, **link.bounds) unless Codes.split(document[link.name])&.first == link.to }
+      fresh = links.select { only.include?(it.name) }
+      there = Brain::Extensions::Declarative::Links.standing(fresh.map { document[it.name] })
+      fresh.each { |link| raise refusal(verb, :link_missing, field: link.name, name: link.name, value: document[link.name]) unless there.include?(document[link.name]) }
+    end
+
+    # What each of these records says, with what the links are to asked once for all of them.
+    def readings(records)
+      there = Brain::Extensions::Declarative::Links.standing(records.flat_map { it.linked.values })
+      records.map { it.reading(there:) }
+    end
+  end
+
+  # Its type as the package that is loaded declares it; nil when the package, or the type, is not there.
+  def type
+    Brain::Extensions.registry.packages[extension]&.types&.find { it.name == record_type }
+  end
+
+  # Whether a newer version of the package wrote it: it is read, and nothing changes it until that version is back.
+  def newer? = type.present? && schema_version > type.schema_version
+
+  # Its fields as they are read now: today's, where one it lacks is absent. With no package, every one it was written with.
+  def fields = type ? document.slice(*type.fields.keys) : document
+
+  # The links among them, by field.
+  def linked = type ? fields.slice(*type.links.map(&:name)) : {}
+
+  # What a command answers: `gone` are the fields whose record is not there any more.
+  def reading(there: Brain::Extensions::Declarative::Links.standing(linked.values))
+    { "code" => code, "title" => title, "fields" => fields, "gone" => linked.reject { |_, code| there.include?(code) }.keys,
+      "schema_version" => schema_version, "read_only" => type.nil? || newer? }
+  end
+
+  # Changes fields, `nil` empties one, and answers the names of those that changed. What is written is today's: the whole
+  # document has to fit, and takes today's version; a field the package does not have any more stays where it is, unseen.
+  def revise(values, prov: nil, source: nil, occurred_on: nil)
+    transaction do
+      # As it stands now, not as the caller read it.
+      lock!
+      after, changed = judged(values)
+      write(changed, after, type.schema_version, prov:, source:, occurred_on:) if changed.any?
+      changed
+    end
+  end
+
+  # Takes it out: the undo of a create. The event keeps the whole of it, and its inverse puts it back.
+  def remove(prov: nil, source: nil, occurred_on: nil)
+    transaction do
+      track_event :removed, prov:, source:, occurred_on:, particulars: kept(:before)
+      destroy!
+    end
+  end
+
+  # All of it, as an event keeps it: the document is what there was `:before` a removal, or `:after` a create.
+  def kept(side) = attributes.slice("extension", "record_type", "code", "schema_version", "state").compact.merge(side.to_s => document)
+
+  # Its events speak in the voice of its own command's caller, as those of any extension's record do.
+  def track_event(verb, **options)
+    Brain::Extensions.speaking_for(self.class, owner: extension) { super(verb, **options) }
+  end
+
+  # The owner's word on it is by field, and its column `state` is no field.
+  def fields_now = document
+
+  # Named by the package's label, while the package is there: his yes to a change is a new write, which it judges.
+  def change_words(field)
+    Gate::Line.say("extension_records.field", label: type.texts.dig("fields", field)) if type&.fields&.key?(field)
+  end
+
+  # It moves in one column, the document, which is compared field by field.
+  def fields_before = document_before_last_save || document
+
+  def change_problem(field, value)
+    judged({ field => value })
+    nil
+  rescue Brain::Error::Validation => error
+    error.message
+  end
+
+  # What names it, as its package says; nil when it is not there to say.
+  def title = (document[type.title] if type)
+
+  private
+    # The fields as a change would leave them, and the names of those it changes; refused when they do not fit today's.
+    def judged(values)
+      refuse_to :revised, :package_gone if type.nil?
+      refuse_to :revised, :newer, version: schema_version, known: type.schema_version if newer?
+
+      after = type.tidy(fields.merge(values.stringify_keys))
+      changed = (fields.keys | after.keys).reject { fields[it] == after[it] }
+      self.class.refuse_unfit(:revised, type, after, only: changed)
+      [ after, changed ]
+    end
+
+    # The undo and the redo of a change: the fields as they were, with the version they were written with, asked of no schema.
+    # His yes to one change (Proposal::Change) comes by here too, with no version: it is written as any change is today.
+    def take_back(event, **provenance)
+      before, version = event.particulars.values_at("before", "from_version")
+      return agreed { revise(before, **provenance) } if version.nil?
+
+      write(before.keys, before.compact, version, **provenance)
+    end
+
+    # The Core makes the change he said yes to, and no command of the package runs.
+    def agreed
+      @agreed = true
+      yield
+    ensure
+      @agreed = false
+    end
+
+    # A title he ended, of this type and no other (Autonomy::TitleWord). The package says which field it is.
+    def title_word_against(verb, particulars, **)
+      title = Autonomy::TitleWord.given(verb, particulars, type.title) if type
+      Removed.word_on(title, type:, id:) if title
+    end
+
+    # The fields named are written, and the rest of the document is not touched.
+    def write(names, values, version, **provenance)
+      before, from_version = names.index_with { document[it] }, schema_version
+      update!(document: document.except(*names).merge(values.slice(*names)), schema_version: version)
+      track_event :revised, **provenance, particulars: { extension:, record_type:, before:, after: names.index_with { document[it] }, from_version:, to_version: version }
+    end
+
+    # A record is written by a command of its own extension, while an event of one is undone, or by his yes to a change, and
+    # never while nobody is there: a round reads.
+    def refuse_a_foreign_writer
+      if Current.presence == "unattended"
+        raise Brain::Error::ForbiddenPresence, I18n.t("extension_records.refusals.unattended", code:)
+      elsif !@agreed && Current.undoing&.eventable_type != self.class.name
+        command = Brain::Extensions.registry.command(Current.command) if Current.command
+        raise Brain::Extensions::Refused.new(:write_outside_command, field: "command", extension:) if command.nil?
+        raise Brain::Extensions::Refused.new(:record_not_owned, field: "command", extension: command.extension, owner: extension, command: command.key) if command.extension != extension
+      end
+    end
+end

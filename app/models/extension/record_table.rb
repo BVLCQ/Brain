@@ -12,16 +12,23 @@ class Extension::RecordTable
     Brain::Extensions.registry.entries(:record_type).select { it.extension == extension }.map { new(it) }
   end
 
-  def initialize(record_type)
-    @name = record_type.attributes[:table] || default_table(record_type.attributes[:model])
+  # Any table of records with a code, by its name: a link of a package asks one of the Core's which codes are there.
+  def self.named(name) = new(nil, name:)
+
+  def initialize(record_type, name: nil)
+    @only = { extension: record_type.extension, record_type: record_type.key } if record_type&.declared?
+    @name = name || record_type.attributes[:table] || default_table(record_type.attributes[:model])
   end
 
-  def holds?(code)
-    query { |table| table.project(1).where(table[:code].eq(code)).take(1) }.present?
+  def holds?(code) = among([ code ]).any?
+
+  # Those of the codes that are there.
+  def among(codes)
+    query { |table| table.project(table[:code]).where(table[:code].in(codes)) }
   end
 
   def count
-    query { |table| table.project(Arel.star.count) }.to_i
+    query { |table| table.project(Arel.star.count) }.first.to_i
   end
 
   private
@@ -32,10 +39,14 @@ class Extension::RecordTable
       "#{"#{namespace.first.underscore}_" if namespace.any?}#{name.underscore.pluralize}"
     end
 
-    # Nothing when the table is not there (an extension whose tables were never created).
+    # Nothing when the table is not there (an extension whose tables were never created). The table every package shares
+    # holds the records of each: only this type's are read.
     def query
       ApplicationRecord.with_connection do |connection|
-        connection.select_value(yield(Arel::Table.new(name))) if connection.data_source_exists?(name)
+        next [] unless connection.data_source_exists?(name)
+
+        table = Arel::Table.new(name)
+        connection.select_values(@only.to_h.reduce(yield(table)) { |read, (column, value)| read.where(table[column].eq(value)) })
       end
     end
 end

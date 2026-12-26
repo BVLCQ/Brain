@@ -34,6 +34,43 @@ module PackageFixtures
     @packages.join(name)
   end
 
+  # The bakery's orders as records: one type with every kind of field, and a command for each act.
+  RECORDS = { "pedido" => { "prefix" => "PED", "schema_version" => 1, "title" => "cliente", "fields" => {
+    "cliente" => { "type" => "text", "required" => true, "max" => 80 }, "recado" => { "type" => "text" }, "paes" => { "type" => "integer", "min" => 1, "max" => 500 },
+    "total" => { "type" => "money" }, "pago" => { "type" => "boolean" }, "entrega" => { "type" => "date" },
+    "canal" => { "type" => "choice", "options" => %w[ balcao mensagem ] }, "tarefa" => { "type" => "link", "to" => "TASK" } } } }.freeze
+  COMMANDS = %w[ create revise show list ].to_h { [ it, { "act" => it, "record" => "pedido" } ] }.freeze
+
+  # A sound package with records, and no skill unless asked. `labels` are its texts, written from its records unless given.
+  def write_records(name = "pedidos_demo", records: RECORDS, commands: COMMANDS, labels: labels_of(name, records), manifest: {}, skill: nil, files: {})
+    declarative = { "skills" => [ skill ].compact, "records" => records.keys, "commands" => commands.keys }.compact_blank
+    parts = { "records.yml" => records, "commands.yml" => commands, "locales/pt-BR.yml" => labels }.compact_blank.transform_values { it.deep_dup.to_yaml }
+
+    FileUtils.rm_rf(@packages.join(name))
+    write_package(name, manifest: { "declarative" => declarative, **manifest }, skill:, files: { **parts, **files })
+  end
+
+  def labels_of(name, records)
+    { name => { "records" => records.to_h { |type, declared|
+      fields = declared["fields"].is_a?(Hash) ? declared["fields"] : {}
+      options = fields.select { |_, field| field.is_a?(Hash) && field["options"].is_a?(Array) }.transform_values { |field| field["options"].index_with { |option| option.to_s.capitalize } }
+      [ type, { "name" => type.capitalize, "fields" => fields.keys.index_with { |field| field.to_s.capitalize }, "options" => options.presence }.compact ]
+    } } }
+  end
+
+  # The sample's type with fields changed, added or taken out (nil), and with other keys of its own.
+  def records_with(fields: {}, **changes)
+    type = RECORDS.fetch("pedido")
+    { "pedido" => type.merge("fields" => type["fields"].merge(fields).compact, **changes.stringify_keys) }
+  end
+
+  # A row as a command of the package would write it, by whoever is speaking.
+  def add_order(values = {}, command: "pedidos_demo.create", **provenance)
+    Brain::Extensions.run(command) { ExtensionRecord.add(order_type, { "cliente" => "Heitor", **values }, **provenance) }
+  end
+
+  def order_type = Brain::Extensions.registry.packages.fetch("pedidos_demo").types.first
+
   def skill_text(name, body:, description: "Confere os pedidos da padaria")
     "---\nname: #{name}\ndescription: #{description}\n---\n\n#{body}\n"
   end
@@ -46,13 +83,40 @@ module PackageFixtures
   # The registry this process has, read again with the test's packages in it; what was there comes back at the end.
   def with_packages
     previous = Brain::Extensions.registry
+    yield read_packages
+  ensure
+    Brain::Extensions.registry = previous
+  end
+
+  def read_packages
     Brain::Extensions::Declarative.root = @packages
     Brain::Extensions.registry = Brain::Extensions::Registry.new.tap do |registry|
       Brain::Extensions::Loader.new(registry).load(Rails.root.join(Brain::Extensions::OFFICIAL))
       Brain::Extensions::Declarative.register(registry)
     end
-    yield Brain::Extensions.registry
-  ensure
-    Brain::Extensions.registry = previous
+  end
+
+  # For a matrix, whose tests are written by row: the sample's package is there, and on, for the whole of each test.
+  module Loaded
+    extend ActiveSupport::Concern
+
+    included do
+      include PackageFixtures
+
+      setup do
+        @registry_before = Brain::Extensions.registry
+        write_records
+        read_packages
+        turn_on_package
+      end
+
+      teardown { Brain::Extensions.registry = @registry_before }
+    end
+
+    private
+      # What a command of the package does to the sample's order.
+      def order = ExtensionRecord.find_by!(code: "PED-0001")
+      def change_order(**values) = Brain::Extensions.run("pedidos_demo.revise") { order.revise(values) }
+      def remove_order(record = order) = record.events.where(action: "extension_record_created").order(:id).last.undo
   end
 end

@@ -1,9 +1,9 @@
 module Brain
   module Extensions
     module Declarative
-      # What a package may not be called, nor its skills (R13): whatever is Brain's already. It is asked while the package
-      # is judged, before anything of it is registered, so a clash leaves the package out with a reason in plain words
-      # instead of an error halfway through its registration.
+      # What a package may not be called, nor its skills, records or code prefixes (R13): whatever is Brain's already. It is
+      # asked while the package is judged, before anything of it is registered, so a clash leaves the package out with a
+      # reason in plain words instead of an error halfway through its registration.
       class Reserved
         def initialize(registry)
           @registry = registry
@@ -11,10 +11,10 @@ module Brain
 
         # The name of an extension that is loaded, or of a native one in its folder, loaded or not; an area of the Core's
         # commands or tools, whose names the package's own would take; a constant of the Core's (`task`); the root of a
-        # family of the Core's texts (`tasks`).
+        # family of the Core's texts (`tasks`); an address of the Core's (`tarefas`), under which its commands would be.
         def name?(name)
           !@registry.manifest(name).nil? || native?(name) || Points::CORE_COMMAND_AREAS.include?(name) || Points::CORE_TOOL_AREAS.include?(name) ||
-            constants.include?(name.camelize) || I18n.exists?(name, I18n.default_locale)
+            constants.include?(name.camelize) || I18n.exists?(name, I18n.default_locale) || Nav.core_path?("/#{name}")
         end
 
         # The title of an extension that came with Brain, or of a native one, by its letters and digits alone: a card with
@@ -26,6 +26,11 @@ module Brain
         def skill?(name)
           !SkillPack.find(name).nil? || @registry.entries(:skill).any? { it.key == name }
         end
+
+        # A code prefix the Core numbers in, or an extension that came with Brain, or a native one.
+        def prefix?(prefix) = !@registry.prefix_owner(prefix).nil?
+
+        def record?(name) = @registry.entries(:record_type).any? { it.key == name }
 
         private
           def native?(name) = File.symlink?(NativeExtensions.root.join(name)) || NativeExtensions.root.join(name).exist?

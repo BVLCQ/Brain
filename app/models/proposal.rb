@@ -84,7 +84,9 @@ class Proposal < ApplicationRecord
           raise refusal(:opened, :change_words, field: :evidence) if given.any?(&:present?)
           change = Proposal::Change.asked(event:, field:, value:)
           raise refusal(:opened, :change_moves_more, fields: change.extras_names.join(" e ")) if change&.extras.present?
-          change || raise(refusal(:opened, :change_not_standing, field: :event, value: event))
+          raise refusal(:opened, :change_not_standing, field: :event, value: event) if change.nil?
+          change.problem&.then { |why| raise refusal(:opened, :change_not_taken, field: :value, why:) }
+          change
         elsif [ event, field, value ].any?(&:present?)
           raise refusal(:opened, :change_only, field: :event)
         end

@@ -52,7 +52,7 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
   end
 
   test "refuses any file outside the layout: code, a template, another case, a folder of its own, a hidden file" do
-    [ "lib/pedidos.rb", "pedidos.rb", "app.js", "tema.css", "templates/resumo.liquid", "records.yml", "Gemfile", "mcp/prompts/Pedidos.md", "mcp/prompts/pedidos.MD",
+    [ "lib/pedidos.rb", "pedidos.rb", "app.js", "tema.css", "templates/resumo.liquid", "records.yaml", "screens.yml", "locales/en.yml", "locales/pt-BR.yaml", "Gemfile", "mcp/prompts/Pedidos.md", "mcp/prompts/pedidos.MD",
       "mcp/prompts/pedidos.html", "mcp/outra.md", ".env", "leia me.md" ].each_with_index do |path, index|
       assert_refused(:package_stray, write_package("caso#{index}_demo", files: { path => "x" }), path)
     end
@@ -136,8 +136,9 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
     assert_refused(:package_key, write_package(manifest: { "permissions" => [ "all" ] }))
     { "capabilities" => [ "memory.recall" ], "exports" => {}, "records" => [ "pedido" ], "doors" => {}, "routines" => [], "egress" => [ "forno-demo.example" ], "outbound" => [] }
       .each { |key, value| assert_refused(:package_key_later, write_package(manifest: { key => value }), key) }
-    %w[ records commands screens templates ].each { |key| assert_refused(:package_key_later, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
+    %w[ screens templates ].each { |key| assert_refused(:package_key_later, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
     assert_refused(:package_key, write_package(manifest: { "declarative" => { "scripts" => [] } }))
+    %w[ records commands skills ].each { |key| assert_refused(:package_declarative, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
     [ nil, [], "skills" ].each { |value| assert_refused(:package_declarative, write_package(manifest: { "declarative" => value }), value.inspect) }
   end
 
@@ -157,9 +158,10 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
   end
 
   test "refuses a name that is Brain's or another extension's, and an extension's title" do
-    # An official; a native's folder; an area of the Core's commands and tools; a constant; a family of the Core's texts.
+    # An official; a native's folder; an area of the Core's commands and tools; a constant; a family of the Core's texts; two of its
+    # addresses.
     Brain::NativeExtensions.root.join("caderno_demo").mkpath
-    names = %w[ processes caderno_demo inbox overview shift harnesses ]
+    names = %w[ processes caderno_demo inbox overview shift harnesses tarefas exportacoes ]
     names.each { |name| assert_refused(:package_name_taken, write_package(name, skill: nil), name) }
 
     with_packages { |registry| registry.add_package(read(write_package)); assert_refused(:package_name_taken, @packages.join("pedidos_demo")) }

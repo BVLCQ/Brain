@@ -84,7 +84,7 @@ module Brain
 
           def unmet(packages)
             resolver = resolver(packages)
-            packages.to_h { |package| [ package.name, broken_need(package) || refusal { resolver.check_one(package.name) }&.message ] }.compact
+            packages.to_h { |package| [ package.name, broken_need(package) || refusal { resolver.check_one(package.name) }&.message || lost_link(package, packages) ] }.compact
           end
 
           def broken_need(package)
@@ -93,14 +93,28 @@ module Brain
             end
           end
 
-          # Two skills of one name: the first package's, in name order, stays.
-          def clash(packages)
-            seen = {}
-            packages.each do |package|
-              key = package.skills.map(&:name).find { seen.key?(it) }
-              return { package.name => I18n.t("extensions.refusals.package_skill_taken", key:) } if key
+          # A link names a record of the Core, of the package's own, or of an extension it requires: any other could go away
+          # with nothing said.
+          def lost_link(package, packages)
+            own = package.types.map(&:prefix)
+            to = package.types.flat_map(&:links).map(&:to).find do |prefix|
+              owner = packages.find { |other| other.types.any? { it.prefix == prefix } }&.name || @registry.record_type_with_prefix(prefix)&.extension
+              !Links::CORE.key?(prefix) && own.exclude?(prefix) && !package.manifest.requires.key?(owner)
+            end
+            I18n.t("extensions.refusals.package_link_unknown", key: to) if to
+          end
 
-              package.skills.each { seen[it.name] = true }
+          # Two skills, types of record or code prefixes of one name: the first package's, in name order, stays.
+          def clash(packages)
+            seen = Set.new
+            packages.each do |package|
+              claims = { package_skill_taken: package.skills, package_record_taken: package.types }.transform_values { |all| all.map(&:name) }
+              claims[:package_prefix_taken] = package.types.map(&:prefix)
+              claims = claims.flat_map { |reason, keys| keys.map { [ reason, it ] } }
+              reason, key = claims.find { seen.include?(it) }
+              return { package.name => I18n.t("extensions.refusals.#{reason}", key:) } if key
+
+              seen.merge(claims)
             end
             nil
           end

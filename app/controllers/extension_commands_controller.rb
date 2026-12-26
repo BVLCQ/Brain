@@ -49,7 +49,16 @@ class ExtensionCommandsController < ApplicationController
     # nothing about a command that is not there).
     def authorize_command
       raise ActiveRecord::RecordNotFound, "no command at #{request.path}" unless served&.on?
+      # The page's face lands on the extension's page after the act: with none, it is refused before anything is written.
+      raise ActionController::UnknownFormat if form_post? && served.first_page.nil?
 
+      super
+    end
+
+    # An extension names its own params, and what is written in them may be the owner's text, so the log has none of their
+    # values, whatever they are called (config/initializers/filter_parameter_logging.rb knows the Core's names alone).
+    def process_action(*)
+      request.set_header("action_dispatch.parameter_filter", [ /./ ])
       super
     end
 

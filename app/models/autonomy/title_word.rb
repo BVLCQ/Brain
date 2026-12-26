@@ -10,8 +10,9 @@
 # away one of two (`title_lives?`). A title counts as in use only in the same place (the `among` of the type: an area, a
 # project, a win's reference), and so does what he said there.
 class Autonomy::TitleWord
-  # `ended` is the scope of the records that ended, `title` the field that names one.
-  Ending = Data.define(:ended, :ends, :backs, :title) do
+  # `ended` is the scope of the records that ended, `title` the field that names one, and `column` where its table keeps it.
+  Ending = Data.define(:ended, :ends, :backs, :title, :column) do
+    def initialize(title:, column: title, **) = super
     def ended?(record) = record.class.where(id: record.id).merge(record.class.instance_exec(&ended)).exists?
   end
 
@@ -101,6 +102,6 @@ class Autonomy::TitleWord
     end
 
     def same_title(records)
-      records.where(id: records.pluck(:id, @ending.title).filter_map { |id, title| id if Folding.same_words?(title, @title) }).to_a
+      records.where(id: records.pluck(:id, @ending.column).filter_map { |id, title| id if Folding.same_words?(title, @title) }).to_a
     end
 end

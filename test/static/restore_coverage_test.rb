@@ -6,11 +6,11 @@ class RestoreCoverageTest < ActiveSupport::TestCase
   PLAN = Backup::Restore::Plan
 
   # The kind of opening (Backup::Restore::Side#openings) each event changes. By its start: every event of that record.
-  OPENED_BY = { "door_setting_" => "door", "extension_" => "extension", "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
+  OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_removed extension_skills_accepted ].index_with("extension"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze
   # Those that open nothing: a record's, how the app looks, and Brain's own work. A watched link's source is the opening.
-  OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ export_ goal_ health_ narrative_ opportunity_ original_ person_ process_
+  OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ export_ extension_record_ goal_ health_ narrative_ opportunity_ original_ person_ process_
     profile_ project_ proposal_ restore_ run_ setup_extensions_ setup_given shift_ task_ uninstall_ update_ win_ preference_export_folder_changed preference_login_start_changed preference_number_keys_changed preference_theme_changed ].freeze
   SETTINGS_OPEN = { "settings.door_" => "door", "settings.source_" => "source", "settings.repository_" => "repository", "settings.auto_sync_" => "auto_sync",
     "settings.developer_mode_" => "developer_mode", "settings.credential_set" => "memory_setup", "settings.rule_withdraw" => "rule" }.freeze

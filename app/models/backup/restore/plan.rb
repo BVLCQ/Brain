@@ -108,9 +108,9 @@ class Backup::Restore::Plan
       type.to_s.safe_constantize.try(:table_name).then { it if (counted + TOGETHER.values.flatten + LEFT_OUT.values.flatten).include?(it) }
     end
 
-    # The Core's records and those of the extensions that registered a type.
+    # The Core's records and those of the extensions that registered a type, each table once: every package's are in one.
     def counted
-      @counted ||= COUNTED + Brain::Extensions.registry.entries(:record_type).map { Extension::RecordTable.new(it).name }
+      @counted ||= COUNTED | Brain::Extensions.registry.entries(:record_type).map { Extension::RecordTable.new(it).name }
         .select { |table| ApplicationRecord.with_connection { it.data_source_exists?(table) } }
     end
 

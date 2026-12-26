@@ -168,6 +168,18 @@ module Eventable
   # Every field an edit of it may change, as it stands, under the names its events keep.
   def fields_now = state.as_json
 
+  # The same, as they stood before the save this transaction just made, if it made one.
+  def fields_before = fields_now.then { |now| now.merge(saved_changes.transform_values(&:first).slice(*now.keys)) }
+
+  # Why the record would not take that value in that field, in words, before he is asked for it (Proposal::Change); or nil.
+  def change_problem(_field, _value) = nil
+
+  # A field of it, as a proposal to change what he decided there names it (Proposal::Change); nil where his yes makes no
+  # change to it by itself.
+  def change_words(field)
+    Gate::Line.say("proposals.change.fields.#{field}") if I18n.exists?("proposals.change.fields.#{field}")
+  end
+
   # The event by which the owner ended this record, while it is the last word on it; or nil.
   def ended_by_owner(ending = self.class.title_ending)
     if ending&.ended?(self)

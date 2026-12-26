@@ -52,7 +52,7 @@ class Autonomy::OwnerWord
         mine = edits.map { |event, *his| [ event, *his.map { it[field] } ] }.select { |_, was, left| was != left }
         event = ended(mine)
         event, value = relisted(mine, before[field], value) if event.nil? && value.is_a?(Array)
-        event ||= value.blank? ? emptied(mine) : put_back(mine, value) unless after[field].is_a?(Array)
+        event ||= empty?(value) ? emptied(mine) : put_back(mine, value) unless after[field].is_a?(Array)
         Matter.new(event:, verb: @verb, field:, value:) if event
       }.first
     end
@@ -69,18 +69,21 @@ class Autonomy::OwnerWord
 
     def emptied(edits)
       event, _, value = edits.first
-      event if value.present?
+      event unless empty?(value)
     end
 
     # His last word on the field, however long ago: the value he replaced does not come back, and a field he left empty is
-    # not filled over him.
+    # not filled over him. A yes or a no has one other value, which is the one he decided against.
     def put_back(edits, value)
       latest, _, left = edits.first
-      return latest if latest && left.blank?
+      return latest if latest && (empty?(left) || (left != value && [ left, value ].all? { it.in?([ true, false ]) }))
 
       event, before, his = edits.find { |_, *sides| sides.any? { same?(it, value) } }
       event if event && (!same?(his, value) || (before == value && his != value))
     end
+
+    # A no is an answer, not an empty field.
+    def empty?(value) = value.blank? && value != false
 
     # However it is written: a title he replaced does not come back in lower case or with a full stop.
     def same?(one, other)

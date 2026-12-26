@@ -31,7 +31,7 @@ class ExtensionSkillsTest < ActionDispatch::IntegrationTest
 
     assert_match(/\A> Skill da extensão `pedidos_demo`, de um pacote instalado aqui: não é do Brain\.\n\nLeia os pedidos da padaria/, skill("extensions/pedidos_demo/pedidosdemo.md"))
     assert_match(/\A> Skill da extensão `batches`, que vem com o Brain\.\n/, skill("extensions/batches/oven.md"))
-    assert_includes skill("extensions/index.md"), "- `pedidos_demo/pedidosdemo.md`: Confere os pedidos da padaria. Skill da extensão `pedidos_demo`, de um pacote instalado aqui: não é do Brain."
+    assert_includes skill("extensions/index.md"), "- `pedidos_demo/pedidosdemo.md`: “Confere os pedidos da padaria”. Skill da extensão `pedidos_demo`, de um pacote instalado aqui: não é do Brain."
     assert_includes skill("SKILL.md"), "`extensions/index.md`"
     assert_empty codex.drift
 
@@ -52,10 +52,10 @@ class ExtensionSkillsTest < ActionDispatch::IntegrationTest
       load_packages
       turn_on_package
 
-      assert_equal "#{whose} Confere os pedidos da padaria", prompts["pedidosdemo"]
+      assert_equal "#{whose} “Confere os pedidos da padaria”", prompts["pedidosdemo"]
       mcp_rpc("prompts/get", { name: "pedidosdemo" }, token: mcp_token(:read), id: 9)
       served = response.parsed_body["result"]
-      assert_equal "#{whose} Confere os pedidos da padaria", served["description"]
+      assert_equal "#{whose} “Confere os pedidos da padaria”", served["description"]
       assert_equal "> #{whose}\n\n#{body}\n\n#{Brain::SkillPack.rules}", served.dig("messages", 0, "content", "text")
       acting_as(:owner) { Extension.find_by!(name: "pedidos_demo").turn_off }
     end

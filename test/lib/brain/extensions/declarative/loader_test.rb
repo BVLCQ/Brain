@@ -47,6 +47,38 @@ class Brain::Extensions::Declarative::LoaderTest < ActiveSupport::TestCase
     end
   end
 
+  test "keeps the first of two packages with one code prefix or one type of record, and loads the rest" do
+    commands = { "create" => { "act" => "create", "record" => "pedido" } }
+    write_records("a_demo", commands:)
+    write_records("b_demo", commands:, records: records_with(fields: { "antes" => { "type" => "link", "to" => "PED" } }))
+    write_records("c_demo", records: { "bolo" => RECORDS["pedido"] }, commands: {})
+    write_records("d_demo", records: { "bolo" => RECORDS["pedido"].merge("prefix" => "BOLO") }, commands: {})
+
+    with_packages do |registry|
+      assert_equal %w[ a_demo d_demo ], registry.packages.keys.sort
+      assert_match(/“pedido” já existe/, registry.broken["b_demo"].message)
+      assert_match(/“PED” já é/, registry.broken["c_demo"].message)
+      assert_equal({ "PED" => 4, "BOLO" => 4 }, registry.code_widths.slice("PED", "BOLO"))
+      assert_equal %w[ a_demo.create ], registry.entries(:command).select { it.extension.end_with?("_demo") }.map(&:key)
+    end
+    assert_nil Codes.parse("PED-1")
+  end
+
+  test "leaves out a package whose link names what is nobody's, or of an extension it does not require" do
+    link = ->(to) { records_with(prefix: "LIGA", fields: { "alvo" => { "type" => "link", "to" => to } }).transform_keys { "liga" } }
+    write_records("a_demo", records: link.("NADA"), commands: {})
+    write_records("b_demo", records: link.("PROC").transform_keys { "ligab" }.deep_merge("ligab" => { "prefix" => "LIGB" }), commands: {})
+    write_records("c_demo", records: link.("PROC").transform_keys { "ligac" }.deep_merge("ligac" => { "prefix" => "LIGC" }), commands: {}, manifest: { "requires" => { "processes" => ">=1.0" } })
+    write_records("d_demo", records: link.("LIGC").transform_keys { "ligad" }.deep_merge("ligad" => { "prefix" => "LIGD" }), commands: {})
+
+    with_packages do |registry|
+      assert_equal %w[ c_demo ], registry.packages.keys
+      assert_match(/registros “NADA”/, registry.broken["a_demo"].message)
+      assert_match(/registros “PROC”/, registry.broken["b_demo"].message)
+      assert_match(/registros “LIGC”/, registry.broken["d_demo"].message)
+    end
+  end
+
   test "survives whatever a read raises, a stack that ends included" do
     write_package("a_demo")
     write_package("b_demo")

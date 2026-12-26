@@ -62,7 +62,7 @@ class Extension::InstalledListTest < ActiveSupport::TestCase
     with_packages do
       card = card("pedidos_demo")
       assert_equal [ "declarative", false, false ], [ card.kind, card.on, card.switchable? ]
-      assert_equal [ [ "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto e as skills.", :package ] ], card.errors.map { [ it.message, it.fix ] }
+      assert_equal [ [ "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto, as skills, os registros, os comandos e os textos deles.", :package ] ], card.errors.map { [ it.message, it.fix ] }
     end
   end
 

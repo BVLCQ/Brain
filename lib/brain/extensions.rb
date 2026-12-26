@@ -66,7 +66,7 @@ module Brain
       # frozen hash of the fields its manifest exports for the record type. Nil when no record has the code, when the code
       # is the Core's, or while the extension that owns it is off (O-05).
       def find_record(code)
-        if (code = ::Codes.parse(code)) && (entry = registry.record_type_with_prefix(::Codes.split(code).first)) && on?(entry.extension)
+        if (code = ::Codes.parse(code)) && (entry = registry.record_type_with_prefix(::Codes.split(code).first)) && !entry.declared? && on?(entry.extension)
           if (record = entry.attributes[:model].constantize.find_by(code:))
             exported(entry, record)
           end
@@ -78,7 +78,7 @@ module Brain
       # extension registers it.
       def records(name)
         extension, key = name.to_s.split(".", 2)
-        entry = registry.entries(:record_type).find { it.extension == extension && it.key == key }
+        entry = registry.entries(:record_type).find { it.extension == extension && it.key == key && !it.declared? }
 
         if entry && on?(extension)
           entry.attributes[:model].constantize.order(:code).map { exported(entry, it) }
@@ -137,11 +137,11 @@ module Brain
       # Runs the block (a record's `track_event`) in the voice of the caller of the served command running now, when the
       # record is of the command's own extension: its presence rules judge the owner or the agent who asked. Any other
       # record, the Core's included, is judged with the voice `extension` (R7). Outside a served command it changes nothing.
-      def speaking_for(model, &)
+      def speaking_for(model, owner: registry.record_type_of(model.name)&.extension, &)
         command = registry.command(::Current.command) if ::Current.command
         caller = ::Current.caller_voice
 
-        if caller && command && registry.record_type_of(model.name)&.extension == command.extension
+        if caller && command && owner == command.extension
           ::Current.set(lent_voice: caller[:voice], quote: caller[:quote], &)
         else
           yield

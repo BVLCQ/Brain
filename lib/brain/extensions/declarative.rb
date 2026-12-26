@@ -7,6 +7,9 @@ module Brain
       # How much of what a package says a refusal repeats, and how long a refusal gets.
       QUOTE_MAX = 60
       MESSAGE_MAX = 400
+      # What closes a quotation, or opens one: the marks Brain's sentences wrap a package's words in, and those that look
+      # like them. An apostrophe is not one (“pão d'água”): Brain wraps no free text in it.
+      MARKS = /["`“”„‟«»‹›＂″〝〞〟❝❞]/
 
       class << self
         attr_writer :root
@@ -23,13 +26,19 @@ module Brain
 
         # What a package says, as a refusal may repeat it, between “ ”: short, on one line, with nothing a reader cannot see and
         # nothing that closes the quotation.
-        def quote(text) = one_line(text).delete("“”").truncate(QUOTE_MAX, omission: "…")
+        def quote(text) = one_line(text).gsub(MARKS, "").truncate(QUOTE_MAX, omission: "…")
 
         def message(text) = one_line(text).truncate(MESSAGE_MAX, omission: "…")
 
         # Whether a folder's name may be an extension's. The disk gives any bytes, and a pattern, as most of Pathname, raises
         # on what is not UTF-8: it is asked first.
         def name?(folder) = folder.dup.force_encoding(Encoding::UTF_8).valid_encoding? && Manifest::NAME.match?(folder)
+
+        # One line somebody can read whole, and that Brain may quote: no control, bidirectional or invisible character, no line
+        # break, and nothing that would end the quotation and let the rest read as Brain's own words.
+        def line?(text, max)
+          text.is_a?(String) && text.present? && text.length <= max && !text.match?(/[\t\r\n]/) && !text.match?(MARKS) && Cli::Terminal.clean(text) == text
+        end
 
         def refuse(reason, **values)
           raise Refused.new(reason, field: "package", **values)

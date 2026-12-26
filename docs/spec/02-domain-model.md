@@ -144,7 +144,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - **The owner's last word** (D-11, `Autonomy::OwnerWord`). A verb may declare its `opposite:` and the particular it is
     `about:`; `track_event` then refuses an agent alone and an unattended run the one after the owner did the other,
     about the same thing. A verb that is its own opposite (`updated`) is judged field by field: a value he replaced
-    does not come back until he gives it again, nor is a field he filled emptied. An inverse records its verb too, so
+    does not come back until he gives it again, nor is a field he filled emptied; a yes or a no he gave is not changed to
+    the other, nor emptied. An inverse records its verb too, so
     no undo, of an agent's own older step included, leaves the record as he had refused it. `Eventable#owner_events`
     is what he did to a record, and `owner_words` what each of those decided, read from what the event wrote: a task's
     merge, its undo and a Brain 2 edit hold titles, links, people and blockers (`Task::Decisions::DECIDES`, one answer
@@ -1032,7 +1033,9 @@ The Core adds these models:
   extension shares. It has the extension (its name, with no foreign key: the records stay when the extension is
   removed, [`11`](11-extensions.md) §5), the record type, a code from the extension's prefix, a schema version, a JSON
   document validated against the schema, with its links to other records by code inside it, and the state, for a type
-  with a state machine. It records events like any model.
+  with a state machine. It records events like any model. Its events are `extension_record_created`, `extension_record_revised` and
+  `extension_record_removed` (the undo of a create). It is the owner's whatever becomes of its package: with the extension off,
+  updated, broken or gone it is kept and read as it was written ([`11`](11-extensions.md) §7, `schema_version`).
 - `Conversation` and `ConversationTurn` (P-08, P5-05): the /ask sessions, in the tables `conversations` and
   `conversation_turns`. spec/05 §4 and the P5-05 row are their spec: the owner reopens, renames and deletes a
   session; an agent may only continue one (P-15); events about a conversation carry no question or answer text.

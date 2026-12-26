@@ -10,7 +10,7 @@
     {"wait_for": "[data-extension=vitrine_demo] [data-extension-error=package]"},
     {"expect_text": "Pedidos da padaria"},
     {"expect_text": "Traz 1 skill, um texto que o agente segue: pedidosdemo"},
-    {"expect_text": "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto e as skills."},
+    {"expect_text": "O pacote tem algo que não pode ter: “app.js”. Ele traz só o manifesto, as skills, os registros, os comandos e os textos deles."},
     {"expect_text": "O texto da skill dela não é um que você já aceitou: mudou, ou chegou depois."},
     {"screenshot": "p7-01b-extensoes"},
     {"click": "[data-extension=caderno_demo] [role=switch]"},

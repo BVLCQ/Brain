@@ -5,6 +5,38 @@ pt-BR:
     undo:
       irreversible:
         extension_skills_accepted: "você já leu o texto. Para o Brain parar de entregá-lo, desligue a extensão"
+  activities:
+    actions:
+      extension_record_created: "registrou %{record}"
+      extension_record_removed: "retirou %{record}"
+      extension_record_revised: "mudou %{record}"
+    records:
+      extension_record: "um registro de extensão"
+  # The commands of a package (P7-01c): the sentence is Brain's, and the package's label is quoted in it.
+  extension_records:
+    commands:
+      create: "Registra um “%{label}”, da extensão %{extension}"
+      revise: "Muda os campos de um “%{label}”, da extensão %{extension}"
+      show: "Mostra um “%{label}”, da extensão %{extension}"
+      list: "Lista os registros de “%{label}”, da extensão %{extension}"
+    field: "o campo %{label}"
+    no_page: "os registros de um pacote ainda não têm tela: um agente os grava e os lê"
+    clear_unknown: "'clear' só leva campos que este comando muda: %{fields}"
+    refusals:
+      unattended: "O registro de uma extensão só muda com alguém presente. Nada foi gravado (%{code})."
+      package_gone: "%{action}: o pacote de %{code} não está carregado. O registro fica como está, e só se lê."
+      newer: "%{action}: %{code} foi gravado por uma versão mais nova do pacote (campos na versão %{version}, e a de agora é a %{known}). Ele só se lê até essa versão voltar."
+      field_missing: "%{action}: falta o campo '%{name}'"
+      field_unknown: "%{action}: o campo '%{name}' não existe neste registro"
+      field_long: "%{action}: o campo '%{name}' passa de %{max} caracteres"
+      field_text: "%{action}: o campo '%{name}' é um texto"
+      field_integer: "%{action}: o campo '%{name}' é um número inteiro de %{min} a %{max}"
+      field_money: "%{action}: o campo '%{name}' é um valor em dinheiro com duas casas, como 42.50"
+      field_boolean: "%{action}: o campo '%{name}' é sim ou não (true ou false)"
+      field_date: "%{action}: o campo '%{name}' é uma data, AAAA-MM-DD"
+      field_choice: "%{action}: o campo '%{name}' é um destes: %{options}"
+      field_link: "%{action}: o campo '%{name}' é o código de um registro %{to}-"
+      link_missing: "%{action}: o registro '%{value}', do campo '%{name}', não consta"
   health:
     labels:
       package: "Extensão %{name}"
@@ -57,7 +89,7 @@ pt-BR:
     refusals:
       package_root: "A pasta de extensões não se deixa ler, ou não é uma pasta comum só sua: nenhum pacote foi lido."
       package_link: "O pacote tem um link (“%{file}”). Um pacote só tem arquivos próprios."
-      package_stray: "O pacote tem algo que não pode ter: “%{file}”. Ele traz só o manifesto e as skills."
+      package_stray: "O pacote tem algo que não pode ter: “%{file}”. Ele traz só o manifesto, as skills, os registros, os comandos e os textos deles."
       package_foreign: "Outro usuário deste computador pode mudar “%{file}”. O pacote precisa ser só seu."
       package_too_many: "O pacote tem mais de %{limit} arquivos."
       package_too_big: "O pacote passa de %{limit} KB."
@@ -81,15 +113,23 @@ pt-BR:
       package_folder: "A pasta tem outro nome que o do manifesto (“%{name}”)."
       package_name_taken: "O nome “%{name}” já é do Brain ou de outra extensão. O pacote precisa de outro."
       package_title_taken: "O título é igual ao de uma extensão que já existe. O pacote precisa de outro."
-      package_text: "O campo “%{key}” do manifesto precisa ser uma linha de até %{limit} caracteres, sem nenhum caractere invisível."
+      package_text: "O campo “%{key}” do manifesto precisa ser uma linha de até %{limit} caracteres, sem aspas, crase nem caractere invisível."
       package_mixed: "O título mistura letras de alfabetos diferentes, e pode se passar por outro."
       package_list: "O campo “%{key}” do manifesto tem mais de %{limit} itens."
       skills_owner: "A extensão %{extension} traz uma skill, um texto que o agente segue e que não é do Brain. Só você a liga, em Extensões, depois de ler. Nada foi ligado."
       skills_unshown: "A extensão %{extension} traz uma skill que você ainda não viu como ela está agora. Leia de novo em Extensões, que mostra o texto, e aceite ali. Nada mudou."
       package_reads: "O campo 'reads' do manifesto é inválido."
-      package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje só pode trazer skills."
+      package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje pode trazer skills, registros e comandos."
+      package_parts_differ: "O arquivo “%{file}” não é o que o manifesto diz: ele lista os registros e os comandos que o pacote traz, e cada um está no seu arquivo."
+      package_part: "O arquivo “%{file}” tem um campo inválido, ou sem um que é obrigatório: “%{key}”."
+      package_part_key: "O arquivo “%{file}” tem um campo que o Brain não conhece: “%{key}”."
+      package_part_later: "O arquivo “%{file}” usa “%{key}”, que um pacote ainda não pode usar nesta versão do Brain."
+      package_revise_short: "Os comandos que mudam “%{key}” deixam de fora um campo obrigatório. Um deles precisa levar todos, ou um registro antigo não teria como receber um que passe a ser exigido."
+      package_record_taken: "O tipo de registro “%{key}” já existe em outra extensão."
+      package_prefix_taken: "O prefixo de código “%{key}” já é do Brain, de outra extensão ou de outro registro do pacote."
+      package_link_unknown: "Um campo liga a registros “%{key}”, que não são do Brain, nem do pacote, nem de uma extensão de que ele precisa."
       package_skills_differ: "As skills que o manifesto lista não são as que estão na pasta."
-      package_skill: "A skill “%{file}” é inválida: ela começa com o nome do arquivo e uma descrição de uma linha, de até %{limit} caracteres."
+      package_skill: "A skill “%{file}” é inválida: ela começa com o nome do arquivo e uma descrição de uma linha, de até %{limit} caracteres, sem aspas, crase nem caractere invisível."
       package_skill_argument: "A skill “%{file}” usa o campo 'argument', que um pacote ainda não pode usar nesta versão do Brain."
       package_skill_taken: "A skill “%{key}” já existe no Brain ou em outra extensão."
       package_hidden: "O arquivo “%{file}” tem caracteres invisíveis, que você não veria ao ler."

@@ -95,7 +95,7 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
 
     assert_equal({ summary: "batches.commands.list", kind: "read", gate: "none", inverse: nil, irreversible: nil, with: "Batches::Listing",
       path: "/batches/list", verb: "get", params: { limit: :integer }, example: { limit: 2 }, ui: "batches.commands.no_ui.list",
-      owner_word: "it only lists" },
+      owner_word: "it only lists", attended: false },
       @registry.entries(:command).first.attributes)
   end
 

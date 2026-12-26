@@ -129,7 +129,7 @@ module Proposal::Acceptable
       refuse_to(:accepted, :target_closed, target: target.code, status: target.status) if target_closed?
       if kind == "mudar-decisao"
         refuse_to(:accepted, :change_out_of_use) if change.nil?
-        refuse_to(:accepted, :change_moves, fields: change.extras_names.join(" e ")) if change&.extras.present?
+        refuse_to(:accepted, change.record.is_a?(ExtensionRecord) ? :change_moves_no_page : :change_moves, fields: change.extras_names.join(" e ")) if change&.extras.present?
         refuse_to(:accepted, :change_decided_since) unless change&.stands?
       end
     end

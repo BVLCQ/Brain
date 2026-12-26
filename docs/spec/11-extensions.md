@@ -180,6 +180,7 @@ rules of its point:
   `example:` (the params of a valid call, which its schema must accept) and `ui:` (`true`, or the locale key of the
   reason the extension's pages have no control for it); `verb:` is `get` for a read and `post` for a write unless it
   says `patch`, `put` or `delete`. A served command is in the catalog (`owner: <extension>`) while the extension is on;
+  a served one that an unattended run may never call, though its class would let it, says `attended: true` (P7-01c);
   a served one an agent may call says in `owner_word:` which decision of the owner's it could take back (D-11,
   `spec/03` §1), which the suite asks of every official extension;
   the Core checks its scope, its voice and its params exactly as it does a Core command's
@@ -422,19 +423,35 @@ to R1 and R5 (§8).
 
 **The package** (P7-01b, [ADR-0030](../adr/0030-the-declarative-package.md)). A declarative extension is a folder of text
 files in the data folder, `extensions/<name>/`: `extension.yml` (§4) with one more key, `declarative`, which names what the
-package brings, and its skills in `mcp/prompts/<skill>.md`. Records, commands, templates and screens join the layout with
-the part of the runtime that runs each; until then a package that names one is refused.
+package brings: its records (`records.yml`), its commands (`commands.yml`), the words of both (`locales/pt-BR.yml`) and its
+skills (`mcp/prompts/<skill>.md`). Templates and screens join the layout with the part of the runtime that runs each; until
+then a package that names one is refused.
 
 - Any other file or folder, a link, a pipe, a file another user may change, a folder whose name is not the manifest's, more
-  than 64 files, 1 MB in all or 64 KB in one refuses the package. Each file is read once, with no link followed, and what was
+  than 64 files, 1 MB in all or 64 KB in one (256 KB for the records and their words) refuses the package. Each file is read once, with no link followed, and what was
   read is what is judged and used.
 - Its YAML is plain data: no anchor, alias, tag, merge, repeated key, second document or number that is none, at most 16
   levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors`, `routines`, `egress` or
   `outbound` that nothing yet holds it to.
 - `requires`, `enhances`, `requires_capability` and `reads` have at most 32 items each.
 - A name is refused when a loaded or a native extension, an area of the Core's commands or tools, a constant or a root of
-  the Core's texts has it; so are the title of another extension, compared by letters and digits alone, a title in
+  the Core's texts has it, or an address of the Core's; so are the title of another extension, compared by letters and digits alone, a title in
   more than one alphabet, and a skill's name already taken. A skill with an `argument` is refused until a package needs one.
+- **Records** (P7-01c). `records.yml` has up to 16 types, by name: `prefix`, `schema_version` (from 1), `title` (a required text
+  field) and up to 40 `fields`, each with a `type`: `text` (`max`, 500 unless it says, up to 10,000), `integer` (`min`, `max`),
+  `money` (`"42.50"`), `boolean`, `date`, `choice` (`options`) or `link` (`to`, a code prefix), and `required`. A prefix or a type
+  that is the Core's or another extension's refuses the package. An empty value is not kept, and U+2028, U+2029 and U+0085 are.
+- **`schema_version`** counts the revisions of a type's fields. An older record is read with today's fields, keeps those that
+  left, and has to fit today's to be written; one of a newer version is read only; an undo puts back the version too.
+- **Commands** (P7-01c). `commands.yml` has up to 40, by name: `act` (`create`, `revise`, `show`, `list`), `record`, and `fields`
+  when it takes only some. Each is `<extension>.<name>`, at `/<extension>/<name>`, in the catalog and the tool `brain_<extension>`
+  while the extension is on, with Brain's sentence, gate and undo. `revise` empties the fields that `clear` lists, and one
+  `revise` of a type takes all its required fields. `list` answers up to 50 records or 256 KB (`more`, `next`). None writes
+  while nobody is there. A record is written by a command of its own extension alone.
+- **Links** name the Core's `TASK`, `DEC`, `WIN`, `SRC`, `GOAL` and `PROJ`, the package's own records, and those of an extension it
+  `requires`. The record has to be there when the link is written; `gone` says the links whose record went away since.
+- **Words**: a label for each type, field and option, of up to 60 characters on one line, and no other key. No quotation
+  mark and no backtick, in these or in the title, the summary and a skill's description: Brain quotes them.
 - Packages load after the officials and the natives, the required ones first. One that breaks a rule, whatever the error, is
   left out with its reason, and so is whoever requires it; Brain starts and the others load. Extensões shows it off with
   the reason and Saúde an error. Nothing is written: the owner's switch stays, and a repaired package comes back at the next

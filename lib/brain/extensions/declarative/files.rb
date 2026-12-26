@@ -7,14 +7,16 @@ module Brain
       # looked at again once all is read, so none was swapped for a link meanwhile.
       class Files
         # The whole layout: anything else in the folder refuses the package. The later parts of P7-01 add their files here.
-        FOLDERS = %w[ mcp mcp/prompts ].freeze
-        LAYOUT = %r{\A(?:extension\.yml|mcp/prompts/[a-z][a-z0-9]{0,39}\.md)\z}
+        FOLDERS = %w[ mcp mcp/prompts locales ].freeze
+        LAYOUT = %r{\A(?:extension\.yml|records\.yml|commands\.yml|locales/pt-BR\.yml|mcp/prompts/[a-z][a-z0-9]{0,39}\.md)\z}
         # What a file manager leaves in a folder somebody opened: never read, and no part of the package.
         LITTER = %w[ .DS_Store desktop.ini Thumbs.db ].freeze
 
         MAX_FILES = 64
         MAX_BYTES = 1.megabyte
         MAX_FILE_BYTES = 64.kilobytes
+        # What describes many fields takes more than the rest.
+        LARGER = { "records.yml" => 256.kilobytes, "locales/pt-BR.yml" => 256.kilobytes }.freeze
 
         def self.read(dir) = new(dir).read
 
@@ -64,11 +66,12 @@ module Brain
 
           # NONBLOCK: a pipe put in the file's place answers at once, and is refused as another file.
           def text_of(path, stat)
+            limit = LARGER.fetch(path, MAX_FILE_BYTES)
             bytes = File.open(@dir.join(path), File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
               refuse :package_changed unless same?(file.stat, stat)
-              file.binmode.read(MAX_FILE_BYTES + 1) || +""
+              file.binmode.read(limit + 1) || +""
             end
-            refuse :package_file_too_big, file: quoted(path), limit: MAX_FILE_BYTES / 1.kilobyte if bytes.bytesize > MAX_FILE_BYTES
+            refuse :package_file_too_big, file: quoted(path), limit: limit / 1.kilobyte if bytes.bytesize > limit
 
             text = bytes.force_encoding(Encoding::UTF_8)
             refuse :package_encoding, file: quoted(path) unless text.valid_encoding?

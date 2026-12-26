@@ -21,7 +21,9 @@ module Brain
       VALUED = %w[ --url --token-file --quote ].freeze
 
       # Options that would put a credential on the command line, where the shell history and any `ps` see it.
-      SECRET = /\A--(?:token|access-token|api-key|api_key|key|secret|password|passwd|passphrase|credential|credentials)(?:=|\z)/i
+      # Their names, as a param's.
+      SECRETS = %w[ token access_token api_key key secret password passwd passphrase credential credentials ].freeze
+      SECRET = /\A--(?:#{SECRETS.join("|").gsub("_", "[-_]")})(?:=|\z)/i
 
       attr_reader :format, :url, :token_file, :quote, :rest
 

@@ -1,5 +1,6 @@
 require "test_helper"
 require_relative "../import/import_test_helper"
+require "support/package_fixtures"
 
 # His yes to an agent's change of what he decided (`mudar-decisao`, D-11, #70) is to the one change he read and to nothing else:
 # what he did × what an agent, or an unattended run, tries after his yes. Only the change he said yes to is made, by his own
@@ -13,9 +14,9 @@ module HisYesColumns
   STRETCHES = %i[ other_value other_field other_name two_names ].freeze
 
   class_methods do
-    def tries(rows)
+    def tries(rows, callers: CALLERS.keys)
       rows.each do |name, row|
-        CALLERS.each_key do |who|
+        callers.each do |who|
           test "makes the change he said yes to after #{name}, for #{who}, and no other" do
             decide(row)
             proposal = proposed(who, row)
@@ -242,6 +243,8 @@ class HisYesMatrixTest < ActionDispatch::IntegrationTest
     held, bare = edits.partition(&:any?)
     fields = held.flat_map { it.first.fields_now.keys } | %w[ person blocked_by note ]
 
+    # A declarative record's fields are its package's, and so are their words: HisYesOnPackageTest reads them.
+    bare -= [ ExtensionRecord ]
     assert_empty bare.map(&:name) - %w[ Processes::Process Opportunities::Opportunity ], "its fixtures say what its edits keep"
     fields |= bare.flat_map { it::STATE_FIELDS }
     assert_empty fields.reject { I18n.exists?("proposals.change.fields.#{it}") } - %w[ slug done_on ]
@@ -270,4 +273,135 @@ class HisYesFromBrain2Test < ActionDispatch::IntegrationTest
   end
 
   tries ROWS
+end
+
+# The same, for a record of a declarative extension (P7-01c), through the command its package declares. An unattended run has
+# no column: it writes no such record at all, so it is refused with nothing to propose.
+class HisYesOnPackageTest < ActionDispatch::IntegrationTest
+  include HisYesColumns, PackageFixtures::Loaded
+
+  ORDER = ->(**changes) { [ :post, "/pedidos_demo/revise", { code: "PED-0001", **changes } ] }
+  ROWS = {
+    "two edits of a number, and one of a text" => {
+      his: -> { change_order(paes: 3, recado: "Com sal"); change_order(paes: 4) }, again: -> { change_order(paes: 3); change_order(paes: 4) }, asked: -> { ORDER.(paes: 3) },
+      other_value: -> { ORDER.(paes: 2) }, other_field: -> { ORDER.(recado: "Sem sal") }
+    },
+    "a field he emptied" => {
+      his: -> { change_order(recado: nil, entrega: nil) }, again: -> { change_order(recado: "Ligar"); change_order(recado: nil) }, asked: -> { ORDER.(recado: "Portão azul") },
+      other_field: -> { ORDER.(entrega: "2026-12-30") }
+    },
+    "a field he filled" => {
+      his: -> { change_order(total: "42.50", tarefa: "TASK-0901") }, again: -> { change_order(total: "50.00") }, asked: -> { ORDER.(clear: [ "total" ]) },
+      other_field: -> { ORDER.(clear: [ "tarefa" ]) }
+    },
+    "a yes he took back" => {
+      his: -> { change_order(pago: false, canal: "mensagem") }, again: -> { change_order(pago: true); change_order(pago: false) }, asked: -> { ORDER.(pago: true) },
+      other_value: -> { ORDER.(clear: [ "pago" ]) }, other_field: -> { ORDER.(canal: "balcao") }
+    },
+    "a no he gave" => {
+      his: -> { change_order(pago: nil); change_order(pago: false) }, again: -> { change_order(pago: nil); change_order(pago: false) }, asked: -> { ORDER.(clear: [ "pago" ]) }
+    },
+    "the title he gave it" => {
+      his: -> { change_order(cliente: "Sonia-demo") }, again: -> { %w[ Caio-demo Sonia-demo ].each { |cliente| change_order(cliente:) } }, asked: -> { ORDER.(cliente: "caio-DEMO.") }
+    }
+  }.freeze
+
+  setup do
+    acting_as(:agent) { add_order({ "cliente" => "Caio-demo", "paes" => 2, "recado" => "Sem sal", "entrega" => "2026-12-29", "pago" => true, "canal" => "balcao" }, **PROVENANCE) }
+  end
+
+  tries ROWS, callers: %i[ agent ]
+
+  test "leaves an agent every value he did not turn down, and refuses an unattended run them all" do
+    acting_as(:owner) { change_order(paes: 3) }
+
+    { paes: 8, recado: "Portão azul", total: "42.50" }.each do |field, value|
+      try = ORDER.(field => value)
+      assert_equal(0, wrote { call :unattended, *try })
+      assert_equal [ "forbidden_presence", nil ], response.parsed_body["error"].values_at("code", "propose")
+      assert_equal(1, wrote { call :agent, *try })
+    end
+  end
+
+  test "says the change with the package's label for each field, quoted, on Revisão" do
+    get dev_session_path
+    {
+      { paes: 3 } => [ { paes: 2 }, "Mudar o campo “Paes” de PED-0001 (“Caio-demo”) de 3 para 2" ],
+      { recado: nil } => [ { recado: "Sem sal" }, "Preencher o campo “Recado” de PED-0001 (“Caio-demo”) com “Sem sal”" ],
+      { total: "42.50" } => [ { clear: [ "total" ] }, "Esvaziar o campo “Total” de PED-0001 (“Caio-demo”), hoje “42.50”" ],
+      { pago: false } => [ { pago: true }, "Mudar o campo “Pago” de PED-0001 (“Caio-demo”) de não para sim" ],
+      { entrega: "2026-12-30" } => [ { entrega: "2026-12-29" }, "Mudar o campo “Entrega” de PED-0001 (“Caio-demo”) de “2026-12-30” para “2026-12-29”" ],
+      { canal: "mensagem" } => [ { canal: "balcao" }, "Mudar o campo “Canal” de PED-0001 (“Caio-demo”) de “mensagem” para “balcao”" ],
+      { tarefa: "TASK-0901" } => [ { clear: [ "tarefa" ] }, "Esvaziar o campo “Tarefa” de PED-0001 (“Caio-demo”), hoje “TASK-0901”" ],
+      { cliente: "Sonia-demo" } => [ { cliente: "Caio-demo" }, "Mudar o campo “Cliente” de PED-0001 (“Sonia-demo”) de “Sonia-demo” para “Caio-demo”" ]
+    }.each do |his, (asked, sentence)|
+      acting_as(:owner) { change_order(**his) }
+      proposal = proposed(:agent, asked: -> { ORDER.(**asked) })
+      get reviews_path(item: proposal.code)
+      assert_includes css_select("[data-item-title]").map { it.text.squish }.join("|"), sentence
+      assert_select "[data-opens]", text: /PED-0001/
+    end
+    assert_equal order_type.fields.keys.sort, Proposal.where(kind: "mudar-decisao").map { it.change.field }.sort
+  end
+
+  test "makes nothing of his yes once the package is gone, or reads the value no more, and says why" do
+    acting_as(:owner) { change_order(paes: 3) }
+    proposal = proposed(:agent, asked: -> { ORDER.(paes: 2) })
+
+    write_records(records: records_with(schema_version: 2, fields: { "paes" => { "type" => "integer", "min" => 3, "max" => 9 } }))
+    read_packages
+    assert_equal(0, wrote { assert_match "'paes'", assert_raises(Brain::Error::Validation) { accept(proposal) }.message })
+
+    FileUtils.rm_rf(@packages.join("pedidos_demo"))
+    read_packages
+    assert_equal(0, wrote { assert_match "não está carregado", assert_raises(Brain::Error::Validation) { accept(proposal) }.message })
+    get dev_session_path
+    get reviews_path(item: proposal.code)
+    assert_select "[data-item-title]", text: /\AMudar “paes” de PED-0001 de 3 para 2/
+    assert_equal 3, order.document["paes"]
+  end
+
+  # The next write puts a text that became a link in the code's own form, so his yes to one field would move two.
+  test "offers no change that would respell another field, and refuses one that came to, to his agent" do
+    acting_as(:owner) { change_order(recado: "a-0901"); change_order(paes: 3) }
+    proposal = proposed(:agent, asked: -> { ORDER.(paes: 2) })
+    write_records(records: records_with(schema_version: 2, fields: { "recado" => { "type" => "link", "to" => "TASK" } }))
+    read_packages
+
+    call :agent, *ORDER.(paes: 2)
+    assert_equal [ "gate_required", nil ], response.parsed_body["error"].values_at("code", "propose")
+    assert_match "questions.ask", response.parsed_body.dig("error", "message")
+
+    refused = nil
+    assert_equal(0, wrote { refused = assert_raises(Brain::Error::Validation) { accept(proposal) }.message })
+    assert_match(/mexeria também o campo “Recado”.*peça ao seu agente/, refused)
+    assert_no_match(/você mesmo/, refused)
+  end
+
+  test "refuses to propose a value the field does not take, before he reads it" do
+    acting_as(:owner) { change_order(paes: nil, pago: false, canal: nil, entrega: nil, tarefa: "TASK-0901"); change_order(tarefa: nil, pago: true) }
+    his = Event.where(action: "extension_record_revised").order(:id).first(2).map(&:id)
+
+    { paes: "dois", canal: "fax", entrega: "amanhã", tarefa: "TASK-9999", pago: "talvez" }.merge("paes" => "9999").each do |field, value|
+      said = [ :agent, :post, "/revisao/propostas", { kind: "mudar-decisao", event: his[field.in?(%i[ tarefa pago ]) ? 1 : 0], field:, value:, evidence: "ele pediu" } ]
+      assert_no_difference(-> { Proposal.count }) { call(*said) }
+      assert_equal "validation", response.parsed_body.dig("error", "code"), "#{field}: #{response.body}"
+      next if field == :pago # not the other answer: against nothing of his
+
+      assert_equal "value", response.parsed_body.dig("error", "field"), response.body
+      assert_match "'#{field}'", response.parsed_body.dig("error", "message")
+    end
+  end
+
+  # The change is the Core's, on his record, as his undo is: the extension's commands are off, not his decision.
+  test "makes the change of his yes with the extension off" do
+    acting_as(:owner) { change_order(paes: 3) }
+    proposal = proposed(:agent, asked: -> { ORDER.(paes: 2) })
+    turn_off "pedidos_demo"
+
+    assert_equal(1, wrote { accept(proposal) })
+    assert_equal [ 2, true ], [ order.document["paes"], last_change.by_owner? ]
+    call :agent, *ORDER.(paes: 3)
+    assert_equal "not_found", response.parsed_body.dig("error", "code")
+  end
 end

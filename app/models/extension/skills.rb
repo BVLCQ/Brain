@@ -25,18 +25,21 @@ class Extension::Skills
 
     # The same as MCP prompts (BrainMcp::Prompts): whose each is comes first, in its text and where it is listed.
     def served
-      prompts.map { it.with(description: "#{whose} #{it.description}", body: text(it)) }
+      prompts.map { it.with(description: "#{whose} #{said(it)}", body: text(it)) }
     end
 
     # Its lines of the index: each file, whose it is and what it is for.
     def lines
-      prompts.map { "- `#{path(it).delete_prefix("extensions/")}`: #{it.description}. #{whose}" }
+      prompts.map { "- `#{path(it).delete_prefix("extensions/")}`: #{said(it)}. #{whose}" }
     end
 
     private
       def text(prompt) = "> #{whose}\n\n#{prompt.body}"
 
       def path(prompt) = "extensions/#{extension}/#{prompt.name}.md"
+
+      # What a package says of its skill is quoted, since it stands beside Brain's words in one line (ADR-0030 item 13).
+      def said(prompt) = origin == "declarative" ? "“#{prompt.description}”" : prompt.description
 
       def whose = I18n.t("extensions.skills.of", extension: "`#{extension}`", origin: I18n.t(origin, scope: "extensions.skills.origins"))
   end
