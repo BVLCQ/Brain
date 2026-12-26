@@ -242,12 +242,40 @@ class Health::ChecksTest < ActiveSupport::TestCase
 
   test "warns about the sources that failed their last reads, and sends the owner to Fontes" do
     Source.create!(kind: "slack", key: "#forno-demo", window: "7d", consecutive_failures: 1)
-    assert_finding Health::Checks.sources, "ok", "1 fonte ligada, sem falhas."
+    assert_finding Health::Checks.sources, "ok", "1 fonte parada: a extensão que a lê está desligada, ou não está neste Brain."
 
     Extension.create!(name: "jira", version: "1.0.0", enabled: true)
     Source.create!(kind: "jira", key: "FORNO", window: "7d", consecutive_failures: 3)
     finding = assert_finding(Health::Checks.sources, "aviso", "1 fonte falhou nas últimas leituras seguidas: jira FORNO.")
     assert_equal [ nil, "sources" ], [ finding.repair, finding.link ]
+  end
+
+  test "warns, when none fails, about the sources that wait for him to name their read tools, only while they would be read" do
+    turn_on "slack", "granola", "google", "git_repos"
+    forno = Source.create!(kind: "slack", key: "forno-demo", window: "7d")
+    Source.create!(kind: "granola", key: "reunioes-demo", window: "7d", read_tools: [ "ler_reuniao" ])
+    Source.create!(kind: "gmail", key: "caixa-demo", window: "7d")
+    Source.create!(kind: "github", key: "receitas-demo")
+    finding = assert_finding(Health::Checks.sources, "aviso", /\A1 fonte espera as ferramentas de leitura: slack forno-demo\. O agente não a lê/)
+    assert_equal [ nil, "sources" ], [ finding.repair, finding.link ]
+
+    turn_off "slack"
+    assert_equal "ok", Health::Checks.sources.level, "off, nothing is asked of it"
+    turn_on "slack"
+    forno.update!(read_tools: [ "ler_canal" ])
+    assert_equal "ok", Health::Checks.sources.level
+    assert_not Source.new(kind: "slack", enabled: false).toolless?, "nothing is asked of one he switched off"
+  end
+
+  test "counts the stopped sources apart from those that are read, with no warning" do
+    turn_on "google"
+    Source.create!(kind: "gmail", key: "caixa-demo", window: "7d")
+    assert_finding Health::Checks.sources, "ok", "1 fonte ligada, sem falhas."
+
+    Source.create!(kind: "jira", key: "reforma-demo", window: "7d")
+    Source.new(kind: "balcao", key: "caderno-demo", window: "7d").save!(validate: false)
+    Source.create!(kind: "slack", key: "forno-demo", window: "7d", enabled: false)
+    assert_finding Health::Checks.sources, "ok", "1 fonte ligada, sem falhas. 2 fontes paradas: a extensão que as lê está desligada, ou não está neste Brain."
   end
 
   # --- auto_sync (P4-11b) ---------------------------------------------------------------------------------------------

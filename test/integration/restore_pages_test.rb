@@ -59,7 +59,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
   test "asks again when the copy, the newest copy or what he would lose changed, or one ran since; and not for anything else" do
     source
     writing { it.execute("INSERT INTO sources (kind, key, window, read_tools, created_at, updated_at) VALUES ('slack', 'padaria', '7d', '[]', '2026-12-01', '2026-12-01')") }
-    in_person { Source.add(kind: "slack", key: "padaria") }
+    in_person { Source.create!(kind: "slack", key: "padaria", window: "7d") }
     copy = with_a_copy
     {
       "a task more" => -> { in_person { Task.open(title: "mais uma", list: "mine") } },
@@ -107,8 +107,8 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     "the theme" => [ -> { Preference.current.set_theme("brain-dark") }, "Também volta ao que era: o tema e as teclas." ],
     "a key of no provider of memory" => [ -> { Credential.create!(key: "github", value: "abc") }, "as chaves coladas que não são da memória" ],
     "a key of memory's, which stays" => [ -> { Credential.create!(key: "memory.llm", value: "abc") }, "a memória, com os provedores e as chaves dela" ],
-    "a source listed and off" => [ -> { Source.add(kind: "slack", key: "forno").revise(enabled: false) }, "a lista de fontes desligadas" ],
-    "a source listed" => [ -> { Source.add(kind: "slack", key: "forno") }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: a fonte “forno”." ],
+    "a source listed and off" => [ -> { Source.create!(kind: "slack", key: "forno", window: "7d").revise(enabled: false) }, "a lista de fontes desligadas" ],
+    "a source listed" => [ -> { Source.create!(kind: "slack", key: "forno", window: "7d") }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: a fonte “forno”." ],
     "Auto-sync turned on" => [ -> { Preference.current.change_auto_sync(enabled: true) }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: o Auto-sync." ],
     "a change undone" => [ -> { tasks(:vitrine).edit(title: "Outra"); Event.order(:id).last.undo }, "1 registro que mudou depois volta a ser como era." ],
     "a conversation deleted" => [ -> { Conversation.where(discarded_at: nil).first.discard }, "Volta 1 registro que hoje não existe mais." ],
@@ -133,7 +133,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
   test "sets apart what somebody else wrote: a name cannot pass for a line of Brain's" do
     copy = with_a_copy
     in_person do
-      Source.add(kind: "slack", key: "forno")
+      Source.create!(kind: "slack", key: "forno", window: "7d")
       AccessToken.issue(name: "agente”. Nenhum registro seu falta", scopes: %w[ read ])
     end
     open_gate copy: copy.name

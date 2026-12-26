@@ -37,6 +37,7 @@ class KeyboardTest < ApplicationSystemTestCase
     allowlist = YAML.load_file(ALLOWLIST)
     assert_kind_of Hash, allowlist
     allowlist.each { |command, reason| assert reason.to_s.strip.present?, "#{command} is allowlisted with no reason" }
+    Source.create!(kind: "slack", key: "slack-da-padaria", window: "2d") # stopped, so Fontes has every control it can
 
     pages.each do |path|
       visit path

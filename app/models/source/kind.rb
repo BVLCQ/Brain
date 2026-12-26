@@ -2,39 +2,44 @@
 # for it, the read tools each agent starts with, the hard signal it feeds (G-07), and how it is read. Fontes knows a kind
 # only through here, whether its extension is on or off: off, its rows stay and nothing new is taken (O-05, R14).
 class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample, :read_tools, :signal, :on_change, :quiet)
-  # Still the Core's, until their extensions land (P4-13c): offered though no extension is loaded for them, with no tools
-  # and nothing for the setup wizard to show.
-  CORE = { "slack" => false, "jira" => false, "granola" => true }.map do |key, quiet|
-    new(key:, extension: key, label: "configurations.sources.show.kinds.#{key}", target_hint: nil, sample: nil, read_tools: {}.freeze,
-      signal: nil, on_change: false, quiet:)
-  end.freeze
-
   class << self
-    def all = from(Brain::Extensions.registry.entries(:source_kind)) + CORE
+    def all = from(Brain::Extensions.registry.entries(:source_kind))
 
     # What Nova fonte offers now: the kinds of the extensions that are on, by name.
     def offered
-      (from(Brain::Extensions.slots(:source_kind)) + CORE).sort_by { Folding.fold(it.label) }
+      from(Brain::Extensions.slots(:source_kind)).sort_by { Folding.fold(it.label) }
     end
 
     # The kind as registered, or nil when no loaded extension reads it: one that is gone from this Brain, or never was here.
     def find(key) = all.find { it.key == key.to_s }
 
-    def core?(key) = CORE.any? { it.key == key.to_s }
+    # The hard signals (G-07) his stopped sources would bring, each with the titles of their extensions, unless another
+    # source of his that is read brings the same one: a meeting from Granola while Google is off. A followed repository is
+    # a source too (ADR-0019 item 13). What he never listed is never said to have stopped.
+    def signals_stopped
+      sources = Source.where(enabled: true).to_a
+      read, stopped = sources.select(&:read?).map(&:registered_kind), sources.select(&:stopped?).filter_map(&:registered_kind)
+      (Brain::Extensions.on?(AutoSync::Steps::REPOSITORIES) ? read : stopped).concat(of_repositories)
+
+      stopped.select(&:signal).reject { read.map(&:signal).include?(it.signal) }.sort_by { Evidence::KINDS.index(it.signal) }.group_by(&:signal)
+        .transform_values { |kinds| kinds.map(&:extension_title).uniq.sort_by { Folding.fold(it) } }
+    end
 
     private
+      # The kinds that Repositórios' list feeds, while he follows a repository.
+      def of_repositories
+        Repository.exists? ? all.select { it.extension == AutoSync::Steps::REPOSITORIES } : []
+      end
+
       def from(entries)
         entries.map { new(key: it.key, extension: it.extension, **it.attributes) }
       end
   end
 
   def label = I18n.t(super)
-  def target_hint = super&.then { I18n.t(it) }
-  def sample = super&.then { I18n.t(it) }
-
-  def extension_title
-    Brain::Extensions.registry.manifest(extension)&.title || I18n.t(extension, scope: "configurations.sources.show.extensions", default: extension)
-  end
+  def target_hint = I18n.t(super)
+  def sample = I18n.t(super)
+  def extension_title = manifest.title || extension
 
   # Its name in the form's list: the kind, and where it comes from when the kind does not say it.
   def option
@@ -43,4 +48,11 @@ class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample
 
   # The tools an agent of this kind reads it with unless the owner named others: none for an agent nobody proved (P0-07).
   def tools_for(agent) = read_tools.fetch(agent.to_s, [])
+
+  # Whether his agent reads it with tools that nobody named (ADR-0019 item 26). An extension with a routine of its own, as
+  # Repositórios git, reads it itself.
+  def toolless? = read_tools.empty? && manifest.routines.none?
+
+  private
+    def manifest = Brain::Extensions.registry.manifest(extension)
 end

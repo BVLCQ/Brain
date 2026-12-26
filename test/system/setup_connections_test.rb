@@ -98,22 +98,22 @@ class SetupConnectionsTest < ApplicationSystemTestCase
 
   test "ticks what a choice needs, unticks what needs it, keeps both through another's write, and undoes in one press" do
     visit "/configuracao/extensoes"
-    assert_equal %w[ google hindsight ], ticked
+    assert_equal %w[ google granola hindsight jira slack ], ticked
     assert_no_axe_violations
     check "choice_encomendas"
-    assert_equal %w[ batches encomendas google hindsight ], ticked
-    assert_selector "[data-requires-target=count]", text: "4"
+    assert_equal %w[ batches encomendas google granola hindsight jira slack ], ticked
+    assert_selector "[data-requires-target=count]", text: "7"
     until_refreshed { acting_as(:owner) { Shift.add(days: "7", start_time: "08:00", end_time: "12:00") } }
-    assert_equal %w[ batches encomendas google hindsight ], ticked
-    assert_selector "[data-requires-target=count]", text: "4"
+    assert_equal %w[ batches encomendas google granola hindsight jira slack ], ticked
+    assert_selector "[data-requires-target=count]", text: "7"
     uncheck "choice_batches"
-    assert_equal %w[ google hindsight ], ticked
-    assert_selector "[data-requires-target=count]", text: "2"
+    assert_equal %w[ google granola hindsight jira slack ], ticked
+    assert_selector "[data-requires-target=count]", text: "5"
 
     find("main h1").click
     until_answered { press :control, :enter }
     assert_selector "#toasts", text: "Ligadas:"
-    assert_equal %w[ google hindsight ], Extension.on.pluck(:name).sort
+    assert_equal %w[ google granola hindsight jira slack ], Extension.on.pluck(:name).sort
     until_answered { within("#toasts") { click_button "Desfazer" } }
     assert_empty Extension.on
   end

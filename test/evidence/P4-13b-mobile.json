@@ -1,7 +1,7 @@
 {
   "name": "P4-13b-mobile",
   "description": "The same at a phone's width (390).",
-  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\"); Source.add(kind: \"slack\", key: \"slack-padaria\", window: \"2d\") }; Source.new(kind: \"balcao\", key: \"caderno-da-loja\", window: \"2d\").save!(validate: false)'. Start the server after that: demo:reset replaces the database file under a running one. The demo lists no source. Slack has no extension yet (P4-13c), so its card is the one of an extension that is off; `balcao` is a kind no extension here reads.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\"); Source.create!(kind: \"slack\", key: \"slack-padaria\", window: \"2d\") }; Source.new(kind: \"balcao\", key: \"caderno-da-loja\", window: \"2d\").save!(validate: false)'. Start the server after that: demo:reset replaces the database file under a running one. The demo lists no source. Slack's extension stays off, so its card is the one of an extension that is off; `balcao` is a kind no extension here reads.",
   "viewports": ["mobile"],
   "themes": ["light"],
   "video": false,

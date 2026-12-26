@@ -1,0 +1,16 @@
+# The Slack extension (G-03, N-02, spec/07 §7): the source it reads, always through the owner's agent and the agent's own
+# connector. Brain never calls Slack, and nothing is sent there (J-02), so it declares no host and no door.
+name: slack
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Slack"
+summary: "Canais e conversas do Slack lidos pelo seu agente, dentro da janela que você define, com as ferramentas de leitura que você disser em Fontes."
+category: sources
+requires: {}
+enhances: {}
+exports: {}
+reads: []
+records: []
+doors: {}
+routines: []
+egress: []

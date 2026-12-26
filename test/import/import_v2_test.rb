@@ -261,7 +261,8 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
     assert_equal "# Ata de marco\n", Original.find_by!(kind: "meetings").file.download
   end
 
-  test "maps work hours to shifts and watch.toml sources, reading enabled strictly" do
+  test "maps work hours to shifts and watch.toml sources, reading enabled strictly, and turns on what reads them" do
+    assert_empty Extension.on.where(name: %w[ slack jira granola google git_repos ])
     watch = <<~TOML
       [[source]]
       key = "gcal-agenda"
@@ -315,6 +316,8 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
 
     assert_equal({ "gcal-agenda" => true, "slack-padaria" => false, "slack-forno" => false, "jira-reforma" => true, "gmail-hoje" => false,
       "drive-atas" => true, "github-receitas" => false, "granola-reunioes" => false }, Source.order(:id).to_h { [ it.key, it.enabled ] })
+    assert_equal %w[ git_repos google granola jira slack ], Extension.on.order(:name).pluck(:name), "N-09: what holds his data comes on"
+    assert_equal [ [ "extension_enabled", "import", "sistema" ] ], Event.where(eventable: Extension.on).pluck(:action, :actor_kind, :prov).uniq
     assert_equal "1d", Source.find_by!(key: "jira-reforma").window, "a window Brain cannot read becomes a day, and the report says so"
     assert_equal [ [ 1, "04:00", "07:30" ], [ 1, "08:00", "11:00" ], [ 2, "04:00", "07:30" ], [ 2, "08:00", "11:00" ], [ 6, "04:00", "07:30" ],
       [ 6, "08:00", "11:00" ] ], Shift.ordered.pluck(:weekday, :start_time, :end_time)

@@ -1,0 +1,7 @@
+pt-BR:
+  jira:
+    sources:
+      jira:
+        label: "Jira"
+        target_hint: "projeto FORNO"
+        sample: "FORNO-42 Instalar a coifa nova"

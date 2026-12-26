@@ -38,6 +38,14 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
     Source.create!(kind: "gmail", key: "label:forno-demo", window: "1d")
 
     assert_equal [ "aviso", "2 fontes · 1 com falhas seguidas" ], level_and_summary("sources")
+    Source.update_all(consecutive_failures: 0)
+    assert_equal [ "aviso", "2 fontes · 1 sem ferramentas de leitura" ], level_and_summary("sources")
+    turn_off "slack"
+    assert_equal [ "desligado", "2 fontes · 2 sem extensão ligada para ler" ], level_and_summary("sources")
+    turn_on "google"
+    assert_equal [ "ok", "2 fontes · 1 sem extensão ligada para ler" ], level_and_summary("sources")
+    Source.find_by!(kind: "slack").update!(enabled: false)
+    assert_equal [ "ok", "2 fontes · só o que está lá é lido" ], level_and_summary("sources"), "one he switched off himself is not stopped"
   end
 
   test "says memory is off when the owner turned it off" do

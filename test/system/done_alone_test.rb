@@ -5,6 +5,7 @@ require "application_system_test_case"
 class DoneAloneTest < ApplicationSystemTestCase
   setup do
     reduce_motion
+    Source.create!(kind: "jira", key: "jira-reforma", window: "2d")
     acting_as(:agent) do
       tasks(:forno).close(evidence: evidences(:forno_conferido), prov: "doc", source: "SRC-0904")
       tasks(:centeio).close(evidence: evidences(:reuniao_obra), outcome: "Fornada de teste aprovada", prov: "observado", source: "SRC-0901")
@@ -21,8 +22,7 @@ class DoneAloneTest < ApplicationSystemTestCase
       assert_selector "h1", text: "O que o agente fez sozinho"
       assert_selector "header p", text: "Hoje · 2 ações · 2 em vigor"
       assert_selector "tbody tr", count: 2
-      assert_selector "[data-signal-sources-off]",
-        text: "Repositórios Git, Granola ou Google Agenda, pelo agente desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
+      assert_selector "[data-signals-stopped]", text: "Jira (card movido para Concluído)"
       assert_no_axe_violations
 
       within("tbody tr:first-child") { click_button "Desfazer" }
@@ -101,6 +101,7 @@ end
 class DoneAloneMobileTest < MobileSystemTestCase
   setup do
     reduce_motion
+    Source.create!(kind: "jira", key: "jira-reforma", window: "2d")
     acting_as(:agent) { tasks(:forno).close(evidence: evidences(:forno_conferido), prov: "doc", source: "SRC-0904") }
     visit dev_session_path
     assert_selector "h1", text: "Início"
@@ -112,7 +113,7 @@ class DoneAloneMobileTest < MobileSystemTestCase
 
     assert_selector "#toasts .alert", text: "Desfeito: fechou TASK-0901."
     assert_selector "tbody tr:first-child [data-undone]", text: "desfeito"
-    assert_selector "[data-signal-sources-off]", text: /Repositórios Git, Granola ou Google Agenda, pelo agente desligada/
+    assert_selector "[data-signals-stopped]", text: "Jira (card movido para Concluído)"
     assert_no_axe_violations
   end
 

@@ -1,0 +1,17 @@
+# The Granola extension (G-03, G-07, N-02, spec/07 §7): the source it reads, always through the owner's agent and the
+# agent's own connector. Brain never calls Granola, so it declares no host and no door. A meeting it recorded is the hard
+# signal `meeting_happened`.
+name: granola
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Granola"
+summary: "Notas e transcrições de reunião do Granola, lidas pelo seu agente, com as ferramentas de leitura que você disser em Fontes."
+category: sources
+requires: {}
+enhances: {}
+exports: {}
+reads: []
+records: []
+doors: {}
+routines: []
+egress: []

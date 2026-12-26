@@ -90,17 +90,17 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
   # -- Fontes ---------------------------------------------------------------------------------------------------------
 
   test "adds a source with a week's window by default, none for one read on change, and records it" do
-    extensions(:google).update!(enabled: true)
-    slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", read_tools: [ " slack_read_channel ", "", "slack_read_channel" ]) }
+    turn_on "google", "slack"
+    slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", read_tools: [ " mcp__conector__ler_canal ", "", "mcp__conector__ler_canal" ]) }
     doc = acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao", window: "2d") }
 
-    assert_equal [ "7d", [ "slack_read_channel" ] ], [ slack.window, slack.read_tools ]
+    assert_equal [ "7d", [ "mcp__conector__ler_canal" ] ], [ slack.window, slack.read_tools ]
     assert_nil doc.window
     assert_equal "slack-padaria", Event.where(action: "source_added").first.particulars.dig("source", "key")
   end
 
   test "refuses a kind no extension reads, a key Brain 2 would refuse, a key taken, and a window out of reach" do
-    extensions(:google).update!(enabled: true)
+    turn_on "google", "slack"
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.add(kind: "telegram", key: "x") } }
     assert_match "tipo de fonte 'telegram' não existe", error.message
     [ "Slack", "-slack", "slack time", "s" * 65, " " ].each do |key|
@@ -116,6 +116,7 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
   end
 
   test "edits a source's window, tools and switch, records only what changed, and undoes back" do
+    turn_on "slack"
     source = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d") }
     acting_as(:owner) { source.revise(window: "3d", enabled: false) }
 
@@ -128,18 +129,41 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
     assert_equal [ "2d", true ], [ source.reload.window, source.enabled ]
   end
 
+  test "takes a read tool by its whole name alone, and leaves the names a source already has" do
+    turn_on "slack"
+    whole = "mcp__conector__apagar_canal"
+    [ "não sei", "ler_canal", "mcp__conector", "mcp__conector__", "mcp__conector__ler canal", "Bash" ].each do |name|
+      error = assert_raises(Brain::Error::Validation, name) { acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", read_tools: [ whole, name ]) } }
+      assert_equal [ "read_tools", true ], [ error.details[:field], error.message.include?("'#{name}' não é o nome inteiro de uma ferramenta") ]
+    end
+    assert_equal [ whole ], acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", read_tools: [ whole ]) }.read_tools, "what it does is not judged here"
+
+    old = Source.create!(kind: "slack", key: "slack-antigo", window: "2d", read_tools: [ "ler_canal" ])
+    acting_as(:owner) { old.revise(window: "3d", read_tools: [ "ler_canal", whole ]) }
+    assert_equal [ "ler_canal", whole ], old.reload.read_tools
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.find(old.id).revise(read_tools: [ "ler_canal", "buscar" ]) } }
+    acting_as(:owner) { old.revise(read_tools: [ whole ]) }
+    acting_as(:owner) { Event.where(action: "source_revised").last.undo }
+    assert_equal [ "ler_canal", whole ], old.reload.read_tools, "an undo brings back what it had"
+    acting_as(:owner) { old.remove }
+    acting_as(:owner) { Event.where(action: "source_removed").last.undo }
+    assert_equal [ "ler_canal", whole ], Source.find(old.id).read_tools
+  end
+
   test "removes a source, and its undo lists it again" do
-    source = acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma", window: "1w", read_tools: [ "jira_search" ]) }
+    turn_on "jira"
+    source = acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma", window: "1w", read_tools: [ "mcp__conector__buscar" ]) }
     acting_as(:owner) { source.remove }
     assert_not Source.exists?(key: "jira-reforma")
 
     acting_as(:owner) { Event.where(action: "source_removed").sole.undo }
-    assert_equal [ "1w", [ "jira_search" ] ], Source.find_by!(key: "jira-reforma").then { [ it.window, it.read_tools ] }
+    assert_equal [ "1w", [ "mcp__conector__buscar" ] ], Source.find_by!(key: "jira-reforma").then { [ it.window, it.read_tools ] }
   end
 
   # #349: the undo puts the source back on its own row, as it was (off stays off), so the event that first listed it
   # still takes it off.
   test "puts a removed source back on its row, and lets the event that listed it take it off again" do
+    turn_on "jira", "slack"
     source = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d") }
     added = source.events.sole
     acting_as(:owner) { source.remove }
@@ -158,6 +182,7 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
   end
 
   test "keeps the sources the present owner's: relayed yes, an agent alone sent to him, an unattended run refused" do
+    turn_on "slack"
     acting_as(:relay) { Source.add(kind: "slack", key: "slack-padaria") }
     assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Source.add(kind: "slack", key: "slack-outra") } }
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Source.add(kind: "slack", key: "slack-outra") } }

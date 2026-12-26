@@ -251,7 +251,8 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
 
   # -- Fontes ---------------------------------------------------------------------------------------------------------
 
-  test "adds a source from its dialog, groups it under its extension, and says the extension is off" do
+  test "adds a source from its dialog, groups it under its extension, and says when the extension goes off, with the way back on" do
+    turn_on "slack"
     sign_in_as_owner
     get new_settings_source_entry_path
     assert_select "dialog#form-dialog form[action=?]", settings_source_entries_path do
@@ -260,21 +261,29 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
       assert_select "input[name='source[window]'][value=?]", "7d"
     end
 
-    post settings_source_entries_path, params: { source: { kind: "slack", name: "slack-padaria", window: "2d", read_tools: "slack_read_channel, slack_search" } }
+    post settings_source_entries_path, params: { source: { kind: "slack", name: "slack-padaria", window: "2d", read_tools: "mcp__conector__ler_canal, mcp__conector__buscar" } }
     assert_redirected_to settings_sources_path
-    assert_equal [ "2d", %w[ slack_read_channel slack_search ] ], Source.find_by!(key: "slack-padaria").then { [ it.window, it.read_tools ] }
+    assert_equal [ "2d", %w[ mcp__conector__ler_canal mcp__conector__buscar ] ], Source.find_by!(key: "slack-padaria").then { [ it.window, it.read_tools ] }
 
     follow_redirect!
     assert_match "Fonte slack-padaria na lista.", response.body
     assert_select "[data-source-group=slack]" do
-      assert_select "[data-extension-off]", text: /desligada/
+      assert_select "[data-extension-off], [data-command=source-extension-on]", 0
       assert_select "[data-source=slack]", text: /slack-padaria.*primeira leitura: 2d/m
       assert_select "button[role=switch][aria-checked=true][data-command=source-switch]"
+    end
+
+    Extension.find_by!(name: "slack").update!(enabled: false)
+    get settings_sources_path
+    assert_select "[data-source-group=slack]" do
+      assert_select "[data-extension-off]", "extensão desligada · fontes paradas"
+      assert_select "a[data-command=source-extension-on][href=?]", new_settings_extension_activation_path("slack", return_to: settings_sources_path), "Ligar Slack"
     end
     assert_select "a[aria-keyshortcuts=n][data-command=source-new]"
   end
 
   test "puts the source's dialog back with what was typed when its key is one Brain 2 refuses" do
+    turn_on "slack"
     sign_in_as_owner
     post settings_source_entries_path, params: { source: { kind: "slack", name: "Slack Padaria", window: "2d" } }, headers: PAGE
 
@@ -306,6 +315,10 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   test "offers on Nova fonte only the kinds of the extensions that are on, each by its extension's name for it" do
     sign_in_as_owner
     get new_settings_source_entry_path
+    assert_empty css_select("dialog#form-dialog select[name='source[kind]'] option").map(&:text).reject(&:blank?), "no kind is the Core's"
+
+    turn_on "granola", "jira", "slack"
+    get new_settings_source_entry_path
     assert_equal %w[ Granola Jira Slack ], css_select("dialog#form-dialog select[name='source[kind]'] option").map(&:text).reject(&:blank?)
 
     extensions(:google).update!(enabled: true)
@@ -323,6 +336,8 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   test "shows a source of an extension that is off, and one no extension reads, as stopped, and still takes them off" do
     extensions(:google).update!(enabled: true)
     acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao") }
+    turn_on "jira"
+    acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma") }
     lost = Source.new(kind: "balcao", key: "caderno-da-loja", window: "2d").tap { it.save!(validate: false) }
     sign_in_as_owner
 
@@ -331,6 +346,10 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
       assert_select "[data-extension-off]", 0
       assert_select "[data-source=drive-doc] .status-success"
     end
+    assert_select "[data-toolless]", 1
+    assert_select "[data-source=jira]", /O agente não lê esta fonte: o Brain não sabe os nomes das ferramentas de leitura/ do
+      assert_select ".status-warning"
+    end
 
     extensions(:google).update!(enabled: false)
     get settings_sources_path
@@ -338,6 +357,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     assert_select "[data-source-group=google] [data-source=drive-doc] .status-neutral"
     assert_select "[data-source-group=sem-extensao]", /Sem extensão.*nada neste Brain lê estes tipos.*balcao/m do
       assert_select ".status-neutral"
+      assert_select "a[data-command=source-extension-on]", 0
     end
 
     delete settings_source_entry_path(lost)
@@ -345,6 +365,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   end
 
   test "keeps the sources the present owner's through the JSON face: relayed yes, an agent alone and an unattended run no" do
+    turn_on "jira"
     as_token("relay", :post, "/configuracoes/fontes.json", { kind: "jira", name: "jira-reforma", window: "1w", quote: "lê o jira da reforma" })
     assert_response :created
     id = Source.find_by!(key: "jira-reforma").id

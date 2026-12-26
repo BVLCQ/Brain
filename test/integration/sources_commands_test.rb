@@ -22,8 +22,8 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
     %w[ slack jira ].each { Extension.create!(name: it, version: "1.0.0", enabled: true) }
     extensions(:google).update!(enabled: true)
     acting_as(:owner) do
-      @slack = Source.add(kind: "slack", key: "slack-padaria", window: "2d", read_tools: [ "slack_read_channel" ])
-      @jira = Source.add(kind: "jira", key: "jira-reforma", window: "1w", read_tools: [ "jira_search" ])
+      @slack = Source.add(kind: "slack", key: "slack-padaria", window: "2d", read_tools: [ "mcp__conector__ler_canal" ])
+      @jira = Source.add(kind: "jira", key: "jira-reforma", window: "1w", read_tools: [ "mcp__conector__buscar" ])
       @off = Source.add(kind: "slack", key: "slack-antigo").tap { it.revise(enabled: false) }
       @gmail = Source.add(kind: "gmail", key: "caixa-da-padaria")
       @doc = Source.add(kind: "drive-doc", key: "receita-do-pao")
@@ -42,7 +42,7 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
     data = response.parsed_body["data"]
     assert_equal [ "jira-reforma", "slack-padaria" ], data["sources"].pluck("key")
     jira, slack = data["sources"]
-    assert_equal [ "2026-12-17T05:00:00-03:00", 26, "2026/12/17 05:00", 1, "timeout", [ "jira_search" ] ],
+    assert_equal [ "2026-12-17T05:00:00-03:00", 26, "2026/12/17 05:00", 1, "timeout", [ "mcp__conector__buscar" ] ],
       jira.values_at("since", "hours", "jql", "consecutive_failures", "last_error", "read_tools")
     assert_equal "desde a última leitura (2026-12-17 07:00), com 2h de sobreposição", jira["why"]
     assert_equal [ "2026-12-16T07:00:00-03:00", 48, Time.utc(2026, 12, 16, 10).to_i, "primeira leitura: a janela de 2d para trás" ],
@@ -71,12 +71,12 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
     night = acting_as(:system) { AccessToken.issue_run(name: "Auto-sync run-#{round.id}", expires_at: 1.hour.from_now) }.token
     gmail = %w[ mcp__claude_ai_Gmail__search_threads mcp__claude_ai_Gmail__get_thread ]
 
-    assert_equal [ [ gmail, [ "slack_read_channel" ] ] ] * 2, [ claude, night ].map { tools_given(it) }
-    assert_equal [ [ [], [ "slack_read_channel" ] ] ] * 2, [ codex, other ].map { tools_given(it) }, "no other agent has proven connectors"
+    assert_equal [ [ gmail, [ "mcp__conector__ler_canal" ] ] ] * 2, [ claude, night ].map { tools_given(it) }
+    assert_equal [ [ [], [ "mcp__conector__ler_canal" ] ] ] * 2, [ codex, other ].map { tools_given(it) }, "no other agent has proven connectors"
 
     harnesses(:claude_code).update_columns(slug: "claude-da-loja")
     named = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ], name: "claude-code").token }
-    assert_equal [ gmail, [ "slack_read_channel" ] ], tools_given(named), "a token named after an agent Brain knows, with no harness"
+    assert_equal [ gmail, [ "mcp__conector__ler_canal" ] ], tools_given(named), "a token named after an agent Brain knows, with no harness"
   end
 
   test "leaves out a source whose kind no extension here reads, and says so" do

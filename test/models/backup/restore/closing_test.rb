@@ -18,6 +18,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     "developer_mode" => [ -> { Preference.current.turn_on_developer_mode(typed: "ok") }, -> { Preference.current.turn_off_developer_mode } ],
     "extension:processes" => [ -> { Extension.turn_on("processes") }, -> { Extension.find_by!(name: "processes").turn_off } ],
     "extension:hindsight" => [ -> { Extension.turn_on("hindsight") }, -> { Extension.find_by!(name: "hindsight").turn_off } ],
+    "extension:slack" => [ -> { Extension.turn_on("slack") }, -> { Extension.find_by!(name: "slack").turn_off } ],
     "source:slack/padaria" => [ -> { Source.add(kind: "slack", key: "padaria") }, -> { Source.find_by!(key: "padaria").remove }, -> { Source.find_by!(key: "padaria").revise(window: "2d") } ],
     "repository" => [ -> { Repository.create!(path: "/srv/receitas-demo") }, -> { Repository.find_by!(path: "/srv/receitas-demo").remove } ],
     "rule" => [ -> { denial.respond(answer: "liberar sempre") }, -> { denial.retract_answer(reason: "não precisa mais") } ],
@@ -57,6 +58,18 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
       assert_not package.reload.enabled
       assert_equal [ "extension:recall_lite" ], told["stays_off"].keys
       assert_equal "extension_disabled", package.events.order(:id).last.action
+    end
+  end
+
+  # A copy made before Slack's extension existed (P4-13c) has the source and no row for the extension.
+  test "brings back a source of a kind from before its extension as it was, stopped, and turns no extension on for it" do
+    slack = Source.find_by!(key: "padaria")
+    Extension.find_by!(name: "slack").delete
+    today, before = @all_on, slack.reload.attributes
+    going_live(today) do |told|
+      assert_equal [ before, true, false ], [ slack.reload.attributes, slack.valid?, slack.extension_on? ]
+      assert_not Extension.exists?(name: "slack")
+      assert_equal [ "extension:slack" ], told["goes_off"].keys.map { plain(it) }
     end
   end
 

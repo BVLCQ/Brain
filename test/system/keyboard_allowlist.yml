@@ -40,6 +40,7 @@ memory-recall-test: "Testar a recuperação on Configurações › Memória subm
 memory-rebuild-confirm: "Reconstruir, the confirm inside the preview the dropdown R opens on Configurações › Memória: it sits hidden until the dropdown is open, so a declared key would press an invisible control (§1); Tab reaches it, and the press then opens the confirm dialog, whose ⌘↵ is the dialog's own."
 shift-add: "Acrescentar turno on Rotina and on the setup's Você e sua rotina submits its form: ↵ in the time fields submits it, and Tab reaches the choice of days."
 shift-remove: "Tirar on each shift of Rotina and of the setup's Você e sua rotina: one per shift, so no one key; Tab reaches each."
+source-extension-on: "Ligar on the card of each stopped extension of Fontes: one per card, so no one key; Tab reaches each, and the dialog it opens has Esc and ⌘↵."
 source-switch: "The switch on each source of Fontes: one per source, so no one key; Tab reaches each."
 source-edit: "Editar on each source of Fontes: one per source, so no one key; Tab reaches each, and the dialog it opens has Esc and ⌘↵."
 source-remove: "Tirar on each source of Fontes: one per source, so no one key; Tab reaches each."

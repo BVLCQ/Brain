@@ -178,6 +178,10 @@ module ActiveSupport
       Current.set(**PRESENCE_CASES.fetch(who), &)
     end
 
+    # Extensions on or off as they are found, with no act of the owner's: what a test about something else needs.
+    def turn_on(*names) = names.each { |name| Extension.find_or_create_by!(name:) { it.version = "1.0.0" }.update!(enabled: true) }
+    def turn_off(*names) = Extension.where(name: names).find_each { it.update!(enabled: false) }
+
     # What an agent's or an unattended run's fact must state; the owner and the system have defaults.
     def provenance_of(who)
       who.in?(%i[ agent unattended ]) ? { prov: "observado", source: "SRC-0001" } : {}

@@ -1853,9 +1853,16 @@ pt-BR:
           zero: "Nenhuma fonte ligada."
           one: "1 fonte ligada, sem falhas."
           other: "%{count} fontes ligadas, sem falhas."
+        # `read` is the line above, with its space, when some are read.
+        stopped:
+          one: "%{read}1 fonte parada: a extensão que a lê está desligada, ou não está neste Brain."
+          other: "%{read}%{count} fontes paradas: a extensão que as lê está desligada, ou não está neste Brain."
         failing:
           one: "1 fonte falhou nas últimas leituras seguidas: %{sources}."
           other: "%{count} fontes falharam nas últimas leituras seguidas: %{sources}."
+        toolless:
+          one: "1 fonte espera as ferramentas de leitura: %{sources}. O agente não a lê até você dizer, em Fontes, quais são."
+          other: "%{count} fontes esperam as ferramentas de leitura: %{sources}. O agente não as lê até você dizer, em Fontes, quais são."
       auto_sync:
         ok: "A última rodada do Auto-sync não pede nada de você."
         silent: "A última rodada do Auto-sync rodou e não trouxe nada das fontes: %{sources}. Sincronizar agora roda de novo, com ou sem agente."
@@ -2786,8 +2793,8 @@ pt-BR:
           hint: "Quanto tempo para trás cada leitura olha: 12h, 2d, 1w, no máximo 14 dias. Documentos e repositórios são lidos na mudança."
         read_tools:
           label: "Ferramentas de leitura"
-          placeholder: "slack_read_channel"
-          hint: "As ferramentas do agente que podem ler esta fonte, separadas por vírgula. Em branco, valem as do tipo da fonte para o seu agente, quando ele as traz."
+          placeholder: "mcp__servidor__ferramenta"
+          hint: "O nome inteiro de cada ferramenta do agente que pode ler esta fonte, na forma mcp__servidor__ferramenta, separados por vírgula. Em branco, valem as do tipo da fonte para o seu agente, quando ele as traz."
       profile_update:
         title: "Editar o perfil"
         submit: "Salvar o perfil"
@@ -3585,10 +3592,12 @@ pt-BR:
           title: "O agente ainda não agiu sozinho hoje"
           text: "Ele só age sozinho com um sinal forte (card em Concluído, PR mesclado, reunião que aconteceu ou a sua palavra), quando a mudança fica dentro do Brain e dá para desfazer. O resto vira proposta em Revisão."
           review: "Ver a Revisão"
-        signal_sources_off: "%{sources} desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
-        signal_sources:
-          git_repos: "Repositórios Git"
-          google: "Granola ou Google Agenda, pelo agente"
+        # What his stopped sources do not bring. It says nothing of the signal itself: a document he saved by hand can still
+        # ground one.
+        signals_stopped:
+          one: "Fontes paradas, com a extensão desligada: %{signals}. Elas não trazem esse sinal enquanto estiverem paradas. Sem um sinal forte, o agente só propõe, em Revisão."
+          other: "Fontes paradas, com a extensão desligada: %{signals}. Elas não trazem esses sinais enquanto estiverem paradas. Sem um sinal forte, o agente só propõe, em Revisão."
+        signal_stopped: "%{extensions} (%{signal})"
         rule: "O agente só age sozinho quando a mudança fica dentro do Brain, dá para desfazer e há um sinal forte. O resto vira proposta em Revisão."
     # The hard signal an autonomous change rested on (D-01), as the drawer and "O que o agente fez sozinho" say it.
     evidence:
@@ -4594,6 +4603,12 @@ pt-BR:
         sources:
           none: "nenhuma fonte: o agente ainda não lê nada"
           failing: "%{count} fontes · %{failing} com falhas seguidas"
+          toolless:
+            one: "1 fonte · espera as ferramentas de leitura"
+            other: "%{count} fontes · %{toolless} sem ferramentas de leitura"
+          stopped:
+            one: "1 fonte · parada, sem extensão ligada para ler"
+            other: "%{count} fontes · %{stopped} sem extensão ligada para ler"
           reading:
             one: "1 fonte · só o que está lá é lido"
             other: "%{count} fontes · só o que está lá é lido"
@@ -5246,19 +5261,12 @@ pt-BR:
         title: "Fontes"
         purpose: "Só as fontes desta lista são lidas, e os repositórios que você acompanha em Repositórios. A primeira leitura olha a janela de cada uma; as seguintes, desde a última leitura (até 14 dias)."
         new: "Nova fonte"
-        kinds:
-          slack: "Slack"
-          jira: "Jira"
-          granola: "Granola"
-        extensions:
-          slack: "Slack"
-          jira: "Jira"
-          granola: "Granola"
         no_extension: "Sem extensão"
         count:
           one: "1 fonte"
           other: "%{count} fontes"
         extension_off: "extensão desligada · fontes paradas"
+        toolless: "O agente não lê esta fonte: o Brain não sabe os nomes das ferramentas de leitura do seu agente para este tipo. Peça a ele o nome inteiro de cada uma (mcp__servidor__ferramenta) e ponha em Editar."
         no_reader: "nada neste Brain lê estes tipos · fontes paradas"
         on_change: "lida na mudança"
         window: "primeira leitura: %{window}"
@@ -5827,6 +5835,7 @@ pt-BR:
     refusals:
       owner_only: "%{action}: o que o Brain lê é do dono presente; mude com ele, ou cite as palavras dele"
       kind_invalid: "%{action}: tipo de fonte '%{value}' não existe — use %{kinds}"
+      kind_none: "%{action}: tipo de fonte '%{value}' não existe, e nenhuma extensão que lê fontes está ligada; ligue uma em Extensões antes"
       kind_stopped: "%{action}: a extensão %{extension}, que lê fontes do tipo %{kind}, está desligada; ligue-a em Extensões antes"
       kind_unread: "%{action}: nenhuma extensão deste Brain lê fontes do tipo '%{kind}': a fonte '%{key}' não se lê"
       key_invalid: "%{action}: nome curto inválido: '%{value}' (minúsculas, números, '.', '_' e '-'; ex.: slack-time-dados)"
@@ -5834,6 +5843,7 @@ pt-BR:
       window_invalid: "%{action}: janela inválida: '%{value}' (use 12h, 1d, 2w…)"
       window_too_long: "%{action}: janela longa demais: '%{value}' — no máximo 14 dias"
       tools_invalid: "%{action}: as ferramentas de leitura são uma lista de nomes"
+      tool_name: "%{action}: '%{value}' não é o nome inteiro de uma ferramenta — peça ao seu agente o nome na forma mcp__servidor__ferramenta"
       unlisted: "%{action}: a fonte '%{key}' não está em Fontes: fonte que não está na lista não se lê"
       key_ambiguous: "%{action}: mais de um tipo de fonte tem o nome curto '%{key}' (%{kinds}): diga o kind"
       disabled: "%{action}: a fonte '%{key}' está desligada em Fontes: ela não se lê"

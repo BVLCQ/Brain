@@ -1,0 +1,7 @@
+pt-BR:
+  granola:
+    sources:
+      granola:
+        label: "Granola"
+        target_hint: "todas as reuniões"
+        sample: "1:1 com marina-demo"

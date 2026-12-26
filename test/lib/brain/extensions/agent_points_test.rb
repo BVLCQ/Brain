@@ -66,8 +66,8 @@ class Brain::Extensions::AgentPointsTest < ActiveSupport::TestCase
     assert_refused(:point_taken) { points_for("rolls").source_kind "forno-log", **WORDS }
   end
 
-  test "refuses a source kind of the Core's, with a name out of shape, without its words, or read in a way there is none" do
-    [ "slack", "Forno", "forno-", "-forno", "forno--log", "forno log", "forno.log", "f" * 41, "" ].each do |key|
+  test "refuses a source kind with a name out of shape, without its words, or read in a way there is none" do
+    [ "Forno", "forno-", "-forno", "forno--log", "forno log", "forno.log", "f" * 41, "" ].each do |key|
       assert_refused(:point_invalid, key.inspect) { source_kind key }
     end
     [ { signal: "o forno apitou" }, { on_change: "sim" }, { quiet: nil }, { label: "Forno" }, { target_hint: nil }, { sample: "" },

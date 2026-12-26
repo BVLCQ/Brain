@@ -6,8 +6,8 @@ require "test_helper"
 class SourceTest < ActiveSupport::TestCase
   setup do
     travel_to Time.utc(2026, 12, 18, 10)
-    Extension.create!(name: "slack", version: "1.0.0", enabled: true)
-    @slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d") }
+    turn_on "slack"
+    @slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d", read_tools: [ "mcp__conector__ler_canal" ]) }
   end
 
   # -- where a read starts ----------------------------------------------------------------------------------------------
@@ -112,7 +112,9 @@ class SourceTest < ActiveSupport::TestCase
     error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { @slack.report(outcome: "novidades", prov: "observado", source: "x") } }
     assert_match "está desligada", error.message
 
+    turn_on "jira"
     jira = acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma") }
+    turn_off "jira"
     error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { jira.report(outcome: "novidades", prov: "observado", source: "x") } }
     assert_match "extensão jira está desligada", error.message
 
@@ -193,6 +195,7 @@ class SourceTest < ActiveSupport::TestCase
     assert_equal @slack, Source.for_key("slack-padaria")
     assert_nil Source.for_key("slack-outra")
 
+    turn_on "jira"
     jira = acting_as(:owner) { Source.add(kind: "jira", key: "slack-padaria") }
     error = assert_raises(Brain::Error::Validation) { Source.for_key("slack-padaria") }
     assert_equal [ "kind", true ], [ error.details[:field], error.message.include?("jira, slack") ]
@@ -201,14 +204,15 @@ class SourceTest < ActiveSupport::TestCase
 
   # -- the kinds an extension registers (P4-12, P4-13, N-02, spec/11 §3) ------------------------------------------------
 
-  test "knows a kind only through its extension: google's four, git_repos' github, and the three still the Core's" do
+  test "knows a kind only through its extension: google's four, and one of each of the others, with none the Core's" do
     assert_equal({ "gmail" => "google", "gcal" => "google", "drive" => "google", "drive-doc" => "google", "github" => "git_repos",
       "slack" => "slack", "jira" => "jira", "granola" => "granola" }, Source::Kind.all.to_h { [ it.key, it.extension ] })
   end
 
   test "offers only the kinds of the extensions that are on, by name, and takes nothing new of one that is off" do
-    assert_equal %w[ granola jira slack ], Source.offered_kinds
-    turn_on "google"
+    turn_off "slack"
+    assert_empty Source.offered_kinds, "the Core brings no kind of its own"
+    turn_on "google", "granola", "jira", "slack"
     assert_equal [ "Agenda · Google", "Documento do Drive · Google", "Drive · Google", "Gmail · Google", "Granola", "Jira", "Slack" ], Source.offers.map(&:option)
     source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria", window: "2d") }
 
@@ -224,7 +228,7 @@ class SourceTest < ActiveSupport::TestCase
 
   test "keeps a source through its extension turned off and on again: its row and events untouched, only its reads stopped" do
     turn_on "google"
-    source = acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao", read_tools: [ "ler_documento" ]) }
+    source = acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao", read_tools: [ "mcp__conector__ler_documento" ]) }
     acting_as(:agent) { source.report(outcome: "falhou", error: "timeout", prov: "observado") }
     before = [ source.reload.attributes, source.events.pluck(:id, :action) ]
 
@@ -260,7 +264,7 @@ class SourceTest < ActiveSupport::TestCase
 
   test "brings back a source taken off, as it was, though its extension went off meanwhile" do
     turn_on "google"
-    source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria", window: "2d", read_tools: [ "ler_caixa" ]) }
+    source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria", window: "2d", read_tools: [ "mcp__conector__ler_caixa" ]) }
     before = source.reload.attributes.except("created_at", "updated_at")
     acting_as(:owner) { source.remove }
     turn_off "google"
@@ -277,14 +281,19 @@ class SourceTest < ActiveSupport::TestCase
     assert_equal %w[ mcp__claude_ai_Google_Calendar__list_events ], source.tools_for("claude-code")
     assert_equal [ [], [] ], [ source.tools_for("codex"), source.tools_for(nil) ], "no agent but the proven one has a list"
 
-    acting_as(:owner) { source.revise(read_tools: [ "listar_agenda" ]) }
-    assert_equal [ %w[ listar_agenda ] ] * 2, [ source.tools_for("claude-code"), source.tools_for("codex") ]
+    acting_as(:owner) { source.revise(read_tools: [ "mcp__conector__listar_agenda" ]) }
+    assert_equal [ %w[ mcp__conector__listar_agenda ] ] * 2, [ source.tools_for("claude-code"), source.tools_for("codex") ]
   end
 
-  test "refuses a kind no loaded extension reads, naming the ones offered" do
+  test "refuses a kind no loaded extension reads, naming the ones offered, or what to turn on when there is none" do
+    turn_on "jira"
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.add(kind: "balcao", key: "balcao-padaria") } }
 
-    assert_equal [ "kind", "source_added: tipo de fonte 'balcao' não existe — use granola, jira, slack" ], [ error.details[:field], error.message ]
+    assert_equal [ "kind", "source_added: tipo de fonte 'balcao' não existe — use jira, slack" ], [ error.details[:field], error.message ]
+
+    turn_off "jira", "slack"
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.add(kind: "balcao", key: "balcao-padaria") } }
+    assert_equal "source_added: tipo de fonte 'balcao' não existe, e nenhuma extensão que lê fontes está ligada; ligue uma em Extensões antes", error.message
   end
 
   test "keeps a source whose kind no extension here reads: never read, still switched, taken off and brought back as it was" do
@@ -306,8 +315,4 @@ class SourceTest < ActiveSupport::TestCase
     acting_as(:owner) { Event.where(action: "source_removed").order(:id).last.undo }
     assert_nil Source.find(on_change.id).window, "no window is made up for a source that had none"
   end
-
-  private
-    def turn_on(name) = Extension.find_or_create_by!(name:) { it.version = "1.0.0" }.update!(enabled: true)
-    def turn_off(name) = Extension.find_by!(name:).update!(enabled: false)
 end

@@ -1,7 +1,7 @@
 {
   "name": "P4-13b",
   "description": "Fontes and Nova fonte once the kinds come from the extensions: only the kinds of the extensions that are on, each by its extension's name; a source of Google's Agenda added; the card of an extension that is off, and the one of a kind nothing here reads, both stopped.",
-  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\"); Source.add(kind: \"slack\", key: \"slack-padaria\", window: \"2d\") }; Source.new(kind: \"balcao\", key: \"caderno-da-loja\", window: \"2d\").save!(validate: false)'. Start the server after that: demo:reset replaces the database file under a running one. The demo lists no source. Slack has no extension yet (P4-13c), so its card is the one of an extension that is off; `balcao` is a kind no extension here reads.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\"); Source.create!(kind: \"slack\", key: \"slack-padaria\", window: \"2d\") }; Source.new(kind: \"balcao\", key: \"caderno-da-loja\", window: \"2d\").save!(validate: false)'. Start the server after that: demo:reset replaces the database file under a running one. The demo lists no source. Slack's extension stays off, so its card is the one of an extension that is off; `balcao` is a kind no extension here reads.",
   "viewports": ["desktop"],
   "themes": ["light"],
   "video": false,

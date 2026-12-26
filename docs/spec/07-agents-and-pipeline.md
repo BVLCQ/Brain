@@ -311,8 +311,10 @@ daily and reports drift.
   - `gmail`, `gcal`, `slack`, `jira`, `drive`, `drive-doc`, `github`, `granola`.
 - Each kind is registered by an extension: `google` (`gmail`, `gcal`, `drive`, `drive-doc`), `slack`, `jira`,
   `granola` and `git_repos` (`github`). Fontes, its rules and the failure escalation are Core
-  (N-02). `google` and `git_repos` register theirs since P4-13b; `slack`, `jira` and `granola` are still the Core's until
-  P4-13c (`Source::Kind::CORE`).
+  (N-02), and the Core holds no list of kinds.
+- **A source nobody named the tools for** is not read: `slack`, `jira` and `granola` ship none, since nobody has seen their
+  names (ADR-0019 item 26). Fontes says so on the source, Saúde and Visão geral ask for them while it is on, and a round
+  does not count it as unread. The owner names a tool whole (`mcp__<server>__<tool>`); any other text is refused.
 - **A kind whose extension is off** is not on Nova fonte, and a new source of it is refused, naming the extension to turn on
   (O-05). The sources it already has keep their rows, events and undo; Fontes shows them as stopped (R14).
 - **A kind no extension here reads** (an extension that is gone) keeps its source too: Fontes puts it under "Sem extensão",

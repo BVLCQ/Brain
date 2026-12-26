@@ -14,7 +14,7 @@ class Configurations::SourceEntriesController < Configurations::BaseController
       window: { type: :string, max: 10 },
       read_tools: { type: :strings, input: :list, max_items: 50 }
     },
-    example: { kind: "slack", name: "slack-padaria", window: "2d", read_tools: [ "slack_read_channel" ] }
+    example: { kind: "slack", name: "slack-padaria", window: "2d", read_tools: [ "mcp__servidor__ler_canal" ] }
   command "settings.source_update", on: :update, kind: :owner_act, scope: :source, ui: true, inverse: "events.undo",
     params: { window: { type: :string, max: 10 }, read_tools: { type: :strings, input: :list, max_items: 50 }, enabled: { type: :boolean, input: :none } },
     example: { window: "3d" }

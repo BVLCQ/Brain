@@ -1,0 +1,17 @@
+# The Jira extension (G-03, G-07, N-02, spec/07 §7): the source it reads, always through the owner's agent and the agent's
+# own connector. Brain never calls Jira, so it declares no host and no door. A card in a done status is the hard signal
+# `tracker_done`: the agent reads the card, keeps it and closes the task by it, and Brain grounds it (ADR-0021 item 1).
+name: jira
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Jira"
+summary: "Cards do Jira lidos pelo seu agente, com as ferramentas de leitura que você disser em Fontes; um card em Concluído fecha a tarefa ligada (sinal forte)."
+category: sources
+requires: {}
+enhances: {}
+exports: {}
+reads: []
+records: []
+doors: {}
+routines: []
+egress: []

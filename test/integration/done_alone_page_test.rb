@@ -184,20 +184,34 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
     assert_select "[data-done-alone-empty] [data-next-step]"
     assert_select "[data-done-alone-empty] a[href=?]", reviews_path
     assert_select "table", 0
-    assert_select "[data-signal-sources-off]", 0
+    assert_select "[data-signals-stopped]", 0
     assert_no_broken_text
   end
 
-  test "says when a shipped signal source is off, and stays quiet once it is on" do
+  test "says which signals his stopped sources do not bring, and nothing of a kind he never listed or that another source brings" do
     close_alone(:agent, tasks(:forno), evidences(:forno_conferido))
+    notice = -> { get activity_done_alone_path; css_select("[data-signals-stopped]").map { it.text.squish } }
+    assert_empty notice.call, "every extension is off, and he listed no source"
 
-    get activity_done_alone_path
-    assert_select "[data-signal-sources-off]", text: "Repositórios Git, Granola ou Google Agenda, pelo agente desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
+    Source.create!(kind: "jira", key: "jira-reforma", window: "2d")
+    Source.create!(kind: "slack", key: "slack-padaria", window: "2d")
+    assert_equal [ "Fontes paradas, com a extensão desligada: Jira (card movido para Concluído). Elas não trazem esse sinal enquanto estiverem paradas. " \
+      "Sem um sinal forte, o agente só propõe, em Revisão." ], notice.call
 
-    acting_as(:owner) { Extension.turn_on("git_repos") }
-    get activity_done_alone_path
-    assert_select "[data-signal-sources-off]", text: /Granola ou Google Agenda, pelo agente desligada/
-    assert_select "[data-signal-sources-off]", text: /Repositórios Git/, count: 0
+    Repository.create!(path: "/srv/receitas-demo")
+    Source.create!(kind: "gcal", key: "agenda-da-padaria", window: "2d")
+    granola = Source.create!(kind: "granola", key: "reunioes", window: "2d")
+    assert_equal [ "Fontes paradas, com a extensão desligada: Jira (card movido para Concluído), Repositórios git (PR mesclado ou commit), " \
+      "Google e Granola (reunião que aconteceu). Elas não trazem esses sinais enquanto estiverem paradas. Sem um sinal forte, o agente só propõe, em Revisão." ], notice.call
+
+    turn_on "git_repos", "jira", "granola"
+    assert_match "desligada: Google (reunião que aconteceu)", notice.call.sole, "Granola waits for its tools, so it brings none"
+    granola.update!(read_tools: [ "mcp__conector__ler_reuniao" ])
+    assert_empty notice.call, "a meeting comes from Granola"
+
+    turn_off "jira"
+    Source.find_by!(kind: "jira").update!(enabled: false)
+    assert_empty notice.call, "one he switched off himself did not stop"
   end
 
   # P4-09 part B: a deliverable's rich done mark draws its closure like a close does (pick A of `sozinho`), and the win

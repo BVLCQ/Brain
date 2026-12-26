@@ -301,12 +301,11 @@ module Brain
       # a sample of what would arrive (the setup wizard's). `read_tools` are the tools each agent starts with, by the agent
       # (`"claude-code" => [ … ]`), judged by ReadTool: a source's own list replaces them. `on_change` says it is read when it
       # changes instead of by window (spec/07 §7), `quiet` that a read with nothing new leaves no report, so a round never
-      # names it as unread, and `signal` the hard signal it feeds, one of the closed list (G-07). Its name is never the
-      # Core's or another extension's kind (R13).
+      # names it as unread, and `signal` the hard signal it feeds, one of the closed list (G-07). Its name is never
+      # another extension's kind (R13): the Core has none.
       def source_kind(key, label:, target_hint:, sample:, read_tools: {}, signal: nil, on_change: false, quiet: false)
         unless SOURCE_KIND.match?(key.to_s) && [ label, target_hint, sample ].all? { LOCALE_KEY.match?(it.to_s) } && tools_by_agent?(read_tools) &&
-            (signal.nil? || ::Evidence::KINDS.include?(signal.to_s)) && [ on_change, quiet ].all? { it.in?([ true, false ]) } &&
-            !::Source::Kind.core?(key)
+            (signal.nil? || ::Evidence::KINDS.include?(signal.to_s)) && [ on_change, quiet ].all? { it.in?([ true, false ]) }
           refuse :point_invalid, field: "source_kind", key: key.to_s, point: point_name(:source_kind)
         end
         refuse_read_tools key, read_tools

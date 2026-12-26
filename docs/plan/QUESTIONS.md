@@ -40,7 +40,9 @@ Q-57 to Q-68 came up planning the setup wizard
 ([`plans/P8-04.md`](plans/P8-04.md) §13, its W1 to W12) and are the owner's; none blocks a row.
 Q-70 came up planning the source extensions (P4-13, split
 into six rows by P4-13a) and is the owner's: it decides how far the restriction of an Auto-sync round may open so that it
-reads his connectors. **P4-13e waits for it.** Q-73 to Q-75 came up building the declarative package (P7-01b) and are the
+reads his connectors. **P4-13e waits for it.** Q-93 came up building the three
+extensions of P4-13c, is the owner's, and blocks no row: it decides whether the upgrade turns them on for sources he already
+has. Q-73 to Q-75 came up building the declarative package (P7-01b) and are the
 owner's: they decide whether an extension's skill goes to an agent's folder, what happens when the files of one that
 is on change, and who turns on a package that brings one. Q-78 came up building the setup's A máquina (P8-04f), is the
 owner's, and blocks no row: it decides whether Brain starts with Windows itself. Q-91 came up building the draft of the plan (P8-04i),
@@ -1204,3 +1206,19 @@ document has only one, so Pedir de novo would have nowhere to go.
 - D Only on the page: closing the window loses it
 
 **Default until the owner answers: A, built by P8-04i.** If B or D: P8-04i's `Setup::PlanDraft` only. If C: a migration row first.
+
+### Q-93 Do Slack, Jira and Granola come on by themselves for the sources you already have? (2026-12-26)
+
+Until now you could list a Slack, Jira or Granola source on Fontes, but nothing in Brain read it: the card said "extensão
+desligada · fontes paradas", and there was no extension to turn on. Now there is one for each. The sources you have stay as
+they are, with the same name and settings.
+
+| Option | Trade-off |
+|---|---|
+| **A** They stay off, and the card on Fontes has "Ligar Slack" beside the sources | nothing starts that you did not start; one press for each of the three ← **recommended** |
+| B The upgrade turns on the extension of each kind you already have a source of | no press; but Brain turns on something you never turned on, and until you name each source's read tools Saúde would ask you for them |
+| C They stay off, and Revisão asks you once | you do not have to open Fontes to find out; one more item in Revisão for something you may not want |
+
+Importing from Brain 2 is another case: it turns on the extensions of the sources it brings, as you ruled (N-09).
+
+**Recommendation: A.** **Default until the owner answers: A, built in P4-13c.** If B or C: a small row of its own.

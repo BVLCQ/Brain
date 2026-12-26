@@ -101,9 +101,11 @@
       </section>
     <% end %>
 
-    <% if @signal_sources_off.any? %>
-      <div role="status" class="alert alert-soft alert-info text-sm" data-signal-sources-off>
-        <span><%= t(".signal_sources_off", sources: @signal_sources_off.map { t(".signal_sources.#{it}") }.join(", ")) %></span>
+    <% if @signals_stopped.any? %>
+      <div role="status" class="alert alert-soft alert-info text-sm" data-signals-stopped>
+        <span><%= t(".signals_stopped", count: @signals_stopped.size, signals: @signals_stopped.map { |signal, extensions|
+          t(".signal_stopped", extensions: extensions.to_sentence, signal: t("activities.evidence.kinds.#{signal}"))
+        }.join(", ")) %></span>
       </div>
     <% end %>
 

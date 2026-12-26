@@ -13,7 +13,7 @@ pt-BR:
       unrestrictable: "%{agent} está conectado, mas não pode rodar sozinho. %{reason}"
       done: "O agente rodou a atualização até o fim."
       done_partial: "O agente rodou a atualização, mas não leu: %{sources}."
-      done_no_sources: "O agente rodou a atualização até o fim; nenhuma fonte ligada para ler."
+      done_no_sources: "O agente rodou a atualização até o fim; nenhuma fonte com leitura a conferir."
       asked:
         one: "O agente rodou e deixou 1 pergunta para você na Revisão."
         other: "O agente rodou e deixou %{count} perguntas para você na Revisão."

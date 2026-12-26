@@ -1,0 +1,7 @@
+pt-BR:
+  slack:
+    sources:
+      slack:
+        label: "Slack"
+        target_hint: "canal expansao-demo"
+        sample: "caio-demo: o orçamento sai sexta"

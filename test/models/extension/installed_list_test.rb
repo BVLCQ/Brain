@@ -9,7 +9,7 @@ class Extension::InstalledListTest < ActiveSupport::TestCase
   test "files the officials by category, in the categories' order, and the others after them" do
     list = Extension::InstalledList.new
 
-    assert_equal [ [ "memory", %w[ hindsight ] ], [ "sources", %w[ google git_repos ] ], [ "portfolio", %w[ opportunities processes ] ], [ "operations", %w[ encomendas batches ] ],
+    assert_equal [ [ "memory", %w[ hindsight ] ], [ "sources", %w[ google granola jira git_repos slack ] ], [ "portfolio", %w[ opportunities processes ] ], [ "operations", %w[ encomendas batches ] ],
       [ "install", %w[ brain2_import ] ], [ "other", %w[ caderno intruder opportunity_drive reports ] ] ],
       list.officials_by_category.map { |category, cards| [ category, cards.map(&:name) ] }
     assert_equal %w[ recall_lite ], list.others.map(&:name)

@@ -355,8 +355,14 @@ class Brain2::Writer
       owner = Person.find_by(owner: true)
       Profile.create!(name: owner&.name || @settings.dig("owner", "name"), role: owner&.role, email: owner&.email, about: @profile.presence)
       Array(@settings["shifts"]).each { Shift.create!(it.slice("weekday", "start_time", "end_time")) }
+      turn_on_readers
       Array(@settings["sources"]).each { write_source(it) }
       Array(@settings["skipped_sources"]).each { adjust(it["key"], "source_incomplete") }
+    end
+
+    # The extensions that read what he had in Brain 2 come on with it (N-09, spec/09).
+    def turn_on_readers
+      Array(@settings["sources"]).filter_map { Source::Kind.find(it["kind"])&.extension }.uniq.each { Extension.turn_on(it, prov: "sistema") }
     end
 
     def write_source(source)

@@ -7,7 +7,7 @@ class AutoSync::ReadingTest < ActiveSupport::TestCase
   setup do
     travel_to Time.utc(2026, 12, 18, 10)
     Extension.create!(name: "slack", version: "1.0.0", enabled: true)
-    @slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d") }
+    @slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d", read_tools: [ "mcp__conector__ler_canal" ]) }
   end
 
   test "counts the pulls the run itself recorded, complete when every key pulled" do
@@ -49,6 +49,15 @@ class AutoSync::ReadingTest < ActiveSupport::TestCase
     assert_equal [ "slack-padaria" ], AutoSync::Reading.of(run).missed
   end
 
+  test "leaves out a source nobody named the tools for, and counts it once he does" do
+    turn_on "jira"
+    jira = acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma") }
+    assert_equal [ "slack-padaria" ], AutoSync::Reading.of(started_round).missed, "running again would not read it"
+
+    acting_as(:owner) { jira.revise(read_tools: [ "mcp__conector__buscar" ]) }
+    assert_equal [ "jira-reforma", "slack-padaria" ], AutoSync::Reading.of(Run.last).missed
+  end
+
   test "leaves github, drive-doc, drive and granola out of the count, and says there is nothing to read when only they remain" do
     @slack.update!(enabled: false)
     extensions(:google).update!(enabled: true)
@@ -70,11 +79,13 @@ class AutoSync::ReadingTest < ActiveSupport::TestCase
 
   test "reads only the sources of an extension that is on, and only those that are on" do
     extensions(:google).update!(enabled: true)
+    turn_on "jira"
     acting_as(:owner) do
-      Source.add(kind: "jira", key: "jira-reforma")
+      Source.add(kind: "jira", key: "jira-reforma", read_tools: [ "mcp__conector__buscar" ])
       Source.add(kind: "gcal", key: "calendario", window: "2d")
     end
     @slack.update!(enabled: false)
+    turn_off "jira"
 
     reading = AutoSync::Reading.of(started_round)
     assert_equal [ "calendario" ], reading.missed, "a source that is off and one whose extension is off read nothing"

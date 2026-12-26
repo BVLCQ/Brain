@@ -107,6 +107,10 @@ class Configurations::Overview
         [ "falta", summary(:sources, :none) ]
       elsif failing.positive?
         [ "aviso", summary(:sources, :failing, count: sources.size, failing:) ]
+      elsif (toolless = sources.count(&:toolless?)).positive?
+        [ "aviso", summary(:sources, :toolless, count: sources.size, toolless:) ]
+      elsif (stopped = sources.count(&:stopped?)).positive?
+        [ stopped == sources.count(&:enabled) ? "desligado" : "ok", summary(:sources, :stopped, count: sources.size, stopped:) ]
       else
         [ "ok", summary(:sources, :reading, count: sources.size) ]
       end

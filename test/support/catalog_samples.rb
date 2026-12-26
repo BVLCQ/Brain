@@ -54,8 +54,8 @@ module CatalogSamples
     # Configurações' writes (P3-13).
     "settings.area_update" => { slug: "producao" },
     "settings.shift_remove" => -> { { id: Shift.add(days: "7", start_time: "09:00", end_time: "12:00").sole.id } },
-    "settings.source_update" => -> { { id: Source.add(kind: "slack", key: "slack-amostra-edicao", window: "2d").id } },
-    "settings.source_remove" => -> { { id: Source.add(kind: "slack", key: "slack-amostra-tirar", window: "2d").id } },
+    "settings.source_update" => -> { { id: slack_source("slack-amostra-edicao").id } },
+    "settings.source_remove" => -> { { id: slack_source("slack-amostra-tirar").id } },
     "settings.repository_remove" => -> { { id: Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
     "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); { agent: "claude-code" } },
     "settings.door_on" => { door: "backup" }, "settings.door_off" => -> { DoorSetting.new(door: "exports").turn_on; { door: "exports" } },
@@ -81,6 +81,7 @@ module CatalogSamples
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },
+    "settings.source_add" => -> { turn_on "slack" },
     # A read is reported for a listed source of an extension that is on (P4-07): the bakery's Slack channel.
     "sources.report" => -> { slack_source },
     # The fetch runs while git_repos is on (P4-07 part B), over a repository the demo does not follow: a real clone of a
@@ -145,10 +146,10 @@ module CatalogSamples
       Repository.add(path: folder)
     end
 
-    # The bakery's Slack channel on Fontes, with the slack extension on.
-    def slack_source
-      Extension.find_or_create_by!(name: "slack") { it.version = "1.0.0" }.update!(enabled: true)
-      Source.find_by(kind: "slack", key: "slack-forno-e-farinha") || Source.add(kind: "slack", key: "slack-forno-e-farinha", window: "2d")
+    # A Slack channel of the bakery on Fontes, with the slack extension on.
+    def slack_source(key = "slack-forno-e-farinha")
+      turn_on "slack"
+      Source.find_by(kind: "slack", key:) || Source.add(kind: "slack", key:, window: "2d")
     end
 
     # The record's param, made once for the test that asks for it.

@@ -23,7 +23,7 @@ class Event::RemovalTest < ActiveSupport::TestCase
   AGENTS = %w[ artifact_removed doc_unlinked ].freeze
 
   setup do
-    acting_as(:owner) { extensions(:processes).turn_on }
+    acting_as(:owner) { %w[ processes slack ].each { Extension.turn_on(it) } }
     @clones = Pathname(Dir.mktmpdir("clones-demo"))
     Shift.where(weekday: 7).delete_all
   end

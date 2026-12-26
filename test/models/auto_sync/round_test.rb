@@ -177,7 +177,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
 
     @harness_machine.answer = ->(_call) { agent_result }
     run = acting_as(:owner) { AutoSync.start_now }.tap(&:execute_now)
-    assert_equal [ "feito", "O agente rodou a atualização até o fim; nenhuma fonte ligada para ler." ],
+    assert_equal [ "feito", "O agente rodou a atualização até o fim; nenhuma fonte com leitura a conferir." ],
       run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
     assert AccessToken.find_by!(name: "Auto-sync run-#{run.id}").revoked?
 
@@ -214,7 +214,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     Extension.create!(name: "slack", version: "1.0.0", enabled: true)
     extensions(:google).update!(enabled: true)
     sources = acting_as(:owner) do
-      [ Source.add(kind: "slack", key: "slack-padaria", window: "2d"), Source.add(kind: "gmail", key: "caixa-da-padaria", window: "3d") ]
+      [ Source.add(kind: "slack", key: "slack-padaria", window: "2d", read_tools: [ "mcp__conector__ler_canal" ]), Source.add(kind: "gmail", key: "caixa-da-padaria", window: "3d") ]
     end
 
     # A clean exit that pulled nothing: the round says so, and Saúde's words are the step's.
@@ -255,7 +255,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     end
     @harness_machine.answer = ->(_call) { agent_result }
     run = acting_as(:owner) { AutoSync.start_now }.tap(&:execute_now)
-    assert_equal [ "feito", "O agente rodou a atualização até o fim; nenhuma fonte ligada para ler." ],
+    assert_equal [ "feito", "O agente rodou a atualização até o fim; nenhuma fonte com leitura a conferir." ],
       run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
   end
 

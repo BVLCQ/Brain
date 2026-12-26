@@ -169,13 +169,19 @@ module Health::Checks
     end
   end
 
-  # Sources that failed their last reads in a row, as Visão geral counts them, of those that are read.
+  # Sources that failed their last reads in a row, then those that wait for their tools, as Visão geral counts them. One
+  # that is stopped warns of nothing, since he may have chosen it, and is never counted among those that are read.
   def sources
     sources = Source.where(enabled: true).order(:kind, :key)
     failing = sources.select(&:failing?)
 
     if failing.any?
       finding :sources, "aviso", :failing, count: failing.size, sources: failing.map { "#{it.kind} #{it.key}" }.to_sentence, link: "sources"
+    elsif (toolless = sources.select(&:toolless?)).any?
+      finding :sources, "aviso", :toolless, count: toolless.size, sources: toolless.map { "#{it.kind} #{it.key}" }.to_sentence, link: "sources"
+    elsif (stopped = sources.select(&:stopped?)).any?
+      read = sources.size - stopped.size
+      finding :sources, "ok", :stopped, count: stopped.size, read: ("#{I18n.t("health.checks.sources.ok", count: read)} " if read.positive?)
     else
       finding :sources, "ok", :ok, count: sources.count
     end

@@ -32,6 +32,7 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
   end
 
   test "adds a source with n, and turns a door on with l through the confirm gate" do
+    turn_on "slack"
     visit settings_sources_path
     focus_page
     press "n"
@@ -250,8 +251,9 @@ class SettingsWritesBMobileSystemTest < MobileSystemTestCase
   end
 
   # P4-13b: the longest names Fontes has, a card whose extension is off and one nothing here reads, at 390 px.
-  test "fits Fontes and Nova fonte on a phone, with its sources stopped and with wide letters" do
-    extensions(:google).update!(enabled: true)
+  test "fits Fontes and Nova fonte on a phone, with its sources stopped or waiting for their tools and with wide letters, and turns one on" do
+    turn_on "google", "jira"
+    acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma-da-segunda-loja") }
     acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao-de-queijo-com-parmesao-e-manteiga-da-padaria") }
     Source.new(kind: "balcao", key: "caderno-da-loja", window: "2d").save!(validate: false)
     visit new_settings_source_entry_path
@@ -263,8 +265,15 @@ class SettingsWritesBMobileSystemTest < MobileSystemTestCase
     visit settings_sources_path
     assert_selector "[data-source-group=google] [data-extension-off]", text: "extensão desligada · fontes paradas"
     assert_selector "[data-source-group=sem-extensao] [data-extension-off]", text: "nada neste Brain lê estes tipos"
+    assert_selector "[data-source=jira] [data-toolless]", text: "o Brain não sabe os nomes das ferramentas de leitura"
     assert_fits_with_wide_letters
     assert_no_axe_violations
+
+    click_link "Ligar Google"
+    within("dialog[open]") { click_button "Ligar" }
+    assert_current_path settings_sources_path
+    assert_no_selector "[data-source-group=google] [data-extension-off]"
+    assert Extension.on.exists?(name: "google")
   end
 
   # Auto-sync's card at 390×844 (P4-11a): the switches stacked, the time before the first shift a touch away, and the

@@ -12,14 +12,14 @@ class Setup::ExtensionChoicesTest < ActiveSupport::TestCase
     load_package
     Extension.create!(name: "intruder", version: "0.1.0", kind: Extension::Native::KIND, source: "local")
 
-    assert_equal %w[ hindsight git_repos google batches encomendas caderno opportunities processes ].sort, choices.cards.map(&:name).sort
-    assert_equal %w[ hindsight google git_repos ], choices.cards.first(3).map(&:name), "by category, then by title"
+    assert_equal %w[ hindsight git_repos google granola jira slack batches encomendas caderno opportunities processes ].sort, choices.cards.map(&:name).sort
+    assert_equal %w[ hindsight google granola jira git_repos slack ], choices.cards.first(6).map(&:name), "by category, then by title"
   end
 
   test "ticks the memory and the agent's sources on his first visit alone, and never one he turned on or off before" do
-    assert_equal %w[ google hindsight ], ticked, "Brain reads the repositories itself"
+    assert_equal %w[ google granola hindsight jira slack ], ticked, "Brain reads the repositories itself"
     Extension.create!(name: "google", version: "1.0.0")
-    assert_equal %w[ hindsight ], ticked, "it was here, off, before the step"
+    assert_equal %w[ granola hindsight jira slack ], ticked, "it was here, off, before the step"
 
     assert save
     assert_empty ticked, "he chose nothing, and that is his answer"
@@ -32,7 +32,7 @@ class Setup::ExtensionChoicesTest < ActiveSupport::TestCase
 
     card = card("hindsight")
     assert_equal [ true, false, false ], [ card.on, card.ticked, card.tickable? ]
-    assert_equal 2, choices.ticked
+    assert_equal 5, choices.ticked
   end
 
   test "turns on what he ticked with what it requires, in one act that one undo takes back" do

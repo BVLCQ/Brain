@@ -128,11 +128,23 @@ class Source < ApplicationRecord
       found.first
     end
 
+    # A tool he names now is written whole, as a connector's is (`mcp__<server>__<tool>`). What it does is not judged here.
+    def refuse_tool_names(verb, tools)
+      if (name = tools.find { !Brain::Extensions::ReadTool::FORM.match?(it) })
+        raise refusal(verb, :tool_name, field: :read_tools, value: name.first(80))
+      end
+    end
+
     private
       def refuse_stopped(kind)
         if (known = Kind.find(kind)) && offered_kinds.exclude?(kind)
           raise refusal(:added, :kind_stopped, field: :kind, kind: known.label, extension: known.extension_title)
         end
+      end
+
+      def refuse_unknown(verb, kind)
+        kinds = offered_kinds
+        raise refusal(verb, kinds.any? ? :kind_invalid : :kind_none, field: :kind, value: kind.first(40), kinds: kinds.join(", "))
       end
 
       # A removed source, undone: the same source again on its own row (ids are never reused, AUTOINCREMENT), so its
@@ -162,11 +174,12 @@ class Source < ApplicationRecord
       # comes back (`returning`) under the key, the kind and the window it had.
       def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil, short: true, returning: false)
         kind, key = kind.to_s.squish, key.to_s.squish
-        raise refusal(verb, :kind_invalid, field: :kind, value: kind.first(40), kinds: offered_kinds.join(", ")) unless returning || kinds.include?(kind)
+        refuse_unknown(verb, kind) unless returning || kinds.include?(kind)
         raise refusal(verb, :key_invalid, field: :key, value: key.first(80)) if short && !KEY.match?(key)
         raise refusal(verb, :key_taken, field: :key, key:) if exists?(kind:, key:)
 
         record = new(id:, kind:, key:, read_tools: clean_tools(read_tools), returning:)
+        refuse_tool_names(verb, record.read_tools) unless returning
         record.window = window.to_s.squish.presence || (DEFAULT_WINDOW unless returning) unless record.read_on_change?
         record.tap { it.refuse_invalid(verb) }
       end
@@ -263,6 +276,17 @@ class Source < ApplicationRecord
     enabled && consecutive_failures >= Configurations::Overview::FAILING_READS && extension_on?
   end
 
+  # Listed to be read, with nothing to read it: its extension is off, or gone from this Brain.
+  def stopped? = enabled && !extension_on?
+
+  def read? = enabled && extension_on? && !toolless?
+
+  # A source that would be read, but with no tools for it (ADR-0019 item 26): neither its extension nor the owner names one,
+  # so the agent's list says none and the agent leaves it. Fontes and Saúde ask him for them.
+  def toolless?
+    enabled && read_tools.blank? && registered_kind&.toolless? == true && extension_on?
+  end
+
   # Brain 2's `watch edit`: the window, the read tools (the whole list) and whether it is read at all. An edit that
   # changes nothing records nothing; its inverse is the edit back.
   def revise(prov: nil, source: nil, **changes)
@@ -274,6 +298,8 @@ class Source < ApplicationRecord
       before = state
       self.window = changes["window"].to_s.squish.presence if changes.key?("window") && !read_on_change?
       self.read_tools = self.class.clean_tools(changes["read_tools"]) if changes.key?("read_tools")
+      # The names the source has stay, and an undo brings back the ones it had.
+      self.class.refuse_tool_names(:revised, read_tools - before["read_tools"]) unless Current.undoing
       self.enabled = changes["enabled"] == true || changes["enabled"].to_s == "true" if changes.key?("enabled")
       refuse_invalid(:revised)
 

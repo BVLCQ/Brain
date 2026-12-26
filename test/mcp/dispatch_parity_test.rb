@@ -72,8 +72,8 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     },
     # Rotina, Fontes, Repositórios and Portas (P3-13), each on a record made by the owner for the test.
     "settings.shift_remove" => -> { { "id" => acting_as(:owner) { Shift.add(days: "7", start_time: "09:00", end_time: "12:00") }.sole.id } },
-    "settings.source_update" => -> { { "id" => acting_as(:owner) { Source.add(kind: "slack", key: "slack-amostra-edicao", window: "2d") }.id } },
-    "settings.source_remove" => -> { { "id" => acting_as(:owner) { Source.add(kind: "slack", key: "slack-amostra-tirar", window: "2d") }.id } },
+    "settings.source_update" => -> { { "id" => slack_source("slack-amostra-edicao").id } },
+    "settings.source_remove" => -> { { "id" => slack_source("slack-amostra-tirar").id } },
     "settings.repository_remove" => -> { { "id" => Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
     "settings.door_on" => { "door" => "backup" },
     "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); { "agent" => "claude-code" } },
@@ -101,6 +101,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   SETUPS = {
     "settings.profile_update" => -> { profile }, "settings.profile_propose" => -> { profile },
     "settings.profile_apply" => -> { proposed_profile }, "settings.profile_discard" => -> { proposed_profile },
+    "settings.source_add" => -> { turn_on "slack" },
     # A read is reported for a listed source of an extension that is on (P4-07): the bakery's Slack channel.
     "sources.report" => -> { slack_source },
     # The fetch runs while git_repos is on (P4-07 part B); the demo follows no repository, so it fetches none.
@@ -467,10 +468,10 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
       Profile.current.tap { |profile| acting_as(:owner) { profile.revise(name: "Você (demo)", role: "sócio-padeiro") } if profile.new_record? }
     end
 
-    # The bakery's Slack channel on Fontes, with the slack extension on.
-    def slack_source
-      Extension.find_or_create_by!(name: "slack") { it.version = "1.0.0" }.update!(enabled: true)
-      Source.find_by(kind: "slack", key: "slack-forno-e-farinha") || acting_as(:owner) { Source.add(kind: "slack", key: "slack-forno-e-farinha", window: "2d") }
+    # A Slack channel of the bakery on Fontes, with the slack extension on.
+    def slack_source(key = "slack-forno-e-farinha")
+      turn_on "slack"
+      Source.find_by(kind: "slack", key:) || acting_as(:owner) { Source.add(kind: "slack", key:, window: "2d") }
     end
 
     # Each proposal says something new: the one before may have been applied already.

@@ -1,7 +1,8 @@
 # 0019 — The readings of sources
 
 **Status:** accepted (interpretation of G-03 as amended by N-02, G-04, spec/07 §7, spec/06 §7 and spec/03 §5; items 1–6
-from P4-07 part A, items 7–13 from part B, items 14–20 from #71). The owner may overrule any item, and each one names its fallback.
+from P4-07 part A, items 7–13 from part B, items 14–20 from #71, items 21–25 from P4-13b, items
+26–29 from P4-13c). The owner may overrule any item, and each one names its fallback.
 
 ## Context
 
@@ -30,8 +31,8 @@ command.
 3. **Only a source that is read takes a report.** A source that is off, or whose extension is off, is not read (G-03,
    spec/11 §5.2), so a report for it is refused, as is a key not on Fontes. Those sources
    are listed apart (`left_out`, `extensao_desligada`), as Fontes shows them off. `google` and `git_repos` register their
-   kinds since P4-13b; `slack`, `jira` and `granola` have no extension until P4-13c, so theirs stay listed apart.
-   - *Fallback:* read the kinds of extensions not installed yet as the Core's, until P4-13c.
+   kinds since P4-13b, and `slack`, `jira` and `granola` theirs since P4-13c.
+   - *Fallback:* none needed now that every kind has its extension.
 4. **A report is any presence's fact, never undone.** Recording what was read is the point of the unattended run; a
    report changes only the source's read history (last read, failures, error), never what is read or how, so it needs
    no owner. It is an event, sourced to the source's key, and the next read counts over it.
@@ -155,8 +156,8 @@ overrule:
     - *Fallback:* copy the default into the row when the source is listed, as P4-12 did.
 22. **A new source of a kind whose extension is off is refused**, not only left out of Nova fonte, on every face, and the
     refusal names the extension to turn on. A source that is already there, one brought back by an undo, a door's own and a
-    watched document are not new requests of the owner's on Fontes, and are not held to it. `slack`, `jira` and `granola`
-    stay offered until their extensions exist (P4-13c).
+    watched document are not new requests of the owner's on Fontes, and are not held to it. With none of these extensions on,
+    Nova fonte offers no kind, and the refusal says that one has to be turned on first.
     - *Fallback:* take it, and show it stopped.
 23. **A source whose kind nothing here reads is kept as it is.** Its kind and window are judged when they are given, not again
     on a row that has them, so it can be switched off, taken off and brought back. It is listed apart with a reason of its
@@ -172,5 +173,29 @@ overrule:
     - *Fallback:* a closed list of the read tools of each connector.
 25. **The Core still names two kinds**: `drive-doc`, which a watched document link is read by (#71), and `drive` and
     `drive-doc`, which the opportunity door lists (spec/06 §7). Both are the Core's own features asking for a kind, not a
-    list of the kinds there are.
+    list of the kinds there are. The class a snapshot is filed under (`Original::Classifiable::SNAPSHOT_PREFIXES`) goes by
+    the start of its key, as in Brain 2, and says nothing of what can be read, so it stays the Core's with any extension off.
     - *Fallback:* the extension declares which of its kinds a watched document uses.
+26. **`slack`, `jira` and `granola` ship no read tool, for any agent** (P4-13c). A name ships only when the repository records
+    it as seen working. The plan's names for these three come from catalogues and vendors' pages, and Q-70 says so. Until the
+    owner names a source's tools, the agent's list gives none and the agent leaves the source; Fontes says it on the source,
+    and Saúde and Visão geral ask him for them. A round does not count it as unread, since running again would not read it.
+    A name he types is the whole one (`mcp__<server>__<tool>`), and any other text is refused, so that a source does not look
+    ready with one that no agent has. Whether his tool only reads is not judged here (P4-13e), and the names a source already
+    has stay, through an edit and an undo. The names go into the extension once a run has shown them, and every source
+    without a list of its own has them at once (item 21).
+    - *Fallback:* ship the plan's names. A wrong one is refused by the agent, and the source shows as not read.
+27. **The upgrade turns no extension on.** A Slack, Jira or Granola source listed before these extensions existed was never
+    read (item 3) and was shown stopped. It stays whole, valid and by the same name, still stopped, with **Ligar** on its
+    card. Turning the extension on for him would press a switch he never pressed (Q-93).
+    - *Fallback:* turn on, at the first start after the upgrade, the extension of each kind he already has a source of.
+28. **The import turns on the extensions that read the sources it brings**, before it writes them (N-09, spec/09), the ones of
+    sources that were off included: the source keeps its own switch. It takes a source whatever its extension's state is.
+    - *Fallback:* leave them off, and Fontes shows the sources stopped.
+29. **What stopped is his source, not the signal** (P4-13c). "O que o agente fez sozinho" names a hard signal when a source of
+    his that would bring it is stopped, its extension off, and no other source of his that is read brings it: Granola is
+    enough for meetings, once he lists a source of it. Which kind feeds which signal comes from the registry, and a followed
+    repository is a source too (item 13). It never says that the signal itself stopped, since a document he saves by hand can
+    still ground one, and says nothing of a kind he never listed. Saúde and Visão geral count the stopped sources apart from
+    those that are read, with no warning: he may have chosen it.
+    - *Fallback:* say it when every extension that feeds the signal is off, whatever he listed.

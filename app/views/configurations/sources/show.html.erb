@@ -1,7 +1,8 @@
 <%# Fontes (G-03), the owner's pick C of `cfg-fontes` ("Agrupada pela extensão"): Nova fonte (n) on top, then one card
     per extension that reads a kind, its sources inside, each with its window, its last read and failures, its switch,
-    Editar and Tirar. An extension that is off reads nothing: its card says so, and no source in it shows as read. So does
-    the card of the kinds no extension here reads. Only listed sources are read. %>
+    Editar and Tirar. An extension that is off reads nothing: its card says so, with the way to turn it on, and no source in
+    it shows as read. So does the card of the kinds no extension here reads. A source nobody named the tools for says that it
+    waits for them. Only listed sources are read. %>
 <% content_for :title, t(".title") %>
 <% content_for :page_actions do %>
   <%= hotkey_link_to t(".new"), new_settings_source_entry_path, key: "n", class: "btn btn-sm btn-primary", data: { command: "source-new" } %>
@@ -18,12 +19,16 @@
           <span class="text-sm text-muted"><%= t(".count", count: sources.size) %></span>
           <% unless on %>
             <span class="badge badge-sm badge-ghost h-auto max-w-full whitespace-normal" data-extension-off><%= extension ? t(".extension_off") : t(".no_reader") %></span>
+            <% if extension %>
+              <%= link_to t("configurations.extensions.switch.turn_on", title: sources.first.registered_kind.extension_title), new_settings_extension_activation_path(extension, return_to: settings_sources_path),
+                class: "btn btn-xs h-auto max-w-full whitespace-normal", data: { command: "source-extension-on" } %>
+            <% end %>
           <% end %>
         </div>
         <ul class="flex flex-col">
           <% sources.each do |source| %>
             <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-soft py-2 first:border-t-0" data-source="<%= source.kind %>" data-source-id="<%= source.id %>">
-              <%= settings_level_dot(source.enabled && on ? (source.failing? ? "aviso" : "ok") : "desligado") %>
+              <%= settings_level_dot(source.enabled && on ? (source.failing? || source.toolless? ? "aviso" : "ok") : "desligado") %>
               <span class="min-w-40 flex-1">
                 <span class="font-medium"><%= source.key %></span>
                 <span class="badge badge-sm badge-ghost"><%= source.registered_kind&.label || source.kind %></span>
@@ -33,6 +38,7 @@
                   <% if source.consecutive_failures.positive? %> · <%= t(".failures", count: source.consecutive_failures) %><% end %>
                 </span>
                 <% if source.last_error.present? %><span class="block text-xs text-muted wrap-anywhere"><%= theirs(source.last_error) %></span><% end %>
+                <% if source.toolless? %><span class="block text-xs" data-toolless><%= t(".toolless") %></span><% end %>
               </span>
               <%= button_to settings_source_entry_path(source), method: :patch, params: { source: { enabled: !source.enabled } },
                 class: "toggle toggle-sm toggle-success shrink-0", form: { class: "contents" }, role: "switch", title: (label = source.enabled ? t(".turn_off", key: source.key) : t(".turn_on", key: source.key)),
