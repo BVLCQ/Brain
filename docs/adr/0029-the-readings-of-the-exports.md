@@ -2,7 +2,7 @@
 
 **Status:** accepted (interpretation of J-03, J-09, E-18, K-05, spec/06 §2 and §4, and the owner's pick A of `mapa`,
 P6-03). The owner may overrule any item; each names its fallback. Items 1, 2 and 10 are built with P6-03b; 3, 5, 8 and 11 to
-15 with P6-03c; the others bind the parts that build them (P6-03d and P6-03e).
+15 with P6-03c; 4, 6, 7 and 16 to 21 with P6-03d; item 9 is P6-04's.
 
 ## Context
 
@@ -81,6 +81,35 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
     leaves the change open at its old address: the look tries for as long as it is away, says why in the log once for each
     reason, and ends it if the folder comes back there. Exports to another folder do not wait for it.
     - *Fallback:* only the next export or undo ends it.
+16. **Asking for Drive and sending there are two acts.** `doors.export` with `drive` (the folder's link) writes the local files
+    and asks, and nothing leaves; the export then waits in Revisão, where `doors.export_send` is the door, behind
+    `exact_payload`. The task's row puts the gate on `doors.export` itself: one command would then have a gate or none by its
+    params, and its dialog would show a text whose file is not written yet, against item 5. "Não enviar" (`doors.export_drop`)
+    takes the request back.
+    - *Fallback:* one command, with a gate only when Drive is asked for.
+17. **One yes is one send.** Spec/06 §2 lets a failed run be retried under the same yes. An export's is not: whatever stopped it,
+    the next send is approved again, on a payload that now says what was found (the revision, the trash, a send nothing
+    confirms). Only a run that never reached the agent goes on under the yes it had, and only while
+    what he was shown is still what would leave. The export's code is in the payload, so no two exports share a yes.
+    - *Fallback:* the runner's one retry, under the same yes.
+18. **What Brain knows of the Doc is read from its runs, and kept nowhere else.** The register's row is written before the agent
+    starts and the attempt when it answered, so a stop between any two steps is seen as what it is. `exports.links` and
+    `exports.attempt_id` stay empty. The Doc is one for each kind and record, whichever folder he names later: the folder counts
+    only when a Doc is made. After the reply is lost, Brain cannot know whether a first Doc was made: it says so, and asks him to
+    look before he sends again.
+    The same text exported again asks for a new look, since the Doc may have changed on Drive, where Brain does not see it.
+    - *Fallback:* one Doc for each folder.
+19. **A Doc that is not as Brain left it is written over only after he was told.** The agent looks first, and writes with the
+    revision required. Another revision with the same text is no edit. In the trash or out of reach: nothing is written, and the
+    next yes covers both ends, the same Doc if he brought it back, a new one (with a new link, which the warning says) if not.
+    - *Fallback:* a Doc he edited is never written over, and he empties it by hand.
+20. **The Doc holds the Markdown as plain text, signs and all**, since what is sent must be what he approved and what is read back
+    must be comparable. The compare is of the whole text but the line ends at its end. The look, the comments and the suggestions
+    are not compared, and the attempt says so (`read_back.not_compared`).
+    - *Fallback:* the agent formats it, and only the words are compared.
+21. **A text longer than the agent's prompt takes (10,000 characters with the instructions) is refused**, with the Google Drive for
+    desktop folder as the way on. Nothing is cut and nothing is sent in parts.
+    - *Fallback:* sent in parts, each read back.
 
 ## Consequences
 

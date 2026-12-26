@@ -54,6 +54,15 @@ class Export::Shelf
   # Whether a version's file is on this disk, kept or in its place.
   def holds?(extension, digest) = whole?(extension, digest) || digest_of(place(extension)) == digest
 
+  # The bytes of a version, kept or in its place, or nil when neither file is that version any more.
+  def read(extension, digest)
+    [ place(extension), kept(extension, digest) ].each do |path|
+      bytes = open_plain(path) { it.binmode.read }
+      return bytes if bytes && Digest::SHA256.hexdigest(bytes) == digest
+    end
+    nil
+  end
+
   # Takes away what this export made and could not use, while it is what it made, and the drafts a kill left.
   def drop(made)
     made.each { |extension, digest| kept(extension, digest).delete if whole?(extension, digest) }
@@ -148,11 +157,11 @@ class Export::Shelf
 
     def whole?(extension, digest) = digest.present? && digest_of(kept(extension, digest)) == digest
 
+    def digest_of(path) = open_plain(path) { Original::Shelf.sha256_of(it) }
+
     # nil for what is no plain file, is not there or cannot be read. A link is never followed.
-    def digest_of(path)
-      if path.lstat.file?
-        File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) { Original::Shelf.sha256_of(it) }
-      end
+    def open_plain(path, &)
+      File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK, &) if path.lstat.file?
     rescue Errno::ENOENT, Errno::ELOOP, Errno::EACCES
       nil
     rescue Errno::EDEADLK, Errno::ETIMEDOUT, Errno::EAGAIN, Errno::EBUSY

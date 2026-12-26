@@ -15,10 +15,11 @@ class Doors::AgentRun
     # Runs the approved `payload` through `door`'s agent with exactly the door's declared tools, and answers the
     # attempt it stores. `payload` is the exact content the owner approved (a mapping with a `kind` Doors::Attempt
     # knows): `Approval.verify` refuses a run without the owner's yes on it, or with one for another content, and the
-    # attempt carries the approval's digest. `retry_of` is a failed attempt whose file the new run replaces before writing
+    # attempt carries the approval's digest. `approval` is the yes this run was started by, for a run that goes out after it was
+    # given (a live job): that very one must be in force, and no other counts. A retry's is its attempt's own. `retry_of` is a failed attempt whose file the new run replaces before writing
     # (Doors::Attempt#retry); the payload must be the one it ran under. `prov` and `source` are the attempt's event's,
     # for a voice that must state them.
-    def call(door, payload:, harness: nil, session: nil, retry_of: nil, prov: nil, source: nil)
+    def call(door, payload:, approval: nil, harness: nil, session: nil, retry_of: nil, prov: nil, source: nil)
       # The register's row must outlive a run that dies (P6-01c): inside a caller's transaction it would roll back with it,
       # and the database's write lock would be held for as long as the agent takes.
       raise ArgumentError, "a door run never starts inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
@@ -38,19 +39,7 @@ class Doors::AgentRun
       # The consent is of the declaration in force (P6-01c, the P4-12 hand-off): a declaration that changed since the
       # owner said yes voids it, and a null fingerprint is no consent — refused with Brain's words asking for consent
       # again, before anything is read of the payload, started or written. A door neither consented nor on is closed.
-      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_changed", door: setting.title), field: "door") if setting.consent_changed?
-      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_missing", door: setting.title), field: "door") if setting.consent_void?
-      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.closed", door: setting.title), field: "door") unless setting.open?
-
-      tools = setting.tools
-      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_tools", door: setting.title), field: "door") if tools.blank?
-
-      # The probe's verdict stands in the run (P6-01a, spec/06 §2): a connection whose last ok probe no longer lists
-      # a declared tool refuses the run, with the tools named — they cannot vanish between probe and run unnoticed.
-      # A connection never probed, or whose probe failed, is not judged here; the exact-payload approval still is.
-      if (missing = Connections::Probe.missing_tools(tools, setting.extension))
-        raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.missing_tools", door: setting.title, tools: missing.join(", ")), field: "door")
-      end
+      tools = tools_of(setting)
 
       payload = payload.deep_stringify_keys if payload.is_a?(Hash)
       unless payload.is_a?(Hash) && Doors::Attempt::KINDS.key?(payload["kind"]) && Doors::Attempt::REQUIRED.fetch(payload["kind"], []).all? { payload[it].is_a?(String) && payload[it].present? }
@@ -59,11 +48,8 @@ class Doors::AgentRun
       refuse_unreadable_write(setting, tools, payload["kind"])
 
       # Before anything is held or started, and again under the claim.
-      approval_for(setting, tools, payload, retry_of)
-
-      connected = Harness.order(:id).to_a.select(&:connected?)
-      harness ||= connected.find { it.agent.toolless? }
-      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.#{connected.any? ? "no_door_agent" : "no_agent"}"), field: "door") unless harness
+      approval_for(setting, tools, payload, retry_of, approval)
+      harness ||= agent_for_doors
 
       # The run's claim (spec/06 §2, J-09): the check of its approval, and for a retry that nobody took the attempt up, and
       # the run itself hold the payload's lock together (Run::Lock), so two presses racing cannot both pass the check and
@@ -72,7 +58,7 @@ class Doors::AgentRun
       # `retry_of_id` stands behind it still; the row and its event are written together when the agent has answered, as
       # before. A withdrawal needs no claim: it stops what has not started, and a run under way ends as it would.
       with_claim_on(setting, payload) do
-        approval = approval_for(setting, tools, payload, retry_of)
+        approval = approval_for(setting, tools, payload, retry_of, approval)
         # The run is declared in the egress register before the agent starts (P6-01c, ADR-0007), as every `Outbound`
         # call's row goes before its request: what left (the payload's digest and kind, never its content), when,
         # through which door, on which agent, with which tools, under which approval and whose yes. The prompt's size
@@ -88,15 +74,48 @@ class Doors::AgentRun
       end
     end
 
+    # Whether the agent can be handed this payload whole: its prompt is within what Brain sends (Harness::Restriction).
+    def fits?(payload) = prompt_for(payload, retry_of: nil).length <= Harness::Restriction::PROMPT_MAX
+
+    # What would refuse a run of this kind now, whatever its payload, for whoever asks for the owner's yes: he is not to give
+    # it to a run that cannot start.
+    def refuse_unready(setting, kind)
+      refuse_unreadable_write(setting, tools_of(setting), kind)
+      agent_for_doors
+    end
+
     private
+      def tools_of(setting)
+        raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_changed", door: setting.title), field: "door") if setting.consent_changed?
+        raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_missing", door: setting.title), field: "door") if setting.consent_void?
+        raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.closed", door: setting.title), field: "door") unless setting.open?
+
+        tools = setting.tools
+        raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_tools", door: setting.title), field: "door") if tools.blank?
+
+        # The probe's verdict stands in the run (P6-01a, spec/06 §2): a connection whose last ok probe no longer lists
+        # a declared tool refuses the run, with the tools named — they cannot vanish between probe and run unnoticed.
+        # A connection never probed, or whose probe failed, is not judged here; the exact-payload approval still is.
+        if (missing = Connections::Probe.missing_tools(tools, setting.extension))
+          raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.missing_tools", door: setting.title, tools: missing.join(", ")), field: "door")
+        end
+        tools
+      end
+
+      def agent_for_doors
+        connected = Harness.order(:id).to_a.select(&:connected?)
+        connected.find { it.agent.toolless? } ||
+          raise(Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.#{connected.any? ? "no_door_agent" : "no_agent"}"), field: "door"))
+      end
+
       # The approval this run starts under, or the refusal: a retry's own reasons come before the approval's.
-      def approval_for(setting, tools, payload, retry_of)
+      def approval_for(setting, tools, payload, retry_of, approval)
         if retry_of
           refuse_retry(setting, tools, payload, retry_of)
           refuse_retried(retry_of)
         end
 
-        Approval.verify(setting, payload:)
+        Approval.verify(setting, payload:, only: approval || retry_of&.approval)
       end
 
       # Where the tools allow the read-back (spec/06 §2 step 4): a write whose kind is compared with its payload needs
@@ -114,6 +133,10 @@ class Doors::AgentRun
       # it left, for a Drive create is not idempotent and the prompt asks the agent to trash that file before writing
       # again (J-09); and the door lists the tool that trashes.
       def refuse_retry(setting, tools, payload, retry_of)
+        if retry_of.kind == Doors::Attempt::DRIVE_DOC
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retry_doc"), field: "door")
+        end
+
         unless retry_of.falhou?
           raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retry_succeeded"), field: "door")
         end

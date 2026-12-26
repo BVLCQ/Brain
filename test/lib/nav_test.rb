@@ -37,7 +37,7 @@ class NavTest < ActiveSupport::TestCase
     { "TASK-0146" => "/tarefas/TASK-0146", "a-146" => "/tarefas/TASK-0146", "PROJ-3" => "/planejamento/PROJ-3",
       "P3.2" => "/planejamento/PROJ-3.2", "GOAL-1" => "/planejamento/GOAL-1", "PROP-0001" => "/revisao/PROP-0001",
       "ASK-0012" => "/revisao/ASK-0012", "SRC-0042" => "/documentos/SRC-0042", "DEC-0012" => "/decisoes/DEC-0012",
-      "WIN-0001" => "/conquistas/WIN-0001" }.each { |code, path| assert_equal path, Nav.record_path(code), code }
+      "WIN-0001" => "/conquistas/WIN-0001", "PUB-0001" => "/exportacoes/PUB-0001" }.each { |code, path| assert_equal path, Nav.record_path(code), code }
   end
 
   test "has no page for a code with no area of the Core, or for what is not a code" do

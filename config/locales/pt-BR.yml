@@ -728,6 +728,7 @@ pt-BR:
       received_other: "recebido outra coisa"
       required: "%{approvable}: precisa da aprovação do dono"
       payload_changed: "%{approvable}: a aprovação vale para outro conteúdo — mostre o novo ao dono e aprove de novo"
+      withdrawn: "%{approvable}: a aprovação deste envio foi retirada, e ele não sai mais — mostre o conteúdo ao dono, peça outra aprovação e comece um envio novo"
       spent: "%{approvable}: a aprovação já foi usada num envio que deu certo — mostre o conteúdo ao dono e aprove de novo"
       already_withdrawn: "%{action}: esta aprovação já foi retirada"
   dialogs:
@@ -3353,7 +3354,7 @@ pt-BR:
       purpose:
         one: "1 item espera uma decisão sua. O agente só propõe e pergunta; nunca aprova."
         other: "%{count} itens esperam uma decisão sua. O agente só propõe e pergunta; nunca aprova."
-      purpose_empty: "O único lugar de decisões: propostas, perguntas e duplicatas."
+      purpose_empty: "O único lugar de decisões: propostas, perguntas, duplicatas e envios."
       filters: "Filtrar por tipo"
       all: "Todas"
       filter_names:
@@ -5383,7 +5384,7 @@ pt-BR:
         consent_changed: "A declaração da porta %{door} mudou desde o seu consentimento (as ferramentas ou a aprovação dela): autorize de novo em Portas para executar. Nada foi iniciado."
         consent_missing: "A porta %{door} não tem o seu consentimento registrado: autorize-a em Portas para executar. Nada foi iniciado."
         no_tools: "%{door} não declarou as ferramentas do agente: nada foi iniciado."
-        no_agent: "Nenhum agente conectado em Agentes: a porta não corre."
+        no_agent: "Nenhum agente conectado: conecte o Claude Code em Configurações › Agentes. Nada foi iniciado."
         no_door_agent: "Nenhum agente conectado em Agentes aceita só as ferramentas da porta: conecte o Claude Code. Nada foi iniciado."
         missing_tools: "%{door}: o conector não tem mais %{tools}. Sonde de novo em Conexões › Google: nada foi iniciado."
       show:

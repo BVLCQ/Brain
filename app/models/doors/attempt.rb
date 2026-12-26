@@ -19,11 +19,18 @@ class Doors::Attempt < ApplicationRecord
   # the last `__` of the connector's name, as Connections::Probe reads capabilities): a door whose list lacks one of
   # them cannot read its write back, and refuses before anything starts. `drive_file` (`title`, `content`): P0-07
   # rule 1 — the reported `size` (get_file_metadata) with the content's bytes, the reported `text`
-  # (download_file_content) with the content.
-  DRIVE_FILE = "drive_file"
-  KINDS = { DRIVE_FILE => %w[ get_file_metadata download_file_content ] }.freeze
+  # (download_file_content) with the content. `drive_doc` (`title`, `content`, `folder`, `document`, `expects`,
+  # `create_if_gone`): a Google Doc created once and rewritten in place (J-09), its text (read_doc) with the content. The agent looks before it writes
+  # (get_file_metadata says it is in the trash), and writes over no revision but the one expected.
+  DRIVE_FILE, DRIVE_DOC = "drive_file", "drive_doc"
+  KINDS = { DRIVE_FILE => %w[ get_file_metadata download_file_content ],
+    DRIVE_DOC => %w[ get_file_metadata read_doc update_doc create_file ] }.freeze
   # What each kind's payload carries, as text, for its write to be one: refused before anything starts when missing.
-  REQUIRED = { DRIVE_FILE => %w[ title content ] }.freeze
+  REQUIRED = { DRIVE_FILE => %w[ title content ], DRIVE_DOC => %w[ title content ] }.freeze
+  # Why a Doc was left as it is, as the agent answers it: another revision than the expected one, or no Doc there.
+  LEFT = %w[ mudou sumiu ].freeze
+  # A Google file's id. It goes into the next payload and into a link, so nothing else is taken for one.
+  DOC_ID = /\A[A-Za-z0-9_-]{10,200}\z/
   # The tool a retry replaces the failed attempt's file with, before writing again (a Drive create is not idempotent).
   RETRY_TOOL = "trash_file"
 
@@ -63,7 +70,7 @@ class Doors::Attempt < ApplicationRecord
     def read(result, door:, payload:, approval:, harness:, tools:, retry_of: nil, prov: nil, source: nil, egress_entry: nil)
       new(door: door.door, kind: payload.fetch("kind"), payload_digest: approval.payload_digest, approval:, harness:, tools:, egress_entry:,
         presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, session: result.session,
-        retry_of:, **judgement(result, payload.fetch("content"))).tap do |attempt|
+        retry_of:, **judgement(result, payload)).tap do |attempt|
         attempt.transaction do
           attempt.save!
           # The drawer words a retry apart (activities.variants attempt_failed retry, attempt_succeeded retry), by the
@@ -80,7 +87,7 @@ class Doors::Attempt < ApplicationRecord
 
     private
       # The verdict on a result: Brain's words for a failure, the report as data, the denials as data, the compare.
-      def judgement(result, content)
+      def judgement(result, payload)
         denials = result.denials.map { { "tool" => it.tool, "detail" => it.detail }.compact }
 
         unless result.ok
@@ -92,11 +99,40 @@ class Doors::Attempt < ApplicationRecord
           return failed(I18n.t("doors.agent_run.failures.unreadable"), denials:)
         end
 
-        if document["status"] == "falhou"
+        if payload["kind"] == DRIVE_DOC && (document["status"] == "ok" || LEFT.include?(document["reason"]))
+          compared_doc(document, payload, denials)
+        elsif document["status"] == "falhou"
           failed(I18n.t("doors.agent_run.failures.agent_failed"), denials:,
             report: { "status" => "falhou", "message" => text_in(document["message"], MESSAGE_MAX) }.compact)
         else
-          compared(document, content, denials)
+          compared(document, payload.fetch("content"), denials)
+        end
+      end
+
+      # A Doc, read back after the write, or as the agent found it when it left it alone. Its text is compared whole but for
+      # the line ends at its end, which a Doc always has one of; what is no text of it (its look, its comments, somebody's
+      # suggestions) is not compared, and the row says so. One left alone that holds the content already is what an earlier
+      # run wrote and never got to say.
+      def compared_doc(document, payload, denials)
+        file, left = document["file"].is_a?(Hash) ? document["file"] : {}, (document["reason"] if document["status"] == "falhou")
+        id, revision, text = text_in(file["id"], ID_MAX), text_in(file["revision"], ID_MAX), file["text"]
+        report = { "status" => document["status"], "reason" => left, "file" => { "id" => (id if id&.match?(DOC_ID)), "revision" => revision }.compact.presence }.compact
+        words = ->(key) { I18n.t("doors.agent_run.failures.doc.#{key}") }
+
+        return failed(words.(:gone), denials:, report: report.except("file")) if left == "sumiu"
+        return failed(words.(:other), denials:, report: report.except("file")) if payload["document"] && !payload["create_if_gone"] && report.dig("file", "id") != payload["document"]
+        return failed(words.(:unread), denials:, report:) unless report.dig("file", "id") && text.is_a?(String)
+
+        expected, found = [ payload.fetch("content"), text ].map { it.sub(/\n+\z/, "") }
+        read_back = { "text" => { "match" => found == expected, "expected_digest" => Approval.digest(expected), "found_digest" => Approval.digest(found) },
+          "not_compared" => %w[ formatting comments suggestions ] }
+
+        if found != expected
+          failed(words.(left ? :changed : :mismatch), denials:, report:, read_back:)
+        elsif revision.nil?
+          failed(words.(:unread), denials:, report:, read_back:)
+        else
+          { status: "ok", message: nil, denials:, report: report.merge("status" => "ok"), read_back: }
         end
       end
 
@@ -191,11 +227,15 @@ class Doors::Attempt < ApplicationRecord
     report.dig("file", "id")
   end
 
+  # The digest of the text the agent read there, if it read one.
+  def found_text = read_back.dig("text", "found_digest")
+
   # Whether Tentar de novo has something to take up: a failed attempt that named the file it left. One that named
   # none cannot be retried — a second create could duplicate what Brain cannot name (J-09) — and the owner checks
-  # Drive and sends again. The retry of a retry is the new attempt's.
+  # Drive and sends again. The retry of a retry is the new attempt's. A Doc has none: a retry trashes what was left, and a
+  # Doc keeps its link (J-09), so it is sent again on a new yes, over what the last run found (Export::Drive).
   def retryable?
-    falhou? && file_id.present?
+    falhou? && kind == DRIVE_FILE && file_id.present?
   end
 
   # The retry (spec/06 §2): a NEW run with the same payload, under the same approval, whose prompt names this

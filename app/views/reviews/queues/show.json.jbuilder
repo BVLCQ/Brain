@@ -8,7 +8,8 @@ json.data do
     json.code item.code
     json.title item.title.to_s(whole_in: "whole")
     json.why item.why&.to_s(whole_in: "whole")
-    json.effect item.door ? item.effect : item.effect&.to_s(whole_in: "whole")
+    json.effect item.door ? item.payload : item.effect&.to_s(whole_in: "whole")
+    json.notes item.notes.map { it.to_s(whole_in: "whole") }
     # Every line the gate would show him of what his yes does; an agent that relays it shows him all of them first.
     json.plan plan&.map { it.to_s(whole_in: "whole") }
     # Each value too long for a line above, whole.

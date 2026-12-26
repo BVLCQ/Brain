@@ -130,11 +130,35 @@ Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu,
 
 ### `brain_doors.export`
 
-Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe pasta: só o dono escolhe. O dono presente, ou retransmitido com as palavras dele.
+Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
-- Parâmetros: `kind` (texto, obrigatório), `subject` (texto), `local` (sim ou não)
+- Parâmetros: `kind` (texto, obrigatório), `subject` (texto), `local` (sim ou não), `drive` (texto)
+
+### `brain_doors.export_drop`
+
+Tira uma exportação da espera pelo Drive. O que já está lá fica como está.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `export_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_doors.export_send`
+
+Envia ao Google Drive, pelo agente, a exportação que o dono pediu para lá: um documento criado uma vez e reescrito no lugar, com o mesmo link. Só com o sim do dono ao texto exato: mostre a ele payload, destination e warnings de doors.export_show e mande o digest de lá com a resposta literal dele.
+
+- escopo write · porta (sai do Brain) · portão: o dono aprova o conteúdo exato
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
+- Parâmetros: `export_id` (o código do registro, no caminho), `digest` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_doors.export_show`
+
+Mostra uma exportação: se está no Drive, se espera, os avisos e o texto exato que sairia, com o digest que o envio pede.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `id` (o código do registro, no caminho)
 
 ## brain_events
 

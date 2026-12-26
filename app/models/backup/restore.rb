@@ -116,7 +116,7 @@ class Backup::Restore
     def kept = FromKept.all
 
     private
-      # Starts the job and answers it. One at a time, and never beside a copy or an update.
+      # Starts the job and answers it. One at a time, and never beside a copy, an update or a send to Drive.
       def start(origin, by:)
         raise ArgumentError, "a restore is the owner's in person (Backup::InPerson)" unless by.instance_of?(Backup::InPerson)
 
@@ -126,6 +126,8 @@ class Backup::Restore
           refuse_for_now :running if job.running? || job.unsettled?
           refuse_for_now :updating if Update.job.running? || Update.job.unsettled?
           refuse_for_now :copying if Run.at_work(Backup::KIND)
+          # What it writes on Drive would be known to the Brain that leaves alone (Export::Drive.busy).
+          refuse_for_now :sending if Run.at_work(Export::Drive::RUN)
 
           open_job(origin, owner)
         end

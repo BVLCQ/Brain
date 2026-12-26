@@ -196,7 +196,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get reviews_path
 
-    assert_select "header p", text: "O único lugar de decisões: propostas, perguntas e duplicatas."
+    assert_select "header p", text: "O único lugar de decisões: propostas, perguntas, duplicatas e envios."
     assert_select "[data-reviews-empty] h2", text: "Nada esperando você"
     assert_select "[data-reviews-empty] a[href=?]", Nav::DONE_ALONE_PATH
     assert_select "[data-review-filters], [data-review]", count: 0

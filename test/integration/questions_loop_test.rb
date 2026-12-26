@@ -5,7 +5,7 @@ require "test_helper"
 # (review.queue), and the owner's Responder e retomar (questions.resume), on the JSON face for every presence, with the
 # refusals the schema and the model give, and the rule a denial-born question grants never leaving the log.
 class QuestionsLoopTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper
+  include TaskTestHelper, CatalogSamples
 
   JSON_HEADERS = { "Content-Type" => "application/json", "Accept" => "application/json" }.freeze
   UNICODE = "farinha \u2028do\u2029 moinho\u0085 de sempre"
@@ -108,7 +108,7 @@ class QuestionsLoopTest < ActionDispatch::IntegrationTest
     token_get review_queue_path, nil, scopes: %w[ read ]
     assert_response :success
     data = response.parsed_body["data"]
-    assert_equal %w[ proposal ask dupe ], data["kinds"]
+    assert_equal %w[ proposal ask dupe export ], data["kinds"]
     assert_includes data["items"].map { it["code"] }, "PROP-0901"
     assert_includes data["items"].map { it["code"] }, "ASK-0901"
     ask = data["items"].find { it["code"] == "ASK-0901" }
@@ -128,6 +128,27 @@ class QuestionsLoopTest < ActionDispatch::IntegrationTest
     assert_refused "usage"
     token_get review_queue_path, nil, scopes: %w[ write ]
     assert_refused "forbidden_presence"
+  end
+
+  test "shows an agent the export that waits for the owner as a door, beside what step 0 applies, and lets it settle none" do
+    sign_in
+    export = export_to_drive
+    token_get review_queue_path, { kind: "export" }, scopes: %w[ read ]
+    data = response.parsed_body["data"]
+    item = data["items"].sole
+    assert_equal [ export.code, "exact_payload", true, false, nil ], item.values_at("code", "gate", "door", "batch_acceptable", "plan")
+    assert_equal export.drive.text, item["effect"]
+    assert_equal %w[ ASK-0902 ASK-0905 ], data["answered"].map { it["code"] }, "step 0 has only what he answered"
+
+    said = { prov: "observado", source: "SRC-0001" }
+    { "agent" => "gate_required", "unattended" => "forbidden_presence" }.each do |presence, code|
+      token_post "/exportacoes/#{export.code}/envio", said, scopes: %w[ read write relay ], presence: presence
+      assert_equal code, response.parsed_body.dig("error", "code"), "#{presence} sends"
+      token_post "/exportacoes/#{export.code}/envio", said, scopes: %w[ read write relay ], presence: presence, method: :delete
+      assert_equal code, response.parsed_body.dig("error", "code"), "#{presence} drops"
+    end
+    assert_predicate Export.find(export.id).drive, :waiting?
+    assert_empty Run.where(kind: "export_send")
   end
 
   # --- questions.resume ---

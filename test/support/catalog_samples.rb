@@ -51,6 +51,9 @@ module CatalogSamples
     "inbox.discard" => { document_id: "SRC-0905" }, "inbox.archive" => -> { { document_id: summarized_original.code } },
     # The notes and the marks (P3-12b): the note is the unseen one the seen_all example then marks with the rest.
     "inbox.seen" => { document_id: "SRC-0905" },
+    # An export he asked to send to Drive (P6-03d), read, sent and left out: one of its own for each.
+    "doors.export_show" => -> { { id: export_to_drive.code } }, "doors.export_send" => -> { { export_id: export_to_drive.code } },
+    "doors.export_drop" => -> { { export_id: export_to_drive.code } },
     # Configurações' writes (P3-13).
     "settings.area_update" => { slug: "producao" },
     "settings.shift_remove" => -> { { id: Shift.add(days: "7", start_time: "09:00", end_time: "12:00").sole.id } },
@@ -101,7 +104,8 @@ module CatalogSamples
     "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } },
     # The drop's two (P3-12c): a file of its own on this machine, which the copy captures and the move takes away.
     "inbox.capture" => -> { { paths: [ sample_file("amostra-captura.txt") ] } },
-    "inbox.move" => -> { { paths: [ sample_file("amostra-movimento.txt") ] } }
+    "inbox.move" => -> { { paths: [ sample_file("amostra-movimento.txt") ] } },
+    "doors.export_send" => -> { { digest: Export.last.drive.digest } }
   }.freeze
 
   private
@@ -138,6 +142,14 @@ module CatalogSamples
       profile = Profile.current
       profile.revise(name: "Você (demo)", role: "sócio-padeiro") if profile.new_record?
       profile.proposal ? profile : profile.propose(about: "Respondo pela abertura do segundo ponto (#{@prepared.size}).", prov: "doc", source: "SRC-0901")
+    end
+
+    # With Google's Docs door on, both his acts, whoever speaks in the test. A relay's send names what he was shown (Export::Drive#digest).
+    def export_to_drive
+      acting_as(:owner) do
+        Extension.turn_on("google", consent: %w[ docs ]) unless DoorSetting.find_by(door: "docs")&.open?
+        Export.write(kind: "goal", subject: "GOAL-91", drive: "https://drive.google.com/drive/folders/1PastaDaPadaria_demo")
+      end
     end
 
     def followed_clone

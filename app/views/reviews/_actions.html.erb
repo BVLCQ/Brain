@@ -7,6 +7,7 @@
     - A question's answer is picked here and confirmed in the dialog; its own page answers in one click, and takes the
       owner's own words and the thread.
     - A door is never accepted here: its exact text is above, and it can only be rejected (D-08).
+    - An export he asked to send to Drive: Enviar (e) opens the exact payload's dialog, Não enviar (x) takes the request back.
     An extension's kind decides on its own page: it has no decision here. %>
 <% item = entry.item %>
 <% record = item.record %>
@@ -45,6 +46,17 @@
         <% end %>
       </div>
     <% end %>
+  <% when "export" %>
+    <div class="flex flex-wrap items-center gap-2">
+      <% unless record.drive.trouble %>
+        <%= hotkey_button_to export_sending_path(record), key: "e", class: "btn btn-primary btn-sm", form: { class: "contents" }, data: { command: "export-send" } do %>
+          <%= t("exports.show.send") %>
+        <% end %>
+      <% end %>
+      <%= hotkey_button_to export_sending_path(record), key: "x", method: :delete, class: "btn btn-ghost btn-sm", form: { class: "contents" }, data: { command: "export-drop" } do %>
+        <%= t("exports.show.drop") %>
+      <% end %>
+    </div>
   <% when "dupe" %>
     <% leaving, staying = record.leaving_and_staying %>
     <% if (plan = item.plan) %>

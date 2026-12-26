@@ -76,6 +76,21 @@ class Run::AloneTest < ActiveSupport::TestCase
     assert acting_as(:owner) { old.retry }
   end
 
+  # Beside a copy, an Auto-sync, the memory's work or an agent being connected it goes: Export::Drive.busy says why.
+  test "a send to Drive waits for a restore and for an update, new or taken up again, and for nothing else" do
+    old = left_behind("export_send", :failed)
+    job = Struct.new(:running?, :read)
+    { Backup::Restore => [ job.new(false, { "status" => "succeeded" }), :drive_restoring ], Update => [ job.new(true), :drive_updating ] }.each do |owner, (at_it, words)|
+      standing_in(owner, :job, at_it) do
+        refused(I18n.t(words, scope: "exports.refusals"), "Tentar de novo") { acting_as(:owner) { old.retry } }
+        refused(I18n.t(words, scope: "exports.refusals"), "a new one") { acting_as(:owner) { Run.start(:export_send) } }
+      end
+    end
+
+    acting_as(:owner) { %w[ backup auto_sync memory_sync harness_connect question_resume ].each { Run.start(it, arguments: arguments_of(it)) } }
+    assert acting_as(:owner) { old.retry }
+  end
+
   test "who may not take it up is told so, never what else is at work" do
     old = left_behind("harness_connect", :failed)
     acting_as(:owner) { Run.start(:harness_test, arguments: arguments_of("harness_test")) }
@@ -91,6 +106,7 @@ class Run::AloneTest < ActiveSupport::TestCase
         "auto_sync" => [ I18n.t("auto_sync.refusals.running"), %w[ auto_sync ] ],
         "inbox_dump" => [ I18n.t("inbox_dump.refusals.running"), %w[ inbox_dump ] ],
         "backup" => [ I18n.t("backups.refusals.running"), %w[ backup ] ],
+        "export_send" => [ I18n.t("exports.refusals.drive_at_work"), %w[ export_send ] ],
         "connection_probe" => [ I18n.t("configurations.connection_probes.create.already_running"), %w[ connection_probe ] ],
         "setup_draft" => [ I18n.t("setup.drafts.refusals.running"), %w[ setup_draft ] ],
         "setup_machine_check" => [ I18n.t("setup.machine_checks.create.running"), %w[ setup_machine_check ] ],
@@ -129,11 +145,13 @@ class Run::AloneTest < ActiveSupport::TestCase
       Run.where(status: %w[ na-fila rodando ]).update_all(status: Run::STATUSES[:succeeded])
     end
 
-    def while_restoring
-      original = Backup::Restore.method(:under_way?)
-      Backup::Restore.define_singleton_method(:under_way?) { true }
+    def while_restoring(&) = standing_in(Backup::Restore, :under_way?, true, &)
+
+    def standing_in(owner, method, answer)
+      original = owner.method(method)
+      owner.define_singleton_method(method) { answer }
       yield
     ensure
-      Backup::Restore.define_singleton_method(:under_way?, original)
+      owner.define_singleton_method(method, original)
     end
 end

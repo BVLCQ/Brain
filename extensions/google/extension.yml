@@ -2,9 +2,10 @@
 # no client, token or key. Every read and write goes through the agent's own connector, one approved door run at a
 # time. The doors are the owner's tool lists per area (P0-07 §4), and the probe that reads the connector's tools'
 # inputs, with their availability, is the Core's (Conexões, P6-01a): the door run through those tools is the Core's
-# runner. The Drive export destination's engine (the export kinds and their builder) lands with P6-03.
+# runner. An export goes to Drive by the `docs` door (P6-03d, the Core's Export::Drive): it looks at the Doc before it
+# writes, so that list reads the file's metadata too, where the trash shows.
 name: google
-version: "1.1.0"
+version: "1.2.0"
 requires_brain: ">=3.0 <4"
 title: "Google"
 summary: "As portas do Google pelo conector do seu agente: Agenda, Drive e Docs, cada uma com a lista de ferramentas. E as fontes que ele lê: Gmail, Agenda e Drive."
@@ -39,6 +40,7 @@ doors:
       - mcp__claude_ai_Google_Docs__read_doc
       - mcp__claude_ai_Google_Docs__update_doc
       - mcp__claude_ai_Google_Drive__create_file
+      - mcp__claude_ai_Google_Drive__get_file_metadata
       - mcp__claude_ai_Google_Drive__trash_file
     approval:
       write: per_item_exact_payload

@@ -11,11 +11,13 @@ class Export < ApplicationRecord
 
   WAITING, DONE, FAILED, UNDONE = "aguardando", "feito", "falhou", "desfeito"
   STATUSES = [ WAITING, DONE, FAILED, UNDONE ].freeze
-  LOCAL = "local"
+  LOCAL, DRIVE = "local", "drive"
   # Why a look may find the lock taken: over by the next one, and nothing is written while a restore runs.
   PASSING = %i[ busy restoring ].freeze
 
   belongs_to :previous, class_name: "Export", optional: true
+  # His last yes to send it to Drive, which holds the digest of exactly what was to leave (Export::Drive).
+  belongs_to :approval, optional: true
 
   brain2_words none: "Brain 2 kept what it shared in its own files, and none was imported"
 
@@ -23,6 +25,10 @@ class Export < ApplicationRecord
   acts :undone, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { put_again(event, prov:, source:) }
   # The files could not go to their place after the export was recorded.
   acts :failed, as: :fact
+  # Drive is beside the files: what became of one side never keeps him from undoing the other.
+  acts :drive_dropped, as: :owner_act, beside: true, undo: ->(_event, prov: nil, source: nil, **) { ask_for_drive(prov:, source:) }
+  acts :drive_asked, as: :owner_act, beside: true, undo: ->(_event, prov: nil, source: nil, **) { drop_drive(prov:, source:) }
+  acts :drive_approved, as: :door, beside: true, irreversible: "whoever opened the Doc has read it; undoing the export asks to send the version before it to the same Doc"
 
   validates :kind, :formats, :destinations, :payload_digest, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -33,18 +39,21 @@ class Export < ApplicationRecord
 
   class << self
     # Writes an export and answers it. `local` is whether it goes to the folder; without it, where this kind last went.
-    def write(kind:, subject: nil, local: nil, prov: nil, source: nil)
+    # `drive` is the link of the Drive folder it is to go to as well, and "" for none; without it, as this kind last did. The
+    # files come first either way: Drive gets what they say, once he approves it (Export::Drive).
+    def write(kind:, subject: nil, local: nil, drive: nil, prov: nil, source: nil)
       Autonomy::Policy.authorize("owner_act", action: "export_exported")
       raise "an export commits its own row before it moves a file" if connection.current_transaction.joinable?
 
       kind, defaults = Kind.find(kind), Defaults.current
       code = kind.subject_code(subject)
       raise Refused.new(:no_destination) unless local.nil? ? defaults.local?(kind.key) : local
+      drive = drive.nil? ? defaults.drive(kind.key) : Drive.folder_in(drive)
 
       folder = Folder.at(defaults.folder)
       versions = versions_of(kind.key, code, folder)
       Writer.hold(versions, folder:, name: file_name(kind.key, code)) do |writer|
-        writer.write(kind.files(code)) { |digests, replaced| record(kind.key, code, folder, versions.standing, digests, replaced, prov:, source:) }
+        writer.write(kind.files(code)) { |digests, replaced| record(kind.key, code, folder, versions.standing, digests, replaced, drive:, prov:, source:) }
       end
     end
 
@@ -65,19 +74,56 @@ class Export < ApplicationRecord
     end
 
     private
-      def record(kind, code, folder, previous, digests, replaced, prov:, source:)
+      def record(kind, code, folder, previous, digests, replaced, drive:, prov:, source:)
         transaction do
           formats = digests.transform_values { { "sha256" => it } }
           export = create!(kind:, subject_code: code, status: WAITING, previous:, formats:, payload_digest: Digest::SHA256.hexdigest(formats.sort.to_json),
-            destinations: { LOCAL => { "folder" => folder_mark(folder), "replaced" => replaced, "moving" => true } })
+            destinations: { LOCAL => { "folder" => folder_mark(folder), "replaced" => replaced, "moving" => true },
+              DRIVE => ({ "folder" => drive, "asked" => true } if drive) }.compact)
           export.track_event :exported, prov:, source:,
-            particulars: { kind:, subject: code, folder: folder.stored, replaced: (previous&.code if replaced.any?) }.compact
-          Preference.current.remember_export(kind, LOCAL => true)
+            particulars: { kind:, subject: code, folder: folder.stored, replaced: (previous&.code if replaced.any?), drive: }.compact
+          Preference.current.remember_export(kind, { LOCAL => true, DRIVE => drive }.compact)
           export
         end
       end
 
       def folder_mark(folder) = folder.stored&.then { Digest::SHA256.hexdigest(it) }
+  end
+
+  def drive = @drive ||= Drive.new(self)
+  # The day its document says.
+  def exported_on = created_at.in_time_zone(Current.zone).to_date
+
+  # The text of one of its files as it was written, or nil when no file of it is there any more.
+  def kept_text(extension)
+    Shelf.new(folder, self.class.file_name(kind, subject_code), {}).read(extension, digests[extension])
+  rescue *Writer::ERRORS => error
+    raise Refused.new(Backup::Trouble.of(error, folder:, disk: nil))
+  end
+
+  # Não enviar: he takes back what he asked, so nothing waits for his yes. What is on Drive stays there.
+  def drop_drive(prov: nil, source: nil)
+    raise Refused.new(:drive_not_asked, field: "drive") unless drive.asked?
+    raise Refused.new(:drive_at_work, field: "drive") if drive.at_work?
+
+    transaction do
+      update!(destinations: destinations.deep_merge(DRIVE => { "asked" => false }))
+      track_event :drive_dropped, prov:, source:
+    end
+  end
+
+  # Its kind in words; its key, when the extension that has it is off or gone.
+  def kind_title
+    Kind.find(kind).title
+  rescue Refused
+    kind
+  end
+
+  # In Revisão while it waits to go to Drive (E-09). Every page counts the queue, so what takes reading its file or its goal
+  # again is the open item's alone (ReviewQueue::Item#payload and #notes).
+  def review_item
+    ReviewQueue::Item.new(kind: "export", code:, title: Gate::Line.say("exports.review.title", kind: Gate::Line.id(kind_title), subject: Gate::Line.id(subject_code.to_s)),
+      why: Gate::Line.say("exports.review.why"), effect: nil, prov: nil, source: nil, occurred_on: exported_on, batch_acceptable: false, door: true, record: self)
   end
 
   def digests = formats.transform_values { it["sha256"] }
@@ -158,6 +204,13 @@ class Export < ApplicationRecord
       if standing != under
         raise Refused.new(:other_stands, code: standing.code) if standing && (under.nil? || standing.id > under.id)
         raise Refused.new(:previous_undone, code: under.code)
+      end
+    end
+
+    def ask_for_drive(prov:, source:)
+      transaction do
+        update!(destinations: destinations.deep_merge(DRIVE => { "asked" => true }))
+        track_event :drive_asked, prov:, source:
       end
     end
 

@@ -10,7 +10,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
     queue = ReviewQueue.new
 
     assert_equal %w[ PROP-0901 PROP-0902 PROP-0904 ASK-0901 ASK-0904 DUPE:TASK-0001:TASK-0901 ], queue.items.map(&:code)
-    assert_equal({ "proposal" => 3, "ask" => 2, "dupe" => 1 }, queue.counts)
+    assert_equal({ "proposal" => 3, "ask" => 2, "dupe" => 1, "export" => 0 }, queue.counts)
     assert_equal [ 6, 1, 1 ], [ queue.total, queue.batch_acceptable, queue.doors ]
   end
 
@@ -94,7 +94,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
   test "refuses a kind it does not have" do
     error = assert_raises(Brain::Error::Validation) { ReviewQueue.new(kind: "desconhecido") }
 
-    assert_equal "tipo de revisão inválido: 'desconhecido' (use proposal, ask, dupe)", error.message
+    assert_equal "tipo de revisão inválido: 'desconhecido' (use proposal, ask, dupe, export)", error.message
     assert_equal 4, error.exit_code
   end
 
@@ -108,7 +108,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
     end
 
     assert ReviewQueue.new.empty?
-    assert_equal({ "proposal" => 0, "ask" => 0, "dupe" => 0 }, ReviewQueue.new.counts)
+    assert_equal({ "proposal" => 0, "ask" => 0, "dupe" => 0, "export" => 0 }, ReviewQueue.new.counts)
   end
 
   private

@@ -5,7 +5,7 @@ require_relative "../support/route_pages"
 # Wherever he decides with one press, and not only in a dialog, what somebody else wrote is told from Brain's words (#72):
 # an agent's reason, padded until it wraps, read "Se aceitar: nada muda" right above Aceitar.
 class OnePressPagesTest < ActionDispatch::IntegrationTest
-  include GateLines, McpCalls
+  include GateLines, McpCalls, CatalogSamples
 
   PROV = { prov: "observado", source: "SRC-0901" }.freeze
   # Texts kept and shown on no page, or only in an open form's own field.
@@ -183,6 +183,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
+          -> { acting_as(:owner) { "/exportacoes/#{export_to_drive.code}" } },
           -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
     end
 

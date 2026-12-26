@@ -6,12 +6,17 @@ argument: "A exportação e o destino."
 
 # publish — a porta do espaço do time
 
-1. A exportação já existe (o prompt `share` ou o `recap`).
-2. O destino é uma pasta que o dono escolheu para esse tipo de exportação. Se não é, diga isso e pare.
-3. **Pare aqui: o envio para o Drive ainda não existe neste Brain.** Diga isso ao dono. `brain_doors.export` grava só na pasta
-   do computador dele: nunca o chame para enviar, nem conte uma exportação como enviada.
-4. Quando o envio existir: mostre ao dono o conteúdo exato que vai sair e espere o "ok" ou o "publica".
-5. Com a resposta literal dele, aprove o envio pela mesma porta, com o `quote`. O Brain envia **esse** conteúdo; se ele
-   mudou depois da aprovação, nada sai, e o pedido se refaz.
+1. A exportação já existe (o prompt `share` ou o `recap`) e o dono pediu que ela fosse também ao Drive: `brain_doors.export`
+   com `drive`, o link da pasta que ele escolheu. Sem o link, pergunte a ele: nunca escolha a pasta. Isso não envia nada.
+2. Leia `brain_doors.export_show`. Se vier `trouble`, diga o que falta e pare.
+3. Mostre ao dono, inteiros, `payload` (o texto exato que sai), `destination` e cada um dos `warnings`. Espere o "ok" ou o
+   "aprovo" dele. Silêncio, ou a sua própria leitura do texto, não é um sim.
+4. Com a resposta literal dele no `quote`, chame `brain_doors.export_send` com o `digest` que veio em `export_show`. Se o
+   Brain disser que o texto é outro, leia de novo e mostre de novo: o sim era para o de antes.
+5. O envio é uma execução à parte. Leia `export_show` outra vez e só diga que está no Drive quando `there` for verdadeiro; então
+   dê a ele o link de `document`. Se `last_run` traz uma mensagem, repasse-a: um envio novo pede um sim novo.
+
+O documento é criado uma vez e depois reescrito no lugar, com o mesmo link. Nunca escreva no Drive por conta própria, com o seu
+conector: só esta porta registra o que saiu.
 
 Numa rodada automática esta porta está fechada.

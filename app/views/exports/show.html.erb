@@ -1,0 +1,49 @@
+<%# An export's page (spec/04 §4; ADR-0029 item 7), in the anatomy of a record: where it stands, and while it waits to go to
+    Drive its item of Revisão with the exact text and its two controls (Enviar e, Não enviar x); the run that is taking it
+    there, or how the last one ended; its fields, and its history from the events. No folder of this computer is named (L-07). %>
+<% content_for :title, t(".title", code: @export.code) %>
+<% turbo_exempts_page_from_cache %>
+<% content_for :page_actions do %>
+  <%= link_to t(".back"), reviews_path(tipo: "exportacoes"), class: "btn btn-ghost btn-sm" %>
+<% end %>
+<%= render "layouts/shell/page_header", title: t(".title", code: @export.code), purpose: t(".purpose") %>
+
+<div class="flex flex-col gap-4" data-export="<%= @export.code %>">
+  <p class="<%= class_names("alert alert-soft text-sm", @drive.there? ? "alert-success" : "alert-info") %>" data-standing><span class="min-w-0 wrap-anywhere"><%= t(@drive.standing, scope: "exports.show.standing") %></span></p>
+  <% if (words = @drive.last_words) %>
+    <p class="alert alert-soft alert-warning text-sm" data-last-run><span class="min-w-0 wrap-anywhere"><%= t(".last_run") %> <%= words %> <%= link_to t(".run"), run_path(@run), class: "link" %></span></p>
+  <% end %>
+
+  <% if @drive.waiting? %>
+    <%= render "reviews/item", entry: ReviewQueue.new.entries([ @export.review_item ]).sole, heading: :h2, actions: true, on_page: true %>
+  <% elsif @drive.at_work? %>
+    <%= render "runs/run", run: @run %>
+  <% end %>
+
+  <section class="card card-border bg-base-100" aria-labelledby="export-details-title">
+    <div class="card-body gap-3">
+      <h2 id="export-details-title" class="text-lg font-semibold"><%= t(".details") %></h2>
+      <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+        <dt class="text-muted"><%= t(".fields.kind") %></dt>
+        <dd class="flex flex-wrap items-center gap-1"><%= @export.kind_title %> <%= record_code(@export.subject_code) if @export.subject_code %></dd>
+        <dt class="text-muted"><%= t(".fields.files") %></dt>
+        <dd class="wrap-anywhere"><%= @export.digests.keys.map { @export.file_name(it) }.to_sentence %> · <%= t(@export.status, scope: "exports.show.statuses") %></dd>
+        <dt class="text-muted"><%= t(".fields.day") %></dt>
+        <dd><%= day_label(@export.exported_on) %><% if @drive.changed? %> · <span data-changed><%= t(".changed") %></span><% end %></dd>
+        <dt class="text-muted"><%= t(".fields.document") %></dt>
+        <dd class="wrap-anywhere"><%= @drive.doc.link ? link_to(t(".open_document"), @drive.doc.link, class: "link", target: "_blank", rel: "noopener noreferrer") : t(".no_document") %></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card card-border bg-base-100" aria-labelledby="export-history-title" data-history>
+    <div class="card-body gap-3">
+      <h2 id="export-history-title" class="text-lg font-semibold"><%= t(".history") %></h2>
+      <ol class="flex flex-col gap-1 text-sm">
+        <% @events.each do |event| %>
+          <li class="flex gap-3"><span class="w-24 shrink-0 text-xs text-muted"><%= activity_time(event) %></span><%= activity_line(event) %></li>
+        <% end %>
+      </ol>
+    </div>
+  </section>
+</div>

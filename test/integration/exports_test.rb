@@ -3,7 +3,7 @@ require "test_helper"
 # `doors.export` (P6-03 part c) as the owner's session, the CLI and MCP call it: his act, in the folder he chose, which it
 # never names.
 class ExportsTest < ActionDispatch::IntegrationTest
-  include ExportFixtures, McpCalls
+  include FakeDocs, McpCalls
 
   test "exports for the owner in JSON, replaces, and is undone by the command" do
     get dev_session_path
@@ -14,7 +14,7 @@ class ExportsTest < ActionDispatch::IntegrationTest
       response.parsed_body
     end
 
-    assert_equal({ "code" => "PUB-0001", "kind" => "goal", "subject" => GOAL, "status" => "feito", "replaced" => nil, "folder" => folder.to_s }, first["data"].except("files"))
+    assert_equal({ "code" => "PUB-0001", "kind" => "goal", "subject" => GOAL, "status" => "feito", "drive" => "nao", "replaced" => nil, "folder" => folder.to_s }, first["data"].except("files"))
     assert_equal %w[ brain-goal-91.md brain-goal-91.html ], first["data"]["files"].values.pluck("name")
     assert_equal [ "PUB-0002", "PUB-0001" ], second["data"].values_at("code", "replaced")
     assert_equal Digest::SHA256.file(place).hexdigest, second.dig("data", "files", "md", "sha256")
@@ -51,4 +51,48 @@ class ExportsTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("exports.refusals.not_ours", name: "brain-goal-91.md"), flash[:alert]
     assert_equal "minha versão", place.read
   end
+
+  test "takes a relay from what waits to his yes and the link, and an agent alone or unattended nowhere" do
+    open_the_drive
+    asked, failed = mcp_call "brain_doors", { action: "export", params: { kind: "goal", subject: GOAL, drive: FakeDocs::LINK }, quote: "exporta e manda pro drive" }, token: mcp_token(:relay)
+    assert_not failed, asked.inspect
+    assert_equal "espera", asked.dig("data", "drive")
+    export = Export.last
+
+    shown = read_export(export)
+    assert_equal text_of(export).lines(chomp: true), JSON.parse(shown["payload"])["content"].then { it.last.empty? ? it[..-2] : it }
+    assert_equal true, shown["waiting"]
+    call = { action: "export_send", params: { export_id: export.code, digest: shown["digest"], prov: "declarado", source: export.code } }
+    %i[ write unattended ].each { |kind| assert mcp_call("brain_doors", call, token: mcp_token(kind)).last, kind.to_s }
+    assert mcp_call("brain_doors", call.deep_merge(params: { digest: nil }, quote: "ok").tap { it[:params].compact! }, token: mcp_token(:relay)).last
+    assert_equal 0, Run.where(kind: "export_send").count
+
+    sent, failed = mcp_call "brain_doors", call.merge(quote: "ok"), token: mcp_token(:relay)
+    assert_not failed, sent.inspect
+    Run.find(sent.dig("data", "run")).execute_now
+    assert_equal [ true, "https://docs.google.com/document/d/#{docs.keys.sole}/edit", nil ], read_export(export).values_at("there", "document", "digest")
+  end
+
+  test "says on the page why nothing can leave, offers Não enviar alone, and has no page for an unknown code" do
+    open_the_drive
+    get dev_session_path
+    export = to_drive("Um")
+    acting_as(:owner) { Extension.find_by!(name: "google").turn_off }
+
+    [ export_path(export), reviews_path(tipo: "exportacoes", item: export.code) ].each do |path|
+      get path
+      assert_response :success
+      assert_select "[data-note]", text: /ligue a extensão Google/
+      assert_select "[data-command=export-send]", count: 0
+      assert_select "[data-command=export-drop]", count: 1
+      assert_select "main", text: /#{Regexp.escape(folder.to_s)}/, count: 0
+    end
+    post export_sending_path(export)
+    assert_match "ligue a extensão Google", flash[:alert].to_s + response.body
+    get "/exportacoes/PUB-0099"
+    assert_response :not_found
+  end
+
+  private
+    def read_export(export) = mcp_call("brain_doors", { action: "export_show", params: { id: export.code } }, token: mcp_token(:read)).first.dig("data", "drive")
 end

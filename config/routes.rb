@@ -228,6 +228,9 @@ Rails.application.routes.draw do
   resources :proposals, only: :create, path: "revisao/propostas"
   # An export (spec/06 §4, P6-03): JSON only until the map's panel.
   resources :exports, only: :create, path: "exportacoes"
+  resources :exports, only: :show, path: "exportacoes", constraints: { id: Codes.pattern("PUB") } do
+    resource :sending, only: %i[ create destroy ], path: "envio", controller: "exports/sendings"
+  end
   resources :proposals, only: :show, path: "revisao", constraints: { id: Codes.pattern("PROP") } do
     scope module: :proposals, constraints: { proposal_id: Codes.pattern("PROP") } do
       resource :acceptance, only: :create, path: "aceite"

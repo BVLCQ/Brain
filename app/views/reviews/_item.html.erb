@@ -30,6 +30,9 @@
       <%= gate_whole(item.why) %>
     </div>
   <% end %>
+  <% item.notes.each do |note| %>
+    <div role="note" class="alert alert-soft alert-warning text-sm" data-note><div class="min-w-0 wrap-anywhere"><%= gate_line(note) %></div></div>
+  <% end %>
   <%# What his yes opens, to look at before he gives it. %>
   <% if item.kind == "proposal" && (opens = item.record.opens) %>
     <p class="flex flex-wrap items-center gap-1 text-xs text-muted" data-opens><%= t("reviews.item.record") %> <%= item.record.change&.record.is_a?(Person) ? link_to(opens, person_path(opens), class: "b-code") : record_code(opens) %></p>
@@ -58,10 +61,10 @@
     <% else %>
       <p class="text-sm text-muted"><%= t("reviews.item.free") %></p>
     <% end %>
-  <% elsif item.gate == "exact_payload" %>
+  <% elsif item.gate == "exact_payload" && (payload = item.payload) %>
     <p class="text-sm text-muted"><%= t("reviews.item.effect") %></p>
-    <ul class="rounded-field border border-base-300 bg-base-100 p-2 text-sm" data-payload>
-      <% Gate::Line.payload(item.effect).each do |line| %><li class="b-line min-h-5"><%= gate_line(line) %></li>
+    <ul class="<%= class_names("rounded-field border border-base-300 bg-base-100 p-2 text-sm", "max-h-72 overflow-auto font-mono text-xs": item.kind == "export") %>" <%= "tabindex=0" if item.kind == "export" %> data-payload>
+      <% Gate::Line.payload(payload).each do |line| %><li class="b-line min-h-5 whitespace-pre-wrap wrap-anywhere"><%= gate_line(line) %></li>
 <% end %></ul>
   <% elsif item.effect.present? %>
     <p class="text-sm wrap-anywhere"><span class="text-muted"><%= t("reviews.item.effect") %></span> <%= gate_line(item.effect) %></p>

@@ -5,7 +5,7 @@ require "test_helper"
 # commands (GateFixtures); typed consent on the real command that asks it. A gated command of the catalog has its row in
 # CATALOG below, which a test keeps equal to the catalog, so a Phase 3 task that adds one adds its request test here.
 class GatesTest < ActionDispatch::IntegrationTest
-  include GateLines, GateFixtures, DropFixtures
+  include GateLines, GateFixtures, DropFixtures, CatalogSamples
 
   # A Turbo form submit from a page of Brain's, as the owner's browser sends one.
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/tarefas" }.freeze
@@ -112,6 +112,9 @@ class GatesTest < ActionDispatch::IntegrationTest
     # Portas (P3-13): turning a door on asks the owner's confirm; turning it off is a fact anyone may do.
     "settings.door_on" => { command: "settings.door_on", gate: "confirm", alone: "gate_required", scope: :door_switch, provenance: true,
       path: "/configuracoes/portas/backup/chave", body: {}, done: -> { DoorSetting.find_by(door: "backup")&.enabled == true }, real: true },
+    # An export he asked to send to Drive (P6-03d), an agent's yes naming the digest of what he was shown.
+    "doors.export_send" => { command: "doors.export_send", gate: "exact_payload", alone: "gate_required", provenance: true, path: "/exportacoes/PUB-0001/envio",
+      body: {}, done: -> { Run.exists?(kind: "export_send") }, real: true, approvals: 2 }, # and the door's own, which its run spends
     # Documentos (P3-12c): the drop's move, confirmed on the very files it takes from their place. Each test's setup makes
     # its own file and puts its path here.
     "inbox.move" => { command: "inbox.move", gate: "confirm", alone: "gate_required", scope: :document, provenance: true,
@@ -146,7 +149,7 @@ class GatesTest < ActionDispatch::IntegrationTest
     decisions.supersede opportunities.promote memory.rebuild memory.update
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
-  OWN = { "inbox.move" => "files", "settings.door_on" => "declaration" }.freeze
+  OWN = { "inbox.move" => "files", "settings.door_on" => "declaration", "doors.export_send" => %w[ kind export title folder document expects create_if_gone content ] }.freeze
   # It writes what its params say, to the record its address names, and nothing else: why that is enough, the columns it
   # writes and the event's keys that hold what the dialog does not show, and every address it can act on here, where the test below runs it and compares.
   PARAMS_ONLY = {
@@ -180,6 +183,7 @@ class GatesTest < ActionDispatch::IntegrationTest
     # Atualizar's world (P5-10h): the runtime state names another image than the pin, so the starter finds an update.
     # The state is a file in the machine's data folder, which the refusing machine answers from Saúde's scratch.
     Memory::Runtime.new.state.update(port: 8890, image: SweepMemoryRuns::OLDER_IMAGE)
+    acting_as(:owner) { export_to_drive.then { |export| GATES["doors.export_send"][:body][:digest] = export.drive.digest } }
     GATES["inbox.move"][:body][:paths].replace([ drop_file(drop_folder.join("contrato.txt"), "Contrato da reforma da padaria").to_s ])
   end
 
@@ -204,7 +208,7 @@ class GatesTest < ActionDispatch::IntegrationTest
       gates = as_owner(row) { gates_built { open_gate(row, call) } }
       extra = gates.map { it.payload.stringify_keys.except("code").keys - Brain::Commands::Catalog.find(call[:command]).declaration.params.keys.map(&:to_s) }.uniq
 
-      expected = PLANNED.include?(call[:command]) ? [ "plan" ] : [ OWN[call[:command]] ].compact
+      expected = PLANNED.include?(call[:command]) ? [ "plan" ] : Array(OWN[call[:command]])
       assert_equal [ expected ], extra
       if expected == [ "plan" ]
         gates.each { |gate| assert gate.payload.stringify_keys["plan"].to_h.any? }
@@ -302,7 +306,7 @@ class GatesTest < ActionDispatch::IntegrationTest
         assert_match %r{<button type="submit"[^>]+data-command="gate-submit"[^>]+aria-keyshortcuts="#{Regexp.escape(key)}"}, response.body, "Aceitar is a, as pick D shows"
         assert_not call[:done].()
 
-        assert_difference -> { Approval.count }, +1 do
+        assert_difference -> { Approval.count }, call.fetch(:approvals, 1) do
           process verb_of(gate), call[:path], params: scoped(gate, call[:body]).merge(answer(gate)), headers: PAGE
         end
 

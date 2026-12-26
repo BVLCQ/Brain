@@ -88,9 +88,11 @@ class ActivityLinesTest < ActiveSupport::TestCase
   end
 
   # An approval is told spent by being of an act's event (Approval.spent). A door's runs later, so the day a door gets a
-  # command its approval must be of the door or its draft, or Atividade would call it spent before anything went out.
-  test "has no door behind a command's gate, whose approval would read as spent before the door ran" do
-    assert_empty Brain::Commands::Catalog.declarations(ExtensionCommand.all).select { it.kind == "door" && it.gate != "none" }.map(&:name)
+  # command its approval must be of the door or its draft, or Atividade would call it spent before anything went out. An
+  # export's send approves both (Export::Drive#approve): the gate's is of the act that starts the run, and is spent by it; the
+  # door's is what the run goes out under, on a line of its own that he can take back until it went.
+  test "has no door behind a command's gate, whose approval would read as spent before the door ran, but the one that approves both" do
+    assert_equal %w[ doors.export_send ], Brain::Commands::Catalog.declarations(ExtensionCommand.all).select { it.kind == "door" && it.gate != "none" }.map(&:name)
   end
 
   test "falls back by the last word only for an action nobody declared" do

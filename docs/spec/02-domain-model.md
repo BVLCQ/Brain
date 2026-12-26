@@ -92,7 +92,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   `sistema`. An agent or an unattended run must state `prov`.
 - **Brain 2's special types are declared by the model that records them.** `facts :opened, …` marks the verbs whose
   agent event needs a `source` (`core.FACT_TYPES`, a `validation` error). `owner_acts :accepted, …` marks the verbs
-  refused while nobody is present (`core.NIGHT_FORBIDDEN`, D-10, a `forbidden_presence` error); so is any event
+  refused while nobody is present (`core.NIGHT_FORBIDDEN`, D-10, a `forbidden_presence` error), every verb declared an
+  owner act or a door among them; so is any event
   whose actor is the owner. The policy for agents without a quote is P1-15's.
 - **Undo** (E-11, D-07) calls the action's inverse model method. The inverse records its own event with
   `undoes_event_id`, so "undone" is derived and never stored.
@@ -590,7 +591,7 @@ What the owner said of the pair comes first, before the decider is asked and aga
 - **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests and
   unjudged duplicate pairs, all with one item anatomy.
   - `ReviewQueue` reads the open proposals, the open questions and the unjudged pairs, in that order (Brain 2's
-    `review.queue`). A page reads it once: the shell's Revisão badge and Início's Precisa de você share one queue. Export requests and focus plans join as their models land (feedback drafts were dropped with P-07).
+    `review.queue`). A page reads it once: the shell's Revisão badge and Início's Precisa de você share one queue. An export he asked to send to Drive is there until it went (P6-03d). Focus plans join as their model lands (feedback drafts were dropped with P-07).
   - Each item has: kind (`proposal`, `ask`, `dupe`), code (`DUPE:TASK-…:TASK-…` for a pair), title, why, effect,
     provenance and source, date, and whether it is batch-acceptable or a door. A kind filter keeps the whole queue's
     counts; an unknown kind is a `validation` error.
@@ -789,7 +790,9 @@ by their codes (spec/11 §5.4).
 - `FocusPlan` (`FOCUS-`) and `FocusBlock`.
 - `Export` (`PUB-`): kind, formats (each file's digest), destinations, payload digest, status (`aguardando`, `feito`, `falhou`,
   `desfeito`), links, and the replaced earlier version (kept for undo). Its events are `export_exported`, `export_undone`,
-  `export_redone` and `export_failed`; the folder's address is in the first, and in the command's JSON answer, and no screen shows it.
+  `export_redone`, `export_failed`, and of its way to Drive `export_drive_asked`, `export_drive_dropped` and `export_drive_approved`
+  (these three stand beside the others: neither side stops the other's undo). `destinations.drive` holds only the folder and
+  whether he asked; what is on the Doc is read from its runs (`Export::Doc`). The folder's address is in the first, and in the command's JSON answer, and no screen shows it.
   `Preference#change_export_folder` (`preference_export_folder_changed`) is the owner's, in person.
 - `BackupRun`.
 - ~~`FeedbackItem` (`FB-`)~~: dropped by P-07; the `FB-` sequence stays only so imported Brain 2 codes keep their numbers.

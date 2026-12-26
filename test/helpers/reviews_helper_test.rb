@@ -28,6 +28,6 @@ class ReviewsHelperTest < ActionView::TestCase
     assert_equal "pergunta", review_kind(questions(:empreiteiro).review_item)
     assert_equal [ "hoje", "há 1 dia", "há 3 dias", nil ], [ 0, 1, 3, nil ].map { review_age(it) }
     assert_equal "1 item espera uma decisão sua. O agente só propõe e pergunta; nunca aprova.", reviews_purpose(1)
-    assert_equal "O único lugar de decisões: propostas, perguntas e duplicatas.", reviews_purpose(0)
+    assert_equal "O único lugar de decisões: propostas, perguntas, duplicatas e envios.", reviews_purpose(0)
   end
 end

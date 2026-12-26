@@ -42,6 +42,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "project" => { id: "PROJ-91.1" },
     "proposal" => { id: "PROP-0901" },
     "question" => { id: "ASK-0901" },
+    "export" => { id: "PUB-0001" }, "export_sending" => { export_id: "PUB-0001" },
     "task" => { id: "TASK-0901" },
     "edit_task" => { id: "TASK-0901" },
     "due_task" => { id: "TASK-0901" },

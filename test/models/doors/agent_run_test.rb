@@ -412,7 +412,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     harnesses(:claude_code).update!(mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false)
     Connections::Probe.create!(connection: "google", status: "ok", tools: @drive.tools.map { |name| { "name" => name, "inputs" => [] } })
     error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD) } }
-    assert_equal "Nenhum agente conectado em Agentes: a porta não corre.", error.message
+    assert_equal "Nenhum agente conectado: conecte o Claude Code em Configurações › Agentes. Nada foi iniciado.", error.message
     assert_empty agent_calls, "nothing started"
   end
 

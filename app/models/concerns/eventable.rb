@@ -3,7 +3,8 @@
 #
 # A model declares the verbs Brain 2 treated specially:
 # - `facts`: an agent must name the source (core.FACT_TYPES);
-# - `owner_acts`: refused while nobody is present (core.NIGHT_FORBIDDEN, D-10).
+# - `owner_acts`: refused while nobody is present (core.NIGHT_FORBIDDEN, D-10), before anything the event lacks is looked at.
+#   A verb declared an owner act or a door (`acts`, below) is one already.
 #
 # And, with `acts`, each verb's class and undo (ADR-0003, the undo registry):
 #
@@ -24,7 +25,8 @@
 # consent, the safe side, so anyone may undo the verb, his own included; what would take a protection away refuses that
 # itself (DoorSetting#turn_off). `brings_back: true` is a removal's: its inverse puts the record back on its own row, so the
 # record's earlier events still reach it, and it is the only inverse that runs with the record gone (Event::RemovalTest
-# walks them all).
+# walks them all). `beside: true` is a verb on another side of the record than the rest (where an export stands on Drive,
+# beside its files): neither side's later change stands in the way of undoing the other's (Event::Undoable.later_changes).
 module Eventable
   extend ActiveSupport::Concern
 
@@ -33,8 +35,8 @@ module Eventable
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
   # A verb's class, and its undo: the inverse, or why there is none; and what of the owner's it could take back.
-  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back) do
-    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false, brings_back: false) = super
+  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back, :beside) do
+    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false, brings_back: false, beside: false) = super
   end
 
   included do
@@ -61,7 +63,7 @@ module Eventable
     end
 
     def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false,
-      brings_back: false)
+      brings_back: false, beside: false)
       kind = as.to_s
       unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
           (kind == "fact" || undo || irreversible.present?)
@@ -71,9 +73,9 @@ module Eventable
       raise ArgumentError, "#{name}: only a verb with an inverse withdraws a consent by it" if withdraws && undo.nil?
       raise ArgumentError, "#{name}: only a verb with an inverse brings a record back by it" if brings_back && undo.nil?
 
-      owner_acts(*verbs) if kind == "owner_act"
+      owner_acts(*verbs) if kind.in?(%w[ owner_act door ])
       act = Act.new(kind:, undo:, irreversible: irreversible.presence, decided:, opposite: Array(opposite).map(&:to_s).presence,
-        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:, brings_back:)
+        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:, brings_back:, beside:)
       self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, act ] }).freeze
     end
 
@@ -100,6 +102,9 @@ module Eventable
     def act_of(action)
       declared_acts[action.to_s.delete_prefix("#{event_prefix}_")]
     end
+
+    # The actions of its verbs that are beside the rest (`beside:`).
+    def beside_actions = declared_acts.select { |_, act| act.beside }.keys.map { "#{event_prefix}_#{it}" }
 
     def event_prefix
       name.demodulize.underscore

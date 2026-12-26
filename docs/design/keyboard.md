@@ -96,16 +96,16 @@ back to the first column.
 | Key | Tarefas | Revisão | Planejamento |
 |---|---|---|---|
 | `d` | concluir (P3-07) | — | marcar entregável feito |
-| `e` | editar | — | editar (gate when structural) |
+| `e` | editar | enviar (an export that waits to go to Drive) | editar (gate when structural) |
 | `t` | prazo (Prazo, the due date alone) | aceitar todas as propostas (the batch bar) | — |
 | `s` | — | aceitar selecionadas (the batch bar) | — |
 | `n` | nova tarefa | — | novo entregável (on a project's branch) |
 | `m` | para mim (list `mine`) | — | — |
 | `a` | — | aceitar (proposal), unir (duplicate pair) | — |
-| `x` | — | rejeitar (proposal), manter as duas (duplicate pair) | — |
+| `x` | — | rejeitar (proposal), manter as duas (duplicate pair), não enviar (export) | — |
 | `r` | — | responder (question) | — |
 
-Revisão's `a`, `x` and `r` act on the open item only while it is the selected one, so `j` then `a` never accepts an
+Revisão's `a`, `e`, `x` and `r` act on the open item only while it is the selected one, so `j` then `a` never accepts an
 item the keys have left (P3-08). A question's page (the owner's pick L of `pergunta`, P3-08) has `a` to `h` for its
 answers, each pressing the answer of its letter (the one after the options is Outra coisa, which opens the owner's own
 words; answers past the eighth stay a click), `x` (Descartar) and, once answered, `u` (Desfazer a resposta). In its

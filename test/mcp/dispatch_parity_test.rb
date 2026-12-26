@@ -7,7 +7,7 @@ require "test_helper"
 # the schema refuses all stop where the JSON face stops them.
 class McpDispatchParityTest < ActionDispatch::IntegrationTest
   include SweepMemoryRuns
-  include DropFixtures, McpCalls, FullMemory
+  include DropFixtures, McpCalls, FullMemory, CatalogSamples
 
   # The owner's literal yes: a relayed owner act whose gate takes the owner's answer needs one (P3-04).
   QUOTE = "ok"
@@ -44,6 +44,10 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "questions.answer" => { "question_id" => "ASK-0901" }, "questions.drop" => { "question_id" => "ASK-0902" },
     "questions.reply" => { "question_id" => "ASK-0901" }, "questions.retract_answer" => { "question_id" => "ASK-0901" },
     "questions.applied" => { "question_id" => "ASK-0905" }, "questions.resume" => { "question_id" => "ASK-0904" },
+    # An export he asked to send to Drive (P6-03d), one of its own for each; the relay's yes names what he was shown.
+    **%w[ doors.export_send doors.export_drop doors.export_show ].index_with do |name|
+      -> { acting_as(:owner) { export_to_drive }.then { { (name.end_with?("show") ? "id" : "export_id") => it.code, **(name.end_with?("send") ? { "digest" => it.drive.digest } : {}) } } }
+    end,
     # The pipeline's (P4-06): the artifact on the inbox's Slack snapshot, the discard on its manual, and the archive on an
     # original of its own whose artifact is written.
     "inbox.extract_text" => { "document_id" => "SRC-0905" }, "inbox.artifact_write" => { "document_id" => "SRC-0904" },

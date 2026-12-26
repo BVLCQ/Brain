@@ -1194,7 +1194,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/exportacoes",
-      "summary": "Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe pasta: só o dono escolhe. O dono presente, ou retransmitido com as palavras dele.",
+      "summary": "Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
@@ -1217,6 +1217,10 @@
           },
           "local": {
             "type": "boolean"
+          },
+          "drive": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [
@@ -1232,6 +1236,120 @@
         "local": true
       },
       "ui": "o botão de exportar chega com o mapa de oportunidades e com a página de cada meta"
+    },
+    {
+      "name": "doors.export_drop",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/exportacoes/:export_id/envio",
+      "summary": "Tira uma exportação da espera pelo Drive. O que já está lá fica como está.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "doors.export_send",
+      "owner": "core",
+      "method": "POST",
+      "path": "/exportacoes/:export_id/envio",
+      "summary": "Envia ao Google Drive, pelo agente, a exportação que o dono pediu para lá: um documento criado uma vez e reescrito no lugar, com o mesmo link. Só com o sim do dono ao texto exato: mostre a ele payload, destination e warnings de doors.export_show e mande o digest de lá com a resposta literal dele.",
+      "kind": "door",
+      "gate": "exact_payload",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "gate_required",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "quem abriu o documento já leu: para voltar atrás, desfaça a exportação, e a versão anterior espera o seu sim para ir ao mesmo documento",
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "doors.export_show",
+      "owner": "core",
+      "method": "GET",
+      "path": "/exportacoes/:id",
+      "summary": "Mostra uma exportação: se está no Drive, se espera, os avisos e o texto exato que sairia, com o digest que o envio pede.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": true
     },
     {
       "name": "events.undo",

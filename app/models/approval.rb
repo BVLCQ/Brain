@@ -62,13 +62,14 @@ class Approval < ApplicationRecord
     end
 
     # The approval in force for this exact payload, or `gate_required`: an approval of another payload does not count, nor
-    # one that is spent.
-    def verify(approvable, payload: nil)
+    # one that is spent. With `only`, that very one: a run started by one yes never goes out under another that says the same.
+    def verify(approvable, payload: nil, only: nil)
       given = where(approvable:)
+      given = given.where(id: only.id) if only
       same = given.where(payload_digest: digest(payload))
 
       same.active.order(:id).last || raise(Brain::Error::GateRequired,
-        I18n.t(why_none(given, same), scope: "approvals.refusals", approvable: label_of(approvable)))
+        I18n.t(only&.reload&.withdrawn? ? :withdrawn : why_none(given, same), scope: "approvals.refusals", approvable: label_of(approvable)))
     end
 
     def digest(payload)

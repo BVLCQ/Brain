@@ -1,0 +1,25 @@
+{
+  "name": "P6-03d",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "seed": "On the head server's checkout, after bin/rails demo:reset and before its server starts: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\", consent: [\"docs\"]); Harness.of(\"claude-code\").update!(mcp_registered: true); Export.write(kind: \"goal\", subject: \"GOAL-1\", drive: \"https://drive.google.com/drive/folders/1PastaDaPadaria_demo\") }'. The folder is made up, the agent is marked as connected in the demo's row alone, and nothing is sent: the capture opens the dialog and leaves it, and the demo refuses to start a run. What the page says after a send is in export_drive_test, with the fake agent.",
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/revisao?tipo=exportacoes&item=PUB-0001" },
+    { "expect_text": "Você pediu esta exportação também no Drive" },
+    { "screenshot": "P6-03d-revisao" },
+    { "goto": "/exportacoes/PUB-0001" },
+    { "expect_text": "Espera o seu sim para ir ao Drive" },
+    { "screenshot": "P6-03d-exportacao" },
+    { "click": "[data-command=export-send]" },
+    { "wait_for": "dialog#gate-dialog[open][data-gate=exact_payload]" },
+    { "expect_text": "um documento novo na pasta 1PastaDaPadaria_demo" },
+    { "screenshot": "P6-03d-dialogo" },
+    { "goto": "/exportacoes/PUB-0001" },
+    { "click": "[data-command=export-drop]" },
+    { "expect_text": "PUB-0001: não vai ao Drive." },
+    { "click": "#toasts button:has-text('Desfazer')" },
+    { "wait_for": "[data-command=export-send]" },
+    { "expect_text": "Espera o seu sim para ir ao Drive" }
+  ]
+}

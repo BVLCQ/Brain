@@ -10,6 +10,7 @@ pt-BR:
       running: "Já há uma restauração em andamento."
       updating: "Uma atualização está em andamento: espere ela terminar para restaurar."
       copying: "Um backup está em andamento: espere ele terminar para restaurar."
+      sending: "Um envio ao Drive está em andamento: espere ele terminar para restaurar."
       letting_go_restoring: "Uma restauração está em andamento, ou acabou de terminar: espere um instante para apagar o Brain guardado."
       letting_go_copying: "Um backup está em andamento: espere ele terminar para apagar o Brain guardado."
       copy_gone: "Essa cópia não está mais na pasta de backup, ou o Brain não consegue ler a lista dela."

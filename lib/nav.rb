@@ -63,6 +63,9 @@ module Nav
   RECORD_AREAS = { "TASK" => "tarefas", "PROP" => "revisao", "ASK" => "revisao", "GOAL" => "planejamento", "PROJ" => "planejamento",
     "SRC" => "documentos", "DEC" => "decisoes", "WIN" => "conquistas" }.freeze
 
+  # A record's page outside the nav's areas: an export's, which Revisão and Atividade lead to.
+  RECORD_ROOTS = { "PUB" => "/exportacoes" }.freeze
+
   # Configurações' own sections (spec/04 §4), in the order its menu lists them beside the page: a column on a computer,
   # a row of tabs on a phone. `group` is where Visão geral files a section that is in order. P2-12's settings panels add
   # the extensions' sections after these, before Extensões, which closes the menu (the owner's prototype).
@@ -174,8 +177,10 @@ module Nav
   # Where a record's page is: /<area>/<code> (spec/04 §4), the code in its current form. A deliverable lives in
   # Planejamento with its project; a code of a prefix with no page of the Core (an extension's, a door's) has none.
   def record_path(code)
-    if (sequence, = Codes.split(code)) && (area = RECORD_AREAS[sequence.split("-").first])
-      "#{core_path(area)}/#{Codes.parse(code)}"
+    if (sequence, = Codes.split(code))
+      prefix = sequence.split("-").first
+      root = RECORD_ROOTS[prefix] || RECORD_AREAS[prefix]&.then { core_path(it) }
+      "#{root}/#{Codes.parse(code)}" if root
     end
   end
 

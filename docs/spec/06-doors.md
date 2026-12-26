@@ -56,7 +56,7 @@ Every door has the following:
    and the hooks are off, so Brain's own adds nothing of his memory. What his own agent settings add (his `CLAUDE.md`,
    the tools they already allow) is not closed off here (Q-70). An agent that cannot be held
    to the door's tools alone (Hermes, whose toolset is Brain's whole) runs no door. A door that one day records through a
-   tool of Brain's (§6's closing tool, P6-06) needs a token good for that tool alone.
+   tool of Brain's (§7's closing tool, P6-06) needs a token good for that tool alone.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
 4. Where the tools allow it, the agent reads the result back, in the same run, and Brain compares it with the
    payload: a Drive file's size (`get_file_metadata`) with the content's bytes, and its text
@@ -81,8 +81,8 @@ the payload's lock together — so two presses racing cannot both write. A press
 refused, saying that a send of this content is under way, and records and spends nothing.
 
 **What one yes covers** (#374). A run that ended `ok` spends the approval, and the runner refuses another under it: each
-run is approved on its exact payload (O-07), and only a failed one is taken up again under the same yes. Until then the
-owner may withdraw it (spec/02 §Approval), during a run too: the withdrawal waits for nobody, the run under way ends as it
+run is approved on its exact payload (O-07), and only a failed one is taken up again, under its attempt's own yes and
+no other. Until then the owner may withdraw it (spec/02 §Approval), during a run too: the withdrawal waits for nobody, the run under way ends as it
 would and what left stays out, and no retry or new run starts after it. A run that timed out, was stopped, or whose
 answer was lost may have written all the same, so whoever starts a new run under the same yes first shows the owner how
 the last one ended (`Approval#unsettled_run`: the register's row, with its attempt when the agent answered).
@@ -164,6 +164,28 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
     Drive for desktop folder. Conexões › Google detects this from the tool's inputs, never from the agent's name.
 - **Approval.** Writing to the local folder needs none; it is the owner's act (`doors.export`), his or relayed: an agent alone is
   sent to his gate, and an unattended run is refused. Writing to Drive passes the door gate (§2).
+- **To Drive** (P6-03d, [ADR-0029](../adr/0029-the-readings-of-the-exports.md) items 16 to 21). `doors.export` with `drive`, a folder's
+  link, writes the local files and asks: nothing leaves. The export waits in Revisão and on its page (`/exportacoes/PUB-0001`),
+  with the exact text, until his yes to it (`doors.export_send`) or his no (`doors.export_drop`).
+  - **What leaves is the export's own file**, compared with its digest, though the record changed since; the page says that it did.
+    A relay sends back the `digest` of what it showed him (`doors.export_show`): a yes to an older text is refused.
+  - **The run** (`export_send`, one at a time) hands the agent the text, the Doc and the revision Brain last saw. The agent looks
+    first, and writes nothing when the Doc is at another revision (`mudou`) or is in the trash or out of reach (`sumiu`). Either is
+    said on the item, and only another yes goes on. The first send makes the Doc, and the next ones write in it.
+  - **The read-back** compares the whole text and names what it did not compare. The Doc's link is made from its id, never taken
+    from the agent's answer.
+  - **One yes is one send, and a run goes out under its own yes alone**, never under another given to the same text
+    (`Approval.verify`'s `only`; a door's retry likewise, under its attempt's). A run that stopped with no answer may have written:
+    taken up again it sends nothing and asks for another yes, whose dialog says so. So does an older run, once anything he was shown
+    (the text, the place, the last send nothing confirms) is not what would leave now.
+  - **What a send may not work beside** (`Export::Drive.busy`): another send, an update, and a restore until it is told, which
+    waits for a send too. The Brain a restore brings would not know the Doc, and would make another. A copy, an Auto-sync, the
+    memory's work and connecting an agent are no obstacle.
+  - **The page says a text is on Drive only while no send since is unconfirmed.** An export made again, even with the same text, is a
+    new look at the Doc: that is how he puts back one he changed or trashed there.
+  - **What the door or the agent lacks is said before his yes** (`Doors::AgentRun.refuse_unready`): consent, tools, a connected agent.
+  - **Undo.** What left is irreversible (whoever opened it has read it). Undoing the export puts the version before in Revisão, to
+    go to the same Doc; until his yes the Doc keeps the newer text, and the page says so. Brain never trashes the Doc.
 
 ## 5. Goal export (C-09)
 

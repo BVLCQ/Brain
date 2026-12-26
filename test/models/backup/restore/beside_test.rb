@@ -225,6 +225,19 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     assert_equal 1, Event.where(action: "restore_started").count
   end
 
+  # A Doc written on Drive would be known to the Brain that leaves alone, and the one that comes would make another.
+  test "a restore waits for a send to Drive that is still at work, and goes ahead once it ends" do
+    copy = other_copy
+    sending = acting_as(:owner) { Run.start(:export_send) }
+    start = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }
+
+    assert_equal I18n.t("restores.refusals.sending"), assert_raises(Brain::Error::Validation, &start).message
+    assert_nil Backup::Restore.job.read
+    acting_as(:owner) { sending.cancel }
+    start.call
+    assert_equal 1, Event.where(action: "restore_started").count
+  end
+
   test "a rule set aside and taken back meanwhile does not come back, and a file that cannot be written stops nothing" do
     file = @harness.rules_file
     file.add("Read")

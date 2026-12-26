@@ -41,6 +41,12 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     raise Export::Refused.new(:build_failed, field: "kind", kind: title)
   end
 
+  # The Markdown this kind would write now, dated `on`, to compare with one it wrote; nil for an extension's, which answers
+  # texts already dated.
+  def markdown(code, on:)
+    Export::Markdown.new(build.(code), exported_on: on).to_s unless extension
+  end
+
   def refuse_when_off
     unless Brain::Extensions.on?(extension)
       raise Export::Refused.new(:extension_off, field: "kind", extension:, kind: title)

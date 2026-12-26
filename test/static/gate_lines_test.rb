@@ -19,8 +19,9 @@ class GateLinesTest < ActiveSupport::TestCase
     assert_empty raw - RAW, "give the words to Gate::Line.say, so a value never passes for one of them"
   end
 
-  # Why two tasks look the same (Task::Similarity's words), and the options Brain gives a denied permission.
-  OURS = %w[ app/models/duplicate_pair.rb app/models/gate/line.rb app/models/question.rb ].freeze
+  # Why two tasks look the same (Task::Similarity's words), why an export cannot go to Drive now (its refusals' words), and the
+  # options Brain gives a denied permission.
+  OURS = %w[ app/models/duplicate_pair.rb app/models/export/drive.rb app/models/gate/line.rb app/models/question.rb ].freeze
 
   test "says of a text put together elsewhere that it is Brain's in few places" do
     assert_equal OURS, files.select { Rails.root.join(it).read.match?(/Gate::Line\.ours|self\.ours/) }.sort

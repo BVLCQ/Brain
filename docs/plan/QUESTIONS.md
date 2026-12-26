@@ -1125,7 +1125,9 @@ their tools would not be enough: the flag itself would have to go, and that flag
 **A possible bug on `main`, unverified.** The door runs (`app/models/doors/agent_run.rb`) and the connection check of
 Conexões (`app/models/connections/kinds.rb`) start the agent with the same flag. If it hides the connectors, they may not
 see your Google connector either. It was not tried live, and P4-13 does not change it. Whatever you answer here decides
-that repair too.
+that repair too. It now has a user: sending an export to Drive (P6-03d) is built and tested with a false agent only, and a real
+send probably fails for this reason, saying that nothing confirms what it did. Nobody should take it for working before the hand
+check in [`checklists/P6-03.md`](checklists/P6-03.md).
 
 | Option | Trade-off |
 |---|---|

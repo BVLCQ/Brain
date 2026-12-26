@@ -67,7 +67,7 @@
                 <%= render "reviews/batch_box", item: %>
                 <div class="min-w-0 flex-1">
                   <%= render "reviews/item", entry:, heading: :h2, data: { open: true }, actions: true,
-                    link: (entry.path && item.kind != "ask") && [ t(".open_proposal"), entry.path ] %>
+                    link: (entry.path && item.kind != "ask") && [ item.kind == "export" ? t(".open_export") : t(".open_proposal"), entry.path ] %>
                 </div>
               </div>
             </li>

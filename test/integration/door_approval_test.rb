@@ -9,6 +9,7 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
 
   CONTENT = "- Broa de milho: 31 vendas\n".freeze
   REQUIRED = "Drive: precisa da aprovação do dono"
+  WITHDRAWN = "Drive: a aprovação deste envio foi retirada, e ele não sai mais — mostre o conteúdo ao dono, peça outra aprovação e comece um envio novo"
   SPENT = "Drive: a aprovação já foi usada num envio que deu certo — mostre o conteúdo ao dono e aprove de novo"
   NO_UNDO = /\Aapproval_granted: não se desfaz — a aprovação já foi usada/
   GATE, FORBIDDEN = Brain::Error::GateRequired, Brain::Error::ForbiddenPresence
@@ -18,7 +19,7 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
     failed: { withdraw: :done, retry: :done, fresh_run: :done },
     failed_for_good: { withdraw: :done, retry: /não reportou o arquivo/, fresh_run: :done },
     ok: { withdraw: NO_UNDO, retry: /esta deu certo/, fresh_run: SPENT },
-    withdrawn: { withdraw: /já foi desfeito/, retry: REQUIRED, fresh_run: REQUIRED }
+    withdrawn: { withdraw: /já foi desfeito/, retry: WITHDRAWN, fresh_run: REQUIRED }
   }.freeze
 
   setup do
@@ -71,6 +72,17 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
     assert_equal "Vale para o que ainda não saiu: o que já foi enviado fica lá.", row_of(@granted).at_css("[data-undo-note]").text.squish
   end
 
+  test "takes a failed send up under its own yes alone, never under another given to the same content" do
+    in_state(:failed)
+    try(:withdraw, :owner)
+    again = acting_as(:owner) { Current.set(via: "ui") { Approval.grant(@drive, payload: @payload) } }
+
+    assert_no_difference -> { EgressEntry.door_runs.count } do
+      assert_equal WITHDRAWN, try(:retry, :owner).message
+    end
+    assert Approval.active.exists?(again.id)
+  end
+
   # Withdrawing never waits for the agent, which cannot be called back: the run ends as it would.
   test "takes the owner's withdrawal during a run, which goes on, and nothing runs under the approval after it" do
     { owner: 10, relay: CONTENT.bytesize }.each do |who, size|
@@ -86,7 +98,7 @@ class DoorApprovalTest < ActionDispatch::IntegrationTest
       sent = who == :relay
       assert_equal [ sent, sent, !sent ], [ @attempt.ok?, row.css("[data-irreversible]").any?, row.css("[data-undone]").any? ], who
       assert_equal REQUIRED, try(:fresh_run, who).message
-      assert_equal REQUIRED, try(:retry, who).message unless sent
+      assert_equal WITHDRAWN, try(:retry, who).message unless sent
     end
   end
 

@@ -14,12 +14,12 @@ class Export::Markdown
   # A run of `#` that Markdown takes for the end of a heading's mark, and drops.
   HEADING_END = /(?<=\s)#+\z/
 
-  def initialize(document)
-    @document = document
+  def initialize(document, exported_on: document.exported_on)
+    @document, @exported_on = document, exported_on
   end
 
   def to_s
-    [ heading(1, @document.title), I18n.t("exports.document.exported_on", date: @document.exported_on.strftime("%d/%m/%Y")),
+    [ heading(1, @document.title), I18n.t("exports.document.exported_on", date: @exported_on.strftime("%d/%m/%Y")),
       (lines(@document.intro) if @document.intro), *@document.sections.flat_map { section(it) }, *sources ].compact_blank.join("\n\n") << "\n"
   end
 

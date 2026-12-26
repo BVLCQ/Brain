@@ -30,7 +30,7 @@ module RoutePages
   # The same route rendering other markup, opened too: each tab, and one filter of each filtered page.
   VARIANTS = {
     "tasks#index" => %w[ /tarefas?vista=lista /tarefas?filtro=atrasadas ],
-    "reviews#index" => %w[ /revisao?tipo=propostas /revisao?tipo=perguntas /revisao?tipo=duplicadas ],
+    "reviews#index" => %w[ /revisao?tipo=propostas /revisao?tipo=perguntas /revisao?tipo=duplicadas /revisao?tipo=exportacoes ],
     "documents#index" => %w[ /documentos?aba=todos /documentos?aba=todos&tipo=reuniao ],
     "configurations/profiles#show" => %w[ /configuracoes/perfil?aba=areas ],
     "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ],
@@ -61,6 +61,7 @@ module RoutePages
     "configurations/memory_servers#show" => "the Servidor card's body of Memória (P5-10b), loaded on its own into the page as a Turbo Frame; memory_screen_test checks it in both viewports",
     "configurations/memory_rebuilds#show" => "the rebuild's preview the dialog draws over Memória (P5-10b), read on its own into the dialog's Turbo Frame; memory_screen_test checks it in both viewports",
     "configurations/privacy#index" => "the egress register as a command (spec/01 §7, `settings.egress`): JSON for agents, which answers an HTML request 406; the owner reads it on Privacidade and on Conexões › Google",
+    "exports#show" => "an export's page (P6-03d): its record is files in a folder, which no fixture holds, so export_drive_test makes one and checks the page there, its keys and both themes with axe included",
     "documents/downloads#show" => "sends an original's file as an attachment, not a page",
     "documents/doc_links#new" => "the form that links a document (Ligar, P3-11c), open over the record's page — an extension's, drawn from the page registry — which takes the keys while it is open; docs_writes_test checks it with axe in both themes",
     "documents/doc_links#edit" => "the form that lifts a document (Desligar, P3-11c), open over the record's page, which takes the keys while it is open; docs_writes_test checks it",

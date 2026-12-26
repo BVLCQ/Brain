@@ -1,13 +1,13 @@
 # Everything waiting for the owner, in one queue with one item anatomy (E-09, spec/04 §5): Brain 2's review.queue, a
 # query over every source and no record of its own. Open proposals, open questions and the duplicate pairs nobody
 # judged come in that order, then the items of the kinds the extensions that are on register (P2-12; the `focus`
-# extension's plans, doors' payloads), in the order they were turned on; export requests and feedback drafts join as
-# their models land. Its top items are Início's "Precisa de você".
+# extension's plans, doors' payloads), in the order they were turned on; the exports he asked to send to Drive come before
+# the extensions' (P6-03d), and feedback drafts join as their model lands. Its top items are Início's "Precisa de você".
 class ReviewQueue
   # Brain 2's queue kinds, the ones the Core has so far.
-  KINDS = %w[ proposal ask dupe ].freeze
+  KINDS = %w[ proposal ask dupe export ].freeze
   # The word each kind takes in Revisão's address (`/revisao?tipo=perguntas`).
-  FILTERS = { "proposal" => "propostas", "ask" => "perguntas", "dupe" => "duplicadas" }.freeze
+  FILTERS = { "proposal" => "propostas", "ask" => "perguntas", "dupe" => "duplicadas", "export" => "exportacoes" }.freeze
 
   # The anatomy every item shares: kind and code, title, why it is here, the effect if accepted, the provenance and
   # the source, when (its title and its why as Gate::Lines, since its decision is one press away: #72), and whether it may go in a batch (proposals only, D-08) or is a door (approved alone). `label`
@@ -33,8 +33,19 @@ class ReviewQueue
       nil
     end
 
-    # The words under it that say how it is decided: the gate's, but for a yes that lets a title he ended come back.
-    def rule = gate == "record" && record.opens ? "title_freed" : gate
+    # The words under it that say how it is decided: the gate's, but for a yes that lets a title he ended come back, and for
+    # an export, which is sent from here.
+    def rule
+      if kind == "export" then "send"
+      else gate == "record" && record.opens ? "title_freed" : gate
+      end
+    end
+
+    # A door's exact payload, as it would leave. An export's is read from its file, so only for whoever shows it.
+    def payload = kind == "export" ? record.drive.text : effect
+
+    # What he has to know before he decides, beside why it is here: an export's, of the Doc it would go to.
+    def notes = kind == "export" ? record.drive.notes : []
 
     # The gate the owner's decision goes through (spec/04 §5): a door's exact payload, a plan change's structural gate,
     # a question's answer, a duplicate pair's merge or keep, a confirmation that only records his yes for a proposal
@@ -149,6 +160,7 @@ class ReviewQueue
         *Proposal.pending.includes(:target, :into).order(:code).map(&:review_item),
         *Question.pending.order(:code).map(&:review_item),
         *DuplicatePair.unjudged.map(&:review_item),
+        *Export::Drive.waiting.map(&:review_item),
         *@extension_kinds.flat_map { extension_items(it) }
       ]
     end
