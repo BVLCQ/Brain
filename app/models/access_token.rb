@@ -73,7 +73,7 @@ class AccessToken < ApplicationRecord
 
     # The boot sweep's other half (config/initializers/runs.rb): a run token whose run no longer holds its lock — the
     # run ended, or was interrupted and nobody is running it — is revoked here, when the step's own ensure never got to
-    # (a SIGKILL); a token whose run holds its lock stays. The run is the one the token's name carries (AutoSync::Agent
+    # (a SIGKILL); a token whose run holds its lock stays. The run is the one the token's name carries (Harness::AgentStep
     # names it with Run#code); a token no name ties to a run is left to its expiry, and a token already revoked or
     # expired is no concern of this.
     def revoke_ended_run_tokens
@@ -130,7 +130,7 @@ class AccessToken < ApplicationRecord
     harness&.slug || name
   end
 
-  # The run this token was minted for (AutoSync::Agent): the one its name ends with, as Run#code writes it. nil for a
+  # The run this token was minted for (Harness::AgentStep): the one its name ends with, as Run#code writes it. nil for a
   # token no name ties to a run.
   def run
     Run.find_by(id: name[/\brun-(\d+)\z/, 1])

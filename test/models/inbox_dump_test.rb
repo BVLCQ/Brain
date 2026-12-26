@@ -52,6 +52,15 @@ class InboxDumpTest < ActiveSupport::TestCase
     assert_equal 2, Run.where(kind: InboxDump::KIND).count
   end
 
+  test "waits for a canceled dump's agent, which works until its step ends" do
+    run = acting_as(:owner) { InboxDump.start_now }
+    Run::Lock.hold(run) do
+      acting_as(:owner) { run.cancel }
+      assert_raises(Brain::Error::Validation) { acting_as(:owner) { InboxDump.start_now } }
+    end
+    assert acting_as(:owner) { InboxDump.start_now }
+  end
+
   test "the reader's fresh dump is one that ended within the news window, however it ended" do
     run = acting_as(:owner) { InboxDump.start_now }
     run.update!(status: Run::STATUSES[:failed], updated_at: 2.hours.ago)

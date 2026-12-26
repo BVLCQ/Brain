@@ -117,6 +117,13 @@ class Run < ApplicationRecord
       end
     end
 
+    # The run of the kind still at work: one that waits in the queue, or one a process holds, a canceled one included, whose
+    # step goes on until it ends. nil when a new one may start.
+    def at_work(kind)
+      where(kind:).merge(where(status: STATUSES[:queued]).or(where(id: Run::Lock.ids))).order(id: :desc)
+        .find { it.queued? || Run::Lock.held?(it) }
+    end
+
     def title_of(kind)
       I18n.t("runs.kinds.#{kind}.title", default: I18n.t("runs.unknown_kind"))
     end
@@ -179,7 +186,7 @@ class Run < ApplicationRecord
     update!(arguments: arguments.merge("session" => session_id.to_s)) if session_id.present?
   end
 
-  # Keeps the harness the agent step ran on (AutoSync::Agent), so the questions of this run name the agent and can be
+  # Keeps the harness the agent step ran on (Harness::AgentStep), so the questions of this run name the agent and can be
   # resumed from (Question#resumable?), as a resumed question's run names its own. The run's own bookkeeping (record_session).
   def record_harness(harness)
     update!(arguments: arguments.merge("harness" => harness.id))

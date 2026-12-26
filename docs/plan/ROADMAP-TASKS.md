@@ -120,6 +120,7 @@ How to change it:
 | P4-10 | 4 | [The questions loop](checklists/P4-10.md) | UI | Sim — revisao A, pergunta L | P4-03 P4-08 | D-09 |
 | P4-11a | 4 | [Auto-sync, part a: the routine, its settings and Rotina's card](checklists/P4-11.md) (part b is P4-11b) | UI | Sim — cfg-rotina B | P4-08 P4-10 | D-10, F-08, G-05, G-06, L-11 |
 | P4-11b | 4 | Auto-sync, part b: what the agent step reports, Saúde's words, and "Pedir ao agente agora" | UI | Sim — cfg-saude D, documentos B | P4-11a | D-10, F-08, G-05, G-06 |
+| P4-11c | 4 | Auto-sync, part c: the restricted agent step as one class for the round, the inbox's dump and the setup's draft (`Harness::AgentStep`; cut from P8-04b, [plan](plans/P8-04.md) §4) | code | — | P4-11b | F-08, L-11, D-10 |
 | P4-12 | 4 | [Agent and service extension points](checklists/P4-12.md) | code | — | P3-02 P4-03 P4-05 P4-11b | N-07, F-03, F-07, G-03 |
 | P4-13a | 4 | Source extensions, part a: what a source reads, its column (`sources.target`), alone; nothing uses it before part d ([checklist](checklists/P4-13.md); parts b to f are the rows P4-13b to P4-13f) | migration | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03 |
 | P4-13b | 4 | Source extensions, part b: the source-kind contract, `google`'s four kinds and `git_repos`' `github` ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a | G-03, G-07, N-02 |
@@ -185,7 +186,7 @@ How to change it:
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |
 | P8-04a | 8 | Setup wizard: the frame, first run, Boas-vindas and Você e sua rotina ([checklist](checklists/P8-04.md); the other steps are the rows P8-04b to P8-04k) | UI | Sim — wz-inicio A, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10a P6-05c | B-13, B-14, N-13 |
-| P8-04b | 8 | Setup wizard: Sobre você, and a skipped step becomes a task; "Configuração guiada" on Visão geral and Início's banner | UI | Sim — wz-sobre C | P8-04a | B-13, C-10, U6, U9 |
+| P8-04b | 8 | Setup wizard: Sobre você, and a skipped step becomes a task; "Configuração guiada" on Visão geral and Início's banner | UI | Sim — wz-sobre C | P8-04a P4-11c | B-13, C-10, U6, U9 |
 | P8-04c | 8 | Setup wizard: Seu agente and O que você quer usar | UI | Sim — wz-agente C, wz-extensoes B | P8-04b | B-13, N-09, U4, U7 |
 | P8-04d | 8 | Setup wizard: Conectores e fontes | UI | Sim — wz-conectores D | P8-04c | B-13, G-03 |
 | P8-04e | 8 | Setup wizard: Memória, and the failure card | UI | Sim — wz-memoria F, inst-falha C | P8-04c | B-04, B-06, P-09, P-10 |
