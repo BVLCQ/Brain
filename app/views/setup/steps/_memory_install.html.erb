@@ -1,0 +1,37 @@
+<%# The install (B-04): one press, then the live job's own card, which he may leave (E-12). Once it ends, words say how: a card that
+    ended well has a button of the shell's, which is not here, and one that failed is the failure's card (`inst-falha` C). The
+    button he pressed goes while its job runs, so the focus goes to the title. %>
+<% standing = @memory.standing %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-install" data-memory-install="<%= standing %>"
+  data-controller="refocus" data-action="turbo:submit-start->refocus#expect turbo:render@document->refocus#land">
+  <div class="card-body gap-3">
+    <h2 id="memory-install" class="text-lg font-semibold" tabindex="-1" data-refocus-target="landing"><%= t("setup.memory.install.title") %></h2>
+
+    <% if standing == :failed %>
+      <%= render "setup/failure", run: @memory.run, diagnosis: @diagnosis, retryable: @memory.retryable?,
+        advice: t(@memory.advice, scope: "setup.failure.advice") %>
+    <% else %>
+      <p role="status" class="<%= class_names("text-sm", "alert alert-soft py-2": standing.in?(%i[ working down ]), "alert-success": standing == :working, "alert-warning": standing == :down) %>"><%= t(standing, scope: "setup.memory.install.states") %></p>
+    <% end %>
+
+    <% if standing.in?(%i[ under_way interrupted ]) %>
+      <%= render "runs/run", run: @memory.run %>
+    <% end %>
+
+    <% if @memory.installable? %>
+      <% again = @memory.retryable? %>
+      <p class="text-xs text-muted"><%= t(again ? "again" : "password", scope: "setup.memory.install") %></p>
+      <div>
+        <%= hotkey_button_to t(again ? "restart" : "start", scope: "setup.memory.install"), setup_memory_install_path, key: "i", params: { return_to: @step.path },
+          class: class_names("btn btn-sm", "btn-primary": !again), form: { class: "contents" }, data: { command: "setup-memory-install" } %>
+      </div>
+    <% elsif standing.in?(%i[ canceled failed ]) %>
+      <p class="text-sm" data-memory-outdated><%= t("setup.memory.install.outdated") %> <%= link_to t("setup.memory.manage"), settings_memory_path, class: "link" %></p>
+    <% elsif standing == :down %>
+      <div>
+        <%= hotkey_button_to t("configurations.memory.servidor.repair"), settings_memory_repairs_path, key: "p", params: { return_to: @step.path },
+          class: "btn btn-sm", form: { class: "contents" }, data: { command: "memory-repair" } %>
+      </div>
+    <% end %>
+  </div>
+</section>

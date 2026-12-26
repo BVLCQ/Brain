@@ -45,6 +45,15 @@ class Health::SupportBundle
     }
   end
 
+  # The installer's last status lines, for the bundle and for the setup's diagnosis (Setup::Diagnosis); nil when there is no file.
+  def install_status
+    if (file = machine.install_status_file)&.file?
+      file.readlines(chomp: true).grep(INSTALL_FIELDS).map { it.gsub(Dir.home, "~") }.join("\n") + "\n"
+    end
+  rescue SystemCallError
+    nil
+  end
+
   private
     def official_extensions
       @official_extensions ||= Extension.on.where(kind: "official").pluck(:name)
@@ -53,14 +62,6 @@ class Health::SupportBundle
     # An extension's check is named "<extension>.<key>": only an official extension's is listed.
     def official_check?(finding)
       finding.reason != "extension" || official_extensions.include?(finding.check.split(".").first)
-    end
-
-    def install_status
-      if (file = machine.install_status_file)&.file?
-        file.readlines(chomp: true).grep(INSTALL_FIELDS).map { it.gsub(Dir.home, "~") }.join("\n") + "\n"
-      end
-    rescue SystemCallError
-      nil
     end
 
     def log_summary

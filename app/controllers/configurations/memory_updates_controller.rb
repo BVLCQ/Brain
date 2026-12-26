@@ -40,8 +40,7 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
 
     # What the ticket binds: the plan the owner read (spec/05 §1) — the two images and the counts, Brain's own record
     # (the runtime state's file and the Bancos card's numbers, `Memory::Document`; the server's "before" counts are the
-    # job's). Worked out from the database and the state's file alone, so it may be asked inside the gate's transaction
-    # (`Memory::Overview` reads the server's cost as it is built, so not through it).
+    # job's). Worked out from the database and the state's file alone, so it may be asked inside the gate's transaction.
     def gate_plan
       Memory::SetupJobs.available!
       image = Memory::Runtime.new.state.image

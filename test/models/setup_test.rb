@@ -35,7 +35,7 @@ class SetupTest < ActiveSupport::TestCase
   test "resumes at the step he saw last, else at what is missing" do
     assert_equal "voce", Setup.new.resume.key
     assert_equal "inicio", Setup.new.resume("inicio").key
-    assert_equal "voce", Setup.new.resume("memoria").key, "a step that is not there is no place to go"
+    assert_equal "voce", Setup.new.resume("conectores").key, "a step that is not there is no place to go"
     introduce(name: "Você (demo)", called: "Você (demo)")
     assert_equal "sobre", Setup.new.resume.key
     Profile.first.update_columns(about: "Cuido da padaria.")
@@ -68,8 +68,8 @@ class SetupTest < ActiveSupport::TestCase
   end
 
   test "knows a step's key, its extension on or off, and no other" do
-    assert_equal [ true ] * 4, %w[ inicio voce maquina batches ].map { Setup.known?(it) }
-    [ nil, "", "memoria", "/configuracao/voce", 1, [ "voce" ] ].each { |other| assert_not Setup.known?(other), other.inspect }
+    assert_equal [ true ] * 5, %w[ inicio voce memoria maquina batches ].map { Setup.known?(it) }
+    [ nil, "", "conectores", "/configuracao/voce", 1, [ "voce" ] ].each { |other| assert_not Setup.known?(other), other.inspect }
   end
 
   test "lists only the steps that are built, and an extension's while it is on" do

@@ -17,7 +17,7 @@ class Configurations::MemoryKeysController < Configurations::BaseController
     summary = t("configurations.memory_keys.done", slot: t(slot, scope: "memory_setup.slots"))
 
     respond_to do |format|
-      format.html { redirect_to settings_memory_path, status: :see_other, notice: summary }
+      format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }
       format.json { render json: { ok: true, data: { slot:, key: t("settings.secrets.set") }, summary: } }
     end
   end

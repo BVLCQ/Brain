@@ -8,7 +8,7 @@
         <% standing = line.step.informs || line.task ? line.standing : :nothing %>
         <li class="min-w-0" data-setup-step="<%= line.step.key %>" data-standing="<%= standing %>">
           <%= link_to line.step.path, class: "link-hover flex items-center gap-2 py-1" do %>
-            <span class="<%= class_names("status shrink-0", "status-success": standing == :settled, "status-warning": standing.in?(%i[ missing skipped ])) %>" aria-hidden="true"></span>
+            <span class="<%= class_names("status shrink-0", "status-success": standing == :settled, "status-info": standing == :under_way, "status-warning": standing.in?(%i[ missing skipped ])) %>" aria-hidden="true"></span>
             <span class="font-medium"><%= line.step.name %></span>
             <span class="truncate text-sm text-muted">· <%= t("setup.card.#{standing}", task: line.task&.code) %></span>
           <% end %>

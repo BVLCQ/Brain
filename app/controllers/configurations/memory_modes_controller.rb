@@ -6,7 +6,7 @@
 # owner's alone on both faces: an agent's token has no command here to speak with (Authentication), and the model
 # refuses an unattended voice of its own.
 class Configurations::MemoryModesController < Configurations::BaseController
-  include RefusedOnPage
+  include RefusedOnPage, MemoryChange
 
   command "memory.mode_set", on: :update, kind: :owner_act, ui: true, irreversible: true,
     params: { mode: { type: :string, required: true, enum: MemorySetup::MODES },
@@ -15,15 +15,12 @@ class Configurations::MemoryModesController < Configurations::BaseController
     example: { mode: "embed" }
 
   def update
-    setup = MemorySetup.current.configure(mode: params[:mode], slots: llm_choice)
-    applying = setup.mode != "none"
-    Memory::SetupJobs.apply if applying
-    summary = t("configurations.memory_modes.update.done.#{setup.mode}", provider: setup.provider_of("llm"),
-      job: applying ? t("configurations.memory_modes.update.applying") : "")
+    setup = change_memory(mode: params[:mode], slots: llm_choice)
+    summary = t("configurations.memory_modes.update.done.#{setup.mode}", provider: setup.provider_of("llm"), job: told_next(setup))
 
     respond_to do |format|
-      format.html { redirect_to settings_memory_path, status: :see_other, notice: summary }
-      format.json { render json: { ok: true, data: { mode: setup.mode, job: (Memory::SetupJobs.visible.last&.id if applying) }, summary: } }
+      format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }
+      format.json { render json: { ok: true, data: { mode: setup.mode, job: (Memory::SetupJobs.visible.last&.id if @applying) }, summary: } }
     end
   end
 

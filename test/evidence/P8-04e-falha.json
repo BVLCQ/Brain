@@ -1,0 +1,18 @@
+{
+  "name": "P8-04e-falha",
+  "description": "The failure card of the memory install, and the diagnosis it copies.",
+  "seed": "In the checkout, after `bin/rails demo:reset`, before each capture: bin/rails runner 'ActiveJob::Base.queue_adapter = :test; Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { Extension.turn_on(\"hindsight\") unless Extension.on.exists?(name: \"hindsight\"); Run.where(kind: Setup::MemoryChoice::JOBS).find_each { it.cancel unless it.finished? } }; MemorySetup.destroy_all; Credential.where(\"key LIKE ?\", \"memory.%\").destroy_all; run = Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { MemorySetup.current.configure(mode: \"embed\"); Run.start(:memory_install) }; run.steps.order(:position).first(6).each { it.update_columns(state: \"feito\", started_at: 40.seconds.ago, finished_at: 10.seconds.ago) }; run.steps.order(:position).offset(6).first.fail_with(I18n.t(\"memory.runtime.failures.server_unhealthy\")); run.update_columns(status: Run::STATUSES[:failed])' It leaves an install that failed on its seventh step, as rows. The jobs go to a queue that runs nothing, so no memory is installed, started or asked for. Never press Instalar a memória, Reparar or Tentar de novo here.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracao/memoria"},
+    {"wait_for": "[data-setup-failure=memory_install]"},
+    {"expect_text": "O que não se perdeu"},
+    {"screenshot": "p8-04e-falha"},
+    {"click": "#setup-diagnosis summary"},
+    {"wait_for": "#setup-diagnosis[open]"},
+    {"screenshot": "p8-04e-falha-diagnostico"}
+  ]
+}

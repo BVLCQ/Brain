@@ -181,7 +181,19 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
         Original.all.map { document_path(it, aba: "resumo") } + [ edit_task_path(tasks(:forno)), new_progress_declaration_path(goals(:sem_sustos).code), "/portfolio/OPP-0091",
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
+          -> { a_memory_that_failed && "/configuracao/memoria" },
           -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
+    end
+
+    # The setup's Memória, there while a memory extension is on, with its failure's card (P8-04e).
+    def a_memory_that_failed
+      extensions(:hindsight).update_columns(enabled: true)
+      acting_as(:owner) do
+        MemorySetup.current.configure(mode: "embed")
+        run = Run.start(:memory_install)
+        run.steps.first.fail_with(hostile("run_steps.message"))
+        run.update_columns(status: Run::STATUSES[:failed])
+      end
     end
 
     # The texts left plain on a page, each with the presses beside it that nothing takes back.

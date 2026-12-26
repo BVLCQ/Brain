@@ -10,6 +10,7 @@ pt-BR:
       position: "Passo %{number} de %{total}"
       missing: "falta preencher"
       skipped: "pulado, virou tarefa"
+      under_way: "em andamento"
       done: "· feito"
       back: "Voltar"
       onward: "Continuar"
@@ -24,6 +25,7 @@ pt-BR:
       sobre: "Sobre você"
       agente: "Seu agente"
       extensoes: "O que você quer usar"
+      memoria: "Memória"
       maquina: "A máquina"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
@@ -33,6 +35,7 @@ pt-BR:
       sobre: "Sobre você"
       agente: "Seu agente"
       extensoes: "O que você quer usar"
+      memoria: "Memória"
       maquina: "A máquina"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
@@ -42,6 +45,7 @@ pt-BR:
       sobre: "Conte do seu trabalho ou envie um documento. O agente propõe o perfil; você confere e aplica."
       agente: "O agente que trabalha com o Brain. O Brain encontra os deste computador e destaca; quem escolhe e conecta é você."
       extensoes: "As extensões oficiais, uma frase cada. Marque o que quer; dá para mudar depois em Configurações › Extensões."
+      memoria: "Como o Brain lembra do que você guarda. O modo, quem processa e a chave, se precisar, ficam aqui juntos."
       maquina: "Quando o Auto-sync roda e se o Brain liga junto com o sistema."
       app: "Uma janela só do Brain, com ícone próprio. Opcional."
       planejamento: "Monte à mão o que você quer alcançar. Nada é criado antes de você aprovar."
@@ -51,6 +55,7 @@ pt-BR:
       settled: "feito"
       missing: "falta preencher"
       skipped: "pulado, é a tarefa %{task}"
+      under_way: "em andamento"
       nothing: "nada a preencher"
     banner:
       text: "A configuração não terminou."
@@ -64,6 +69,7 @@ pt-BR:
       tasks:
         sobre: "Completar seu perfil"
         agente: "Conectar seu agente"
+        memoria: "Configurar a memória"
         planejamento: "Cadastrar seus objetivos e projetos"
       create:
         done: "O passo ficou para depois: é a tarefa %{code}, “%{title}”."
@@ -244,6 +250,96 @@ pt-BR:
       refusals:
         unknown: "Uma das extensões escolhidas não está nesta lista. Nada foi ligado: confira e continue de novo."
         asks: "%{title} pede uma confirmação própria. Nada foi ligado: desmarque e ligue pela chave dela."
+    memory:
+      choose: "Escolha um modo. Para começar, o recomendado é embed (local): o Brain encontra pelo sentido, neste computador e de graça."
+      standing: "Memória"
+      standings:
+        "off": "desligada"
+        waiting: "não instalada"
+        under_way: "em andamento"
+        interrupted: "parou no meio"
+        failed: "com erro"
+        canceled: "cancelada"
+        working: "pronta"
+        down: "fora do ar"
+      leaves:
+        title: "Sai da máquina"
+        nothing: "nada"
+        free: "nada é cobrado"
+        text: "texto"
+        to: "para %{providers}, com a sua chave; pago pelo uso, sem teto"
+      other_job: "Outro job da memória está rodando, e só “nenhuma” dá para escolher antes de ele terminar:"
+      manage: "Configurações › Memória"
+      install_next: "Agora falta instalar, neste passo."
+      install:
+        title: "Instalação"
+        start: "Instalar a memória"
+        restart: "Instalar do começo"
+        password: "O Brain baixa e liga o que faltar neste computador, um passo de cada vez, e no fim testa. O sistema pode pedir a sua senha; o passo avisa antes."
+        again: "“Tentar de novo” segue do passo que falhou. “Instalar do começo” passa por todos outra vez, sem baixar de novo o que já está aqui."
+        outdated: "O servidor de memória deste computador é de outra versão. “Atualizar” guarda uma cópia antes de trocá-lo:"
+        states:
+          "off": "Nada a instalar: a busca usa os seus registros e documentos. Dá para ligar a memória depois, aqui ou em Configurações › Memória."
+          waiting: "A memória foi escolhida, mas ainda não está neste computador."
+          under_way: "Pode continuar: o job segue enquanto você avança."
+          interrupted: "O job parou no meio, e o Brain não o retoma sozinho. Continue de onde parou."
+          canceled: "O último job da memória foi cancelado, e ela pode não estar pronta. O que já foi feito não se repete."
+          working: "A memória está pronta: o servidor respondeu."
+          down: "A memória foi instalada, mas o servidor não respondeu agora."
+      missing:
+        unchosen: "Escolha um modo, ou pule este passo"
+        waiting: "Instale a memória, ou pule este passo"
+      refusals:
+        nothing_to_install: "Escolha antes o modo embed ou o completo: sem um deles, não há o que instalar."
+        ending: "O job anterior ainda está terminando o passo em que estava. Espere um pouco e tente de novo."
+        outdated: "O servidor de memória deste computador é de outra versão. Use “Atualizar” em Configurações › Memória, que guarda uma cópia antes."
+      note: "Os bancos, o custo do mês e o teste da recuperação ficam em Configurações › Memória."
+    memories:
+      create:
+        under_way: "O job da memória segue enquanto você avança."
+        down: "O servidor de memória não respondeu agora: Configurações › Saúde mostra e conserta."
+        unready: "A memória ainda não está pronta: este passo continua por fazer, aqui e em Configurações › Visão geral."
+        skipped: "A tarefa %{code} continua aberta: volte a este passo e continue para fechá-la."
+    memory_installs:
+      create:
+        started: "Instalando a memória. Pode continuar enquanto isso."
+    failure:
+      title: "Não terminou: %{job}"
+      what: "O que aconteceu"
+      next: "O que fazer agora"
+      kept: "O que não se perdeu"
+      step: "Parou no passo %{number} de %{total}: %{step}"
+      kept_text: "O que você já respondeu na Configuração continua salvo, com a sua escolha da memória."
+      resumes: "Tentar de novo retoma deste passo, não do começo."
+      copy: "Copiar diagnóstico"
+      copied: "Copiado"
+      diagnosis: "Ver o diagnóstico que vai junto"
+      advice:
+        changed: "Você mudou a escolha depois desta falha. “Instalar a memória” usa a de agora, desde o primeiro passo, sem baixar de novo o que já está aqui."
+        outdated: "Continue em Configurações › Memória, pelo endereço abaixo."
+        other: "Se o motivo pedir algo, faça e tente de novo. Se parar outra vez, copie o diagnóstico e peça ajuda com ele."
+        installer_refused: "Tentar de novo pode não bastar: copie o diagnóstico e peça ajuda com ele. Enquanto isso, dá para seguir sem a memória."
+        installer_changed: "Procure uma versão nova em Configurações › Atualização, instale-a e tente de novo."
+        installer_unsigned: "Tente de novo, para baixar outra vez. Se repetir, copie o diagnóstico e peça ajuda com ele."
+        no_admin_prompt: "Peça a quem cuida deste computador para instalar e ligar o Docker, e tente de novo."
+        no_service_manager: "Peça a quem cuida deste computador para ligar o Docker, e tente de novo."
+        runtime_missing: "Use “Instalar a memória”, abaixo: ela instala o que falta, desde o primeiro passo."
+        runtime_stopped: "Abra o OrbStack (no Mac) ou ligue o Docker (no Linux), confirme o que o sistema pedir e tente de novo."
+        port_busy: "Feche os programas que não está usando, ou reinicie o computador, e tente de novo."
+        server_unhealthy: "No modo completo, confira a chave do LLM em “Provedores”, acima; trocada a chave, esta página passa a oferecer “Instalar a memória”. Com a mesma chave, tente de novo."
+        lm_studio_missing: "Use “Instalar a memória”, abaixo: ela instala o que falta, desde o primeiro passo."
+        lm_studio_stopped: "Abra o LM Studio e tente de novo."
+        model_missing: "Confira a internet e tente de novo."
+    # The text "Copiar diagnóstico" copies (Setup::Diagnosis).
+    diagnosis:
+      system: "Brain %{version} · %{system} · %{architecture}"
+      job: "%{title} (tentativa %{attempt})"
+      installer: "Última instalação do Brain"
+      hidden:
+        key: "[chave]"
+        address: "[endereço]"
+        email: "[e-mail]"
+        name: "[usuário]"
     trees:
       title: "Fazer à mão"
       terms:

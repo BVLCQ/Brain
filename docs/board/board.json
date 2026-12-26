@@ -3077,10 +3077,20 @@
       "title": "Configuração 7 · Memória",
       "route": "/configuracao/memoria",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner picks none, local or cloud memory; Brain installs and checks it as a live job.",
       "rules": [
-        "The local-tool row appears only when a local engine is chosen (U7)."
+        "There only while a memory extension is on (U7); the cards and commands are Configurações › Memória's own.",
+        "Settled once memory is off or was installed here; he may go on while the job runs."
+      ],
+      "states": [
+        "sem modo escolhido",
+        "desligada",
+        "não instalada: Instalar a memória",
+        "em andamento",
+        "com erro: o que aconteceu, o que fazer agora, o que não se perdeu",
+        "pronta",
+        "fora do ar: Reparar"
       ],
       "layout": [
         {
@@ -3098,7 +3108,11 @@
         },
         {
           "kind": "image",
-          "text": "tarefa ao vivo: detectar · instalar · iniciar · verificar · reparar"
+          "text": "Instalação: o job ao vivo, passo a passo"
+        },
+        {
+          "kind": "button",
+          "text": "Instalar a memória"
         },
         {
           "kind": "button",

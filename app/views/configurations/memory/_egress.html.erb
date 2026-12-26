@@ -1,0 +1,16 @@
+<%# What leaves this computer because of memory, and to where: information, as choosing was the consent (P-10). On Memória and on
+    the setup's step. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-egress">
+  <div class="card-body gap-3">
+    <h2 id="memory-egress" class="text-lg font-semibold"><%= t("configurations.memory.show.egress") %></h2>
+    <% if setup.egress.any? %>
+      <ul class="flex flex-col gap-1 text-sm">
+        <% setup.egress.each do |egress| %>
+          <li><%= t("configurations.memory.show.egress_line", slot: t(egress.slot, scope: "memory_setup.slots"), what: egress.what, hosts: egress.hosts.join(", ")) %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("configurations.memory.show.egress_none") %></p>
+    <% end %>
+  </div>
+</section>

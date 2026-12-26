@@ -56,7 +56,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # 29). So is reading again a PDF that broke the reader (ADR-0026): an agent would ask without end. The setup's own buttons are
   # his page's: who he is, what he answers there (an agent has `inbox.note` and `inbox.capture`), Pular (it has `actions.open`),
   # Continuar on Seu agente and on O que você quer usar, whose switches are Extensões' own, and the tree of his goals, approved
-  # whole (it has `plan.add_goal`, `plan.add_project` and `plan.add_deliverable`, each with his words).
+  # whole (it has `plan.add_goal`, `plan.add_project` and `plan.add_deliverable`, each with his words). So are Memória's Continuar and
+  # Instalar a memória, which may make the system ask for his password on his screen (it has `memory.mode_set` and its kin).
   # Whether Brain opens at login, and the wizard's check of the computer, are his at the screen as well (P8-04f, ADR-0031): the
   # first changes the computer, and both speak of one that an agent elsewhere cannot see.
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
@@ -67,6 +68,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy
     documents/rereadings#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/trees#create setup/login_starts#update setup/machine_checks#create
     setup/demos#create setup/demos#destroy setup/demo_entries#create
+    setup/memories#create setup/memory_installs#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

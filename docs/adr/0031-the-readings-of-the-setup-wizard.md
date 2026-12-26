@@ -92,6 +92,14 @@ the computer's own, about its card, way in and band, by P8-04l; the three about 
     line that says so, with "Apagar agora"; and no key presses it. *Fallback:* a band that closes the demo at the first press.
 24. **The demo is not an app to install.** It has no manifest and no service worker, and says so where the setup and Aparência offer it:
     the app, and the page "O Brain está parado", would stay on his computer after the demo is gone. *Fallback:* the panel as it is.
+25. **Memória is settled once it was installed here, not once a mode was picked** (the plan's §3.2 said picked). A mode with nothing
+   installed remembers nothing. The list of steps reads this from the records, and asks the server nothing: a server that
+   stopped later is Saúde's to tell. *Fallback:* a saved mode settles it.
+26. **In the setup, before the first install, a change of memory starts no job.** Applying it to a server that was never here only
+   fails; the install reads what he saved. *Fallback:* the job starts, and its failure says to install.
+27. **He may go on whatever became of the install**, as his pick `inst-falha` C has it: under way, not answering, failed, stopped or
+   canceled. The notice says memory is not ready, the step stays missing in the list, and the skip's task waits. Only a mode not
+   chosen or never installed holds Continuar, as a step he has not done. *Fallback:* a failure holds it too.
 
 ## Consequences
 

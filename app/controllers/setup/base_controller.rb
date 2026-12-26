@@ -18,6 +18,7 @@ class Setup::BaseController < ApplicationController
       when "sobre" then load_answers(form)
       when "agente" then load_agents
       when "extensoes" then @choices = form || Setup::ExtensionChoices.new
+      when "memoria" then load_memory
       when "maquina" then load_machine
       when "app" then @browser = BrowserName.of(request)
       when "planejamento" then load_plan(form)
@@ -64,6 +65,14 @@ class Setup::BaseController < ApplicationController
     def load_plan(tree)
       @tree = tree || Setup::Tree.new
       @goals = Goal.includes(projects: :deliverables).sort_by(&:code_number)
+    end
+
+    def load_memory
+      @memory = @setup.memory
+      @overview = Memory::Overview.new(setup: @memory.setup)
+      @slots = MemorySetup::Catalog.slots
+      @keys_set = Credential.defined_among(@slots.map { MemorySetup.credential_key(it) })
+      @diagnosis = Setup::Diagnosis.new(@memory.run).to_s if @memory.standing == :failed
     end
 
     def load_agents

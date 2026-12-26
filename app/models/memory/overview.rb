@@ -17,11 +17,15 @@ class Memory::Overview
     def empty? = documents.zero? && pending.zero?
   end
 
-  attr_reader :setup, :cost
+  attr_reader :setup
 
   def initialize(setup: MemorySetup.current, now: Current.time)
-    @setup = setup
-    @cost = Memory::CostMeter.new(setup:, now:)
+    @setup, @now = setup, now
+  end
+
+  # Read when it is asked for, since it asks the memory server: a page that shows only the mode and the documents never waits.
+  def cost
+    @cost ||= Memory::CostMeter.new(setup:, now: @now)
   end
 
   # The mode with what it means, in the screen's words.

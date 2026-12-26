@@ -21,6 +21,11 @@ class Memory::SetupJobs
       Run.start(:memory_apply)
     end
 
+    # Whether this Brain ever started its server here, by the runtime's own record: until then there is nothing to apply to.
+    def server_started?
+      Memory::Runtime.new.state.image.present?
+    end
+
     # A slot's test. A slot the mode does not run has nothing to call, and is refused, not started.
     def start_slot_test(slot)
       setup = MemorySetup.current

@@ -6,7 +6,7 @@
 # and what applies when it runs is the live job (Memory::SetupJobs). A refusal (an unknown provider, the full mode
 # losing its LLM) answers on the page in the model's words.
 class Configurations::MemoryProvidersController < Configurations::BaseController
-  include RefusedOnPage
+  include RefusedOnPage, MemoryChange
 
   command "memory.provider_set", on: :update, kind: :owner_act, ui: true, irreversible: true,
     params: { slot: { type: :string, required: true, enum: MemorySetup::Catalog.slots },
@@ -19,14 +19,12 @@ class Configurations::MemoryProvidersController < Configurations::BaseController
     choice = params.permit(:provider, :secret, :base_url, :model).to_h.compact_blank
     choice["key"] = choice.delete("secret") if choice["secret"]
 
-    setup = MemorySetup.current.configure(slots: { slot => choice })
-    Memory::SetupJobs.apply if setup.mode != "none"
-
+    setup = change_memory(slots: { slot => choice })
     provider = setup.provider_of(slot).presence
-    summary = t("configurations.memory_providers.update.done", slot: I18n.t(slot, scope: "memory_setup.slots"), provider: provider || t("configurations.memory.slots.none"))
+    summary = t("configurations.memory_providers.update.done", slot: I18n.t(slot, scope: "memory_setup.slots"), provider: provider || t("configurations.memory.slots.none"), job: told_next(setup)).strip
 
     respond_to do |format|
-      format.html { redirect_to settings_memory_path, status: :see_other, notice: summary }
+      format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }
       format.json { render json: { ok: true, data: { slot:, provider:, job: Memory::SetupJobs.visible.last&.id }, summary: } }
     end
   end

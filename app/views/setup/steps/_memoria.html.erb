@@ -1,0 +1,35 @@
+<%# Memória, the owner's pick F of `wz-memoria` ("Números no topo"): Configurações › Memória's own cards (P-09), which come back
+    here, and under them the install. The numbers and the providers wait for his choice of a mode: before it, memory has only
+    a default. The banks, the cost and the recall test are Memória's, once there is a server. %>
+<% if @missing %>
+  <p id="memory-missing" role="alert" class="alert alert-soft alert-error"><%= @missing %></p>
+<% end %>
+
+<% if @memory.chosen? %>
+  <%= render "configurations/memory/tiles", overview: @overview, status: "setup/steps/memory_status" %>
+<% else %>
+  <p class="text-sm" data-memory-unchosen><%= t("setup.memory.choose") %></p>
+<% end %>
+
+<% if (other = @memory.other_job) %>
+  <p role="status" class="alert alert-soft alert-info py-2 text-sm" data-memory-busy>
+    <span><%= t("setup.memory.other_job") %> <%= link_to other.title, run_path(other), class: "link" %></span>
+  </p>
+<% end %>
+
+<%= render "configurations/memory/mode", setup: @memory.setup, chosen: @memory.chosen?, return_to: @step.path %>
+
+<% if @memory.chosen? && !@memory.off? %>
+  <%= render "configurations/memory/slots", setup: @memory.setup, slots: @slots, keys_set: @keys_set, return_to: @step.path, testable: false %>
+  <%= render "configurations/memory/egress", setup: @memory.setup %>
+<% end %>
+
+<% if @memory.chosen? || @memory.under_way? %>
+  <%= render "setup/steps/memory_install" %>
+<% end %>
+
+<p class="text-xs text-muted"><%= t("setup.memory.note") %></p>
+
+<% content_for :onward do %>
+  <%= hotkey_button_to t("setup.frame.onward"), setup_memory_path, key: "mod+enter", class: class_names("btn", "btn-primary": @memory.standing != :failed), form: { class: "contents" } %>
+<% end %>

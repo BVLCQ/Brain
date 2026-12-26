@@ -320,6 +320,28 @@ conversa" (B-13):
 - An extension that is on goes off by the dialog of Extensões alone (Q-63 A), and one that would take another memory
   provider's place, or bring a text he has to read, goes on by its own. Both come back to the step.
 
+**Memória, and the failure card** (P8-04e, ADR-0031's items about memory):
+
+- `memoria` is there only while a memory extension is on. It is Configurações › Memória's own cards (mode, providers, keys, what
+  leaves the machine), with the same commands; `return_to` brings him back, a refusal too. No mode is his before he picks one.
+- Until this computer has had the server, a change made here is only saved, and Instalar a memória puts it to work. From then on,
+  and always on Memória, a change starts the job that applies it. A change while a memory job runs is refused before anything is saved.
+- Instalar is the owner's press on this page, never a command: the system may ask for his password. It is a live job, one at a time.
+- The step is settled when he chose none, or when the last job that changes the server ended well on this computer. The page and
+  Continuar ask more, whether the server answers now: not chosen, off, not installed, under way, stopped halfway, failed, canceled,
+  ready, not answering. Ready or off, Continuar closes the task a skip left. Under way, not answering, failed, stopped or canceled, he goes
+  on, told so, and the step and that task wait. With no mode chosen, or nothing installed, Continuar says what is missing.
+- A failed update (Atualizar) is not the step's: the server it found is back, and Memória tells it. Another memory job at work is named
+  on the step with a link, since it keeps his changes, but turning memory off, waiting.
+- A job that failed shows the failure card: what happened, what to do now, what was not lost, and Copiar diagnóstico, whose
+  text he can read first (`Setup::Diagnosis`, Q-68 A): version, system, architecture, each step with its end and seconds, the
+  error, and the installer's last run from `last-install.txt` when there is one. It leaves out every key Brain keeps, whatever
+  is shaped like a key, addresses, e-mails, home folders, the computer's user and the owner's name.
+- After a failure he may always install again, a new job from the first step. Tentar de novo, which resumes the failed job at its step,
+  is there only while his choice is the one that job began with, a key included, and what failed is not an earlier step's to install
+  (no containers' runtime, no LM Studio). Neither installs over a server of another version: the step sends him to Atualizar, which
+  keeps a copy first.
+
 **The demo** (P-17, P8-04j, P8-04l, ADR-0031's items about the demo):
 
 - `bin/brain-demo`, a process of its own, makes and serves it: a whole Brain in production mode with the bakery's data, on a

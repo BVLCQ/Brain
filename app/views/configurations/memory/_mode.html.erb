@@ -2,14 +2,16 @@
     none or embed applies at once; full opens the provider form — choosing a cloud provider IS the consent (P-10):
     nothing to type, the choice recorded by MemorySetup#configure before anything is saved. One owner act; the apply
     on the server is the live job (Memory::SetupJobs), none when memory is off. The screen has one editor per fact:
-    the mode is edited here and nowhere else. %>
+    the mode is edited here and nowhere else: the setup's step renders this same card, with `return_to` to come back and
+    `chosen` false while the mode is only the default, no choice of his. %>
+<% return_to = local_assigns[:return_to] %>
 <section class="card border border-base-300 bg-base-100" aria-labelledby="memory-mode">
   <div class="card-body gap-3">
     <h2 id="memory-mode" class="text-lg font-semibold"><%= t(".title") %></h2>
 
     <div class="grid gap-3 sm:grid-cols-3" data-memory-modes>
       <% MemorySetup::MODES.each do |mode| %>
-        <% current = setup.mode == mode %>
+        <% current = setup.mode == mode && local_assigns.fetch(:chosen, true) %>
         <div class="flex flex-col gap-1 rounded-box border-2 p-3 <%= current ? "border-primary" : "border-base-300" %>" data-memory-mode="<%= mode %>">
           <p class="font-semibold">
             <%= t(mode, scope: "settings.memory.modes") %>
@@ -31,12 +33,13 @@
                   <%= form.password_field :secret, value: nil, autocomplete: "off", maxlength: 4_000,
                     class: "input input-sm w-full", placeholder: t(".full.key"), "aria-label": t(".full.key") %>
                   <%= form.hidden_field :mode, value: "full" %>
+                  <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
                   <%= form.button t(".full.apply"), name: nil, class: "btn btn-sm btn-warning", data: { command: "memory-mode" } %>
                 <% end %>
               </details>
             <% else %>
               <%= button_to t(".use", mode: t(mode, scope: "settings.memory.modes")), settings_memory_mode_path, method: :patch,
-                params: { mode: }, class: "btn btn-sm mt-1", form: { class: "contents" }, data: { command: "memory-mode" } %>
+                params: { mode:, return_to: }.compact, class: "btn btn-sm mt-1", form: { class: "contents" }, data: { command: "memory-mode" } %>
             <% end %>
           <% end %>
         </div>

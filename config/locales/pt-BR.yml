@@ -4697,7 +4697,7 @@ pt-BR:
         descriptions:
           none: "nada sai: a recuperação usa busca, documento e original"
           embed: "nada sai: os vetores ficam nesta máquina (LM Studio, bge-m3)"
-          full: "o texto dos seus registros vai ao LLM escolhido, com a sua chave; o custo do mês aparece aqui, sem teto"
+          full: "o texto dos seus registros vai ao LLM escolhido, com a sua chave; o custo do mês aparece em Configurações › Memória, sem teto"
         full:
           title: "Modo completo: o que sai e para onde"
           sends: "O texto dos seus registros vai ao provedor de LLM escolhido, com a sua chave."
@@ -4794,7 +4794,7 @@ pt-BR:
           full: "Modo completo ligado com %{provider}; o consentimento fica em Privacidade. %{job}"
     memory_providers:
       update:
-        done: "%{slot}: provedor %{provider}. O job ao lado aplica ao servidor."
+        done: "%{slot}: provedor %{provider}. %{job}"
     memory_slot_tests:
       create:
         started: "Testando %{slot}."

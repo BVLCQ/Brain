@@ -20,9 +20,14 @@ module Memory
     # set to `none`.
     def provider(registry: Brain::Extensions.registry)
       unless mode == "none"
-        on = Extension.on.where(name: registry.memory_providers.map(&:extension)).order(:name).pick(:name)
+        on = extension(registry:)
         registry.memory_provider_of(on) if on
       end
+    end
+
+    # The memory extension that is on, by name, whatever the mode; nil with none on.
+    def extension(registry: Brain::Extensions.registry)
+      Extension.on.where(name: registry.memory_providers.map(&:extension)).order(:name).pick(:name)
     end
 
     # Where memory sends what it sends: the hosts outside this machine, none for a memory that is all here; nil while it is

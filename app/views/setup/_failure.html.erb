@@ -1,0 +1,41 @@
+<%# A job of the setup that failed, the owner's pick C of `inst-falha` ("Três perguntas em palavras simples", B-06): what happened,
+    what to do now (`advice`) and what was not lost, then Tentar de novo, where it helps (`retryable`), which goes on from the step
+    that failed, and a diagnosis to copy (Setup::Diagnosis), shown whole before he pastes it anywhere. The step's message is data, in a box as somebody else's (#72). %>
+<% step = run.steps.find(&:failed?) %>
+<div class="flex flex-col gap-4 rounded-box border border-error p-4" role="group" aria-labelledby="setup-failure" data-setup-failure="<%= run.kind %>">
+  <h3 id="setup-failure" class="font-semibold"><%= t("setup.failure.title", job: run.title) %></h3>
+
+  <dl class="grid gap-4 md:grid-cols-3">
+    <div class="min-w-0">
+      <dt class="text-xs font-semibold uppercase tracking-wider text-muted"><%= t("setup.failure.what") %></dt>
+      <dd class="mt-1 flex flex-col gap-1 text-sm">
+        <span><%= t("setup.failure.step", step: step.label, number: step.position + 1, total: run.steps.size) %></span>
+        <span class="b-theirs-box wrap-anywhere" data-step-message><%= Gate::Line::Marks.visible(step.message) %></span>
+      </dd>
+    </div>
+    <div class="min-w-0">
+      <dt class="text-xs font-semibold uppercase tracking-wider text-muted"><%= t("setup.failure.next") %></dt>
+      <dd class="mt-1 text-sm" data-failure-advice><%= advice %></dd>
+    </div>
+    <div class="min-w-0">
+      <dt class="text-xs font-semibold uppercase tracking-wider text-muted"><%= t("setup.failure.kept") %></dt>
+      <dd class="mt-1 text-sm"><%= t("setup.failure.kept_text") %><%= " #{t("setup.failure.resumes")}" if retryable %></dd>
+    </div>
+  </dl>
+
+  <div class="flex flex-col gap-3" data-controller="clipboard">
+    <div class="flex flex-wrap gap-2">
+      <% if retryable %>
+        <%= hotkey_button_to t("runs.actions.retry"), run_retry_path(run), key: "t", class: "btn btn-sm btn-primary", form: { class: "contents" }, data: { command: "run-retry" } %>
+      <% end %>
+      <%= tag.button t("setup.failure.copy"), type: "button", class: "btn btn-sm btn-ghost", aria: { live: "polite" },
+        **hotkey_options("d", data: { action: "clipboard#copy", clipboard_done_param: t("setup.failure.copied") }) %>
+    </div>
+    <details id="setup-diagnosis" class="collapse collapse-arrow bg-base-200">
+      <summary class="collapse-title text-sm"><%= t("setup.failure.diagnosis") %></summary>
+      <div class="collapse-content">
+        <%= tag.textarea diagnosis, readonly: true, rows: 12, class: "b-theirs-box textarea w-full font-mono text-xs", aria: { label: t("setup.failure.diagnosis") }, data: { clipboard_target: "source" } %>
+      </div>
+    </details>
+  </div>
+</div>

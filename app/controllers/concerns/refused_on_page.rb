@@ -18,7 +18,7 @@ module RefusedOnPage
         end
       else
         message = error.is_a?(ActiveRecord::RecordNotFound) ? t("forms.errors.record_not_found") : error.message
-        redirect_back_or_to settings_path, status: :see_other, alert: Form::Definition.owner_words(message)
+        redirect_back_or_to Setup::Step.address(params[:return_to]) || settings_path, status: :see_other, alert: Form::Definition.owner_words(message)
       end
     end
 end

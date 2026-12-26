@@ -9,6 +9,7 @@ class Setup
     Step.new(key: "sobre", group: "voce", informs: true),
     Step.new(key: "agente", group: "conexoes", informs: true),
     Step.new(key: "extensoes", group: "conexoes", informs: false),
+    Step.new(key: "memoria", group: "conexoes", informs: true),
     Step.new(key: "maquina", group: "cerebro", informs: false),
     Step.new(key: "app", group: "cerebro", informs: false),
     Step.new(key: "planejamento", group: "comecando", informs: true)
@@ -17,7 +18,8 @@ class Setup
   # Ver a demo, the last way to begin (P-17): its name in an address, which no step's key can be.
   DEMO = "ver-a-demo".freeze
 
-  # A step and where the owner stands in it: `settled`; `skipped`, with the task that waits for him; or `missing`.
+  # A step and where the owner stands in it: `settled`; `skipped`, with the task that waits for him; `under_way`, while a job of
+  # its runs; or `missing`.
   Line = Data.define(:step, :standing, :task)
 
   class << self
@@ -53,10 +55,10 @@ class Setup
     @beginnings ||= Brain::Extensions.registry.entries(:wizard_step).select { it.attributes[:at] == :inicio }.map { Step.of(it) }
   end
 
-  # An extension's step comes with the connections, before what is about this computer.
+  # Memória is there only while a memory extension is on (U7). An extension's step comes with the connections, before what is about this computer.
   def steps
     @steps ||= begin
-      before, after = CORE.partition { it.group.in?(%w[ voce conexoes ]) }
+      before, after = CORE.reject { it.key == "memoria" && !Memory.extension }.partition { it.group.in?(%w[ voce conexoes ]) }
       before.flat_map { |step| step.key == "inicio" ? [ step, *registered(:inicio) ] : [ step ] } + registered(:extensoes) + after
     end
   end
@@ -75,7 +77,7 @@ class Setup
   def lines
     @lines ||= steps.map do |step|
       task = skipped[step.path]
-      Line.new(step:, task:, standing: task ? :skipped : settled?(step) ? :settled : :missing)
+      Line.new(step:, task:, standing: task ? :skipped : standing_of(step))
     end
   end
 
@@ -99,12 +101,24 @@ class Setup
 
   # A step that asks nothing of the owner has nothing to be missing.
   def settled?(step)
-    !step.informs || settled_steps.fetch(step.key)
+    !step.informs || (step.key == "memoria" ? memory.settled? : settled_steps.fetch(step.key))
+  end
+
+  # His choice of memory, read once for the page and the list of steps.
+  def memory
+    @memory ||= MemoryChoice.new
   end
 
   private
     def registered(place)
       Brain::Extensions.slots(:wizard_step).select { it.attributes[:at] == place }.map { Step.of(it) }
+    end
+
+    def standing_of(step)
+      if settled?(step) then :settled
+      elsif step.key == "memoria" && memory.under_way? then :under_way
+      else :missing
+      end
     end
 
     def settled_steps

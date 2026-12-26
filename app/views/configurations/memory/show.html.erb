@@ -25,20 +25,7 @@
   </section>
 <% end %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-egress">
-  <div class="card-body gap-3">
-    <h2 id="memory-egress" class="text-lg font-semibold"><%= t(".egress") %></h2>
-    <% if @setup.egress.any? %>
-      <ul class="flex flex-col gap-1 text-sm">
-        <% @setup.egress.each do |egress| %>
-          <li><%= t(".egress_line", slot: t(egress.slot, scope: "memory_setup.slots"), what: egress.what, hosts: egress.hosts.join(", ")) %></li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-muted"><%= t(".egress_none") %></p>
-    <% end %>
-  </div>
-</section>
+<%= render "egress", setup: @setup %>
 
 <div class="grid items-start gap-4 xl:grid-cols-2">
   <%= render "bancos", klass: "min-w-0" %>

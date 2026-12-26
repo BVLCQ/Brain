@@ -13,7 +13,7 @@ class Configurations::MemoryRepairsController < Configurations::BaseController
     summary = t("configurations.memory_repairs.create.started")
 
     respond_to do |format|
-      format.html { redirect_to settings_memory_path, status: :see_other, notice: summary }
+      format.html { redirect_to back_to(settings_memory_path), status: :see_other, notice: summary }
       format.json { render json: { ok: true, data: { run: run.id }, summary: } }
     end
   end

@@ -101,8 +101,8 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   again; «Ativar a versão» runs just before the service; a `LEAK_PROBE` proves `env -i`; the service's environment sets
   `BRAIN_PREVIEW` and `BRAIN_PREVIEW_HOSTS` empty; credentials that do not parse stop with a pt-BR line naming
   `credentials.yml.enc`.
-- [ ] Left to later tasks: the wizard's failure card and its "copiar diagnóstico" from `last-install.txt` (P8-04e);
-  Intel macOS (P8-11); updates, backups before a migration and pruning old versions came with P8-05. The app icon and the CLI
+- [x] The wizard's failure card and its "copiar diagnóstico", with `last-install.txt` in it, came with P8-04e.
+- [ ] Left to later tasks: Intel macOS (P8-11); updates, backups before a migration and pruning old versions came with P8-05. The app icon and the CLI
   on PATH came with P8-03.
 
 **P8-07 checklist** (ruling B-07; [spec/08](../../spec/08-install-and-operations.md) §6 and §9; the owner's picks

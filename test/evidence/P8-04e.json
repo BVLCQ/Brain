@@ -1,0 +1,26 @@
+{
+  "name": "P8-04e",
+  "description": "The setup's Memória: no mode yet, what is missing, embed chosen and waiting for the install, and memory off.",
+  "seed": "In the checkout, after `bin/rails demo:reset`, before each capture: bin/rails runner 'ActiveJob::Base.queue_adapter = :test; Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { Extension.turn_on(\"hindsight\") unless Extension.on.exists?(name: \"hindsight\"); Run.where(kind: Setup::MemoryChoice::JOBS).find_each { it.cancel unless it.finished? } }; MemorySetup.destroy_all; Credential.where(\"key LIKE ?\", \"memory.%\").destroy_all' It leaves the memory extension on, with no mode chosen and no job. The jobs go to a queue that runs nothing, so no memory is installed, started or asked for. Never press Instalar a memória, Reparar or Tentar de novo here.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracao/memoria"},
+    {"wait_for": "[data-memory-unchosen]"},
+    {"screenshot": "p8-04e-escolher"},
+    {"click": "main footer .btn-primary"},
+    {"expect_text": "Escolha um modo, ou pule este passo"},
+    {"screenshot": "p8-04e-falta"},
+    {"click": "[data-memory-mode=embed] [data-command=memory-mode]"},
+    {"wait_for": "[data-memory-install=waiting]"},
+    {"expect_text": "Agora falta instalar"},
+    {"screenshot": "p8-04e-instalar"},
+    {"click": "main footer .btn-primary"},
+    {"expect_text": "Instale a memória, ou pule este passo"},
+    {"click": "[data-memory-mode=none] [data-command=memory-mode]"},
+    {"wait_for": "[data-memory-install=off]"},
+    {"screenshot": "p8-04e-desligada"}
+  ]
+}

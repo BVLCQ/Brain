@@ -3,7 +3,9 @@
     before the owner applies, that the previous provider's key is cleared and nothing brings it back (H-06); when the
     slot can leave the machine, it says that choosing is the consent (P-10). The hosted decider keeps his typed
     consent (spec/05 §3: the model asks for it). Testar starts the slot's live job (Memory::SetupJobs). The per-row
-    controls stay mouse-only: one per row, so no one key (keyboard.md §5). %>
+    controls stay mouse-only: one per row, so no one key (keyboard.md §5). The setup's step renders this same card, with
+    `return_to` to come back and no Testar (`testable`), since its install tests the whole. %>
+<% return_to = local_assigns[:return_to] %>
 <section class="card border border-base-300 bg-base-100" aria-labelledby="memory-slots">
   <div class="card-body gap-3">
     <h2 id="memory-slots" class="text-lg font-semibold"><%= t(".title") %></h2>
@@ -44,6 +46,7 @@
                     <%= form_with url: settings_memory_key_path(slot), method: :patch, scope: :credential, namespace: "memoria_key_#{slot}", class: "join mt-1", data: { memory_key: slot } do |form| %>
                       <%= form.password_field :secret, value: nil, autocomplete: "off", required: true, maxlength: 4_000, class: "input input-xs join-item w-36",
                         aria: { label: t(".key_field", slot: t(slot, scope: "memory_setup.slots")) } %>
+                      <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
                       <%= form.button t(".key_save"), name: nil, class: "btn btn-xs join-item", data: { command: "memory-key" } %>
                     <% end %>
                   <% end %>
@@ -53,7 +56,7 @@
               </td>
               <td>
                 <div class="flex justify-end gap-1">
-                  <% if setup.runs?(slot) %>
+                  <% if setup.runs?(slot) && local_assigns.fetch(:testable, true) %>
                     <%= button_to t(".test"), settings_memory_slot_test_path, method: :post, params: { slot: },
                       class: "btn btn-ghost btn-xs", form: { class: "contents" }, data: { command: "memory-slot-test" } %>
                   <% end %>
@@ -65,6 +68,7 @@
                       data: { memory_provider_form: slot, controller: "dropdown-form",
                         action: "turbo:submit-end->dropdown-form#close" } do |form| %>
                       <%= form.hidden_field :slot, value: slot %>
+                      <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
                       <%= form.select :provider, providers, { selected: setup.provider_of(slot) },
                         class: "select select-sm w-full", "aria-label": t(".provider_field", slot: t(slot, scope: "memory_setup.slots")) %>
                       <% if vendor&.key %>
