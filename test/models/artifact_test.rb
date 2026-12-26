@@ -139,7 +139,7 @@ class ArtifactTest < ActiveSupport::TestCase
     assert_nil originals(:manual_forno).reload.artifact
     removed = Event.where(action: "artifact_removed").sole
     assert_equal({ "original" => "SRC-0905", "kind" => "documento", "title" => "Manual", "people" => [ "marina-demo" ],
-      "occurred_on" => "2026-12-11" }, removed.particulars)
+      "occurred_on" => "2026-12-11", "prov" => "doc", "source" => "SRC-0905" }, removed.particulars)
   end
 
   test "refuses to remove the artifact of a processed original" do

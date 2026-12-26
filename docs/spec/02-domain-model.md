@@ -102,6 +102,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     An autonomous change, an owner act or a door declares its inverse or `irreversible:` with a reason (the
     declaration refuses otherwise); a fact may declare its inverse. `test/static/undo_declared_test.rb` reads every
     `track_event` verb of `app/models` and fails on one without its declaration.
+  - **What a removal took comes back as the same record** (issue 391; plan nodes, #386): on its own row, with what it held
+    and the provenance it had, so its earlier entries still reach it. The verb says so (`brings_back: true`), and its inverse
+    is the only one that runs with the record gone. Any other entry of a record that is gone is not offered, and is refused
+    in words (`record_gone`) when asked. `Event::RemovalTest` walks every such verb: artifacts, doc links, goals, projects,
+    repositories, shifts, sources and wins.
   - `Event#undo(reason:, **provenance)` runs the inverse on the record as it stands (on its class when the record is
     gone, as for a removed artifact), with `Current.undoing` set, so every event the inverse records points back at
     the undone one. An undone event, an irreversible one (`não se desfaz — <reason>`) and a fact with no inverse are
@@ -504,7 +509,8 @@ What the owner said of the pair comes first, before the decider is asked and aga
     deliverable the plan does not have (Brain 2's `_plan_node`). A removed node never has artifacts: they are history.
   - Linking an artifact to a deliverable lists it on that deliverable only, one row per document: the artifact with
     its original, Original · Resumo (L-05). A project lists every artifact linked to it, its deliverables' included.
-  - `remove` is the inverse of writing, refused while its original is processed.
+  - `remove` is the inverse of writing, refused while its original is processed. Its own inverse puts the same artifact
+    back.
 - Memory routing (H-04) comes from the kind and the `reference` flag, never from the LLM:
   - conversations (`meetings`, `slack`, e-mail snapshots, `notes`) go to the **memory** bank, and so does every
     original not marked as reference;

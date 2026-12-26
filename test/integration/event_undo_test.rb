@@ -36,6 +36,28 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     assert_predicate parked, :undone?
   end
 
+  # Before issue 391 an artifact came back as another record, and the entry of the first still offered a Desfazer that failed.
+  test "offers no Desfazer on the entry of a record that is gone, and says so when an open page asks for it" do
+    get dev_session_path
+    artifact = acting_as(:owner) { Artifact.write(original: originals(:slack_forno), kind: "conector", title: "Conversa do forno") }
+    written = artifact.events.sole
+    get activity_path
+    assert_select "form[action='#{event_undo_path(written)}']"
+    artifact.delete
+
+    get activity_path
+    assert_select "main tbody tr", text: /Escreveu o resumo de um original/
+    assert_select "form[action='#{event_undo_path(written)}']", count: 0
+
+    post event_undo_path(written, format: :json), params: {}.to_json, headers: { "Content-Type" => "application/json" }
+    assert_response :unprocessable_content
+    assert_equal "artifact_written: o registro que isto mudou não está mais no Brain; nada mudou", response.parsed_body.dig("error", "message")
+
+    post event_undo_path(written)
+    follow_redirect!
+    assert_select "#toasts", text: /O registro que isto mudou não está mais no Brain. Nada mudou./
+  end
+
   test "lets an agent undo a fact with its provenance, and asks for it" do
     acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }
     noted = tasks(:forno).events.sole

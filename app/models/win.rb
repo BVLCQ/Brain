@@ -17,7 +17,7 @@ class Win < ApplicationRecord
   # every delete is (D-04); recording it again keeps its code.
   acts :recorded, as: :fact, undo: ->(_event, **provenance) { withdraw(**provenance) }
   acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
-  acts :withdrawn, as: :owner_act, undo: ->(event, **provenance) { Win.restore(event, **provenance) }
+  acts :withdrawn, as: :owner_act, brings_back: true, undo: ->(event, **provenance) { Win.restore(event, **provenance) }
 
   brain2_words({ v2_delivery_recorded: "what a win was recorded with is no decision on each field (ADR-0003); Brain 2 takes none out" })
 

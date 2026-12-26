@@ -22,7 +22,9 @@
 # (Autonomy::OwnerWord). `opposite:` may name several verbs, `about:` may work the matter out of the particulars, and
 # `keeps:` lists the values that end a matter once he gave them. `withdraws: true` says the inverse only withdraws a
 # consent, the safe side, so anyone may undo the verb, his own included; what would take a protection away refuses that
-# itself (DoorSetting#turn_off).
+# itself (DoorSetting#turn_off). `brings_back: true` is a removal's: its inverse puts the record back on its own row, so the
+# record's earlier events still reach it, and it is the only inverse that runs with the record gone (Event::RemovalTest
+# walks them all).
 module Eventable
   extend ActiveSupport::Concern
 
@@ -31,8 +33,8 @@ module Eventable
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
   # A verb's class, and its undo: the inverse, or why there is none; and what of the owner's it could take back.
-  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws) do
-    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false) = super
+  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back) do
+    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false, brings_back: false) = super
   end
 
   included do
@@ -58,7 +60,8 @@ module Eventable
       self.owner_act_verbs = (owner_act_verbs + verbs.map(&:to_s)).freeze
     end
 
-    def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false)
+    def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false,
+      brings_back: false)
       kind = as.to_s
       unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
           (kind == "fact" || undo || irreversible.present?)
@@ -66,10 +69,11 @@ module Eventable
       end
       raise ArgumentError, "#{name}: only an undoable owner act is decided by the decider (G-08)" if decided && !(kind == "owner_act" && undo)
       raise ArgumentError, "#{name}: only a verb with an inverse withdraws a consent by it" if withdraws && undo.nil?
+      raise ArgumentError, "#{name}: only a verb with an inverse brings a record back by it" if brings_back && undo.nil?
 
       owner_acts(*verbs) if kind == "owner_act"
       act = Act.new(kind:, undo:, irreversible: irreversible.presence, decided:, opposite: Array(opposite).map(&:to_s).presence,
-        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:)
+        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:, brings_back:)
       self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, act ] }).freeze
     end
 

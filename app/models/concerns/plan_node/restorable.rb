@@ -40,7 +40,8 @@ module PlanNode::Restorable
         parent = event.particulars.dig("before", "goal")
         PlanNode::Restorable.refuse_gone(event, parent) if parent && !Goal.exists?(code: parent)
       elsif node.nil?
-        PlanNode::Restorable.refuse_gone(event)
+        # Not when its own removal is undone with it, and first.
+        PlanNode::Restorable.refuse_gone(event) if Event.without_record([ event ], ignoring:).any?
       elsif event.action.end_with?("_added")
         node.refuse_unless_as_added(event, ignoring:)
       end

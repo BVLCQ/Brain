@@ -27,7 +27,7 @@ class DocLink < ApplicationRecord
   acts :linked, as: :fact, undo: ->(event, **provenance) {
     event.particulars["before"] ? DocLink.put_back(event, **provenance) : unlink(**provenance)
   }
-  acts :unlinked, as: :fact, undo: ->(event, **provenance) { DocLink.put_back(event, **provenance) }
+  acts :unlinked, as: :fact, brings_back: true, undo: ->(event, **provenance) { DocLink.put_back(event, **provenance) }
 
   belongs_to :watched_source, class_name: "Source", optional: true
 
@@ -86,11 +86,6 @@ class DocLink < ApplicationRecord
     # override in it writes a line of its own in a dialog or a toast, nor turns the words around it.
     def one_line(text)
       AgentText::Cleaning.line(text).truncate(LABEL_MAX)
-    end
-
-    # What an unlink's undo, or a link's, asks of a link that is gone from the page.
-    def unlink(**)
-      raise refusal(:unlinked, :gone)
     end
 
     private

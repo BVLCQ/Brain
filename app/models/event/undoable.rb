@@ -100,6 +100,7 @@ module Event::Undoable
       open = events.select { acts[it.id]&.undo && !acts[it.id].irreversible && !spent.include?(it) }
       later = later_changes(open, ignoring:)
       undoers, holds = undo_chains([ *open.map(&:id), *later.values.flatten ])
+      gone = without_record(open, ignoring:).to_set
 
       events.to_h do |event|
         act = acts[event.id]
@@ -107,10 +108,20 @@ module Event::Undoable
           if act&.irreversible || spent.include?(event)
             :irreversible
           elsif act&.undo
-            if undoers[event.id].any? && !holds.(event.id) then :undone elsif later[event.id].none?(&holds) then :undoable end
+            if undoers[event.id].any? && !holds.(event.id) then :undone elsif later[event.id].none?(&holds) && !gone.include?(event) then :undoable end
           end
         [ event.id, state ]
       end
+    end
+
+    # Of these events, those whose record is gone and whose inverse would act on it (issue 391): only a removal's puts one back.
+    # One read per type. A removal among `ignoring` is undone first, so what came before it finds the record there.
+    def without_record(events, ignoring: [])
+      removals = ignoring.any? ? where(id: ignoring).select { it.declared_act&.brings_back } : []
+      brought_back = ->(event) { removals.any? { |removal| removal.id > event.id && [ removal.eventable_type, removal.eventable_id ] == [ event.eventable_type, event.eventable_id ] } }
+      acting = events.select { |event| event.eventable_id && !event.declared_act&.brings_back && !brought_back.(event) }
+      here = acting.group_by(&:eventable_type).to_h { |type, group| [ type, type.constantize.where(id: group.map(&:eventable_id)).ids.to_set ] }
+      acting.reject { here[it.eventable_type].include?(it.eventable_id) }
     end
 
     # Of these events, those that gave an approval that is spent by now (Approval.spent), in one read.
@@ -175,9 +186,9 @@ module Event::Undoable
       end
   end
 
-  # Runs the inverse on the record as it stands now (on its class, when the record is gone or the event names none, as a
-  # Saúde fix's does), with this event and the undoer's provenance, and returns the events this call recorded. The check
-  # and the write are one transaction, so nothing comes between them.
+  # Runs the inverse on the record as it stands now (on its class, when it is the one that brings the record back or the event
+  # names none, as a Saúde fix's does), with this event and the undoer's provenance, and returns the events this call
+  # recorded. The check and the write are one transaction, so nothing comes between them.
   def undo(reason: nil, **provenance)
     @undo_reason = reason
 
@@ -224,7 +235,7 @@ module Event::Undoable
   end
 
   # What the drawer offers on the event: `:undoable` (Desfazer), `:undone`, `:irreversible` (with its reason; a spent
-  # approval too), or nil for one with nothing to say: no inverse, or a record that changed since. Event.undo_states
+  # approval too), or nil for one with nothing to say: no inverse, or a record that changed since or is gone. Event.undo_states
   # answers it for many at once.
   def undo_state(ignoring: [])
     Event.undo_states([ self ], ignoring:).fetch(id)
@@ -254,6 +265,8 @@ module Event::Undoable
       :already_undone
     elsif superseded?(ignoring:)
       :superseded
+    elsif Event.without_record([ self ], ignoring:).any?
+      :record_gone
     end
   end
 
@@ -293,7 +306,7 @@ module Event::Undoable
   # A model may judge more than its own record, and name what it found (`refuse_undo_of`: a goal, by what is inside it).
   def refuse_undo(ignoring: [])
     key = undo_refusal(ignoring:)
-    eventable_type&.safe_constantize.try(:refuse_undo_of, self, ignoring:) if key.nil? || key == :superseded
+    eventable_type&.safe_constantize.try(:refuse_undo_of, self, ignoring:) if key.in?([ nil, :superseded, :record_gone ])
 
     if key
       key = :processed_since if key == :superseded && eventable.try(:processed_since?, self)

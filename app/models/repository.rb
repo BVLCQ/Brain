@@ -24,7 +24,7 @@ class Repository < ApplicationRecord
   COMMITS_LISTED = 200
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
-  acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
+  acts :removed, as: :owner_act, brings_back: true, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
   # A fetch's news: what git brought, never undone (the next fetch counts from it).
   acts :fetched, as: :fact
 

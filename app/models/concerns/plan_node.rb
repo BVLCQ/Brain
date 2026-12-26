@@ -30,7 +30,7 @@ module PlanNode
     # owner's. Each inverse goes back through the gate, so it is the owner's too.
     acts :added, as: :owner_act, undo: ->(event, **) { remove(reason: event.undo_reason) }
     acts :revised, as: :owner_act, undo: ->(event, **) { revise(reason: event.undo_reason, **event.particulars.fetch("before").symbolize_keys) }
-    acts :removed, as: :owner_act, undo: ->(event, **) { put_back(event) }
+    acts :removed, as: :owner_act, brings_back: true, undo: ->(event, **) { put_back(event) }
     acts :progress_declared, as: :owner_act, undo: ->(event, **) {
       retract_progress(progress_declarations.find_by(id: event.particulars["declaration_id"]))
     }

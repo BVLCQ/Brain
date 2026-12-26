@@ -44,7 +44,7 @@ class Source < ApplicationRecord
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
   acts :revised, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { revise(prov:, source:, **event.particulars["before"].symbolize_keys) }
-  acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
+  acts :removed, as: :owner_act, brings_back: true, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
   # A read happened, or failed: what the agent saw, never undone (the command says why).
   acts :read, :failed, as: :fact
   # A door listed one of its own sources (spec/06 §7): the owner's consent is the door's switch; he takes it off.
@@ -114,15 +114,6 @@ class Source < ApplicationRecord
       Current.set(undoing: nil) do
         removed ? bring_back(removed, link:, prov:, source:) : enlist(listing(:added, kind: WATCHED_KIND, key:, short: false), link:, prov:, source:)
       end
-    end
-
-    # What an undo asks of a source that is gone from Fontes: another act took it off, and there is nothing to undo.
-    def remove(**)
-      raise refusal(:removed, :gone)
-    end
-
-    def revise(**)
-      raise refusal(:revised, :gone)
     end
 
     def clean_tools(tools)

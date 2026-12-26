@@ -14,7 +14,7 @@ class Shift < ApplicationRecord
   DAYS = { "seg-sex" => (1..5).to_a, "seg-sab" => (1..6).to_a, "todos" => (1..7).to_a }.merge(WEEKDAYS.to_h { [ it.to_s, [ it ] ] }).freeze
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
-  acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
+  acts :removed, as: :owner_act, brings_back: true, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
 
   validates :weekday, inclusion: { in: WEEKDAYS }
   validates :start_time, :end_time, format: { with: TIME }

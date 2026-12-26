@@ -433,17 +433,16 @@ class DocLinkTest < ActiveSupport::TestCase
     assert_equal [ LISTED, "playbook-proc-0091" ], Source.pluck(:key).sort, "another document has a source of its own"
   end
 
-  test "refuses in words the undo of a source or a link that is gone, never with an error" do
+  test "refuses in words the undo of a source that is gone, never with an error" do
     acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on; watch(ref: LISTED) }
     acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: LISTED, extension: "opportunity_drive") }
     acting_as(:owner) { Event.where(action: "source_listed").sole.undo }
     assert_empty Source.all
 
-    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Event.where(action: "source_added").sole.undo } }
-    assert_match(/já não está em Fontes/, error.message)
-    { Source => %i[ remove revise ], DocLink => %i[ unlink ] }.each do |model, inverses|
-      inverses.each { |inverse| assert_match(/já não está/, assert_raises(Brain::Error::Validation) { model.public_send(inverse, prov: nil, source: nil) }.message) }
-    end
+    added = Event.where(action: "source_added").sole
+    assert_nil added.undo_state
+    error = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { added.undo } }
+    assert_equal :record_gone, error.key
   end
 
   test "names a document with nothing hidden in it" do

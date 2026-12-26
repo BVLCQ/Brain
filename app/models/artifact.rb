@@ -14,9 +14,7 @@ class Artifact < ApplicationRecord
   facts :written
   brain2_words({ v2_artifact_added: "an artifact is the agent's work, and Brain 2 removes none" })
   acts :written, as: :fact, undo: ->(_event, **provenance) { remove(**provenance) }
-  acts :removed, as: :fact, undo: ->(event, **provenance) {
-    Artifact.write(**event.particulars.symbolize_keys.slice(:original, :kind, :title, :summary, :people, :projects, :deliverable, :occurred_on), **provenance)
-  }
+  acts :removed, as: :fact, brings_back: true, undo: ->(event, **provenance) { Artifact.put_back(event, **provenance) }
 
   belongs_to :original
   has_many :artifact_people, dependent: :destroy
@@ -43,7 +41,7 @@ class Artifact < ApplicationRecord
     # Brain 2's `artifact`: one per original (an original that has one is skipped), sourced to its original. The
     # deliverable's project comes along with it. An agent states its provenance, as for every fact.
     def write(original:, kind:, title:, summary: nil, people: [], projects: [], deliverable: nil, occurred_on: nil, prov: nil,
-      source: nil)
+      source: nil, row: nil)
       original = original.is_a?(Original) ? original : Original.find_by_code!(original)
       kind = KIND_SPELLINGS.fetch(kind.to_s, kind.to_s)
       refuse_unwritable(original, kind)
@@ -55,12 +53,23 @@ class Artifact < ApplicationRecord
       people = Array(people).map { Person.resolve(it) }
 
       transaction do
-        artifact = create!(original:, kind:, title:, summary:, project_codes: projects, deliverable_code: deliverable,
+        artifact = create!(id: row, original:, kind:, title:, summary:, project_codes: projects, deliverable_code: deliverable,
           occurred_on: occurred_on || original.captured_at.in_time_zone(Current.zone).to_date)
         people.each { artifact.artifact_people.create!(person: it) }
 
         event = artifact.track_event :written, prov:, source: source || original.code, occurred_on:, particulars: artifact.state
         artifact.tap { it.update!(prov: event.prov, source: event.source) }
+      end
+    end
+
+    # The artifact a removal took, as it was: on its own row (ids are never reused, AUTOINCREMENT), so its earlier events still
+    # reach it (issue 391), and with the provenance it had, not the undoer's, which its event keeps.
+    def put_back(event, **provenance)
+      kept = event.particulars.symbolize_keys
+
+      transaction do
+        write(**kept.slice(:original, :kind, :title, :summary, :people, :projects, :deliverable, :occurred_on), row: event.eventable_id, **provenance)
+          .tap { it.update!(kept.slice(:prov, :source)) }
       end
     end
 
@@ -137,13 +146,13 @@ class Artifact < ApplicationRecord
       end
   end
 
-  # Its inverse is writing it again, from what the event records; a processed original keeps its artifact until it
+  # Its inverse puts it back, from what the event records; a processed original keeps its artifact until it
   # returns to the inbox.
   def remove(prov: nil, source: nil, occurred_on: nil)
     refuse_to(:removed, :original_processed, original: original.code) if original.processed?
 
     transaction do
-      track_event(:removed, particulars: state, prov:, source:, occurred_on:)
+      track_event(:removed, particulars: { **state, prov: self.prov, source: self.source }.compact, prov:, source:, occurred_on:)
       destroy!
     end
   end

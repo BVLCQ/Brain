@@ -169,7 +169,6 @@ pt-BR:
       owner_linked: "%{action}: este documento foi ligado pelo dono, ou ele pediu para vigiar: mudar ou desligar é dele; pergunte a ele, ou cite as palavras dele"
       owner_unlinked: "%{action}: o dono desligou este documento deste registro, ou um que pode ser ele: ligar de novo é dele; pergunte a ele, ou cite as palavras dele"
       linked_since: "%{action}: este documento foi ligado de novo depois disso"
-      gone: "%{action}: este documento já não está ligado neste registro"
       watch_drive: "%{action}: acompanhar pede um documento do Drive (link ou id); recebi '%{value}'"
   activerecord:
     attributes:
@@ -352,6 +351,7 @@ pt-BR:
         halfway_all: "events.undo: voltou ao lugar %{returned}, mas o Brain não conseguiu registrar isso; ele ainda tem a cópia, e desfazer de novo termina, sem mexer no que já voltou"
         changed_inside: "%{action}: %{code} mudou depois disso, e desfazer levaria as mudanças junto: %{changes}. Nada foi desfeito: desfaça antes cada uma delas, ou remova %{code} do plano, com o portão que mostra tudo o que sai com ele"
         used_inside: "%{action}: %{code} já tem histórico, que desfazer apagaria. O que veio depois: %{changes}. Nada foi desfeito: para tirá-lo de vista, mude o status para finalizado, congelado ou depois"
+        record_gone: "%{action}: o registro que isto mudou não está mais no Brain; nada mudou"
         out_of_plan: "%{action}: %{code} não está mais no plano; nada mudou: desfaça primeiro a remoção dele, depois isto"
         gone: "%{action}: %{code} não está mais no plano, e a remoção dele não guardou como trazê-lo de volta; nada mudou"
         change: "%{code} (%{action}, evento %{event})"
@@ -414,6 +414,7 @@ pt-BR:
         halfway_all: "%{returned}, mas o Brain não conseguiu registrar isso. Ele ainda tem a cópia: em Atividade, desfaça de novo, e o que já voltou fica como está."
         changed_inside: "%{code} mudou depois disto, e desfazer levaria as mudanças junto: %{changes}. Nada foi desfeito: em Atividade, desfaça antes cada uma delas ou, em Planejamento, use Remover em %{code}, que mostra tudo o que sai com ele."
         used_inside: "%{code} já tem histórico, que desfazer apagaria. O que veio depois: %{changes}. Nada foi desfeito: para tirá-lo de vista, mude o status dele em Planejamento."
+        record_gone: "O registro que isto mudou não está mais no Brain. Nada mudou."
         out_of_plan: "%{code} não está mais no plano. Nada mudou: em Atividade, desfaça primeiro “removeu %{code}”, e depois isto."
         gone: "%{code} não está mais no plano, e não há como trazê-lo de volta. Nada mudou."
         more:
@@ -5831,7 +5832,6 @@ pt-BR:
       window_invalid: "%{action}: janela inválida: '%{value}' (use 12h, 1d, 2w…)"
       window_too_long: "%{action}: janela longa demais: '%{value}' — no máximo 14 dias"
       tools_invalid: "%{action}: as ferramentas de leitura são uma lista de nomes"
-      gone: "%{action}: esta fonte já não está em Fontes"
       unlisted: "%{action}: a fonte '%{key}' não está em Fontes: fonte que não está na lista não se lê"
       key_ambiguous: "%{action}: mais de um tipo de fonte tem o nome curto '%{key}' (%{kinds}): diga o kind"
       disabled: "%{action}: a fonte '%{key}' está desligada em Fontes: ela não se lê"

@@ -203,7 +203,7 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
     post event_undo_path(event_id: Event.where(action: "source_added").sole.id), headers: PAGE
     assert_response :see_other
     follow_redirect!
-    assert_select "#toasts .alert", text: /#{Regexp.escape(I18n.t("events.undos.refused.failed"))}/
+    assert_select "#toasts .alert", text: /#{Regexp.escape(I18n.t("events.undos.refused.record_gone"))}/
   end
 
   test "keeps the source the owner had added when he undoes only the link's event from the history" do

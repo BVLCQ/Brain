@@ -1,0 +1,19 @@
+{
+  "name": "fix-391",
+  "description": "Issue 391: a summary taken out and brought back by Desfazer is the same record, so the Desfazer of the entry that wrote it still works: Atividade before and after pressing it.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"owner\", actor_kind: \"owner\") { original = Original.capture(io: StringIO.new(\"Medidas do balcão da loja nova.\"), filename: \"medidas-do-balcao.md\", kind: \"notes\"); Artifact.write(original:, kind: \"nota\", title: \"Medidas do balcão\").remove; Event.where(action: \"artifact_removed\").last.undo }', then start the server. It takes the summary out.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/atividade"},
+    {"expect_text": "Removeu o resumo"},
+    {"wait_for": "main tbody tr:nth-child(3) [data-command=undo-entry]"},
+    {"screenshot": "fix-391-de-volta"},
+    {"click": "main tbody tr:nth-child(3) [data-command=undo-entry]"},
+    {"wait_for": "#toasts .alert"},
+    {"expect_text": "Desfeito: "},
+    {"screenshot": "fix-391-desfeito"}
+  ]
+}
