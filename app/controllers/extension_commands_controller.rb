@@ -53,6 +53,8 @@ class ExtensionCommandsController < ApplicationController
       raise ActionController::UnknownFormat if form_post? && served.first_page.nil?
 
       super
+      # Nor is there a page for the gate's dialog, so the owner is told who can do it today, and is sent to none.
+      raise Brain::Error::GateRequired, I18n.t("extension_records.no_gate_page", action: served.name) if Current.voice == "owner" && gated_command? && served.first_page.nil?
     end
 
     # An extension names its own params, and what is written in them may be the owner's text, so the log has none of their

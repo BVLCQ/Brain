@@ -1,6 +1,6 @@
 # 0030 — The declarative package
 
-**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7, spec/02 §7; P7-01b and P7-01c). The owner
+**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7, spec/02 §7; P7-01b to P7-01d). The owner
 may overrule any item; each names its fallback.
 
 ## Context
@@ -112,11 +112,36 @@ StandardError` does not catch.
     record at all. For this rule `Autonomy::OwnerWord` reads a "não" as an answer and not as an empty field. In the Core that is
     preventive: no record of its own can hold the case today, and what it answers for them does not change.
     - *Fallback:* a field he set by hand is his, and an agent only proposes on it.
+16. **A state changes by a named move, and each move is a command.** A type may declare `states`, the first of them where a record
+    starts, and `moves`: from which states, to which, and a `gate`. There is no other way from one state to another. With no gate a move is a
+    fact, which an agent records with its source; `owner` is the owner's act, in person or relayed with his words; `reason` is his
+    too and asks why, by the Core's own gate. So no move asks for a reason and lets an agent answer it, and the gate is one
+    key, with no pair of keys that could disagree. The plan had one command that takes the state to go to; a command's class and gate are read before it runs, by
+    the policy and by an agent, so each move has a command of its own (`act: move`). Two moves from one state to the same other are
+    refused: the one with no gate would be the way around the other's.
+    A move is judged on the state the record has when it is written, so of two at once the second is refused. It changes the state alone,
+    never the fields or their version. An undo puts the state back with no package needed, and never goes around a gate: it is the
+    owner's when the move was, when the package keeps the way back for him, even over an agent's own move, and when no package is there to say. The owner's word (item 15)
+    holds for the state as for a field: an agent alone never puts back one he took the record out of, by whichever move. It proposes, and his
+    Aceitar makes the move the package declares, unless that move came to be his: then he makes it himself.
+    A record written before its type had states is read in the first. One in a state the package has no more stays in it, by its name: it is read,
+    revised and undone, and no move leaves it. An author who retires a state keeps its name with a move out and none in.
+    - *Fallback:* one `advance` command, always an owner act.
+17. **Brain works out what is computed, by a formula with nothing in it to call.** A type may declare up to 20 `computed` values: a type (number,
+    money, yes or no, date, text) and a formula over its fields and its `state`, never over another computed one. They are worked out at
+    each read and kept nowhere, and no command takes one. The evaluator is Brain's own: a closed list of
+    operations over numbers, texts, dates, yes or no, and lists of them (which a template or a screen gives it later), with no object, so a name followed by a dot, a call or a constant does not
+    read. What each operation takes is judged when the package loads. A formula has at most 2,000 characters, 200 tokens (which
+    bounds its tree) and 32 levels; working one out takes at most 10,000 steps, numbers of 256 bits above and below the line, and texts of 1,000 characters.
+    Numbers are exact fractions, rounded only by `ROUND` and when they are written (money to 2 places, a number to 6), half away from zero. With an empty value a sum or a comparison of
+    order is empty, a condition is a no, and a function over many skips it; `EMPTY` asks. A division by zero, a bound passed, or a stored value that today's field would refuse
+    leaves the value empty and says why (`failed`), and never stops the read.
+    - *Fallback:* the plan's list without `EMPTY`.
 
 ## Consequences
 
 - Whoever can write in the data folder can change a package that is on, and its other files are read at the next start; its skill waits
   for the owner (item 10).
 - The backup does not carry the folder; a restored Brain says the package is gone.
-- Until a package has a page (P7-01e), its records are read by its commands alone. While it is off or gone, they are in the database, in the
+- Until a package has a page (P7-01f), its records are read by its commands alone. While it is off or gone, they are in the database, in the
   backup and in the restore's count, and no screen shows them. A document's link (K-02) does not name one yet, and the search does not find one.

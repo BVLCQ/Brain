@@ -33,7 +33,7 @@ has a Windows runner. Q-46 came up building the local decider's stop (P5-10c) an
 whether Saúde offers the move back to the decider's own port before he asks. Q-50 to Q-52 came up planning the exports
 (P6-03, split into five rows by P6-03a) and are the owner's: they decide where the default folder is changed, where a
 Drive folder's link is typed, and what Desfazer does to an export on Drive. Q-53 to Q-56 came up planning the
-declarative runtime (P7-01, six rows since P7-01b) and are the owner's: they decide where an installed
+declarative runtime (P7-01, seven rows since P7-01d) and are the owner's: they decide where an installed
 extension lives, which screens are built before anything uses them, where a declarative record is exported from, and
 how many cards a board's column shows.
 Q-57 to Q-68 came up planning the setup wizard
@@ -923,7 +923,7 @@ de extensão" ([`checklists/P7-01.md`](checklists/P7-01.md)).
 | B The same place, and the sample also ships in the release as an official extension | an example to turn on in every Brain; a bakery's order book in the list of someone who has no bakery |
 | C In the database, as files kept in rows | one thing to back up; Brain reads the packages at boot, before the database is open |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01b** (the place) **and P7-01e** (the sample).
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01b** (the place) **and P7-01f** (the sample).
 
 ### Q-54 Are the list, timeline and matrix screens built before an extension uses them? (2026-12-25)
 
@@ -933,11 +933,11 @@ sample uses three (board, detail, form), and `reports` (P7-02) two more. Nothing
 
 | Option | Trade-off |
 |---|---|
-| **A** Board, detail and form in P7-01e; list and timeline in P7-01f, right before `reports`; the matrix with the first extension that needs one | each component is shaped by a page that exists; an agent that asks for a matrix is told there is none yet ← **recommended** |
+| **A** Board, detail and form in P7-01f; list and timeline in P7-01g, right before `reports`; the matrix with the first extension that needs one | each component is shaped by a page that exists; an agent that asks for a matrix is told there is none yet ← **recommended** |
 | B All six now | the kit is whole from the first day; one component is drawn for nobody |
 | C Only the sample's three; `reports` builds its own two | one PR fewer; the list and the timeline come out shaped for `reports` alone |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01e and P7-01f.**
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01f and P7-01g.**
 
 ### Q-55 Where is a declarative extension's record exported from? (2026-12-25)
 
@@ -949,7 +949,7 @@ export engine's (P6-03), which is being built beside the runtime.
 | **A** P7-01 registers the kind and renders the template; the button is the export engine's, as for every other export | one way to export, with one folder and one Desfazer; no button on the sample's page until the engine serves it ← **recommended** |
 | B P7-01 adds a download of its own meanwhile | a button sooner; a second way to export, with no Desfazer, to be taken out later |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01d** (the kind and the template).
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01e** (the kind and the template).
 
 ### Q-56 How many cards does a column of a declarative board show? (2026-12-25)
 
@@ -957,11 +957,11 @@ A board draws one column per state, and the last one ("retirada", on the sample)
 
 | Option | Trade-off |
 |---|---|
-| **A** 50, then "e mais N", which opens the list once P7-01f builds it | the page stays quick and the count stays true; until the list exists the line is a sentence, not a link ← **recommended** |
+| **A** 50, then "e mais N", which opens the list once P7-01g builds it | the page stays quick and the count stays true; until the list exists the line is a sentence, not a link ← **recommended** |
 | B Every card | nothing hidden; a year of orders on one page |
 | C 20 | a shorter page; a busy week no longer fits |
 
-**Recommendation: A.** **Default until the owner answers: A, built in P7-01e.**
+**Recommendation: A.** **Default until the owner answers: A, built in P7-01f.**
 
 ### Q-57 Where does the setup's progress live? (2026-12-25)
 

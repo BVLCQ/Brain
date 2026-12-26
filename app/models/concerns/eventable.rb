@@ -180,6 +180,9 @@ module Eventable
     Gate::Line.say("proposals.change.fields.#{field}") if I18n.exists?("proposals.change.fields.#{field}")
   end
 
+  # What a field holds, as that proposal says it to him: the value, unless the record has a word for it.
+  def change_value(_field, value) = value
+
   # The event by which the owner ended this record, while it is the last word on it; or nil.
   def ended_by_owner(ending = self.class.title_ending)
     if ending&.ended?(self)

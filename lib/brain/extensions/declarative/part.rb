@@ -8,11 +8,11 @@ module Brain
         NAME = /\A(?![a-z0-9_]*html\z)[a-z][a-z0-9_]{0,39}\z/
 
         private
-          # A mapping whose keys are all `known`; one that a later part of the runtime runs is said to be that.
-          def mapping(value, at, known:, later: [])
+          # A mapping whose keys are all `known`; any other is refused by its name.
+          def mapping(value, at, known:)
             refuse_at at unless value.is_a?(Hash)
             if (key = value.keys.find { known.exclude?(it) })
-              Declarative.refuse(later.include?(key) ? :package_part_later : :package_part_key, file:, key: place(at + [ key ]))
+              Declarative.refuse(:package_part_key, file:, key: place(at + [ key ]))
             end
             value
           end

@@ -8,8 +8,10 @@ pt-BR:
   activities:
     actions:
       extension_record_created: "registrou %{record}"
+      extension_record_moved: "mudou o estado de %{record}"
       extension_record_removed: "retirou %{record}"
       extension_record_revised: "mudou %{record}"
+      extension_record_settled: "decidiu o estado de %{record}"
     records:
       extension_record: "um registro de extensão"
   # The commands of a package (P7-01c): the sentence is Brain's, and the package's label is quoted in it.
@@ -17,15 +19,23 @@ pt-BR:
     commands:
       create: "Registra um “%{label}”, da extensão %{extension}"
       revise: "Muda os campos de um “%{label}”, da extensão %{extension}"
+      move: "Faz “%{move}” em um “%{label}”, que passa a “%{state}”, da extensão %{extension}"
       show: "Mostra um “%{label}”, da extensão %{extension}"
       list: "Lista os registros de “%{label}”, da extensão %{extension}"
     field: "o campo %{label}"
+    state: "o estado"
+    reason_example: "combinado com o cliente"
     no_page: "os registros de um pacote ainda não têm tela: um agente os grava e os lê"
+    no_gate_page: "%{action}: este comando pede a sua confirmação, e a extensão ainda não tem a tela onde você a daria. Por enquanto quem o faz é um agente, com o seu “ok” (quote) e o motivo (reason)."
     clear_unknown: "'clear' só leva campos que este comando muda: %{fields}"
     refusals:
       unattended: "O registro de uma extensão só muda com alguém presente. Nada foi gravado (%{code})."
       package_gone: "%{action}: o pacote de %{code} não está carregado. O registro fica como está, e só se lê."
       newer: "%{action}: %{code} foi gravado por uma versão mais nova do pacote (campos na versão %{version}, e a de agora é a %{known}). Ele só se lê até essa versão voltar."
+      move_closed: "%{action}: %{code} está em “%{state}”, e nenhum passo daí leva aonde foi pedido. Nada mudou."
+      move_gate: "%{action}: este passo de %{code} é do dono, e ainda não tem tela. Quem o faz é um agente, com o “ok” dele (quote) e, se o passo pedir, o motivo (reason)."
+      undo_gate: "%{action}: desfazer este passo de %{code} é do dono: ele o desfaz em Atividade, ou um agente, com as palavras dele (quote)."
+      reason_required: "%{action}: diga o motivo deste passo"
       field_missing: "%{action}: falta o campo '%{name}'"
       field_unknown: "%{action}: o campo '%{name}' não existe neste registro"
       field_long: "%{action}: o campo '%{name}' passa de %{max} caracteres"
@@ -123,7 +133,7 @@ pt-BR:
       package_parts_differ: "O arquivo “%{file}” não é o que o manifesto diz: ele lista os registros e os comandos que o pacote traz, e cada um está no seu arquivo."
       package_part: "O arquivo “%{file}” tem um campo inválido, ou sem um que é obrigatório: “%{key}”."
       package_part_key: "O arquivo “%{file}” tem um campo que o Brain não conhece: “%{key}”."
-      package_part_later: "O arquivo “%{file}” usa “%{key}”, que um pacote ainda não pode usar nesta versão do Brain."
+      package_formula: "O arquivo “%{file}” tem uma fórmula que o Brain não lê, em “%{key}”. Ela para em “%{near}”."
       package_revise_short: "Os comandos que mudam “%{key}” deixam de fora um campo obrigatório. Um deles precisa levar todos, ou um registro antigo não teria como receber um que passe a ser exigido."
       package_record_taken: "O tipo de registro “%{key}” já existe em outra extensão."
       package_prefix_taken: "O prefixo de código “%{key}” já é do Brain, de outra extensão ou de outro registro do pacote."

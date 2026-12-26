@@ -34,12 +34,19 @@ module PackageFixtures
     @packages.join(name)
   end
 
-  # The bakery's orders as records: one type with every kind of field, and a command for each act.
+  # The bakery's orders as records: one type with every kind of field, states, what Brain works out, and a command for each act.
   RECORDS = { "pedido" => { "prefix" => "PED", "schema_version" => 1, "title" => "cliente", "fields" => {
     "cliente" => { "type" => "text", "required" => true, "max" => 80 }, "recado" => { "type" => "text" }, "paes" => { "type" => "integer", "min" => 1, "max" => 500 },
     "total" => { "type" => "money" }, "pago" => { "type" => "boolean" }, "entrega" => { "type" => "date" },
-    "canal" => { "type" => "choice", "options" => %w[ balcao mensagem ] }, "tarefa" => { "type" => "link", "to" => "TASK" } } } }.freeze
-  COMMANDS = %w[ create revise show list ].to_h { [ it, { "act" => it, "record" => "pedido" } ] }.freeze
+    "canal" => { "type" => "choice", "options" => %w[ balcao mensagem ] }, "tarefa" => { "type" => "link", "to" => "TASK" } },
+    "states" => %w[ recebido producao pronto retirado ], "moves" => {
+      "comecar" => { "from" => %w[ recebido ], "to" => "producao" }, "terminar" => { "from" => %w[ producao ], "to" => "pronto" },
+      "refazer" => { "from" => %w[ pronto ], "to" => "producao" }, "devolver" => { "from" => %w[ producao pronto ], "to" => "recebido", "gate" => "owner" },
+      "entregar" => { "from" => %w[ pronto ], "to" => "retirado", "gate" => "reason" } },
+    "computed" => { "falta" => { "type" => "money", "formula" => "IF(pago, 0, total)" }, "atrasado" => { "type" => "boolean", "formula" => "AND(entrega < TODAY(), state != 'retirado')" } } } }.freeze
+  COMMANDS = { **%w[ create revise show list ].to_h { [ it, { "act" => it, "record" => "pedido" } ] },
+    **{ "move" => "comecar", "terminar" => "terminar", "refazer" => "refazer", "devolver" => "devolver", "entregar" => "entregar" }
+      .transform_values { { "act" => "move", "record" => "pedido", "move" => it } } }.freeze
 
   # A sound package with records, and no skill unless asked. `labels` are its texts, written from its records unless given.
   def write_records(name = "pedidos_demo", records: RECORDS, commands: COMMANDS, labels: labels_of(name, records), manifest: {}, skill: nil, files: {})
@@ -54,14 +61,15 @@ module PackageFixtures
     { name => { "records" => records.to_h { |type, declared|
       fields = declared["fields"].is_a?(Hash) ? declared["fields"] : {}
       options = fields.select { |_, field| field.is_a?(Hash) && field["options"].is_a?(Array) }.transform_values { |field| field["options"].index_with { |option| option.to_s.capitalize } }
-      [ type, { "name" => type.capitalize, "fields" => fields.keys.index_with { |field| field.to_s.capitalize }, "options" => options.presence }.compact ]
+      [ type, { "name" => type.capitalize, "fields" => fields.keys.index_with { |field| field.to_s.capitalize }, "options" => options.presence,
+        **{ "states" => declared["states"], "moves" => declared["moves"].try(:keys), "computed" => declared["computed"].try(:keys) }.compact.transform_values { |names| Array(names).index_with { |name| name.to_s.capitalize } } }.compact ]
     } } }
   end
 
   # The sample's type with fields changed, added or taken out (nil), and with other keys of its own.
   def records_with(fields: {}, **changes)
     type = RECORDS.fetch("pedido")
-    { "pedido" => type.merge("fields" => type["fields"].merge(fields).compact, **changes.stringify_keys) }
+    { "pedido" => type.merge("fields" => type["fields"].merge(fields).compact, **changes.stringify_keys).compact }
   end
 
   # A row as a command of the package would write it, by whoever is speaking.
@@ -117,6 +125,7 @@ module PackageFixtures
       # What a command of the package does to the sample's order.
       def order = ExtensionRecord.find_by!(code: "PED-0001")
       def change_order(**values) = Brain::Extensions.run("pedidos_demo.revise") { order.revise(values) }
+      def move_order(*moves, **given) = moves.each { |move| Brain::Extensions.run("pedidos_demo.move") { order.move(move, **given) } }
       def remove_order(record = order) = record.events.where(action: "extension_record_created").order(:id).last.undo
   end
 end

@@ -18,6 +18,9 @@ module Brain
         # Money is a decimal text, never a float: "42.50".
         MONEY = '\A-?(?:0|[1-9][0-9]{0,11})\.[0-9]{2}\z'.freeze
 
+        # The format alone lets a space or a line break before the day.
+        DATE = '\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z'.freeze
+
         # What Brain computes or records of each record, as the table has it today, so a column that comes later is kept with no
         # list to change. None before the first migration, when there is no record either.
         def self.columns
@@ -27,11 +30,13 @@ module Brain
           []
         end
 
+        def self.kept?(name, columns) = RESERVED.include?(name) || columns.include?(name)
+
         attr_reader :name, :type, :required, :min, :max, :options, :to
 
         def initialize(name, declared, at:, columns: self.class.columns)
           @name = name
-          refuse_at at if RESERVED.include?(name) || columns.include?(name) || !declared.is_a?(Hash) || !TYPES.key?(declared["type"])
+          refuse_at at if self.class.kept?(name, columns) || !declared.is_a?(Hash) || !TYPES.key?(declared["type"])
 
           @type = declared["type"]
           mapping(declared, at, known: [ "type", "required", *TYPES.fetch(type) ])
@@ -42,6 +47,7 @@ module Brain
           refuse_at at + [ "options" ] if type == "choice" && !options?
           @to = declared["to"]
           refuse_at at + [ "to" ] if type == "link" && !(to.is_a?(String) && Points::PREFIX.match?(to))
+          @judge = JSONSchemer.schema(property)
           freeze
         end
 
@@ -51,7 +57,7 @@ module Brain
           when "integer" then { "type" => "integer", "minimum" => min, "maximum" => max }
           when "money" then { "type" => "string", "pattern" => MONEY }
           when "boolean" then { "type" => "boolean" }
-          when "date" then { "type" => "string", "format" => "date" }
+          when "date" then { "type" => "string", "format" => "date", "pattern" => DATE }
           when "choice" then { "type" => "string", "enum" => options }
           else { "type" => "string", "maxLength" => max }
           end
@@ -80,10 +86,30 @@ module Brain
           end
         end
 
+        # What a formula has of it (Formula): its type there, and a value as one. A record may keep what the field took before and
+        # does not now: that is no value to work with, whatever it is.
+        def operand_type = { "integer" => :number, "money" => :number, "boolean" => :boolean, "date" => :date }.fetch(type, :text)
+
+        def operand(value)
+          return if value.nil?
+          raise Formula::Failed, :unfit unless takes?(value)
+
+          case type
+          when "integer", "money" then value.to_r
+          when "date" then Date.strptime(value, "%Y-%m-%d")
+          else value
+          end
+        end
+
         # What the refusal of a value that does not fit needs to say.
         def bounds = { min:, max:, to:, options: options&.join(", ") }
 
         private
+          # The document's own judge, for this one value; a link's kind is asked beside it, as when it is written.
+          def takes?(value)
+            (!value.is_a?(String) || value.valid_encoding?) && @judge.valid?(value) && (type != "link" || ::Codes.split(value)&.first == to)
+          end
+
           def take_bounds(declared, at)
             low, high = type == "integer" ? [ -INTEGER_MAX, INTEGER_MAX ] : [ 1, Commands::Declaration::MAX_LENGTH ]
             @min = declared.fetch("min", (low if type == "integer"))

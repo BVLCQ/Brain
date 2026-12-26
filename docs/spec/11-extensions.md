@@ -444,14 +444,25 @@ then a package that names one is refused.
   that is the Core's or another extension's refuses the package. An empty value is not kept, and U+2028, U+2029 and U+0085 are.
 - **`schema_version`** counts the revisions of a type's fields. An older record is read with today's fields, keeps those that
   left, and has to fit today's to be written; one of a newer version is read only; an undo puts back the version too.
-- **Commands** (P7-01c). `commands.yml` has up to 40, by name: `act` (`create`, `revise`, `show`, `list`), `record`, and `fields`
-  when it takes only some. Each is `<extension>.<name>`, at `/<extension>/<name>`, in the catalog and the tool `brain_<extension>`
+- **Commands** (P7-01c). `commands.yml` has up to 40, by name: `act` (`create`, `revise`, `move`, `show`, `list`), `record`, `fields`
+  when it takes only some, and `move` for a move. Each is `<extension>.<name>`, at `/<extension>/<name>`, in the catalog and the tool `brain_<extension>`
   while the extension is on, with Brain's sentence, gate and undo. `revise` empties the fields that `clear` lists, and one
   `revise` of a type takes all its required fields. `list` answers up to 50 records or 256 KB (`more`, `next`). None writes
   while nobody is there. A record is written by a command of its own extension alone.
+- **States** (P7-01d). A type may have `states` (2 to 20; a record starts in the first) and `moves` (up to 40, by name): `from`, `to` and a `gate`,
+  `owner` or `reason`. A move with a gate is an owner act, and `reason` asks why; any other is a fact. Each is a
+  command, and no state changes by another way. A record's `moves` are the commands open to it now. Until a package has a
+  page, a move with a gate is made by an agent that relays the owner's “ok”, and the reason where it is asked. Its undo puts the state back and is the owner's when the move was, when
+  the way back has a gate, or when the package is gone. A record in a state the package dropped stays there, readable, and no move leaves it.
+- **Computed values** (P7-01d). A type may have up to 20 `computed`, by name: a `type` (`number`, `money`, `boolean`, `date`, `text`) and a
+  `formula` over its fields and `state`. Brain works them out at each read (`computed`; `failed` says why one has no answer, `unfit` when the record keeps what today's field would refuse), and
+  nothing takes or keeps one. The language: numbers, `'texts'`, `TRUE`, `FALSE`; `+ - * / %`; `= != < <= > >=`; `AND`, `OR`,
+  `NOT`, `IF(c, a, b)`, `EMPTY(x)`; `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`; `ROUND(n, places)`, `ABS`, `CONCAT`, `TODAY()`. Up to 2,000
+  characters, 200 tokens and 32 levels; exact, and with no way to an object
+  ([ADR-0030](../adr/0030-the-declarative-package.md) item 17).
 - **Links** name the Core's `TASK`, `DEC`, `WIN`, `SRC`, `GOAL` and `PROJ`, the package's own records, and those of an extension it
   `requires`. The record has to be there when the link is written; `gone` says the links whose record went away since.
-- **Words**: a label for each type, field and option, of up to 60 characters on one line, and no other key. No quotation
+- **Words**: a label for each type, field, option, state, move and computed value, of up to 60 characters on one line, and no other key. No quotation
   mark and no backtick, in these or in the title, the summary and a skill's description: Brain quotes them.
 - Packages load after the officials and the natives, the required ones first. One that breaks a rule, whatever the error, is
   left out with its reason, and so is whoever requires it; Brain starts and the others load. Extensões shows it off with

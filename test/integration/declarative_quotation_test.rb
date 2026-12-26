@@ -14,7 +14,8 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
   DESCRIPTION = ->(text) { { files: { "mcp/prompts/pedidosdemo.md" => "---\n#{{ "name" => "pedidosdemo", "description" => text }.to_yaml.delete_prefix("---\n")}---\n\nLeia.\n" } } }
   LABELS = ->(*at, text) { RECORDS_LABELS.deep_dup.tap { |labels| labels.dig(*at[..-2])[at.last] = text } }
   RECORDS_LABELS = { "pedidos_demo" => { "records" => { "pedido" => { "name" => "Pedido", "fields" => PackageFixtures::RECORDS["pedido"]["fields"].keys.index_with(&:capitalize),
-    "options" => { "canal" => { "balcao" => "Balcão", "mensagem" => "Mensagem" } } } } } }.freeze
+    "options" => { "canal" => { "balcao" => "Balcão", "mensagem" => "Mensagem" } },
+    **{ "states" => PackageFixtures::RECORDS["pedido"]["states"], "moves" => PackageFixtures::RECORDS["pedido"]["moves"].keys, "computed" => PackageFixtures::RECORDS["pedido"]["computed"].keys }.transform_values { it.index_with(&:capitalize) } } } } }.freeze
   TYPE = %w[ pedidos_demo records pedido ].freeze
 
   # What a package may write as it likes: each is a line of its own choosing that some sentence of Brain's goes around.
@@ -24,7 +25,11 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
     "a skill's description" => DESCRIPTION,
     "a type's label" => ->(text) { { labels: LABELS.(*TYPE, "name", text) } },
     "a field's label" => ->(text) { { labels: LABELS.(*TYPE, "fields", "cliente", text) } },
-    "an option's label" => ->(text) { { labels: LABELS.(*TYPE, "options", "canal", "balcao", text) } }
+    "an option's label" => ->(text) { { labels: LABELS.(*TYPE, "options", "canal", "balcao", text) } },
+    "a state's label" => ->(text) { { labels: LABELS.(*TYPE, "states", "producao", text) } },
+    "a move's label" => ->(text) { { labels: LABELS.(*TYPE, "moves", "comecar", text) } },
+    "a computed value's label" => ->(text) { { labels: LABELS.(*TYPE, "computed", "falta", text) } },
+    "a text in a formula" => ->(text) { { records: with(computed: PackageFixtures::RECORDS["pedido"]["computed"].merge("falta" => { "type" => "text", "formula" => "'#{text.tr("'", " ")}'" })) } }
   }.freeze
 
   # What is a name, or a key: a refusal repeats it.
@@ -35,6 +40,12 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
     "a field's type" => ->(text) { { records: with_field("novo" => { "type" => text }) } },
     "an option's name" => ->(text) { { records: with_field("novo" => { "type" => "choice", "options" => [ text ] }) } },
     "a link's prefix" => ->(text) { { records: with_field("novo" => { "type" => "link", "to" => text }) } },
+    "a state's name" => ->(text) { { records: with(states: [ "recebido", text ]) } },
+    "a move's name" => ->(text) { { records: with(moves: { text => { "from" => %w[ recebido ], "to" => "pronto" } }) } },
+    "a move's gate" => ->(text) { { records: with(moves: { "ir" => { "from" => %w[ recebido ], "to" => "pronto", "gate" => text } }) } },
+    "a computed value's name" => ->(text) { { records: with(computed: { text => { "type" => "number", "formula" => "1" } }) } },
+    "a formula" => ->(text) { { records: with(computed: { "falta" => { "type" => "number", "formula" => text } }) } },
+    "a command's move" => ->(text) { { commands: { "ir" => { "act" => "move", "record" => "pedido", "move" => text } } } },
     "a code prefix" => ->(text) { { records: { "pedido" => PackageFixtures::RECORDS["pedido"].merge("prefix" => text) } } },
     "a command's name" => ->(text) { { commands: { text => { "act" => "list", "record" => "pedido" } } } },
     "a command's act" => ->(text) { { commands: { "ver" => { "act" => text, "record" => "pedido" } } } },
@@ -45,6 +56,7 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
     "a file's name" => ->(text) { { files: { "#{text.tr("\n", " ")}.md" => "x" } } }
   }.freeze
 
+  def self.with(**changes) = { "pedido" => PackageFixtures::RECORDS["pedido"].merge(changes.stringify_keys) }
   def self.with_field(fields) = { "pedido" => PackageFixtures::RECORDS["pedido"].merge("fields" => PackageFixtures::RECORDS["pedido"]["fields"].merge(fields)) }
 
   setup do
@@ -76,7 +88,7 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
         said.any? { it.include?(ORDER) }
       end
     end
-    assert_equal [ "a type's name", "a field's name", "a command's name", "a key of the manifest", "a key of the records", "a key of the commands", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
+    assert_equal [ "a text in a formula", "a type's name", "a field's name", "a move's name", "a computed value's name", "a formula", "a command's name", "a key of the manifest", "a key of the records", "a key of the commands", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
 
     # The same places with a word that breaks nothing, in what an agent reads: there, and in its quotation.
     LINES.each do |place, write|
@@ -86,7 +98,7 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
         turn_on_package
         said = told_to_agents(token)
         assert_only_quoted said, place
-        assert_equal [ "a skill's description", "a type's label" ].include?(place), said.any? { it.include?(ORDER) }, place
+        assert_equal [ "a skill's description", "a type's label", "a state's label", "a move's label" ].include?(place), said.any? { it.include?(ORDER) }, place
         acting_as(:owner) { Extension.find_by!(name: "pedidos_demo").turn_off }
       end
     end

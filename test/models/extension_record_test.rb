@@ -6,6 +6,8 @@ require "support/package_fixtures"
 class ExtensionRecordTest < ActiveSupport::TestCase
   include PackageFixtures
 
+  SOURCED = { prov: "observado", source: "balcão" }.freeze
+
   setup { write_records }
 
   test "creates a record with its code and its event, whoever asks for it" do
@@ -16,7 +18,7 @@ class ExtensionRecordTest < ActiveSupport::TestCase
 
         assert_equal [ "PED-000#{index + 1}", { "cliente" => "Heitor", "paes" => 3 }, 1 ], [ record.code, record.document, record.schema_version ]
         assert_equal [ "extension_record_created", record.code, quote.present? ], [ event.action, event.code, event.quote.present? ], who
-        assert_equal record.kept(:after), event.particulars.slice("extension", "record_type", "code", "schema_version", "after")
+        assert_equal record.kept(:after), event.particulars.slice("extension", "record_type", "code", "schema_version", "state", "after")
       end
     end
   end
@@ -289,7 +291,193 @@ class ExtensionRecordTest < ActiveSupport::TestCase
     end
   end
 
+  test "starts in the first state, and goes on by the moves of its package alone" do
+    on do
+      acting_as(:owner) do
+        @record = add_order
+        assert_equal [ "recebido", [ "pedidos_demo.move" ] ], @record.reading.values_at("state", "moves")
+
+        %w[ terminar refazer entregar devolver sumido ].each { |name| assert_match "Recebido", assert_unwritten(Brain::Error::Validation) { move(name) }.message }
+        assert_no_changes(-> { fresh.slice("document", "schema_version") }) { move "comecar" }
+        assert_equal [ "producao", { "extension" => "pedidos_demo", "record_type" => "pedido", "move" => "comecar", "before" => { "state" => "recebido" }, "after" => { "state" => "producao" } } ],
+          [ fresh.state, @record.events.order(:id).last.particulars ]
+        assert_equal %w[ pedidos_demo.terminar pedidos_demo.devolver ], fresh.open_moves
+      end
+    end
+  end
+
+  test "asks an agent for where a move came from, and lets nobody move it while no one is there" do
+    on do
+      acting_as(:owner) { @record = add_order }
+      assert_unwritten(Brain::Error::Validation) { acting_as(:agent) { move("comecar") } }
+      assert_unwritten(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { move("comecar", **SOURCED) } }
+      acting_as(:agent) { move("comecar", **SOURCED) }
+      acting_as(:relay) { move("terminar") }
+      assert_equal %w[ extension_record_created extension_record_moved extension_record_moved ], @record.events.order(:id).pluck(:action)
+    end
+  end
+
+  test "keeps a move with a gate for the owner, in person or with his words, and asks why where it says" do
+    on do
+      acting_as(:owner) { @record = add_order; move("comecar"); move("terminar") }
+
+      { "devolver" => {}, "entregar" => { reason: "Pago" } }.each do |name, given|
+        assert_equal @record.code, assert_unwritten(Brain::Error::GateRequired) { acting_as(:agent) { move(name, **given, **SOURCED) } }.details[:review_code]
+        assert_unwritten(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { move(name, **given, **SOURCED) } }
+      end
+      [ nil, "", " \u2028" ].each { |reason| assert_equal "reason", assert_unwritten(Brain::Error::Validation) { acting_as(:owner) { move("entregar", reason:) } }.details[:field] }
+
+      acting_as(:relay) { move("entregar", reason: " Pago na\nhora ") }
+      event = @record.events.order(:id).last
+      assert_equal [ "extension_record_settled", "Pago na hora", true ], [ event.action, event.particulars["reason"], event.quote.present? ]
+    end
+  end
+
+  # Both read the record in the same state; the second finds what the first left.
+  test "makes one of two moves at once" do
+    on do
+      acting_as(:owner) do
+        @record = add_order
+        one, other = fresh, fresh
+        Brain::Extensions.run("pedidos_demo.move") { one.move("comecar") }
+        assert_unwritten(Brain::Error::Validation) { Brain::Extensions.run("pedidos_demo.move") { other.move("comecar") } }
+      end
+    end
+  end
+
+  test "undoes and redoes a move, whoever may make it, with the package gone too" do
+    on do
+      acting_as(:owner) { @record = add_order }
+      acting_as(:agent) { move("comecar", **SOURCED); move("terminar", **SOURCED); 2.times { last_event.undo(**SOURCED) } }
+      assert_equal [ "pronto", %w[ recebido producao pronto producao pronto ] ], [ fresh.state, states ]
+
+      acting_as(:owner) { move("entregar", reason: "Pago") }
+    end
+
+    settled = last_event
+    assert_unwritten(Brain::Error::GateRequired) { acting_as(:agent) { settled.undo(**SOURCED) } }
+    acting_as(:relay) { settled.undo }
+    assert_equal [ "pronto", "extension_record_settled" ], [ fresh.state, last_event.action ]
+    assert_unwritten(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { last_event.undo(**SOURCED) } }
+    acting_as(:owner) { last_event.undo }
+    assert_equal "retirado", fresh.state
+  end
+
+  # The way back is his (`devolver`): an agent that may go there by no command does not by an undo, even of its own move.
+  test "never goes around a gate by an undo" do
+    on do
+      acting_as(:owner) { @record = add_order }
+      acting_as(:agent) { move("comecar", **SOURCED) }
+      assert_unwritten(Brain::Error::GateRequired) { acting_as(:agent) { last_event.undo(**SOURCED) } }
+      acting_as(:relay) { last_event.undo }
+      assert_equal [ "recebido", "extension_record_settled" ], [ fresh.state, last_event.action ]
+      assert_unwritten(Brain::Error::GateRequired) { acting_as(:agent) { last_event.undo(**SOURCED) } }
+      acting_as(:relay) { move("comecar") }
+      acting_as(:agent) { move("terminar", **SOURCED) }
+    end
+
+    # No package is there to say whose the way back is.
+    assert_unwritten(Brain::Error::GateRequired) { acting_as(:agent) { last_event.undo(**SOURCED) } }
+    acting_as(:owner) { last_event.undo }
+    assert_equal "producao", fresh.state
+  end
+
+  test "keeps a record in a state its package has no more, and one from before there were states" do
+    write_records(records: records_with(states: nil, moves: nil, computed: nil), commands: COMMANDS.slice("create", "revise"))
+    on { acting_as(:owner) { @record = add_order } }
+    assert_nil fresh.state
+
+    write_records
+    on do
+      assert_equal [ "recebido", [ "pedidos_demo.move" ] ], fresh.reading.values_at("state", "moves")
+      acting_as(:owner) { move("comecar"); last_event.undo; last_event.undo }
+    end
+
+    moves = { "entregar" => { "from" => %w[ recebido ], "to" => "retirado" } }
+    write_records(records: records_with(states: %w[ recebido retirado ], moves:), commands: COMMANDS.slice("create", "revise", "entregar"))
+    on do
+      assert_equal [ "producao", [], false ], fresh.reading.values_at("state", "moves", "read_only")
+      acting_as(:owner) do
+        assert_match "“producao”", assert_unwritten(Brain::Error::Validation) { move("entregar", by: "entregar") }.message
+        change({ "paes" => 4 })
+        assert_equal "producao", fresh.state
+        [ last_event, @record.events.where(action: "extension_record_moved").order(:id).last ].each(&:undo)
+      end
+      assert_equal "recebido", fresh.state
+    end
+  end
+
+  test "moves nothing a newer version wrote, or whose package is gone" do
+    write_records(records: records_with(schema_version: 3))
+    on { acting_as(:owner) { @record = add_order } }
+    write_records
+    on do
+      assert_empty fresh.open_moves
+      assert_match "versão 3", acting_as(:owner) { assert_unwritten(Brain::Error::Validation) { move("comecar") } }.message
+    end
+    assert_equal [ "recebido", [], {}, {} ], fresh.reading.values_at("state", "moves", "computed", "failed")
+  end
+
+  test "keeps the state through a removal and its undo" do
+    on do
+      acting_as(:owner) do
+        @record = add_order
+        move("comecar")
+        Brain::Extensions.run("pedidos_demo.create") { fresh.remove }
+        Event.where(action: "extension_record_removed").sole.undo
+        assert_equal "producao", fresh.state
+      end
+    end
+  end
+
+  # A field that was a text and is a date now, among sound records: the list is read whole.
+  test "reads a list whose records kept what today's fields refuse" do
+    write_records(records: records_with(fields: { "entrega" => { "type" => "text", "max" => 10_000 }, "paes" => { "type" => "text" } }, computed: nil))
+    on do
+      acting_as(:owner) do
+        [ "2026-12-01 ou 2027-01-20, a confirmar", "#{"9" * 9_000}-12-01", "2026-12-01" ].each { |entrega| @record = add_order({ "entrega" => entrega, "paes" => "3 dúzias" }) }
+      end
+    end
+
+    write_records(records: records_with(schema_version: 2, computed: RECORDS["pedido"]["computed"].merge("prazo" => { "type" => "date", "formula" => "entrega" }, "dobro" => { "type" => "number", "formula" => "paes * 2" })))
+    on do
+      bad, year, good = ExtensionRecord.readings(ExtensionRecord.order(:id).to_a)
+      [ bad, year ].each { |reading| assert_equal [ nil, nil, { "atrasado" => "unfit", "prazo" => "unfit", "dobro" => "unfit" } ], [ *reading["computed"].values_at("prazo", "atrasado"), reading["failed"] ] }
+      assert_equal [ "2026-12-01", { "dobro" => "unfit" } ], [ good.dig("computed", "prazo"), good["failed"] ]
+    end
+  end
+
+  test "lists only the moves a command of the package makes, by that command" do
+    write_records(commands: COMMANDS.slice("create", "revise").merge("anotar" => { "act" => "move", "record" => "pedido", "move" => "terminar" }, "comecar" => { "act" => "move", "record" => "pedido", "move" => "comecar" }))
+    on do
+      acting_as(:owner) { @record = add_order }
+      assert_equal [ "pedidos_demo.comecar" ], fresh.open_moves
+      acting_as(:owner) { move("comecar", by: "comecar") }
+      assert_equal [ "pedidos_demo.anotar" ], fresh.open_moves
+    end
+  end
+
+  test "works out its computed values each time it is read, and keeps none" do
+    on do
+      acting_as(:owner) do
+        @record = add_order({ "total" => "42.50", "entrega" => "2026-12-24" })
+        travel_to(Time.utc(2026, 12, 24, 15)) { assert_equal({ "falta" => "42.50", "atrasado" => false }, fresh.reading["computed"]) }
+        travel_to(Time.utc(2026, 12, 25, 15)) { assert_equal true, fresh.reading.dig("computed", "atrasado") }
+        change({ "pago" => true })
+        assert_equal "0.00", fresh.reading.dig("computed", "falta")
+        assert_equal %w[ cliente entrega pago total ], fresh.document.keys.sort
+        assert_unwritten(Brain::Error::Validation) { change({ "falta" => "1.00" }) }
+        assert_unwritten(Brain::Error::Validation) { add_order({ "falta" => "1.00" }) }
+      end
+    end
+  end
+
   private
+    def move(name, by: "move", **given) = Brain::Extensions.run("pedidos_demo.#{by}") { fresh.move(name, **given) }
+    def last_event = Event.where(eventable: @record).order(:id).last
+    # Where it started, and where each move left it.
+    def states = [ "recebido", *@record.events.where(action: "extension_record_moved").order(:id).map { it.particulars.dig("after", "state") } ]
+
     def on(name = "pedidos_demo")
       with_packages do |registry|
         assert_empty registry.broken

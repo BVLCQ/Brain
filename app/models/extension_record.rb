@@ -7,9 +7,13 @@
 class ExtensionRecord < ApplicationRecord
   include Eventable, Refusable
 
-  facts :created, :revised
+  facts :created, :revised, :moved
   acts :created, as: :fact, undo: ->(_event, **provenance) { remove(**provenance) }
   acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { take_back(event, **provenance) }
+  # A move of its state (P7-01d): `settled` is one that is the owner's, `moved` any other. The two decide the same matter, the state
+  # (`words_of`), and either is undone by going back.
+  acts :moved, as: :fact, opposite: :moved, undo: ->(event, **provenance) { go_back(event, **provenance) }
+  acts :settled, as: :owner_act, undo: ->(event, **provenance) { go_back(event, **provenance) }
   acts :removed, as: :fact, brings_back: true, undo: ->(event, **provenance) { ExtensionRecord.put_back(event, **provenance) }
   brain2_words(none: "Brain 2 had no declarative extensions")
 
@@ -31,7 +35,7 @@ class ExtensionRecord < ApplicationRecord
       refuse_unfit(:created, type, document)
 
       transaction do
-        create!(extension: type.extension, record_type: type.name, code: IdSequence.next_code(type.prefix), schema_version: type.schema_version, document:)
+        create!(extension: type.extension, record_type: type.name, code: IdSequence.next_code(type.prefix), schema_version: type.schema_version, document:, state: type.moves&.start)
           .tap { |record| record.track_event :created, prov:, source:, occurred_on:, particulars: record.kept(:after) }
       end
     end
@@ -79,9 +83,24 @@ class ExtensionRecord < ApplicationRecord
   # The links among them, by field.
   def linked = type ? fields.slice(*type.links.map(&:name)) : {}
 
-  # What a command answers: `gone` are the fields whose record is not there any more.
+  # Its state: one written before its type had states is where a record starts. A state the package has no more is still
+  # the record's, and no move leaves it.
+  def current_state = state || type&.moves&.start
+
+  # The commands of its package that move it from here. A move with none is nobody's to make.
+  def open_moves
+    return [] if type&.moves.nil? || newer?
+
+    Brain::Extensions.registry.packages[extension].commands.select { it.type == type && it.move&.from&.include?(current_state) }.map(&:key)
+  end
+
+  # What a command answers: `gone` are the fields whose record is not there any more, `computed` what Brain works out of it now,
+  # and `failed` why one of those has no answer.
   def reading(there: Brain::Extensions::Declarative::Links.standing(linked.values))
+    computed, failed = type ? type.compute(document, current_state) : [ {}, {} ]
+
     { "code" => code, "title" => title, "fields" => fields, "gone" => linked.reject { |_, code| there.include?(code) }.keys,
+      "state" => current_state, "moves" => open_moves, "computed" => computed, "failed" => failed,
       "schema_version" => schema_version, "read_only" => type.nil? || newer? }
   end
 
@@ -97,6 +116,22 @@ class ExtensionRecord < ApplicationRecord
     end
   end
 
+  # Goes from one state to another by a move the package declares, and by nothing else. It is judged on the state as it is now, so
+  # of two at once the second finds the record already moved.
+  def move(name, reason: nil, prov: nil, source: nil, occurred_on: nil)
+    transaction do
+      lock!
+      refuse_unwritable :moved
+      step = type.moves&.[](name)
+      refuse_to :moved, :move_closed, state: type.state_label(current_state) unless step&.from&.include?(current_state)
+      reason = reason.to_s.squish.presence
+      require_owner_gate :settled, :move_gate if step.his?
+      refuse_to :settled, :reason_required, field: :reason if step.reasoned? && reason.nil?
+
+      write_state step.to, his: step.his?, words: { move: name, reason: (reason if step.reasoned?) }.compact, prov:, source:, occurred_on:
+    end
+  end
+
   # Takes it out: the undo of a create. The event keeps the whole of it, and its inverse puts it back.
   def remove(prov: nil, source: nil, occurred_on: nil)
     transaction do
@@ -108,24 +143,33 @@ class ExtensionRecord < ApplicationRecord
   # All of it, as an event keeps it: the document is what there was `:before` a removal, or `:after` a create.
   def kept(side) = attributes.slice("extension", "record_type", "code", "schema_version", "state").compact.merge(side.to_s => document)
 
-  # Its events speak in the voice of its own command's caller, as those of any extension's record do.
+  # Its events speak in the voice of its own command's caller, as those of any extension's record do, and so does its gate.
   def track_event(verb, **options)
-    Brain::Extensions.speaking_for(self.class, owner: extension) { super(verb, **options) }
+    in_the_callers_voice { super(verb, **options) }
   end
 
-  # The owner's word on it is by field, and its column `state` is no field.
-  def fields_now = document
+  # The owner's word on it is by field, and on its state, which no field is called.
+  def fields_now = { **document, "state" => current_state }
 
   # Named by the package's label, while the package is there: his yes to a change is a new write, which it judges.
   def change_words(field)
-    Gate::Line.say("extension_records.field", label: type.texts.dig("fields", field)) if type&.fields&.key?(field)
+    if field == "state"
+      Gate::Line.say("extension_records.state") if type&.moves
+    elsif type&.fields&.key?(field)
+      Gate::Line.say("extension_records.field", label: type.texts.dig("fields", field))
+    end
   end
 
-  # It moves in one column, the document, which is compared field by field.
-  def fields_before = document_before_last_save || document
+  # A state is said by the package's label.
+  def change_value(field, value) = field == "state" && type ? type.state_label(value) : value
+
+  # The fields move in one column, the document, which is compared field by field.
+  def fields_before
+    { **(document_before_last_save || document), "state" => saved_change_to_state? ? state_before_last_save : current_state }
+  end
 
   def change_problem(field, value)
-    judged({ field => value })
+    field == "state" ? move_to(value) : judged({ field => value })
     nil
   rescue Brain::Error::Validation => error
     error.message
@@ -135,11 +179,49 @@ class ExtensionRecord < ApplicationRecord
   def title = (document[type.title] if type)
 
   private
+    def in_the_callers_voice(&) = Brain::Extensions.speaking_for(self.class, owner: extension, &)
+
+    def require_owner_gate(...) = in_the_callers_voice { super }
+
+    # What each says of his word on the state is the same, whoever could make the move.
+    def words_of(event)
+      super.map { |verb, particulars| [ verb == "settled" ? "moved" : verb, particulars ] }
+    end
+
+    def refuse_unwritable(verb)
+      refuse_to verb, :package_gone if type.nil?
+      refuse_to verb, :newer, version: schema_version, known: type.schema_version if newer?
+    end
+
+    # The move his yes to another state makes (Proposal::Change): one an agent could make, for one that is his asks for more.
+    def move_to(state)
+      refuse_unwritable :moved
+      step = type.moves&.between(current_state, state)
+      refuse_to :settled, :move_gate if step&.his?
+      step || refuse_to(:moved, :move_closed, state: type.state_label(current_state))
+    end
+
+    # The undo and the redo of a move: the state as it was, with no package needed for it. It never goes around a gate: it is his
+    # when the move was, when the package keeps for him the way from here to there, and when no package is there to say.
+    # His yes to another state comes by here too, with only where to.
+    def go_back(event, **provenance)
+      before, after = event.particulars.values_at("before", "after")
+      return agreed { move(move_to(before["state"]).name, **provenance) } if after.nil?
+
+      his = event.action == "extension_record_settled" || type&.moves.nil? || type.moves.between(current_state, before["state"])&.his?
+      require_owner_gate :settled, :undo_gate if his
+      write_state before["state"], his:, **provenance
+    end
+
+    def write_state(to, his:, words: {}, **provenance)
+      particulars = { extension:, record_type:, before: { state: current_state }, after: { state: to }, **words }
+      update!(state: to)
+      his ? track_event(:settled, particulars:, **provenance) : track_event(:moved, particulars:, **provenance)
+    end
+
     # The fields as a change would leave them, and the names of those it changes; refused when they do not fit today's.
     def judged(values)
-      refuse_to :revised, :package_gone if type.nil?
-      refuse_to :revised, :newer, version: schema_version, known: type.schema_version if newer?
-
+      refuse_unwritable :revised
       after = type.tidy(fields.merge(values.stringify_keys))
       changed = (fields.keys | after.keys).reject { fields[it] == after[it] }
       self.class.refuse_unfit(:revised, type, after, only: changed)

@@ -8,8 +8,7 @@ module Brain
         include Part
 
         FILE = "records.yml"
-        KEYS = %w[ prefix schema_version title fields ].freeze
-        LATER = %w[ states computed ].freeze
+        KEYS = %w[ prefix schema_version title fields states moves computed ].freeze
         # How a value of each kind of field is refused (extension_records.refusals).
         WRONG = %i[ field_text field_integer field_money field_boolean field_date field_choice field_link ].index_by { it.to_s.delete_prefix("field_") }.freeze
         MAX_TYPES = 16
@@ -22,11 +21,12 @@ module Brain
           end
         end
 
-        attr_reader :name, :extension, :prefix, :schema_version, :title, :fields
+        # `moves` is the state machine (Moves), nil for a type with none; `computed` what Brain works out of a record, by name.
+        attr_reader :name, :extension, :prefix, :schema_version, :title, :fields, :moves, :computed
 
         def initialize(name, declared, extension:)
           @name, @extension = name, extension
-          declared = mapping(declared, [ name ], known: KEYS, later: LATER)
+          declared = mapping(declared, [ name ], known: KEYS)
           @prefix, @schema_version, @title = declared.values_at("prefix", "schema_version", "title")
           refuse_at [ name, "prefix" ] unless prefix.is_a?(String) && Points::PREFIX.match?(prefix)
           refuse_at [ name, "schema_version" ] unless schema_version.is_a?(Integer) && schema_version.between?(1, 1_000_000)
@@ -34,6 +34,8 @@ module Brain
           columns = Field.columns
           @fields = named(declared["fields"], [ name, "fields" ], max: MAX_FIELDS).to_h { |field, spec| [ field, Field.new(field, spec, at: [ name, "fields", field ], columns:) ] }.freeze
           refuse_at [ name, "title" ] unless fields[title]&.then { it.type == "text" && it.required }
+          @moves = Moves.read(declared, at: [ name ])
+          @computed = declared.key?("computed") ? computed_of(declared["computed"], columns) : {}.freeze
           @judge = JSONSchemer.schema(schema)
         end
 
@@ -45,7 +47,8 @@ module Brain
         # The keys its texts have to have, no more and no fewer (Texts).
         def wording
           choices = fields.values.select { it.type == "choice" }
-          { "name" => true, "fields" => fields.transform_values { true }, "options" => choices.to_h { [ it.name, it.options.index_with(true) ] }.presence }.compact
+          { "name" => true, "fields" => fields.transform_values { true }, "options" => choices.to_h { [ it.name, it.options.index_with(true) ] }.presence,
+            "states" => moves&.states&.index_with(true), "moves" => moves&.names&.index_with(true), "computed" => computed.transform_values { true }.presence }.compact
         end
 
         # The package's words, once they were judged.
@@ -53,15 +56,18 @@ module Brain
 
         def label = texts.fetch("name")
 
+        # A state by its label; by its own name when the package has it no more.
+        def state_label(state) = texts.dig("states", state) || state
+
         def schema
           { "type" => "object", "properties" => fields.transform_values(&:property), "required" => required, "additionalProperties" => false }
         end
 
-        # The values as a document keeps them: an empty one is not kept, and a link has its code in the current form. A text
-        # stays as it was written.
+        # The values as a document keeps them: an empty one is not kept, a link has its code in the current form, and a whole
+        # number is one (JSON's 3.0 is an integer by its schema). A text stays as it was written.
         def tidy(values)
           values.to_h { |name, value| [ name.to_s, value ] }.reject { |_, value| value.nil? || (value.is_a?(String) && value.blank?) }
-            .to_h { |name, value| [ name, fields[name]&.type == "link" ? ::Codes.parse(value) || value : value ] }
+            .to_h { |name, value| [ name, kept_as(fields[name]&.type, value) ] }
         end
 
         # The first thing in the document that does not fit: [ the refusal's key, the field, what its words need ]; or nil.
@@ -77,7 +83,41 @@ module Brain
           end
         end
 
+        # What Brain works out of a record's fields and state: the values by name, and why each one that has no answer has none.
+        def compute(document, state)
+          today, failed = ::Current.today, {}
+          values = Hash.new { |known, name| known[name] = fields.key?(name) ? fields[name].operand(document[name]) : state }.to_proc
+          answers = computed.transform_values do |computed|
+            computed.value(values, today:)
+          rescue Formula::Failed => failure
+            failed[computed.name] = failure.reason.to_s
+            nil
+          end
+
+          [ answers, failed ]
+        end
+
         private
+          def kept_as(type, value)
+            case type
+            when "link" then ::Codes.parse(value) || value
+            when "integer" then value.is_a?(Float) && value.finite? && value == value.to_i ? value.to_i : value
+            else value
+            end
+          end
+
+          # A formula names the fields and the state, and no other formula. A name is one of the package's fields' or its own.
+          def computed_of(declared, columns)
+            names = fields.transform_values(&:operand_type)
+            names["state"] = :text if moves
+
+            named(declared, [ name, "computed" ], max: Computed::MAX_COMPUTED).to_h do |key, spec|
+              at = [ name, "computed", key ]
+              refuse_at at if fields.key?(key) || Field.kept?(key, columns)
+              [ key, Computed.new(key, spec, at:, names:) ]
+            end.freeze
+          end
+
           def file = FILE
       end
     end

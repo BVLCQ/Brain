@@ -11,16 +11,18 @@ module Brain
         ACTS = {
           "create" => { kind: "fact", inverse: "events.undo", attended: true, owner_word: :guarded },
           "revise" => { kind: "fact", inverse: "events.undo", attended: true, owner_word: :guarded },
+          "move" => { kind: "fact", inverse: "events.undo", attended: true, owner_word: :guarded },
           "show" => { kind: "read" },
           "list" => { kind: "read" }
         }.freeze
         FILE = "commands.yml"
-        KEYS = %w[ act record fields ].freeze
+        KEYS = %w[ act record fields move ].freeze
         MAX_COMMANDS = 40
         PAGE = 50
         # And how much of the records a list answers at once: one record may have 40 fields of 10,000 characters.
         PAGE_BYTES = 256.kilobytes
         CODE = { code: { type: :string, required: true, max: Field::LINK_MAX } }.freeze
+        REASON = { reason: { type: :string, max: 500 } }.freeze
 
         class << self
           # What the Core calls for the command running now.
@@ -30,7 +32,7 @@ module Brain
           end
         end
 
-        attr_reader :name, :act, :type, :fields
+        attr_reader :name, :act, :type, :fields, :move
 
         def initialize(name, declared, types:)
           @name = name
@@ -40,6 +42,8 @@ module Brain
           refuse_at [ name, "act" ] unless ACTS.key?(act)
           @type = types.find { it.name == declared["record"] } || refuse_at([ name, "record" ])
           @fields = fields_of(declared, [ name, "fields" ])
+          @move = type.moves&.[](declared["move"])
+          refuse_at [ name, "move" ] if (act == "move") != declared.key?("move") || (act == "move" && move.nil?)
           freeze
         end
 
@@ -48,7 +52,7 @@ module Brain
         def register(points)
           I18n.backend.store_translations(I18n.default_locale, extension_packages: { type.extension.to_sym => { commands: { name.to_sym => summary } } })
           points.command(key, summary: "extension_packages.#{type.extension}.commands.#{name}", with: self.class.name, path: "/#{type.extension}/#{name}",
-            params:, example:, ui: "extension_records.no_page", **ACTS.fetch(act))
+            params:, example:, ui: "extension_records.no_page", **ACTS.fetch(act), **gate)
         end
 
         def run(params)
@@ -57,12 +61,18 @@ module Brain
           case act
           when "create" then ::ExtensionRecord.add(type, params.slice(*fields), **provenance).reading
           when "revise" then revise(params, provenance)
+          when "move" then record(params["code"]).tap { it.move(move.name, reason: params["reason"], **provenance) }.reading
           when "show" then record(params["code"]).reading
           else list(**params.slice("limit", "after").symbolize_keys)
           end
         end
 
         private
+          # A move with a gate is an owner act, and the Core asks for its reason as it does for its own commands' (Gateable).
+          def gate
+            move&.his? ? { kind: "owner_act", gate: move.reasoned? ? "reason" : "none" } : {}
+          end
+
           # Those it takes, every one unless it says which. One that creates takes at least what a record cannot be without.
           def fields_of(declared, at)
             names = declared.fetch("fields", type.fields.keys)
@@ -78,6 +88,7 @@ module Brain
             case act
             when "create" then { **given.to_h { |name, param| [ name, param.merge(required: type.fields[name].required) ] }, **Commands::Declaration::PROVENANCE }
             when "revise" then { **CODE, **given, clear: { type: :strings, max: Field::LINK_MAX, max_items: RecordType::MAX_FIELDS }, **Commands::Declaration::PROVENANCE }
+            when "move" then { **CODE, **(move.his? ? {} : Commands::Declaration::PROVENANCE), **(move.reasoned? ? REASON : {}) }
             when "show" then CODE
             else { limit: { type: :integer, min: 1, max: PAGE }, after: CODE[:code].except(:required) }
             end
@@ -87,11 +98,13 @@ module Brain
             case act
             when "create" then type.fields.slice(*fields).transform_values(&:sample)
             when "list" then {}
-            else { "code" => "#{type.prefix}-0001" }
+            else { "code" => "#{type.prefix}-0001", "reason" => (I18n.t("extension_records.reason_example") if move&.reasoned?) }.compact
             end
           end
 
-          def summary = I18n.t(act, scope: "extension_records.commands", label: type.label, extension: type.extension)
+          def summary
+            I18n.t(act, scope: "extension_records.commands", label: type.label, extension: type.extension, **(move ? { move: type.texts.dig("moves", move.name), state: type.state_label(move.to) } : {}))
+          end
 
           def revise(params, provenance)
             clear = params.fetch("clear", [])

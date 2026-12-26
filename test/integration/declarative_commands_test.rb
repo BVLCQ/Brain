@@ -35,15 +35,58 @@ class DeclarativeCommandsTest < ActionDispatch::IntegrationTest
     on do
       call :post, "create", { cliente: "Heitor" }, :agent
       assert_no_difference([ -> { ExtensionRecord.count }, -> { Event.count } ]) do
-        [ {}, { cliente: "a" * 81 }, { cliente: "x", paes: "3" }, { cliente: "x", canal: "fax" }, { cliente: "x", code: "PED-0009" }, { cliente: "x", schema_version: 9 }, { cliente: "x", state: "pago" } ]
+        [ {}, { cliente: "a" * 81 }, { cliente: "x", paes: "3" }, { cliente: "x", canal: "fax" }, { cliente: "x", code: "PED-0009" }, { cliente: "x", schema_version: 9 }, { cliente: "x", state: "pronto" }, { cliente: "x", falta: "1.00" } ]
           .each { |params| assert_equal "usage", refused(:post, "create", params, :agent), params.inspect }
         [ { cliente: " " }, { cliente: "x", total: "42" }, { cliente: "x", tarefa: "TASK-9999" } ].each { |params| assert_equal "validation", refused(:post, "create", params, :agent), params.inspect }
-        assert_equal "usage", refused(:post, "revise", { code: "PED-0001", clear: [ "code" ] }, :agent)
+        [ { clear: [ "code" ] }, { clear: [ "falta" ] }, { falta: "1.00" }, { state: "pronto" } ].each { |params| assert_equal "usage", refused(:post, "revise", { code: "PED-0001", **params }, :agent), params.inspect }
         assert_equal "validation", refused(:post, "revise", { code: "PED-0001", clear: [ "cliente" ] }, :agent)
         assert_equal "validation", refused(:post, "create", { cliente: "x", prov: nil, source: nil }.compact, :agent, sourced: false)
         assert_equal "not_found", refused(:post, "revise", { code: "TASK-0901", paes: 2 }, :agent)
         assert_equal "not_found", refused(:get, "show", { code: "PED-0404" }, :agent)
       end
+    end
+  end
+
+  test "moves a record by a command of its own, whose gate is the package's and whose yes is the owner's" do
+    on do
+      call :post, "create", { cliente: "Heitor" }, :agent
+      assert_equal [ "producao", %w[ pedidos_demo.terminar pedidos_demo.devolver ] ], call(:post, "move", { code: "PED-0001" }, :agent).values_at("state", "moves")
+      assert_equal "validation", refused(:post, "move", { code: "PED-0001" }, :agent)
+      assert_equal "usage", refused(:post, "terminar", { code: "PED-0001", to: "retirado" }, :agent)
+      assert_equal "forbidden_presence", refused(:post, "terminar", { code: "PED-0001" }, :unattended)
+      assert_equal "pronto", call(:post, "terminar", { code: "PED-0001" }, :relay)["state"]
+
+      assert_no_difference([ -> { Approval.count }, -> { Event.count } ]) do
+        assert_equal "gate_required", refused(:post, "devolver", { code: "PED-0001" }, :agent, sourced: false)
+        assert_equal "gate_required", refused(:post, "entregar", { code: "PED-0001", reason: "Pago" }, :agent, sourced: false)
+        # With no screen yet, nobody is sent to one.
+        assert_match(/ainda não.* tela.*“ok”.*motivo/, response.parsed_body.dig("error", "message"))
+        assert_equal "gate_required", refused(:post, "entregar", { code: "PED-0001", reason: "Pago" }, nil)
+        assert_match(/ainda não.* tela.*“ok”.*motivo/, response.parsed_body.dig("error", "message"))
+        assert_equal "forbidden_presence", refused(:post, "entregar", { code: "PED-0001", reason: "Pago" }, :unattended, sourced: false)
+      end
+      # His words are asked as any gate of the Core asks them: an "ok", and the reason.
+      say = ->(quote, **given) { post "/pedidos_demo/entregar.json", params: { code: "PED-0001", quote:, **given }.to_json, headers: headers_of(:relay); response.parsed_body }
+      assert_equal "gate_required", say.("pode ser", reason: "Pago").dig("error", "code")
+      assert_not say.("ok")["ok"]
+      assert_difference(-> { Approval.count }, 1) { assert_equal "retirado", say.("ok", reason: "Pago").dig("data", "state"), response.body }
+      assert_equal [ "extension_record_settled", "Pago" ], Event.where(code: "PED-0001").order(:id).last.then { [ it.action, it.particulars["reason"] ] }
+    end
+  end
+
+  test "keeps a whole number as one, however it was sent" do
+    on do
+      call :post, "create", { cliente: "Heitor", paes: 3.0 }, :agent
+      assert_kind_of Integer, ExtensionRecord.sole.document["paes"]
+    end
+  end
+
+  test "says a move in the catalog by what it is" do
+    on do
+      fact, mine, gated = %w[ move devolver entregar ].map { Brain::Commands::Catalog.find("pedidos_demo.#{it}") }
+      assert_equal "Faz “Comecar” em um “Pedido”, que passa a “Producao”, da extensão pedidos_demo", fact.summary
+      assert_equal [ %w[ fact none ], %w[ owner_act none ], %w[ owner_act reason ] ], [ fact, mine, gated ].map { [ it.kind, it.gate ] }
+      assert_equal [ %w[ code prov source ], %w[ code ], %w[ code reason ] ], [ fact, mine, gated ].map { it.schema["properties"].keys.sort - %w[ quote ] }
     end
   end
 
@@ -123,7 +166,7 @@ class DeclarativeCommandsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # With no page there is nowhere to land after the act, so the form's face is refused before it (P7-01e brings the page).
+  # With no page there is nowhere to land after the act, so the form's face is refused before it (P7-01f brings the page).
   test "refuses the page's face before it writes, while the package has no page" do
     on do
       get dev_session_path

@@ -1033,7 +1033,8 @@ The Core adds these models:
   extension shares. It has the extension (its name, with no foreign key: the records stay when the extension is
   removed, [`11`](11-extensions.md) §5), the record type, a code from the extension's prefix, a schema version, a JSON
   document validated against the schema, with its links to other records by code inside it, and the state, for a type
-  with a state machine. It records events like any model. Its events are `extension_record_created`, `extension_record_revised` and
+  with a state machine. It records events like any model. Its events are `extension_record_created`, `extension_record_revised`,
+  `extension_record_moved` (a move of its state), `extension_record_settled` (a move that is the owner's) and
   `extension_record_removed` (the undo of a create). It is the owner's whatever becomes of its package: with the extension off,
   updated, broken or gone it is kept and read as it was written ([`11`](11-extensions.md) §7, `schema_version`).
 - `Conversation` and `ConversationTurn` (P-08, P5-05): the /ask sessions, in the tables `conversations` and

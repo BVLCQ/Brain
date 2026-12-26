@@ -21,6 +21,13 @@ class DeclarativeOwnerWordTest < ActionDispatch::IntegrationTest
       "a no, cleared" => [ -> { change_order(pago: false) }, { code: "PED-0001", clear: [ "pago" ] } ],
       "a yes he gave to a field with no answer" => [ -> { change_order(pago: nil); change_order(pago: true) }, { code: "PED-0001", pago: false } ],
       "the title of an order he took back" => [ -> { remove_order(add_order({ "cliente" => "Sonia-demo" })) }, { code: "PED-0001", cliente: "Sonia-demo" } ]
+    },
+    "pedidos_demo.move" => {
+      "a state he took it out of" => [ -> { move_order("comecar", "terminar"); move_order("devolver") }, { code: "PED-0001" } ]
+    },
+    "pedidos_demo.refazer" => {
+      "a state he took it out of, by a move of an agent's" => [ -> { move_order("comecar", "terminar") }, { code: "PED-0001" } ],
+      "a state he settled it out of" => [ -> { move_order("comecar", "devolver", "comecar", "terminar") }, { code: "PED-0001" } ]
     }
   }.freeze
 
@@ -33,7 +40,7 @@ class DeclarativeOwnerWordTest < ActionDispatch::IntegrationTest
   test "proves every act of a package that says it guards his word" do
     acts = Brain::Extensions::Declarative::Command::ACTS.reject { |_, act| act[:kind] == "read" }
 
-    assert_equal acts.keys.sort, ROWS.keys.map { it.delete_prefix("pedidos_demo.") }.sort
+    assert_equal acts.keys.sort, ROWS.keys.map { PackageFixtures::COMMANDS.dig(it.delete_prefix("pedidos_demo."), "act") }.uniq.sort
     assert_equal [ :guarded ], acts.values.pluck(:owner_word).uniq
   end
 
@@ -45,6 +52,11 @@ class DeclarativeOwnerWordTest < ActionDispatch::IntegrationTest
     assert_not_nil refusal_of(:agent, "pedidos_demo.create", { cliente: "Caio-demo" })
     acting_as(:owner) { Event.where(action: "extension_record_removed").order(:id).last.undo }
     assert_nil refusal_of(:agent, "pedidos_demo.create", { cliente: "Caio-demo" }), "he put it back"
+  end
+
+  test "lets an agent move on a record he moved, to a state he did not take it out of" do
+    acting_as(:owner) { move_order("comecar") }
+    assert_nil refusal_of(:agent, "pedidos_demo.terminar", { code: "PED-0001" })
   end
 
   # Two types, or two packages, share no list of titles; and what an agent took back itself is no word of his.

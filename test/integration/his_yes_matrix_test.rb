@@ -344,6 +344,33 @@ class HisYesOnPackageTest < ActionDispatch::IntegrationTest
     assert_equal order_type.fields.keys.sort, Proposal.where(kind: "mudar-decisao").map { it.change.field }.sort
   end
 
+  test "makes the one move he says yes to, and none that came to be his" do
+    acting_as(:owner) { move_order("comecar", "terminar") }
+    redo_it, finish = %w[ refazer terminar ].map { |name| -> { [ :post, "/pedidos_demo/#{name}", { code: "PED-0001" } ] } }
+    proposal = proposed(:agent, asked: redo_it)
+    get dev_session_path
+    get reviews_path(item: proposal.code)
+    assert_includes css_select("[data-item-title]").text.squish, "Mudar o estado de PED-0001 (“Caio-demo”) de “Pronto” para “Producao”"
+
+    write_records(records: records_with(moves: PackageFixtures::RECORDS["pedido"]["moves"].merge("refazer" => { "from" => %w[ pronto ], "to" => "producao", "gate" => "owner" })))
+    read_packages
+    assert_equal(0, wrote { assert_match "é do dono", assert_raises(Brain::Error::Validation) { accept(proposal) }.message })
+    write_records
+    read_packages
+    assert_equal(1, wrote { accept(proposal) })
+    assert_equal [ "producao", "extension_record_moved", true ], [ order.state, *Event.where(code: "PED-0001").order(:id).last.then { [ it.action, it.by_owner? ] } ]
+    assert_raises(Brain::Error::Validation) { accept(proposal) }
+    assert_refused :agent, finish # he took it out of there
+
+    # Back to the start is a move of his (`devolver`), which no proposal makes.
+    his = Event.where(action: "extension_record_moved").order(:id).first
+    { "recebido" => "é do dono", "sumido" => "event", "" => "event" }.each do |value, said|
+      assert_no_difference(-> { Proposal.count }) { call(:agent, :post, "/revisao/propostas", { kind: "mudar-decisao", event: his.id, field: "state", value:, evidence: "ele pediu" }) }
+      assert_equal "validation", response.parsed_body.dig("error", "code"), "#{value}: #{response.body}"
+      assert_match said, response.body, value
+    end
+  end
+
   test "makes nothing of his yes once the package is gone, or reads the value no more, and says why" do
     acting_as(:owner) { change_order(paes: 3) }
     proposal = proposed(:agent, asked: -> { ORDER.(paes: 2) })

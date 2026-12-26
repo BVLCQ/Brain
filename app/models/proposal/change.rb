@@ -201,7 +201,7 @@ class Proposal::Change
       case value
       when true, false then Gate::Line.say("proposals.change.#{value}")
       when Array then nil
-      else field == "list" && record.is_a?(Task) ? I18n.t(value, scope: "tasks.lists", default: value) : value
+      else field == "list" && record.is_a?(Task) ? I18n.t(value, scope: "tasks.lists", default: value) : record.change_value(field, value)
       end
     end
 end
