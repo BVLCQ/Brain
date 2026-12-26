@@ -316,9 +316,9 @@ module Brain
       end
 
       # A kind of export (spec/06 §4): its label in the extension's locale and the class of its own that builds it.
-      # The Core's exports (P6-03) run it, as Markdown and as HTML, wherever its kind goes.
+      # The Core's exports (P6-03) run it, as Markdown and as HTML, wherever its kind goes. Its name is never the Core's kind.
       def export_kind(key, label:, build:)
-        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_class?(build)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_class?(build) && !::Export::Kind::CORE.key?(key.to_s)
           refuse :point_invalid, field: "export_kind", key: key.to_s, point: point_name(:export_kind)
         end
 

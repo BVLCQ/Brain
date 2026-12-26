@@ -3,7 +3,7 @@ require "test_helper"
 # Where the copies go (Backup::Folder; Brain 2's #235): the folder is judged on the disk, when it is saved and again before
 # every step.
 class Backup::FolderTest < ActiveSupport::TestCase
-  include BackupWorkspace
+  include BackupWorkspace, DiskFixtures
 
   setup do
     @machine, Health::Checks.machine = Health::Checks.machine, FakeHealthMachine.new
@@ -13,6 +13,15 @@ class Backup::FolderTest < ActiveSupport::TestCase
   teardown do
     Health::Checks.machine.remove
     Health::Checks.machine = @machine
+  end
+
+  test "says a disk that fails is failing while the folder is there, and that the folder is away once it is not" do
+    folder = Pathname(File.realpath(Dir.mktmpdir("copias-demo-")))
+    just_before(File, :open) { raise Errno::EIO }
+    assert_equal :disk_failed, assert_raises(Backup::Refused) { Backup::Folder.new(folder).prepare }.reason
+
+    just_before(File, :open) { folder.rmdir && raise(Errno::EIO) }
+    assert_equal :folder_missing, assert_raises(Backup::Refused) { Backup::Folder.new(folder).prepare }.reason
   end
 
   test "takes a folder that exists and takes a file, by its whole address" do

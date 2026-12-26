@@ -14,5 +14,5 @@ instalação tem.
   estágio, sem códigos no texto (só na seção de fontes); uma área recorta.
 - Uma nova exportação do mesmo assunto substitui a anterior, que fica guardada para desfazer.
 
-Mostre onde ficou e peça que o dono revise antes de encaminhar. Mandar para o espaço do time é o prompt `publish`, outra
-porta.
+Diga em que pasta ficou (`folder`, na resposta) e com que nomes, e peça que o dono revise antes de encaminhar. Mandar para o
+espaço do time é o prompt `publish`, outra porta.

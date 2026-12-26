@@ -128,6 +128,14 @@ Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu,
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: nenhum
 
+### `brain_doors.export`
+
+Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe pasta: só o dono escolhe. O dono presente, ou retransmitido com as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `kind` (texto, obrigatório), `subject` (texto), `local` (sim ou não)
+
 ## brain_events
 
 ### `brain_events.undo`

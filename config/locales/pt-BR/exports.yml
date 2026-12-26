@@ -1,5 +1,5 @@
 # The exports (J-03, E-18, P6-03; spec/06 §4): what every export says around its content, the page's own controls, and the
-# goal's document. Whoever reads them has no Brain.
+# goal's document. Whoever reads them has no Brain. Then what the command, its refusals and its undo say to the owner.
 pt-BR:
   exports:
     document:
@@ -38,5 +38,71 @@ pt-BR:
       no_deliverables: "Nenhum entregável ainda."
       no_decisions: "Nenhuma decisão registrada."
       no_wins: "Nenhuma conquista registrada."
+    kinds:
+      goal: "Meta"
+    create:
+      done: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação."
+      replaced: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação, no lugar de %{previous}. A versão anterior ficou guardada em “.previous”, na mesma pasta, e o Desfazer a traz de volta. Essas versões se somam: apague as que não quiser mais."
     refusals:
       no_stylesheet: "A página HTML não pôde ser montada nesta instalação; nada foi gravado."
+      kind_unknown: "Tipo de exportação desconhecido: %{kind}. Nada foi gravado."
+      extension_off: "A extensão %{extension} está desligada: “%{kind}” não pode ser exportado. Nada foi gravado."
+      subject_missing: "“%{kind}” precisa de qual registro exportar (ex.: GOAL-1). Nada foi gravado."
+      subject_unknown: "Não consta %{subject}. Nada foi gravado."
+      subject_unneeded: "“%{kind}” não é de um registro só: exporte sem dizer qual. Nada foi gravado."
+      no_destination: "Escolha pelo menos um destino. Nada foi gravado."
+      build_failed: "A exportação de “%{kind}” falhou ao ser montada; nada foi gravado."
+      busy: "Outra exportação está em andamento. Nada mudou: tente de novo em um instante."
+      restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nenhum arquivo muda de lugar. Tente de novo em alguns minutos."
+      folder_invalid: "Esse endereço de pasta não serve: ele é longo demais ou tem caracteres que não aparecem. Copie e cole de novo."
+      folder_relative: "Escreva o endereço inteiro da pasta, desde o começo do disco, e não só o nome dela."
+      folder_missing: "A pasta de exportação não está neste computador agora. Se ela fica num disco externo ou na nuvem, ligue o disco ou abra o serviço. Se algo ficou pela metade, o Brain termina quando ela voltar."
+      folder_not_one: "Isso é um arquivo, não uma pasta. Escolha uma pasta."
+      folder_moved: "A pasta de exportação agora é um atalho para outro lugar. Escolha a pasta de novo para confirmar."
+      folder_brains: "Essa pasta é do próprio Brain. Escolha outra, ou nenhuma para usar a pasta padrão."
+      folder_systems: "Essa pasta é do sistema, das suas configurações ou a sua pasta pessoal inteira. Escolha outra, ou uma pasta dentro da sua."
+      folder_repository: "Essa pasta fica dentro de um repositório de código, onde cada exportação viraria uma mudança a registrar. Escolha outra."
+      folder_read_only: "O Brain não consegue gravar na pasta de exportação. Libere a gravação nela ou escolha outra."
+      no_links: "O formato do disco dessa pasta não deixa trocar um arquivo sem risco de gravar por cima de outro. Escolha uma pasta em outro disco."
+      disk_full: "O disco da pasta de exportação encheu. Libere espaço ou escolha outra pasta. A versão anterior, se havia uma, continua guardada."
+      disk_failed: "O disco falhou no meio. Tente de novo; se continuar, escolha outra pasta. A versão anterior, se havia uma, continua guardada."
+      syncing: "O arquivo “%{name}” ainda está na nuvem ou sendo sincronizado. Espere o serviço terminar e tente de novo."
+      not_ours: "O arquivo “%{name}”, na pasta de exportação, não é o que o Brain tem registrado: ele mudou, ou já estava lá. O Brain não mexeu nele. Mude o nome dele, ou leve-o para outra pasta, e tente de novo."
+      previous_not_folder: "Na pasta de exportação, “.previous” é onde o Brain guarda as versões anteriores, e agora é um arquivo ou um atalho. Mude o nome dele e tente de novo."
+      not_kept: "Os arquivos novos sumiram da pasta de exportação antes de ir para o lugar. Exporte de novo."
+      kept_changed: "Em “.previous”, na pasta de exportação, o arquivo “%{name}” não é mais o que o Brain guardou. O Brain não mexeu nele. Mude o nome dele, ou leve-o para outra pasta, e tente de novo."
+      other_stands: "No lugar está a exportação %{code}: desfaça-a primeiro."
+      previous_undone: "Esta exportação entrou no lugar da %{code}, que está desfeita: refaça primeiro a %{code}."
+      previous_gone: "A versão que voltaria não está mais guardada inteira na pasta de exportação. Nada mudou."
+  preferences:
+    refusals:
+      export_folder_in_person: "%{action}: a pasta de exportação só o dono escolhe; nenhum agente diz onde gravar"
+  events:
+    undo:
+      refusals:
+        export: "%{action}: %{why}"
+    undos:
+      refused:
+        export: "%{why}"
+  activities:
+    missing:
+      subject: "um registro"
+    variants:
+      export_exported:
+        kind:
+          goal: "exportou %{subject}"
+    records:
+      export: "uma exportação"
+    actions:
+      export_exported: "fez uma exportação"
+      export_undone: "desfez a exportação"
+      export_redone: "refez a exportação"
+      export_failed: "não conseguiu pôr a exportação no lugar"
+      preference_export_folder_changed: "mudou a pasta das exportações"
+  commands:
+    summaries:
+      doors:
+        export: "Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe pasta: só o dono escolhe. O dono presente, ou retransmitido com as palavras dele."
+    no_ui:
+      doors:
+        export: "o botão de exportar chega com o mapa de oportunidades e com a página de cada meta"

@@ -661,7 +661,7 @@
       },
       {
         "name": "brain_doors",
-        "description": "Comandos do Brain em brain_doors. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nbackup: Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.",
+        "description": "Comandos do Brain em brain_doors. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nbackup: Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.\nexport: Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe pasta: só o dono escolhe. O dono presente, ou retransmitido com as palavras dele.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -669,7 +669,8 @@
               "type": "string",
               "enum": [
                 "describe",
-                "backup"
+                "backup",
+                "export"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -1517,7 +1518,7 @@
       },
       {
         "name": "brain_doors",
-        "description": "Comandos do Brain em brain_doors. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nbackup: Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.",
+        "description": "Comandos do Brain em brain_doors. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nbackup: Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.\nexport: Exporta uma meta (kind “goal”, com o código dela em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe pasta: só o dono escolhe. O dono presente, ou retransmitido com as palavras dele.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1525,7 +1526,8 @@
               "type": "string",
               "enum": [
                 "describe",
-                "backup"
+                "backup",
+                "export"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },

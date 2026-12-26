@@ -106,7 +106,8 @@ module ActivitiesHelper
   # screen never shows (L-07, ADR-0017 item 7), though a repository's removal keeps it for its undo, and a moved file's capture the place it
   # goes back to. An older event that still has it is shown without it too.
   HIDDEN_PARTICULARS = { "Goal" => %w[ inside ], "Project" => %w[ inside ], "Repository" => %w[ path ],
-    "Backup::Restore" => %w[ words left ], "Original" => %w[ moved_from moved moved_back move_back_refused ] }.freeze
+    "Backup::Restore" => %w[ words left ], "Original" => %w[ moved_from moved moved_back move_back_refused ],
+    "Export" => %w[ folder ], "Preference" => %w[ folder_before folder_after ] }.freeze
 
   def activity_fields(event)
     particulars = event.particulars.except(*HIDDEN_PARTICULARS.fetch(event.eventable_type, []))

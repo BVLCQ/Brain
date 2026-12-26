@@ -140,17 +140,25 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - The local folder (default `<data>/exports`, changeable).
   - Optionally, a **Google Drive folder**, given by its link and written with the agent's Drive tools.
 
-  The choice is remembered for each export kind (J-03).
+  The choice is remembered for each export kind (J-03). The local folder is chosen by the owner in person, and it is none of
+  Brain's own, the system's or a repository's; one a cloud service syncs is accepted, and named.
 - **Replace.** A new export of the same kind and subject replaces the older file at each destination. The replaced
   version is kept (locally in `.previous/`, on Drive as a file revision), so Desfazer can restore it.
+  - **Locally, only a file with the bytes Brain wrote is replaced or taken back.** One he edited, or that was already there, stops
+    the export or the undo, with nothing moved ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) items 11 to 15). So does an
+    older version he put back. Brain deletes no kept version: each is about 219 KB, they add up, and he empties `.previous/`.
+  - **The answer says where the files are** (`folder`, and each file's name), for the agent to tell him.
   - **On Drive the file is updated in place, never trashed and created again** (J-09): its ID, and so its link, must
     stay the same. When the agent's connector cannot rewrite a file's content, the export goes through a Google Drive
-    for desktop folder (which updates the same file); for the Markdown export only, a Google Doc rewritten through the
+    for desktop folder (which is to update the same file; **not tried yet**: the local
+    replace moves the old file to `.previous/` and gives its name to a new one, so a shared link may follow the old one,
+    ADR-0029 item 8); for the Markdown export only, a Google Doc rewritten through the
     Docs tools also works. The interactive HTML export needs one of the first two. P0-07 recorded it for Claude Code's
     connector ([report](../reports/google-connector.md)): `update_file` cannot change a file's content, so the Markdown
     export on Drive is a Doc rewritten through the Docs tools, and the HTML export goes to the local folder or a Google
     Drive for desktop folder. Conexões › Google detects this from the tool's inputs, never from the agent's name.
-- **Approval.** Writing to the local folder needs none. Writing to Drive passes the door gate (§2).
+- **Approval.** Writing to the local folder needs none; it is the owner's act (`doors.export`), his or relayed: an agent alone is
+  sent to his gate, and an unattended run is refused. Writing to Drive passes the door gate (§2).
 
 ## 5. Goal export (C-09)
 

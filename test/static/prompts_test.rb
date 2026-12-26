@@ -36,8 +36,7 @@ class PromptsTest < ActiveSupport::TestCase
     "brain_people.resolve" => "follow-up",
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
     "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11",
-    # P6-03c serves `doors.export`; P6-03d adds Drive and the retry to it.
-    "brain_doors.focus_plan" => "P6-02", "brain_doors.focus_apply" => "P6-02", "brain_doors.export" => "P6-03c",
+    "brain_doors.focus_plan" => "P6-02", "brain_doors.focus_apply" => "P6-02",
     "brain_doors.opportunity_folder_sync" => "P6-06"
   }.freeze
 

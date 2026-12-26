@@ -1,8 +1,8 @@
 # 0029 — The readings of the exports
 
 **Status:** accepted (interpretation of J-03, J-09, E-18, K-05, spec/06 §2 and §4, and the owner's pick A of `mapa`,
-P6-03). The owner may overrule any item; each names its fallback. Items 1 and 10 are built with P6-03b; 2 to 9 bind the
-parts that build them (P6-03c to P6-03e).
+P6-03). The owner may overrule any item; each names its fallback. Items 1, 2 and 10 are built with P6-03b; 3, 5, 8 and 11 to
+15 with P6-03c; the others bind the parts that build them (P6-03d and P6-03e).
 
 ## Context
 
@@ -16,8 +16,8 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
 
 1. **A kind is a builder class, not a Liquid template.** Spec/11 §7 says Liquid; P4-12 built `export_kind … build:` with a
    class of the extension's own. A kind answers an `Export::Document` (title, day, opening, sections, sources), and the
-   Core's two renderers write it, so escaping and the offline rule are kept in one place. The Core's own kinds register
-   through the same point.
+   Core's two renderers write it, so escaping and the offline rule are kept in one place. The Core's own
+   kinds are listed in `Export::Kind::CORE`, whose names no extension may register.
    - *Fallback:* add Liquid when a kind wants templates the owner can edit.
 2. **Both formats, always.** The pick for the map draws a Formato select; J-03 is a ruling, so the select is not built.
    - *Fallback:* the owner amends J-03 and the select comes back.
@@ -38,7 +38,10 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
    prototype has no screen for it.
    - *Fallback:* P6-08 draws it under Portas' pick.
 8. **A local folder that a cloud service syncs is accepted, and named** before he confirms, as the backup's is
-   ([ADR-0025](0025-the-readings-of-the-backup.md) item 12).
+   ([ADR-0025](0025-the-readings-of-the-backup.md) item 12). **Its limit against J-09, not tried yet:** the file that stands is
+   itself moved to `.previous/`, and a new one takes its name. In a Google Drive for desktop folder a link he shared may then
+   follow the old file into `.previous/`, and show the old version. His files' safety comes first, so the steps stay; part c's
+   hand check settles it on a real Drive folder before P6-04 relies on such a folder.
    - *Fallback:* such a folder is refused.
 9. **Auto-sync's exports step stays P6-04's**, which refreshes local folders. P6-03 refuses every unattended export.
    - *Fallback:* P6-03 builds the refresh for every kind.
@@ -53,6 +56,31 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
       over (`AgentText::Cleaning`).
     - *Fallback:* the texts exactly as written, codes and all; the names and the superseded decisions added to the goal's
       document.
+11. **A file in the folder is Brain's only by its bytes.** The place of an export is free, or holds exactly what an export of
+    the same kind and record wrote; anything else (edited, there before, a folder, a link, the name in another case) is his,
+    and the export or the undo is refused by the file's name with nothing moved. A file he moved or deleted is not brought back.
+    Bytes Brain knows are not enough: only the version that stands may be moved, so an older one he put back himself is his too.
+    One exception: put back while the change that replaced it is still open, it is one of that change's two versions, so ending
+    the change moves it to `.previous/`, its bytes kept.
+    - *Fallback:* ask him whether to replace it.
+12. **Every replaced version stays in `.previous/`**, not the last one alone, so undos go back one by one. A name holds the start
+    of its file's digest. Nothing prunes them, and Brain deletes none, known to its database or not (an older copy may be back, or the folder renamed).
+    Each is about 219 KB, almost all of it the page's styles, so a hundred are 22 MB. The answer of each export says where they
+    are and that they add up; he may empty the folder, which an undo then says.
+    - *Fallback:* keep the last few.
+13. **The names say the kind and the code** (`brain-goal-1.md`, `.html`): several goals share the folder, and a title changes.
+    C-09's folder of one goal, with its own names, is P6-04's.
+    - *Fallback:* the title in the name.
+14. **A disk with no hard links (exFAT, FAT, some network drives) is refused as the exports' folder**, as a move's undo refuses
+    one: a link is the only way in that cannot write over a file that takes the name meanwhile. So is a folder inside a repository.
+    - *Fallback:* a rename there, with the risk said before he confirms.
+15. **An export records first and moves the files after; an undo moves them inside its transaction.** Cut between the two, the
+    export says `aguardando`, and Brain's own look, every 5 minutes, ends it, or an undo's leftovers. Each change is on record in
+    the row (`destinations.local.moving`), flushed, before its first file moves, and the look acts on those alone. One whose
+    files cannot go to their place says `falhou`, and the version before goes back. A folder he renames or removes during a cut
+    leaves the change open at its old address: the look tries for as long as it is away, says why in the log once for each
+    reason, and ends it if the folder comes back there. Exports to another folder do not wait for it.
+    - *Fallback:* only the next export or undo ends it.
 
 ## Consequences
 
@@ -63,4 +91,4 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
   does not know them.
 - A file is dated, and its name does not change from one export to the next (E-18, J-03).
 - An official extension never names a Core constant (N-02), so the first extension's kind needs the document through
-  `Brain::Extensions` (P6-03c or P6-03e).
+  `Brain::Extensions` (P6-03e). Until then an extension's kind answers its two texts whole, as P4-12 built it.

@@ -10,7 +10,7 @@ module UndoVoice
 
       2.times do |turn|
         assert_refuses_undo record, last_event_of(record), owner_only_words(last_event_of(record))
-        acting_as(who) { last_event_of(record).undo }
+        acting_as(who) { Event.undo_together([ last_event_of(record) ]) }
         assert_equal turn.odd?, undo_row(record) == before, "#{who}: #{turn.zero? ? "the undo changed nothing" : "the redo is not what it was"}"
       end
     end

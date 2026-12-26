@@ -32,6 +32,9 @@ class Preference < ApplicationRecord
   # relays him cannot, and neither can it bring an earlier folder back, as the undo asks for the same.
   acts :backup_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_backup(event.particulars.fetch("before"), prov:, source:) }
 
+  # The folder the exports go to is his in person too (P6-03 part c, ADR-0025's reading): no agent names a path.
+  acts :export_folder_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_export_folder(event.particulars["folder_before"], prov:, source:) }
+
   # Whether Brain opens when he logs in to the computer (A máquina, P8-04f) is his in person as well: it changes the
   # computer, not a record, and is kept beside the data (Brain::Launcher::LoginStart), so the installer can read it.
   acts :login_start_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_login_start(event.particulars.fetch("before"), prov:, source:) }
@@ -191,6 +194,32 @@ class Preference < ApplicationRecord
     write_backup(Backup::Settings.new(state), prov: nil, source:)
   end
 
+  # The exports' folder as he typed it, judged on the disk; nothing typed is Brain's own again. What was exported before
+  # stays where it is.
+  def change_export_folder(text, prov: nil, source: nil)
+    refuse_unless_in_person(:export_folder_changed, :export_folder_in_person)
+    arrange_export_folder(Export::Folder.choose(text).stored, prov:, source:)
+  end
+
+  # A folder already judged; an undo puts back the one before even when it is gone now, and the next export says so.
+  def arrange_export_folder(folder, prov: nil, source: nil)
+    refuse_unless_in_person(:export_folder_changed, :export_folder_in_person)
+
+    transaction do
+      before = Export::Defaults.current
+      if folder != before.folder
+        write_exports(before.with(folder:))
+        track_event :export_folder_changed, prov:, source:, particulars: { folder_before: before.folder, folder_after: folder }
+      end
+    end
+  end
+
+  # Where a kind went, remembered in the export's own transaction and told by its event (ADR-0029 item 3).
+  def remember_export(kind, destinations)
+    before = Export::Defaults.current
+    write_exports(before.with(kinds: before.kinds.merge(kind => destinations))) if before.kinds[kind] != destinations
+  end
+
   # The computer changes last, so a refusal of the system records nothing. A Brain that no login opens (a checkout, a
   # preview, a second data folder) has no such switch. Asked for what the file and the system both already say, it does and
   # records nothing; when only one of them says it, it asks the system again.
@@ -212,6 +241,11 @@ class Preference < ApplicationRecord
   end
 
   private
+    def write_exports(bag)
+      save! if new_record?
+      update!(export_defaults: export_defaults.merge(Export::Defaults::KEY => bag))
+    end
+
     def write_backup(after, prov:, source:)
       transaction do
         before = Backup::Settings.new(export_defaults[Backup::Settings::KEY])
@@ -261,7 +295,8 @@ class Preference < ApplicationRecord
     end
 
     def export_defaults_are_a_hash
-      errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash) && Backup::Settings.valid?(export_defaults[Backup::Settings::KEY])
+      errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash) && Backup::Settings.valid?(export_defaults[Backup::Settings::KEY]) &&
+        Export::Defaults.valid?(export_defaults[Export::Defaults::KEY])
     end
 
     def auto_sync_are_settings

@@ -787,8 +787,10 @@ by their codes (spec/11 §5.4).
 ### Doors' records
 
 - `FocusPlan` (`FOCUS-`) and `FocusBlock`.
-- `Export` (`PUB-`): kind, formats, destinations, payload digest, status, links, and the replaced earlier version
-  (kept for undo).
+- `Export` (`PUB-`): kind, formats (each file's digest), destinations, payload digest, status (`aguardando`, `feito`, `falhou`,
+  `desfeito`), links, and the replaced earlier version (kept for undo). Its events are `export_exported`, `export_undone`,
+  `export_redone` and `export_failed`; the folder's address is in the first, and in the command's JSON answer, and no screen shows it.
+  `Preference#change_export_folder` (`preference_export_folder_changed`) is the owner's, in person.
 - `BackupRun`.
 - ~~`FeedbackItem` (`FB-`)~~: dropped by P-07; the `FB-` sequence stays only so imported Brain 2 codes keep their numbers.
 - `OpportunityFolder` holds the Drive folder and the one-pager.

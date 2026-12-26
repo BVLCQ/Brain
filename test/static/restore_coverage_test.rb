@@ -10,8 +10,8 @@ class RestoreCoverageTest < ActiveSupport::TestCase
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze
   # Those that open nothing: a record's, how the app looks, and Brain's own work. A watched link's source is the opening.
-  OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ goal_ health_ narrative_ opportunity_ original_ person_ process_
-    profile_ project_ proposal_ restore_ run_ setup_extensions_ setup_given shift_ task_ uninstall_ update_ win_ preference_login_start_changed preference_number_keys_changed preference_theme_changed ].freeze
+  OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ export_ goal_ health_ narrative_ opportunity_ original_ person_ process_
+    profile_ project_ proposal_ restore_ run_ setup_extensions_ setup_given shift_ task_ uninstall_ update_ win_ preference_export_folder_changed preference_login_start_changed preference_number_keys_changed preference_theme_changed ].freeze
   SETTINGS_OPEN = { "settings.door_" => "door", "settings.source_" => "source", "settings.repository_" => "repository", "settings.auto_sync_" => "auto_sync",
     "settings.developer_mode_" => "developer_mode", "settings.credential_set" => "memory_setup", "settings.rule_withdraw" => "rule" }.freeze
   SETTINGS_OPEN_NOTHING = %w[ settings.area_ settings.egress settings.number_key_ settings.profile_ settings.shift_ settings.show settings.theme_set ].freeze
