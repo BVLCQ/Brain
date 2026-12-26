@@ -365,7 +365,17 @@ class MemoryScreenMobileTest < MobileSystemTestCase
     # The sentence's shape, whichever font the phone has: allowed to wrap, and on a line of its own under the bank.
     # The geometry is the proof where the fonts are wide — CI's Linux Chrome measured the page at 409 against the
     # phone's 390 — and the value is pinned here only because this Mac's fonts let the sentence fit.
-    shape = page.evaluate_script(%q{(() => { const n = document.querySelector("[data-memory-bank-numbers]"); const d = n.previousElementSibling; return { wrap: getComputedStyle(n).whiteSpace, own: n.getBoundingClientRect().top >= d.getBoundingClientRect().bottom - 0.5 }; })()})
+    # Read in one script with the page at rest: the sync's own refreshes draw the frame empty again until its answer.
+    shape = page.document.synchronize do
+      page.evaluate_script(<<~JS) or raise Capybara::ExpectationNotMet, "the page is still being drawn"
+        (() => {
+          const n = document.querySelector("[data-memory-bank-numbers]");
+          if (!n || document.querySelector("html[aria-busy], turbo-frame[busy]")) return null;
+          const d = n.previousElementSibling;
+          return { wrap: getComputedStyle(n).whiteSpace, own: n.getBoundingClientRect().top >= d.getBoundingClientRect().bottom - 0.5 };
+        })()
+      JS
+    end
     assert_equal "normal", shape["wrap"], "the numbers sentence must be allowed to wrap"
     assert shape["own"], "the numbers sentence takes its own line under the bank and its description"
 
