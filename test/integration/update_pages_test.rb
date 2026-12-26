@@ -11,13 +11,15 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.utc(2026, 12, 16, 15)
     @data_dir = @health_machine.data_dir
-    @defaults = [ Update::Apply.spawner, Update::Apply.availability ]
+    @defaults = [ Update::Apply.spawner, Update::Apply.availability, Update::Apply.systemd ]
+    # No service manager to ask, on Linux too (RealServiceManager).
+    Update::Apply.systemd = -> { false }
     @spawned = []
     Update::Apply.spawner = ->(argv, env:) { @spawned << argv }
     Update::Apply.availability = -> { true }
   end
 
-  teardown { Update::Apply.spawner, Update::Apply.availability = @defaults }
+  teardown { Update::Apply.spawner, Update::Apply.availability, Update::Apply.systemd = @defaults }
 
   test "shows the installed version with nothing waiting, and its search button" do
     sign_in_as_owner

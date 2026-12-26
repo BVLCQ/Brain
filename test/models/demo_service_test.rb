@@ -1,5 +1,6 @@
 require "test_helper"
 require_relative "../support/demo_fixtures"
+require_relative "../support/login_service"
 
 # Every Brain of a computer has one name for its login service (Brain::Launcher::Instance::LABEL), so a demo that reached launchd,
 # systemd or the Windows scheduler would start, stop or restart the owner's Brain. These go through every way a page or a job of a
@@ -118,7 +119,7 @@ class DemoServiceTest < ActiveSupport::TestCase
       home = @base.join(os).tap(&:mkdir)
       data, app = home.join("data").tap(&:mkdir), home.join("app").tap(&:mkdir)
       instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => data.to_s, "BRAIN_APP_DIR" => app.to_s }, home:, host_os: os, kernel_release: "6.8.0")
-      (instance.macos? ? instance.launchd_plist : instance.systemd_unit).tap { it.dirname.mkpath }.write("app.brain3.default")
+      (instance.macos? ? instance.launchd_plist : instance.systemd_unit).tap { it.dirname.mkpath }.write(LoginService.file(data, macos: instance.macos?))
       instance.log_file.dirname.mkpath
       instance.service_env_path.write("RAILS_ENV=production\n", perm: 0o600)
       instance.current_dir.join("bin").tap(&:mkpath).join("rails").write("File.write(#{data.join("started").to_s.inspect}, '')")

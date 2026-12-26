@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../support/login_service"
 
 # Desinstalar (spec/08 §9): the owner's choice, checked, recorded and handed to the detached uninstaller. The owner's
 # alone, in person; the data folder stays unless he ticks it and types its name. The uninstaller never runs here: a
@@ -100,6 +101,37 @@ class UninstallTest < ActiveSupport::TestCase
     assert_equal [ "systemd-run", "--user", "--collect", "--quiet" ], argv.first(4)
     assert_includes argv, "--setenv=BRAIN_DATA_DIR=#{@data_dir}"
     assert argv.last.end_with?("lib/brain/launcher/uninstaller.rb")
+  end
+
+  test "asks about, hands on and records only what is this Brain's to remove, and stops it all the same" do
+    unit = Uninstall.launcher.call.then { it.macos? ? it.launchd_plist : it.systemd_unit }
+    unit.dirname.mkpath
+    unit.write(LoginService.file(@data_dir.join("outra"), macos: Uninstall.launcher.call.macos?))
+    uninstall = Uninstall.new(items: Uninstall::ITEMS)
+
+    assert_equal [ %w[ service icon command ], %w[ icon command ] ], [ uninstall.offered, uninstall.going ]
+    assert acting_as(:owner) { uninstall.save }
+    assert_equal %w[ service icon command ], ticket["items"]
+    assert_equal({ "items" => %w[ icon command ], "delete_data" => false, "kept" => %w[ service versions ] }, Event.find_by!(action: "uninstall_started").particulars)
+
+    versions = Uninstall.new(items: %w[ versions ])
+    assert_not acting_as(:owner) { versions.save }
+    assert_equal [ "Marque pelo menos um item." ], versions.errors.full_messages
+  end
+
+  test "starts and records nothing while the service's file cannot be read, whatever is asked, and names the reinstall" do
+    unit = Uninstall.launcher.call.then { it.macos? ? it.launchd_plist : it.systemd_unit }
+    unit.dirname.mkpath
+    unit.write("cortado")
+    [ { items: Uninstall::ITEMS }, { items: %w[ icon ] }, { items: %w[ service ], delete_data: true, confirmation: @data_dir.basename.to_s }, {} ].each do |asked|
+      uninstall = Uninstall.new(**asked)
+      assert_no_difference -> { Event.count } do
+        assert_not acting_as(:owner) { uninstall.save }, asked.inspect
+      end
+      assert_match(/não consegue ler o arquivo do serviço de login.*reinstalar o Brain/, uninstall.errors.full_messages.sole)
+    end
+    assert_empty @spawned
+    assert_not @data_dir.join("tmp/uninstall-ticket.json").exist?
   end
 
   test "is irreversible, with its reason" do

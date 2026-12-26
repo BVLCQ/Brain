@@ -18,6 +18,7 @@ class Setup::BaseController < ApplicationController
       when "sobre" then load_answers(form)
       when "agente" then load_agents
       when "extensoes" then @choices = form || Setup::ExtensionChoices.new
+      when "maquina" then load_machine
       when "app" then @browser = BrowserName.of(request)
       when "planejamento" then load_plan(form)
       end
@@ -60,5 +61,16 @@ class Setup::BaseController < ApplicationController
       @agents = Setup::AgentChoice.new(params[:agente])
       @skills = Extension::Skills.offered
       @mcp_url = "#{request.base_url}/mcp"
+    end
+
+    def load_machine
+      @auto_sync, shifts = AutoSync::Settings.current, Shift.ordered.to_a
+      schedule = AutoSync::Schedule.new(@auto_sync, shifts)
+      @day = Setup::Day.new(schedule, shifts, today: Current.today)
+      @suggested_time = schedule.before_earliest_shift
+      @next_round = schedule.next_round(Current.time)
+      @login_start = Health::Checks.machine.login_start
+      @system, @zone = Health::Checks.machine.system_name, Current.zone
+      @check = Setup::MachineCheck.last
     end
 end

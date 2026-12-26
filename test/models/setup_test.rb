@@ -68,16 +68,16 @@ class SetupTest < ActiveSupport::TestCase
   end
 
   test "knows a step's key, its extension on or off, and no other" do
-    assert_equal [ true, true, true ], %w[ inicio voce batches ].map { Setup.known?(it) }
+    assert_equal [ true ] * 4, %w[ inicio voce maquina batches ].map { Setup.known?(it) }
     [ nil, "", "memoria", "/configuracao/voce", 1, [ "voce" ] ].each { |other| assert_not Setup.known?(other), other.inspect }
   end
 
   test "lists only the steps that are built, and an extension's while it is on" do
-    assert_equal %w[ inicio voce sobre agente extensoes app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes maquina app planejamento ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio voce sobre agente extensoes batches app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes batches maquina app planejamento ], Setup.new.steps.map(&:key)
     turn_off_test_extension
-    assert_equal %w[ inicio voce sobre agente extensoes app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes maquina app planejamento ], Setup.new.steps.map(&:key)
   end
 
   test "offers another way to begin while its extension is off, and its step once it is on" do
@@ -85,9 +85,9 @@ class SetupTest < ActiveSupport::TestCase
 
     register_a_beginning
     assert_equal %w[ mudanca ], Setup.new.beginnings.map(&:key)
-    assert_equal %w[ inicio voce sobre agente extensoes app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes maquina app planejamento ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio mudanca voce sobre agente extensoes batches app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio mudanca voce sobre agente extensoes batches maquina app planejamento ], Setup.new.steps.map(&:key)
   end
 
   test "creates the owner and his profile together, his full name as an alias" do

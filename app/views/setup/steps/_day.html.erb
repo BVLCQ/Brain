@@ -1,0 +1,27 @@
+<%# One working day on a line of 24 hours, as the setup's week draws it (Setup::Day): each shift a soft bar, each time of the
+    Auto-sync a mark across it with its time over it; dimmed while the Auto-sync is off. %>
+<% name = t("configurations.routines.show.weekdays")[day.weekday - 1] %>
+<% hours = day.stretches.map { |stretch| stretch.map { format("%02d:%02d", *it.divmod(60)) }.join("–") } %>
+<% state = day.times.empty? ? "idle" : day.on? ? "on" : "off" %>
+<% place = ->(minutes) { "#{(minutes * 100.0 / Shift::DAY).round(2)}%" } %>
+<div class="flex flex-col gap-1" data-day="<%= day.weekday %>">
+  <p class="text-xs text-muted"><%= t("setup.machine.day.caption", day: name.upcase_first) %></p>
+  <div class="relative h-12" role="img" aria-label="<%= t(state, scope: "setup.machine.day.described", day: name.upcase_first,
+    shifts: hours.presence&.to_sentence || t("setup.machine.day.none"), times: day.times.to_sentence) %>">
+    <span class="absolute inset-x-0 bottom-0 h-8 rounded-field bg-base-200"></span>
+    <% day.stretches.zip(hours) do |(from, to), label| %>
+      <span class="absolute bottom-1.5 h-5 rounded-field bg-primary/30" style="left: <%= place.(from) %>; width: <%= place.(to - from) %>" data-stretch="<%= label %>"></span>
+    <% end %>
+    <% day.marks.each do |mark| %>
+      <span class="absolute bottom-0 h-8 w-0.5 bg-base-content <%= "opacity-40" unless day.on? %>" style="left: <%= place.(mark.minute) %>" data-mark="<%= mark.time %>"></span>
+      <% if mark.named %>
+        <span class="absolute top-0 px-1 font-mono text-2xs whitespace-nowrap <%= "-translate-x-full" if mark.before? %>" style="left: <%= place.(mark.minute) %>"><%= mark.time %></span>
+      <% end %>
+    <% end %>
+  </div>
+  <div class="flex justify-between text-2xs text-muted" aria-hidden="true"><% t("configurations.routines.show.hour_marks").each do |mark| %><span><%= mark %></span><% end %></div>
+  <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted" aria-hidden="true">
+    <span class="flex items-center gap-1"><span class="h-2 w-3 rounded-field bg-primary/30"></span><%= t("setup.machine.day.shift") %></span>
+    <span class="flex items-center gap-1"><span class="h-3 w-0.5 bg-base-content <%= "opacity-40" unless day.on? %>"></span><%= t(day.on? ? "setup.machine.day.mark" : "setup.machine.day.mark_off") %></span>
+  </p>
+</div>

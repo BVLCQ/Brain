@@ -208,6 +208,8 @@ Configuração, the setup wizard (P8-04a), is outside the shell and has no globa
 `v` (Voltar, from the second step on) and `q` (Sair e continuar depois). Boas-vindas has `a`, `b`… (Escolher, on the cards in
 their order). A step that can be skipped has `u` (Pular). Sobre você has `p` (Pedir a proposta) and, while a proposal waits
 in its place, `a` (Aplicar) and `x` (Descartar), as on Perfil; ⌘↵ works from inside its boxes, where ↵ breaks the line.
+A máquina (P8-04f) has `l` and `r` (Auto-sync's switches, as on Rotina), `i` (Iniciar o Brain com o sistema, where a login
+opens this Brain) and `m` (Conferir a máquina, off while one runs); the live job's card keeps `t`, `c` and `x`.
 Instalar como app (P8-04g) has `u` (Agora não), and its panel, there and on Aparência › App, `i` (Instalar o Brain como app,
 only while the browser offers it) and `o` (Usa outro navegador?).
 Seu agente has `a`, `b`… (Escolher, on the cards in their order, while he has picked none), then `o` (Conectar) or `p` (Testar

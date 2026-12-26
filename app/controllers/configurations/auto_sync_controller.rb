@@ -18,7 +18,7 @@ class Configurations::AutoSyncController < Configurations::BaseController
     summary = t(summary_key(before, enabled))
 
     respond_to do |format|
-      format.html { redirect_to settings_routine_path, status: :see_other, notice: summary }
+      format.html { redirect_to back_to(settings_routine_path), status: :see_other, notice: summary }
       format.json { render :show, layout: "command", locals: { summary: } }
     end
   end

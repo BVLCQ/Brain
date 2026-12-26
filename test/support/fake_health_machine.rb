@@ -3,7 +3,7 @@
 # a test sets the one it breaks.
 class FakeHealthMachine
   attr_accessor :data_dir, :data_folder, :installed, :mode, :writable, :free_bytes, :zone_source, :zone_name, :service,
-    :service_enables, :log_file, :install_status_file, :quick_checks, :search_damaged, :search_standing
+    :service_enables, :log_file, :install_status_file, :login_start, :system_name, :quick_checks, :search_damaged, :search_standing
   attr_reader :reindexed, :enabled, :copies, :order
 
   def initialize(data_dir: Pathname(Dir.mktmpdir("brain-health-")))
@@ -16,6 +16,7 @@ class FakeHealthMachine
     @zone_source = :system
     @zone_name = "America/Sao_Paulo"
     @service = :running
+    @system_name = "linux"
     @service_enables = true
     @log_file = data_dir.join("log/brain.log")
     @install_status_file = data_dir.join("state/last-install.txt")
@@ -48,7 +49,6 @@ class FakeHealthMachine
     copies << name
     folder.join("#{name}.sqlite3").tap { it.write("cópia de #{name}") }.then { [ it.basename.to_s ] }
   end
-  def system_name = "linux"
 
   def enable_service
     @enabled += 1

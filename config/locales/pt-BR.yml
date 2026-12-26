@@ -1841,6 +1841,11 @@ pt-BR:
       service:
         checkout: "Este Brain não foi instalado: roda sem serviço de login."
         running: "O Brain abre sozinho quando você entra no computador."
+        running_wsl: "O Brain liga quando o WSL2 abre, e não quando você entra no Windows. O ícone abre os dois."
+        "off": "O Brain não abre sozinho quando você entra no computador, como você escolheu. Ele abre pelo ícone. Para mudar, abra a Configuração, no passo A máquina."
+        still_on: "Você escolheu que o Brain não abra sozinho, mas o sistema ainda abre. Desligue de novo na Configuração, no passo A máquina."
+        not_ours: "O serviço de login deste computador é do Brain de outra pasta de dados, instalado depois deste, e o ícone abre aquele. Este Brain não abre sozinho. Para ele voltar a ter o serviço e o ícone, peça ao seu agente para instalar o Brain de novo nesta pasta de dados."
+        unreadable: "O Brain não consegue ler o arquivo do serviço de login, então não sabe se abre sozinho quando você entra. Para refazer esse arquivo, peça ao seu agente para reinstalar o Brain."
         not_loaded: "O serviço de login não está carregado agora; ele volta quando você entrar de novo no computador."
         disabled: "O serviço de login está desligado: o Brain não abre sozinho quando você entra. O conserto liga o serviço de novo."
         missing: "O serviço de login sumiu: o Brain não abre sozinho quando você entra. O Brain continua abrindo pelo ícone Brain 3. Para refazer o serviço, peça ao seu agente para reinstalar o Brain; a tela Instância mostra a versão e o endereço que ele vai precisar."
@@ -1902,6 +1907,7 @@ pt-BR:
       package: "O pacote não é uma versão do Brain que este Brain aceite."
       ruby: "A versão nova pede outro Ruby, que ainda não está nesta máquina."
       stop: "O Brain não parou a tempo."
+      service_unreadable: "O Brain não conseguiu ler o arquivo do serviço de login, então não se desligou. Peça ao seu agente para reinstalar o Brain, que refaz esse arquivo, e tente de novo."
       backup: "Não consegui preparar a cópia dos dados para a atualização."
       migration: "Os dados não passaram para o formato novo. Seus dados de verdade nem foram tocados: só a cópia."
       service: "O Brain não ligou com a versão nova, ou não respondeu a tempo."
@@ -1918,6 +1924,7 @@ pt-BR:
     errors:
       nothing: "Marque pelo menos um item."
       service_needed: "Para remover as versões ou apagar os dados, remova também o serviço: ele abriria um Brain sem nada para rodar."
+      service_unreadable: "O Brain não consegue ler o arquivo do serviço de login, então não se desinstala: o sistema poderia ligar este Brain de novo. Peça ao seu agente para reinstalar o Brain, que refaz esse arquivo, e tente de novo."
       folder_name: "Para apagar os dados, digite o nome da pasta de dados: %{name}."
     unavailable: "Este Brain não foi instalado nesta máquina: não há serviço, ícone ou versões a remover."
     refusals:
@@ -4926,10 +4933,16 @@ pt-BR:
           icon: "O ícone do app"
           command: "O comando do Brain no terminal"
           versions: "As versões do Brain guardadas nesta máquina"
+        stop: "Desligar este Brain (o serviço de login fica)"
         delete_data: "Apagar também meus dados"
         confirmation: "Para apagar, digite o nome da pasta de dados: %{name}"
         submit: "Desinstalar"
         cancel: "Cancelar"
+      staying:
+        title: "Fica nesta máquina:"
+        other: "%{item}: é do Brain de outra pasta de dados."
+        unreadable: "%{item}: o Brain não consegue ler de quem é."
+        versions: "%{item}: ficam, porque o Brain não tem certeza de que nenhum outro Brain deste computador usa estas. Estão em %{folder}. Se não houver outro, você pode apagar essa pasta à mão."
       create:
         title: "Desinstalando o Brain"
         purpose: "O Brain para em instantes; esta é a última página que ele mostra."

@@ -24,6 +24,7 @@ pt-BR:
       sobre: "Sobre você"
       agente: "Seu agente"
       extensoes: "O que você quer usar"
+      maquina: "A máquina"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
     titles:
@@ -32,6 +33,7 @@ pt-BR:
       sobre: "Sobre você"
       agente: "Seu agente"
       extensoes: "O que você quer usar"
+      maquina: "A máquina"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
     purposes:
@@ -40,6 +42,7 @@ pt-BR:
       sobre: "Conte do seu trabalho ou envie um documento. O agente propõe o perfil; você confere e aplica."
       agente: "O agente que trabalha com o Brain. O Brain encontra os deste computador e destaca; quem escolhe e conecta é você."
       extensoes: "As extensões oficiais, uma frase cada. Marque o que quer; dá para mudar depois em Configurações › Extensões."
+      maquina: "Quando o Auto-sync roda e se o Brain liga junto com o sistema."
       app: "Uma janela só do Brain, com ícone próprio. Opcional."
       planejamento: "Monte à mão o que você quer alcançar. Nada é criado antes de você aprovar."
     card:
@@ -69,7 +72,7 @@ pt-BR:
       chosen: "Escolhido"
       new:
         title: "Começar do zero"
-        text: "Quem você é e quando trabalha. Dá para sair e voltar."
+        text: "Quem você é, quando trabalha e como o Brain roda nesta máquina. Dá para sair e voltar."
     introduction:
       title: "Quem é você"
       fields:

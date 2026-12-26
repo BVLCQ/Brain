@@ -1,0 +1,95 @@
+# A máquina, the setup's step (P8-04f; the owner's pick B of `wz-maquina`): the day's line, starting with the system and the
+# check of the computer, with the refusals, the history's words and the live job's.
+pt-BR:
+  setup:
+    machine:
+      auto_sync: "Quando o Auto-sync roda"
+      day:
+        caption: "%{day}, com os seus turnos"
+        described:
+          "on": "%{day}. Turnos: %{shifts}. Auto-sync: %{times}."
+          "off": "%{day}. Turnos: %{shifts}. O Auto-sync está desligado; ligado, roda às %{times}."
+          idle: "%{day}. Turnos: %{shifts}. Nenhum horário do Auto-sync."
+        none: "nenhum"
+        shift: "turno"
+        mark: "Auto-sync"
+        mark_off: "Auto-sync, quando você ligar"
+      login:
+        label: "Iniciar o Brain com o sistema"
+        why: "O Auto-sync, os backups e o agente precisam do Brain ligado, mesmo sem janela aberta."
+        now: "Mudar aqui não desliga o Brain agora. Pelo ícone ele sempre abre."
+        wsl: "Neste computador, ligado quer dizer que o Brain liga quando o WSL2 abre, e não quando você entra no Windows. O ícone abre os dois."
+        still_on: "Você tinha desligado, mas o sistema ainda abre o Brain. Desligue de novo."
+        elsewhere:
+          none: "Neste computador o Brain não liga sozinho: abra pelo ícone."
+          other: "Quem liga junto com o sistema é o Brain de outra pasta de dados, e o ícone abre aquele. Este não liga sozinho."
+          unreadable: "O Brain não consegue ler o arquivo do serviço de login, então não muda isso aqui. Peça ao seu agente para reinstalar o Brain."
+      check:
+        title: "Conferir esta máquina"
+        zone: "fuso %{zone}"
+        start: "Conferir a máquina"
+        again: "Conferir de novo"
+        checked: "Conferida em %{at}."
+        reads: "O Brain só olha: não instala nem muda nada."
+      container:
+        unneeded: "A memória está desligada, então o Brain não usa container."
+        missing: "O programa de containers que a memória usa não está instalado nesta máquina."
+        stopped: "O programa de containers que a memória usa está parado."
+        running: "O programa de containers que a memória usa está rodando."
+      systems:
+        title: "Como fica no Linux e no Windows"
+        here: "esta máquina"
+        what: "O que muda"
+        note: "O Brain se comporta igual nos três sistemas; muda só o que ele usa por baixo. No Windows, ele liga quando o WSL2 abre."
+        names:
+          macos: "macOS"
+          linux: "Linux"
+          wsl: "Windows (WSL2)"
+        rows:
+          service:
+            name: "Serviço de login"
+            macos: "launchd"
+            linux: "systemd do usuário"
+            wsl: "systemd no WSL2"
+          icon:
+            name: "Ícone"
+            macos: "na pasta Aplicativos"
+            linux: "na lista de programas"
+            wsl: "atalho no Windows"
+          app:
+            name: "Navegador que instala o app"
+            macos: "Safari, Chrome, Edge"
+            linux: "Chrome, Chromium, Edge"
+            wsl: "Edge, Chrome"
+          container:
+            name: "Container da memória"
+            macos: "OrbStack"
+            linux: "Docker"
+            wsl: "Docker no WSL2"
+    login_starts:
+      update:
+        "on": "O Brain vai ligar junto com o sistema."
+        on_wsl: "O Brain vai ligar quando o WSL2 abrir, e não quando você entrar no Windows."
+        "off": "O Brain não vai mais ligar junto com o sistema. Ele continua ligado agora e abre pelo ícone."
+    machine_checks:
+      create:
+        running: "A máquina já está sendo conferida. Espere terminar."
+  preferences:
+    refusals:
+      login_start_in_person: "%{action}: se o Brain liga junto com o sistema, só o dono decide, na Configuração, no passo A máquina"
+      login_start_none: "%{action}: neste computador o Brain não liga sozinho: abra pelo ícone."
+      login_start_other: "%{action}: quem liga junto com o sistema é o Brain de outra pasta de dados, e o ícone abre aquele. Este não liga sozinho."
+      login_start_unreadable: "%{action}: o Brain não consegue ler o arquivo do serviço de login, então não muda isso aqui. Peça ao seu agente para reinstalar o Brain."
+      login_start_refused: "%{action}: o sistema não aceitou a mudança, e nada mudou. Tente de novo."
+  activities:
+    actions:
+      preference_login_start_changed: "mudou se o Brain liga junto com o sistema"
+  runs:
+    kinds:
+      setup_machine_check:
+        title: "Conferir a máquina"
+        steps:
+          service: "Serviço de login"
+          container: "Container da memória"
+          disk: "Espaço em disco"
+          clock: "Relógio e fuso"

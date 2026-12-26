@@ -131,6 +131,7 @@ module Brain
 
           named = release_version
           raise Failure.new(:package, "the release says it is #{named.inspect}, not #{@version}") unless named == @version
+          raise Failure.new(:service_unreadable, "the login service's file cannot be read, so the service cannot be stopped") if @service.unreadable?
         end
 
         # What the unpacked release says it is, read from its own file: this program loads none of the release's code.

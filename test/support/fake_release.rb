@@ -165,7 +165,7 @@ class FakeInstallation
 
   # The login service as the updater drives it: stop and start answer, and are written down in the order they happen.
   class Service
-    attr_accessor :running, :stops, :starts
+    attr_accessor :running, :stops, :starts, :unreadable
     attr_reader :installation, :release
 
     def initialize(installation)
@@ -193,6 +193,8 @@ class FakeInstallation
       self.running = false
       start
     end
+
+    def unreadable? = unreadable
 
     def environment = {}
   end

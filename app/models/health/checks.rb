@@ -205,10 +205,11 @@ module Health::Checks
     end
   end
 
-  # The login service that opens Brain when the owner logs in (spec/08 §2 step 5).
+  # The login service that opens Brain when the owner logs in (spec/08 §2 step 5), or does not, as he chose.
   def service
     case state = machine.service
-    when :checkout, :running then finding :service, "ok", state
+    when :running then finding :service, "ok", machine.system_name == "wsl" ? :running_wsl : :running
+    when :checkout, :off then finding :service, "ok", state
     when :disabled then finding :service, "aviso", state, fix: "service"
     when :missing then finding :service, "erro", state
     else finding :service, "aviso", state

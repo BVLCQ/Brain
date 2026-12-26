@@ -21,7 +21,7 @@ module RoutePages
     "runs#show" => %w[ /execucoes/9101 /execucoes/9102 /execucoes/9103 /execucoes/9104 /execucoes/9105 ],
     "conversations#show" => %w[ /perguntas/9101 /perguntas/9102 ],
     "conversations#edit" => %w[ /perguntas/9101/renomear ],
-    "setup/steps#show" => %w[ /configuracao/inicio /configuracao/voce /configuracao/sobre /configuracao/agente /configuracao/extensoes /configuracao/app /configuracao/planejamento ]
+    "setup/steps#show" => %w[ /configuracao/inicio /configuracao/voce /configuracao/sobre /configuracao/agente /configuracao/extensoes /configuracao/maquina /configuracao/app /configuracao/planejamento ]
   }.freeze
 
   # Its address names a step of the setup, not a record: a fresh install opens it too, and before anything else.

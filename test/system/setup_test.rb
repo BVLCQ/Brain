@@ -74,6 +74,12 @@ class SetupSystemTest < ApplicationSystemTestCase
     find("main h1").click
     press "q"
     assert_selector "h1", text: "Início"
+
+    visit Setup.new.steps.last.path
+    assert_selector "h1", text: Setup.new.steps.last.title
+    find("main h1").click
+    press :control, :enter
+    assert_selector "h1", text: "Início"
     assert_no_selector "[data-setup]"
   end
 

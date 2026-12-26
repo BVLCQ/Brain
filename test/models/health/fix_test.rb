@@ -190,6 +190,12 @@ class Health::FixTest < ActiveSupport::TestCase
     assert_equal 1, Event.where(action: "health_service_repaired").count
   end
 
+  test "leaves off a login start the owner turned off" do
+    @health_machine.service = :off
+    acting_as(:owner) { Health::Fix[:service].run(@health_machine) }
+    assert_equal [ 0, :off ], [ @health_machine.enabled, @health_machine.service ]
+  end
+
   # P-05: a file renamed or moved by hand in the originals' folder is found by its bytes and put back; the undo puts it
   # where the owner had it.
   test "puts a renamed original back where Brain stored it, and its undo puts it back where it was found" do

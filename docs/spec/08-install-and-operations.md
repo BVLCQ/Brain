@@ -85,7 +85,18 @@ idempotent: running it again checks and repairs.
    Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
    (B-09, B-10). Until the switch the label is `app.brain3.default` (§7), and the port is recorded in `<data>/port`
    and kept on the next run. Where no service manager answers (a container, WSL2 without systemd), the installer
-   starts Brain detached, says so, and says how to turn systemd on in WSL2.
+   starts Brain detached, says so, and says how to turn systemd on in WSL2. **Starting with the system** is on, unless the
+   owner turned it off in the step A máquina (§4, P8-04f). His choice is `<data>/login-start` (`on` or `off`; no file is on),
+   beside the databases and read without them. The installer, a new version included, starts Brain now and leaves the service
+   as he chose: `launchctl disable` on macOS (launchd loads no disabled service, so the installer enables it for the start),
+   the unit left disabled under systemd. When the system refuses, or the choice cannot be read (the login then stays as the
+   system has it), the installer warns. When the system does not say how it has it either, no start changes the login. Under WSL2 it is WSL's start that opens Brain, not Windows' (Q-78).
+
+   Every Brain of a machine has the same service name, so whose the service is, is told by the data folder its file names. The
+   installer takes the service for the folder it installs, and warns when it was another's. Nothing else touches a service
+   whose file names another folder, or cannot be read: the icon, an update and Desinstalar start and stop their own Brain
+   with no service, and where the file cannot be read a stop and a restart refuse; an update, a restore or Desinstalar then
+   refuses before it touches anything, and says why.
 6. Install the **app icon** and the CLI on PATH (§3): `~/.local/bin/brain3`, and `~/.local/bin/brain` too when no other
    program holds that name, there or anywhere on PATH (Brain 2's CLI does, B-10). Each is a small script that runs the
    release's `bin/brain` with the service's Ruby, so no Ruby on PATH and nothing of the owner's shell is needed.
@@ -142,7 +153,8 @@ and does four things, in order:
    `systemctl --user start`, or, with no service manager, Brain started detached with the environment the installer
    recorded in `<data>/service.env` and nothing of the caller's. A restart there first stops the Brain its pid file
    names; as in the installer, one that exited but is still a zombie, which nothing reaps in a container with no init
-   (issue #277), counts as stopped.
+   (issue #277), counts as stopped. With "Iniciar com o sistema" off (§2 step 5) the icon starts Brain all the same, for this
+   session, and the choice stays off (Q-64); so do an update's and a restore's restart.
 2. **Ask for an update check in the background** (§5): the release's `bin/rails brain:update:check`, detached, when the
    release has it (P8-05 adds it). Opening never waits for it, and its failure changes nothing. The installer's own
    `brain3 open` skips it (`--no-update-check`), and skips asking the browsers for their tabs too (`--no-focus`):
@@ -251,6 +263,17 @@ conversa" (B-13):
 - `voce` needs a name, how to be called and one shift, and an e-mail that is one, if he gives it. Continuar writes his
   `Person` (how he is called, with the full name as an alias) and his `Profile` together. Only he may, in person, and it is no
   command. Sent again, it corrects both. Shifts are saved as he adds them, by `settings.shift_add` and `settings.shift_remove`.
+- `maquina` (P8-04f, the owner's pick B of `wz-maquina`) asks for nothing he alone knows, so it is never missing. It has:
+  - the Auto-sync's switches and times, by Rotina's own commands, over a drawing of his first working day: its shifts, and
+    each time, dimmed while the Auto-sync is off;
+  - "Iniciar o Brain com o sistema" (§2 step 5): his in person, no command, in the history with an undo. Brain changes only the
+    service whose file names its own data folder. Anywhere else (a checkout, a preview, a second data folder, no service
+    manager) it draws no switch and says why: "Neste computador o Brain não liga sozinho: abra pelo ícone.", or that another
+    folder's Brain has the service and the icon, or that the service's file cannot be read. The switch shows what
+    the system will do at the next login, and the card says so when he had turned it off; turning it off again asks the system
+    again. Under WSL2 the card and the answer say that it is WSL2's opening that starts Brain;
+  - "Conferir a máquina": a live job, one at a time, that reads the login service, the memory's container (skipped while memory
+    is off), the disk and the clock, in Saúde's words, and changes nothing.
 
 **Sobre você, and Pular** (P8-04b):
 
@@ -530,7 +553,8 @@ them, the live job's steps, how the last update ended, and Novidades.
     and sends the owner to Rotina;
   - clock and time zone (the machine's own, never a fallback);
   - the login service (when its file is gone there is no fix: the row sends the owner to the icon, and to his agent to
-    reinstall);
+    reinstall). One the owner keeps from opening Brain at login (§2 step 5) is ok, and the safe fix leaves it so; one the
+    system opens all the same, and one of another data folder, are warnings with no fix here;
   - the update (P8-05): a newer version waits, or the last update was switched back (a warning), or its switch-back could
     not finish (an error); it reads the files the check and the updater keep, never the network.
 
@@ -635,6 +659,15 @@ install log.
   - As built (P8-07), the gate lists the service, the icon, the command and the versions, all ticked to start. The
     agent registrations come with the agents' own connect task (P4-08). Removing the versions or the data takes the
     service too.
+  - What another data folder's Brain has, or may be using, stays, and the page says what and why before the press (P8-04f): the
+    service when its file names another folder (its box then stops this Brain alone); the icon and the command when `brain3`
+    names another folder or cannot be read; and the versions in any of these cases, or when the app folder may serve a second
+    Brain (`<app>/shared`, which the installer writes when it takes the service or the command from another data folder's
+    Brain or from one it cannot tell, or an installed Brain in the standard data folder). Folders are compared resolved: a
+    slash at the end or a link is no other folder. In doubt, the versions stay; the mark is never cleared, so the page says
+    that Brain is not certain, and where the versions are, to be deleted by hand.
+  - While the service's file cannot be read, nothing is removed at all, and the page asks for a reinstall first, which writes
+    that file again: the system could start this Brain over deleted data. The uninstaller refuses by itself too.
   - It removes only what carries Brain 3's mark, so Brain 2's `brain` stays. The data folder goes only when its exact
     name is typed (spaces around it aside), and never when it is the home folder, one above it, or one right under
     the root.

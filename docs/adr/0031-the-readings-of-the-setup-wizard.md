@@ -79,6 +79,10 @@ the three about his agent and his extensions by P8-04c.
 20. **"The agent's sources" (N-09) are the source extensions with no routine of their own.** Repositórios git has one: Brain fetches
    the repositories itself, with his own credentials, and the pick leaves it unticked. The plan said every source.
    *Fallback:* it comes ticked too.
+21. **Starting with the system is the owner's in person, and a file, not a row** (P8-04f). It changes the computer, and the
+    installer reads it with no database, so it is `<data>/login-start`; the history records it and undoes it. Every Brain of a
+    machine has the same service name, so Brain changes only a service whose file names its own data folder. *Fallback:* a
+    command, with the owner's word.
 
 ## Consequences
 

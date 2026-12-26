@@ -42,7 +42,8 @@ Q-70 came up planning the source extensions (P4-13, split
 into six rows by P4-13a) and is the owner's: it decides how far the restriction of an Auto-sync round may open so that it
 reads his connectors. **P4-13e waits for it.** Q-73 to Q-75 came up building the declarative package (P7-01b) and are the
 owner's: they decide whether an extension's skill goes to an agent's folder, what happens when the files of one that
-is on change, and who turns on a package that brings one.
+is on change, and who turns on a package that brings one. Q-78 came up building the setup's A máquina (P8-04f), is the
+owner's, and blocks no row: it decides whether Brain starts with Windows itself.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1174,3 +1175,16 @@ would relay your yes is the one that will follow the text, and what you say yes 
 
 **Recommendation: A.** **Default until the owner answers: A, built in P7-01b.** An extension that brings no skill is turned on
 as before.
+
+### Q-78 On Windows, does Brain start with Windows, or with WSL? (2026-12-25)
+
+"Iniciar o Brain com o sistema" registers Brain in the Linux that WSL2 runs. Windows does not open WSL2 by itself when you log
+in: Brain starts when something opens it, the Brain 3 icon included.
+
+| Option | Trade-off |
+|---|---|
+| **A** With WSL2, as now, and the screen says so | nothing of Brain's is left in Windows but the icon; until you open the icon, no Auto-sync and no backup run ← **recommended** |
+| B With Windows: an entry in Windows' own startup list opens WSL2 | Brain is there as on a Mac; one more thing in Windows to install, keep and take out, and WSL2 takes memory from the login on |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P8-04f.** If B: a row of its own, after P8-08 has a
+Windows machine to try it on.

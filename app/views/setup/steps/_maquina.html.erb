@@ -1,0 +1,69 @@
+<%# A máquina, the owner's pick B of `wz-maquina` ("Linha do dia"): the times of the Auto-sync drawn over his shifts, then
+    whether Brain opens with the system and the check of this computer side by side, and how the three systems differ,
+    folded. The Auto-sync's card is Rotina's own, with its commands. %>
+<%= render "configurations/routines/auto_sync", settings: @auto_sync, suggested_time: @suggested_time, next_round: @next_round,
+  title: t("setup.machine.auto_sync"), day: @day, return_to: @step.path %>
+
+<div class="grid items-start gap-4 lg:grid-cols-2">
+  <section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="setup-login-start">
+    <div class="card-body gap-2">
+      <% elsewhere = @login_start ? @login_start.elsewhere : :none %>
+      <% if elsewhere.nil? %>
+        <% on = @login_start.on? %>
+        <div class="flex items-center gap-3" data-login-start="<%= on ? "on" : "off" %>">
+          <%= hotkey_button_to setup_login_start_path, { method: :patch, params: { enabled: (!on).to_s }, class: "toggle toggle-sm shrink-0", form: { class: "contents" },
+            role: "switch", aria: { checked: on, labelledby: "setup-login-start", describedby: "setup-login-why" } }, key: "i" do %><% end %>
+          <h2 id="setup-login-start" class="font-medium"><%= t("setup.machine.login.label") %></h2>
+        </div>
+        <p id="setup-login-why" class="text-sm text-muted"><%= t("setup.machine.login.why") %></p>
+        <% if @system == "wsl" %><p class="text-sm" data-login-wsl><%= t("setup.machine.login.wsl") %></p><% end %>
+        <% if @login_start.refused_off? %><p class="text-sm text-warning" data-login-still-on><%= t("setup.machine.login.still_on") %></p><% end %>
+        <p class="text-xs text-muted"><%= t("setup.machine.login.now") %></p>
+      <% else %>
+        <h2 id="setup-login-start" class="font-medium"><%= t("setup.machine.login.label") %></h2>
+        <p class="text-sm text-muted" data-login-start="elsewhere"><%= t(elsewhere, scope: "setup.machine.login.elsewhere") %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="setup-check">
+    <div class="card-body gap-3">
+      <h2 id="setup-check" class="text-lg font-semibold"><%= t("setup.machine.check.title") %></h2>
+      <p class="text-sm text-muted"><%= t("configurations.instance.show.systems.#{@system}") %> · <%= t("setup.machine.check.zone", zone: @zone.tzinfo.name) %></p>
+      <% if @check %>
+        <%= render "runs/run", run: @check, activity: false, note: (t("setup.machine.check.checked", at: settings_time(@check.finished_at)) if @check.succeeded?) %>
+      <% else %>
+        <p class="text-sm text-muted"><%= t("setup.machine.check.reads") %></p>
+      <% end %>
+      <div><%= hotkey_button_to t(@check ? "setup.machine.check.again" : "setup.machine.check.start"), setup_machine_check_path, key: "m",
+        class: "btn btn-sm btn-soft", form: { class: "contents" }, disabled: Setup::MachineCheck.under_way?(@check) %></div>
+    </div>
+  </section>
+</div>
+
+<details id="setup-systems" class="collapse collapse-arrow border border-base-300 bg-base-100">
+  <summary class="collapse-title text-sm"><%= t("setup.machine.systems.title") %></summary>
+  <div class="collapse-content flex flex-col gap-2">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="<%= t("setup.machine.systems.title") %>">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only"><%= t("setup.machine.systems.what") %></span></th>
+            <% t("setup.machine.systems.names").each do |system, name| %>
+              <th scope="col"><%= name %><% if system.to_s == @system %> <span class="badge badge-soft badge-primary badge-xs"><%= t("setup.machine.systems.here") %></span><% end %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% t("setup.machine.systems.rows").each_value do |row| %>
+            <tr>
+              <th scope="row" class="font-medium"><%= row[:name] %></th>
+              <% t("setup.machine.systems.names").each_key do |system| %><td class="<%= "bg-base-200" if system.to_s == @system %>"><%= row[system] %></td><% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-muted"><%= t("setup.machine.systems.note") %></p>
+  </div>
+</details>

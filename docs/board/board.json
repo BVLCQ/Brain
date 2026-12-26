@@ -3110,8 +3110,13 @@
       "title": "Configuração 8 · A máquina",
       "route": "/configuracao/maquina",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sets Auto-sync times and starting Brain at login.",
+      "status": "live",
+      "purpose": "The owner sets when Auto-sync runs, over his shifts, and whether Brain starts with the system.",
+      "rules": [
+        "Starting with the system is his in person, and drawn only where a login opens this very Brain (spec/08 §4).",
+        "Turned off, it stays off through a new install, an update and the icon, which still opens Brain (Q-64).",
+        "Conferir a máquina only reads: the login service, the container, the disk and the clock."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -3119,13 +3124,19 @@
           "items": []
         },
         {
-          "kind": "field",
-          "text": "Horários do Auto-sync"
+          "kind": "form",
+          "text": "Quando o Auto-sync roda",
+          "items": [
+            "O dia, com os turnos e os horários",
+            "Ligado",
+            "Horários"
+          ]
         },
         {
           "kind": "cards",
           "items": [
-            "Abrir o Brain ao entrar: sim"
+            "Iniciar o Brain com o sistema",
+            "Conferir esta máquina"
           ]
         },
         {

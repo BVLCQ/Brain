@@ -19,7 +19,7 @@
 #      so the version that ran comes up with its own rows;
 #   8. one login service, `app.brain3.default` (B-09, B-10): a launchd agent on macOS, a systemd user unit on Linux
 #      and WSL2; with no service manager to talk to (a container, WSL2 without systemd) Brain starts now, detached,
-#      and the installer says so;
+#      and the installer says so. It opens Brain at login, unless the owner turned that off (<data>/login-start, P8-04f);
 #   9. the `brain3` command in ~/.local/bin (and `brain`, when no other program has that name) and the app icon, which
 #      runs `brain3 open` (P8-03; spec/08 §3): Brain 3.app on macOS, a .desktop entry on Linux, a Windows shortcut
 #      under WSL2, each named Brain 3 until the switch so it never takes Brain 2's place (B-10);
@@ -725,16 +725,108 @@ write_service_env() {
   service_environment >"$DATA_DIR/service.env.tmp" && mv -f "$DATA_DIR/service.env.tmp" "$DATA_DIR/service.env"
 }
 
-register_service() {
-  write_service_env || { err "não consegui escrever $DATA_DIR/service.env"; return 1; }
+# The owner's choice on "Iniciar o Brain com o sistema" (A máquina, P8-04f): off only when he said so, and unknown when the
+# file is there and cannot be read. The launcher reads the same file (Brain::Launcher::Instance#login_choice).
+login_choice() {
+  [ -e "$DATA_DIR/login-start" ] || { printf 'on'; return; }
+  _lc_text=$(cat "$DATA_DIR/login-start" 2>/dev/null) || { printf 'unknown'; return; }
+  if [ "$_lc_text" = off ]; then printf 'off'; else printf 'on'; fi
+}
+
+# Whether the system opens the service at login: on, off, or unknown when it does not say.
+system_login() {
   case "$SERVICE" in
     launchd)
+      _sl_list=$(launchctl print-disabled "gui/$(id -u)" 2>/dev/null) || { printf 'unknown'; return; }
+      if printf '%s\n' "$_sl_list" | grep -Eq "\"$LABEL\" => (disabled|true)"; then printf 'off'; else printf 'on'; fi ;;
+    systemd)
+      case "$(systemctl --user is-enabled "$LABEL.service" 2>/dev/null)" in
+        '') printf 'unknown' ;;
+        enabled) printf 'on' ;;
+        *) printf 'off' ;;
+      esac ;;
+    *) printf 'unknown' ;;
+  esac
+}
+
+# How the service is to open Brain at login: his choice, or, when that cannot be read, how the system has it now. With
+# neither to go by it is unknown, and the start leaves the login as it is.
+login_wanted() {
+  _lw_choice=$(login_choice)
+  if [ "$_lw_choice" = unknown ]; then system_login; else printf '%s' "$_lw_choice"; fi
+}
+
+# A refusal, or an answer that was lost, may have done it all the same: the system is asked before he is warned.
+warn_still_on() {
+  [ "$(system_login)" != off ] || return 0
+  warn "o Brain vai abrir sozinho quando você entrar, porque o sistema não aceitou a sua escolha; desligue de novo em Configuração, no passo A máquina."
+}
+
+# Whether two names are of one folder, however each is written: with a slash at the end, or through a link.
+# shellcheck disable=SC3013 # dash, bash and busybox all have -ef
+same_folder() { [ "$1" = "$2" ] || [ "$1" -ef "$2" ]; }
+
+# The data folder a login service's file names, as write_launchd_plist or write_systemd_unit wrote it; nothing when it names none.
+service_folder() {
+  case "$SERVICE" in
+    launchd)
+      LC_ALL=C sed -n '/<key>BRAIN_DATA_DIR<\/key>/{n;s/^ *<string>\(.*\)<\/string>$/\1/p;}' "$1" 2>/dev/null |
+        LC_ALL=C sed -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e 's/&amp;/\&/g' ;;
+    systemd)
+      LC_ALL=C sed -n 's/^Environment="BRAIN_DATA_DIR=\(.*\)"$/\1/p' "$1" 2>/dev/null |
+        LC_ALL=C sed -e 's/%%/%/g' -e 's/\\\(.\)/\1/g' ;;
+  esac
+}
+
+# The service or the command was another data folder's Brain's, or whose it was cannot be told: that Brain may run from this app
+# folder, so Desinstalar keeps the versions (Brain::Launcher::Instance#app_shared?). Written before either is taken over.
+mark_shared() {
+  : >"$APP_DIR/shared" || { err "não consegui escrever em $APP_DIR"; return 1; }
+}
+
+# Every Brain of a machine has the same service name, so the one installed last has the service: he is told when it was another's.
+note_taken_over() {
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  _nt_folder=$(service_folder "$1")
+  if same_folder "$_nt_folder" "$DATA_DIR"; then return 0; fi
+  mark_shared || return 1
+  [ -z "$_nt_folder" ] ||
+    warn "o serviço de login era do Brain de outra pasta de dados. Agora ele é deste; o outro não abre mais sozinho."
+}
+
+# launchd loads no service that is disabled, so it is enabled first: one he keeps from opening at login, for this start alone,
+# and one that an earlier Brain, whose data folder is gone, left disabled.
+start_launchd() {
+  _st_service="gui/$(id -u)/$LABEL"
+  [ "$LOGIN" = unknown ] || launchctl enable "$_st_service"
+  launchctl bootstrap "gui/$(id -u)" "$LAUNCHD_PLIST"
+  _st_status=$?
+  if [ "$LOGIN" = off ] && ! launchctl disable "$_st_service"; then warn_still_on; fi
+  return $_st_status
+}
+
+start_systemd() {
+  systemctl --user daemon-reload || return 1
+  case "$LOGIN" in
+    off) systemctl --user disable "$LABEL.service" || warn_still_on ;;
+    on) systemctl --user enable "$LABEL.service" || return 1 ;;
+  esac
+  systemctl --user restart "$LABEL.service"
+}
+
+register_service() {
+  write_service_env || { err "não consegui escrever $DATA_DIR/service.env"; return 1; }
+  LOGIN=$(login_wanted)
+  case "$SERVICE" in
+    launchd)
+      note_taken_over "$LAUNCHD_PLIST" || return 1
       write_launchd_plist || { err "não consegui escrever $LAUNCHD_PLIST"; return 1; }
-      launchctl bootstrap "gui/$(id -u)" "$LAUNCHD_PLIST" || { err "o launchd recusou o serviço $LABEL"; return 1; }
+      start_launchd || { err "o launchd recusou o serviço $LABEL"; return 1; }
       printf 'serviço de login: launchd %s\n' "$LABEL" ;;
     systemd)
+      note_taken_over "$SYSTEMD_UNIT" || return 1
       write_systemd_unit || { err "não consegui escrever $SYSTEMD_UNIT"; return 1; }
-      if ! { systemctl --user daemon-reload && systemctl --user enable "$LABEL.service" && systemctl --user restart "$LABEL.service"; }; then
+      if ! start_systemd; then
         err "o systemd recusou o serviço $LABEL.service"
         return 1
       fi
@@ -747,6 +839,10 @@ register_service() {
         warn "não há um gerenciador de serviços para registrar o Brain ao entrar; ele já está rodando e o ícone o inicia depois."
       fi
       printf 'serviço de login: nenhum; Brain iniciado sem serviço\n' ;;
+  esac
+  case "$(login_choice)" in
+    off) printf 'o Brain não abre sozinho quando você entra, como você escolheu\n' ;;
+    unknown) warn "não consegui ler a sua escolha sobre abrir o Brain com o sistema; ficou como estava. Veja em Configuração, no passo A máquina." ;;
   esac
 }
 
@@ -799,9 +895,18 @@ write_command() {
   command_wrapper >"$1.partial" && chmod 755 "$1.partial" && mv -f "$1.partial" "$1"
 }
 
+# The data folder a command names, as command_wrapper wrote it.
+command_folder() {
+  LC_ALL=C sed -n "s/^BRAIN_DATA_DIR='\(.*\)'\$/\1/p" "$1" | LC_ALL=C sed "s/'\\\\''/'/g"
+}
+
 install_launcher() {
   mkdir -p "$HOME/.local/bin" || return 1
   BRAIN_COMMAND="$HOME/.local/bin/brain3"
+  if [ ! -L "$BRAIN_COMMAND" ] && grep -q '^# brain3-command:' "$BRAIN_COMMAND" 2>/dev/null &&
+    ! same_folder "$(command_folder "$BRAIN_COMMAND")" "$DATA_DIR"; then
+    mark_shared || return 1
+  fi
   write_command "$BRAIN_COMMAND"
   case $? in
     0) printf 'comando: %s\n' "$BRAIN_COMMAND" ;;

@@ -18,6 +18,10 @@ module Brain
     # - `command`: ~/.local/bin/brain3, and ~/.local/bin/brain when it is Brain 3's;
     # - `versions`: the app folder, with every version and `current`.
     #
+    # Another data folder's Brain may be on this machine too, with the one service, icon and command, or running from the same
+    # app folder: what is its own, or may be, stays (`staying`). While the service's file cannot be read nothing is removed at
+    # all (`blocked?`): the system may start this Brain again over data that were deleted. Installing again writes that file.
+    #
     # The data folder stays, unless the owner also asked to delete it and typed its name (`confirms?`). Removing the
     # versions or the data takes the service too: a service left behind would start a Brain with nothing to run.
     #
@@ -28,7 +32,6 @@ module Brain
       Error = Class.new(StandardError)
 
       ITEMS = %w[ service icon command versions ].freeze
-      COMMAND_MARK = "# brain3-command:"
 
       # The Windows shortcut goes only when it is Brain 3's (its description is the mark Icon gave it).
       REMOVE_SHORTCUT = <<~PS1
@@ -61,6 +64,16 @@ module Brain
         name = Pathname(data_dir).basename.to_s
         !name.empty? && typed.to_s.strip == name
       end
+
+      # The items that stay whatever is ticked, each with why: it is another data folder's (:other), or whose it is cannot be
+      # read (:unreadable). The versions go only when the service and the command are this folder's or nobody's, and nothing
+      # else says that another Brain runs from the app folder (Instance#app_shared?).
+      def self.staying(instance)
+        service, command = [ instance.login_service, instance.command_owner ].map { it if %i[ other unreadable ].include?(it) }
+        { "service" => service, "icon" => command, "command" => command, "versions" => service || command || (:other if instance.app_shared?) }.compact
+      end
+
+      def self.blocked?(instance) = instance.login_service == :unreadable
 
       def initialize(instance, runner:)
         @instance = instance
@@ -101,6 +114,11 @@ module Brain
         delete_data = !confirmation.nil?
         check!(items, delete_data, confirmation)
 
+        # Asked before anything goes: the service's file, which says whose it is, is the first to go.
+        staying = self.class.staying(@instance)
+        stop_detached if items.include?("service") && staying["service"]
+        items -= staying.keys
+
         removed = []
         removed << "service" if items.include?("service") && remove_service
         removed << "icon" if items.include?("icon") && remove_icon
@@ -111,6 +129,7 @@ module Brain
       end
 
       def check!(items, delete_data, confirmation)
+        raise Error, "o arquivo do serviço de login não pode ser lido: instale o Brain de novo, que refaz esse arquivo, e tente outra vez" if self.class.blocked?(@instance)
         raise Error, "nada a remover" if items.empty? && !delete_data
         raise Error, "remover as versões ou apagar os dados também remove o serviço" if (items.include?("versions") || delete_data) && !items.include?("service")
         raise Error, "o nome digitado não é o da pasta de dados" if delete_data && !self.class.confirms?(confirmation, @instance.data_dir)
@@ -168,11 +187,7 @@ module Brain
         end
 
         def remove_commands
-          [ Instance::COMMAND, "brain" ].map { @instance.home.join(".local/bin", it) }.select { ours?(it) }.each(&:delete).any?
-        end
-
-        def ours?(command)
-          command.file? && !command.symlink? && command.each_line.first(2).any? { it.start_with?(COMMAND_MARK) }
+          [ Instance::COMMAND, "brain" ].map { @instance.home.join(".local/bin", it) }.select { @instance.command_owner(it) == :ours }.each(&:delete).any?
         end
 
         def remove_data

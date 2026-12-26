@@ -1,6 +1,8 @@
 require "test_helper"
+require_relative "../support/login_service"
 require "open3"
 require "digest"
+require_relative "../support/fake_launcher_runner"
 
 # script/install (P8-02; spec/08 §2; B-03, B-05, B-06, B-09, B-10), run for real by sh against a fake machine: a
 # temporary HOME and TMPDIR, a PATH holding only stubs for the system's tools (uname, sysctl, id, curl, mise,
@@ -282,7 +284,8 @@ class InstallerTest < ActiveSupport::TestCase
     if (plutil = tool("plutil"))
       assert system(plutil, "-lint", "-s", @home.join("Library/LaunchAgents/#{LABEL}.plist").to_s), "the plist is not a valid property list"
     end
-    assert_equal [ "print gui/#{Process.uid}", "print gui/#{Process.uid}/#{LABEL}", "bootstrap gui/#{Process.uid} #{@home}/Library/LaunchAgents/#{LABEL}.plist" ],
+    assert_equal [ "print gui/#{Process.uid}", "print gui/#{Process.uid}/#{LABEL}", "enable gui/#{Process.uid}/#{LABEL}",
+      "bootstrap gui/#{Process.uid} #{@home}/Library/LaunchAgents/#{LABEL}.plist" ],
       calls("launchctl")
 
     # The one-time code is brain3 open's to mint and hand over (Brain::Launcher::Handoff); the installer never holds one.
@@ -567,6 +570,168 @@ class InstallerTest < ActiveSupport::TestCase
     assert_equal 2, calls("launchctl").grep(/\Abootstrap /).size
   end
 
+  # "Iniciar o Brain com o sistema" turned off (P8-04f, Q-64): the service manager keeps the service from login, the file
+  # says why, and a run of the installer starts Brain now and leaves both as they are.
+  test "keeps Brain from opening at login on a new install of the same version, on each system, once the owner turned it off" do
+    { mac: "Library/Application Support/Brain", linux: ".local/share/brain", wsl2: ".local/share/brain" }.each do |machine, folder|
+      @state.join("up").delete if @state.join("up").exist?
+      assert install(machine).ok?
+      assert_not login_disabled?, "#{machine}: a first install opens Brain at login"
+      choice = @home.join(folder, "login-start")
+      choice.write("off\n")
+      @state.join("login-disabled").write("")
+
+      result = install(machine)
+      assert result.ok?, "#{machine}: #{result.output}"
+      assert @state.join("up").exist?, "#{machine}: Brain did not start now"
+      assert login_disabled?, "#{machine}: the new install turned it on again"
+      assert_equal "off\n", choice.read, machine
+
+      choice.write("on\n")
+      assert install(machine).ok?
+      assert_not login_disabled?, "#{machine}: on again is on again"
+      FileUtils.rm_rf([ @home.join(folder), @home.join(".local/share/brain-app") ])
+    end
+    named = (calls("launchctl") + calls("systemctl")).flat_map { it.split(" ", 3).last.scan(%r{(?<![\w/])/\S+}) }
+    assert named.any?
+    assert named.all? { it.start_with?(@root.to_s) }, "a service of this machine was named: #{named}"
+  end
+
+  test "opens Brain at login on a machine where an earlier Brain, gone with its data, was kept from it" do
+    @state.join("login-disabled").write("")
+    result = install(:mac)
+
+    assert result.ok?, result.output
+    assert_not login_disabled?
+  end
+
+  test "says so when the system does not keep Brain from login again, and when the start itself fails still does" do
+    data = @home.join("Library/Application Support/Brain").tap(&:mkpath)
+    data.join("login-start").write("off")
+    refused = install(:mac, "FAKE_DISABLE_FAIL" => "1")
+    assert refused.ok?, refused.output
+    assert_includes refused.stdout, "⚠ o Brain vai abrir sozinho quando você entrar"
+
+    @home.join("Library/LaunchAgents/#{LABEL}.plist").delete
+    failed = install(:mac, "FAKE_BOOTSTRAP_FAIL" => "1")
+    assert_not failed.ok?
+    assert login_disabled?, "a start that failed left Brain opening at login"
+  end
+
+  # The installer's row of the matrix (LoginMatrixTest): what the file says × what the system says × whose the service was.
+  # Every install takes the one login service for its own folder, so what it leaves is always its own; the acts are read
+  # from the stubs' logs. One Brain is installed, and each meeting is an install of the same version over it.
+  { mac: [ "darwin24", "launchctl" ], linux: [ "linux-gnu", "systemctl" ] }.each do |machine, (os, manager)|
+    test "leaves the login as each meeting of the file, the system and the service asks, on #{machine}" do
+      assert install(machine).ok?
+      instance = Brain::Launcher::Instance.new(env: {}, home: @home, host_os: os, kernel_release: "6.8.0")
+      service = instance.macos? ? instance.launchd_plist : instance.systemd_unit
+      ours = service.read
+
+      login_cells.each do |file, system, whose|
+        cell = [ machine, file, system, whose ].join(" · ")
+        meet(instance.login_start_path, service, file:, system:, whose:, ours:)
+        result = install(machine, **(system == :absent ? { "FAKE_NO_LAUNCHD" => "1", "FAKE_NO_SYSTEMD" => "1" } : {}))
+        assert result.ok?, "#{cell}: #{result.output}"
+
+        off = file == :off || (file == :unreadable && system == :off)
+        acts = calls(manager).filter_map { it[/\b(enable|disable)\b/] }
+        if system == :absent
+          assert_empty acts, cell
+        else
+          assert_equal machine == :mac ? [ "enable", *("disable" if off) ] : [ off ? "disable" : "enable" ], acts, cell
+          assert_equal [ off, :ours ], [ login_disabled?, instance.login_service ], cell
+          assert_equal whose == :other, result.stdout.include?("era do Brain de outra pasta de dados"), "#{cell}: whose it was"
+          assert_equal %i[ other unreadable ].include?(whose), shared_mark.exist?, "#{cell}: the mark that keeps the versions"
+        end
+        assert_equal file == :off, install_logs.map(&:read).join.include?("como você escolheu"), "#{cell}: his choice, in the log"
+        assert_equal file == :unreadable, result.stdout.include?("não consegui ler a sua escolha"), "#{cell}: a choice it cannot read"
+      end
+    end
+  end
+
+  test "leaves the login as it is when neither the choice nor the system can be read, and warns of no refusal that was none" do
+    { mac: "Library/Application Support/Brain", linux: ".local/share/brain" }.each do |machine, folder|
+      assert install(machine).ok?
+      choice = @home.join(folder, "login-start").tap(&:mkpath)
+      FileUtils.rm_f([ @state.join("launchctl.log"), @state.join("systemctl.log") ])
+      silent = install(machine, "FAKE_LOGIN_SILENT" => "1")
+      assert silent.ok?, silent.output
+      assert_empty (calls("launchctl") + calls("systemctl")).grep(/\b(enable|disable) /), machine
+      assert_includes silent.stdout, "ficou como estava"
+
+      choice.rmdir
+      choice.write("off")
+      lost = install(machine, "FAKE_DISABLE_LOST" => "1")
+      assert lost.ok?, lost.output
+      assert login_disabled?
+      assert_not_includes lost.stdout, "vai abrir sozinho", machine
+      FileUtils.rm_rf([ @home.join(folder), @home.join(".local/share/brain-app"), @state.join("login-disabled"), @state.join("up") ])
+    end
+  end
+
+  # Desinstalar of either then keeps the versions (Brain::Launcher::UninstallerTest).
+  test "says in the app folder that Brains of two data folders run from it, however the first is named" do
+    app = @home.join(".local/share/brain-app")
+    first = @root.join("d'água da padaria")
+    2.times { assert install(:linux, "BRAIN_DATA_DIR" => first.to_s).ok? }
+    instance = ->(folder) { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => folder.to_s }, home: @home, host_os: "linux-gnu", kernel_release: "6.8.0") }
+    assert_equal [ :ours, false ], [ instance.(first).command_owner, app.join("shared").exist? ], "the same folder again is no second Brain"
+
+    assert install(:linux, "BRAIN_DATA_DIR" => @root.join("segunda").to_s).ok?
+    assert app.join("shared").exist?
+    assert_equal %i[ other ours ], [ first, @root.join("segunda") ].map { instance.(it).command_owner }
+    assert_equal({ "versions" => :other }, Brain::Launcher::Uninstaller.staying(instance.(@root.join("segunda"))))
+  end
+
+  # The service and the command each say it: with one of them lost, the other still does.
+  test "marks the app folder when it takes the service of a Brain whose command is gone, or the command of one whose service is" do
+    { mac: "darwin24", linux: "linux-gnu" }.each do |machine, os|
+      first, second = %w[ primeira segunda ].map { @root.join("#{it}-#{machine}") }
+      instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => second.to_s }, home: @home, host_os: os, kernel_release: "6.8.0")
+      [ instance.command_path, instance.macos? ? instance.launchd_plist : instance.systemd_unit ].each do |lost|
+        FileUtils.rm_f(shared_mark)
+        assert install(machine, "BRAIN_DATA_DIR" => first.to_s).ok?
+        FileUtils.rm_f([ lost, shared_mark ])
+        assert install(machine, "BRAIN_DATA_DIR" => second.to_s).ok?
+        assert_equal({ "versions" => :other }, Brain::Launcher::Uninstaller.staying(instance), "#{machine}: #{lost.basename} lost")
+      end
+    end
+  end
+
+  test "knows its own folder however it is written, and neither marks nor warns" do
+    %i[ mac linux ].each do |machine|
+      data = @root.join(%(d'água "da" & 100% <\\#{machine}>))
+      link = @root.join("atalho-#{machine}")
+      File.symlink(data, link)
+      [ data, "#{data}/", link, "#{link}/", data ].each do |written|
+        result = install(machine, "BRAIN_DATA_DIR" => written.to_s)
+        assert result.ok?, result.output
+        assert_not shared_mark.exist?, "#{machine}: #{written}"
+        assert_not_includes result.stdout, "outra pasta de dados", "#{machine}: #{written}"
+      end
+      FileUtils.rm_rf(@home.join(".local/bin/brain3"))
+      FileUtils.rm_rf([ @home.join("Library/LaunchAgents"), @home.join(".config/systemd") ])
+    end
+  end
+
+  # The launcher changes only the service that runs its own data folder (Brain::Launcher::LoginStart), and knows it by the
+  # words this installer writes.
+  test "writes a service the launcher knows as this data folder's, whatever its name, and no other folder's" do
+    { mac: "darwin24", linux: "linux-gnu" }.each do |machine, os|
+      data = @root.join(%(da"dos & 100% <\\#{machine}>))
+      result = install(machine, "BRAIN_DATA_DIR" => data.to_s)
+      assert result.ok?, result.output
+
+      changeable = lambda do |folder|
+        instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => folder.to_s }, home: @home, host_os: os, kernel_release: "6.8.0")
+        Brain::Launcher::LoginStart.new(instance, runner: FakeLauncherRunner.new { true }).changeable?
+      end
+      assert changeable.(data), machine
+      [ @root.join("da"), "#{data}2", @home ].each { |other| assert_not changeable.(other), "#{machine}: #{other}" }
+    end
+  end
+
   test "refuses a release whose checksum does not match SHA256SUMS, and unpacks nothing" do
     sums = @releases.join("SHA256SUMS")
     sums.write(sums.read.gsub(/^\h{64}(?=  brain-\S+-linux-x86_64\.tar\.gz$)/, "0" * 64))
@@ -713,6 +878,31 @@ class InstallerTest < ActiveSupport::TestCase
       file.exist? ? file.readlines(chomp: true) : []
     end
 
+    # Each value of the three beside each value of the others at least once: an install takes seconds, and 48 of them minutes.
+    def shared_mark = @home.join(".local/share/brain-app/shared")
+
+    def login_cells
+      files, systems, services = LoginService::FILES, LoginService::SYSTEMS, LoginService::SERVICES
+      files.product(systems).each_with_index.map { |(file, system), at| [ file, system, services[(at + at / 4) % 4] ] } +
+        files.product(services).each_with_index.map { |(file, whose), at| [ file, systems[at % 2], whose ] }
+    end
+
+    def meet(choice, service, file:, system:, whose:, ours:)
+      FileUtils.rm_rf([ choice, service, shared_mark, @state.join("login-disabled"), @state.join("up"), @state.join("launchctl.log"), @state.join("systemctl.log"), *install_logs ])
+      file == :unreadable ? choice.mkpath : (choice.write("#{file}\n") unless file == :missing)
+      @state.join("login-disabled").write("") if system == :off
+      case whose
+      when :ours then service.write(ours)
+      when :other then service.write(ours.gsub(choice.dirname.to_s, @root.join("outra").to_s))
+      when :unreadable then service.write("cortado")
+      end
+    end
+
+    def install_logs = %w[ Library/Logs/Brain .local/state/brain ].flat_map { @home.join(it).glob("install-*.log") }
+
+    # Whether the fake service manager keeps Brain from opening at login.
+    def login_disabled? = @state.join("login-disabled").exist?
+
     def only_log(dir)
       logs = dir.glob("install-*.log")
       assert_equal 1, logs.size, "expected one install log in #{dir}"
@@ -781,10 +971,17 @@ class InstallerTest < ActiveSupport::TestCase
       stub @bin.join("launchctl"), <<~'SH'
         printf '%s\n' "$*" >>"$FAKE_STATE/launchctl.log"
         case "$1" in
-          print) case "$2" in gui/*/*) [ -f "$FAKE_STATE/launchd-loaded" ] ;; *) true ;; esac ;;
+          print) case "$2" in gui/*/*) [ -f "$FAKE_STATE/launchd-loaded" ] ;; *) [ -z "$FAKE_NO_LAUNCHD" ] ;; esac ;;
+          print-disabled)
+            [ -z "$FAKE_LOGIN_SILENT" ] || exit 1
+            if [ -f "$FAKE_STATE/login-disabled" ]; then echo '    "app.brain3.default" => disabled'; else echo '    "app.brain3.default" => enabled'; fi ;;
           bootout) rm -f "$FAKE_STATE/launchd-loaded" "$FAKE_STATE/up" ;;
+          enable) rm -f "$FAKE_STATE/login-disabled" ;;
+          disable) [ -z "$FAKE_DISABLE_FAIL" ] || exit 1; touch "$FAKE_STATE/login-disabled"; [ -z "$FAKE_DISABLE_LOST" ] ;;
           bootstrap)
+            if [ -f "$FAKE_STATE/login-disabled" ]; then echo "Bootstrap failed: 119: Service is disabled" >&2; exit 119; fi
             if [ -f "$FAKE_STATE/launchd-loaded" ]; then echo "Bootstrap failed: 5: Input/output error" >&2; exit 5; fi
+            [ -z "$FAKE_BOOTSTRAP_FAIL" ] || exit 5
             touch "$FAKE_STATE/launchd-loaded"
             port=$(grep -A1 '<key>PORT</key>' "$3" | sed -n 's/.*<string>\(.*\)<\/string>.*/\1/p')
             [ -n "$FAKE_NEVER_UP" ] || printf '%s' "$port" >"$FAKE_STATE/up" ;;
@@ -795,7 +992,10 @@ class InstallerTest < ActiveSupport::TestCase
         [ "$1" = --user ] || exit 1
         case "$2" in
           show-environment) [ -z "$FAKE_NO_SYSTEMD" ] ;;
-          daemon-reload | enable) ;;
+          daemon-reload) ;;
+          is-enabled) [ -z "$FAKE_LOGIN_SILENT" ] || exit 1; if [ -f "$FAKE_STATE/login-disabled" ]; then echo disabled; exit 1; else echo enabled; fi ;;
+          enable) rm -f "$FAKE_STATE/login-disabled" ;;
+          disable) [ -z "$FAKE_DISABLE_FAIL" ] || exit 1; touch "$FAKE_STATE/login-disabled"; [ -z "$FAKE_DISABLE_LOST" ] ;;
           stop) rm -f "$FAKE_STATE/up" ;;
           restart)
             port=$(sed -n 's/^Environment="PORT=\(.*\)"$/\1/p' "$HOME/.config/systemd/user/$3")

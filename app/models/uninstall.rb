@@ -40,7 +40,8 @@ class Uninstall
   attribute :delete_data, :boolean, default: false
   attribute :confirmation, :string
 
-  validate :something_chosen, :service_goes_with_versions_and_data, :folder_named
+  validate :service_readable
+  validate :something_chosen, :service_goes_with_versions_and_data, :folder_named, unless: :blocked?
 
   class << self
     # Its event's declaration, as Eventable's act_of answers for a model, so Event#undo refuses it with the reason.
@@ -57,6 +58,29 @@ class Uninstall
     super(ITEMS & Array(value).map(&:to_s))
   end
 
+  # Nothing is removed while the login service's file cannot be read (Brain::Launcher::Uninstaller.blocked?).
+  def blocked?
+    Brain::Launcher::Uninstaller.blocked?(instance)
+  end
+
+  # What another data folder's Brain has, or may be using, and why each stays (Brain::Launcher::Uninstaller.staying).
+  def staying
+    @staying ||= Brain::Launcher::Uninstaller.staying(instance)
+  end
+
+  # What the page asks about. With the service staying, its box stops this Brain and leaves the service.
+  def offered
+    ITEMS - (staying.keys - %w[ service ])
+  end
+
+  def going
+    items - staying.keys
+  end
+
+  def versions_folder
+    instance.app_dir.to_s
+  end
+
   def data_folder_name
     instance.data_dir.basename.to_s
   end
@@ -67,10 +91,10 @@ class Uninstall
     return false unless valid?
     raise Brain::Error::Validation.new(I18n.t("uninstalls.unavailable"), field: "base") unless self.class.available?
 
-    Event.create! action: "uninstall_started", eventable_type: self.class.name, particulars: { items:, delete_data: },
+    Event.create! action: "uninstall_started", eventable_type: self.class.name, particulars: { items: going, delete_data:, kept: staying.keys.presence }.compact,
       prov: "declarado", source: "painel", occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind,
       actor_name: Current.actor_name
-    Brain::Launcher::Uninstaller.write_ticket(instance, items:, confirmation: (confirmation if delete_data))
+    Brain::Launcher::Uninstaller.write_ticket(instance, items: items & offered, confirmation: (confirmation if delete_data))
     spawner.call(command, env: ENV.to_h.slice(*ENVIRONMENT))
     true
   end
@@ -96,12 +120,16 @@ class Uninstall
       [ "systemd-run", "--user", "--collect", "--quiet", *ENV.to_h.slice(*ENVIRONMENT).map { "--setenv=#{it.join("=")}" }, *brain ]
     end
 
+    def service_readable
+      errors.add(:base, I18n.t("uninstalls.errors.service_unreadable")) if blocked?
+    end
+
     def something_chosen
-      errors.add(:base, I18n.t("uninstalls.errors.nothing")) if items.empty? && !delete_data
+      errors.add(:base, I18n.t("uninstalls.errors.nothing")) if (items & offered).empty? && !delete_data
     end
 
     def service_goes_with_versions_and_data
-      errors.add(:base, I18n.t("uninstalls.errors.service_needed")) if (items.include?("versions") || delete_data) && items.exclude?("service")
+      errors.add(:base, I18n.t("uninstalls.errors.service_needed")) if ((items & offered).include?("versions") || delete_data) && items.exclude?("service")
     end
 
     def folder_named

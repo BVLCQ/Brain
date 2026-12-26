@@ -224,6 +224,17 @@ class Brain::Updater::ApplierTest < ActiveSupport::TestCase
     assert_equal [ [ :stop, "brain-3.0.0-#{platform}" ] ], @installation.log
   end
 
+  test "refuses before stopping anything when the login service's file cannot be read, and says that" do
+    release = unpack(FakeRelease.new("3.0.1"))
+    @installation.service.unreadable = true
+
+    apply(release)
+
+    assert_equal [ "failed", "service_unreadable", nil ], @job.read.values_at("status", "reason", "start_failed")
+    assert_empty @installation.log
+    %w[ update restores ].each { assert_match(/não conseguiu ler o arquivo do serviço de login/, I18n.t("#{it}.reasons.service_unreadable")) }
+  end
+
   test "changes nothing when the release folder is not there, and does not stop Brain" do
     release = unpack(FakeRelease.new("3.0.1"))
     FileUtils.rm_rf(release)

@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../support/login_service"
 
 # Saúde (the owner's pick D of `cfg-saude`, B-07, spec/08 §6), its JSON face for `brain health --json` and
 # `brain_health`, its fixes, the support bundle and Desinstalar's gate on Instância (spec/08 §9).
@@ -223,6 +224,40 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-uninstall-gate] span", text: /digite o nome da pasta de dados: \S+/
     assert_select "nav[aria-label='Seções de Configurações'] a.menu-active", text: "Instância"
     assert_no_broken_text
+  end
+
+  test "says before the press what goes and what stays, and why, when another data folder's Brain is here, and again after it" do
+    defaults = [ Uninstall.spawner, Uninstall.availability, Uninstall.systemd ]
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd = ->(*, **) { }, -> { true }, -> { false }
+    sign_in_as_owner
+    instance = Uninstall.launcher.call
+    assert_not_equal Dir.home, instance.home.to_s, "this test writes a service file: never in the real home"
+    service = (instance.macos? ? instance.launchd_plist : instance.systemd_unit).tap { it.dirname.mkpath }
+    service.write(LoginService.file("/outra", macos: instance.macos?))
+
+    get settings_instance_uninstall_path
+    assert_equal %w[ service icon command ], css_select("[data-uninstall-gate] input[name='uninstall[items][]'][type=checkbox]").map { it["value"] }
+    assert_select "[data-uninstall-gate] label", text: "Desligar este Brain (o serviço de login fica)"
+    assert_select "[data-uninstall-gate] [data-staying=service]", text: /é do Brain de outra pasta de dados/
+    kept = "As versões do Brain guardadas nesta máquina: ficam, porque o Brain não tem certeza de que nenhum outro Brain deste computador usa estas. " \
+      "Estão em #{instance.app_dir}. Se não houver outro, você pode apagar essa pasta à mão."
+    assert_select "[data-uninstall-gate] [data-staying=versions]", text: kept
+
+    post settings_instance_uninstall_path, params: { uninstall: { items: Uninstall::ITEMS } }
+    assert_select "[data-uninstall-started]", text: /Saem: O ícone do app e O comando do Brain no terminal\./
+    assert_select "[data-uninstall-started] [data-staying]", count: 2
+    assert_select "[data-uninstall-started] [data-staying=versions]", text: kept
+
+    service.write("cortado")
+    get settings_instance_uninstall_path
+    assert_select "[data-uninstall-gate] form", count: 0
+    assert_select "[data-uninstall-blocked]", text: /não consegue ler o arquivo do serviço de login.*reinstalar o Brain/
+    post settings_instance_uninstall_path, params: { uninstall: { items: Uninstall::ITEMS, delete_data: "1", confirmation: instance.data_dir.basename.to_s } }
+    assert_response :unprocessable_entity
+    assert_select "[data-uninstall-blocked]", count: 1
+    assert_select "[data-uninstall-started]", count: 0
+  ensure
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd = defaults
   end
 
   test "says there is nothing to uninstall in a checkout, and starts nothing" do

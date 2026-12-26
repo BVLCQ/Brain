@@ -5,12 +5,14 @@ class Update::ApplyTest < ActiveSupport::TestCase
   include TaskTestHelper, ActiveJob::TestHelper
 
   setup do
-    @defaults = [ Update::Apply.spawner, Update::Apply.availability ]
+    @defaults = [ Update::Apply.spawner, Update::Apply.availability, Update::Apply.systemd ]
+    # No service manager to ask, on Linux too (RealServiceManager).
+    Update::Apply.systemd = -> { false }
     Update::Apply.availability = -> { true }
     Update.state.write("available" => { "version" => "3.0.1", "package" => "brain-3.0.1-#{Update.platform}.tar.gz", "package_url" => "https://github.com/a", "sums_url" => "https://github.com/b" })
   end
 
-  teardown { Update::Apply.spawner, Update::Apply.availability = @defaults }
+  teardown { Update::Apply.spawner, Update::Apply.availability, Update::Apply.systemd = @defaults }
 
   test "starts for the owner and records an event that declares why it has no undo" do
     assert acting_as(:owner) { Update::Apply.new.save }

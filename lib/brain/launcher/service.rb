@@ -10,7 +10,16 @@ module Brain
     # through the service manager the installer registered it with, or detached where there is none (a container, WSL2
     # without systemd), with the environment the installer recorded and nothing of the caller's (ADR-0008 P8-02
     # Amendment, items 4 and 7).
+    #
+    # A service the owner keeps from opening at login (LoginStart) still starts here, for this session, and his choice stays:
+    # systemd starts a disabled unit as any other; launchd loads none that is disabled, so it is enabled for the start alone.
+    #
+    # Every Brain of a machine has the same service name (Instance#login_service). Nothing here touches a service whose file
+    # names another data folder, or cannot be read: this Brain then starts and stops as one with no service.
     class Service
+      # Seconds: a page holds the database while it asks, and other writers wait five.
+      LOGIN_TIMEOUT = 3
+
       # `up` answers whether /up responds on the instance's port; the CLI passes it in, since the library opens no
       # connection of its own (spec/01 §7).
       def initialize(instance, runner:, up:, job: nil, restore: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }, sleeper: ->(seconds) { sleep(seconds) })
@@ -52,11 +61,14 @@ module Brain
 
       # Stops the service as script/install's stop_brain does: through the service manager, then a Brain that runs without
       # one, by the pid it recorded (a stale file naming another program is left alone). true once nothing of it is
-      # left, or when nothing was running; false when it still runs after `timeout` seconds.
+      # left, or when nothing was running; false when it still runs after `timeout` seconds, or when the service's file
+      # cannot be read: if it is this Brain's, launchd or systemd would bring back one stopped by its pid.
       def stop(timeout: 20)
-        case manager
-        when :launchd then @runner.run("launchctl", "bootout", "#{domain}/#{Instance::LABEL}", timeout: 30) if @runner.run("launchctl", "print", "#{domain}/#{Instance::LABEL}").ok?
-        when :systemd then @runner.run("systemctl", "--user", "stop", "#{Instance::LABEL}.service", timeout: 30) if @instance.systemd_unit.file?
+        return false if unreadable?
+
+        case own_manager
+        when :launchd then @runner.run("launchctl", "bootout", service, timeout: 30) if @runner.run("launchctl", "print", service).ok?
+        when :systemd then @runner.run("systemctl", "--user", "stop", service, timeout: 30) if @instance.systemd_unit.file?
         end
         stop_recorded(timeout:)
       end
@@ -80,8 +92,8 @@ module Brain
       end
 
       def start
-        case manager
-        when :launchd then start_launchd
+        case own_manager
+        when :launchd then holding_login_choice { start_launchd }
         when :systemd then start_systemd
         else start_detached
         end
@@ -90,11 +102,43 @@ module Brain
       # Starts the service so that what runs is the one `current` names now, whatever was running: the updater's way to
       # start the new version. A plain start leaves a Puma that is already up, and that one is the old code.
       def restart
-        case manager
-        when :launchd then restart_launchd
+        return false if unreadable?
+
+        case own_manager
+        when :launchd then holding_login_choice { restart_launchd }
         when :systemd then restart_systemd
         else stop_recorded && start_detached
         end
+      end
+
+      # Whether a service manager is there and whose service it has cannot be told: nothing stops or restarts it.
+      def unreadable? = @instance.login_service == :unreadable && !manager.nil?
+
+      # Whether the system opens this Brain's service at the next login; nil when it does not say, or the service is not ours.
+      def opens_at_login?
+        return unless ours?
+
+        case manager
+        when :launchd
+          listed = @runner.run("launchctl", "print-disabled", domain, timeout: LOGIN_TIMEOUT)
+          !listed.out.match?(/"#{Regexp.escape(Instance::LABEL)}" => (disabled|true)\b/) if listed.ok?
+        when :systemd
+          state = @runner.run("systemctl", "--user", "is-enabled", service, timeout: LOGIN_TIMEOUT).out.strip
+          state == "enabled" unless state.empty?
+        end
+      end
+
+      # The one place that writes a login state, and only our own service's: true once the system took it. A command that
+      # failed or did not answer in time may have done it all the same, so the system is asked before saying it did not.
+      def open_at_login(on)
+        return false unless ours?
+
+        verb = on ? "enable" : "disable"
+        taken = case manager
+        when :launchd then @runner.run("launchctl", verb, service, timeout: LOGIN_TIMEOUT)
+        when :systemd then @runner.run("systemctl", "--user", verb, service, timeout: LOGIN_TIMEOUT)
+        end
+        !taken.nil? && (taken.ok? || opens_at_login? == on)
       end
 
       def manager
@@ -118,10 +162,44 @@ module Brain
       private
         def domain = "gui/#{Process.uid}"
 
+        def service = @instance.macos? ? "#{domain}/#{Instance::LABEL}" : "#{Instance::LABEL}.service"
+
+        def ours? = @instance.login_service == :ours
+
+        # The manager, unless the service of that name is another folder's or cannot be read. One with no file at all is as it
+        # always was: started or stopped if it is loaded, and its login state never written.
+        def own_manager
+          manager unless %i[ other unreadable ].include?(@instance.login_service)
+        end
+
+        # Enabled before every start, whatever the file says: a change cut in the middle may have left it off. Off again after
+        # it when that is his choice, or, when the choice cannot be read, when that is how it was. With neither to go by, the
+        # login is left as it is.
+        def holding_login_choice
+          return yield unless ours?
+
+          choice = @instance.login_choice
+          opens = choice ? choice == :on : opens_at_login?
+          return yield if opens.nil?
+
+          open_at_login(true)
+          begin
+            yield
+          ensure
+            note_refused_off if !opens && !open_at_login(false)
+          end
+        end
+
+        def note_refused_off
+          File.open(@instance.log_file, "a", 0o600) { it.puts "#{Time.now.utc.strftime("%Y-%m-%dT%H:%M:%SZ")} brain: the system refused to keep Brain from opening at login" }
+        rescue SystemCallError
+          nil
+        end
+
         # Loaded but stopped (it exited, or it was killed): kickstart. Not loaded (booted out): bootstrap the agent.
         def start_launchd
-          if @runner.run("launchctl", "print", "#{domain}/#{Instance::LABEL}").ok?
-            @runner.run("launchctl", "kickstart", "#{domain}/#{Instance::LABEL}").ok?
+          if @runner.run("launchctl", "print", service).ok?
+            @runner.run("launchctl", "kickstart", service).ok?
           elsif @instance.launchd_plist.file?
             @runner.run("launchctl", "bootstrap", domain, @instance.launchd_plist).ok?
           else
@@ -131,8 +209,8 @@ module Brain
 
         # `kickstart -k` kills the running instance first; a service that is not loaded is bootstrapped.
         def restart_launchd
-          if @runner.run("launchctl", "print", "#{domain}/#{Instance::LABEL}").ok?
-            @runner.run("launchctl", "kickstart", "-k", "#{domain}/#{Instance::LABEL}").ok?
+          if @runner.run("launchctl", "print", service).ok?
+            @runner.run("launchctl", "kickstart", "-k", service).ok?
           else
             start_launchd
           end
@@ -140,7 +218,7 @@ module Brain
 
         def restart_systemd
           if @instance.systemd_unit.file?
-            @runner.run("systemctl", "--user", "restart", "#{Instance::LABEL}.service", timeout: 30).ok?
+            @runner.run("systemctl", "--user", "restart", service, timeout: 30).ok?
           else
             stop_recorded && start_detached
           end
@@ -148,7 +226,7 @@ module Brain
 
         def start_systemd
           if @instance.systemd_unit.file?
-            @runner.run("systemctl", "--user", "start", "#{Instance::LABEL}.service", timeout: 30).ok?
+            @runner.run("systemctl", "--user", "start", service, timeout: 30).ok?
           else
             start_detached
           end

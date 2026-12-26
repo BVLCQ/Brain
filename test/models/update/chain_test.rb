@@ -15,7 +15,9 @@ class Update::ChainTest < ActiveSupport::TestCase
     @health_machine.data_dir = @installation.data_dir
     Brain::NativeExtensions.data_dir = @installation.data_dir
     @health_machine.installed = true
-    @defaults = [ Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability, Update.version_source ]
+    @defaults = [ Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability, Update.version_source, Update::Apply.systemd ]
+    # No service manager to ask, on Linux too (RealServiceManager).
+    Update::Apply.systemd = -> { false }
     Update.app_dir_source = -> { @installation.app_dir }
     Update::Apply.availability = -> { true }
     @spawned = []
@@ -25,7 +27,7 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   teardown do
-    Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability, Update.version_source = @defaults
+    Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability, Update.version_source, Update::Apply.systemd = @defaults
     ENV.delete("BRAIN_DATA_DIR")
     ENV["BRAIN_UPDATE_PUBLIC_KEY"] = @public_key if @public_key
     @installation.remove

@@ -299,14 +299,17 @@ class Health::ChecksTest < ActiveSupport::TestCase
     assert_finding Health::Checks.clock, "ok", "America/Sao_Paulo, o fuso da máquina."
   end
 
-  test "reads each state of the login service, with a fix only for a systemd unit turned off" do
-    { checkout: "ok", running: "ok", not_loaded: "aviso", disabled: "aviso", missing: "erro", none: "aviso" }.each do |state, level|
+  test "reads each state of the login service, with a fix only for one that something else turned off" do
+    { checkout: "ok", running: "ok", off: "ok", still_on: "aviso", not_ours: "aviso", unreadable: "aviso", not_loaded: "aviso", disabled: "aviso", missing: "erro", none: "aviso" }.each do |state, level|
       @health_machine.service = state
       finding = Health::Checks.service
 
       assert_equal [ level, state.to_s ], [ finding.level, finding.reason ], state
       state == :disabled ? assert_equal("service", finding.repair.check) : assert_nil(finding.repair, state)
     end
+
+    @health_machine.service, @health_machine.system_name = :running, "wsl"
+    assert_finding Health::Checks.service, "ok", /quando o WSL2 abre, e não quando você entra no Windows/
   end
 
   # --- update -------------------------------------------------------------------------------------------------------

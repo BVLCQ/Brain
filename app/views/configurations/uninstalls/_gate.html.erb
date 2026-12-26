@@ -3,38 +3,45 @@
 <section class="card card-border border-warning bg-base-100" aria-labelledby="uninstall-gate" data-uninstall-gate>
   <div class="card-body gap-3">
     <h2 id="uninstall-gate" class="card-title text-base"><%= t(".title") %></h2>
-    <%= form_with model: uninstall, url: settings_instance_uninstall_path, method: :post, scope: :uninstall, class: "flex flex-col gap-3" do |form| %>
-      <p class="text-sm"><%= t(".intro") %></p>
+    <% if uninstall.blocked? %>
+      <div role="alert" class="alert alert-warning alert-soft text-sm" data-uninstall-blocked><%= t("uninstalls.errors.service_unreadable") %></div>
+      <div><%= link_to t(".cancel"), settings_instance_path, class: "btn btn-ghost btn-sm" %></div>
+    <% else %>
+      <%= form_with model: uninstall, url: settings_instance_uninstall_path, method: :post, scope: :uninstall, class: "flex flex-col gap-3" do |form| %>
+        <p class="text-sm"><%= t(".intro") %></p>
 
-      <% if uninstall.errors.any? %>
-        <div role="alert" class="alert alert-error alert-soft text-sm" data-uninstall-errors>
-          <ul><% uninstall.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+        <% if uninstall.errors.any? %>
+          <div role="alert" class="alert alert-error alert-soft text-sm" data-uninstall-errors>
+            <ul><% uninstall.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+          </div>
+        <% end %>
+
+        <%= form.hidden_field :items, multiple: true, value: "" %>
+        <% uninstall.offered.each do |item| %>
+          <label class="label text-sm text-base-content">
+            <%= check_box_tag "uninstall[items][]", item, uninstall.items.include?(item), class: "checkbox checkbox-sm", id: "uninstall_item_#{item}" %>
+            <%= uninstall.staying[item] ? t(".stop") : t(".items.#{item}") %>
+          </label>
+        <% end %>
+
+        <%= render "configurations/uninstalls/staying", uninstall: %>
+
+        <div class="flex flex-col gap-2 rounded-box border border-error p-3">
+          <label class="label text-sm text-base-content">
+            <%= form.check_box :delete_data, class: "checkbox checkbox-sm checkbox-error" %>
+            <%= t(".delete_data") %>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-xs text-muted"><%= t(".confirmation", name: uninstall.data_folder_name) %></span>
+            <%= form.text_field :confirmation, value: "", autocomplete: "off", class: "input input-sm w-full sm:w-64" %>
+          </label>
+        </div>
+
+        <div class="flex gap-2">
+          <%= form.button t(".submit"), class: "btn btn-error btn-sm", data: { command: "uninstall" } %>
+          <%= link_to t(".cancel"), settings_instance_path, class: "btn btn-ghost btn-sm" %>
         </div>
       <% end %>
-
-      <%= form.hidden_field :items, multiple: true, value: "" %>
-      <% Uninstall::ITEMS.each do |item| %>
-        <label class="label text-sm text-base-content">
-          <%= check_box_tag "uninstall[items][]", item, uninstall.items.include?(item), class: "checkbox checkbox-sm", id: "uninstall_item_#{item}" %>
-          <%= t(".items.#{item}") %>
-        </label>
-      <% end %>
-
-      <div class="flex flex-col gap-2 rounded-box border border-error p-3">
-        <label class="label text-sm text-base-content">
-          <%= form.check_box :delete_data, class: "checkbox checkbox-sm checkbox-error" %>
-          <%= t(".delete_data") %>
-        </label>
-        <label class="flex flex-col gap-1">
-          <span class="text-xs text-muted"><%= t(".confirmation", name: uninstall.data_folder_name) %></span>
-          <%= form.text_field :confirmation, value: "", autocomplete: "off", class: "input input-sm w-full sm:w-64" %>
-        </label>
-      </div>
-
-      <div class="flex gap-2">
-        <%= form.button t(".submit"), class: "btn btn-error btn-sm", data: { command: "uninstall" } %>
-        <%= link_to t(".cancel"), settings_instance_path, class: "btn btn-ghost btn-sm" %>
-      </div>
     <% end %>
   </div>
 </section>

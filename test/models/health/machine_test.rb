@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../../support/login_service"
 
 # What Saúde's checks read of the machine (Health::Machine), on scratch files and folders only: the other checks' tests
 # read FakeHealthMachine instead.
@@ -138,6 +139,44 @@ class Health::MachineTest < ActiveSupport::TestCase
     assert_equal Rails.root.join("log/test.log"), @machine.log_file
   end
 
+  # Saúde's row of the matrix (Brain::Launcher::LoginMatrixTest).
+  test "says of the login service what each meeting of the file, the system and the service makes of it" do
+    assert_nil @machine.login_start, "a checkout has none"
+
+    %w[ darwin24 linux-gnu ].each do |os|
+      LoginService.each_cell(@data_dir.join("celulas"), os) do |fake, file, system, service, cell|
+        fake.loaded = true
+        assert_equal expected_service(os, file, system, service), installed(fake).service, cell
+        assert_empty fake.acts, "#{cell}: a look changed something"
+      end
+    end
+  end
+
+  test "turns on again a service that something else turned off, and never another folder's" do
+    { ours: true, other: false, none: false, unreadable: false }.each do |service, turned|
+      fake = LoginService.new(@data_dir.join(service.to_s), system: :off, service:)
+      assert_equal [ turned, turned ], [ installed(fake).enable_service, fake.opens_at_login ], service
+    end
+  end
+
+  test "says launchd has the service in no session, and knows WSL2 by its kernel" do
+    assert_equal :not_loaded, installed(LoginService.new(@data_dir.join("mac"))).service
+
+    wsl = Brain::Launcher::Instance.new(env: {}, home: @data_dir, host_os: "linux-gnu", kernel_release: "6.6.87-microsoft-standard-WSL2")
+    @machine.define_singleton_method(:launcher) { wsl }
+    assert_equal "wsl", @machine.system_name
+  end
+
+  test "asks how much of the disk is free with a limit, and says nothing when it does not answer" do
+    asked = []
+    runner = Object.new
+    runner.define_singleton_method(:run) { |*argv, **options| asked << [ argv.first, options[:timeout] ]; Brain::Launcher::Runner::Result.failed }
+    @machine.define_singleton_method(:runner) { runner }
+
+    assert_nil @machine.free_bytes
+    assert_equal [ [ "df", Health::Machine::DISK_TIMEOUT ] ], asked
+  end
+
   test "reads the zone from TZ when it names one" do
     zone, ENV["TZ"] = ENV["TZ"], "America/Sao_Paulo"
 
@@ -147,6 +186,22 @@ class Health::MachineTest < ActiveSupport::TestCase
   end
 
   private
+    # An installed Brain over a fake computer.
+    def installed(fake)
+      Health::Machine.new.tap do |machine|
+        { installed?: true, launcher: fake.instance, runner: fake.runner }.each { |name, value| machine.define_singleton_method(name) { value } }
+      end
+    end
+
+    def expected_service(os, file, system, service)
+      return :none if os == "linux-gnu" && system == :absent
+      return { none: :missing, other: :not_ours, unreadable: :unreadable }.fetch(service) unless service == :ours
+      return file == :off ? :off : :not_loaded if system == :absent
+      return file == :off ? :still_on : :running if system == :on
+
+      file == :off ? :off : :disabled
+    end
+
     def scratch_database(name, rows:)
       @data_dir.join("#{name}.sqlite3").tap do |file|
         database = SQLite3::Database.new(file.to_s)

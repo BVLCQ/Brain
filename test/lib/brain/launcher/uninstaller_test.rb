@@ -1,6 +1,6 @@
 require "test_helper"
 require "open3"
-require_relative "../../../support/fake_launcher_runner"
+require_relative "../../../support/login_service"
 
 # Desinstalar (spec/08 §9): only what the owner ticked leaves, only what carries Brain 3's mark, and the data folder
 # stays unless he asked to delete it and typed its name. Every case runs on a temporary home with stub tools; the
@@ -17,10 +17,10 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
     @app.join("versions/brain-3.0.0-linux-x86_64/bin").mkpath
     File.symlink("versions/brain-3.0.0-linux-x86_64", @app.join("current"))
     @bin = @home.join(".local/bin").tap(&:mkpath)
-    @bin.join("brain3").write("#!/bin/sh\n# brain3-command: the installed Brain 3, written by script/install.\n")
+    @bin.join("brain3").write(LoginService.command(@data))
     @bin.join("mise").write("#!/bin/sh\n")
     @unit = @home.join(".config/systemd/user/app.brain3.default.service").tap { it.dirname.mkpath }
-    @unit.write("[Unit]\n")
+    @unit.write(LoginService.file(@data, macos: false))
     @desktop = @home.join(".local/share/applications/brain3.desktop").tap { it.dirname.mkpath }
     @desktop.write("[Desktop Entry]\nX-Brain3-Launcher=true\n")
     @runner = FakeLauncherRunner.new { true }
@@ -29,7 +29,7 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
   teardown { FileUtils.rm_rf(@home) }
 
   test "removes the service, the icon, the commands and the versions on Linux, and keeps the data folder" do
-    @bin.join("brain").write("#!/bin/sh\n# brain3-command: the installed Brain 3, written by script/install.\n")
+    @bin.join("brain").write(LoginService.command(@data))
 
     removed = uninstaller.call(items: %w[ service icon command versions ])
 
@@ -59,10 +59,58 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
     assert @bin.join("brain3").exist?
   end
 
+  # What Desinstalar removes, in every meeting of whose the service is, whose the command is, and what else says that another
+  # Brain runs from the app folder. The versions go only when all three allow it; whatever may be another Brain's stays. While the
+  # service's file cannot be read nothing goes at all: that system may start this Brain again.
+  %w[ darwin24 linux-gnu ].each do |os|
+    test "keeps what is another data folder's Brain's, or may be, on #{os}" do
+      LoginService::SERVICES.product(LoginService::SERVICES, %i[ alone marked standard ]).each_with_index do |(service, command, sharing), at|
+        cell = [ os, service, command, sharing ].join(" · ")
+        fake = LoginService.new(@home.join("celula-#{at}"), os:, service:, data_dir: ("minha" if sharing == :standard))
+        instance = fake.instance
+        lay_out(fake, command:, sharing:)
+        service_file = instance.macos? ? instance.launchd_plist : instance.systemd_unit
+        if service == :unreadable
+          assert_refused_whole fake, service_file, cell
+          next
+        end
+        staying = Brain::Launcher::Uninstaller.staying(instance)
+
+        removed = Brain::Launcher::Uninstaller.new(instance, runner: fake.runner).call(items: %w[ service icon command versions ])
+
+        foreign = %i[ other unreadable ]
+        kept = [ *("service" if foreign.include?(service)), *(%w[ icon command ] if foreign.include?(command)),
+          *("versions" if foreign.include?(service) || foreign.include?(command) || sharing != :alone) ]
+        assert_equal kept, staying.keys, "#{cell}: what the page says stays"
+        assert_empty removed & kept, cell
+        assert_equal kept.include?("versions"), instance.app_dir.join("versions/brain-3.0.0/bin").exist?, "#{cell}: the versions"
+        assert_equal foreign.include?(service), service_file.exist?, "#{cell}: the service's file"
+        assert_equal foreign.include?(command), instance.command_path.exist?, "#{cell}: the command"
+        assert_equal foreign.include?(command), Brain::Launcher::Icon.new(instance, runner: fake.runner).desktop_entry.exist?, "#{cell}: the icon" unless instance.macos?
+        assert_empty fake.acts, "#{cell}: another's service was touched" if foreign.include?(service)
+      end
+    end
+  end
+
+  test "still stops this Brain, and deletes its data when asked, with the service of another data folder left alone" do
+    @unit.write(LoginService.file(@home.join("outra"), macos: false))
+    puma = Process.spawn("sleep", "30")
+    @data.join("tmp").mkpath
+    @data.join("tmp/server.pid").write(puma.to_s)
+    runner = with_real_state { |argv| argv.include?("command=") ? "puma 7.0 (tcp://127.0.0.1:8790) [brain]" : true }
+
+    assert_equal %w[ icon command data ], uninstaller(runner).call(items: %w[ service icon command versions ], confirmation: "brain")
+    assert_equal [ false, true, true ], [ @data, @unit, @app ].map(&:exist?)
+    assert_not_nil exit_of(puma), "this Brain still runs"
+  ensure
+    reap(puma)
+  end
+
   test "unregisters the launchd agent on macOS and removes Brain 3.app only when it is Brain 3's" do
     plist = @home.join("Library/LaunchAgents/app.brain3.default.plist").tap { it.dirname.mkpath }
-    plist.write("<plist/>")
+    plist.write(LoginService.file(@home.join("Library/Application Support/Brain"), macos: true))
     bundle = @home.join("Applications/Brain 3.app/Contents").tap(&:mkpath).dirname
+    @bin.join("brain3").write(LoginService.command(@home.join("Library/Application Support/Brain")))
     runner = FakeLauncherRunner.new { |argv| argv[0] == "plutil" ? "app.brain3.launcher\n" : true }
 
     removed = uninstaller(runner, os: "darwin24").call(items: %w[ service icon ])
@@ -220,6 +268,39 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
   end
 
   private
+    # Refused with the way out, whatever is asked, the data with their name typed included; every file stays, and nothing is stopped.
+    def assert_refused_whole(fake, service_file, cell)
+      data = fake.instance.data_dir.tap(&:mkpath)
+      %w[ master.key credentials.yml.enc ].each { data.join(it).write("x") }
+      files = -> { fake.instance.home.glob("**/*", File::FNM_DOTMATCH).map(&:to_s).sort }
+      before = files.call
+      [ [ %w[ service icon command versions ], data.basename.to_s ], [ %w[ service ], nil ], [ %w[ icon ], nil ] ].each do |items, confirmation|
+        error = assert_raises(Brain::Launcher::Uninstaller::Error, cell) { Brain::Launcher::Uninstaller.new(fake.instance, runner: fake.runner).call(items:, confirmation:) }
+        assert_includes error.message, "instale o Brain de novo"
+      end
+      assert_equal before, files.call, cell
+      assert service_file.exist?, cell
+      assert_empty fake.acts, cell
+    end
+
+    # An installed Brain's command, icon and versions in the fake's home, and what says that another uses the app folder.
+    def lay_out(fake, command:, sharing:)
+      instance = fake.instance
+      [ instance.command_path.dirname, instance.app_dir.join("versions/brain-3.0.0/bin"), instance.home.join(".local/share/applications") ].each(&:mkpath)
+      instance.home.join(".local/share/applications/brain3.desktop").write("[Desktop Entry]\nX-Brain3-Launcher=true\n")
+      case command
+      when :ours then instance.command_path.write(LoginService.command(instance.data_dir))
+      when :other then instance.command_path.write(LoginService.command(instance.home.join("outra")))
+      when :unreadable then instance.command_path.mkpath
+      end
+      instance.app_dir.join("shared").write("") if sharing == :marked
+      return unless sharing == :standard
+
+      standard = Brain::Launcher::Instance.new(env: {}, home: instance.home, host_os: instance.macos? ? "darwin24" : "linux-gnu", kernel_release: "6.8.0")
+      standard.data_dir.mkpath
+      standard.service_env_path.write("PORT=8792\n")
+    end
+
     # A Brain that serves only a catalog of one read, and records each request's line.
     def with_fake_catalog
       requests = []

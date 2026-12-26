@@ -1,0 +1,33 @@
+{
+  "name": "P8-04f",
+  "description": "The setup's A máquina: the day with the shifts and the Auto-sync's times, a time added from the step, the computer checked, the table of the three systems open, Boas-vindas with its first card's new words, and Rotina, whose card it shares.",
+  "seed": "The lane's own development database after `bin/rails demo:reset`. A development server is no installed Brain, so the card of the switch says that this Brain does not start by itself: the switch itself is in the tests, and P8-08's clean install shows it. The check runs as a live job, so the server needs its queue.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracao/maquina"},
+    {"expect_url": "/configuracao/maquina"},
+    {"expect_text": "Quando o Auto-sync roda"},
+    {"wait_for": "[data-day] [data-stretch]"},
+    {"expect_text": "Neste computador o Brain não liga sozinho: abra pelo ícone."},
+    {"screenshot": "p8-04f-maquina"},
+    {"fill": "[data-auto-sync-time-form] input[type=time]", "value": "13:00"},
+    {"click": "[data-command=auto-sync-time-add]"},
+    {"wait_for": "[data-mark='13:00']"},
+    {"expect_url": "/configuracao/maquina"},
+    {"click": "[aria-keyshortcuts=m]"},
+    {"wait_for": "[data-step=clock][data-state=feito]", "timeout": 30000},
+    {"expect_text": "Conferir de novo"},
+    {"click": "#setup-systems summary"},
+    {"expect_text": "esta máquina"},
+    {"screenshot": "p8-04f-conferida"},
+    {"goto": "/configuracao/inicio"},
+    {"expect_text": "Começar do zero"},
+    {"screenshot": "p8-04f-boas-vindas"},
+    {"goto": "/configuracoes/rotina"},
+    {"wait_for": "#routine-auto-sync"},
+    {"screenshot": "p8-04f-rotina"}
+  ]
+}

@@ -5,6 +5,8 @@ class Preference < ApplicationRecord
 
   # `auto` follows the operating system until the owner picks one of the two daisyUI themes.
   THEMES = %w[ auto brain brain-dark ].freeze
+  # Why there is no switch (Brain::Launcher::LoginStart#elsewhere), in the words of each.
+  LOGIN_START_ELSEWHERE = { none: :login_start_none, other: :login_start_other, unreadable: :login_start_unreadable }.freeze
 
   # The word the owner types to turn developer mode on (N-06), as an approval's literal answer is typed (D-06).
   TYPED_CONSENT = "ok"
@@ -29,6 +31,10 @@ class Preference < ApplicationRecord
   # Where the copies of everything go is chosen by the owner himself, at the screen (Brain 2's #235, ADR-0025): an agent that
   # relays him cannot, and neither can it bring an earlier folder back, as the undo asks for the same.
   acts :backup_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_backup(event.particulars.fetch("before"), prov:, source:) }
+
+  # Whether Brain opens when he logs in to the computer (A máquina, P8-04f) is his in person as well: it changes the
+  # computer, not a record, and is kept beside the data (Brain::Launcher::LoginStart), so the installer can read it.
+  acts :login_start_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_login_start(event.particulars.fetch("before"), prov:, source:) }
 
   validates :theme, inclusion: { in: THEMES }
   validate :export_defaults_are_a_hash
@@ -183,6 +189,26 @@ class Preference < ApplicationRecord
   def keep_backup(state, source:)
     refuse_unless_in_person(:backup_changed, :backup_in_person) unless Current.voice == "system"
     write_backup(Backup::Settings.new(state), prov: nil, source:)
+  end
+
+  # The computer changes last, so a refusal of the system records nothing. A Brain that no login opens (a checkout, a
+  # preview, a second data folder) has no such switch. Asked for what the file and the system both already say, it does and
+  # records nothing; when only one of them says it, it asks the system again.
+  def set_login_start(on, prov: nil, source: nil)
+    refuse_unless_in_person(:login_start_changed, :login_start_in_person)
+    login_start = Health::Checks.machine.login_start
+    elsewhere = login_start ? login_start.elsewhere : :none
+    refuse_to(:login_start_changed, LOGIN_START_ELSEWHERE.fetch(elsewhere)) if elsewhere
+    return if login_start.settled?(on)
+
+    transaction do
+      save! if new_record?
+      track_event :login_start_changed, prov:, source:, particulars: { before: login_start.on?, after: on }
+      unless login_start.change(on)
+        Rails.logger.warn "brain: the system refused to change whether Brain opens at login (asked: #{on ? "on" : "off"})"
+        refuse_to(:login_start_changed, :login_start_refused)
+      end
+    end
   end
 
   private

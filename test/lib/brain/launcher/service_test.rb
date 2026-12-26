@@ -1,5 +1,5 @@
 require "test_helper"
-require_relative "../../../support/fake_launcher_runner"
+require_relative "../../../support/login_service"
 
 # `brain open` starts the service when it is not answering (spec/08 §3 step 1), through the manager the installer
 # registered it with, or detached with the recorded environment and nothing of the caller's.
@@ -27,7 +27,7 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     assert_equal "gui/#{Process.uid}/app.brain3.default", loaded.commands("launchctl").last.argv.last
 
     @home.join("Library/LaunchAgents").mkpath
-    @home.join("Library/LaunchAgents/app.brain3.default.plist").write("<plist/>")
+    @home.join("Library/LaunchAgents/app.brain3.default.plist").write(LoginService.file(@home.join("Library/Application Support/Brain"), macos: true))
     booted_out = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" && argv[2] !~ /app\.brain3/ }
     up = [ false, true ]
     assert service(booted_out, up: -> { up.shift }, os: "darwin24").ensure_running(timeout: 5)
@@ -37,7 +37,7 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
 
   test "starts the systemd user unit when there is one" do
     @home.join(".config/systemd/user").mkpath
-    @home.join(".config/systemd/user/app.brain3.default.service").write("[Unit]\n")
+    @home.join(".config/systemd/user/app.brain3.default.service").write(LoginService.file(@data, macos: false))
     runner = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
     up = [ false, false, true ]
 
@@ -81,10 +81,36 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     assert_equal [ "kickstart", "-k", "gui/#{Process.uid}/app.brain3.default" ], loaded.commands("launchctl").last.argv.drop(1)
 
     @home.join(".config/systemd/user").mkpath
-    @home.join(".config/systemd/user/app.brain3.default.service").write("[Unit]\n")
+    @home.join(".config/systemd/user/app.brain3.default.service").write(LoginService.file(@data, macos: false))
     units = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
     assert service(units, up: true).restart
     assert_equal [ "--user", "restart", "app.brain3.default.service" ], units.commands("systemctl").last.argv.drop(1)
+  end
+
+  # "Iniciar o Brain com o sistema" off (Q-64): the icon, an update and a restore start Brain all the same, and leave the
+  # choice as it is. launchd loads no disabled service, so the fake refuses one, as the real one does.
+  test "starts and restarts a Brain the owner keeps from opening at login, which stays kept from it" do
+    @home.join("Library/LaunchAgents").mkpath
+    @home.join("Library/LaunchAgents/app.brain3.default.plist").write(LoginService.file(@home.join("Library/Application Support/Brain"), macos: true))
+    @home.join("Library/Application Support/Brain").mkpath
+    @home.join("Library/Application Support/Brain/login-start").write("off\n")
+
+    { "the icon" => :start, "an update" => :restart }.each do |who, verb|
+      [ false, true ].each do |loads|
+        disabled, loaded = true, false
+        runner = FakeLauncherRunner.new do |argv|
+          case argv[1]
+          when "print" then argv[2] !~ /app\.brain3/
+          when "enable" then disabled = false; true
+          when "disable" then disabled = true
+          when "bootstrap" then loaded = loads && !disabled
+          end
+        end
+
+        assert_equal loads, service(runner, up: true, os: "darwin24").public_send(verb), who
+        assert_equal [ loads, true ], [ loaded, disabled ], "#{who}: the start changed his choice"
+      end
+    end
   end
 
   test "refuses a service environment others can read or write, and starts nothing" do
@@ -110,7 +136,7 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     assert_equal "gui/#{Process.uid}/app.brain3.default", loaded.commands("launchctl").last.argv.last
 
     @home.join(".config/systemd/user").mkpath
-    @home.join(".config/systemd/user/app.brain3.default.service").write("[Unit]\n")
+    @home.join(".config/systemd/user/app.brain3.default.service").write(LoginService.file(@data, macos: false))
     units = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
     assert service(units, up: true).stop
     assert_equal [ "--user", "stop", "app.brain3.default.service" ], units.commands("systemctl").last.argv.drop(1)

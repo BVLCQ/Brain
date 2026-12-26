@@ -5,7 +5,9 @@
     The run's stream refreshes whatever page shows it (Run#broadcast_progress), and while the run is unfinished `live_job`
     asks for the page again when its stream confirms, the tab is shown, or a visit under way when a step ended loads, so a
     broadcast missed meanwhile leaves no stale card. A step's message is data, escaped like any other, and in a box as somebody
-    else's while Tentar de novo or Continuar is a press away, or on a question's page (`deciding`): it may hold what an agent or a file said (#72). %>
+    else's while Tentar de novo or Continuar is a press away, or on a question's page (`deciding`): it may hold what an agent or a file said (#72).
+    A page outside the shell has no activity drawer, so it passes `activity: false`, and a run that
+    ended well neither names the drawer nor has a button to open it. %>
 <% interrupted = run.interrupted? %>
 <% state = interrupted ? Run::INTERRUPTED : run.status %>
 <% resume_at = run.current_step if interrupted %>
@@ -66,8 +68,9 @@
     </ol>
 
     <div class="flex flex-wrap items-center gap-3">
-      <p class="flex-1 text-sm text-muted" data-run-note><%= t(state, scope: "runs.notes") %></p>
-      <% if run.succeeded? %>
+      <% drawer = local_assigns.fetch(:activity, true) %>
+      <p class="flex-1 text-sm text-muted" data-run-note><%= t(state, scope: "runs.notes") if drawer || !run.succeeded? %></p>
+      <% if run.succeeded? && drawer %>
         <%= tag.button t("runs.actions.activity"), type: "button", class: "btn btn-sm btn-ghost text-sm",
           aria: { controls: "activity", expanded: "false" }, data: { activity_target: "opener", action: "activity#open" } %>
       <% end %>

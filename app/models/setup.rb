@@ -9,6 +9,7 @@ class Setup
     Step.new(key: "sobre", group: "voce", informs: true),
     Step.new(key: "agente", group: "conexoes", informs: true),
     Step.new(key: "extensoes", group: "conexoes", informs: false),
+    Step.new(key: "maquina", group: "cerebro", informs: false),
     Step.new(key: "app", group: "cerebro", informs: false),
     Step.new(key: "planejamento", group: "comecando", informs: true)
   ].freeze

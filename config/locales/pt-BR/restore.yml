@@ -47,6 +47,7 @@ pt-BR:
       package: "A versão instalada não é a que fez a preparação."
       updating: "Uma atualização estava em andamento."
       stop: "O Brain não parou a tempo."
+      service_unreadable: "O Brain não conseguiu ler o arquivo do serviço de login, então não se desligou. Peça ao seu agente para reinstalar o Brain, que refaz esse arquivo, e tente de novo."
       in_use: "Um processo não largou o banco de dados a tempo."
       service: "O Brain restaurado não ligou, ou não respondeu a tempo."
       health: "O Brain restaurado não passou na checagem de saúde."

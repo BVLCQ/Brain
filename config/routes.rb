@@ -260,6 +260,8 @@ Rails.application.routes.draw do
     resource :agent, only: :create, path: "agente"
     resource :extension_choices, only: :create, path: "extensoes"
     resource :tree, only: :create, path: "planejamento"
+    resource :login_start, only: :update, path: "maquina/iniciar-com-o-sistema"
+    resource :machine_check, only: :create, path: "maquina/conferencia"
     post ":step/pular", to: "skips#create", as: :skip, format: false, constraints: { step: /[a-z][a-z0-9_]*/ }
     get ":step", to: "steps#show", as: :step, format: false, constraints: { step: /[a-z][a-z0-9_]*/ }
   end

@@ -20,6 +20,9 @@ class Health::Machine
     end
   end
 
+  # Seconds the system has to say how much of the disk is free: a network folder that is gone never answers.
+  DISK_TIMEOUT = 5
+
   # The databases of the current environment, by name: the file each one is.
   def databases
     ActiveRecord::Base.configurations.configs_for(env_name: Rails.env).to_h { [ it.name, Pathname(it.database).expand_path(Rails.root) ] }
@@ -63,10 +66,8 @@ class Health::Machine
 
   # Bytes free on the data folder's disk, or nil when the system does not say.
   def free_bytes
-    out, status = Open3.capture2("df", "-Pk", data_dir.to_s, close_others: true)
-    out.lines.last.split[3].to_i * 1024 if status.success? && out.lines.size > 1
-  rescue SystemCallError
-    nil
+    result = runner.run("df", "-Pk", data_dir.to_s, timeout: DISK_TIMEOUT)
+    result.out.lines.last.split[3].to_i * 1024 if result.ok? && result.out.lines.size > 1
   end
 
   # SQLite's quick check of one database: "ok", or the first problem it found. One of the search's tables alone is said by the
@@ -139,25 +140,30 @@ class Health::Machine
   end
 
   # The login service (spec/08 §2 step 5): :checkout when Brain was not installed; else :running, :not_loaded (launchd
-  # loads it again at the next login), :disabled (a systemd unit not enabled), :missing (its file is gone) or :none
-  # (no service manager answers: a container, WSL2 without systemd).
+  # loads it again at the next login), :disabled (something else turned it off), :missing (its file is gone) or :none
+  # (no service manager answers: a container, WSL2 without systemd). :off is the owner's own choice (A máquina, P8-04f),
+  # which nothing here calls a problem; :still_on is that choice with the system opening Brain all the same; :not_ours is a
+  # service whose file names another data folder, and :unreadable one whose file cannot be read.
   def service
     return :checkout unless installed?
+    return :none unless launcher.macos? || runner.run("systemctl", "--user", "show-environment").ok?
 
-    if launcher.macos?
-      return :missing unless launcher.launchd_plist.file?
-      runner.run("launchctl", "print", "gui/#{Process.uid}/#{Brain::Launcher::Instance::LABEL}").ok? ? :running : :not_loaded
-    elsif runner.run("systemctl", "--user", "show-environment").ok?
-      return :missing unless launcher.systemd_unit.file?
-      runner.run("systemctl", "--user", "is-enabled", "#{Brain::Launcher::Instance::LABEL}.service").out.strip == "enabled" ? :running : :disabled
-    else
-      :none
+    case launcher.login_service
+    when :none then :missing
+    when :ours then own_service
+    when :other then :not_ours
+    else :unreadable
     end
   end
 
-  # Turns the systemd unit back on for the next login; it does not start a second Brain beside this one.
+  # Turns our own service back on for the next login; it does not start a second Brain beside this one.
   def enable_service
-    runner.run("systemctl", "--user", "enable", "#{Brain::Launcher::Instance::LABEL}.service", timeout: 30).ok?
+    login_start&.change(true) || false
+  end
+
+  # "Iniciar o Brain com o sistema" of this installed Brain; nil for a checkout or a preview, which no login opens.
+  def login_start
+    Brain::Launcher::LoginStart.new(launcher, runner:) if installed?
   end
 
   # Brain's own log: the installed Brain's, or the checkout's for its environment.
@@ -177,11 +183,25 @@ class Health::Machine
     end
   end
 
+  # The kernel tells WSL2: the service's environment does not carry the distribution's name.
   def system_name
-    Configurations::Instance.new(address: nil).system
+    launcher.wsl? ? "wsl" : Configurations::Instance.new(address: nil).system
   end
 
   private
+    def own_service
+      login = login_start
+      if login.refused_off?
+        :still_on
+      elsif !login.on?
+        launcher.login_choice == :off ? :off : :disabled
+      elsif launcher.macos? && !runner.run("launchctl", "print", "gui/#{Process.uid}/#{Brain::Launcher::Instance::LABEL}").ok?
+        :not_loaded
+      else
+        :running
+      end
+    end
+
     def backup_to(name, target)
       origin = SQLite3::Database.new(databases.fetch(name).to_s, readonly: true)
       origin.busy_timeout = 5_000

@@ -1,0 +1,11 @@
+<%# What Desinstalar leaves, because a Brain of another data folder has it or may be using it, and why (Uninstall#staying). %>
+<% if uninstall.staying.any? %>
+  <div class="rounded-box border border-base-300 p-3 text-sm" data-uninstall-staying>
+    <p class="font-medium"><%= t("configurations.uninstalls.staying.title") %></p>
+    <ul class="list-disc pl-5">
+      <% uninstall.staying.each do |item, why| %>
+        <li class="break-words" data-staying="<%= item %>"><%= t(item == "versions" ? "versions" : why, scope: "configurations.uninstalls.staying", item: t("configurations.uninstalls.gate.items.#{item}"), folder: uninstall.versions_folder) %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
