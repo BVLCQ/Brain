@@ -117,8 +117,11 @@ module Brain
         warn "brain: the native extensions' crash marks were not cleared (#{error.class}); the next start leaves them out"
       end
 
-      # Asks Puma to start again (its tmp_restart plugin), so the next start loads what State says now.
+      # Asks Puma to start again (its tmp_restart plugin), so the next start loads what State says now. The file is the release's:
+      # the demo runs the owner's release, and would restart his Brain.
       def restart
+        return if ENV["BRAIN_DEMO"] == "1"
+
         (@restarter || -> { ::Rails.root.join("tmp").tap(&:mkpath).join("restart.txt").then { FileUtils.touch(it) } }).call
       end
 

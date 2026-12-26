@@ -267,6 +267,9 @@ and the usage fold do:
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`
     (comma-separated) adds the preview's own host names. Both are read only when that variable is set. Only the
     preview's environment sets it, never an install, and a run without it has no such switch.
+  - **The demo** (P-17). `BRAIN_DEMO=1`, set only by `bin/brain-demo` ([`08`](08-install-and-operations.md) §4), names its cookie
+    `_brain_demo_session`: cookies ignore ports, so with one name the demo would sign the owner out of his Brain. Its launch code
+    is in the demo's own folder.
   - **The live updates' socket** (`/cable`, E-13) opens on the owner's session only (`ApplicationCable::Connection`
     reads it as the controllers do). An agent's bearer token, a token in the address, a session the launcher's code
     never opened or no session at all is refused before any stream is subscribed, and only the owner's pages carry

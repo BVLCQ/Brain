@@ -61,6 +61,8 @@ class Original::Drop
 
   def initialize(paths:, move: false)
     Original.require_owner_gate(:captured, :owner_only)
+    # A move takes the owner's file away, and a demo is deleted with all it holds.
+    Demo.refuse_inside
 
     @move = move
     @plan = Plan.new(paths, move:)

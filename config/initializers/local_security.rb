@@ -58,5 +58,7 @@ Rails.application.configure do
   # itself opens on the owner's session only (ApplicationCable::Connection).
 
   # The owner's session: signed and encrypted, out of reach of scripts, and never sent on a cross-site request.
-  config.session_store ChangedSessionStore, key: "_brain_session", httponly: true, same_site: :strict
+  # Cookies ignore ports, so the demo, on another port of this address, has a name of its own: with one name, opening it would
+  # sign the owner out of his Brain.
+  config.session_store ChangedSessionStore, key: config.x.demo ? "_brain_demo_session" : "_brain_session", httponly: true, same_site: :strict
 end

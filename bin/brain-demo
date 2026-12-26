@@ -1,0 +1,59 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The demo (P-17, spec/08 §4): a separate, throwaway Brain with the bakery's data. Brain runs this, never a person.
+#
+#   brain-demo supervise <folder>                    the whole life of one demo, in the folder Brain made for it, whose lock
+#                                                    it holds on descriptor 3 (Brain::Demo::Supervisor)
+#   brain-demo rails <command>                       one of the demo's own programs, on the supervisor's leash
+#   brain-demo sweep <temporary folder> <whose>      deletes what this Brain's demos left when they were cut short
+#
+# Plain Ruby with no Rails and no gems, but for `rails`. It lives in bin/, outside lib/, because it is the one place that asks
+# the demo it started whether /up answers, on loopback (spec/01 §7). It alone deletes a demo's folder: that changes the folder
+# this process works in.
+
+require_relative "../lib/brain/demo/supervisor"
+
+# Whatever locale it was started with (review-pitfalls 39).
+Encoding.default_external = Encoding::UTF_8
+
+# One in use, or that will not go, stays for the next look; the others go on.
+sweep = lambda do |base, key, but: nil|
+  Brain::Demo::Folder.all(base:, key:).reject { it.path == but }.each do |folder|
+    folder.delete
+  rescue Brain::Demo::Folder::InUse, Brain::Demo::Folder::Unproven, SystemCallError => error
+    warn "brain-demo: #{folder.path.basename} stays: #{error.class}"
+  end
+end
+
+mode, *arguments = ARGV
+case mode
+when "supervise"
+  require "net/http"
+  require "rbconfig"
+  # The app's own look at a port, without the app.
+  module Outbound; end
+  require_relative "../app/models/outbound/loopback"
+
+  folder = Brain::Demo::Folder.new(arguments.fetch(0))
+  abort "brain-demo: #{folder.problem}" unless folder.proven?
+
+  lock = IO.for_fd(Brain::Demo::Leash::LOCK_FD, autoclose: false)
+  lock.close_on_exec = true
+  sweep.call(folder.path.dirname, folder.path.basename.to_s.split("-")[2], but: folder.path)
+
+  up = lambda do |port|
+    Net::HTTP.start("127.0.0.1", port, open_timeout: 3, read_timeout: 5) { it.get("/up") }.is_a?(Net::HTTPSuccess)
+  rescue SystemCallError, IOError, Timeout::Error
+    false
+  end
+  Brain::Demo::Supervisor.new(folder, up:, port_free: Outbound::Loopback.method(:port_free?), program: [ RbConfig.ruby, __FILE__, "rails" ]).call
+when "rails"
+  Brain::Demo::Leash.hold!
+  ARGV.replace(arguments)
+  load File.expand_path("rails", __dir__)
+when "sweep"
+  sweep.call(*arguments.first(2))
+else
+  abort "brain-demo: supervise, rails or sweep"
+end

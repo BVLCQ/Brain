@@ -1,0 +1,125 @@
+# "Ver a demo" (P-17, spec/08 §4, ADR-0031): a separate, throwaway Brain with the bakery's data, in a process, a folder,
+# a port and a session of its own, deleted when it closes. Here the owner's Brain starts its supervisor (bin/brain-demo), reads
+# what it says and asks it to close; it never signals a process and never deletes a folder itself.
+#
+# Nothing of a demo is written in the owner's data, not even that one was opened: where it stands is read from the demo's own
+# folder (Brain::Demo::Folder), so it is no Run and records no event. Opening and closing are the owner's, in person.
+class Demo
+  # Where the demos' folders are made, and where what one left is looked for.
+  class_attribute :base, default: -> { Dir.tmpdir }
+  # The installed release, or a checkout with its assets built: a demo runs in production mode.
+  class_attribute :availability, default: -> { !Rails.configuration.x.preview && Rails.public_path.join("assets").directory? }
+
+  # Starts bin/brain-demo in a group of its own, with only the environment named and, for a supervisor, its folder's lock.
+  class_attribute :spawner, default: ->(argv, env:, log: File::NULL, lock: nil) {
+    Process.detach(Process.spawn(env, *argv, chdir: Rails.root.to_s, unsetenv_others: true, close_others: true, pgroup: true,
+      in: File::NULL, out: [ log.to_s, File::WRONLY | File::CREAT | File::APPEND, 0o600 ], err: [ :child, :out ], **(lock ? { Brain::Demo::Leash::LOCK_FD => lock } : {})))
+  }
+
+  class << self
+    # Whether this very Brain is the demo.
+    def inside? = Rails.configuration.x.demo
+
+    # What reaches past the demo's folder, the owner's files, programs and accounts, asks this first.
+    def refuse_inside
+      raise Brain::Error::Validation.new(I18n.t("demo.refusals.inside"), field: "base") if inside?
+    end
+
+    def available? = !inside? && availability.call
+
+    # The demo there is: the one that runs, or else what is left of one that died, which has something to tell.
+    def current
+      found = all
+      found.find(&:running?) || found.find(&:held?) || found.find(&:state)
+    end
+
+    # The demo that runs, or a new one: pressed twice, or from two tabs, it opens one.
+    def open
+      refuse_unless_owner
+      raise Brain::Error::Validation.new(I18n.t("demo.refusals.unavailable"), field: "base") unless available?
+
+      one_at_a_time { all.find(&:running?) || start }
+    end
+
+    # Deletes what demos cut short left, in a process of its own (bin/brain-demo). Brain asks it at each start.
+    def sweep
+      spawner.call([ *program, "sweep", base.call.to_s, key ], env: Brain::Demo::Environment.passed) if !inside? && all.any?
+    end
+
+    def refuse_unless_owner
+      raise Brain::Error::ForbiddenPresence, I18n.t("demo.refusals.in_person") unless Current.voice == "owner"
+    end
+
+    private
+      def all = Brain::Demo::Folder.all(base: base.call, key:).map { new(it) }
+      def key = Brain::Demo::Folder.key(Health::Checks.machine.data_dir)
+      def program = [ RbConfig.ruby, Rails.root.join("bin/brain-demo").to_s ]
+
+      def start
+        folder, lock = Brain::Demo::Folder.create(base: base.call, key:)
+        spawner.call([ *program, "supervise", folder.path.to_s ], env: Brain::Demo::Environment.supervisor(folder), log: folder.log, lock:)
+        new(folder)
+      rescue SystemCallError => error
+        Rails.error.report(error, handled: true)
+        raise Brain::Error::Validation.new(I18n.t("demo.refusals.no_room"), field: "base")
+      ensure
+        lock&.close
+      end
+
+      # Held on the data folder itself, which leaves no file in it, across the look and the start.
+      def one_at_a_time
+        Pathname(Health::Checks.machine.data_dir).open do |folder|
+          folder.flock(File::LOCK_EX)
+          yield
+        end
+      end
+  end
+
+  def initialize(folder)
+    @folder = folder
+  end
+
+  delegate :held?, to: :@folder
+
+  # `preparing`, `ready` or `closing` while a process of it lives. Once none does, whatever ended it (a full disk, kill -9, the
+  # computer) and whether or not it could say so: `failed` when it never got ready, `ended` when it was ready and died, and nil
+  # when it was closing or its folder is gone, since there is nothing to tell.
+  def state
+    last = said.fetch("state", "preparing")
+    if @folder.asked_to_close? then ("closing" if held?)
+    elsif held? then last
+    else last == "ready" ? "ended" : "failed"
+    end
+  end
+
+  def running? = state.in?(%w[ preparing ready ])
+  def ready? = state == "ready"
+
+  # What it is doing, or what it failed on: a key of Brain::Demo::Supervisor::STEPS, or `server`; nil before its first step.
+  def step = said["step"]
+  def ends_at = said["ends_at"]&.then { Time.zone.at(it) }
+
+  # The link that opens the demo signed in, good once (LaunchCode, in the demo's own folder), at the name the owner reached this
+  # Brain by: another name of this machine is another site to the browser, which would keep the demo's cookie from it.
+  def link(host: "127.0.0.1")
+    self.class.refuse_unless_owner
+    return unless ready?
+
+    door = Door.new(data_dir: @folder.data, launch_code_path: @folder.data.join(LaunchCode::FILE_NAME), base_url: "http://#{host}:#{said.fetch("port")}")
+    handoff = Brain::Launcher::Handoff.new(door)
+    handoff.link(handoff.mint)
+  end
+
+  # Its supervisor stops it and deletes its folder (Brain::Demo::Supervisor#call); one that has none left is swept.
+  def close
+    self.class.refuse_unless_owner
+    held? ? @folder.ask_to_close : self.class.sweep
+  end
+
+  # What the launcher's handoff asks of an instance.
+  Door = Data.define(:data_dir, :launch_code_path, :base_url)
+  private_constant :Door
+
+  private
+    def said = @folder.status
+end

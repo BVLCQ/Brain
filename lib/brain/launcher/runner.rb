@@ -5,6 +5,9 @@ module Brain
     # Runs the system's tools for the launcher (launchctl, systemctl, osascript, pgrep, xdg-open, wslview, powershell.exe),
     # always as an argument list, never through a shell. Whatever must stay out of every process list (the one-time code)
     # goes on stdin. None gets a descriptor of whoever runs it, the server's port least of all. Tests hand the launcher a fake with the same two methods, as Brain 2's tests faked subprocess.run.
+    #
+    # The throwaway demo (spec/08 §4) runs none of them, as if this computer had none: every Brain on it has one name for its
+    # login service, so the demo would start, stop or restart the owner's.
     class Runner
       Result = Data.define(:ok, :out, :code) do
         def self.failed = new(ok: false, out: "", code: nil)
@@ -18,6 +21,8 @@ module Brain
       # whatever it wrote by then. A tool whose output nobody reads (an opener) gets `output: false`: its output and
       # errors go to /dev/null, so the browser it starts holds neither this read nor the launcher's caller's.
       def run(*argv, stdin: nil, env: {}, timeout: 10, output: true, chdir: nil, unsetenv_others: false)
+        return Result.failed if demo?
+
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
         feed, input = IO.pipe
         reading, writing = output ? IO.pipe : [ nil, File::NULL ]
@@ -49,6 +54,8 @@ module Brain
 
       # Starts a program that outlives the launcher, in its own session, with nothing of the launcher's terminal.
       def spawn_detached(*argv, env: {}, chdir: Dir.pwd, log: File::NULL, unsetenv_others: false)
+        return false if demo?
+
         pid = Process.spawn(env, *argv.map(&:to_s), chdir: chdir.to_s, unsetenv_others:, close_others: true, pgroup: true,
           in: File::NULL, out: [ log.to_s, File::WRONLY | File::APPEND | File::CREAT, 0o600 ], err: [ :child, :out ])
         Process.detach(pid)
@@ -58,6 +65,8 @@ module Brain
       end
 
       private
+        def demo? = ENV["BRAIN_DEMO"] == "1"
+
         def left(deadline) = [ deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0 ].max
 
         # A tool that exits without reading its stdin is judged by its status, not by the broken pipe.

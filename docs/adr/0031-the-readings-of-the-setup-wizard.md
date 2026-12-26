@@ -7,8 +7,8 @@ picks, P8-04). The owner may overrule any item; each names its fallback.
 
 Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say when the wizard opens by itself, how it
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
-built as eleven rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
-P8-04b; 7 and 8 bind P8-04h and P8-04j.
+built as twelve rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
+P8-04b; 7 binds P8-04h; 8, and the three about the demo at the end, are built by P8-04j.
 
 ## Decision
 
@@ -50,9 +50,19 @@ P8-04b; 7 and 8 bind P8-04h and P8-04j.
 12. **Whether Brain is installed as an app is the browser's to say, and Brain keeps nothing of it** (P8-04g). The panel shows what the
     browser said since the page was loaded, and where it says nothing (Safari) the words cover both cases. *Fallback:* a preference that
     he installed it, which goes stale when he takes the app away in the browser.
+13. **Opening a demo leaves no trace in the owner's Brain**: it is no live job and records no event, since either would write in
+    his database, and "never mixed" is read as his folder being byte for byte the same. The card reads where the demo stands from
+    the demo's own folder. *Fallback:* an event, "demonstração aberta", in Atividade.
+14. **The demo does nothing outside its folder.** It calls no host, this computer's own included, starts no live job, takes no file,
+    turns on no extension but the bakery's own and has no developer mode. It says so in plain words when asked. Its programs find none
+    of this computer's but `df` and `ps`, since every Brain on it has one name for its login service. *Fallback:* each page hides
+    what the demo refuses.
+15. **A demo's folder is deleted by one program, `bin/brain-demo`**, and only when its name, its owner, its mode and the mark
+    inside prove it is a demo's and its locks prove nobody uses it. In doubt it stays, in the system's temporary folder, which
+    the system empties in its own time. *Fallback:* Saúde lists one that stayed.
 
 ## Consequences
 
 - Nothing to migrate, and nothing to repair when Configurações undoes what a step did: the step is missing again.
 - A step appears in the frame when its row lands and never before (N-13), so between P8-04a and P8-04k the wizard ends
-  early, at Início. A release should wait for P8-04k.
+  early, at Início. A release should wait for P8-04k and P8-04l.

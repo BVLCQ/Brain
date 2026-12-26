@@ -10,8 +10,9 @@ class Harness::Machine
   # How long the server a registration names gets to answer Testar agora.
   PROBE_TIMEOUT = 30
 
-  # `scratch` is the home anywhere but an installed Brain: the checkout's own, or a test's.
-  def initialize(scratch: Rails.root.join(SCRATCH))
+  # `scratch` is the home anywhere but an installed Brain: the checkout's own, a test's, or one in the demo's data folder,
+  # since the release the demo runs from is the owner's.
+  def initialize(scratch: (Rails.configuration.x.demo ? Health::Checks.machine.data_dir : Rails.root).join(SCRATCH))
     @scratch = Pathname(scratch)
   end
 

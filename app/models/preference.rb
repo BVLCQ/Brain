@@ -43,6 +43,7 @@ class Preference < ApplicationRecord
   # at either end go, the case stays); an agent relaying him passes his words as the quote, in any case and spacing.
   # Anything but "ok" changes nothing.
   def turn_on_developer_mode(typed: nil, prov: nil, source: nil)
+    Demo.refuse_inside
     unless Current.relaying? ? relayed_consent?(Current.quote) : Gate.typed_consent?(typed)
       raise Brain::Error::GateRequired, I18n.t("preferences.refusals.developer_mode_typed", action: "preference_developer_mode_enabled")
     end

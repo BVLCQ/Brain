@@ -35,9 +35,10 @@ class Health::Machine
     ENV["BRAIN_DATA_DIR"].present?
   end
 
-  # A Brain script/install set up, as opposed to a checkout or the preview.
+  # A Brain script/install set up, as opposed to a checkout, the preview or the demo. Updates, the uninstall, restores, the login
+  # service and the owner's own agents all stand on it.
   def installed?
-    Rails.env.production? && ENV["BRAIN_DATA_DIR"].present?
+    Rails.env.production? && ENV["BRAIN_DATA_DIR"].present? && !Rails.configuration.x.demo
   end
 
   def storage_location

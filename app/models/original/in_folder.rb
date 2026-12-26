@@ -55,6 +55,7 @@ class Original::InFolder
 
   # Shows the file in its folder; a refusal raises, worded for the owner.
   def reveal
+    Demo.refuse_inside
     if (reason = refusal)
       raise Brain::Error::Validation.new(I18n.t(reason, scope: "originals.in_folder", code: original.code), field: "file")
     end

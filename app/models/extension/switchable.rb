@@ -83,6 +83,7 @@ module Extension::Switchable
   # `skills` is what the dialog showed him of the packages' skills in the chain, by content (Extension::Skills). One that is
   # on already, and whose skills changed since he accepted them, only has them accepted.
   def turn_on(prov: nil, source: nil, consent: [], skills: [])
+    Demo.refuse_inside unless DemoContent::EXTENSIONS.include?(name)
     raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: name) if native?
     raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
 

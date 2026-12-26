@@ -178,8 +178,9 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-04g | Assistente: Instalar como app | o caminho de cada navegador, aqui e em Aparência |
 | P8-04h | Assistente: Goals e projetos à mão | a árvore entra inteira ou não entra |
 | P8-04i | Assistente: Goals e projetos pelo agente | o rascunho não escreve na árvore |
-| P8-04j | Assistente: Ver a demo | nada dos dados do dono muda e nada da demo sobra |
+| P8-04j | Assistente: o motor da demonstração | nada dos dados do dono muda e nada da demo sobra |
 | P8-04k | Assistente: Pronto | os 11 passos alcançáveis |
+| P8-04l | Assistente: Ver a demo | abre, entra e fecha a demonstração pelo assistente |
 | P8-05 | Atualizações e Novidades | atualização ruim volta sozinha |
 | P8-06 | Extensões locais nativas (modo desenvolvedor) | atualização mantém e religa; a que falha fica desligada sozinha |
 | P8-07 | Saúde que conserta, suporte e desinstalar | cada verificação com botão de correção |

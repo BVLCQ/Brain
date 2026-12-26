@@ -2843,7 +2843,7 @@
       "route": "/configuracao/inicio",
       "access": "signed-in",
       "status": "live",
-      "purpose": "On first run the owner chooses how to begin: a new Brain, or a way an extension brings (the import, P9-01; the demo, P8-04j).",
+      "purpose": "On first run the owner chooses how to begin: a new Brain, or a way an extension brings (the import, P9-01; the demo, P8-04l).",
       "rules": [
         "The launcher opens it while nobody is the owner; Início never sends him here (spec/08 §4).",
         "\"Importar do Brain 2\" appears only once `brain2_import` registers it (P9-01); there is no placeholder (N-13).",

@@ -53,6 +53,7 @@ class Backup::Folder
       if path.nil? || path == default_path.to_s || File.identical?(path, default_path)
         default.prepare
       else
+        Demo.refuse_inside
         new(real_folder(path)).prepare
       end
     end

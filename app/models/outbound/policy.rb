@@ -42,9 +42,12 @@ class Outbound::Policy
   # Purposes that leave the machine over `https` only, even to a private local network.
   HTTPS_ONLY = ([ "memory.decider" ] + UPDATES + INSTALLS).freeze
 
-  # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals).
+  # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals). The demo makes none, to this machine
+  # either: the owner's memory server and LM Studio answer there.
   def refusal_for(purpose, destination)
-    if destination.local? && INSTALLS.include?(purpose)
+    if Rails.configuration.x.demo
+      :demo
+    elsif destination.local? && INSTALLS.include?(purpose)
       # An installer never comes from this machine: a redirect to loopback is refused.
       :purpose_off
     elsif destination.local? && UPDATES.include?(purpose)

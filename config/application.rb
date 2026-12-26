@@ -65,6 +65,10 @@ module Brain
     # BRAIN_PREVIEW=1; without it, a run of any environment has no such switch.
     config.x.preview = ENV["BRAIN_PREVIEW"] == "1"
 
+    # The throwaway demo (P-17, spec/08 §4), which only its supervisor starts (Brain::Demo::Environment). It is a Brain in
+    # production with a data folder, so whatever reaches past that folder asks this first.
+    config.x.demo = ENV["BRAIN_DEMO"] == "1"
+
     # The owner's socket takes its commands in the order the page sent them (E-13, #303). A visit that replaces the
     # body unsubscribes the owner's stream and subscribes it again, and Action Cable runs each command on its worker
     # pool: with more than one worker, a busy moment ran the subscribe while the unsubscribe was still under way, so the

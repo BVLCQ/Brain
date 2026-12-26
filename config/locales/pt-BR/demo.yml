@@ -1,0 +1,8 @@
+# The throwaway demo (P-17, spec/08 §4).
+pt-BR:
+  demo:
+    refusals:
+      inside: "Na demonstração isto não funciona: ela não mexe em nada fora dela. Faça no seu Brain."
+      in_person: "Abrir, entrar e fechar a demonstração é só seu, na sua sessão: nenhum agente faz isso por você."
+      no_room: "Não deu para criar a pasta da demonstração. Veja se há espaço no disco e tente de novo."
+      unavailable: "Este Brain não consegue abrir a demonstração: falta a parte dela que vem com a instalação."

@@ -29,7 +29,8 @@
 # else, before a database opens: by renames only, judged by the journal and the boot (spec/08 §5, spec/06 §6;
 # lib/brain/updater/reconciliation.rb says how). What it cannot settle by renames is refused with a clean exit, so the
 # service manager does not start it again and again; `brain open` then explains an update's in plain words.
-if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty?
+# The demo runs the owner's release from a data folder of its own, so none of it is the demo's to settle.
+if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty? && ENV["BRAIN_DEMO"] != "1"
   require_relative "../lib/brain/updater/reconciliation"
   require_relative "../lib/brain/updater/restore/reconciliation"
   release = File.realpath(File.expand_path("..", __dir__))
@@ -78,8 +79,9 @@ threads threads_count, threads_count
 # Specifies the `port` and loopback host that Puma will listen on; default is 127.0.0.1:3000 (B-10).
 port ENV.fetch("PORT", 3000), ENV.fetch("BINDING", "127.0.0.1")
 
-# Allow puma to be restarted by `bin/rails restart` command.
-plugin :tmp_restart
+# Allow puma to be restarted by `bin/rails restart` command. The file it watches is the release's, so the owner's Brain's: a
+# demo does not follow it.
+plugin :tmp_restart unless ENV["BRAIN_DEMO"] == "1"
 
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]

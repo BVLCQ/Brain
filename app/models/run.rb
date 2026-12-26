@@ -101,8 +101,10 @@ class Run < ApplicationRecord
       kinds[kind.name] = kind
     end
 
-    # Starts a run of the kind for whoever speaks now, and returns it; its job runs it once the run is committed.
+    # Starts a run of the kind for whoever speaks now, and returns it; its job runs it once the run is committed. The demo starts
+    # none: they connect agents, install programs and write copies, on the owner's machine.
     def start(kind, arguments: {}, prov: nil, source: nil)
+      Demo.refuse_inside
       definition = kinds.fetch(kind.to_s) { raise ArgumentError, "no run kind #{kind}" }
       Autonomy::Policy.authorize(definition.as, action: "run_launched")
       refuse_unless_in_person definition

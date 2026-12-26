@@ -18,16 +18,18 @@ class Uninstall
 
   # Starts the uninstaller in its own process group, with nothing of the server's: not its input or output, nor any other
   # descriptor. After a restart in place the server's port is one a child would keep, and the Brain that an update or a
-  # restore starts would have nowhere to listen.
+  # restore starts would have nowhere to listen. The updater and a restore's switch start through here too (Update::Apply), and
+  # all three stop the one login service this computer has, the owner's: the demo starts none.
   class_attribute :spawner, default: ->(argv, env:) {
+    Demo.refuse_inside
     Process.detach(Process.spawn(env, *argv.map(&:to_s), unsetenv_others: true, close_others: true, pgroup: true, in: File::NULL, out: File::NULL, err: File::NULL))
   }
 
   # The installed Brain on this machine, as the launcher reads it.
   class_attribute :launcher, default: -> { Brain::Launcher::Instance.new }
 
-  # Whether a systemd user manager answers here (Linux and WSL2 with systemd).
-  class_attribute :systemd, default: -> { system("systemctl", "--user", "show-environment", out: File::NULL, err: File::NULL, close_others: true) }
+  # Whether a systemd user manager answers here (Linux and WSL2 with systemd). The demo does not ask: it starts nothing there.
+  class_attribute :systemd, default: -> { !Demo.inside? && system("systemctl", "--user", "show-environment", out: File::NULL, err: File::NULL, close_others: true) }
 
   # A Brain script/install put on this machine; a checkout or the preview has nothing to uninstall.
   class_attribute :availability, default: -> {

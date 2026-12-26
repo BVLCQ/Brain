@@ -6,7 +6,7 @@
 #
 # `reset` wipes this checkout's primary database first (events refuse to be deleted, so it reloads the schema) and is
 # idempotent: run twice, it leaves the same counts. Never on the owner's data: production refuses, except the
-# bakery-demo preview (A-13).
+# bakery-demo preview (A-13) and the throwaway demo, in its own folder (P-17).
 class DemoContent
   CAST = [
     { slug: "voce", name: "Você (demo)", role: "sócio-padeiro", relation: "dono", owner: true },
@@ -52,9 +52,17 @@ class DemoContent
 
     private
       def refuse_owner_data
-        if Rails.env.production? && !Rails.configuration.x.preview
-          raise Brain::Error::Usage, "the bakery demo replaces the database: never in production, except the preview"
+        if Rails.env.production? && !Rails.configuration.x.preview && !throwaway?
+          raise Brain::Error::Usage, "the bakery demo replaces the database: never in production, except the preview and the demo's own folder"
         end
+      end
+
+      # The demo's Brain, whose data folder and database are inside a folder that proves to be a demo's (Brain::Demo::Folder).
+      def throwaway?(database = ActiveRecord::Base.connection_db_config.database)
+        return false unless Demo.inside?
+
+        folder = Brain::Demo::Folder.new(Health::Checks.machine.data_dir.dirname)
+        folder.proven? && File.realpath(database).start_with?("#{folder.data.realpath}/")
       end
 
       # Events refuse UPDATE and DELETE, so the database is emptied by loading the schema into a fresh file. The files of

@@ -668,6 +668,7 @@ pt-BR:
     refusals:
       purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."
       https_required: "Nada saiu: %{host} fica fora desta máquina e da rede local, então precisa de https."
+      demo: "Nada saiu: a demonstração não fala com ninguém, nem com outros programas deste computador (%{purpose}, %{host})."
   autonomy:
     refusals:
       nobody: "%{action}: sem presença conhecida, nada é feito"

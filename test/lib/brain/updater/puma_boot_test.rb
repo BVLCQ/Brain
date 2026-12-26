@@ -114,6 +114,15 @@ class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
     @installation.data_dir.chmod(0o755)
   end
 
+  test "settles nothing for a demo, which runs the owner's release on a data folder of its own" do
+    kill_after("storage_swapped")
+    before = @job.read
+
+    boot(env: { "BRAIN_DEMO" => "1" })
+
+    assert_equal before, @job.read
+  end
+
   private
     # A release folder that holds the real config/puma.rb and the updater's library, as an unpacked release does.
     def equip(folder)

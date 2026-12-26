@@ -185,7 +185,7 @@ How to change it:
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |
-| P8-04a | 8 | Setup wizard: the frame, first run, Boas-vindas and Você e sua rotina ([checklist](checklists/P8-04.md); the other steps are the rows P8-04b to P8-04k) | UI | Sim — wz-inicio A, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10a P6-05c | B-13, B-14, N-13 |
+| P8-04a | 8 | Setup wizard: the frame, first run, Boas-vindas and Você e sua rotina ([checklist](checklists/P8-04.md); the other steps are the rows P8-04b to P8-04l) | UI | Sim — wz-inicio A, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10a P6-05c | B-13, B-14, N-13 |
 | P8-04b | 8 | Setup wizard: Sobre você, and a skipped step becomes a task; "Configuração guiada" on Visão geral and Início's banner | UI | Sim — wz-sobre C | P8-04a P4-11c | B-13, C-10, U6, U9 |
 | P8-04c | 8 | Setup wizard: Seu agente and O que você quer usar | UI | Sim — wz-agente C, wz-extensoes B | P8-04b | B-13, N-09, U4, U7 |
 | P8-04d | 8 | Setup wizard: Conectores e fontes | UI | Sim — wz-conectores D | P8-04c | B-13, G-03 |
@@ -194,13 +194,14 @@ How to change it:
 | P8-04g | 8 | Setup wizard: Instalar como app, here and on Aparência | UI | Sim — wz-app B | P8-04a | B-03, Q-12 |
 | P8-04h | 8 | Setup wizard: Goals e projetos by hand, the tree approved whole | UI | Sim — wz-plan G | P8-04b | B-13, D-04, D-06 |
 | P8-04i | 8 | Setup wizard: Goals e projetos described or from a file | UI | Sim — wz-plan G | P8-04h | B-13 |
-| P8-04j | 8 | Setup wizard: Ver a demo, a separate throwaway Brain | UI | Sim — wz-inicio A | P8-04a | P-17, A-07 |
+| P8-04j | 8 | Setup wizard: the demo's engine, a separate throwaway Brain, reached from nowhere | code | — | P8-04a | P-17, A-07 |
 | P8-04k | 8 | Setup wizard: Pronto | UI | Sim — wz-pronto B | P8-04d P8-04e P8-04f P8-04g P8-04i P8-04j | B-13, P-20, U9 |
+| P8-04l | 8 | Setup wizard: Ver a demo, the card, the way in and the band | UI | Sim — wz-inicio A | P8-04j | P-17, A-07 |
 | P8-05 | 8 | Updates and Novidades | UI | Sim — cfg-atualizacao B | P8-03 | B-08, B-15 |
 | P8-06 | 8 | Native local extensions (developer mode) | UI | Sim — ext-dev D | P1-06 P8-05 | N-06, B-08 |
 | P8-07 | 8 | Health that fixes, support and uninstall | UI | Sim — cfg-saude D, inst-falha C | P8-02 P1-22 | B-07 |
 | P8-08 | 8 | Clean-install CI | code | — | P8-04a | B-06 |
-| P8-09 | 8 | OWNER: user 2 acceptance | owner | — | P8-04k P8-08 | A-06, L-03 |
+| P8-09 | 8 | OWNER: user 2 acceptance | owner | — | P8-04k P8-04l P8-08 | A-06, L-03 |
 | P8-10 | 8 | Report | docs | — | P8-09 | — |
 | P8-11 | 8 | Intel macOS release | code | — | P8-01 P8-02 | B-08 |
 | P8-12 | 8 | First release run | code | — | P8-01 | B-08, B-18 |

@@ -276,6 +276,33 @@ conversa" (B-13):
   pulado with its task, nada a preencher) and a link. **Início** has a banner, "A configuração não terminou", while there is
   no owner (Q-60 A).
 
+**The demo** (P-17, P8-04j, ADR-0031's items about the demo; its card, way in and band are P8-04l's):
+
+- `bin/brain-demo`, a process of its own, makes and serves it: a whole Brain in production mode with the bakery's data, on a
+  free loopback port between 20000 and 32000. The owner's Brain only starts that program, reads what it says and asks it to
+  close. Only the owner may, in person; there is no command, and one demo runs at a time.
+- **All of it is in one folder**, `brain-demo-<whose>-<random>` in the system's temporary folder, closed to other users: its data,
+  home, scratch and log. Its programs start with none of the owner's Brain's environment, only the few variables
+  `Brain::Demo::Environment` names, so no key, token, data folder, memory server or agent of his reaches it.
+- **It ends** when he closes it, after four hours, when it stops by itself or when its program is told to end; the folder is then
+  deleted. It outlives a restart of the owner's Brain, but under systemd, which ends all a service
+  started: the next start then deletes it. If its program is killed, the demo's Brain ends with it.
+- **Only a proven folder is deleted**: the name, a real folder of this user closed to the others, and a mark inside with that name
+  and that folder's inode. One in use never is: two locks, which the system drops when their processes die, say so, never a pid.
+  A leftover is deleted when the next demo opens, when he closes it, or when Brain starts.
+- **One that died is told** (`Demo#state`), whatever ended it, a full disk or a kill included: `failed`, with the step, when it never got
+  ready, and `ended` when it was ready. One that cannot be made ready gives its room back before it says so. Closing needs no
+  room: it takes a file away. A folder that will not go after a closing is a leftover, not a failure to open.
+- **A Brain that is the demo** (`BRAIN_DEMO=1`, set only by that program) refuses what reaches past its folder (`Demo.refuse_inside`):
+  every call out, loopback included, every live job, Trazer para o Brain, another folder for the copies, extensions other than
+  the bakery's, developer mode and Mostrar na pasta. It is no installed Brain, so it has no update, restore, uninstall or login
+  service.
+- **The demo cannot reach the login service**, whose name every Brain of a computer shares, so a call from it would stop or restart
+  the owner's. Its PATH is a folder with `df` and `ps` alone, so there is no `launchctl`, `systemctl` or `schtasks` to be found,
+  whichever code asks for one by name; none is asked for by its whole path, but `open`, which starts OrbStack in a live job.
+  `Brain::Launcher::Runner` and the updater's and the uninstaller's spawner refuse too, and a native
+  extension's restart leaves the release's `tmp/restart.txt`, which the owner's Brain follows.
+
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
 ## 5. Updates (B-08, B-15)
