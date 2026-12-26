@@ -246,6 +246,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
     harness = Harness.of("codex")
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { harness.start_test(url: URL) } }
 
+    @machine.install("codex")
     acting_as(:owner) { harness.connect(scopes: %w[ read ], url: URL) }
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { harness.connect(scopes: %w[ read ], url: URL) } }
     assert_equal I18n.t("harnesses.refusals.running", agent: "Codex"), error.message
@@ -359,6 +360,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
 
   test "keeps a config folder for an agent not yet connected, and Conectar then writes there alone" do
     FileUtils.mkdir_p(File.join(@home, "codex-trabalho"))
+    @machine.install_program("codex")
     harness = Harness.of("codex")
 
     assert acting_as(:owner) { harness.change_config_folder("~/codex-trabalho", url: URL) }
@@ -481,8 +483,10 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
       FileUtils.mkdir_p(File.join(@home, ".config/brain"), mode: 0o700)
     end
 
-    # The job runs on its own copy of the harness, as it would in another process; the test's copy is read again after.
+    # The agent is on this computer, or Conectar refuses (#384). The job runs on its own copy of the harness, as it would in
+    # another process; the test's copy is read again after.
     def connect(harness, scopes: %w[ read relay ])
+      @machine.install(harness.agent_kind) if harness.config_dir.blank?
       run = acting_as(:owner) { harness.connect(scopes:, url: URL) }
       perform_enqueued_jobs
       harness.reload

@@ -74,6 +74,7 @@ class Harness::DriftingTest < ActiveSupport::TestCase
 
   test "reads the agent of a config folder there, and never the default account's files" do
     FileUtils.mkdir_p(File.join(@home, "codex-trabalho"))
+    @machine.install_program("codex")
     harness = Harness.of("codex")
     acting_as(:owner) { harness.change_config_folder("~/codex-trabalho", url: URL) }
     connect(harness)

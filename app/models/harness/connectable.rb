@@ -77,11 +77,12 @@ module Harness::Connectable
   # Conectar: starts its live job (Harness::Kinds), which a page follows step by step. `url` is this Brain's address, the
   # one the registration names. It starts with no allow rule: one left by a Desconectar from before #138 goes here.
   # `skills` is the extensions' skills the page named (Extension::Skills): when they are not the ones of now, nothing
-  # starts, and he looks again.
+  # starts, and he looks again. Nor does anything when the agent left this computer since the page was drawn.
   def connect(scopes:, url:, skills: [])
     AccessToken.refuse_unless_voice "owner"
     server(url:)
     refuse_while_running
+    refuse_when_gone
     if skills.sort != Extension::Skills.offered.map(&:token).sort
       raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.skills_changed", agent: name), field: "skills")
     end
@@ -165,6 +166,7 @@ module Harness::Connectable
       reconnect = connected? && !leftover?
       server(url:) if reconnect
       refuse_while_running
+      refuse_when_gone(folder) if reconnect
       scopes = access_tokens.active.order(:id).last&.scopes || AccessToken::DRAFT_SCOPES
       skills = consented_skills
       cleaned = traces?
@@ -191,6 +193,15 @@ module Harness::Connectable
   # Its live jobs, the newest first.
   def runs
     Run.where(kind: RUN_KINDS).where("json_extract(arguments, '$.harness') = ?", id).order(id: :desc)
+  end
+
+  # Asked before Conectar starts and again right before each step that writes (Harness::Kinds.write): an agent uninstalled
+  # meanwhile never gets its folder made again, nor is said to be connected (#384). What Agentes says of it decides, its
+  # detection: a program that never made its folder still gets it. A config folder of its own must be there too: Brain
+  # never makes one.
+  def refuse_when_gone(folder = config_dir)
+    raise Harness::Refused.new(:agent_gone) unless agent.detected?(home:, path: Harness.machine.path)
+    raise Harness::Refused.new(:config_folder_missing, path: folder) if folder.present? && !File.directory?(folder)
   end
 
   # Conectar's steps (Harness::Kinds). Each, run again, finds its own work done or does it again harmlessly.

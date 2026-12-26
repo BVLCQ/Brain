@@ -242,7 +242,10 @@ daily and reports drift.
   - a JSON file is written back indented by two spaces, as the agents write it;
   - a file with no last newline gains one.
 - **Detection** reads the PATH and the home it is given: the agent's program, executable, in an absolute folder on the
-  PATH, or its folder in the home.
+  PATH, or its folder in the home. Conectar looks again when it is pressed and right before each step that writes: an
+  agent uninstalled meanwhile is refused in words, its folder is never made again, and it is not said to be connected,
+  even with a config folder of its own still there: Conectar and Agentes ask the same detection. A config folder that is
+  gone is not made again either.
 
 **How P4-08c runs it** ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) items 11 to 20,
 `Harness::Connectable`, `Harness::Kinds`):

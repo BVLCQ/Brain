@@ -11,7 +11,7 @@ class Run::AtWorkTest < ActiveSupport::TestCase
   test "every start waits for the canceled run whose step is still at work, and goes ahead once it ends" do
     settings = AutoSync::Settings.new({ "enabled" => true, "times" => %w[ 07:40 ], "catch_up" => true })
     codex = Harness.of("codex")
-    @harness_machine.install_cli
+    @harness_machine.install_cli.install("codex")
     acting_as(:owner) { codex.save! }
 
     {

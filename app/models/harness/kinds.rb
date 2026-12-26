@@ -12,11 +12,11 @@ module Harness::Kinds
 
   def define
     Run.define :harness_connect, as: :owner_act, in_person: true do
-      step(:token, idempotent: true) { |run| Harness::Kinds.work(run) { it.install_token(run.arguments["scopes"]) } }
-      step(:mcp, idempotent: true) { |run| Harness::Kinds.work(run) { it.register_server(url: run.arguments["url"]) } }
+      step(:token, idempotent: true) { |run| Harness::Kinds.write(run) { it.install_token(run.arguments["scopes"]) } }
+      step(:mcp, idempotent: true) { |run| Harness::Kinds.write(run) { it.register_server(url: run.arguments["url"]) } }
       step(:cli, idempotent: true) { |run| Harness::Kinds.work(run, &:check_cli) }
-      step(:skill, idempotent: true) { |run| Harness::Kinds.work(run) { it.install_skill(skills: run.arguments["skills"].to_a) } }
-      step(:hook, idempotent: true) { |run| Harness::Kinds.work(run) { it.install_hook(url: run.arguments["url"]); it.record_connection } }
+      step(:skill, idempotent: true) { |run| Harness::Kinds.write(run) { it.install_skill(skills: run.arguments["skills"].to_a) } }
+      step(:hook, idempotent: true) { |run| Harness::Kinds.write(run) { it.install_hook(url: run.arguments["url"]); it.record_connection } }
       step(:test, idempotent: true) { |run| Harness::Kinds.work(run) { it.probe(url: run.arguments["url"]) } }
     end
 
@@ -54,6 +54,14 @@ module Harness::Kinds
     yield harness
   rescue Harness::Refused => refused
     raise Run::Failure, message_for(refused)
+  end
+
+  # The same, for a step of Conectar that writes: the agent may have left this computer since the step before.
+  def write(run)
+    work(run) do |harness|
+      harness.refuse_when_gone
+      yield harness
+    end
   end
 
   def message_for(refused)
