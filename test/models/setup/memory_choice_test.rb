@@ -81,7 +81,7 @@ class Setup::MemoryChoiceTest < ActiveSupport::TestCase
     assert_equal [ false, false, :outdated ], buttons
     assert_match(/de outra versão/, refused)
     memory_run(:failed, kind: :memory_apply)
-    assert_equal [ false, false, :outdated ], buttons, "the same choice too: the apply would move the server"
+    assert_equal [ false, false, :outdated ], buttons, "the same choice too: only Atualizar moves the server"
   end
 
   test "names another job at work, but not its own or one that stopped" do

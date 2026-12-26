@@ -123,8 +123,7 @@ class Memory::Update
 
   # --- 2. The image
   #
-  # Pulls the image this Brain pins, by name: never `current_image`, which after a rollback is the image the server
-  # already runs (spec/05 §1).
+  # Pulls the image this Brain pins, by name: never `current_image`, the one the server already runs (spec/05 §1).
   def pull
     @runtime.pull_image(image: Memory::Runtime::Compose::PINNED_IMAGE)
     nil

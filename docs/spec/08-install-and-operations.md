@@ -359,8 +359,8 @@ conversa" (B-13):
   is shaped like a key, addresses, e-mails, home folders, the computer's user and the owner's name.
 - After a failure he may always install again, a new job from the first step. Tentar de novo, which resumes the failed job at its step,
   is there only while his choice is the one that job began with, a key included, and what failed is not an earlier step's to install
-  (no containers' runtime, no LM Studio). Neither installs over a server of another version: the step sends him to Atualizar, which
-  keeps a copy first.
+  (no containers' runtime, no LM Studio). Neither is offered over a server of another version, which only Atualizar moves (spec/05
+  §1): the step sends him to it.
 
 **The demo** (P-17, P8-04j, P8-04l, ADR-0031's items about the demo):
 

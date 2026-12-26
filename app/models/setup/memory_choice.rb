@@ -56,7 +56,7 @@ class Setup::MemoryChoice
   end
 
   # Whether Instalar is offered: a job of its own, from the first step, with what he chose by now. Never over a server of another
-  # version (`outdated?`): only Atualizar keeps a copy before it moves one.
+  # version (`outdated?`): nothing here would move it to this Brain's, only Atualizar does, which keeps a copy first.
   def installable?
     standing.in?(%i[ waiting canceled failed ]) && !outdated?
   end

@@ -5,8 +5,8 @@ require "test_helper"
 class Services::WatchTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  HEALTHY = %({"Service":"hindsight","State":"running","Health":"healthy"})
-  STOPPED = %({"Service":"hindsight","State":"exited","Health":""})
+  HEALTHY = %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"healthy"})
+  STOPPED = %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"exited","Health":""})
 
   setup do
     @machine = FakeRuntimeMachine.new.installed!.answer(/ compose .* ps /, HEALTHY)
@@ -52,7 +52,7 @@ class Services::WatchTest < ActiveSupport::TestCase
   test "starts nothing by itself for any other problem, and leaves it for Saúde with its repair" do
     {
       [ / info --format /, false ] => [ "runtime_stopped", "start_runtime" ],
-      [ / compose .* ps /, %({"Service":"hindsight","State":"running","Health":"unhealthy"}) ] => [ "server_unhealthy", "recreate" ],
+      [ / compose .* ps /, %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"unhealthy"}) ] => [ "server_unhealthy", "recreate" ],
       [ / compose .* ps /, "" ] => [ "server_missing", "install" ]
     }.each do |(pattern, answer), (problem, repair)|
       @machine.answer(pattern, answer)

@@ -5,7 +5,7 @@ module SetupMemory
 
   PATH = "/configuracao/memoria"
   IMAGE = Memory::Runtime::Compose::PINNED_IMAGE
-  HEALTHY = %({"Service":"hindsight","State":"running","Health":"healthy"})
+  HEALTHY = %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"healthy"})
 
   # This server alone: the fake's own address is every port here, the browser driver's included.
   SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}

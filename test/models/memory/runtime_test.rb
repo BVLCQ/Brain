@@ -9,10 +9,10 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
   MODEL = Memory::Runtime::LmStudio::MODEL
   PINNED = Memory::Runtime::Compose::PINNED_IMAGE
   OLDER = "ghcr.io/vectorize-io/hindsight@sha256:#{"b" * 64}"
-  HEALTHY = %({"Service":"hindsight","State":"running","Health":"healthy"})
+  HEALTHY = %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"healthy"})
   # Passed on when the host sets them: rootless Docker's runtime folder, a local Docker socket (Compose).
   LOCAL_DOCKER_KEYS = %w[ XDG_RUNTIME_DIR DOCKER_HOST ].freeze
-  STOPPED = %({"Service":"hindsight","State":"exited","Health":""})
+  STOPPED = %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"exited","Health":""})
   ORBSTACK_IMAGE = "imagem do OrbStack de demonstração".b
   LM_STUDIO_SCRIPT = "#!/bin/bash\necho 'instalando o LM Studio de demonstração'\n".b
   DOCKER_SCRIPT = "#!/bin/sh\necho 'instalando o Docker de demonstração'\n".b
@@ -355,7 +355,7 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
 
   test "rolls back to the image before, and refuses when there is none" do
     runtime.state.update(port: 8890, image: OLDER)
-    runtime.start_server
+    runtime.start_server(image: PINNED)
     assert_equal [ PINNED, OLDER ], [ runtime.state.image, runtime.state.previous_image ], "an older pin is the way back"
 
     runtime.repair("rollback")
@@ -369,21 +369,15 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
   end
 
   # The review's nit: after a rollback, the next start, pull or recreate must not bring the failed image back.
-  test "stays on the image it rolled back to while Brain still pins the one it left, and tries a newer pin" do
+  test "stays on the image it rolled back to" do
     runtime.state.update(port: 8890, image: PINNED, previous_image: OLDER)
     runtime.repair("rollback")
-    assert_equal PINNED, runtime.state.rolled_back_from
 
     runtime.start_server
     runtime.repair("recreate")
     runtime.repair("pull")
     assert_equal [ OLDER ], @machine.commands_matching(/ compose .* (up|pull) /).map { it.env["BRAIN_HINDSIGHT_IMAGE"] }.uniq
     assert_equal OLDER, runtime.state.image
-
-    runtime.state.update(rolled_back_from: "ghcr.io/vectorize-io/hindsight@sha256:#{"c" * 64}")
-    runtime.start_server
-    assert_equal PINNED, @machine.commands_matching(/ compose .* up /).last.env["BRAIN_HINDSIGHT_IMAGE"], "a newer Brain's pin is tried"
-    assert_equal [ PINNED, OLDER, nil ], [ runtime.state.image, runtime.state.previous_image, runtime.state.rolled_back_from ]
   end
 
   test "never rolls back to an image that is not Hindsight's by digest, whatever the state file says" do
@@ -393,20 +387,19 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
     assert_empty @machine.commands_matching(/ compose .* up /)
   end
 
-  # P5-10g: a caller names the image (the update names the file's pin, which after a rollback is not `current_image`), and
+  # P5-10g: a caller names the image (the update names the file's pin, never `current_image`), and
   # after a rollback the way back is the image the state already runs.
   test "pulls and starts the image a caller names, over current_image, and after a rollback goes back to the image the state runs" do
-    runtime.state.update(port: 8890, image: OLDER, previous_image: nil, rolled_back_from: PINNED)
+    runtime.state.update(port: 8890, image: OLDER, previous_image: nil)
 
     runtime.pull_image(image: PINNED)
     runtime.start_server(recreate: true, image: PINNED)
     assert_equal [ PINNED, PINNED ], @machine.commands_matching(/ compose .* (pull|up) /).map { it.env["BRAIN_HINDSIGHT_IMAGE"] }
-    assert_equal [ PINNED, OLDER, nil ], [ runtime.state.image, runtime.state.previous_image, runtime.state.rolled_back_from ]
+    assert_equal [ PINNED, OLDER ], [ runtime.state.image, runtime.state.previous_image ]
 
-    runtime.state.update(image: OLDER, previous_image: nil, rolled_back_from: PINNED)
+    runtime.state.update(image: OLDER, previous_image: nil)
     runtime.start_server(rollback: true, image: OLDER)
-    assert_equal [ OLDER, nil, PINNED ], [ runtime.state.image, runtime.state.previous_image, runtime.state.rolled_back_from ],
-      "the image it went back to is not the one it stays off of"
+    assert_equal [ OLDER, nil ], [ runtime.state.image, runtime.state.previous_image ]
     assert_equal "d311bdee313f", Memory::Runtime.short_image(PINNED)
   end
 
@@ -520,7 +513,7 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
 
     @lm_studio_up = false
     assert_equal [ "lm_studio_stopped", "start_lm_studio" ], diagnosis
-    @machine.answer(/ compose .* ps /, %({"Service":"hindsight","State":"running","Health":"unhealthy"}))
+    @machine.answer(/ compose .* ps /, %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"unhealthy"}))
     assert_equal [ "server_unhealthy", "recreate" ], diagnosis
     @machine.answer(/ compose .* ps /, STOPPED)
     assert_equal [ "server_stopped", "start_server" ], diagnosis

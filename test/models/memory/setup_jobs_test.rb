@@ -156,7 +156,7 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
   end
 
   test "runs the repair's step over what the diagnose names, and never installs" do
-    machine = FakeRuntimeMachine.new.installed!.answer(/ compose .* ps /, %({"Service":"hindsight","State":"running","Health":"healthy"}))
+    machine = FakeRuntimeMachine.new.installed!.answer(/ compose .* ps /, %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"healthy"}))
     Memory::Runtime.machine = machine
     stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(body: { data: [ { id: Memory::Runtime::LmStudio::MODEL } ] }.to_json)
 
@@ -200,9 +200,9 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
     runtime.state.update(port: 8890, image: Memory::Runtime::Compose::PINNED_IMAGE)
     assert_equal pinned, refused { acting_as(:owner) { Memory::SetupJobs.update } }
 
-    runtime.state.update(image: "ghcr.io/vectorize-io/hindsight@sha256:#{("b" * 64)}", rolled_back_from: Memory::Runtime::Compose::PINNED_IMAGE)
+    runtime.state.update(image: "ghcr.io/vectorize-io/hindsight@sha256:#{("b" * 64)}")
     stub_request(:get, "http://127.0.0.1:8890/health").to_return(status: 503, body: "")
-    assert_equal down, refused { acting_as(:owner) { Memory::SetupJobs.update } }, "after a rollback there is an update: the pin is compared with the file's, not with current_image"
+    assert_equal down, refused { acting_as(:owner) { Memory::SetupJobs.update } }, "a server of another version has an update to make: the file's pin is what counts, not current_image"
 
     stub_request(:get, "http://127.0.0.1:8890/health").to_return(body: { status: "healthy", database: "connected" }.to_json)
     run = acting_as(:owner) { Memory::SetupJobs.update }

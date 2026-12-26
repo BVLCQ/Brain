@@ -74,7 +74,7 @@ fallback.
    that changed since the dialog asks again. The refusals — nothing to update, the server never started, the server
    down, a job under way — come before the dialog, in the starter's words (ADR-0003 #60 item 3), and no call that leaves
    the machine runs inside the gate's transaction (Outbound's rule), so the gate asks the server before its own. The
-   update brings the file's pin, never `current_image`: after a rollback the server stays on the image it went back to
+   update brings the file's pin, never `current_image`: the server stays on the image it runs
    until the owner presses Atualizar. A relay cannot start it without the owner's literal words, and the owner's dialog
    is the only thing a ticket is minted from.
    - *Fallback:* Q-47 B — no gate, one press, as the prototype draws it.
@@ -86,3 +86,13 @@ fallback.
    is whole; a failed update keeps its archives and says where they are, and when the previous image does not come up
    nothing else runs (Q-49 A: nothing is emptied by itself).
    - *Fallback:* Q-49 C — a repair on Saúde, "Restaurar dos arquivos", the owner presses.
+
+## Amendment (#392, interpretation, 2026-12-26)
+
+10. **A server keeps its version until he presses Atualizar.** Before, whatever recreated the server (a change of mode or
+    provider, a repair, the watch's start after a restart of the computer) also moved it to the version this Brain pins, with
+    no copy and nothing said. A change of provider is not a yes to that. So the way he takes is never held: his change is applied to the
+    version that is here, and the Servidor card goes on naming both. A version that no longer runs at all is not moved by
+    itself either; Atualizar asks for a server that answers, so that one stays with him. A lost `memory-runtime.json` changes
+    nothing in this: the container that is here says its version, and one whose version cannot be read is refused, never started over.
+    - *Fallback:* the change is refused until he updates, as the setup's step refuses its Instalar.

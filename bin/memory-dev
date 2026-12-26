@@ -36,7 +36,8 @@ when "up"
   end
 
   begin
-    runtime.start_server
+    # On this checkout's pin, always: nothing here is anybody's memory, so no copy is kept before a version changes.
+    runtime.start_server(image: Memory::Runtime::Compose::PINNED_IMAGE)
   rescue Run::Failure => failure
     abort failure.message
   end

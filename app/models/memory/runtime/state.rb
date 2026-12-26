@@ -1,7 +1,6 @@
 # What the memory runtime keeps between runs, in a file of the data folder only the owner reads (0600): the loopback
-# port the server listens on, the image it runs and the one before it (the way back of a rollback), the image a rollback
-# left (which no start brings back while Brain pins it), the local decider's port, and what the last
-# watch found (Services::Watch), which Saúde reads without asking the machine again.
+# port the server listens on, the image it runs and the one before it (the way back of a rollback), the local decider's
+# port, and what the last watch found (Services::Watch), which Saúde reads without asking the machine again.
 #
 # It is the runtime's bookkeeping, not the owner's data, so it is a file and no row: nothing in it is a fact he would want
 # in his history. It is written whole to a draft, synced, and renamed over the old one, so a crash leaves one or the
@@ -24,11 +23,6 @@ class Memory::Runtime::State
 
   def previous_image
     data["previous_image"].presence
-  end
-
-  # The image a rollback left: the server stays off it while Brain still pins it.
-  def rolled_back_from
-    data["rolled_back_from"].presence
   end
 
   # The loopback port the local decider listens on (Memory::Runtime::Mlx).

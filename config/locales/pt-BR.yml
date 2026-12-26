@@ -458,6 +458,7 @@ pt-BR:
         port_busy: "Nenhuma porta livre para o servidor de memória: outros programas ocupam todas as que o Brain usa."
         server_unhealthy: "O servidor de memória não ficou saudável a tempo. No modo completo, ele testa a chave do provedor ao ligar, e uma chave recusada o deixa assim."
         no_previous_image: "Não há imagem anterior para voltar: o servidor sempre rodou esta versão."
+        unknown_version: "Já há um servidor de memória neste computador, e o Brain não conseguiu ler a versão dele. Ligar outra por cima pode estragar o banco, então nada foi mudado. Tente de novo; se continuar, apague o contêiner brain3-hindsight no OrbStack ou no Docker: os dados dele ficam guardados à parte, e o Brain liga a versão que traz."
         lm_studio_missing: "O LM Studio, que calcula os vetores neste computador, não está instalado."
         lm_studio_stopped: "O servidor do LM Studio não ligou a tempo."
         model_missing: "O modelo de vetores bge-m3 não terminou de baixar."

@@ -67,14 +67,18 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   data folder) and its files by absolute path, so no other project's container is ever named, stopped or removed.
   Compose's environment is PATH, HOME, the port, the image and a local Docker socket when one is set; the container's
   `HINDSIGHT_API_*` variables come only from the env file, written (0600) just before `up` and removed after, whatever
-  `up` answered. The image is the digest compose.yaml pins (a state that names an older one is the rollback's way
-  back); a floating tag is refused. The port is the state's, while free or held by Brain's own container, else the
+  `up` answered. The image is a digest, a floating tag refused: the one the server here runs, by the state or else by its container, or the
+  one compose.yaml pins where there was none. The port is the state's, while free or held by Brain's own container, else the
   next free one from 8890; Brain 2's 8888, LM Studio's 1234, 8790, 8787, 8105, 9999 and 3000–3002 are never taken.
   "Free port" picks another port; it never stops whoever holds one. A port is taken when a bind on 127.0.0.1 or ::1
   without `SO_REUSEADDR` fails (`Outbound::Loopback`), so a program listening on any address counts. Before `up` and
-  `pull`, Docker's current context must be a local socket (`unix://`); a remote one is refused. After a rollback the
-  server stays on the image it went back to while Brain still pins the one it left (`rolled_back_from`), until the owner
-  presses Atualizar, which brings the pin (the update, below).
+  `pull`, Docker's current context must be a local socket (`unix://`); a remote one is refused.
+- **Only Atualizar moves the server to another version** (#392, ADR-0027 item 10), after an update of Brain and after a
+  rollback alike: it keeps a copy first, since a new version may change how the database is stored. A change of mode, provider
+  or key, the install, every repair and the watch's own start keep the version that was here. The update writes the new image
+  down before its container starts, so one cut there is never followed by a start on the version before. With the state file
+  lost, the version is the one Compose lists for the container that is here, stopped or not; the pin starts only where there is
+  no container at all, and one whose version cannot be read is left alone, in words.
 - **The lock** (`Memory::Runtime::Lock`): `File#flock(LOCK_EX | LOCK_NB)` on `tmp/memory/<project>.lock` in the data
   folder, around every change to the container or its volumes; a second worker is told the server is busy, and the
   watch leaves it alone.
@@ -84,7 +88,7 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   run goes on: its length is the size the server announced, and it opens as a ZIP from its end records (read by hand, no
   gem: the one ZIP gem in the lock belongs to the test group; a cut archive ending in a partial record reads as not whole). The knowledge bank has no transfer on the server, so its
   documents' listing is kept beside the archive as `knowledge.json`: its texts are Brain's own. A failure here changes
-  nothing on the server. `pull` pulls `Compose::PINNED_IMAGE` by name, never `current_image`, which after a rollback is
+  nothing on the server. `pull` pulls `Compose::PINNED_IMAGE` by name, never `current_image`,
   the image the server already runs; `server` recreates the server on it, the image it ran recorded as the way back;
   `verify` checks health, then both banks document by document against the counts and ids from before. A failure after
   the recreate takes the way back inside the step: the previous image up and healthy first (nothing else runs if it does

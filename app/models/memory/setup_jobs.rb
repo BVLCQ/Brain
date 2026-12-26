@@ -81,8 +81,7 @@ class Memory::SetupJobs
 
     # Whether there is an update to make, refused in words when there is none: the owner present, memory on, a server
     # this Brain started, and an image that is not the one this Brain pins. The image is compared with the file's pin,
-    # never with `current_image`: after a rollback the server stays on the image it went back to until Atualizar brings
-    # the pin. Asks the machine and the server nothing, so a queued job performs nothing on a test's machine and a
+    # never with `current_image`: the server stays on the image it runs until Atualizar brings the pin. Asks the machine and the server nothing, so a queued job performs nothing on a test's machine and a
     # gate may ask it inside its transaction.
     def available!
       if Current.presence == "unattended"

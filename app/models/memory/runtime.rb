@@ -192,8 +192,7 @@ class Memory::Runtime
 
   # --- the server
 
-  # Pulls the image to run: the one Brain pins now, unless a caller names another (the update names the file's pin, P5-10g,
-  # which after a rollback is not `current_image`).
+  # Pulls the image to run: `current_image`, unless a caller names another (only the update does, P5-10g: the file's pin).
   def pull_image(image: current_image)
     holding_lock do
       compose = compose(port: state.port || profile.default_port, image:)
@@ -205,7 +204,8 @@ class Memory::Runtime
   # Creates or starts the container on its port, with the owner's current settings, and waits for it to be healthy.
   # `recreate` makes a new container even when nothing changed; `move` takes another free port; `rollback` the image
   # before the current one, which a caller may name (the update names the image its run replaced). Without `image`, a
-  # rollback goes to the previous image and anything else runs `current_image`.
+  # rollback goes to the previous image and anything else runs `current_image`. Another image than the one that was here is
+  # written down before its container meets the database: a start cut there never goes back to the one before by itself.
   def start_server(recreate: false, move: false, rollback: false, image: nil)
     holding_lock do
       image ||= rollback ? previous_image! : current_image
@@ -217,6 +217,7 @@ class Memory::Runtime
         fresh = recreate || move || rollback || image != state.image || port != state.port
         compose = compose(port:, image:, env_file: env_file.path)
         local_docker!(compose)
+        remember(port:, image:, rollback:) if image != state.image && (state.image || image != Compose::PINNED_IMAGE)
         docker! compose, "up", "--detach", "--wait", "--wait-timeout", SERVER_WAIT.to_s,
           *("--force-recreate" if fresh), SERVICE, timeout: SERVER_WAIT + 600, failure: :server_unhealthy
       ensure
@@ -230,10 +231,7 @@ class Memory::Runtime
   # The container's state, from Compose: :missing, :exited, :starting, :unhealthy, :healthy or :running (up with no
   # health reported yet). Asks Docker, never Hindsight.
   def server_status
-    listed = docker(compose(port: state.port || profile.default_port, image: current_image), "ps", "--all", "--format", "json", timeout: 30)
-    raise Run::Failure, cause_of(listed, :runtime_stopped) unless listed.ok?
-
-    container = containers_in(listed.out).find { it["Service"] == SERVICE }
+    container = server_container
     if container.nil? then :missing
     elsif container["State"] != "running" then :exited
     else container["Health"].presence&.to_sym.then { it.in?(%i[ healthy unhealthy starting ]) ? it : :running }
@@ -342,20 +340,30 @@ class Memory::Runtime
       result.ok? ? result : raise(Run::Failure, cause_of(result, failure))
     end
 
-    # The image to run: the one Brain pins now. A state that names another (an older Brain's pin) is what a rollback
-    # goes back to. After a rollback the server stays on the image it went back to while Brain still pins the one it
-    # left (`rolled_back_from`), so no start, pull or recreate brings the failed image back; a Brain that pins another
-    # image tries that one.
+    # The image to run: the one the server here runs, whatever Brain pins now, or the pin where there was none. A new
+    # version may change how the database is stored, so only Atualizar, which keeps a copy first, moves a server (#392).
+    # With the state file lost, its container says which it runs.
     def current_image
-      if state.rolled_back_from == Compose::PINNED_IMAGE && Compose::IMAGE.match?(state.image.to_s)
-        state.image
-      else
-        Compose::PINNED_IMAGE
+      if Compose::IMAGE.match?(state.image.to_s) then state.image
+      elsif (container = server_container) then image_of(container)
+      else Compose::PINNED_IMAGE
       end
     end
 
+    def image_of(container)
+      container["Image"].to_s[Compose::IMAGE] || raise(Run::Failure, I18n.t("memory.runtime.failures.unknown_version"))
+    end
+
+    # The server's container as Compose lists it, stopped or not, or nil. The image only fills the file in: listing starts none.
+    def server_container
+      listed = docker(compose(port: state.port || profile.default_port, image: Compose::PINNED_IMAGE), "ps", "--all", "--format", "json", timeout: 30)
+      raise Run::Failure, cause_of(listed, :runtime_stopped) unless listed.ok?
+
+      containers_in(listed.out).find { it["Service"] == SERVICE }
+    end
+
     def previous_image!
-      image = state.image.then { it == current_image ? state.previous_image : it }
+      image = state.previous_image
       Compose::IMAGE.match?(image.to_s) ? image : raise(Run::Failure, I18n.t("memory.runtime.failures.no_previous_image"))
     end
 
@@ -375,24 +383,17 @@ class Memory::Runtime
         raise(Run::Failure, I18n.t("memory.runtime.failures.port_busy"))
     end
 
-    # After a rollback the server is off the pin whenever it went back to another image: that is what `rolled_back_from`
-    # names, whichever image the state held before (after an update that failed on the heels of a rollback, the state
-    # already ran the image it goes back to, and the pin it stays off of is the one the update brought).
     def remember(port:, image:, rollback:)
-      if rollback
-        state.update(port:, image:, previous_image: nil, rolled_back_from: (Compose::PINNED_IMAGE unless image == Compose::PINNED_IMAGE))
-      else
-        previous = state.image.present? && state.image != image ? state.image : state.previous_image
-        state.update(port:, image:, previous_image: previous, rolled_back_from: (state.rolled_back_from if image != Compose::PINNED_IMAGE))
-      end
+      previous = state.image.present? && state.image != image ? state.image : state.previous_image
+      state.update(port:, image:, previous_image: (previous unless rollback))
     end
 
-    # Compose prints one JSON object per line (2.21 and later) or one array (before).
+    # Compose prints one JSON object per line (2.21 and later) or one array (before), among its warnings. A list it cut is
+    # not one with no server in it.
     def containers_in(out)
-      parsed = out.lines.map(&:strip).reject(&:empty?).flat_map { Array.wrap(JSON.parse(it)) }
-      parsed.select { it.is_a?(Hash) }
+      out.lines.map(&:strip).grep(/\A[\[{]/).flat_map { Array.wrap(JSON.parse(it)) }.grep(Hash)
     rescue JSON::ParserError
-      []
+      raise Run::Failure, I18n.t("memory.runtime.failures.unknown_version")
     end
 
     def diagnose_server

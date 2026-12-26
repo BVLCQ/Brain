@@ -111,7 +111,7 @@ class Memory::UpdateTest < ActiveSupport::TestCase
   end
 
   test "pulls the pinned image, not the image a rollback left" do
-    @runtime.state.update(image: OLDER, previous_image: nil, rolled_back_from: PINNED)
+    @runtime.state.update(image: OLDER, previous_image: nil)
 
     run = start
     run.execute_now
@@ -129,7 +129,7 @@ class Memory::UpdateTest < ActiveSupport::TestCase
     up = ups.sole
     assert_equal PINNED, up.env["BRAIN_HINDSIGHT_IMAGE"]
     assert_includes up.argv, "--force-recreate"
-    assert_equal [ PINNED, OLDER, nil ], [ @runtime.state.image, @runtime.state.previous_image, @runtime.state.rolled_back_from ]
+    assert_equal [ PINNED, OLDER ], [ @runtime.state.image, @runtime.state.previous_image ]
   end
 
   test "verifies the counts and every document id, and succeeds with both equal" do
@@ -154,7 +154,7 @@ class Memory::UpdateTest < ActiveSupport::TestCase
     assert_equal "falhou", failed.state
     assert_equal words(:rolled_back, step: place("server"), memory: @memory_ids.size, knowledge: @knowledge_ids.size), failed.message
     assert_equal [ PINNED, OLDER ], ups.map { it.env["BRAIN_HINDSIGHT_IMAGE"] }, "the recreate, then the up on the previous image"
-    assert_equal [ OLDER, nil, PINNED ], [ @runtime.state.image, @runtime.state.previous_image, @runtime.state.rolled_back_from ]
+    assert_equal [ OLDER, nil ], [ @runtime.state.image, @runtime.state.previous_image ]
     assert_equal @memory_ids.sort, @hindsight.banks.fetch("brain")[:documents].keys.sort, "the bank is back from the archive"
     assert_equal @knowledge_ids.sort, @hindsight.knowledge_banks.fetch("brain-knowledge").keys.sort
 
@@ -359,7 +359,7 @@ class Memory::UpdateTest < ActiveSupport::TestCase
     assert_equal "falhou", run.reload.status
     assert_equal "feito", step(run, "export").state
     assert_equal [ PINNED, OLDER ], ups.map { it.env["BRAIN_HINDSIGHT_IMAGE"] }, "the recreate again on the pin, then the way back"
-    assert_equal [ OLDER, nil, PINNED ], [ @runtime.state.image, @runtime.state.previous_image, @runtime.state.rolled_back_from ]
+    assert_equal [ OLDER, nil ], [ @runtime.state.image, @runtime.state.previous_image ]
     assert_equal @memory_ids.sort, @hindsight.banks.fetch("brain")[:documents].keys.sort, "back from the archive through the anchor by its name"
     assert_not @hindsight.banks.key?(anchor_of(run)), "deleted at the end"
     assert_equal words(:rolled_back, step: place("verify"), memory: @memory_ids.size, knowledge: @knowledge_ids.size), step(run, "verify").message
@@ -430,7 +430,7 @@ class Memory::UpdateTest < ActiveSupport::TestCase
     # D4: nothing on the server changes before step 2.
     def assert_nothing_changed
       assert_empty @machine.commands_matching(/ compose .* (pull|up) /), "nothing was pulled or recreated"
-      assert_equal [ OLDER, nil, nil ], [ @runtime.state.image, @runtime.state.previous_image, @runtime.state.rolled_back_from ]
+      assert_equal [ OLDER, nil ], [ @runtime.state.image, @runtime.state.previous_image ]
       assert_equal @memory_ids.sort, @hindsight.banks.fetch("brain")[:documents].keys.sort
       assert_equal @knowledge_ids.sort, @hindsight.knowledge_banks.fetch("brain-knowledge").keys.sort
       assert_not_requested :delete, %r{/banks/}
