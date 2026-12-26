@@ -26,7 +26,7 @@ jobs:
   test:
     if: github.event_name == 'pull_request'
     runs-on: ci
-    timeout-minutes: 45
+    timeout-minutes: 75 # the whole gate, the suite in two time zones: 30 to 45 minutes when builders share the machine
     container:
       image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
       credentials:
@@ -67,7 +67,7 @@ jobs:
   test-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ci
-    timeout-minutes: 45
+    timeout-minutes: 75 # the whole gate, the suite in two time zones: 30 to 45 minutes when builders share the machine
     container:
       image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
       credentials:
