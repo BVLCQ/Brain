@@ -1,0 +1,58 @@
+<%# What became of the draft, one thing at a time: the agent at work, or stopped where he can take it up; the draft, to read whole
+    and accept, ask again or discard; how the last one ended when it brought none; and what he gave, to ask from again. %>
+<% draft, run = @plan_draft, @asked&.run %>
+<% under_way = run && !run.finished? %>
+<% ask = ->(code, label, **options) do
+  button_to label, setup_plan_draft_path, params: { original: code }, class: "btn btn-soft btn-sm h-auto min-h-8 max-w-full whitespace-normal", form: { class: "contents" }, **options
+end %>
+<div id="setup-plan-draft" class="flex flex-col gap-4 empty:hidden">
+  <% if under_way %>
+    <%= render "runs/run", run:, activity: false, resume_key: "r", note: (t("setup.plan_drafts.before") if draft&.standing&.waiting?) %>
+  <% elsif run&.canceled? || @asked&.ending %>
+    <p role="status" class="alert alert-soft alert-warning text-sm" data-draft-ended><%= run.canceled? ? t("setup.plan_drafts.canceled") : Gate::Line::Marks.visible(@asked.ending) %></p>
+  <% end %>
+
+  <% if draft&.standing&.waiting? && !under_way %>
+    <section class="card border border-primary bg-base-100" aria-labelledby="setup-plan-draft-title" data-plan-draft="waiting">
+      <div class="card-body gap-3 max-sm:p-4">
+        <h2 id="setup-plan-draft-title" class="text-lg font-semibold"><%= t("setup.plan_drafts.title") %></h2>
+        <p class="text-sm"><%= t("setup.plan_drafts.from", code: draft.original) %> <%= t("setup.plan_drafts.not_yours_yet") %></p>
+        <% %w[ reworded denied ].select { draft.marked(it).any? }.each do |mark| %><p class="text-sm" data-rewording="<%= mark %>"><%= t("setup.plan_drafts.rewording.#{mark}") %></p><% end %>
+        <p class="text-sm text-muted"><%= t("setup.plan_drafts.left_blank") %></p>
+        <ul class="flex max-h-96 flex-col gap-3 overflow-auto text-sm" tabindex="0" aria-labelledby="setup-plan-draft-title">
+          <%= render partial: "setup/steps/plan_draft_line", collection: draft.goals, as: :line, locals: { level: :goals } %>
+        </ul>
+        <div class="flex flex-wrap gap-2">
+          <%= tag.button t("setup.plan_drafts.accept"), type: "submit", form: "tree", formaction: setup_plan_draft_acceptance_path, name: "draft", value: draft.run.id,
+            class: "btn btn-primary btn-sm h-auto min-h-8 max-w-full whitespace-normal", **hotkey_options("a", data: { command: "plan-draft-accept" }) %>
+          <% if @agent %><%= ask.call(draft.original, t("setup.plan_drafts.ask_again"), **hotkey_options("o", data: { command: "plan-draft-again" })) %><% end %>
+          <%= hotkey_button_to t("setup.plan_drafts.discard"), setup_plan_draft_path, method: :delete, params: { draft: draft.run.id }, key: "x", class: "btn btn-ghost btn-sm",
+            form: { class: "contents" }, data: { command: "plan-draft-discard" } %>
+        </div>
+      </div>
+    </section>
+  <% elsif draft && !under_way %>
+    <div class="flex flex-wrap items-center gap-2 text-sm" data-plan-draft="<%= draft.standing %>">
+      <p role="status"><%= t("setup.plan_drafts.#{draft.standing}") %></p>
+      <%= button_to t("setup.plan_drafts.show_again"), setup_plan_draft_path, method: :patch, params: { draft: draft.run.id }, class: "btn btn-ghost btn-sm h-auto min-h-8 max-w-full whitespace-normal", form: { class: "contents" } %>
+    </div>
+  <% end %>
+
+  <% if @given.any? %>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="setup-plan-given">
+      <div class="card-body gap-2 max-sm:p-4">
+        <h2 id="setup-plan-given" class="font-semibold"><%= t("setup.plan_requests.kept.title") %></h2>
+        <ul class="flex flex-col gap-2 text-sm">
+          <% @given.each do |original| %>
+            <li class="flex flex-wrap items-center gap-2" data-kept="<%= original.code %>">
+              <span class="min-w-0 wrap-anywhere"><%= link_to original.code, document_path(original), class: "b-code" %> <bdi><%= Gate::Line::Marks.visible(original.file.filename.to_s) %></bdi></span>
+              <% if @agent && !under_way && !(draft&.standing&.waiting? && draft.original == original.code) %>
+                <%= ask.call(original.code, t("setup.plan_requests.kept.ask"), aria: { label: t("setup.plan_requests.kept.ask_about", code: original.code) }) %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </section>
+  <% end %>
+</div>

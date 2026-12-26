@@ -7,7 +7,7 @@
     broadcast missed meanwhile leaves no stale card. A step's message is data, escaped like any other, and in a box as somebody
     else's while Tentar de novo or Continuar is a press away, or on a question's page (`deciding`): it may hold what an agent or a file said (#72).
     A page outside the shell has no activity drawer, so it passes `activity: false`, and a run that
-    ended well neither names the drawer nor has a button to open it. %>
+    ended well neither names the drawer nor has a button to open it. One whose `c` is another control's passes `resume_key`. %>
 <% interrupted = run.interrupted? %>
 <% state = interrupted ? Run::INTERRUPTED : run.status %>
 <% resume_at = run.current_step if interrupted %>
@@ -59,7 +59,7 @@
               <% if step.running? %>
                 <span class="text-xs text-muted" data-step-message><%= t("runs.interrupted_step") %></span>
               <% end %>
-              <%= hotkey_button_to t("runs.actions.resume"), run_resumption_path(run), key: "c", class: "btn btn-sm btn-primary text-sm",
+              <%= hotkey_button_to t("runs.actions.resume"), run_resumption_path(run), key: local_assigns.fetch(:resume_key, "c"), class: "btn btn-sm btn-primary text-sm",
                 form: { class: "contents" }, data: { command: "run-resume" } %>
             <% end %>
           </span>

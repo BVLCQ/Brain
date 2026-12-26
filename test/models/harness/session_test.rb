@@ -87,6 +87,17 @@ class Harness::SessionTest < ActiveSupport::TestCase
     assert_equal [], failed.denials, "a failed run grants nothing, whatever it printed"
   end
 
+  test "tells an agent nobody is signed in to, and one over its limit, only from an answer marked as an error" do
+    { "Not logged in · Please run /login" => :signed_out, "Claude AI usage limit reached|1766700000" => :over_limit, "You've hit your limit · resets 3pm" => :over_limit,
+      "You've hit your weekly limit" => :over_limit, "5-hour limit reached ∙ resets 3pm" => :over_limit, "API Error: 429 rate_limit_error" => :over_limit, "Prompt is too long" => nil }.each do |words, stopped|
+      [ true, false ].each do |error|
+        out = JSON.generate(type: "result", is_error: error, result: words)
+        read = Harness::Session::Output.read(FakeHarnessMachine::Result.new(ok: true, out:, code: 0, timed_out: false))
+        assert_equal [ (stopped if error) ], [ read.stopped ], "#{words} #{error}"
+      end
+    end
+  end
+
   test "refuses before anything runs when the agent is not on this machine or cannot be restricted" do
     @machine.path = ""
     assert_raises(Harness::Refused) { Harness::Session.run(@harness, prompt: "x", url: URL) }

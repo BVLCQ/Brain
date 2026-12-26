@@ -34,7 +34,9 @@ class Harness::Restriction
   # dash an agent's own output might lead with (`--dangerously-skip-permissions` reads as a "session" otherwise, and a
   # resume would put it in the argv after `--resume`).
   SESSION = /\A[A-Za-z0-9][A-Za-z0-9-]{7,63}\z/
-  # No tool at all: the argv carries no `--allowedTools`, and `dontAsk` denies every call, recording the denial. A
+  # No tool at all: the MCP config names no server, Brain's included, so there is nothing to call, whatever the owner's own
+  # settings of the agent allow; the argv carries no `--allowedTools`, and `dontAsk` denies every call, recording the denial.
+  # His hooks are off too: Brain's own (Harness::Hook) would hand the prompt to Brain and answer with his memory. A
   # run that asks a question about the agent's own connectors — the probe of a connection (P6-01a) — never reaches
   # Google, not even to read, and has no business reading Brain either. A door never runs this way: one without its
   # tools is refused (`door_tools`), here and in the door runner. Only claude-code can run it: a harness whose argv
@@ -42,6 +44,7 @@ class Harness::Restriction
   # result document the answer is read from) is refused before anything starts, until a toolset-less run exists
   # there (the fix round of PR #33; the run itself is left to P6-01b or its own row).
   NO_TOOLS = :none
+  NO_HOOKS = JSON.generate(disableAllHooks: true).freeze
 
   attr_reader :harness, :prompt, :session, :work_dir, :url, :token_file
 
@@ -57,7 +60,7 @@ class Harness::Restriction
     @harness, @url, @work_dir = harness, url, work_dir
     @prompt = prompt.to_s
     raise Harness::Refused.new(:prompt_invalid) if @prompt.blank? || @prompt.length > PROMPT_MAX
-    raise Harness::Refused.new(:no_tools_unsupported) if allowed == NO_TOOLS && harness.agent_kind != "claude-code"
+    raise Harness::Refused.new(:no_tools_unsupported) if allowed == NO_TOOLS && !harness.agent.toolless?
     @session = session.presence
     @token_file = token_file&.to_s
     @allowed = allowed
@@ -78,7 +81,7 @@ class Harness::Restriction
 
     case harness.agent_kind
     when "claude-code" then [ program, "-p", prompt, "--output-format", "json", "--strict-mcp-config", "--mcp-config", config_path,
-      "--tools", "", *allowed_flags, "--permission-mode", "dontAsk", *resume_flags ]
+      "--tools", "", *allowed_flags, *hook_flags, "--permission-mode", "dontAsk", *resume_flags ]
     when "hermes" then [ program, "chat", "-Q", "--oneshot", "--ignore-rules", "-t", "mcp-#{Harness::Registration::NAME}", *resume_flags, "-q", prompt ]
     end
   end
@@ -89,11 +92,9 @@ class Harness::Restriction
 
   # Brain's server alone, in the working folder, as Claude Code's `--mcp-config` reads it: the `brain3` entry Conectar
   # registered (stdio, the wrapper by its absolute path, the token file), never the token. The token file is the one the
-  # caller named, or the harness's own.
+  # caller named, or the harness's own. A run with no tool gets no server.
   def write_config
-    file = token_file || Harness::TokenFile.new(slug: harness.slug, home: Harness.machine.home).path
-    server = Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: file)
-    File.open(config_path, "w", 0o600) { it.write(JSON.pretty_generate({ "mcpServers" => { Harness::Registration::NAME => server.entry } })) }
+    File.open(config_path, "w", 0o600) { it.write(JSON.pretty_generate({ "mcpServers" => (toolless? ? {} : { Harness::Registration::NAME => server.entry }) })) }
   end
 
   # What the agent may call. A door run (P4-12): exactly the tools its declaration registered, named as the agent
@@ -103,7 +104,7 @@ class Harness::Restriction
   # (Harness::RulesFile). A door is never among them: a restricted run never applies one (spec/07 §5), and the
   # opportunity door's closing tool is never in an unattended allow-list.
   def allowed_tools
-    if @allowed == NO_TOOLS
+    if toolless?
       []
     elsif @allowed
       tools = @allowed.map(&:to_s)
@@ -117,6 +118,17 @@ class Harness::Restriction
   end
 
   private
+    def toolless? = @allowed == NO_TOOLS
+
+    def server
+      file = token_file || Harness::TokenFile.new(slug: harness.slug, home: Harness.machine.home).path
+      Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: file)
+    end
+
+    def hook_flags
+      toolless? ? [ "--settings", NO_HOOKS ] : []
+    end
+
     def resume_flags
       session ? [ "--resume", session ] : []
     end

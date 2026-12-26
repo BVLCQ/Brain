@@ -34,7 +34,7 @@ class SetupAboutYouTest < ApplicationSystemTestCase
 
     find("main h1").click
     until_answered { press "p" }
-    assert_selector "h2", text: "Leitura do que você escreveu na configuração"
+    assert_selector "h2", text: "Leitura do que você deu à configuração"
     assert_field "O que você faz?", with: ""
     assert_equal "", find("#answers input[type=file]").value, "what was sent is not sent again"
     assert_selector "[data-kept]"

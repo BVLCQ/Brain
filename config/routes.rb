@@ -262,6 +262,9 @@ Rails.application.routes.draw do
     resource :memory, only: :create, path: "memoria"
     resource :memory_install, only: :create, path: "memoria/instalacao"
     resource :tree, only: :create, path: "planejamento"
+    resource :plan_draft, only: %i[ create update destroy ], path: "planejamento/rascunho" do
+      resource :acceptance, only: :create, path: "aceite", controller: "plan_draft_acceptances"
+    end
     resource :login_start, only: :update, path: "maquina/iniciar-com-o-sistema"
     resource :machine_check, only: :create, path: "maquina/conferencia"
     # Ver a demo (P-17, P8-04l): opened, watched and closed at one address, which no step's key can take, and entered at its own.

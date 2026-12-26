@@ -1,17 +1,25 @@
 <%# The tree by hand: a goal, its projects, their deliverables, a line each. A live refresh leaves it as he has it; a refusal
-    replaces it whole, with what he typed and what is wrong beside it. %>
+    replaces it whole, with what he typed and what is wrong beside it, and a draft he accepts, with its lines after his and the titles he
+    should look at, since a line there is his from then on (`joined`). %>
 <% rows = tree.goals.presence || Setup::Tree::Node.list(:goals, [ { projects: [ { deliverables: [ {} ] } ] } ]) %>
 <section id="setup-tree" class="card border border-base-300 bg-base-100" aria-labelledby="setup-tree-title" data-live-keep
-  data-controller="tree-editor" data-tree-editor-refused-value="<%= refusal.present? || tree.errors.any? || rows.any?(&:refused?) %>"
-  data-action="turbo:submit-end@document->tree-editor#sent">
+  data-controller="tree-editor" data-tree-editor-refused-value="<%= joined.present? || refusal.present? || tree.errors.any? || rows.any?(&:refused?) %>"
+  data-action="turbo:submit-start@document->tree-editor#sending turbo:submit-end@document->tree-editor#sent">
   <div class="card-body gap-3 max-sm:p-4">
     <h2 id="setup-tree-title" class="text-lg font-semibold"><%= t("setup.trees.title") %></h2>
-    <p class="flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted" data-legend>
-      <% Setup::Tree::Node::LEVELS.each_key.with_index do |level, index| %>
-        <span><% if index.positive? %><span aria-hidden="true">→ </span><% end %><span class="font-semibold text-base-content"><%= t("setup.trees.terms.#{level}") %></span> · <%= t("setup.trees.meanings.#{level}") %></span>
-      <% end %>
-    </p>
+    <%= render "setup/steps/tree_legend" %>
 
+    <% if joined %>
+      <div role="status" tabindex="-1" class="alert alert-soft alert-info text-sm" data-tree-editor-target="alert" data-draft-joined>
+        <div class="flex min-w-0 flex-col gap-2">
+          <p><%= t("setup.plan_drafts.in_editor") %></p>
+          <% %w[ reworded denied ].to_h { [ it, joined.marked(it) ] }.compact_blank.each do |mark, titles| %>
+            <p class="font-semibold"><%= t("setup.plan_drafts.joined.#{mark}") %></p>
+            <ul class="ml-4 list-disc wrap-anywhere" data-joined="<%= mark %>"><% titles.each do |title| %><li><bdi class="b-theirs"><%= Gate::Line::Marks.visible(title) %></bdi></li><% end %></ul>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
     <% [ *refusal, *tree.errors.values ].each do |message| %>
       <p role="alert" tabindex="-1" class="alert alert-soft alert-error text-sm" data-tree-editor-target="alert"><%= message %></p>
     <% end %>
@@ -22,12 +30,12 @@
         <% rows.each_with_index do |goal, index| %><%= render "setup/steps/tree_line", node: goal, name: "tree[goals][#{index}]" %><% end %>
       </ul>
       <div class="flex flex-wrap items-center gap-2">
-        <%= tag.button type: "button", class: "btn btn-soft btn-sm", **hotkey_options("n", data: { action: "tree-editor#add", level: "goals" }) do %>
+        <%= tag.button type: "button", class: "btn btn-soft btn-sm", data: { action: "tree-editor#add", level: "goals", **row_hotkey_data("n") } do %>
           <span aria-hidden="true">+</span> <%= t("setup.trees.levels.goals") %>
         <% end %>
         <span class="flex-1"></span>
         <span class="text-xs text-muted"><%= t("setup.trees.left_out") %></span>
-        <%= tag.button t("setup.trees.submit"), type: "submit", class: "btn btn-soft btn-sm", **hotkey_options("c", data: { command: "setup-tree" }) %>
+        <%= tag.button t("setup.trees.submit"), type: "submit", class: "btn btn-soft btn-sm", data: { command: "setup-tree", **row_hotkey_data("c") } %>
       </div>
     <% end %>
 

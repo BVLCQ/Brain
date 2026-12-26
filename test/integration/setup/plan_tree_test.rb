@@ -29,7 +29,7 @@ class Setup::PlanTreeTest < ActionDispatch::IntegrationTest
     assert_equal Event.find_by!(action: "goal_added", eventable: Goal.last), Approval.last.approvable
 
     get PATH
-    assert_select "[data-standing-plan] li", text: /#{Goal.last.code}\s+Encomendas para festas/
+    assert_select "[data-standing-plan] li", text: /#{Goal.last.code}\s+“Encomendas para festas”/
     assert_select "[data-field=title]", count: 6 do |fields|
       assert_empty fields.filter_map { it["value"].presence }, "the editor starts again"
     end

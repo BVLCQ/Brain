@@ -19,6 +19,11 @@ class Setup::Tree
 
   def blank? = kept.empty?
 
+  # This tree with more goals after its own, each line as it was typed.
+  def with(goals)
+    self.class.new(goals: kept.map(&:given) + goals)
+  end
+
   # The goals with something in them: a line left blank, with nothing under it, is left out.
   def kept = goals.reject(&:blank?)
 

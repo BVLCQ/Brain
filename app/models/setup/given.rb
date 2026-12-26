@@ -15,6 +15,23 @@ class Setup::Given
     # Its events' declarations, as Eventable's act_of answers for a model.
     def act_of(action) = ACTS[action.to_s]
 
+    # Keeps his files and his words as originals, on the step's record, and answers them. The same bytes sent twice find what
+    # the first sending kept, so one that stopped halfway is sent again whole.
+    def keep(step, files: [], text: nil)
+      kept = files.map { back Original.capture(io: it.to_io, filename: it.original_filename, source: step.source), step }
+      kept << back(Original.note(text:, source: step.source), step) if text.present?
+      kept.tap { record(step, it) }
+    end
+
+    # Why Brain would not take this file, in words, or nil.
+    def refusal_of(file)
+      if file.size.zero?
+        I18n.t("setup.answers.missing.empty_file", name: file.original_filename)
+      elsif file.size > Original::Text::FILE_BYTES
+        I18n.t("setup.answers.missing.large_file", name: file.original_filename, max: Original::Text::FILE_BYTES / 1.megabyte)
+      end
+    end
+
     # Records what of these is not on the step's record yet.
     def record(step, originals)
       Event.transaction do
@@ -30,6 +47,11 @@ class Setup::Given
     end
 
     private
+      # One he had discarded, and hands in again, comes back.
+      def back(original, step)
+        original.tap { it.return_to_inbox(source: step.source) if it.discarded? }
+      end
+
       # Read past the request's own cache: another tab may have sent something since.
       def codes(step)
         Event.uncached do

@@ -79,6 +79,12 @@ class Harness::Agent
     RESTRICTABLE.include?(kind)
   end
 
+  # Whether Brain can run this agent with no tool at all (Harness::Restriction::NO_TOOLS): its command line can say so, and
+  # its answer comes back as data.
+  def toolless?
+    kind == "claude-code"
+  end
+
   # The folder the agent reads its settings from: the registration's own (already judged by Harness::ConfigFolder), or
   # the agent's default in the home.
   def base(home:, config_dir: "")

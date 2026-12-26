@@ -9,7 +9,7 @@
     {"goto": "/dev/session"},
     {"goto": "/configuracao/planejamento"},
     {"wait_for": "[data-standing-plan]"},
-    {"expect_text": "Fazer à mão"},
+    {"click": "[data-way=mao]"},
     {"screenshot": "p8-04h-vazio"},
     {"click": "[data-command=setup-tree]"},
     {"expect_text": "Adicione pelo menos um objetivo com título, ou pule este passo"},

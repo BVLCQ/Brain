@@ -41,6 +41,9 @@ class Setup::Tree::Node
   def blank? = @texts.values.all?(&:empty?) && kept.empty?
   def kept = children.reject(&:blank?)
 
+  # The line as it was given, with those under it that are not blank.
+  def given = level.under ? @texts.merge(level.under => kept.map(&:given)) : @texts
+
   # The level of this line and of each one under it.
   def levels = [ name, *kept.flat_map(&:levels) ]
 

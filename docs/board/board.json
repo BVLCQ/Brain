@@ -3227,9 +3227,10 @@
       "route": "/configuracao/planejamento",
       "access": "signed-in",
       "status": "live",
-      "purpose": "The owner builds goals, projects and deliverables by hand and approves the whole tree at once. Describing them, or giving a file, comes with P8-04i.",
+      "purpose": "The owner describes his goals, gives a file for his agent to draft them from, or builds them by hand, and approves the whole tree at once.",
       "rules": [
         "One structural gate shows every line of the tree and binds it; it is created whole or not at all, with one Desfazer.",
+        "The agent's draft has no tool behind it and writes nothing: he reads it, and accepting it only fills the editor.",
         "Skipping it leaves one open task of his (U6); making the tree closes it."
       ],
       "layout": [

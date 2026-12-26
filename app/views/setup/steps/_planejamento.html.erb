@@ -1,6 +1,7 @@
-<%# Goals e projetos, the owner's pick G of `wz-plan`: its way "Fazer à mão", under what the plan has already. Continuar and
-    Aprovar e criar send the one form, which opens the structural gate over the step; Continuar with nothing typed goes on
-    when there is a goal. %>
+<%# Goals e projetos, the owner's pick G of `wz-plan`: three cards to begin by, under what the plan has already, and the agent's
+    draft, which he reads whole before anything else. The way he picks brings its part in sight and leaves the others as they are,
+    so nothing he typed goes, and what he has not sent stays in this tab (plan-request). Continuar and Aprovar e criar send the one form, the tree's, which opens the structural gate over the
+    step; Continuar with nothing typed goes on when there is a goal. %>
 <% if @goals.any? %>
   <section class="card border border-base-300 bg-base-100" aria-labelledby="setup-standing" data-standing-plan>
     <div class="card-body gap-2">
@@ -9,11 +10,11 @@
       <ul class="flex max-h-96 flex-col gap-2 overflow-auto text-sm" tabindex="0" aria-labelledby="setup-standing">
         <% @goals.each do |goal| %>
           <li class="wrap-anywhere">
-            <%= link_to goal.code, goal_path(goal), class: "b-code" %> <%= goal.title %>
+            <%= link_to goal.code, goal_path(goal), class: "b-code" %> <%= theirs(goal.title) %>
             <ul class="ml-4 flex flex-col gap-1 sm:ml-6">
               <% goal.projects_in_order.each do |project| %>
                 <li>
-                  <span class="b-code"><%= project.code %></span> <%= project.title %>
+                  <span class="b-code"><%= project.code %></span> <%= theirs(project.title) %>
                   <% if project.deliverables.any? %><span class="text-muted">· <%= t("setup.trees.counts.deliverables", count: project.deliverables.size) %></span><% end %>
                 </li>
               <% end %>
@@ -25,7 +26,20 @@
   </section>
 <% end %>
 
-<%= render "setup/steps/tree", tree: @tree, refusal: @refusal %>
+<div id="setup-plan" class="group flex min-w-0 flex-col gap-4" data-controller="plan-request" data-plan-request-given-value="<%= @given_digests.to_json %>"
+  data-plan-request-refused-value="<%= @plan_request.errors.any? %>" data-action="input->plan-request#keep change->plan-request#keep
+    submit@document->plan-request#hold turbo:submit-end@document->plan-request#sent turbo:load@document->plan-request#loaded">
+  <%= render "setup/steps/plan_draft" %>
+  <%= render "setup/steps/plan_ways", way: @way %>
+  <p class="text-sm text-muted group-has-checked:hidden"><%= t("setup.plan_requests.choose") %></p>
+  <%# A part has its keys while it is in sight (card_keys). %>
+  <div class="hidden group-has-[#way-arquivo:checked]:block group-has-[#way-descrever:checked]:block" data-controller="card-keys">
+    <%= render "setup/steps/plan_request" %>
+  </div>
+  <div class="hidden group-has-[#way-mao:checked]:block" data-controller="card-keys">
+    <%= render "setup/steps/tree", tree: @tree, refusal: @refusal, joined: @joined %>
+  </div>
+</div>
 
 <% content_for :onward do %>
   <%= tag.button t("setup.frame.onward"), type: "submit", form: "tree", name: "tree[onward]", value: "1", class: "btn btn-primary",

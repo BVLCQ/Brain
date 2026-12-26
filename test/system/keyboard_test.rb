@@ -135,6 +135,32 @@ class KeyboardTest < ApplicationSystemTestCase
     end
   end
 
+  # Goals e projetos shows one of three ways at a time, and a way out of sight takes its keys with it (P8-04i).
+  test "gives Goals e projetos the keys of the way he picked, by the mouse or by its key, and no other" do
+    ways = { "Descrever" => [ "d", %w[ p ] ], "Subir um arquivo" => [ "s", %w[ p ] ], "Fazer à mão" => [ "f", %w[ c n ] ] }
+    visit setup_step_path("planejamento")
+    focus_page
+    assert_way_keys []
+    carried = page.evaluate_script("[...document.querySelectorAll('#setup-plan [data-row-key]')].map((control) => control.dataset.rowKey)")
+    assert_equal ways.values.flat_map(&:last).uniq.sort, carried.sort, "a way shows every key a hidden control carries"
+
+    ways.each_value do |key, keys|
+      press key
+      assert_way_keys keys
+    end
+    ways.each do |title, (_, keys)|
+      choose title
+      focus_page
+      assert_way_keys keys
+    end
+    press "n"
+    assert_selector "[data-line=goals]", count: 2
+    focus_page
+    press "?"
+    assert_equal ways.map { |title, (key, _)| "#{key} #{title}" }, cheatsheet_rows.filter_map { |key, text| text.squish if key.in?(%w[ d s f ]) }
+    send_keys :escape
+  end
+
   # 3. Key equals click, one sample per family: an area (a number key), the activity drawer (`), the jump menu (⌘K)
   # and the cheat sheet (?).
   test "makes each key do what clicking its control does" do
@@ -433,13 +459,41 @@ class KeyboardTest < ApplicationSystemTestCase
       JS
     end
 
-    # A control that carries a key of its row or its fold (card_keys) has it while the row is selected or the fold open: it
-    # counts as keyed in a closed fold, and in a row while another row's same control holds the key.
+    # The page has these keys of the ways, on controls in sight, and the cheat sheet and Shift show what the controls have.
+    def assert_way_keys(keys)
+      ways = "#setup-plan [data-row-key][aria-keyshortcuts]"
+      assert_selector ways, count: keys.size
+      assert_equal keys, all(ways).map { it["aria-keyshortcuts"] }.sort
+      controls = keyed_controls
+      assert_empty controls.reject { it["visible"] }
+      shortcuts = controls.map { it["keys"] }.sort
+      assert_equal shortcuts.uniq, shortcuts
+      assert_empty unkeyed_commands(YAML.load_file(ALLOWLIST))
+
+      keyboard.key_down(:shift).perform
+      begin
+        # A control past the window's foot has its cap past it too.
+        assert_selector ".b-keycap", count: controls.size, visible: :all
+        assert_empty keycaps_away_from_their_corner
+      ensure
+        keyboard.key_up(:shift).perform
+      end
+      assert_no_selector ".b-keycap", visible: :all
+      press "?"
+      assert_equal shortcuts, cheatsheet_rows.map(&:first).sort
+      send_keys :escape
+      assert_no_selector "dialog#cheatsheet[open]"
+    end
+
+    # A control that carries a key of its row, its fold or its part (card_keys) has it while the row is selected, the fold
+    # open or the part in sight: it counts as keyed in a closed fold or a hidden part, and in a row while another row's same
+    # control holds the key.
     def unkeyed_commands(allowlist)
       page.evaluate_script(<<~JS).reject { allowlist.key?(it) }
         [...document.querySelectorAll("[data-command]:not([aria-keyshortcuts])")].filter((element) => {
           const held = document.querySelector(`[data-command="${element.dataset.command}"][aria-keyshortcuts="${element.dataset.rowKey}"]`)
-          return !(element.dataset.rowKey && (element.closest("details:not([open])") || held))
+          const hidden = element.closest("[data-controller~=card-keys]")?.checkVisibility() === false
+          return !(element.dataset.rowKey && (element.closest("details:not([open])") || hidden || held))
         }).map((element) => element.dataset.command)
       JS
     end

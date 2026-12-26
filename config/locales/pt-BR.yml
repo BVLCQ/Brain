@@ -313,6 +313,9 @@ pt-BR:
       gone: "Este agente não está mais em Agentes."
       door_tools: "A porta não declarou ferramenta nenhuma para o agente: nada foi iniciado."
       door_tools_brain: "A porta declarou uma ferramenta do próprio Brain entre as suas: nada foi iniciado."
+      needs_tools: "o Brain ainda não consegue pedir algo a ele sem dar nenhuma ferramenta"
+      signed_out: "%{agent} está sem conta: entre na sua conta no próprio agente e tente de novo."
+      over_limit: "%{agent} chegou ao limite de uso da sua conta. Tente de novo mais tarde."
       no_tools_unsupported: "Sondar sem ferramenta nenhuma ainda não roda neste agente: nada foi iniciado."
       other: "O Brain não conseguiu terminar este passo. Nada além do que tem ✓ foi feito."
   events:

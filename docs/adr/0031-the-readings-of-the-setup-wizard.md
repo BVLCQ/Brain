@@ -9,7 +9,7 @@ Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say 
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
 built as twelve rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
 P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo's engine, by P8-04j; the three after
-the computer's own, about its card, way in and band, by P8-04l; the three about his agent and his extensions by P8-04c.
+the computer's own, about its card, way in and band, by P8-04l; the three about his agent and his extensions by P8-04c; 28 to 32 by P8-04i.
 
 ## Decision
 
@@ -100,6 +100,22 @@ the computer's own, about its card, way in and band, by P8-04l; the three about 
 27. **He may go on whatever became of the install**, as his pick `inst-falha` C has it: under way, not answering, failed, stopped or
    canceled. The notice says memory is not ready, the step stays missing in the list, and the skip's task waits. Only a mode not
    chosen or never installed holds Continuar, as a step he has not done. *Fallback:* a failure holds it too.
+28. **The agent's draft of the plan waits on its run** (P8-04i), in the run's arguments, and not as the artifact of what he wrote (Q-67's
+    default). An artifact is searched, goes to memory and is one for each original: a draft he never approved would be knowledge,
+    and Pedir de novo would have nowhere to go. There is one draft at a time, and it goes once its tree is made. *Fallback:* Q-91.
+29. **The agent that drafts the plan has no tool at all, and its answer is the draft.** The profile's draft uses Brain's tools; here a text
+    he uploads may be someone else's, and nothing it says can then reach anything: the run has no server and no token, so his own settings
+    of the agent cannot open one. Only Claude Code can run so today. *Fallback:* the
+    round's restriction, with Brain's tools.
+30. **What is not in his words is told apart by Brain, never by the agent.** A title is marked, one he says only
+    after a "não" too; a reason or a day is left out, since
+    he would be taken to have given it. His words are matched whole and in order, whatever the case, accents and punctuation; a day in
+    the forms he may write it, and one with no year is the next. *Fallback:* everything is kept, and marked.
+31. **A text is read whole or not at all, up to 7,000 characters**, since a plan drafted from half a file would pass for all of it.
+    It is what fits a restricted agent's prompt. *Fallback:* the first part is read, and the draft says so.
+32. **Accepting a draft adds it after what he typed, and asks nothing.** It writes nothing, and his lines are never replaced.
+    The marks stay on the draft, and the editor names the marked titles once, over the lines: a line in his editor is his.
+    *Fallback:* it replaces the editor, after a warning.
 
 ## Consequences
 

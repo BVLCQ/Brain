@@ -61,10 +61,22 @@ class Setup::BaseController < ApplicationController
       @no_agent = Harness::AgentStep.unavailable_reason
     end
 
-    # `@goals` is what the plan has already, with all of each goal's projects and deliverables.
-    def load_plan(tree)
-      @tree = tree || Setup::Tree.new
+    # `@goals` is what the plan has already, with all of each goal's projects and deliverables. `form` is the tree he sent, or
+    # what he gave for a draft.
+    def load_plan(form)
+      @plan_request = form.is_a?(Setup::PlanRequest) ? form : Setup::PlanRequest.new
+      @tree = form.is_a?(Setup::Tree) ? form : Setup::Tree.new
+      @way = form.is_a?(Setup::Tree) ? "mao" : @plan_request.way
+      load_plan_draft
       @goals = Goal.includes(projects: :deliverables).sort_by(&:code_number)
+    end
+
+    def load_plan_draft
+      @asked, @plan_draft = Setup::PlanDraft.last, Setup::PlanDraft.current
+      given = Setup::PlanDraft.originals
+      @given, @given_digests = given.first(5), given.map(&:sha256)
+      @agent = Setup::PlanDraft.agent
+      @no_agent = Setup::PlanDraft.unavailable_reason
     end
 
     def load_memory

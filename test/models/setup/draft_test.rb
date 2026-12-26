@@ -90,8 +90,8 @@ class Setup::DraftTest < ActiveSupport::TestCase
 
   test "revokes the token and speaks in the owner's words when the agent fails" do
     ready
-    { FakeHarnessMachine::SILENT => "O agente não respondeu a tempo. O que você escreveu está guardado; peça de novo.",
-      agent_result(ok: false) => "O agente parou antes do fim. O que você escreveu está guardado; peça de novo." }.each do |answer, words|
+    { FakeHarnessMachine::SILENT => "O agente não respondeu a tempo. O que você deu está guardado; peça de novo.",
+      agent_result(ok: false) => "O agente parou antes do fim. O que você deu está guardado; peça de novo." }.each do |answer, words|
       @harness_machine.answer = ->(_call) { answer }
       run = start.tap(&:execute_now).reload
       assert_equal [ "falhou", words ], run.steps.sole.then { [ it.state, it.message ] }

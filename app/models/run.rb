@@ -206,6 +206,12 @@ class Run < ApplicationRecord
     update!(arguments: arguments.merge("update" => arguments.fetch("update", {}).merge(journal)))
   end
 
+  # Keeps the draft an agent step answered with (Setup::PlanDraft), and where it stands; nil takes it out. The run's own
+  # bookkeeping (record_session).
+  def record_draft(draft)
+    update!(arguments: arguments.merge("draft" => draft).compact)
+  end
+
   def active?
     queued? || running?
   end

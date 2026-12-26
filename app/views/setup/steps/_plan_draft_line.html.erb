@@ -1,0 +1,19 @@
+<%# A line of the draft, only to read, with those under it. It is the agent's text, whole, drawn as text and told from Brain's words; a title that is not in his words,
+    or that he says after a "não", says so, and a goal without a why, or a line without a day, says that too. %>
+<% told = ->(text) { tag.bdi(Gate::Line::Marks.visible(text), class: "b-theirs") } %>
+<% under = Setup::Tree::Node::LEVELS.fetch(level).under %>
+<li class="<%= class_names("flex min-w-0 flex-col gap-1 wrap-anywhere", "border-l-2 border-base-300 pl-3": level != :goals) %>" data-draft-line="<%= level %>">
+  <p>
+    <span class="text-xs font-semibold text-muted"><%= t("setup.trees.levels.#{level}") %></span>
+    <span class="<%= class_names("font-medium": level == :goals) %>"><%= line["title"].present? ? told.call(line["title"]) : t("setup.plan_drafts.untitled") %></span>
+    <% if line["mark"] %><span class="badge badge-warning badge-soft badge-sm h-auto" data-mark="<%= line["mark"] %>"><%= t("setup.plan_drafts.marks.#{line["mark"]}") %></span><% end %>
+  </p>
+  <% if level == :goals %>
+    <p class="text-xs text-muted"><%= line["why"].present? ? t("setup.plan_drafts.why_html", why: told.call(line["why"])) : t("setup.plan_drafts.no_why") %> · <%= line["horizon"].present? ? t("setup.plan_drafts.due", due: line["horizon"]) : t("setup.plan_drafts.no_due") %></p>
+  <% elsif level == :deliverables && line["due"].present? %>
+    <p class="text-xs text-muted"><%= t("setup.plan_drafts.due", due: line["due"]) %></p>
+  <% end %>
+  <% if under && line[under.to_s].any? %>
+    <ul class="ml-3 flex flex-col gap-1"><%= render partial: "setup/steps/plan_draft_line", collection: line[under.to_s], as: :line, locals: { level: under } %></ul>
+  <% end %>
+</li>

@@ -2,10 +2,11 @@
 # (Setup::Tree) goes behind one structural gate, which shows and binds every line of it, and is written whole. It is a page's
 # write and no command: an agent, relaying him or alone, has `plan.add_goal` and its kin, one node at a time.
 class Setup::TreesController < Setup::BaseController
+  include Setup::TypedTree
+
   GATE = Brain::Commands::Declaration.build("setup.plan_tree", controller_path: "setup/trees", action: :create, kind: :owner_act,
     gate: :structural, inverse: "events.undo", scope: :tree, params: GoalsController::STRUCTURAL.slice(:reason), example: {}, ui: true,
     summary_key: "gates.acts.setup.plan_tree")
-  KEYS = %w[ goals onward reason ].freeze
 
   before_action :refuse_tree, unless: :accepted?
   rescue_from(Brain::Error) { refuse_tree it.message }
@@ -17,6 +18,7 @@ class Setup::TreesController < Setup::BaseController
       tree.create(reason: gate_reason)
       created = t("setup.trees.create.done", counts: tree.counts.map { |level, count| t("setup.trees.counts.#{level}", count:) }.to_sentence)
       closed = tree.closed
+      Setup::PlanDraft.current&.settle
     end
 
     redirect_to onward? ? onward_path(step) : step.path, status: :see_other,
@@ -24,23 +26,6 @@ class Setup::TreesController < Setup::BaseController
   end
 
   private
-    def setup = @setup ||= Setup.new
-    def step = setup.find("planejamento")
-
-    def tree
-      @given_tree ||= Setup::Tree.new(goals: given["goals"])
-    rescue ArgumentError
-      raise ActionController::BadRequest
-    end
-
-    # An editor with no line in it sends no tree at all.
-    def given
-      @given ||= params.fetch(:tree) { ActionController::Parameters.new }.then do |sent|
-        raise ActionController::BadRequest unless sent.is_a?(ActionController::Parameters) && (sent.keys - KEYS).empty?
-        sent.to_unsafe_h
-      end
-    end
-
     # Continuar goes on; Aprovar e criar stays, to show what it made.
     def onward? = given["onward"] == "1"
 
@@ -58,7 +43,7 @@ class Setup::TreesController < Setup::BaseController
       respond_to do |format|
         format.html { render "setup/steps/show", status: :unprocessable_entity }
         format.turbo_stream do
-          render turbo_stream: [ turbo_stream.update("gate", ""), turbo_stream.replace("setup-tree", partial: "setup/steps/tree", locals: { tree: @tree, refusal: @refusal }) ],
+          render turbo_stream: [ turbo_stream.update("gate", ""), *editor_streams(refusal: @refusal) ],
             status: :unprocessable_entity
         end
       end

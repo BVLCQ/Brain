@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // The setup's tree of goals, projects and deliverables (Goals e projetos): its buttons add a line and take one away, and the
 // server alone reads what the lines say. What he typed stays in this tab until the tree is made, so leaving the step and
-// coming back finds it; a page that comes back refused already has it, with what is wrong beside it.
+// coming back finds it; a page that comes back refused, or with a draft he accepted, already has it.
 const KEPT = "brain-setup-tree"
 // A new line of each level: a goal with a project and a deliverable, a project with a deliverable.
 const BLANK = { goals: { projects: [ { deliverables: [ {} ] } ] }, projects: { deliverables: [ {} ] }, deliverables: {} }
@@ -14,7 +14,7 @@ export default class extends Controller {
   connect() {
     if (this.refusedValue) {
       this.keep()
-      this.element.querySelector("[aria-invalid], [role=alert]")?.focus()
+      this.element.querySelector("[aria-invalid], [role=alert], [role=status]")?.focus()
     } else {
       this.#restore()
     }
@@ -60,9 +60,16 @@ export default class extends Controller {
     goals.some((goal) => this.#filled(goal)) ? sessionStorage.setItem(KEPT, JSON.stringify(goals)) : sessionStorage.removeItem(KEPT)
   }
 
-  // The tree is made: the editor starts again.
-  sent({ target, detail: { success, fetchResponse } }) {
-    if (!success || !fetchResponse?.redirected || target.getAttribute("action") !== this.#form.getAttribute("action")) return
+  // The lines a draft he accepts will join are on their way: what he typed now would be replaced with them.
+  sending({ detail: { formSubmission: { submitter } } }) {
+    if (submitter?.hasAttribute("formaction") && submitter.form === this.#form) this.element.inert = true
+  }
+
+  // The tree is made: the editor starts again. The form also carries his lines to a draft he accepts (its button's own
+  // address), which makes nothing: his lines stay, a refusal included.
+  sent({ target, detail: { success, fetchResponse, formSubmission } }) {
+    this.element.inert = false
+    if (formSubmission.submitter?.hasAttribute("formaction") || !success || !fetchResponse?.redirected || target.getAttribute("action") !== this.#form.getAttribute("action")) return
 
     this.refusedValue = false
     this.alertTargets.forEach((alert) => alert.remove())
@@ -74,7 +81,11 @@ export default class extends Controller {
 
   #restore() {
     const kept = sessionStorage.getItem(KEPT)
-    if (kept) this.#draw(JSON.parse(kept))
+    if (!kept) return
+
+    this.#draw(JSON.parse(kept))
+    // What he left here is in sight again, unless he is on another way.
+    if (!document.querySelector("#setup-ways :checked")) document.getElementById("way-mao").checked = true
   }
 
   #draw(goals) {

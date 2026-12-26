@@ -1,0 +1,31 @@
+<%# What he gives his agent: his words, or a file, whichever card he picked, in one form with one button (`p`). What he typed
+    stays through a live refresh until he sends it. What was wrong with a way is said on its own part, until he changes it (plan-request). %>
+<% errors = @plan_request.errors %>
+<% field = ->(name) { { invalid: (true if errors[name]), describedby: ("plan_request_#{name}_error" if errors[name]) } } %>
+<% wrong = ->(name) { tag.p(errors[name], id: "plan_request_#{name}_error", class: "mt-2 text-xs text-error", role: "alert") if errors[name] } %>
+<section class="card border border-base-300 bg-base-100" aria-label="<%= t("setup.plan_requests.ask") %>">
+  <%= form_with url: setup_plan_draft_path, scope: :plan_request, id: "plan_request", class: "card-body gap-3 max-sm:p-4", multipart: true,
+    data: { controller: "composer", action: "keydown.meta+enter->composer#send keydown.ctrl+enter->composer#send", live_keep: true, live_fresh_on_submit: true } do |form| %>
+    <div class="hidden group-has-[#way-descrever:checked]:block">
+      <%= form.label :description, t("setup.plan_requests.descrever.label"), class: "font-semibold" %>
+      <%= form.text_area :description, value: @plan_request.description, rows: 6, data: { plan_request_target: "description" }, placeholder: t("setup.plan_requests.descrever.example"),
+        class: class_names("textarea mt-2 w-full", "aria-invalid:textarea-error": errors["descrever"]), aria: field.call("descrever") %>
+      <%= wrong.call("descrever") %>
+    </div>
+    <div class="hidden group-has-[#way-arquivo:checked]:block">
+      <%# The browser never lets a page empty a file field: once a file is kept, the field is another one, and empty. %>
+      <% id = "plan_request_file_#{@given.first&.code}" %>
+      <%= form.label :file, t("setup.plan_requests.arquivo.label"), for: id, class: "font-semibold" %>
+      <%= form.file_field :file, id:, data: { plan_request_target: "file" }, accept: Setup::PlanRequest::EXTENSIONS.join(","), class: class_names("file-input mt-2 w-full", "aria-invalid:file-input-error": errors["arquivo"]), aria: field.call("arquivo") %>
+      <%= wrong.call("arquivo") %>
+    </div>
+    <p class="text-sm text-warning" role="status" data-plan-request-target="lost" data-text="<%= t("setup.plan_requests.lost_file", name: "%{name}") %>" hidden></p>
+    <p class="alert alert-soft alert-warning text-sm" role="alert" tabindex="-1" data-plan-request-target="unsent" hidden><%= t("setup.plan_requests.unsent") %></p>
+
+    <p class="text-xs text-muted"><%= t("setup.plan_requests.limits", max: Setup::PlanDraft.count(Setup::PlanDraft::SOURCE_MAX)) %> <%= t("setup.plan_requests.agent", agent: @agent.name) if @agent %></p>
+    <% if @no_agent %>
+      <p class="text-sm" data-no-agent><%= t("setup.plan_requests.no_agent", reason: @no_agent) %> <%= link_to t("setup.plan_requests.connect"), setup_step_path("agente"), class: "link" %></p>
+    <% end %>
+    <%= tag.button t(@agent ? "setup.plan_requests.ask" : "setup.plan_requests.keep"), type: "submit", name: nil, class: "btn btn-soft btn-sm w-fit", data: { command: "plan-draft-ask", **row_hotkey_data("p") } %>
+  <% end %>
+</section>

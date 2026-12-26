@@ -51,23 +51,13 @@ class Setup::Answers
     def file_refusal
       if files.size > FILES_MAX
         say(:too_many_files, max: FILES_MAX)
-      elsif (empty = files.find { it.size.zero? })
-        say(:empty_file, name: empty.original_filename)
-      elsif (large = files.find { it.size > FILE_BYTES })
-        say(:large_file, name: large.original_filename, max: FILE_BYTES / 1.megabyte)
+      else
+        files.filter_map { Setup::Given.refusal_of(it) }.first
       end
     end
 
-    # The same bytes sent twice find what the first sending kept, so one that stopped halfway is sent again whole.
     def keep
-      @sent = files.map { kept Original.capture(io: it.to_io, filename: it.original_filename, source:) }
-      @sent << kept(Original.note(text:, source:)) if words.any?
-      Setup::Given.record(self.class.step, sent)
-    end
-
-    # One he had discarded, and hands in again, comes back.
-    def kept(original)
-      original.tap { it.return_to_inbox(source:) if it.discarded? }
+      @sent = Setup::Given.keep(self.class.step, files:, text: (text if words.any?))
     end
 
     def words
@@ -78,8 +68,6 @@ class Setup::Answers
       parts = words.map { |question, answer| "## #{I18n.t(question, scope: "setup.answers.questions")}\n\n#{answer}" }
       [ "# #{I18n.t("setup.answers.heading")}", *parts ].join("\n\n")
     end
-
-    def source = self.class.step.source
 
     def say(key, **)
       I18n.t(key, scope: "setup.answers.missing", **)

@@ -404,6 +404,30 @@ conversa" (B-13):
 - What he typed stays through a refusal, Cancelar, another's change and leaving the step, in that browser tab, until the tree is made.
 - Continuar with nothing typed goes on when there is a goal; with none, it asks for one or for Pular.
 
+**Goals e projetos, drafted by his agent** (P8-04i, ADR-0031 items 28 to 32):
+
+- Three cards begin the step, none picked for him: Descrever, Subir um arquivo and Fazer à mão, which is picked by itself when there
+  are lines of his in the editor. Only the owner, in person, asks; there is no command.
+- **What he has not sent stays in that browser tab**, through every way out of the step, until it is sent. Of a file only the name can stay,
+  and the page says it was not sent. Continuar stops once when there is something not sent, and pressed again goes on without it.
+- **What he gives is kept first**, as an original of this step, and the page says so whatever stops the request. It may be his words,
+  a PDF or a text file, of up to 7,000 characters of text, read whole or not at all. An empty file, another kind and a description too
+  long are refused before anything is kept. A text file may be UTF-8, UTF-16 or Windows-1252. One whose text turns out too long, or has
+  letters Brain cannot read, stays in Documentos, and the page says why
+  no agent was asked. The last five things he gave are listed, each with Pedir o rascunho deste.
+- **The agent has no tool and no way to Brain**: no MCP server, no token, and his own hooks are off (`Harness::Restriction::NO_TOOLS`, as the
+  probe of a connection). His text is in the prompt, as data between two marks drawn for that prompt. Only an agent
+  that Brain can run with no tool is asked (Claude Code today). With none, what he gives is kept to be asked about later, and
+  Fazer à mão is there.
+- **Its answer is data.** One JSON document, or no draft: one cut short, unreadable, empty, over 200 lines or over 100,000 characters
+  ends the job with words. A "por quê" or a day that is not written in what he gave is left out and shown as missing; a title that is
+  not is marked "palavras do agente", and one he only says after a "não", "nem", "sem" or the like, "depois de um “não”". He is asked to check
+  each line, since a true day may be on the wrong one.
+- **The draft waits on its job, and is only shown.** Aceitar e ajustar à mão (`a`) adds its lines after his own in the editor, whose gate is
+  still the only way into the plan; the marked titles are named over it. Pedir de novo (`o`) keeps it until another comes. Descartar (`x`) puts it out of sight, and it can be
+  brought back. Once a tree is made after he took it, it is gone, though he looked at it again.
+- Canceled, stopped, without an answer in time, signed out, over his account's limit and with no agent are each said in words.
+
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
 ## 5. Updates (B-08, B-15)

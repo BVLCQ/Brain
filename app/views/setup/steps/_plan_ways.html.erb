@@ -1,0 +1,17 @@
+<%# The three ways to begin, a card each, its choice a radio: `d`, `s` and `f` press them. A live refresh leaves his choice. %>
+<fieldset id="setup-ways" class="grid min-w-0 gap-3 md:grid-cols-3" data-live-keep>
+  <legend class="sr-only"><%= t("setup.plan_requests.ways") %></legend>
+  <% Setup::PlanRequest::WAYS.zip(%w[ d s f ]).each do |name, key| %>
+    <label class="card cursor-pointer border-2 border-base-300 bg-base-100 hover:bg-base-200 has-checked:border-primary" data-way="<%= name %>">
+      <span class="card-body gap-2 p-4">
+        <span class="flex items-center gap-2 font-semibold">
+          <%= radio_button_tag "plan_request[way]", name, name == way, id: "way-#{name}", form: "plan_request", autocomplete: "off", class: "radio radio-primary radio-sm",
+            **hotkey_options(key, aria: { label: t("setup.plan_requests.#{name}.title"), describedby: "way-#{name}-text" }) %>
+          <span id="way-<%= name %>-title"><%= t("setup.plan_requests.#{name}.title") %></span>
+        </span>
+        <span id="way-<%= name %>-text" class="flex-1 text-sm text-muted"><%= t("setup.plan_requests.#{name}.text") %></span>
+        <%= render "setup/steps/tree_legend", class: "border-t border-base-300 pt-2 md:flex-col" %>
+      </span>
+    </label>
+  <% end %>
+</fieldset>

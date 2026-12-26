@@ -225,6 +225,10 @@ comes back to it, so no page may use `q` for something else.
 
 Goals e projetos, a step of it (P8-04h), has `n` (Objetivo, a new one) and `c` (Aprovar e criar). In a line's field, ↵
 presses the button that adds a line under it, or the next deliverable, and ⌘↵ presses Continuar; each ✕ is reached by Tab.
+Its three ways are `d` (Descrever), `s` (Subir um arquivo) and `f` (Fazer à mão), and a way out of sight takes its keys with it (card_keys, P8-04i):
+`n` and `c` are Fazer à mão's, and `p` (Pedir o rascunho, or Guardar with no agent; ⌘↵ in its field) the other two's. The draft has `a`
+(Aceitar e ajustar à mão), `o` (Pedir de novo) and `x` (Descartar). While the agent works they are away, and the live job has `t`, `x` and
+`r` (Continuar, whose `c` is the tree's here).
 
 Memória (P5-10a, P5-10b, P5-10h, the owner's pick C) has `s` (Sincronizar agora), `r` (Reconstruir…, which opens the
 preview whose Reconstruir is mouse-only), `p` (Reparar) and `u` (Atualizar, which opens its gate, whose Aceitar is `a`

@@ -54,7 +54,8 @@ module HotkeysHelper
   end
 
   # The key of a control that one of many rows carries (a board's card): the binding rides in data attributes, and the
-  # card_keys controller puts it on the selected row's control only, so a key still has one control per page.
+  # card_keys controller puts it on the selected row's control only, so a key still has one control per page. The same for
+  # a control of a part that is not always in sight.
   def row_hotkey_data(key)
     filters, shortcuts = hotkey_binding(key)
     { row_key: shortcuts, row_key_action: filters.map { "keydown.#{it}@document->hotkey#click" }.join(" ") }

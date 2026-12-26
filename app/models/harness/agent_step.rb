@@ -7,16 +7,30 @@
 # With no agent to run, the step ends with a warning, "agente indisponível" (G-06). A refusal on the way, a timeout or an
 # agent that stopped fails it in the owner's words. `scope` is where the caller's words are (`token_name`, `unavailable`,
 # `asked`); the failures are its kind's.
+#
+# With `tools: Harness::Restriction::NO_TOOLS` the agent only answers: the prompt has all it may read, no token is made, it can
+# call nothing, and a tool it asked for anyway is no question for the owner.
 class Harness::AgentStep
   # Why no agent can run now, or nil when one can: nothing connected, or the first connected one Brain cannot restrict, with
   # its own reason.
-  def self.unavailable_reason
-    if AutoSync.agent
+  def self.unavailable_reason(tools: nil)
+    if agent(tools:)
       nil
+    elsif (other = AutoSync.agent)
+      I18n.t("auto_sync.agent.unrestrictable", agent: other.name, reason: I18n.t("harnesses.refusals.needs_tools"))
     elsif (other = AutoSync.unrestrictable_agent)
       I18n.t("auto_sync.agent.unrestrictable", agent: other.name, reason: I18n.t("harnesses.refusals.cannot_restrict"))
     else
       I18n.t("auto_sync.agent.none_connected")
+    end
+  end
+
+  # The first connected agent that can do such a step.
+  def self.agent(tools: nil)
+    if tools == Harness::Restriction::NO_TOOLS
+      Harness.order(:id).to_a.find { it.connected? && it.agent.toolless? }
+    else
+      AutoSync.agent
     end
   end
 
@@ -30,31 +44,36 @@ class Harness::AgentStep
   end
 
   # Runs the agent on `prompt`. Once it exited cleanly and left no question, the block judges what it did, and its words
-  # are the step's.
-  def perform(prompt)
-    harness = AutoSync.agent or raise Run::Warning, I18n.t("#{@scope}.unavailable", reason: self.class.unavailable_reason)
+  # are the step's; it is given the session's result, for a step whose work is the answer itself.
+  def perform(prompt, tools: nil)
+    harness = self.class.agent(tools:) or raise Run::Warning, I18n.t("#{@scope}.unavailable", reason: self.class.unavailable_reason(tools:))
 
-    token = AccessToken.issue_run(name: signer, expires_at: AccessToken::RUN_LIFETIME.from_now)
+    toolless = tools == Harness::Restriction::NO_TOOLS
+    token = AccessToken.issue_run(name: signer, expires_at: AccessToken::RUN_LIFETIME.from_now) unless toolless
     begin
       @run.record_harness(harness)
-      result = Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, token: token.token, run: @run)
-      raise Run::Failure, failure_of(result) unless result.ok
+      result = Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, token: token&.token, run: @run, tools:)
+      raise Run::Failure, failure_of(result, harness) unless result.ok
 
       @run.record_session(result.session)
-      if (questions = Question.record_denials(result.denials, run: @run)).any?
+      if !toolless && (questions = Question.record_denials(result.denials, run: @run)).any?
         raise Run::Ask, I18n.t("#{@scope}.asked", count: questions.size)
       end
 
-      yield
+      yield result
     rescue Harness::Refused => refused
       raise Run::Failure, Harness::Kinds.message_for(refused)
     ensure
-      token.revoke
+      token&.revoke
     end
   end
 
   private
-    def failure_of(result)
-      I18n.t(result.timed_out ? "timed_out" : "exit", scope: "runs.kinds.#{@run.kind}.failures", code: result.exit_code)
+    def failure_of(result, harness)
+      if result.stopped
+        I18n.t(result.stopped, scope: "harnesses.refusals", agent: harness.name)
+      else
+        I18n.t(result.timed_out ? "timed_out" : "exit", scope: "runs.kinds.#{@run.kind}.failures", code: result.exit_code)
+      end
     end
 end

@@ -13,6 +13,7 @@ module PlanTreeSteps
       page.execute_script("sessionStorage.clear()")
       visit "/configuracao/planejamento"
       assert_selector "h1", text: "Goals e projetos"
+      choose "Fazer à mão"
     end
   end
 
@@ -121,6 +122,7 @@ class SetupPlanTest < ApplicationSystemTestCase
     assert Goal.exists?(title: "Encomendas para festas")
 
     visit "/configuracao/planejamento"
+    assert_no_selector "#setup-tree"
     assert_equal [ "", "", "" ], typed
     click_button "Continuar"
     assert_selector "h1", text: onward

@@ -43,7 +43,8 @@ into six rows by P4-13a) and is the owner's: it decides how far the restriction 
 reads his connectors. **P4-13e waits for it.** Q-73 to Q-75 came up building the declarative package (P7-01b) and are the
 owner's: they decide whether an extension's skill goes to an agent's folder, what happens when the files of one that
 is on change, and who turns on a package that brings one. Q-78 came up building the setup's A máquina (P8-04f), is the
-owner's, and blocks no row: it decides whether Brain starts with Windows itself.
+owner's, and blocks no row: it decides whether Brain starts with Windows itself. Q-91 came up building the draft of the plan (P8-04i),
+is the owner's, and takes the place of Q-67.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1081,6 +1082,8 @@ He describes his goals or uploads a file, and the agent drafts the tree.
 
 **Default until the owner answers: A, built by P8-04i.** If not A: B: a migration row before P8-04i.
 
+**2026-12-26:** building it showed that A makes a draft he has not approved searchable and part of memory. P8-04i follows Q-91's A.
+
 ### Q-68 What does "Copiar diagnóstico" cover in the wizard? (2026-12-25)
 
 When the memory install fails, he can copy a report to ask for help.
@@ -1188,3 +1191,16 @@ in: Brain starts when something opens it, the Brain 3 icon included.
 
 **Recommendation: A.** **Default until the owner answers: A, built in P8-04f.** If B: a row of its own, after P8-08 has a
 Windows machine to try it on.
+
+### Q-91 Where does the agent's draft of the plan wait, now that an artifact would go to memory? (2026-12-26, replaces Q-67)
+
+He describes his goals or uploads a file, and the agent drafts the tree. Q-67 recommended keeping the draft as the artifact of what he
+wrote. But an artifact is searched and goes to memory, so a draft you never approved would be answered back as knowledge; and each
+document has only one, so Pedir de novo would have nowhere to go.
+
+- **A** On the job that made it: it survives a closed window, is in no search and no memory, and goes once the tree is made ← **recommended**
+- B As the document's artifact, searched and remembered before you approve it
+- C A table of drafts, which keeps every one you asked for
+- D Only on the page: closing the window loses it
+
+**Default until the owner answers: A, built by P8-04i.** If B or D: P8-04i's `Setup::PlanDraft` only. If C: a migration row first.

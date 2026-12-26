@@ -16,9 +16,14 @@ class Harness::Session
   # `ok`: the agent exited cleanly. `session`: the id its output named, or nil. `denials`: what it was denied
   # (Harness::AllowRule::Denial), each once. `exit_code`, `timed_out`: how it ended. `text`: the answer the output's
   # document carries in its `result` — what a run that asked the agent a question reads (the probe of a connection,
-  # P6-01a); empty for every other judgement.
-  Result = Data.define(:ok, :session, :denials, :exit_code, :timed_out, :text) do
-    def self.failed(exit_code: nil, timed_out: false) = new(ok: false, session: nil, denials: [], exit_code:, timed_out:, text: "")
+  # P6-01a); empty for every other judgement. `stopped`: what kept the agent from working, when
+  # it says so: `signed_out` (nobody is signed in to it) or `over_limit` (his account reached its limit).
+  Result = Data.define(:ok, :session, :denials, :exit_code, :timed_out, :text, :stopped) do
+    def self.failed(exit_code: nil, timed_out: false, stopped: nil)
+      new(ok: false, session: nil, denials: [], exit_code:, timed_out:, text: "", stopped:)
+    end
+
+    def initialize(stopped: nil, **) = super
   end
 
   class << self
@@ -67,10 +72,17 @@ class Harness::Session
   # failed, whatever it printed. The denials are unique by tool and command.
   module Output
     DENIAL_MAX = 50
+    # What Claude Code answers, in a document marked `is_error`, when it could not work at all.
+    STOPPED = {
+      signed_out: %r{not logged in|please run /login|invalid api key|oauth token has expired}i,
+      over_limit: /\blimit reached|(?:hit|reached|exceeded) (?:your|the) (?:[\w-]+ ){0,4}limit|rate.limit/i
+    }.freeze
 
     class << self
       def read(result)
-        if result.timed_out || !result.ok
+        if !result.timed_out && (stopped = stopped_in(document_in(result.out)))
+          Result.failed(exit_code: result.code, stopped:)
+        elsif result.timed_out || !result.ok
           Result.failed(exit_code: result.code, timed_out: result.timed_out)
         else
           document = document_in(result.out)
@@ -93,6 +105,10 @@ class Harness::Session
         JSON.parse(text)
       rescue JSON::ParserError
         nil
+      end
+
+      def stopped_in(document)
+        STOPPED.find { |_, words| answer_in(document).match?(words) }&.first if document&.dig("is_error") == true
       end
 
       # What the agent answered, as it wrote it: the document's `result`, a string when there is one. It is the

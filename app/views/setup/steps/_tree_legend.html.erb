@@ -1,0 +1,6 @@
+<%# What each level of the tree is, on each of the three cards and over the editor (the owner's note on the pick). %>
+<span class="<%= class_names("flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted", local_assigns[:class]) %>" data-legend>
+  <% Setup::Tree::Node::LEVELS.each_key.with_index do |level, index| %>
+    <span><% if index.positive? %><span aria-hidden="true">→ </span><% end %><span class="font-semibold text-base-content"><%= t("setup.trees.terms.#{level}") %></span> · <%= t("setup.trees.meanings.#{level}") %></span>
+  <% end %>
+</span>

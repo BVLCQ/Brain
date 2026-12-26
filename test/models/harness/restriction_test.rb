@@ -86,6 +86,11 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
     assert_not_includes argv, "--allowedTools"
     assert_equal [ "--permission-mode", "dontAsk" ], argv.last(2)
     (Harness::Restriction::BYPASS_FLAGS).each { |flag| assert_not_includes argv, flag }
+
+    restriction.write_config
+    assert_equal({ "mcpServers" => {} }, JSON.parse(File.read(restriction.config_path)), "nothing to call, whatever his own settings allow")
+    assert_includes argv.each_cons(2).to_a, [ "--settings", '{"disableAllHooks":true}' ]
+    assert_not_includes Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir).argv, "--settings"
   end
 
   test "refuses a door run handed one of Brain's own tools, by this Brain's name or Brain 2's read-tool shape" do
