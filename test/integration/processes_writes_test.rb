@@ -395,7 +395,7 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
     assert_select "dialog#form-dialog[data-form-dialog='processes.reinstate']" do
       assert_select "h2", text: "Trazer PROC-0091 de volta"
       assert_select "button[type=submit]", text: /Trazer de volta/
-      assert_select "[data-form-error]", text: "PROC-0091 não está aposentado"
+      assert_select "[data-form-error]", text: "PROC-0091 não está aposentado Ver como está agora"
     end
     assert_no_broken_text
 
@@ -410,7 +410,7 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
     assert_select "dialog#form-dialog[data-form-dialog='processes.retire']" do
       assert_select "h2", text: "Aposentar PROC-0091"
       assert_select "button[type=submit]", text: /\AAposentar/
-      assert_select "[data-form-error]", text: "PROC-0091 já está aposentado"
+      assert_select "[data-form-error]", text: "PROC-0091 já está aposentado Ver como está agora"
     end
     assert_no_broken_text
     assert_equal %w[ process_retired ], process.events.pluck(:action)

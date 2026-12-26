@@ -8,7 +8,7 @@ class Extension::RecordTableTest < ActiveSupport::TestCase
   test "names the table each record type's model keeps, for every record type loaded" do
     types = Brain::Extensions.registry.entries(:record_type)
 
-    assert_equal %w[ batches opportunities processes ], types.map(&:extension).sort
+    assert_equal %w[ batches focus opportunities processes ], types.map(&:extension).sort
     types.each { assert_equal it.attributes[:model].constantize.table_name, Extension::RecordTable.new(it).name, it.key }
   end
 

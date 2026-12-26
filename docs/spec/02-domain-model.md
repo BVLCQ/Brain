@@ -788,7 +788,11 @@ by their codes (spec/11 §5.4).
 
 ### Doors' records
 
-- `FocusPlan` (`FOCUS-`) and `FocusBlock`.
+- `Focus::Plan` (`FOCUS-`, the `focus` extension's; [ADR-0032](../adr/0032-the-readings-of-foco.md)): status (`proposto`,
+  `substituido`, `retirado`), the first and last day, the zone, `blocks` (each its number, task, start, end, and whether the
+  owner moved it), `left_out` (task, minutes and `no_room`, `later` or `taken_out`), `basis` (the tasks, shifts, busy time
+  and zone it was worked out from), `digest` (of the blocks) and the plan it replaced. One is `proposto` at a time. Its events
+  are `focus_planned`, `focus_rearranged` (the owner's hand) and `focus_withdrawn`, each with its undo. A block has no row.
 - `Export` (`PUB-`): kind, formats (each file's digest), destinations, payload digest, status (`aguardando`, `feito`, `falhou`,
   `desfeito`), links, and the replaced earlier version (kept for undo). Its events are `export_exported`, `export_undone`,
   `export_redone`, `export_failed`, and of its way to Drive `export_drive_asked`, `export_drive_dropped` and `export_drive_approved`
@@ -1018,7 +1022,7 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 | `processes` | `Process` | `PROC-` |
 | `opportunities` | `Opportunity`, `Opportunity::Rubric` | `OPP-` |
 | `opportunity_drive` | `OpportunityFolder` | — |
-| `focus` | `FocusPlan`, `FocusBlock` | `FOCUS-` (P6-02 takes it out of the Core's `Codes::WIDTHS`; the legacy `F-` keeps resolving) |
+| `focus` | `Focus::Plan` | `FOCUS-` (the extension registers it since P6-02b; the legacy `F-` resolves while it is on) |
 | `git_repos` | `Repository` | — |
 | `reports` | the `week` and `recap` kinds of `Narrative` (the brief stays Core) | — |
 

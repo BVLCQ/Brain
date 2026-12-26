@@ -137,6 +137,7 @@ class LiveUpdatesTest < ActionDispatch::IntegrationTest
     # are on, served by the Core's ExtensionPagesController inside the same layout.
     def turn_on_portfolio
       acting_as(:owner) do
+        extensions(:focus).turn_on
         extensions(:processes).turn_on
         extensions(:opportunities).turn_on
       end

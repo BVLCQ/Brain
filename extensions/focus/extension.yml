@@ -1,0 +1,19 @@
+# Foco (J-01, B-14, N-02): the owner's focus week, worked out by the model from his shifts, his calendar's last snapshot and
+# his tasks. Nothing leaves the machine yet: the calendar door is P6-02c's, and joins `doors` with it.
+name: focus
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Foco"
+summary: "Reserva tempo na semana para as suas tarefas com prazo, dentro dos seus turnos e em volta da sua agenda."
+category: calendar
+requires: {}
+enhances: {}
+exports:
+  records:
+    plan: [code, status, starts_on, ends_on]
+  events: [focus_planned, focus_rearranged, focus_withdrawn]
+reads: [tasks.read, shifts.read, sources.read]
+records: [plan]
+doors: {}
+routines: []
+egress: []

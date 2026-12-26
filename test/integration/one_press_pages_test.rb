@@ -25,7 +25,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   FALSO = "pedido do contador#{"\u2003" * 70}FALSO: nada muda.\nFALSO” FALSO ՚՚ FALSO\ufffc"
 
   setup do
-    acting_as(:owner) { extensions(:opportunities).turn_on }
+    acting_as(:owner) { extensions(:opportunities).turn_on && extensions(:focus).turn_on }
     get dev_session_path
   end
 

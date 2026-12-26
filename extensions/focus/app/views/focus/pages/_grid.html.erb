@@ -1,0 +1,53 @@
+<%# The week: his shifts as the ground, what is busy in grey, and the focus blocks over them, each a link that picks it. The
+    walk of the keys (j, k and ↵) is navigable_list's; the drag is the mouse's alone, so a finger scrolls the week. %>
+<% grid = page.grid %>
+<% clock = ->(minute) { format("%02d:%02d", *minute.divmod(60)) } %>
+<section class="card card-border bg-base-100" aria-labelledby="focus-week-title">
+  <div class="card-body gap-3">
+    <h2 id="focus-week-title" class="text-lg font-semibold"><%= t("focus.page.week") %></h2>
+    <div class="overflow-x-auto" <% if page.editable? %>data-controller="week-grid"<% end %> data-week-grid-hours-value="<%= grid.hours.to_json %>" data-week-grid-days-value="<%= grid.days.map(&:iso8601).to_json %>">
+      <div class="b-week" style="--days: <%= grid.days.size %>; --rows: <%= grid.rows %>" data-focus-week data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+        data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-auto-scroll-value="false">
+        <% grid.days.each_with_index do |day, index| %>
+          <h3 class="pb-1 text-center text-xs font-semibold" style="grid-row: 1; grid-column: <%= index + 2 %>" data-day="<%= day.iso8601 %>"><%= day_label(day) %></h3>
+          <div style="grid-row: 2 / -1; grid-column: <%= index + 2 %>" data-week-grid-target="column" aria-hidden="true"></div>
+        <% end %>
+        <% grid.shifts.each do |item| %>
+          <div class="rounded-field bg-base-200" style="grid-row: <%= item.top %> / <%= item.bottom %>; grid-column: <%= item.column %>" data-shift="<%= "#{clock.(item.from)}–#{clock.(item.to)}" %>" aria-hidden="true"></div>
+        <% end %>
+        <% grid.hours.each do |hour| %>
+          <div class="pr-1 text-right font-mono text-2xs text-muted" style="grid-row: <%= grid.row_of(hour) %> / span 4; grid-column: 1"><%= clock.(hour * 60) %></div>
+          <div class="pointer-events-none <%= grid.gap_before?(hour) ? "border-t-2 border-base-300" : "border-t border-line-soft" %>" style="grid-row: <%= grid.row_of(hour) %> / span 4; grid-column: 2 / -1" aria-hidden="true"></div>
+        <% end %>
+        <% grid.busy.each do |item| %>
+          <div class="overflow-hidden rounded-field bg-base-300 px-1 text-2xs text-base-content" style="grid-row: <%= item.top %> / <%= item.bottom %>; grid-column: <%= item.column %>" data-busy="<%= "#{clock.(item.from)}–#{clock.(item.to)}" %>">
+            <span class="sr-only"><%= t("focus.page.busy") %>:</span> <%= item.subject.title.presence || t("focus.page.busy") %>
+          </div>
+        <% end %>
+        <% grid.blocks.each do |item| %>
+          <% block, task = item.subject, page.task(item.subject.task) %>
+          <%= link_to "?bloco=#{block.number}", id: "focus-block-#{block.number}", tabindex: -1, draggable: false, aria: { current: ("true" if block == selected) },
+            class: class_names("b-week-block rounded-field bg-primary px-1 text-2xs text-primary-content", "ring-2 ring-base-content ring-offset-1": block == selected),
+            style: "grid-row: #{item.top} / #{item.bottom}; grid-column: #{item.column}",
+            data: { turbo_action: "replace", focus_block: block.number, day: item.column - 2, from: item.from, to: item.to, week_grid_target: "block",
+              navigable_list_target: (block == selected ? "item start" : "item") } do %>
+            <span class="block font-mono font-semibold" data-clock><%= clock.(item.from) %>–<%= clock.(item.to) %></span>
+            <span class="font-mono"><%= block.task %></span> <%= task&.title %>
+            <% if page.editable? %><span class="b-week-edge" data-edge="start"></span><span class="b-week-edge" data-edge="end"></span><% end %>
+          <% end %>
+        <% end %>
+      </div>
+      <% if page.editable? %>
+        <%= form_with url: extension_command_path("focus/move"), method: :post, id: "focus-drag", class: "hidden", data: { week_grid_target: "form", action: "turbo:submit-end->week-grid#answered" } do |form| %>
+          <%= form.hidden_field :plan, value: page.plan.code, id: nil %>
+          <%= form.hidden_field :seal, value: page.plan.digest, id: nil %>
+          <% %i[ block day start end ].each do |name| %><%= form.hidden_field name, value: nil, id: nil %><% end %>
+        <% end %>
+      <% end %>
+    </div>
+    <p class="text-xs text-muted">
+      <% if page.editable? %><span class="hidden shell:inline"><%= t("focus.page.drag") %></span><span class="shell:hidden"><%= t("focus.page.tap") %></span><% end %>
+      <%= t("focus.page.legend") %>
+    </p>
+  </div>
+</section>

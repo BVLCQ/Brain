@@ -3193,7 +3193,7 @@
     },
     {
       "name": "calendar",
-      "description": "Lê a agenda pelo conector (14 dias por padrão) e grava o retrato dela no Brain, que é o que o plano de foco usa como ocupado. Não cria evento: isso é o foco, depois da aprovação."
+      "description": "Lê a agenda pelo conector (14 dias por padrão) e grava o retrato dela no Brain, que é o que o plano de foco usa como ocupado. Não cria evento."
     },
     {
       "name": "connect",
@@ -3234,7 +3234,7 @@
     },
     {
       "name": "focus",
-      "description": "Planeja blocos de foco nas tarefas do dono, mostra o plano, espera o ok dele e só então o aplica na agenda ou gera o arquivo de agenda. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
+      "description": "Planeja blocos de foco nas tarefas do dono, mostra o plano e o que não coube. O plano fica no Brain: nada vai para a agenda. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
     },
     {
       "name": "gmail",

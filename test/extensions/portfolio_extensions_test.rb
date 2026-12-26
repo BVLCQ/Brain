@@ -12,7 +12,7 @@ class PortfolioExtensionsTest < ActiveSupport::TestCase
 
   test "loads both official extensions with their record types and code prefixes" do
     assert_equal [ [ "opportunity", "opportunities", "OPP", "Opportunities::Opportunity" ], [ "process", "processes", "PROC", "Processes::Process" ] ],
-      @registry.entries(:record_type).map { [ it.key, it.extension, it.attributes[:prefix], it.attributes[:model] ] }
+      @registry.entries(:record_type).select { it.extension.in?(%w[ opportunities processes ]) }.map { [ it.key, it.extension, it.attributes[:prefix], it.attributes[:model] ] }
     assert_equal "processes", @registry.prefix_owner("PROC")
     assert_equal "opportunities", @registry.prefix_owner("OPP")
     assert_not Codes::WIDTHS.key?("PROC"), "the Core no longer holds the extensions' prefixes (R13)"

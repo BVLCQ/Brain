@@ -1,0 +1,23 @@
+<%# What the plan does not know, or no longer does: the calendar's last reading, what changed since, and that this is an older
+    plan. Never a plan over the calendar as if it were free without saying so. %>
+<div class="mb-4 flex flex-col gap-2 empty:hidden">
+  <% if page.plan && !page.plan.proposed? %>
+    <div class="alert alert-soft" role="status" data-focus-old>
+      <p><%= t(page.plan.status, scope: "focus.page.old") %> <%= link_to t("focus.page.actions.current"), Focus::WeekPage::PATH, class: "link" %></p>
+    </div>
+  <% end %>
+  <% if page.changes.any? %>
+    <div class="alert alert-warning alert-soft" role="status" data-focus-changed="<%= page.changes.join(" ") %>">
+      <p><%= page.changes.map { t(it, scope: "focus.page.changes") }.join(" ") %> <span data-next-step><%= t("focus.page.changes.next") %></span></p>
+    </div>
+  <% end %>
+  <% if page.agenda.trouble %>
+    <div class="alert alert-warning alert-soft" role="status" data-focus-agenda="<%= page.agenda.trouble %>">
+      <p><%= t(page.agenda.trouble, scope: "focus.page.agenda") %> <span data-next-step><%= t("focus.page.agenda.next") %></span></p>
+    </div>
+  <% elsif page.agenda.old? %>
+    <div class="alert alert-warning alert-soft" role="status" data-focus-agenda="old">
+      <p><%= t("focus.page.agenda.old", at: page.agenda.read_at.strftime("%d/%m, %H:%M")) %> <span data-next-step><%= t("focus.page.agenda.next") %></span></p>
+    </div>
+  <% end %>
+</div>

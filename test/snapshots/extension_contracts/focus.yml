@@ -1,0 +1,11 @@
+---
+events:
+- focus_planned
+- focus_rearranged
+- focus_withdrawn
+records:
+  plan:
+  - code
+  - status
+  - starts_on
+  - ends_on

@@ -1,0 +1,21 @@
+<%# The block he picked: its task, when it is, and what he can do with it. %>
+<% task = page.task(block.task) %>
+<% from, to = page.local(block.starts_at), page.local(block.ends_at) %>
+<section class="card card-border bg-base-100" aria-labelledby="focus-block-title" data-focus-selected="<%= block.number %>">
+  <div class="card-body gap-2">
+    <h2 id="focus-block-title" class="flex flex-wrap items-center gap-2 text-base font-semibold"><%= record_code block.task, task&.title %> <span class="min-w-0 break-words"><%= task&.title %></span></h2>
+    <p class="text-sm">
+      <span data-focus-when><%= day_label(from) %> · <%= from.strftime("%H:%M") %>–<%= to.strftime("%H:%M") %> · <%= Brain::Extensions.duration(block.minutes) %></span>
+      <% if task&.due_on %><span class="text-muted">· <%= t("focus.page.due", on: task.due_on.strftime("%d/%m")) %></span><% end %>
+      <% if block.moved %><span class="badge badge-sm badge-ghost"><%= t("focus.page.moved") %></span><% end %>
+      <% unless task&.open %><span class="badge badge-sm badge-soft badge-warning" data-focus-closed><%= t("focus.page.closed") %></span><% end %>
+    </p>
+    <% if page.editable? %>
+      <div class="flex flex-wrap gap-2">
+        <% of = { plan: page.plan.code, block: block.number, seal: page.plan.digest } %>
+        <%= hotkey_link_to extension_command_form_path("focus/move", **of.except(:seal)), key: "e", class: "btn btn-sm", data: { command: "focus-move" } do %><%= t("focus.page.actions.move") %><% end %>
+        <%= hotkey_button_to t("focus.page.actions.take_out"), extension_command_path("focus/take_out"), key: "x", method: :post, params: of, class: "btn btn-ghost btn-sm", data: { command: "focus-take-out" } %>
+      </div>
+    <% end %>
+  </div>
+</section>

@@ -1,21 +1,21 @@
 ---
 name: focus
-description: "Planeja blocos de foco nas tarefas do dono, mostra o plano, espera o ok dele e só então o aplica na agenda ou gera o arquivo de agenda. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
+description: "Planeja blocos de foco nas tarefas do dono, mostra o plano e o que não coube. O plano fica no Brain: nada vai para a agenda. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
 ---
 
 # focus — tempo protegido
 
-Nada vai para a agenda sem a aprovação explícita do plano.
+Nada vai para a agenda: o plano fica no Brain.
 
-1. Sem um retrato recente da agenda, siga antes o prompt `calendar` (ou avise que o plano trata a agenda como livre).
-2. Peça o plano com `brain_doors.focus_plan`: o Brain encaixa as tarefas do dono com prazo e esforço nos turnos dele,
-   em volta do que está ocupado. Mostre os blocos numa tabela para pessoas (dia, hora, tarefa, prazo), as tarefas que
-   **não cabem** e as que estão sem esforço estimado.
-3. Espere o "ok", o "aprovo" ou um equivalente do dono. Um pedido de ajuste muda os prazos ou os esforços das tarefas
-   (`brain_tasks.update`) e pede **outro** plano; não se edita um plano.
-4. Com a resposta literal dele: `brain_doors.focus_apply`, com o plano e o `quote`. O Brain aplica pelo modo que o dono
-   escolheu: o arquivo de agenda, que o dono importa, ou a agenda dele, em eventos marcados como do Brain. Um evento sem
-   essa marca nunca é tocado.
-5. Os blocos futuros de tarefas que fecharam saem da agenda sozinhos.
+O plano é da extensão Foco. Sem a ferramenta `brain_focus` na lista, ela está desligada: diga isso ao dono e pare.
 
-Não espalhe blocos na agenda um a um. Não use outra agenda que não a do foco. Não aplique um plano que o dono não aprovou.
+1. Sem um retrato recente da agenda, siga antes o prompt `calendar` (ou avise que o plano não sabe quando ele está ocupado).
+2. Peça o plano com `brain_focus.plan`: o Brain encaixa as tarefas do dono com prazo e esforço nos turnos dele, em volta do
+   que está ocupado. Mostre os blocos numa tabela para pessoas (dia, hora, tarefa, prazo), o que **não coube** (`left_out`),
+   as tarefas sem prazo ou sem esforço (`incomplete`), a idade da agenda e quantos compromissos não deu para ler inteiros
+   (`calendar`) e o que mudou desde o plano (`changes`).
+3. Quem decide o horário é o Brain; quem o muda é o dono. Se ele pedir outro lugar para um bloco, use `brain_focus.move` ou
+   `brain_focus.take_out` com a fala dele no `quote` e o `seal` do plano que você mostrou. Se ele mudar um prazo ou um esforço
+   (`brain_tasks.update`), peça **outro** plano.
+4. O plano fica no Brain, na página Foco e no Início. O Brain ainda não escreve na agenda nem gera o arquivo dela: diga isso ao dono
+   se ele pedir, não peça a aprovação dele para isso e não crie os eventos você mesmo, nem pelo conector.

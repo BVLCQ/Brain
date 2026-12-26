@@ -8,7 +8,7 @@ module Brain
   # - its import entry receives ImportRecords, frozen Brain 2 records;
   # - its calls to a host go through `request`, for the Outbound purposes its manifest declares;
   # - it reads areas, people and the plan through Areas, People and Planning, and grows the plan only behind the Core's
-  #   gate;
+  #   gate; the owner's tasks, his shifts and what was last read of a source, through Tasks, Shifts and Sources;
   # - `git_repos` reads and fetches the followed repositories through Repositories, and keeps what it read with
   #   `snapshot`; a door lists its own sources through Sources;
   # - the Core runs its routines through `routine`;
@@ -173,6 +173,10 @@ module Brain
       def duration(minutes)
         ::Effort.format(minutes)
       end
+
+      # Now, on the clock of the machine's zone (B-14), so an extension's days are Brain's: `now.to_date` is today, and
+      # `now.time_zone` the zone.
+      def now = ::Current.time
 
       # A code in its current form, from any form Brain accepts, legacy ones included (`A-0146`, `G1`, `P3.2`, C-04); nil
       # when the value is no code. The Core's reading (Codes.parse), so no extension reads codes another way.

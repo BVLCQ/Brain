@@ -1,0 +1,127 @@
+pt-BR:
+  focus:
+    page:
+      title: "Foco"
+      days: "de %{first} a %{last}"
+      week: "A semana"
+      plan: "O plano"
+      busy: "ocupado"
+      moved: "mudado por você"
+      closed: "tarefa fechada"
+      due: "prazo %{on}"
+      statuses:
+        proposto: "proposto"
+        substituido: "substituído"
+        retirado: "desfeito"
+      old:
+        substituido: "Este plano foi substituído por um mais novo e está aqui como ficou."
+        retirado: "Este plano foi desfeito e está aqui como ficou."
+      total:
+        one: "1 bloco, %{time} de foco."
+        other: "%{count} blocos, %{time} de foco."
+      how: "O Brain calcula: suas tarefas com prazo e esforço, o prazo mais perto primeiro, dentro dos seus turnos e em volta do que está ocupado, com 10 minutos de folga e no máximo 3 horas por dia. O plano fica só aqui: nada vai para a sua agenda."
+      drag: "Arraste um bloco para outro dia ou horário, ou puxe a borda de cima ou de baixo para mudar a duração."
+      tap: "Toque num bloco e use Ajustar para mudar o dia ou o horário."
+      legend: "Faixa ao fundo: seus turnos. Cinza: ocupado na sua agenda. Cheio: foco."
+      missing: "Não cabe antes do prazo"
+      missing_next: "Mude o prazo ou o esforço da tarefa, ou aumente um turno, e recalcule."
+      short: "faltam %{time}"
+      later:
+        one: "1 tarefa com prazo mais longe fica para o próximo plano."
+        other: "%{count} tarefas com prazo mais longe ficam para o próximo plano."
+      taken_out: "Você tirou do plano: %{codes}."
+      incomplete:
+        one: "1 tarefa sem prazo ou sem esforço"
+        other: "%{count} tarefas sem prazo ou sem esforço"
+      incomplete_next: "O Foco só planeja uma tarefa com prazo e esforço. Abra a tarefa e complete o que falta."
+      agenda:
+        none: "O Brain ainda não leu a sua agenda, então o plano não sabe quando você está ocupado."
+        unreadable: "O Brain não conseguiu entender a última leitura da sua agenda, então o plano não sabe quando você está ocupado."
+        old: "A sua agenda foi lida em %{at} e pode ter mudado."
+        next: "Peça ao seu agente para ler a agenda e recalcule."
+        read: "Agenda lida em %{at}."
+        until: "O último compromisso lido é de %{on}: depois desse dia, confira se está mesmo livre."
+        empty: "Ela veio sem nenhum compromisso: confira se é isso mesmo."
+        unread:
+          one: "1 compromisso veio sem horário ou se repete sem dizer os dias, e o plano pode ter passado por cima dele."
+          other: "%{count} compromissos vieram sem horário ou se repetem sem dizer os dias, e o plano pode ter passado por cima deles."
+      changes:
+        over: "Os dias deste plano já passaram."
+        tasks: "Suas tarefas mudaram desde este plano."
+        shifts: "Seus turnos mudaram desde este plano."
+        agenda: "Sua agenda mudou desde este plano."
+        zone: "O fuso do computador mudou desde este plano."
+        next: "Recalcule para atualizar."
+      no_shifts:
+        title: "O Foco ainda não tem o que planejar"
+        text: "Ele usa os seus turnos e as suas tarefas com prazo e esforço. Comece dizendo quando você trabalha."
+      no_plan:
+        title: "Nenhum plano ainda"
+        text: "O botão Planejar semana encaixa suas tarefas com prazo e esforço nos seus turnos."
+      no_blocks:
+        title: "Nenhum bloco nestes dias"
+        text: "Nenhuma tarefa sua com prazo e esforço cabe nos seus turnos agora. Complete uma tarefa e recalcule."
+      actions:
+        first: "Planejar semana"
+        again: "Recalcular"
+        move: "Ajustar"
+        take_out: "Tirar do plano"
+        shifts: "Definir turnos"
+        routine: "Ver a Rotina"
+        tasks: "Ver tarefas"
+        current: "Ver o plano de agora"
+    block:
+      title: "Foco da semana"
+      open: "Ver a semana"
+      changed: "Algo mudou desde este plano: recalcule no Foco."
+    commands:
+      show: "Mostra o plano de foco: os blocos, o que não coube, a idade da agenda e o que mudou desde então."
+      show_no_ui: "A página Foco já é o plano na tela."
+      plan: "Calcula o plano de foco da semana, dos turnos, da agenda lida e das tarefas."
+      move: "Muda o dia, o horário ou a duração de um bloco do plano de foco."
+      take_out: "Tira um bloco do plano de foco."
+    refusals:
+      yours: "%{action}: trocar o plano %{code}, que o dono mudou com a mão, é decisão do dono, na sessão dele ou repassada com a fala dele"
+      gate: "%{action}: mudar o plano %{code} é decisão do dono, na sessão dele ou repassada com a fala dele"
+      not_proposed: "%{action}: o plano %{code} não é mais o plano de agora"
+      newer: "%{action}: já há um plano mais novo que %{code}"
+      changed: "%{action}: o plano mudou desde que você abriu a página: veja como ele está agora e mude de novo"
+      clock: "%{action}: escreva a hora como 09:30"
+      too_short: "%{action}: o bloco termina depois de começar e dura pelo menos 15 minutos"
+      quarters: "%{action}: use horários de 15 em 15 minutos, como 09:15"
+      other_days: "%{action}: o plano vai de %{first} a %{last}"
+      past: "%{action}: esse horário já passou"
+      outside_shift: "%{action}: esse horário está fora dos seus turnos"
+      busy: "%{action}: você está ocupado nesse horário: “%{title}”"
+      taken: "%{action}: já há um bloco de foco nesse horário"
+  activities:
+    actions:
+      focus_planned: "calculou o plano de foco %{record}"
+      focus_rearranged: "mudou o plano de foco %{record}"
+      focus_withdrawn: "desfez o plano de foco %{record}"
+  forms:
+    focus:
+      plan:
+        title: "Planejar a semana"
+        submit: "Planejar"
+        done: "Plano da semana pronto."
+        unchanged: "Nada mudou: o plano continua o mesmo."
+      move:
+        title: "Ajustar bloco"
+        submit: "Ajustar"
+        done: "Bloco ajustado."
+        unchanged: "O bloco já estava nesse horário."
+        fields:
+          day:
+            label: "Dia"
+          start:
+            label: "Começa"
+            placeholder: "09:00"
+          end:
+            label: "Termina"
+            placeholder: "10:30"
+            hint: "De 15 em 15 minutos. 00:00 é a meia-noite do fim do dia."
+      take_out:
+        title: "Tirar do plano"
+        submit: "Tirar"
+        done: "Bloco fora do plano."

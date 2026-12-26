@@ -46,6 +46,7 @@ module RouteSweep
 
     setup do
       acting_as(:owner) do
+        extensions(:focus).turn_on
         extensions(:processes).turn_on
         extensions(:opportunities).turn_on
       end

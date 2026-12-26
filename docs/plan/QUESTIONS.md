@@ -48,7 +48,8 @@ is on change, and who turns on a package that brings one. Q-78 came up building 
 owner's, and blocks no row: it decides whether Brain starts with Windows itself. Q-91 came up building the draft of the plan (P8-04i),
 is the owner's, and takes the place of Q-67. Q-99 came up in the polish of the setup (P8-04k), is the owner's, and blocks no row: it
 decides whether the plan's step says "Goal" or "Objetivo". Q-103 came up building what a source reads (P4-13d), is the owner's, and
-blocks no row: it decides whether you still type a source's short name.
+blocks no row: it decides whether you still type a source's short name. Q-105 came up building Foco (P6-02b), is the owner's, and blocks no row: it
+decides whether he can change how much focus Brain plans in a day.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1254,3 +1255,17 @@ A source now says what to read in your words ("o canal dos sócios"), and Fontes
 
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13d.** If B or C: a small change to Nova fonte and to the
 setup's step; the sources you have keep their names.
+
+### Q-105 Do you want to change how much focus Brain plans in a day? (2026-12-26)
+
+Foco works your week out with Brain 2's numbers: at most 3 hours of focus a day, blocks of 30 minutes to 2 hours, and 10 minutes
+free beside each commitment. You can move or resize any block, but the next Recalcular uses the same numbers.
+
+| Option | Trade-off |
+|---|---|
+| **A** They stay as they are, written on the page | nothing to set up, and the numbers you already know; a week that asks for 5 hours a day is adjusted block by block ← **recommended**, until you miss it |
+| B "Horas de foco por dia" on Rotina, beside your shifts | the one number people change most; one more field there |
+| C A settings panel of Foco's, with the three numbers | everything can change; three settings to understand before the first plan |
+| D A number for each shift | the night shift can have less focus than the morning; the most to fill in |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P6-02b.** If B: a small row of its own.

@@ -88,15 +88,17 @@ class ExtensionCommandsController < ApplicationController
     end
 
     # The command's form on its own address: an edit opens with the record's values (the handler answers them) and sends
-    # only what changed (U11); a refused one comes back with what the owner typed.
+    # only what changed (U11); a refused one comes back with what the owner typed, over the record's own in an edit, since what
+    # he did not touch was not sent.
     def form_definition(values: nil, error: nil)
       edit = served.edits?
       # A form that is not an edit opens with the code the request names, so its record-aware choices (the mover's
       # stages, P3-11b) follow the record; an edit opens with the record's values, the code included.
-      values ||= edit ? served.form_values(params) : { "code" => record_code }.compact
+      originals = edit ? served.form_values(params) : { "code" => record_code }.compact
+      values = values ? (edit ? originals.merge(values) : values) : originals
 
-      Form::Definition.new(served.declaration, url: served.path, method: served.verb.to_sym, back: page_path, values:, changed_only: edit,
-        title_values: { code: record_code })
+      Form::Definition.new(served.declaration, url: served.path, method: served.verb.to_sym, back: page_path, values:, originals: (originals if edit), changed_only: edit,
+        title_values: { code: record_code }, now: page_path)
         .then { error ? it.refused(error, values:) : it }
     end
 

@@ -313,7 +313,10 @@ class Task::OwnerMatrixTest < ActiveSupport::TestCase
   test "gives an extension no way to write a task" do
     writers = Dir[Rails.root.join("lib/brain/extensions{.rb,/**/*.rb}")].select { File.read(it).match?(/\bTask\b/) }
 
-    assert_empty writers, "an extension that writes a task is a way his word comes in: give WAYS its row"
+    assert_equal [ Rails.root.join("lib/brain/extensions/tasks.rb").to_s ], writers, "an extension that writes a task is a way his word comes in: give WAYS its row"
+    # That one reads: its two methods answer copies, which hold no record to write through.
+    assert_equal %i[ find to_do ], Brain::Extensions::Tasks.singleton_methods(false).sort
+    assert_operator Brain::Extensions::Tasks::Task, :<, Data
   end
 
   private

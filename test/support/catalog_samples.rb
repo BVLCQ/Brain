@@ -81,6 +81,8 @@ module CatalogSamples
     # linking the same ref again is the same link, so the order of the examples never matters.
     "docs.link" => -> { Extension.turn_on("processes") },
     "docs.unlink" => -> { Extension.turn_on("processes"); DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://docs.google.com/document/d/1AbCdEfGhI/edit") },
+    # The plan whose first block the two examples name (P6-02b): the bakery's Monday shift and its two tasks with an effort.
+    "focus.move" => -> { Focus::Plan.make }, "focus.take_out" => -> { Focus::Plan.make },
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },

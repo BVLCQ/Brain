@@ -1,0 +1,37 @@
+<%# Foco (spec/06 §3, the owner's pick A of `foco`): the week on the left, the block he picked under it, and the plan beside
+    them. He drags a block to another time and pulls its edges (week_grid_controller), and Ajustar opens the same change as a
+    form, which is the keyboard's and the phone's way. Nothing here writes a calendar: that is P6-02c's. %>
+<% plan = page.plan %>
+<% if page.shifts? && (plan.nil? || plan.proposed?) %>
+  <% content_for :page_actions do %>
+    <%= hotkey_button_to t(plan ? "focus.page.actions.again" : "focus.page.actions.first"), extension_command_path("focus/plan"), key: "r", method: :post,
+      class: class_names("btn btn-sm", "btn-primary": plan.nil?), data: { command: "focus-plan" } %>
+  <% end %>
+<% end %>
+<% if plan %>
+  <p class="mb-3 text-sm text-muted" data-focus-plan="<%= plan.code %>">
+    <%= t("focus.page.days", **plan.span) %> · <span class="font-mono"><%= plan.code %></span> · <%= t(plan.status, scope: "focus.page.statuses") %>
+  </p>
+<% end %>
+
+<% if !page.shifts? && page.blocks.empty? %>
+  <%= render "focus/pages/empty", title: t("focus.page.no_shifts.title"), text: t("focus.page.no_shifts.text") do %>
+    <%= link_to t("focus.page.actions.shifts"), Focus::WeekPage::ROUTINE, class: "btn btn-primary btn-sm" %>
+  <% end %>
+<% else %>
+  <%= render "focus/pages/notices", page: %>
+  <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+    <div class="flex min-w-0 flex-col gap-4">
+      <% if page.blocks.any? %>
+        <% selected = page.selected(params[:bloco] || params[:block]) %>
+        <%= render "focus/pages/grid", page:, selected: %>
+        <%= render "focus/pages/block", page:, block: selected %>
+      <% else %>
+        <%= render "focus/pages/empty", title: t(plan ? "focus.page.no_blocks.title" : "focus.page.no_plan.title"), text: t(plan ? "focus.page.no_blocks.text" : "focus.page.no_plan.text") do %>
+          <%= link_to t("focus.page.actions.tasks"), "/tarefas", class: "btn btn-sm" %>
+        <% end %>
+      <% end %>
+    </div>
+    <%= render "focus/pages/summary", page: %>
+  </div>
+<% end %>

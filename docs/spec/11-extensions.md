@@ -140,7 +140,10 @@ current form, from any accepted form, legacy ones included), `Brain::Extensions:
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
 the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, with its title and status, `nodes`, many at once in one query per level, and adding one behind
 the structural gate, each level with its `PlanChange`) and `Brain::Extensions::Exports` (the parts of a document an export kind's
-builder answers, and `panel`, what the Core's `exports/panel` partial draws on the page of that kind). `brain2_import` alone also calls
+builder answers, and `panel`, what the Core's `exports/panel` partial draws on the page of that kind). Since P6-02b it also reads `Brain::Extensions.now` (the clock, in the
+machine's zone), `Brain::Extensions::Tasks` (`to_do`, what the owner can work on now, and `find`, tasks by code),
+`Brain::Extensions::Shifts.all` and `Brain::Extensions::Sources.latest_readings(kind)` (the newest snapshot of each source of a
+kind that is on, whoever took it), every one frozen. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)). Since P4-07 part B,
 `Brain::Extensions.snapshot` keeps what an extension read from outside as an original (G-02), `git_repos` alone reaches
 the followed repositories through `Brain::Extensions::Repositories` (list them, ask whether a folder is forbidden, record
@@ -183,7 +186,8 @@ rules of its point:
   says `patch`, `put` or `delete`. A served command is in the catalog (`owner: <extension>`) while the extension is on;
   a served one that an unattended run may never call, though its class would let it, says `attended: true` (P7-01c);
   a served one an agent may call says in `owner_word:` which decision of the owner's it could take back (D-11,
-  `spec/03` §1), which the suite asks of every official extension;
+  `spec/03` §1), which the suite asks of every official extension; one with `attended: true` is refused to an unattended
+  run in the catalog itself (P6-02b);
   the Core checks its scope, its voice and its params exactly as it does a Core command's
   (`Commandable`, no second path), then calls `With.call(params)` as the extension (`acting_as` and `run` in one
   transaction, §5.4), with the checked params as a Hash of text keys. The extension's own records are judged by the

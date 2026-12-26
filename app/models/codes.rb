@@ -5,11 +5,12 @@ module Codes
   # Prefix → digits of zero padding (0 = none: plan nodes). The number grows past the width (`TASK-10000`). An
   # extension's record types bring their own prefixes (`PROC`, `OPP`), registered at boot (spec/11 §3).
   WIDTHS = {
-    "TASK" => 4, "DEC" => 4, "WIN" => 4, "PROP" => 4, "MSG" => 4, "PUB" => 4, "FOCUS" => 4, "ASK" => 4, "FB" => 4,
+    "TASK" => 4, "DEC" => 4, "WIN" => 4, "PROP" => 4, "MSG" => 4, "PUB" => 4, "ASK" => 4, "FB" => 4,
     "SRC" => 4, "GOAL" => 0, "PROJ" => 0
   }.freeze
 
-  # Brain 2's old forms (ids.LEGACY_LONG, plus the plan nodes' letters).
+  # Brain 2's old forms (ids.LEGACY_LONG, plus the plan nodes' letters). `F-` is the `focus` extension's (P6-02b): an old form
+  # is a code only while its prefix is somebody's.
   LEGACY = { "A-" => "TASK", "D-" => "DEC", "E-" => "WIN", "R-" => "PROP", "M-" => "MSG", "S-" => "PUB", "F-" => "FOCUS",
     "G" => "GOAL", "P" => "PROJ" }.freeze
 
@@ -72,7 +73,7 @@ module Codes
     def code_form
       prefixes = widths.keys
       (@code_forms ||= {})[prefixes] ||= begin
-        forms = (prefixes.map { "#{it}-" } + LEGACY.keys).sort_by { -it.size }
+        forms = (prefixes.map { "#{it}-" } + LEGACY.select { |_, prefix| prefix.in?(prefixes) }.keys).sort_by { -it.size }
         /\A(?<form>#{Regexp.union(forms).source})(?<number>[0-9]+)(?:\.(?<deliverable>[0-9]+))?\z/i
       end
     end

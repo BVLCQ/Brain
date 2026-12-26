@@ -107,7 +107,11 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 - **Plan** (`FocusPlan`, computed by the app, never by the LLM). The planner places open `mine` tasks that have a
   due date and an effort into the owner's **shifts** (B-14), around busy time. It works earliest deadline first, with
   a buffer between meetings and a daily cap. Busy time comes from the latest calendar snapshot the agent took (a
-  `gcal` source). The plan shows as a week grid next to the current calendar.
+  `gcal` source). The plan shows as a week grid next to the current calendar. An event is busy unless it is
+  `transparent` or `cancelled`, or he declined it; a calendar that is missing, old or unreadable is said on the page and in the answer.
+  Built with P6-02b, with nothing leaving the machine ([ADR-0032](../adr/0032-the-readings-of-foco.md)).
+- **Change** (P-12). The owner drags a block, pulls its edges or uses Ajustar, inside his shifts and off what is busy.
+  Each change gives the plan another digest and has its undo.
 - **Approve.** The owner approves the plan, and the approval is bound to its digest.
 - **Apply** has two modes:
   - **Agente**: a door run with the calendar tools.

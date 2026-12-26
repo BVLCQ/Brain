@@ -1,0 +1,38 @@
+<%# The plan in words: how much it is, what it was worked out from, what found no room, and what he can complete. %>
+<section class="card card-border bg-base-100" aria-labelledby="focus-summary-title" data-focus-summary>
+  <div class="card-body gap-3 text-sm">
+    <h2 id="focus-summary-title" class="text-lg font-semibold"><%= t("focus.page.plan") %></h2>
+    <% if page.blocks.any? %><p><%= t("focus.page.total", count: page.blocks.size, time: Brain::Extensions.duration(page.minutes)) %></p><% end %>
+    <p class="text-muted"><%= t("focus.page.how") %> <%= link_to t("focus.page.actions.routine"), Focus::WeekPage::ROUTINE, class: "link" %></p>
+    <% if page.agenda.read_at && page.agenda.trouble.nil? %>
+      <p class="text-muted" data-focus-read><%= t("focus.page.agenda.read", at: page.agenda.read_at.strftime("%d/%m, %H:%M")) %>
+        <% if page.known_until || page.agenda.last_day.nil? %><%= page.known_until ? t("focus.page.agenda.until", on: page.known_until.strftime("%d/%m")) : t("focus.page.agenda.empty") %><% end %>
+        <% if page.agenda.unread.positive? %><%= t("focus.page.agenda.unread", count: page.agenda.unread) %><% end %></p>
+    <% end %>
+    <% if (missing = page.left_out("no_room")).any? %>
+      <div data-focus-missing>
+        <h3 class="font-semibold"><%= t("focus.page.missing") %></h3>
+        <ul class="flex flex-col gap-1">
+          <% missing.each do |left| %>
+            <li class="flex flex-wrap items-center gap-1"><%= record_code left["task"], page.task(left["task"])&.title %> <span class="min-w-0 break-words"><%= page.task(left["task"])&.title %></span>
+              <span class="text-muted">· <%= t("focus.page.short", time: Brain::Extensions.duration(left["minutes"])) %></span></li>
+          <% end %>
+        </ul>
+        <p class="text-xs text-muted" data-next-step><%= t("focus.page.missing_next") %></p>
+      </div>
+    <% end %>
+    <% if (later = page.left_out("later")).any? %><p class="text-muted" data-focus-later><%= t("focus.page.later", count: later.size) %></p><% end %>
+    <% if (out = page.left_out("taken_out")).any? %><p class="text-muted" data-focus-taken-out><%= t("focus.page.taken_out", codes: out.pluck("task").uniq.to_sentence) %></p><% end %>
+    <% if page.incomplete.any? %>
+      <div data-focus-incomplete>
+        <h3 class="font-semibold"><%= t("focus.page.incomplete", count: page.incomplete.size) %></h3>
+        <ul class="flex flex-col gap-1">
+          <% page.incomplete.first(8).each do |task| %>
+            <li class="flex flex-wrap items-center gap-1"><%= record_code task.code, task.title %> <span class="min-w-0 break-words"><%= task.title %></span></li>
+          <% end %>
+        </ul>
+        <p class="text-xs text-muted" data-next-step><%= t("focus.page.incomplete_next") %></p>
+      </div>
+    <% end %>
+  </div>
+</section>

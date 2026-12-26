@@ -9,7 +9,9 @@
     data: { controller: "form", form_changed_only_value: form.changed_only, form_preview_url_value: form_preview_path(format: :json),
       action: "submit->form#send" } do |builder| %>
     <% if form.error %>
-      <div role="alert" class="alert alert-soft alert-error text-sm" data-form-error><span><%= form.error %></span></div>
+      <div role="alert" class="alert alert-soft alert-error text-sm" data-form-error>
+        <span><%= form.error %> <% if form.now %><%= link_to t("forms.now"), form.now, class: "link block w-fit" %><% end %></span>
+      </div>
     <% end %>
 
     <div class="grid gap-x-3 gap-y-2 p-1 sm:grid-cols-2">

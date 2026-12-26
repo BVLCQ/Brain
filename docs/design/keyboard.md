@@ -142,6 +142,9 @@ The reader's "Ler de novo", there only while Brain could not read that PDF (#68)
 only while the original is still new (P3-12b), is `s`, and "Descartar com motivo", there while it waits in the inbox, is
 `x` — the reason gate's own dialog opens over the page, and ⌘↵ is its Aceitar.
 
+Foco (P6-02b, the owner's pick A of `foco`) has `r` (Planejar semana, or Recalcular), `j`/`k` and `↵` to pick a block, and on the
+picked block `e` (Ajustar, the keyboard's way to what dragging does) and `x` (Tirar do plano).
+
 Portfólio › Processos (P3-11a, the owner's pick C of `processos`) has `n` (Novo processo, the page header's action). A
 process's page has `e` (Editar), `x` (Aposentar, which opens the reason gate's dialog, whose submit is ⌘↵) while the
 process is active, and `o` (Trazer de volta) once it is retired. The maturity buttons of the detail (1 to 5, the pick's)

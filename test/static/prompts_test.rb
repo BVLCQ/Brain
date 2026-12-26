@@ -36,7 +36,6 @@ class PromptsTest < ActiveSupport::TestCase
     "brain_people.resolve" => "follow-up",
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
     "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11",
-    "brain_doors.focus_plan" => "P6-02b", "brain_doors.focus_apply" => "P6-02c",
     "brain_doors.opportunity_folder_sync" => "P6-06"
   }.freeze
 
@@ -89,6 +88,9 @@ class PromptsTest < ActiveSupport::TestCase
   # A tool the prompts may name: a Core group, one of Brain 2's read tools (F-05, P4-04), or one spec/03 names that is
   # not built yet.
   TOOL_REFERENCE = /`((?:brain_[a-z_]+|#{BrainMcp::Group::READ_TOOLS.join("|")}))(?:\.([a-z_]+))?`/
+
+  # The focus prompt names the tools of an extension's group, which is on the list while the extension is on.
+  setup { acting_as(:owner) { extensions(:focus).turn_on } }
 
   test "has one prompt for every kept Brain 2 skill, none for a dropped one, and Brain 3's own" do
     assert_equal 29, V2_SKILLS.size

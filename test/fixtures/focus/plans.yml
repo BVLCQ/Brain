@@ -1,0 +1,14 @@
+# The bakery's focus plan of the week before (Monday 7 December 2026), undone, so a test starts with no plan proposed. Its
+# page is read as it was (`/foco/FOCUS-0901`).
+semana_passada:
+  code: FOCUS-0901
+  status: retirado
+  starts_on: 2026-12-07
+  ends_on: 2026-12-13
+  zone: America/Sao_Paulo
+  blocks: <%= [ { number: 1, task: "TASK-0906", starts_at: "2026-12-08T08:00:00Z", ends_at: "2026-12-08T09:30:00Z", moved: true } ].to_json %>
+  left_out: <%= [ { task: "TASK-0901", minutes: 90, reason: "no_room" } ].to_json %>
+  basis: <%= { tasks: {}, shifts: [], busy: [], agenda: "none", zone: "America/Sao_Paulo" }.to_json %>
+  digest: 4b7a0d12
+  prov: sistema
+  source: painel
