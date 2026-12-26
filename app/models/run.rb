@@ -119,8 +119,9 @@ class Run < ApplicationRecord
       end
     end
 
-    # The run of the kind still at work: one that waits in the queue, or one a process holds, a canceled one included, whose
-    # step goes on until it ends. nil when a new one may start.
+    # The run of the kind (or of any of these kinds) still at work: one that waits in the queue, or one a process holds, a
+    # canceled one included, whose step goes on until it ends. nil when a new one may start: whoever starts a run beside
+    # no other asks this, never the status alone (#382).
     def at_work(kind)
       where(kind:).merge(where(status: STATUSES[:queued]).or(where(id: Run::Lock.ids))).order(id: :desc)
         .find { it.queued? || Run::Lock.held?(it) }

@@ -114,13 +114,7 @@ class Setup::MemoryChoice
     raise Brain::Error::Validation.new(I18n.t("setup.memory.refusals.outdated"), field: "mode") if outdated?
 
     Run.transaction do
-      Run.uncached do
-        Memory::SetupJobs.refuse_when_busy
-        if Memory::Runtime::Kinds.names.any? { Run.at_work(it) }
-          raise Brain::Error::Validation.new(I18n.t("setup.memory.refusals.ending"), field: "mode")
-        end
-      end
-
+      Run.uncached { Memory::SetupJobs.refuse_when_busy }
       Run.start(:memory_install)
     end
   end

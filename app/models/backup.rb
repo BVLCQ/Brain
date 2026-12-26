@@ -61,7 +61,7 @@ module Backup
 
       Run::Lock.hold_kind(KIND) do
         Restore::Outcome.settle
-        raise Brain::Error::Validation.new(I18n.t("backups.refusals.running"), field: "run") if active_run
+        raise Brain::Error::Validation.new(I18n.t("backups.refusals.running"), field: "run") if Run.at_work(KIND)
         raise Brain::Error::Validation.new(I18n.t("backups.refusals.restoring"), field: "run") if Restore.under_way?
 
         folder = Folder.current.prepare
@@ -77,8 +77,8 @@ module Backup
       Run.start(KIND.to_sym, arguments: { "token" => SecureRandom.hex(8), "why" => why, "folder" => folder.to_s }, prov:, source:)
     end
 
-    # The copy under way, or nil. One a crash interrupted is the owner's to take up or cancel, and keeps no other from
-    # starting.
+    # The copy under way, or nil, for the page to show. One a crash interrupted is the owner's to take up or cancel. Whether
+    # another may start is Run.at_work's to say: a canceled one goes on until its step ends.
     def active_run
       Run.where(kind: KIND, status: Run::STATUSES.values_at(:queued, :running)).order(id: :desc).to_a.find { !it.interrupted? }
     end

@@ -125,7 +125,7 @@ class Backup::Restore
           refuse_for_now :unavailable unless availability.call
           refuse_for_now :running if job.running? || job.unsettled?
           refuse_for_now :updating if Update.job.running? || Update.job.unsettled?
-          refuse_for_now :copying if Backup.active_run
+          refuse_for_now :copying if Run.at_work(Backup::KIND)
 
           open_job(origin, owner)
         end

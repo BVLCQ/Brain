@@ -208,7 +208,7 @@ module Extension::Natives
     private
       # What the restart that loads them would cut: a run some process has, or a file of the owner's on its way into Brain or back.
       def something_at_work?
-        Run.where(status: Run::STATUSES[:running]).any? { !it.interrupted? } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
+        Run.where(id: Run::Lock.ids).any? { Run::Lock.held?(it) } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
       end
 
       # Between a restore's switch and its being told the file is still for the Brain it may go back to (follow_rows).

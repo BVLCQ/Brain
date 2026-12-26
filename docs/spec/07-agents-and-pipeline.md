@@ -125,7 +125,8 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 ## 5. Auto-sync: the unattended routine (D-09, D-10, F-08, G-05, G-06)
 
 - It runs at the times set on Rotina (default: before the first shift of the day; more times are optional) and
-  on "Sincronizar agora". It catches up once when the machine was asleep.
+  on "Sincronizar agora". It catches up once when the machine was asleep. One round at a time: a new one waits for the
+  agent of a canceled one, which works until its step ends.
 - **Steps.** Each step is isolated: a failure is recorded and the routine continues. Each is visible as a job with
   its result:
 

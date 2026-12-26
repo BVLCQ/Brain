@@ -16,14 +16,16 @@ module Connections::Kinds
     end
   end
 
-  # Starts a probe unless one of the connection is unfinished (E-12: while one is, Sondar stands disabled and a
-  # second press is refused — the prototype's `iniciar` never starts a second job). The check and the start share one
-  # transaction, and SQLite's write transactions begin IMMEDIATE (Rails 8.1's adapter), so two presses in the same
-  # instant serialize and the second finds the first's run committed: the check-then-act of P6-01a's controller is
-  # closed. Answers the run, or nil when a probe is already under way.
+  # Starts a probe unless one of the connection is unfinished, or canceled with its agent still at work (E-12: while one
+  # is, Sondar stands disabled and a second press is refused — the prototype's `iniciar` never starts a second job). The
+  # check and the start share one transaction, and SQLite's write transactions begin IMMEDIATE (Rails 8.1's adapter), so
+  # two presses in the same instant serialize and the second finds the first's run committed: the check-then-act of
+  # P6-01a's controller is closed. Answers the run, or nil when a probe is already under way.
   def start_probe
     Run.transaction do
-      Run.start(:connection_probe, arguments: { connection: Connections::Probe::CONNECTION }) unless Connections::Probe.probe_active?
+      unless Connections::Probe.probe_active? || Run.at_work("connection_probe")
+        Run.start(:connection_probe, arguments: { connection: Connections::Probe::CONNECTION })
+      end
     end
   end
 

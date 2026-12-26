@@ -4882,6 +4882,8 @@ pt-BR:
         pinned: "fixada nesta versão do Brain %{image}"
     memory_setup_jobs:
       busy: "Um job da memória já está rodando: espere ele terminar, ou cancele-o, e tente de novo."
+      # The same, when the job at work is one he canceled: its step goes on until it ends.
+      ending: "O job anterior ainda está terminando o passo em que estava. Espere um pouco e tente de novo."
       not_running: "%{slot} não roda neste modo: nada a testar."
       nothing_to_apply: "A memória está no modo nenhuma: nada a aplicar ao servidor."
       nothing_to_sync: "A memória está no modo nenhuma: nada a sincronizar."

@@ -272,7 +272,7 @@ module Harness::Connectable
 
   private
     def refuse_while_running
-      if persisted? && runs.where(status: Run::STATUSES.values_at(:queued, :running)).any? { !it.interrupted? }
+      if persisted? && runs.at_work(RUN_KINDS)
         raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.running", agent: name), field: "agent")
       end
     end

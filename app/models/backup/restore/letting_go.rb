@@ -72,7 +72,7 @@ module Backup::Restore::LettingGo
       def refuse_for_now
         key = if !Backup::Restore.availability.call then :unavailable
         elsif Backup::Restore.under_way? || Backup::Restore.unsettled? then :letting_go_restoring
-        elsif Backup.active_run then :letting_go_copying
+        elsif Run.at_work(Backup::KIND) then :letting_go_copying
         end
         raise Brain::Error::Validation.new(I18n.t(key, scope: "restores.refusals"), field: "base") if key
       end

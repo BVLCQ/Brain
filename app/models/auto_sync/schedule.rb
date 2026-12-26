@@ -21,12 +21,13 @@ class AutoSync::Schedule
   end
 
   class << self
-    # The schedule's look: starts the round that is due now, unless one is under way. The check and the start hold the
-    # kind's lock together (Run::Lock.hold_kind), so a "Sincronizar agora" racing this cannot both pass it: the second
-    # starter loses. Answers the run, or nil. It is Brain's own step, never the owner's: the job runs it as the system.
+    # The schedule's look: starts the round that is due now, unless one is at work (Run.at_work). The check and the start
+    # hold the kind's lock together (Run::Lock.hold_kind), so a "Sincronizar agora" racing this cannot both pass it: the
+    # second starter loses. Answers the run, or nil. It is Brain's own step, never the owner's: the job runs it as the
+    # system.
     def tick(now: Current.time, settings: AutoSync::Settings.current, shifts: Shift.ordered.to_a)
       Run::Lock.hold_kind(AutoSync::KIND) do
-        return if AutoSync.active_round
+        return if Run.at_work(AutoSync::KIND)
 
         if (slot, catch_up = new(settings, shifts).due(now))
           Run.start(AutoSync::KIND.to_sym, arguments: { "date" => now.to_date.iso8601, "slot" => slot, "catch_up" => catch_up }, prov: "sistema")

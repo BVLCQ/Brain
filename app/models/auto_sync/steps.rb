@@ -71,7 +71,7 @@ module AutoSync::Steps
 
       if Backup::Schedule.tick
         I18n.t("auto_sync.steps.backup.started")
-      elsif Backup.active_run
+      elsif Run.at_work(Backup::KIND)
         I18n.t("auto_sync.steps.backup.running")
       else
         raise Run::Skipped, I18n.t("auto_sync.steps.backup.not_due", at: I18n.l(Backup::Schedule.new.next_slot(Current.time), format: "%d/%m %H:%M"))

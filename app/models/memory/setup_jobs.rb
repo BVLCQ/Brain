@@ -111,10 +111,10 @@ class Memory::SetupJobs
 
     # One memory job at a time (spec/05 §7, ADR-0020 item 3), refused in words where the owner acted. Public for the
     # update's gate (P5-10h), which asks it before its dialog: a second press while a job runs is refused at once, not
-    # after the owner read a plan and accepted it.
+    # after the owner read a plan and accepted it. One he canceled already is only awaited: he has nothing left to cancel.
     def refuse_when_busy
-      if Memory::Runtime::Kinds.running?
-        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.busy"), field: "slot")
+      if (run = Memory::Runtime::Kinds.at_work)
+        raise Brain::Error::Validation.new(I18n.t(run.canceled? ? "ending" : "busy", scope: "configurations.memory_setup_jobs"), field: "slot")
       end
     end
 

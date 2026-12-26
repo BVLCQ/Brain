@@ -246,7 +246,8 @@ class Backup::Restore::LettingGoTest < ActiveSupport::TestCase
     Backup::Restore.job.finish(:failed, reason: :disk)
     run = Run.create!(kind: "backup", status: "na-fila", presence: "owner", actor_kind: "owner")
     assert_equal I18n.t("restores.refusals.letting_go_copying"), assert_raises(Brain::Error::Validation) { let_go(kept) }.message
-    run.update_columns(status: "concluido")
+    run.update_columns(status: "cancelado")
+    Run::Lock.hold(run) { assert_equal I18n.t("restores.refusals.letting_go_copying"), assert_raises(Brain::Error::Validation) { let_go(kept) }.message }
     let_go kept
     assert_not_predicate kept, :exist?
   end

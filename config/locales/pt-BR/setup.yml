@@ -291,7 +291,6 @@ pt-BR:
         waiting: "Instale a memória, ou pule este passo"
       refusals:
         nothing_to_install: "Escolha antes o modo embed ou o completo: sem um deles, não há o que instalar."
-        ending: "O job anterior ainda está terminando o passo em que estava. Espere um pouco e tente de novo."
         outdated: "O servidor de memória deste computador é de outra versão. Use “Atualizar” em Configurações › Memória, que guarda uma cópia antes."
       note: "Os bancos, o custo do mês e o teste da recuperação ficam em Configurações › Memória."
     memories:

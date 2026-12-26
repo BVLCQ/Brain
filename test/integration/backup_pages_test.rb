@@ -499,6 +499,10 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
       assert_equal I18n.t("auto_sync.steps.backup.running"), step.call
     end
     assert_equal Backup::WEEKLY, Backup.last_run.arguments["why"]
+
+    writing = Backup.last_run
+    acting_as(:owner) { writing.cancel }
+    Run::Lock.hold(writing) { assert_equal I18n.t("auto_sync.steps.backup.running"), step.call, "a canceled copy whose step is still writing" }
   end
 
   private

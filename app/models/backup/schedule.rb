@@ -23,7 +23,7 @@ class Backup::Schedule
       Run::Lock.hold_kind(Backup::KIND) do
         Backup::Restore::Outcome.ask_again
         Backup::Restore::Outcome.settle
-        next if Backup.active_run || Backup::Restore.under_way?
+        next if Run.at_work(Backup::KIND) || Backup::Restore.under_way?
 
         folder = Backup::Folder.current(schedule.settings)
         sweep(folder)

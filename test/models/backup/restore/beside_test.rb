@@ -199,6 +199,9 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     first_start
     run = Run.create!(kind: "backup", status: "rodando", presence: "owner", actor_kind: "owner")
     Run::Lock.hold(run) { 2.times { Extension::NativesJob.perform_now } }
+    run.update!(status: "cancelado")
+    Run::Lock.hold(run) { Extension::NativesJob.perform_now }
+    run.update!(status: "rodando")
     assert_equal [ [], 0, true ], [ native_state.on, @restarts, Extension.find_by!(name: "forno_painel").enabled ]
 
     lock = data.join(Brain::Updater::Restore::Moves::LOCKS).tap(&:mkpath).join("ab12")
@@ -206,6 +209,20 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     assert_equal 0, @restarts
     Extension::NativesJob.perform_now
     assert_equal [ [ "forno_painel" ], 1 ], [ native_state.on, @restarts ], "a run that says it is running, and that nobody has, holds nothing back"
+  end
+
+  test "a restore waits for a canceled copy whose step is still writing, and goes ahead once it ends" do
+    copy = other_copy
+    writing = acting_as(:owner) { Run.start(:backup, arguments: { token: "a1", why: "pedido", folder: folder.to_s }).tap(&:cancel) }
+    start = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }
+
+    Run::Lock.hold(writing) do
+      assert_equal I18n.t("restores.refusals.copying"), assert_raises(Brain::Error::Validation, &start).message
+      assert_nil Backup::Restore.job.read
+      assert_empty Event.where(action: "restore_started")
+    end
+    start.call
+    assert_equal 1, Event.where(action: "restore_started").count
   end
 
   test "a rule set aside and taken back meanwhile does not come back, and a file that cannot be written stops nothing" do

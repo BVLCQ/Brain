@@ -79,22 +79,18 @@ module AutoSync
 
     # Starts a round now ("Sincronizar agora"), for whoever asks: the owner in person, or an agent relaying his words; an
     # agent alone and the routine itself are refused (Run judges the kind's class). A second round waits for the one
-    # under way. The check and the start hold the kind's lock together (Run::Lock.hold_kind), so a tick racing this
-    # cannot both pass it: the second starter finds the first one's round, and loses. Answers the run.
+    # under way, and for a canceled one's agent, which works until its step ends (Run.at_work); an interrupted one, which
+    # no process holds, keeps no other from starting. The check and the start hold the kind's lock together
+    # (Run::Lock.hold_kind), so a tick racing this cannot both pass it: the second starter finds the first one's round,
+    # and loses. Answers the run.
     def start_now(prov: nil, source: nil)
       Run::Lock.hold_kind(KIND) do
-        if active_round
+        if Run.at_work(KIND)
           raise Brain::Error::Validation.new(I18n.t("auto_sync.refusals.running"), field: "run")
         else
           Run.start(KIND.to_sym, prov:, source:)
         end
       end
-    end
-
-    # The round under way (queued, or running with a process holding it), or nil. An interrupted one, which no process
-    # holds, is the owner's to take up or cancel on its page, and keeps no other round from starting.
-    def active_round
-      Run.where(kind: KIND, status: Run::STATUSES.values_at(:queued, :running)).order(id: :desc).to_a.find { !it.interrupted? }
     end
 
     # The last round, with its steps, whatever its state: the one Rotina's card follows.

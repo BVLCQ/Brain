@@ -165,10 +165,14 @@ module Memory::Runtime::Kinds
     [ "decider_install", "decider_verify", "decider_stop", *DECIDER_REPAIR_KINDS.values ]
   end
 
-  # Whether a memory or decider job is under way: waiting, or running in a process that holds it. One a restart
-  # interrupted waits for the owner's Continuar and keeps nobody out.
+  # The memory or decider job at work, or nil: waiting, or held by a process, a canceled one's step included. One a
+  # restart interrupted waits for the owner's Continuar and keeps nobody out.
+  def at_work
+    Run.at_work(names + decider_names)
+  end
+
   def running?
-    Run.where(kind: names + decider_names, status: Run::STATUSES.values_at(:queued, :running)).any? { !it.interrupted? }
+    at_work.present?
   end
 
   # The job that does the watch's repair: an install, or the repair of that name.

@@ -161,6 +161,8 @@ class Backup::ScheduleTest < ActiveSupport::TestCase
 
     acting_as(:owner) { run.cancel }
     choose.(@workspace.join("outra").tap(&:mkpath))
+    Run::Lock.hold(run) { Backup::TickJob.perform_now }
+    assert_equal 1, parts.(folder).size, "canceled, with its step still writing"
     Backup::TickJob.perform_now
     assert_empty parts.(folder)
   end
