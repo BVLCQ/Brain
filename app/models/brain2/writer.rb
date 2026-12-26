@@ -374,6 +374,14 @@ class Brain2::Writer
         record.window = "1d"
       end
       record.window = nil if record.read_on_change?
+      words = Brain2::SourceWords.new(source["fields"])
+      record.target = words.line
+      adjust(source["key"], "source_fields_left", fields: words.left) if words.left.any?
+      # An agent would read more of it than he wanted.
+      if words.narrowing_lost.any? && record.enabled
+        adjust(source["key"], "source_switched_off", fields: words.narrowing_lost)
+        record.enabled = false
+      end
       record.save!
     end
 

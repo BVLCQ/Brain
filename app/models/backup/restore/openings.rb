@@ -38,7 +38,7 @@ class Backup::Restore::Openings
     return {} unless (closing = @leaving&.last_closing)
 
     now, left = @leaving.openings, closing["left"]
-    closing["words"].merge((left.keys | now.keys).reject { left[it] == Backup::Restore::Side.mark_of(now[it]) }.index_with { now[it] })
+    closing["words"].merge((left.keys | now.keys).reject { Backup::Restore::Side.marks_of(now[it]).include?(left[it]) }.index_with { now[it] })
   end
 
   # What he is told, by key. Off now and after; on now, off after; off now, on after; on, not as it was in the one that comes.

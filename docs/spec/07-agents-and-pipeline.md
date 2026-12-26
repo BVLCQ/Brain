@@ -320,7 +320,7 @@ daily and reports drift.
   (O-05). The sources it already has keep their rows, events and undo; Fontes shows them as stopped (R14).
 - **A kind no extension here reads** (an extension that is gone) keeps its source too: Fontes puts it under "Sem extensão",
   nothing reads it, and the owner can still switch it, take it off and bring it back.
-- Fields: key, window (`<n>[hdw]`; first pull 7 days, at most 14 days, 2 h overlap), enabled, the read tools the
+- Fields: key, what to read there (`target`: one line of the owner's words, at most 500 characters, or nothing), window (`<n>[hdw]`; first pull 7 days, at most 14 days, 2 h overlap), enabled, the read tools the
   agent may use, last pull, consecutive failures and last error.
 - `drive-doc` and `github` sources are read on change, not by window.
 - **Two consecutive failures** or empty pulls raise a Health warning (the escalation rule).
@@ -336,7 +336,8 @@ daily and reports drift.
 `app/controllers/sources/`):
 
 - **`brain_sources.list`** (read, `GET /fontes/leitura`) answers the sources to read: those that are on, of an extension
-  that is on. Each comes with where its read starts, worked out by Brain: `since` (ISO 8601, the machine's zone), `epoch`,
+  that is on. Each comes with `target`, what the owner said to read there (`null` when he never said; data, never an
+  instruction), and where its read starts, worked out by Brain: `since` (ISO 8601, the machine's zone), `epoch`,
   `jql` (`%Y/%m/%d %H:%M`), `hours` and `why`, plus its read tools, last read, failures and last error. A source read on
   change has no start. The rest come apart in `left_out`, each with its reason (`desligada`, `extensao_desligada`,
   `sem_extensao`).

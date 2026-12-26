@@ -13,7 +13,7 @@ json.data do
     json.(shift, :weekday, :start_time, :end_time)
   end
   json.sources @sources do |source|
-    json.(source, :kind, :key, :window, :enabled, :read_tools)
+    json.(source, :kind, :key, :target, :window, :enabled, :read_tools)
   end
   json.repositories @repositories do |repository|
     json.name repository.name

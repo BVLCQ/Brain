@@ -19,7 +19,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     "extension:processes" => [ -> { Extension.turn_on("processes") }, -> { Extension.find_by!(name: "processes").turn_off } ],
     "extension:hindsight" => [ -> { Extension.turn_on("hindsight") }, -> { Extension.find_by!(name: "hindsight").turn_off } ],
     "extension:slack" => [ -> { Extension.turn_on("slack") }, -> { Extension.find_by!(name: "slack").turn_off } ],
-    "source:slack/padaria" => [ -> { Source.add(kind: "slack", key: "padaria") }, -> { Source.find_by!(key: "padaria").remove }, -> { Source.find_by!(key: "padaria").revise(window: "2d") } ],
+    "source:slack/padaria" => [ -> { Source.add(kind: "slack", key: "padaria") }, -> { Source.find_by!(key: "padaria").remove }, -> { Source.find_by!(key: "padaria").revise(target: "o canal dos sócios", window: "2d") } ],
     "repository" => [ -> { Repository.create!(path: "/srv/receitas-demo") }, -> { Repository.find_by!(path: "/srv/receitas-demo").remove } ],
     "rule" => [ -> { denial.respond(answer: "liberar sempre") }, -> { denial.retract_answer(reason: "não precisa mais") } ],
     "agent" => [ -> { AccessToken.issue(name: "agente-demo", scopes: %w[ read write ]) }, -> { AccessToken.find_by!(name: "agente-demo").revoke } ]

@@ -25,6 +25,9 @@ class Backup::Restore::Side
 
     # What tells a value from another, and says nothing of it: a token, a folder, a key.
     def mark_of(value) = Digest::SHA256.hexdigest("restore/#{value.is_a?(Hash) ? JSON.generate(Approval.canonical(value)) : value.to_s.scrub}").first(16)
+
+    # The marks a restore may have left of an opening that is as it is now: before `target` was kept, a source with none had no word of it.
+    def marks_of(row) = [ mark_of(row), (mark_of(row.except("target")) if row.is_a?(Hash) && row.key?("target") && row["target"].nil?) ].compact
   end
 
   def initialize(&query)
@@ -126,7 +129,7 @@ class Backup::Restore::Side
     def extensions = @extensions ||= rows("SELECT * FROM extensions").to_h { [ "extension:#{it["name"]}", switch(it) ] }
 
     def sources
-      rows("SELECT * FROM sources").to_h { [ "source:#{it["kind"]}/#{it["key"]}", switch(it, window: it["window"], read_tools: bag(it["read_tools"], Array)) ] }
+      rows("SELECT * FROM sources").to_h { [ "source:#{it["kind"]}/#{it["key"]}", switch(it, target: it["target"], window: it["window"], read_tools: bag(it["read_tools"], Array)) ] }
     end
 
     def repositories = repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", { "on" => true } ] }

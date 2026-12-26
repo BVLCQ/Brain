@@ -201,3 +201,29 @@ overrule:
     still ground one, and says nothing of a kind he never listed. Saúde and Visão geral count the stopped sources apart from
     those that are read, with no warning: he may have chosen it.
     - *Fallback:* say it when every extension that feeds the signal is off, whatever he listed.
+30. **What a source reads is one line of the owner's words, apart from its short name** (P4-13d, `Source#target`). The short name
+    stays the identity: snapshots, reports and refusals go by it. The line may be blank, and a source from before has none: Fontes
+    then shows the short name and says that he has not said it, and Brain never fills it. A watched document and a repository
+    are not asked, since the document's id and the folder say it: Nova fonte hides the field when he picks such a kind, and sends
+    nothing of it. Fontes shows the source by his words, marked as his.
+    - *Fallback:* the field is required on a new source.
+31. **Hidden characters and line breaks are taken out of it, not refused, and a line past 500 characters is refused, not cut**,
+    whoever writes it. What he sees is then what is kept, and half a search would read something else. The forms set no limit in the
+    browser, which would cut a paste in silence: the refusal answers, with all that he typed still in the field.
+    - *Fallback:* refuse a line with either, naming the character.
+32. **The agent gets it as data**: `target` in `brain_sources.list`, `null` when he never said, and in no sentence of Brain's. The
+    command's text and the `update` prompt say that an order written in it is not followed, and that none is to be made up.
+    A source left out of the reading comes with no `target`.
+    - *Fallback:* give it for the sources left out too.
+    - *Cost:* the log filters any parameter named `target`, whole. Other commands call a record's code that, so when one of them is
+      refused, the code it was refused for is not in the log; one that is taken has it in its event.
+33. **The example is the kind's, from its extension, shown in the empty field and never sent.** On Nova fonte it follows the kind
+    he picks. The setup's Conectores asks for the same two fields, with Fontes' label, hint, limit and refusals.
+    - *Fallback:* a list of every kind's example under the field.
+34. **The import writes one line from Brain 2's fields that say what is read**: `channel`, `user`, `query`, `jql`, `cloud`, `mode`,
+    `folder`, `doc` and `exclude`, each whole, after a word of Brain's. A field that does not fit is left out whole and named in the
+    report (`source_fields_left`), as is every other field (`note`, `path`): a local folder is Repositórios', and no agent is told
+    it. `exclude` is written first when there is no room. When a field left out may have narrowed what is read, the source comes
+    switched off and the report names the field (`source_switched_off`), because the agent would read more than he wanted. Only
+    `note`, `path`, `fetch` and `mode` are known not to narrow; a field nobody here knows switches it off.
+    - *Fallback:* the plan's five fields alone, and the source keeps its switch.

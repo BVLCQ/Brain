@@ -349,6 +349,65 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
       result.dig(:core, "adjusted").select { it["rule"] == "source_window" }.map { [ it["record"], it["window"] ] }
   end
 
+  # P4-13d: what Brain 2 read in each source comes in one line, and the report names what did not come.
+  test "brings what each source read, reports what it left, and switches off one that would be read wider than he wanted" do
+    watch = <<~TOML
+      [[source]]
+      key = "slack-socios"
+      kind = "slack"
+      channel = "#socios-demo"
+      user = "@marina-demo"
+      note = "as decisões da reforma"
+      exclude = ["U000001", "U000002"]
+
+      [[source]]
+      key = "jira-forno"
+      kind = "jira"
+      jql = "project = FORNO AND status != Done"
+
+      [[source]]
+      key = "gmail-longo"
+      kind = "gmail"
+      query = "from:sonia-demo"
+      exclude = "#{"x" * 600}"
+
+      [[source]]
+      key = "jira-longo"
+      kind = "jira"
+      jql = "project = FORNO #{"AND project != REFORMA " * 30}"
+
+      [[source]]
+      key = "gmail-desconhecido"
+      kind = "gmail"
+      labels = "padaria"
+
+      [[source]]
+      key = "jira-desligado"
+      kind = "jira"
+      enabled = false
+      jql = "#{"x" * 600}"
+
+      [[source]]
+      key = "github-receitas"
+      kind = "github"
+      path = "~/Receitas-demo/"
+
+      [[source]]
+      key = "gcal-agenda"
+      kind = "gcal"
+    TOML
+
+    result = import(instance([ owner_added ], watch_toml: watch)).result
+
+    assert_equal({ "slack-socios" => "canal #socios-demo; só de @marina-demo; não ler U000001, U000002", "jira-forno" => "JQL project = FORNO AND status != Done",
+      "gmail-longo" => "busca from:sonia-demo", "jira-longo" => nil, "gmail-desconhecido" => nil, "jira-desligado" => nil, "github-receitas" => nil, "gcal-agenda" => nil }, Source.order(:id).to_h { [ it.key, it.target ] })
+    assert_equal %w[ gmail-longo jira-longo gmail-desconhecido jira-desligado ], Source.where(enabled: false).order(:id).pluck(:key)
+    assert_equal({ "gmail-longo" => %w[ exclude ], "jira-longo" => %w[ jql ], "gmail-desconhecido" => %w[ labels ] },
+      result.dig(:core, "adjusted").select { it["rule"] == "source_switched_off" }.to_h { it.values_at("record", "fields") }, "the one he had off was not switched")
+    assert_equal({ "slack-socios" => %w[ note ], "gmail-longo" => %w[ exclude ], "jira-longo" => %w[ jql ], "gmail-desconhecido" => %w[ labels ], "jira-desligado" => %w[ jql ], "github-receitas" => %w[ path ] },
+      result.dig(:core, "adjusted").select { it["rule"] == "source_fields_left" }.to_h { it.values_at("record", "fields") })
+  end
+
   test "reads enabled as Brain 2 does, whatever was typed" do
     { nil => true, true => true, false => false, "true" => true, "SIM" => true, " yes " => true, "no" => false, "off" => false,
       "disabled" => false, "false" => false, "talvez" => false, "" => false, 1 => true, 0 => false, 2 => false, 1.0 => false }.each do |value, on|

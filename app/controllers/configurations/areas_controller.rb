@@ -54,6 +54,7 @@ class Configurations::AreasController < Configurations::BaseController
     end
 
     def render_page(status)
+      set_setting
       @tab = "areas"
       @profile = Profile.order(:id).first
       @areas = Area.order(:name).to_a

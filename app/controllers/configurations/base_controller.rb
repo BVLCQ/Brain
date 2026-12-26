@@ -7,6 +7,8 @@ class Configurations::BaseController < ApplicationController
   before_action :set_setting
 
   private
+    # The menu's section. A form that the command's schema refuses is drawn before this has run, so a page with a form over it
+    # (`render_page`) asks for it again; it never runs before the refusal of who may not read.
     def set_setting
       @settings = Nav.settings
       @setting = Nav.current_setting(request.path, settings: @settings)

@@ -17,7 +17,7 @@
         <%= t(@choices.refused? ? "refused_count" : "count", scope: "setup.source_choices") %>
       </p>
     <% end %>
-    <% if @choices.by_agent? %><p id="sources-hint" class="text-xs text-muted"><%= t("setup.source_choices.name_hint") %></p><% end %>
+    <% if @choices.by_agent? %><p id="sources-hint" class="text-xs text-muted"><%= t("forms.settings.fields.target.hint") %> <%= t("setup.source_choices.name_hint") %></p><% end %>
     <%= render partial: "setup/steps/source_card", collection: cards, as: :card, locals: { choices: @choices } %>
   <% else %>
     <p class="alert alert-soft alert-info text-sm" data-no-sources><%= t("setup.source_choices.empty") %></p>

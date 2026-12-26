@@ -39,10 +39,12 @@ class SetupSourcesTest < ApplicationSystemTestCase
     assert_selector "#sources-missing:focus", text: "Marque o que pode ser lido"
     check "source_gmail_read"
     fill_in "source_gmail_name", with: "Caixa Principal!"
+    fill_in "source_gmail_target", with: "a caixa “principal”"
     fill_in "source_slack_name", with: "canal-expansao-demo"
     assert_selector "[data-requires-target=count]", text: "1"
     kept = lambda do
       assert_field "source_gmail_name", with: "Caixa Principal!"
+      assert_field "source_gmail_target", with: "a caixa “principal”"
       assert_field "source_slack_name", with: "canal-expansao-demo"
       assert_checked_field "source_gmail_read"
       assert_unchecked_field "source_slack_read"
@@ -73,10 +75,25 @@ class SetupSourcesTest < ApplicationSystemTestCase
     until_answered { press :control, :enter }
     assert_selector "#toasts", text: "Na lista: caixa-principal."
     visit "/configuracao/conectores"
-    assert_selector "[data-source-choice=gmail] [data-listed]", text: "caixa-principal"
+    assert_selector "[data-source-choice=gmail] [data-listed]", text: /a caixa .*principal.* · caixa-principal/
+    assert_field "source_gmail_target", with: ""
     assert_field "source_gmail_name", with: ""
     assert_unchecked_field "source_gmail_read"
     assert_selector "[data-requires-target=count]", text: "1"
+  end
+
+  test "refuses what to read when it is too long, with all of it still there, as a paste brings it" do
+    long = "project = FORNO #{"AND key != FORNO-1 " * 34}AND project != FINANCEIRO"
+    visit "/configuracao/conectores"
+    check "source_slack_read"
+    fill_in "source_slack_name", with: "socios"
+    find_field("source_slack_target").click
+    execute_script("document.execCommand('insertText', false, arguments[0])", long)
+    until_answered { find("main footer .btn-primary").click }
+    assert_selector "#source_slack_error", text: "no máximo 500 caracteres"
+    assert_selector "#source_slack_target:focus"
+    assert_field "source_slack_target", with: long
+    assert_empty Source.all
   end
 
   test "asks his agent by the key, and shows what it found in place, with what he was typing left alone" do
@@ -133,7 +150,7 @@ class SetupSourcesMobileTest < MobileSystemTestCase
   include SourceSteps
 
   test "fits a phone, wide letters too, with sources listed, a refusal and a check that failed" do
-    acting_as(:owner) { %w[ gmail slack ].each { |kind| Source.add(kind:, key: "nome-curto-tao-comprido-quanto-o-brain-aceita-num-nome-de-#{kind}") } }
+    acting_as(:owner) { %w[ gmail slack ].each { |kind| Source.add(kind:, key: "nome-curto-tao-comprido-quanto-o-brain-aceita-num-nome-de-#{kind}", target: "canal-#{"comprido" * 20}") } }
     connect_agent
     Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__demo__search", "inputs" => [] } ])
     acting_as(:owner) { Connections::Kinds.start_probe }

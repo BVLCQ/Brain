@@ -120,8 +120,8 @@ the computer's own, about its card, way in and band, by P8-04l; the three about 
     a skip that becomes the task, as the others do, and only he knows what may be read. It is settled by one source of an extension that is
     on, one he switched off too, and asks nothing while no such extension is on: a task a skip left then stays open, since nothing was listed. *Fallback:* always settled, with no Pular.
 34. **What he types is the source's short name**, the one thing a source has today that says what to read. The pick draws "o que ler", in his
-    words, which is P4-13d's (`target`); the kind's example is only a placeholder, never a value, since it is the bakery's.
-    *Fallback:* the field waits for P4-13d.
+    words: since P4-13d (`target`) that field is there too, above the short name (ADR-0019 items 30 and 33). The kind's example is only a placeholder, never a value, since it is the bakery's.
+    *Fallback:* the short name leaves the step (Q-103 B).
 35. **A kind whose tools Brain does not know may still be listed**, said beside it, in the notice and in the list. "Knows" is the one rule of
     Fontes, Saúde and Visão geral too (ADR-0019 item 26): for any agent that reaches Brain, or, while none does, for any at all.
     No round reads through an agent's connectors yet (Q-70), so which agent does the rounds does not matter, and the step and the

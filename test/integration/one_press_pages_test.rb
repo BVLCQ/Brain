@@ -14,7 +14,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       doors_attempts.denials doors_attempts.message doors_attempts.read_back doors_attempts.report duplicate_pairs.reason
       exports.destinations exports.formats exports.links extension_records.document narratives.body
       plan_changes.approval_actor plan_changes.approval_quote plan_changes.diff plan_changes.evidence
-      plan_changes.reason runs.actor_name runs.arguments runs.quote sources.target ],
+      plan_changes.reason runs.actor_name runs.arguments runs.quote ],
     "stands where a link's title does, when it has none" => %w[ doc_links.ref ],
     "is in the field of the form that edits it" => %w[ sources.read_tools ],
     "is in Atividade's lists, where the only press is Desfazer" => %w[ evidences.quote evidences.details ]
@@ -122,7 +122,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       agent { Profile.sole.propose(role: "x", about: "x", **PROV) }
       Opportunities::Opportunity.find_by!(code: "OPP-0091").update_columns(impact: 3, confidence: 3, ease: 3, ice_suggested: true, ice_reason: "x")
       Extension.create!(name: "jira", version: "1.0.0", enabled: true)
-      Source.create!(kind: "jira", key: "FORNO", window: "7d", last_error: "x", consecutive_failures: 5)
+      Source.create!(kind: "jira", key: "FORNO", target: "x", window: "7d", last_error: "x", consecutive_failures: 5)
       @inbox = acting_as(:owner) { Original.capture(io: StringIO.new("ata"), filename: "ata.txt") }
       Connections::Probe.create!(connection: "google", status: "falhou", message: "x", tools: [])
       DocLink.create!(target_code: "PROC-0091", kind: "outro", ref: "https://forno.example/x", title: "x", linked_on: Current.today)

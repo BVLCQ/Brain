@@ -74,8 +74,9 @@ module Brain2Import
         end
       end
 
+      # `fields` is all else he wrote of it, which says what is read there (Brain2::SourceWords).
       def source_of(row)
-        { "key" => row["key"].to_s, "kind" => row["kind"].to_s, "window" => row["window"]&.to_s, "enabled" => self.class.enabled?(row) }
+        { "key" => row["key"].to_s, "kind" => row["kind"].to_s, "window" => row["window"]&.to_s, "enabled" => self.class.enabled?(row), "fields" => row.except("key", "kind", "window", "enabled") }
       end
   end
 end

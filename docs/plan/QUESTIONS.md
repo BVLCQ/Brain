@@ -47,7 +47,8 @@ owner's: they decide whether an extension's skill goes to an agent's folder, wha
 is on change, and who turns on a package that brings one. Q-78 came up building the setup's A máquina (P8-04f), is the
 owner's, and blocks no row: it decides whether Brain starts with Windows itself. Q-91 came up building the draft of the plan (P8-04i),
 is the owner's, and takes the place of Q-67. Q-99 came up in the polish of the setup (P8-04k), is the owner's, and blocks no row: it
-decides whether the plan's step says "Goal" or "Objetivo".
+decides whether the plan's step says "Goal" or "Objetivo". Q-103 came up building what a source reads (P4-13d), is the owner's, and
+blocks no row: it decides whether you still type a source's short name.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1239,3 +1240,17 @@ fields right under it say "Objetivo", as the rest of Brain does, so the same thi
 
 **Recommendation: A.** **Default until the owner answers: A, what is on `main`.** If B or C: a change of words in
 `config/locales/pt-BR/setup.yml` and the tests that quote them.
+
+### Q-103 Do you still type a source's short name? (2026-12-26)
+
+A source now says what to read in your words ("o canal dos sócios"), and Fontes shows it by them. It also has a short name, such as
+`slack-socios`, which the agent files each reading under. Your picks for Fontes and for the setup draw only the first field.
+
+| Option | Trade-off |
+|---|---|
+| **A** You type both, one under the other | you choose the name that refusals and Saúde use; one more field, with a rule of its own (no spaces, no accents) ← **recommended** |
+| B Brain makes the short name from your words, and you never type it | one field, as in your picks; the name may come out long or odd, and it stays the same when you change the words |
+| C As B, but the short name shows filled in, for you to change before you save | one field to type and one to look at |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P4-13d.** If B or C: a small change to Nova fonte and to the
+setup's step; the sources you have keep their names.

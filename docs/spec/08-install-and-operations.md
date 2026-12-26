@@ -324,8 +324,8 @@ conversa" (B-13):
 
 - `conectores` shows a card for each kind of source of the extensions that are on, with an example of what would arrive, and none
   ticked (Q-62 A). The document a record links to is not among them: its link lists it.
-- Ticking one and Continuar lists it, by its short name, as Nova fonte does, or a repository by its folder, as Repositórios does: their
-  rules, their words, one Desfazer for the press. All that he ticked is listed or none, with each refusal beside its card. A name typed
+- Ticking one and Continuar lists it, by what to read there, in his words, and its short name, as Nova fonte does, or a repository by its folder, as Repositórios does: their
+  rules, their words, one Desfazer for the press. All that he ticked is listed or none, with each refusal beside its card. What he typed
   and not ticked is refused in words. What he has already is shown, and changes on Fontes and on Repositórios.
 - The step says that his agent reads, by its own connectors, and that he connects each account there; Brain signs in to none (ADR-0007).
   It says that Auto-sync does not read by those connectors yet (Q-70): the agent reads them when he is with it. It names the kinds whose

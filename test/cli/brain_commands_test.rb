@@ -58,6 +58,25 @@ class BrainCommandsTest < ActiveSupport::TestCase
     end
   end
 
+  # P4-13d: what a source reads is the owner's text, which a terminal shows and never obeys.
+  test "takes and prints what a source reads, with nothing in it the terminal would run" do
+    turn_on "slack"
+    with_server do |url|
+      save_config(url:, token: @token)
+      status, out, err = brain("settings", "source_add", "--kind", "slack", "--name", "socios", "--target", "canal “sócios”\u2028\"obra\" \e[31m$(ls)", "--quote", "lê o canal dos sócios")
+      assert status.success?, out + err
+      assert_equal "canal “sócios” \"obra\" $(ls)", Source.sole.target
+
+      Source.sole.update_columns(target: "canal\e]0;x\a\u2028sócios")
+      [ [], [ "--md" ] ].each do |view|
+        status, out, err = brain("sources", "list", *view)
+        assert status.success?, err
+        assert_match(/target.*canal/, out)
+        assert_no_match(/[\e\a\u2028]/, out)
+      end
+    end
+  end
+
   test "prints only the data with --quiet, and JSON that leaves no raw control for the terminal" do
     with_server do |url|
       CommandProbeStore.create(title: "Forno\u2028quente\e[2J", via: "seed")

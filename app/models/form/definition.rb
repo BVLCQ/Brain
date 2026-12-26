@@ -1,6 +1,8 @@
 # A form is the `input` of a command, rendered (E-15, L-06, spec/01 §5, spec/04): the fields come from the params a
 # command declares, in the order it declares them, with what only a page needs beside each param as extra keys of its
-# spec (`input:`, `source:`). `input:` is `none` for a param no form shows (provenance), `hidden` for one the form carries
+# spec (`input:`, `source:`, `placeholder:` where the example follows the form's values, `asked:` where they decide whether the
+# field is there at all, and `cut: false` where the browser must not cut a text that is too long, since the refusal says it).
+# `input:` is `none` for a param no form shows (provenance), `hidden` for one the form carries
 # as it is (an extension's code), or the control's kind. The schema the JSON face judges ignores those keys, so a form and
 # an agent are held to the one set of params. The words (label, hint, placeholder, the choices of a list) are the locale's,
 # under `forms.<command>.<param>`, and nothing about a field is written in JavaScript.
@@ -70,12 +72,14 @@ class Form::Definition
       choices = choices_for(param, spec) if input == :select
       value = values[param]
       value = (value.nil? ? spec[:default] : value) unless changed_only
+      asked = spec[:asked].nil? || spec[:asked].call(values)
+      value = nil unless asked
 
-      Form::Field.new(name: param, input:, label: word(param, "label", param.humanize),
-        hint: word(param, "hint"), placeholder: word(param, "placeholder"),
-        required: spec[:required] == true, max: max_of(spec), min: spec.fetch(:min, 1), step: spec.fetch(:step, 1), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
+      Form::Field.new(name: param, input:, asked:, label: word(param, "label", param.humanize),
+        hint: word(param, "hint"), placeholder: spec[:placeholder] ? spec[:placeholder].call(values) : word(param, "placeholder"),
+        required: spec[:required] == true, max: (max_of(spec) unless spec[:cut] == false), min: spec.fetch(:min, 1), step: spec.fetch(:step, 1), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
         value: spec[:type] == :strings ? (input == :list ? Array(value).join(", ") : Array(value)) : value.to_s.presence,
-        original: Array(originals[param]).then { spec[:type] == :strings ? (input == :list ? it.join(", ") : it) : it.first.to_s.presence }, selected: input == :combobox ? selected_of(spec, value) : [],
+        original: Array((originals[param] if asked)).then { spec[:type] == :strings ? (input == :list ? it.join(", ") : it) : it.first.to_s.presence }, selected: input == :combobox ? selected_of(spec, value) : [],
         error: @field_errors[param], preview: (Form::Preview.read(input == :due ? "due" : "effort", value) if input.in?(%i[ due effort ])))
     end
 
@@ -101,7 +105,8 @@ class Form::Definition
 
     # The choices of a list: what the command offers now, read at the moment the form is drawn (a `choices` lambda may
     # take the values, so a select can follow the record the form names — the mover's stages, P3-11b), else the
-    # schema's `enum`. A choice that brings its own name comes as a pair (a kind of source, named by its extension). The
+    # schema's `enum`. A choice that brings its own name comes as a pair (a kind of source, named by its extension), with the
+    # option's attributes after it when it has any. The
     # catalog the agents read holds the enum and never varies with a record or an extension.
     def choices_for(param, spec)
       offered = spec[:choices] || spec[:enum]

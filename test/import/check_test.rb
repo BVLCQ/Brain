@@ -35,6 +35,15 @@ class Brain2Import::CheckTest < ActiveSupport::TestCase
     assert_equal 0, Person.count, "the database this test runs on is untouched"
   end
 
+  test "names in the report what a source had that did not come, by its field and never its text" do
+    folder = instance([ owner_added ], watch_toml: "[[source]]\nkey = \"slack-socios\"\nkind = \"slack\"\nchannel = \"#socios-demo\"\nnote = \"segredo-demo\"\n")
+
+    check = acting_as(:owner) { Brain2Import::Check.new(folder, dir: @reports).tap(&:run) }
+
+    assert_match "- slack-socios (source_fields_left · note)", check.report
+    assert_no_match "segredo-demo", check.report
+  end
+
   test "says in the report why nothing was imported" do
     folder = instance([ owner_added, "{\"seq\": 2," ])
 

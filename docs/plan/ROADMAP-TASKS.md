@@ -125,7 +125,7 @@ How to change it:
 | P4-13a | 4 | Source extensions, part a: what a source reads, its column (`sources.target`), alone; nothing uses it before part d ([checklist](checklists/P4-13.md); parts b to f are the rows P4-13b to P4-13f) | migration | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03 |
 | P4-13b | 4 | Source extensions, part b: the source-kind contract, `google`'s four kinds and `git_repos`' `github` ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a | G-03, G-07, N-02 |
 | P4-13c | 4 | Source extensions, part c: `slack`, `jira` and `granola`, and the Core's own list of kinds gone ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C, sozinho A | P4-13b | G-03, G-07, N-02 |
-| P4-13d | 4 | Source extensions, part d: what a source reads — on Fontes, in the agent's list and in the import ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a P4-13c | G-03 |
+| P4-13d | 4 | Source extensions, part d: what a source reads — on Fontes, in the setup, in the agent's list and in the import ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a P4-13c | G-03 |
 | P4-13e | 4 | Source extensions, part e: the read tools of the round's agent. **Waits for the owner's answer to Q-70** ([QUESTIONS](QUESTIONS.md)): Forma is `owner` until then, and `code` once he answers ([checklist](checklists/P4-13.md)) | owner | — | P4-13c | F-08, G-03, L-11 |
 | P4-13f | 4 | Source extensions, part f: each source's skill, and `brain skill install` by what is on ([checklist](checklists/P4-13.md)) | code | — | P4-13d | F-07, G-07, N-02 |
 | P4-14 | 4 | The extension matrix in CI ([checklist](checklists/P4-14.md)) | code | — | P3-02 P1-07 P4-12 | N-07, N-10 |

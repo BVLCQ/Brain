@@ -39,6 +39,18 @@ export default class extends Controller {
     }
   }
 
+  // Another choice in a list may change the example another field shows while it is empty, and one with no example for it does
+  // not ask for that field: hidden and disabled, it sends nothing. An example is never a value.
+  example({ target }) {
+    const { example, exampleFor } = target.selectedOptions[0]?.dataset ?? {}
+    const field = exampleFor && this.element.querySelector(`[data-form-field="${exampleFor}"]`)
+    if (!field) return
+
+    const asked = field.closest("fieldset")
+    asked.hidden = asked.disabled = !example
+    field.placeholder = example ?? ""
+  }
+
   // Before the form goes: in an edit, a field still as the page drew it is left out (a disabled control is not sent).
   send() {
     if (!this.changedOnlyValue) return

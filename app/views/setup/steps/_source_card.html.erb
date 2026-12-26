@@ -1,4 +1,4 @@
-<%# One kind of source: the tick, what to call it (or the folder of a repository), and an example of what would arrive. The tick
+<%# One kind of source: the tick, what is read there and its short name (or the folder of a repository), and an example of what would arrive. The tick
     and the field are there whatever he has listed, so a live refresh never takes away what he is typing. %>
 <% id, prefix, listed = "source_#{card.key}", "source_choices[#{card.key}]", card.listed %>
 <section id="<%= id %>" class="card border border-base-300 bg-base-100" aria-labelledby="<%= id %>_label" data-source-choice="<%= card.key %>">
@@ -13,10 +13,17 @@
     </div>
 
     <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <% wrong = ->(field) { { invalid: true } if card.error && card.wrong == field } %>
+      <% unless card.repository? %>
+        <label for="<%= id %>_target" class="text-sm"><%= t("forms.settings.fields.target.label") %></label>
+        <%= text_field_tag "#{prefix}[target]", card.target, id: "#{id}_target", class: class_names("input input-sm w-full", "input-error": wrong["target"]),
+          placeholder: t("configurations.source_entries.example", text: card.target_hint), autocomplete: "off",
+          aria: { describedby: [ ("#{id}_error" if wrong["target"]), "sources-hint" ].compact.join(" "), **wrong["target"].to_h } %>
+      <% end %>
       <label for="<%= id %>_name" class="text-sm"><%= card.repository? ? t("configurations.repositories.show.path_field") : t("forms.settings.source_add.fields.name.label") %></label>
-      <%= text_field_tag "#{prefix}[name]", card.name, id: "#{id}_name", class: class_names("input input-sm w-full", "input-error": card.error), maxlength: card.repository? ? 1_000 : 64,
-        placeholder: (t("setup.source_choices.example", name: card.target_hint.parameterize) unless card.repository?), autocomplete: "off", autocapitalize: "off", spellcheck: false,
-        aria: { describedby: [ ("#{id}_error" if card.error), card.repository? ? "#{id}_hint" : "sources-hint" ].compact.join(" "), invalid: (true if card.error) } %>
+      <%= text_field_tag "#{prefix}[name]", card.name, id: "#{id}_name", class: class_names("input input-sm w-full", "input-error": wrong["name"]), maxlength: card.repository? ? 1_000 : 64,
+        placeholder: (t("configurations.source_entries.example", text: card.target_hint.parameterize) unless card.repository?), autocomplete: "off", autocapitalize: "off", spellcheck: false,
+        aria: { describedby: [ ("#{id}_error" if wrong["name"]), card.repository? ? "#{id}_hint" : "sources-hint" ].compact.join(" "), **wrong["name"].to_h } %>
       <% if card.error %><p id="<%= id %>_error" class="text-sm text-error wrap-anywhere"><%= card.error %></p><% end %>
       <% if card.repository? %><p id="<%= id %>_hint" class="text-xs text-muted"><%= t("configurations.repositories.show.add_note") %></p><% end %>
       <p class="text-sm text-muted" data-sample><%= t("setup.source_choices.sample", text: card.sample.tr("“”", "‘’")) %></p>
@@ -29,7 +36,7 @@
             <% listed.each do |item| %>
               <li class="wrap-anywhere">
                 <% if item.is_a?(Source) %>
-                  <%= item.key %> <span class="text-xs text-muted">· <%= item.enabled ? t("configurations.sources.show.last_read", when: settings_time(item.last_pulled_at)) : t("setup.source_choices.switched_off") %></span>
+                  <% if item.target %><%= theirs(item.target) %> <span class="text-xs text-muted">· <%= item.key %></span><% else %><%= item.key %><% end %> <span class="text-xs text-muted">· <%= item.enabled ? t("configurations.sources.show.last_read", when: settings_time(item.last_pulled_at)) : t("setup.source_choices.switched_off") %></span>
                   <% if item.toolless? %><span class="text-xs text-warning">· <%= t("setup.source_choices.waiting") %></span><% end %>
                 <% else %>
                   <%= item.name %>

@@ -4,6 +4,9 @@ require "application_system_test_case"
 # added with n, a door turned on with l through the confirm gate, and the theme set from Aparência; each page and form
 # in both themes with axe, and at a phone's width.
 class SettingsWritesBSystemTest < ApplicationSystemTestCase
+  # A search that keeps something out at its end, past what a source's line holds.
+  TOO_LONG = "project = FORNO #{"AND key != FORNO-1 " * 34}AND project != FINANCEIRO".freeze
+
   include ActiveJob::TestHelper
   # One test here starts a round from the page's button, and the round's first step runs the watch: with memory off
   # the watch now asks the local decider's lock (P5-10c), which the refusing machine stops. The quiet fake answers it.
@@ -39,8 +42,10 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     assert_selector "dialog[open] h2", text: "Nova fonte"
     select "Slack", from: "Tipo"
     fill_in "Nome curto", with: "slack-padaria"
+    fill_in "O que ler", with: "o canal dos sócios"
     press [ :control, :enter ]
     assert_selector "#toasts", text: "Fonte slack-padaria na lista."
+    assert_selector "[data-source=slack] [data-source-title]", text: "o canal dos sócios"
     assert_selector "[data-source-group=slack] [data-source=slack]", text: "slack-padaria"
 
     visit settings_doors_path(porta: "backup")
@@ -50,6 +55,70 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     press "a"
     assert_selector "#toasts", text: "Backup ligado."
     assert DoorSetting.find_by!(door: "backup").enabled
+  end
+
+  # P4-13d: the example follows the kind he picks, and is never what he sends; an edit in one tab leaves the other's alone.
+  test "shows each kind's own example, sends none of them, and keeps what he types through another's write" do
+    turn_on "google", "slack"
+    visit new_settings_source_entry_path
+    assert_selector "dialog[open]"
+    target = -> { find_field("O que ler")["placeholder"] }
+    { "Slack" => "slack", "Agenda · Google" => "gcal" }.each do |option, kind|
+      select option, from: "Tipo"
+      assert_equal "Ex.: #{Source::Kind.find(kind).target_hint}", target.call
+      assert_field "O que ler", with: ""
+    end
+    fill_in "Nome curto", with: "agenda"
+    until_answered { click_button "Pôr na lista" }
+    assert_selector "[data-source=gcal] [data-untold]", text: "Você ainda não disse o que ler aqui"
+    source = Source.sole
+    assert_nil source.target
+
+    click_link "Editar agenda"
+    assert_equal "Ex.: agenda principal", target.call
+    fill_in "O que ler", with: "a agenda da padaria"
+    until_refreshed { acting_as(:owner) { source.revise(window: "3d") } }
+    assert_field "O que ler", with: "a agenda da padaria"
+    until_answered { click_button "Salvar a fonte" }
+    assert_selector "[data-source-title]", text: "a agenda da padaria"
+    assert_equal [ "a agenda da padaria", "3d" ], source.reload.then { [ it.target, it.window ] }, "the window the other tab wrote stays"
+  end
+
+  test "refuses a text too long with all of it still there, as a paste brings it" do
+    turn_on "slack"
+    visit new_settings_source_entry_path
+    fill_in "Nome curto", with: "socios"
+    paste TOO_LONG, into: "O que ler"
+    until_answered { click_button "Pôr na lista" }
+    assert_selector "[data-field-error]", text: "o que ler é longo demais — no máximo 500 caracteres"
+    assert_field "O que ler", with: TOO_LONG
+    assert_empty Source.all
+
+    source = acting_as(:owner) { Source.add(kind: "slack", key: "obra", target: "o canal da obra") }
+    visit edit_settings_source_entry_path(source)
+    paste TOO_LONG, into: "O que ler"
+    until_answered { click_button "Salvar a fonte" }
+    assert_field "O que ler", with: TOO_LONG
+    assert_equal "o canal da obra", source.reload.target
+  end
+
+  test "hides what to read for a kind that is not asked, through another's write, and sends nothing of it" do
+    turn_on "google", "slack", "git_repos"
+    visit new_settings_source_entry_path
+    select "Slack", from: "Tipo"
+    fill_in "O que ler", with: "o canal dos sócios"
+    select Source::Kind.find("github").option, from: "Tipo"
+    assert_no_field "O que ler"
+    until_refreshed { acting_as(:owner) { Source.add(kind: "slack", key: "obra") } }
+    assert_no_field "O que ler"
+    select "Slack", from: "Tipo"
+    assert_field "O que ler", with: "o canal dos sócios"
+    select Source::Kind.find("github").option, from: "Tipo"
+    assert_not_includes evaluate_script("[...new FormData(document.querySelector('dialog[open] form')).keys()]"), "source[target]"
+    fill_in "Nome curto", with: "receitas"
+    until_answered { click_button "Pôr na lista" }
+    assert_selector "[data-source=github]", text: "receitas"
+    assert_nil Source.find_by!(key: "receitas").target
   end
 
   test "shows a door whose consent the declaration left behind, and authorizes it again with l through the same confirm gate" do
@@ -222,6 +291,12 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
   end
 
   private
+    # A paste, as the browser takes one: it would cut it to a field's `maxlength`, in silence.
+    def paste(text, into:)
+      find_field(into).click
+      execute_script("document.activeElement.select(); document.execCommand('insertText', false, arguments[0])", text)
+    end
+
     def focus_page
       find("main h1").click
     end
@@ -253,7 +328,7 @@ class SettingsWritesBMobileSystemTest < MobileSystemTestCase
   # P4-13b: the longest names Fontes has, a card whose extension is off and one nothing here reads, at 390 px.
   test "fits Fontes and Nova fonte on a phone, with its sources stopped or waiting for their tools and with wide letters, and turns one on" do
     turn_on "google", "jira"
-    acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma-da-segunda-loja") }
+    acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma-da-segunda-loja", target: "projeto-#{"FORNO" * 30} #{"e o resto da reforma " * 16}") }
     acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao-de-queijo-com-parmesao-e-manteiga-da-padaria") }
     Source.new(kind: "balcao", key: "caderno-da-loja", window: "2d").save!(validate: false)
     visit new_settings_source_entry_path

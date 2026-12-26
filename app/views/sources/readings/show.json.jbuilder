@@ -5,6 +5,7 @@ json.data do
 
     json.kind source.kind
     json.key source.key
+    json.target source.target
     json.extension source.extension
     json.window source.window
     json.read_on_change source.read_on_change?

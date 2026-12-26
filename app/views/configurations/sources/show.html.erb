@@ -1,5 +1,5 @@
 <%# Fontes (G-03), the owner's pick C of `cfg-fontes` ("Agrupada pela extensão"): Nova fonte (n) on top, then one card
-    per extension that reads a kind, its sources inside, each with its window, its last read and failures, its switch,
+    per extension that reads a kind, its sources inside, each by what is read there, in his words, and its short name, with its window, its last read and failures, its switch,
     Editar and Tirar. An extension that is off reads nothing: its card says so, with the way to turn it on, and no source in
     it shows as read. So does the card of the kinds no extension here reads. A source nobody named the tools for says that it
     waits for them. Only listed sources are read. %>
@@ -30,14 +30,16 @@
             <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-soft py-2 first:border-t-0" data-source="<%= source.kind %>" data-source-id="<%= source.id %>">
               <%= settings_level_dot(source.enabled && on ? (source.failing? || source.toolless? ? "aviso" : "ok") : "desligado") %>
               <span class="min-w-40 flex-1">
-                <span class="font-medium"><%= source.key %></span>
+                <span class="font-medium wrap-anywhere" data-source-title><%= source.target ? theirs(source.target) : source.key %></span>
                 <span class="badge badge-sm badge-ghost"><%= source.registered_kind&.label || source.kind %></span>
-                <span class="block text-xs text-muted">
+                <span class="block text-xs text-muted wrap-anywhere">
+                  <% if source.target %><span data-source-key><%= source.key %></span> · <% end %>
                   <%= source.read_on_change? ? t(".on_change") : t(".window", window: source.window) %> ·
                   <%= t(".last_read", when: settings_time(source.last_pulled_at)) %>
                   <% if source.consecutive_failures.positive? %> · <%= t(".failures", count: source.consecutive_failures) %><% end %>
                 </span>
                 <% if source.last_error.present? %><span class="block text-xs text-muted wrap-anywhere"><%= theirs(source.last_error) %></span><% end %>
+                <% if source.untold? %><span class="block text-xs text-muted" data-untold><%= t(".untold") %></span><% end %>
                 <% if source.toolless? %><span class="block text-xs" data-toolless><%= t(".toolless") %></span><% end %>
               </span>
               <%= button_to settings_source_entry_path(source), method: :patch, params: { source: { enabled: !source.enabled } },

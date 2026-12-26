@@ -7,8 +7,8 @@
 <% else %>
 <% id = field.dom_id(form.scope) %>
 <% described = [ ("#{id}_hint" if field.hint), ("#{id}_preview" if field.preview?), ("#{id}_error" if field.error) ].compact.join(" ").presence %>
-<% wide = field.input.in?(%i[ textarea ]) || field.name.in?(%w[ title ]) %>
-<fieldset class="fieldset min-w-0 <%= "sm:col-span-2" if wide %>" data-field="<%= field.name %>" data-form-original="<%= field.original.to_json %>">
+<% wide = field.input.in?(%i[ textarea ]) || field.name == "title" %>
+<fieldset class="fieldset min-w-0 <%= "sm:col-span-2" if wide %>" data-field="<%= field.name %>" data-form-original="<%= field.original.to_json %>"<%= " hidden disabled" unless field.asked %>>
   <%= label_tag id, class: "fieldset-legend" do %>
     <%= field.label %><% if field.required %> <span class="text-error" aria-hidden="true">*</span><% end %>
   <% end %>
@@ -16,7 +16,7 @@
   <% case field.input %>
   <% when :select %>
     <%= select_tag field.param(form.scope), options_for_select(field.choices, field.value), id:, class: "select w-full",
-      data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+      data: { form_field: field.name, action: "change->form#example" }, aria: { describedby: described, invalid: field.error.present? || nil } %>
   <% when :textarea %>
     <%= text_area_tag field.param(form.scope), field.value, id:, rows: 3, maxlength: field.max, placeholder: field.placeholder,
       class: "textarea w-full", required: field.required, data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>

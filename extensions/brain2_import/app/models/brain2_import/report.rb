@@ -55,7 +55,7 @@ module Brain2Import
           "- #{t("skipped", limit: Instance::MAX_FILE_BYTES / (1024 * 1024))}: #{skipped.size}",
           *skipped.map { "  - #{it["path"]} (#{t("skip_reasons.#{it["reason"]}")})" },
           "- #{t("missing")}: #{missing.size}", *missing.map { "  - #{it["raw"].presence || it["artifact"]}" },
-          "- #{t("adjusted")}: #{adjusted.size}", *adjusted.map { "  - #{it["record"]} (#{it["rule"]})" })
+          "- #{t("adjusted")}: #{adjusted.size}", *adjusted.map { "  - #{it["record"]} (#{[ it["rule"], *it["fields"] ].join(" · ")})" })
       end
 
       def section(key, *rows)

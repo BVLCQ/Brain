@@ -13,7 +13,7 @@ class Source < ApplicationRecord
 
   # Brain 2's watch.KEY_RE: lowercase letters, digits, `.`, `_` and `-`, at most 64.
   KEY = /\A[a-z0-9][a-z0-9._-]{0,63}\z/
-  EDITABLE = %w[ window read_tools enabled ].freeze
+  EDITABLE = %w[ target window read_tools enabled ].freeze
   # A windowed source with no window looks back a week (spec/07 §7: the first pull reads 7 days).
   DEFAULT_WINDOW = "7d"
 
@@ -22,6 +22,10 @@ class Source < ApplicationRecord
   LONGEST_WINDOW = 14.days
   # A read starts this long before the last good one, so what arrived while it ran is read again (Brain 2's AUTO_OVERLAP).
   OVERLAP = 2.hours
+
+  # What the agent reads there (a channel, a folder, a calendar, a search), in one line of the owner's words (ADR-0019 item
+  # 30). The short name stays the source's identity; this one he may change, or never say, and Brain never fills it.
+  TARGET_LIMIT = 500
 
   # How a read went: news, a window with nothing new (a good read, not a failure), or a failure with its message.
   OUTCOMES = %w[ novidades sem_novidade falhou ].freeze
@@ -50,12 +54,16 @@ class Source < ApplicationRecord
   # A door listed one of its own sources (spec/06 §7): the owner's consent is the door's switch; he takes it off.
   acts :listed, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
 
+  # What nobody sees in it leaves, and its line breaks are spaces, whoever writes it; nothing left is nothing said.
+  normalizes :target, with: -> { AgentText::Cleaning.line(it).presence }
+
   # The kind and the window are judged when they are given, not again on a row that has them: one whose extension is gone
   # from this Brain is still switched, taken off and brought back, as it was (R14).
   validates :kind, inclusion: { in: ->(_) { kinds } }, if: :kind_given?
   validates :key, presence: true, uniqueness: { scope: :kind }
   validates :consecutive_failures, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :window_within_reach, if: :window_given?, unless: :read_on_change?
+  validates :target, length: { maximum: TARGET_LIMIT }, if: :target_given?
   validate :read_tools_are_a_list
 
   # Set on a source that comes back after it was taken off (`bring_back`).
@@ -69,14 +77,17 @@ class Source < ApplicationRecord
     # The kinds Fontes takes a new source of now (O-05): what its form lists.
     def offers = Kind.offered
 
+    # Whether he says what is read in a source of this kind. A watched document's key says it, and a repository is a folder of his.
+    def asks_target?(kind) = kind != WATCHED_KIND && !Kind.find(kind)&.repository?
+
     def offered_kinds = offers.map(&:key)
 
     # Brain 2's `watch add`, validated before anything is written: a kind an extension reads, a key, and a window for a
     # windowed kind (a week when none is given). Nothing new is taken of a kind whose extension is off.
-    def add(kind:, key:, window: nil, read_tools: [], prov: nil, source: nil)
+    def add(kind:, key:, target: nil, window: nil, read_tools: [], prov: nil, source: nil)
       require_owner_gate(:added, :owner_only)
       refuse_stopped(kind.to_s.squish)
-      enlist(listing(:added, kind:, key:, window:, read_tools:), prov:, source:)
+      enlist(listing(:added, kind:, key:, target:, window:, read_tools:), prov:, source:)
     end
 
     # A door's own source (spec/06 §7): the opportunity door lists the root folder and each one-pager it registers, in
@@ -158,7 +169,7 @@ class Source < ApplicationRecord
       # A source as it was when this event took it off, on its own row; `link` names the record when a link's undo asks.
       def bring_back(event, prov:, source:, link: nil)
         state = event.particulars.fetch("source")
-        record = listing(:added, **state.slice("kind", "key", "window", "read_tools").symbolize_keys, id: event.eventable_id, short: false, returning: true)
+        record = listing(:added, **state.slice("kind", "key", "target", "window", "read_tools").symbolize_keys, id: event.eventable_id, short: false, returning: true)
         record.enabled = state.fetch("enabled", true) == true
         enlist(record, link:, prov:, source:)
       end
@@ -172,13 +183,13 @@ class Source < ApplicationRecord
       # A source to put on Fontes, every check made before anything is written, named for the event it will record. The
       # owner types a short name (`short`); a watched document's key is its Drive id, and a source that was on Fontes
       # comes back (`returning`) under the key, the kind and the window it had.
-      def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil, short: true, returning: false)
+      def listing(verb, kind:, key:, target: nil, window: nil, read_tools: [], id: nil, short: true, returning: false)
         kind, key = kind.to_s.squish, key.to_s.squish
         refuse_unknown(verb, kind) unless returning || kinds.include?(kind)
         raise refusal(verb, :key_invalid, field: :key, value: key.first(80)) if short && !KEY.match?(key)
         raise refusal(verb, :key_taken, field: :key, key:) if exists?(kind:, key:)
 
-        record = new(id:, kind:, key:, read_tools: clean_tools(read_tools), returning:)
+        record = new(id:, kind:, key:, target:, read_tools: clean_tools(read_tools), returning:)
         refuse_tool_names(verb, record.read_tools) unless returning
         record.window = window.to_s.squish.presence || (DEFAULT_WINDOW unless returning) unless record.read_on_change?
         record.tap { it.refuse_invalid(verb) }
@@ -281,13 +292,16 @@ class Source < ApplicationRecord
 
   def read? = enabled && extension_on? && !toolless?
 
+  # Whether he has yet to say what is read there.
+  def untold? = target.nil? && self.class.asks_target?(kind)
+
   # A source that would be read, but with no tools for it (ADR-0019 item 26): neither its extension, for any agent of his, nor
   # the owner names one, so the agent's list says none and the agent leaves it. Fontes, Saúde and the setup ask him for them.
   def toolless?
     enabled && read_tools.blank? && registered_kind&.toolless? == true && extension_on?
   end
 
-  # Brain 2's `watch edit`: the window, the read tools (the whole list) and whether it is read at all. An edit that
+  # Brain 2's `watch edit`: what is read there, the window, the read tools (the whole list) and whether it is read at all. An edit that
   # changes nothing records nothing; its inverse is the edit back.
   def revise(prov: nil, source: nil, **changes)
     require_owner_gate(:revised, :owner_only)
@@ -296,6 +310,7 @@ class Source < ApplicationRecord
 
     transaction do
       before = state
+      self.target = changes["target"] if changes.key?("target")
       self.window = changes["window"].to_s.squish.presence if changes.key?("window") && !read_on_change?
       self.read_tools = self.class.clean_tools(changes["read_tools"]) if changes.key?("read_tools")
       # The names the source has stay, and an undo brings back the ones it had.
@@ -353,20 +368,21 @@ class Source < ApplicationRecord
 
   # What the events record as its state.
   def state
-    { "kind" => kind, "key" => key, "window" => window, "read_tools" => read_tools, "enabled" => enabled }
+    { "kind" => kind, "key" => key, "target" => target, "window" => window, "read_tools" => read_tools, "enabled" => enabled }
   end
 
   # A model refusal in Brain 2's words, named for the event it would have recorded.
   def refuse_invalid(verb)
     unless valid?
       field = errors.attribute_names.first
-      key = { window: errors.details[:window]&.first&.dig(:error) == :too_long ? :window_too_long : :window_invalid, read_tools: :tools_invalid }.fetch(field, nil)
-      raise key ? self.class.refusal(verb, key, field:, value: window.to_s.first(20)) : ActiveRecord::RecordInvalid.new(self)
+      key = { window: errors.details[:window]&.first&.dig(:error) == :too_long ? :window_too_long : :window_invalid, read_tools: :tools_invalid, target: :target_too_long }.fetch(field, nil)
+      raise key ? self.class.refusal(verb, key, field:, value: window.to_s.first(20), limit: TARGET_LIMIT) : ActiveRecord::RecordInvalid.new(self)
     end
   end
 
   private
     def kind_given? = !returning && (new_record? || kind_changed?)
+    def target_given? = !returning && (new_record? || target_changed?)
     def window_given? = !returning && (new_record? || window_changed?)
 
     # How far back the window looks (a week when it reads none).
