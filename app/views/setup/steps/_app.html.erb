@@ -5,8 +5,6 @@
 
 <% content_for :onward do %>
   <% onward = @setup.after(@step)&.path || root_path %>
-  <div class="ml-auto flex gap-2">
-    <%= hotkey_link_to t("setup.app.not_now"), onward, key: "u", class: "btn btn-ghost" %>
-    <%= hotkey_link_to t("setup.frame.onward"), onward, key: "mod+enter", class: "btn btn-primary" %>
-  </div>
+  <%= hotkey_link_to t("setup.app.not_now"), onward, key: "u", class: "btn btn-ghost" %>
+  <%= hotkey_link_to t("setup.frame.onward"), onward, key: "mod+enter", class: "btn btn-primary" %>
 <% end %>

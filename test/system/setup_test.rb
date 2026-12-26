@@ -100,6 +100,18 @@ class SetupMobileTest < MobileSystemTestCase
       assert_text(/Passo \d de #{Setup.new.steps.size}/)
       assert_no_selector "nav[aria-label='Passos da configuração']", visible: true
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), path
+      # The same with wider letters, as other systems' fonts have: this Mac's let a row pass that CI's Linux does not.
+      wide, window = page.evaluate_script(<<~JS)
+        (() => {
+          const letters = new CSSStyleSheet(), page = document.documentElement
+          letters.replaceSync("* { letter-spacing: 0.12em !important; transition: none !important }")
+          document.adoptedStyleSheets.push(letters)
+          const widths = [ page.scrollWidth, page.clientWidth ]
+          document.adoptedStyleSheets.pop()
+          return widths
+        })()
+      JS
+      assert_operator wide, :<=, window, "#{path}, with wide letters"
       assert_no_axe_violations
     end
   end

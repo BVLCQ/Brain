@@ -45,12 +45,14 @@
     <span class="flex-1"></span>
     <% if @step.skippable? %>
       <%= hotkey_button_to t("setup.skips.skip", title: @step.skipping), setup_skip_path(@step.key), key: "u",
-        class: "btn btn-ghost btn-sm h-auto min-h-8 py-1 text-left whitespace-normal", form: { class: "contents" }, data: { command: "setup-skip" } %>
+        class: "btn btn-ghost btn-sm h-auto min-h-8 max-w-full py-1 text-left whitespace-normal", form: { class: "contents" }, data: { command: "setup-skip" } %>
     <% end %>
-    <% if content_for?(:onward) %>
-      <%= yield :onward %>
-    <% else %>
-      <%= hotkey_link_to t("setup.frame.onward"), onward&.path || root_path, key: "mod+enter", class: "btn btn-primary" %>
-    <% end %>
+    <div class="ml-auto flex flex-wrap justify-end gap-2">
+      <% if content_for?(:onward) %>
+        <%= yield :onward %>
+      <% else %>
+        <%= hotkey_link_to t("setup.frame.onward"), onward&.path || root_path, key: "mod+enter", class: "btn btn-primary" %>
+      <% end %>
+    </div>
   </footer>
 </main>
