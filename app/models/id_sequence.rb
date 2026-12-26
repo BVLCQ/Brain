@@ -1,6 +1,7 @@
 # One row per code sequence (`TASK`, `GOAL`, `PROJ-3` for that project's deliverables), bumped inside the creating
 # transaction. A number leaves the sequence for good once that transaction commits: dropping, merging or deleting the
-# record never gives it back (C-04). The bump is bookkeeping of the create, whose own event records it.
+# record never gives it back (C-04), and only the undo of a removal puts the same record on it again. The bump is
+# bookkeeping of the create, whose own event records it.
 class IdSequence < ApplicationRecord
   class << self
     def next_code(sequence)

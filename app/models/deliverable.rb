@@ -42,6 +42,11 @@ class Deliverable < ApplicationRecord
   scope :late, -> { pending.where(due_on: ...Current.today) }
 
   class << self
+    # One that left the plan with its project is not undone on its own (PlanNode::Restorable).
+    def refuse_undo_of(event, **)
+      PlanNode::Restorable.refuse_gone(event) unless exists?(event.eventable_id)
+    end
+
     def find_deliverable(value)
       value.is_a?(Deliverable) ? value : find_by_code!(value)
     end
@@ -164,6 +169,11 @@ class Deliverable < ApplicationRecord
 
   def snapshot
     { project: project.code, title:, due_on: due_on&.iso8601, weight:, state:, done_on: done_on&.iso8601 }
+  end
+
+  # All of it, as the removal of its project or its goal keeps it.
+  def kept
+    { id:, code:, **snapshot.except(:project) }
   end
 
   private

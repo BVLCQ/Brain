@@ -70,14 +70,16 @@ class Setup::Tree::Node
     own + kept.flat_map { it.lines(self) }
   end
 
-  # Makes it, and what is under it, in the plan: the goal, or under the record it belongs to.
-  def plant(under = nil, reason: nil)
+  # Makes it, and what is under it, in the plan: the goal, or under the record it belongs to. Each line under a goal names the
+  # goal's event (`tree`), so undoing the goal knows what was made with it.
+  def plant(under = nil, reason: nil, tree: nil)
     record = case name
     when :goals then Goal.add(title:, horizon: date, why: self[:why], reason:)
-    when :projects then under.add_project(title:, reason:)
-    when :deliverables then under.add_deliverable(title:, due: date)
+    when :projects then under.add_project(title:, reason:, tree:)
+    when :deliverables then under.add_deliverable(title:, due: date, tree:)
     end
-    kept.each { it.plant(record, reason:) }
+    tree ||= record.events.sole.id
+    kept.each { it.plant(record, reason:, tree:) }
     record
   end
 

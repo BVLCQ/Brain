@@ -1,9 +1,10 @@
 # A goal or a project: a node of the planning tree the owner curates (K-01, C-09; Brain 2's planning.py and the
 # `plan` commands). Its structure changes only behind the gate, and each change leaves a PlanChange (D-04). Its
 # progress is computed from its deliverables, with what the owner declared shown beside it, never in its place. It is
-# removed only while nothing refers to it, and its code never comes back (C-04).
+# removed only while nothing refers to it, and its code is never given to another (C-04).
 module PlanNode
   extend ActiveSupport::Concern
+  include Restorable
 
   STATUSES = %w[ ativo congelado depois finalizado ].freeze
   # Brain 2's older names, read on input and never stored (planning.STATUS_ALIAS).
@@ -16,6 +17,12 @@ module PlanNode
   APPROVAL_ACTIONS = %w[ approval_granted approval_withdrawn ].freeze
   # The fields of a node that hold a text somebody wrote; the others hold a word of Brain's, a date or a slug.
   TEXTS = %i[ title why export_folder ].freeze
+  # The events that name one of the codes, as their own or as a value or a key of their particulars. One pass over the events
+  # however many codes there are: a tree has up to 200, and this runs while the undo holds the write lock.
+  CITING = <<~SQL.squish.freeze
+    events.code IN (:codes) OR CASE WHEN events.particulars LIKE '%"GOAL-%' OR events.particulars LIKE '%"PROJ-%'
+      THEN EXISTS (SELECT 1 FROM json_tree(events.particulars) WHERE atom IN (:codes) OR key IN (:codes)) END
+  SQL
   LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
 
   included do
@@ -23,7 +30,7 @@ module PlanNode
     # owner's. Each inverse goes back through the gate, so it is the owner's too.
     acts :added, as: :owner_act, undo: ->(event, **) { remove(reason: event.undo_reason) }
     acts :revised, as: :owner_act, undo: ->(event, **) { revise(reason: event.undo_reason, **event.particulars.fetch("before").symbolize_keys) }
-    acts :removed, as: :owner_act, undo: ->(event, **) { add_again(event.particulars.fetch("before"), reason: event.undo_reason) }
+    acts :removed, as: :owner_act, undo: ->(event, **) { put_back(event) }
     acts :progress_declared, as: :owner_act, undo: ->(event, **) {
       retract_progress(progress_declarations.find_by(id: event.particulars["declaration_id"]))
     }
@@ -100,15 +107,15 @@ module PlanNode
   end
 
   # Brain 2's `plan remove`: the node goes with what lives inside it, only while none of it has history. With history,
-  # the way out of sight is a status (finalizado, congelado, depois). The codes stay taken. Its inverse is adding the
-  # node again, under a new code, from what the event kept (`add_again`); what was inside, which had no history, is not.
+  # the way out of sight is a status (finalizado, congelado, depois). The codes stay taken. Its event keeps the node and all
+  # that went with it, and its inverse puts them back as they were, under their own codes (Restorable).
   def remove(reason: nil, evidence: nil)
     draft = removal
     PlanChange.gate(plan_action(:removed))
 
     transaction do
       record_structure :removed, diff: draft.diff, reason: reason.presence || I18n.t("planning.reasons.removed", code:), evidence:,
-        particulars: { before: draft.before, removed: subtree_codes - [ code ] }.compact_blank
+        particulars: { before: draft.before, removed: inside_codes, inside: (inside if inside_codes.any?) }.compact_blank
       destroy!
     end
   end
@@ -118,11 +125,7 @@ module PlanNode
   def removal
     refuse_plan(:removed, :has_history) if history?
 
-    inside = subtree_codes - [ code ]
-    line = Gate::Line.say("planning.diff.removed", code: Gate::Line.id(code), kind: Gate::Line.say("planning.kinds.#{model_name.element}"), title:)
-    line = Gate::Line.join([ line, Gate::Line.say("planning.diff.removed_inside", count: inside.size, codes: inside.map { Gate::Line.id(it) }) ], "") if inside.any?
-
-    PlanChange::Draft.of(line, before: state)
+    PlanChange::Draft.of(about(:removed), before: state)
   end
 
   # What happened to the node or to what lives inside it, or cites them: a task, a decision, a win, a document, a
@@ -136,7 +139,7 @@ module PlanNode
       Win.where(ref_type: "Project", ref_id: projects.map(&:id)).or(Win.where(ref_type: "Deliverable", ref_id: deliverables.map(&:id))).exists? ||
       ProgressDeclaration.where(node: [ self, *projects ].uniq).exists? ||
       codes.any? { Artifact.of_project(it).or(Artifact.of_deliverable(it)).exists? } ||
-      cited_by_events?(codes)
+      events_citing(codes).exists?
   end
 
   def progress
@@ -197,10 +200,11 @@ module PlanNode
       [ code, *projects.map(&:code), *deliverables.map(&:code) ].uniq
     end
 
-    def cited_by_events?(codes)
-      cited = Event.where(code: codes)
-      codes.each { cited = cited.or(Event.where("particulars LIKE ?", "%#{it.to_json}%")) }
-      cited.where.not(action: STRUCTURAL_ACTIONS + APPROVAL_ACTIONS).exists?
+    # The history told of these codes. A mark that undoes another event tells none of its own: what it undoes does, when it is
+    # history. So a deliverable whose addition was undone, which cancels it since none is ever removed, leaves none.
+    def events_citing(codes)
+      Event.where(CITING, codes:).where.not(action: STRUCTURAL_ACTIONS + APPROVAL_ACTIONS)
+        .where("events.action <> 'deliverable_marked' OR events.undoes_event_id IS NULL")
     end
 
     def declared_pct(value)

@@ -96,10 +96,17 @@ module ActivitiesHelper
     end
   end
 
-  # The particulars an entry's Detalhes never shows, by the record's type: a folder's path, which a screen never shows
-  # (L-07, ADR-0017 item 7), though a repository's removal keeps it for its undo, and a moved file's capture the place it
+  # Codes in one short line: the first few, and how many more there are.
+  def activity_codes(codes, named: 5)
+    [ *codes.first(named), (t("events.undos.refused.more", count: codes.size - named) if codes.size > named) ].compact.join(", ")
+  end
+
+  # The particulars an entry's Detalhes never shows, by the record's type: what a goal's or a project's removal keeps for its
+  # undo, up to 200 records that every open page would be sent (their codes are in `removed`); a folder's path, which a
+  # screen never shows (L-07, ADR-0017 item 7), though a repository's removal keeps it for its undo, and a moved file's capture the place it
   # goes back to. An older event that still has it is shown without it too.
-  HIDDEN_PARTICULARS = { "Repository" => %w[ path ], "Backup::Restore" => %w[ words left ], "Original" => %w[ moved_from moved moved_back move_back_refused ] }.freeze
+  HIDDEN_PARTICULARS = { "Goal" => %w[ inside ], "Project" => %w[ inside ], "Repository" => %w[ path ],
+    "Backup::Restore" => %w[ words left ], "Original" => %w[ moved_from moved moved_back move_back_refused ] }.freeze
 
   def activity_fields(event)
     particulars = event.particulars.except(*HIDDEN_PARTICULARS.fetch(event.eventable_type, []))

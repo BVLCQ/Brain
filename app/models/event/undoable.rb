@@ -18,11 +18,12 @@ module Event::Undoable
   # A refusal that says why, so a face can word it for the owner (the toast has no action code in it, L-07) while the JSON
   # face keeps the message with the action in it (F-06).
   class Refused < Brain::Error::Validation
-    # `record` is the code of the record the words name.
-    attr_reader :key, :why, :record
+    # `record` is the code of the record the words name; `changes` are the events that stand in the way, the first few of
+    # them, and `more` is how many it leaves out.
+    attr_reader :key, :why, :record, :changes, :more
 
-    def initialize(key, message, why: nil, record: nil, **details)
-      @key, @why, @record = key, why, record
+    def initialize(key, message, why: nil, record: nil, changes: [], more: 0, **details)
+      @key, @why, @record, @changes, @more = key, why, record, changes, more
       super(message, **details)
     end
   end
@@ -64,7 +65,8 @@ module Event::Undoable
       refuse_together(events)
       events.each(&:prepare_undo)
       transaction do
-        refuse_together(events)
+        # Past what this request had read of them (review pitfall 102).
+        uncached { refuse_together(events) }
         events.reverse.flat_map { it.undo(reason:, **provenance) }
       end
     rescue StandardError => error
@@ -275,14 +277,25 @@ module Event::Undoable
     eventable_type&.safe_constantize.try(:act_of, action)
   end
 
-  # An inverse's own refusal, worded as the ones here are.
-  def refuse_undo_with(key, **interpolations)
-    message = I18n.t(key, scope: "events.undo.refusals", action:, code:, **interpolations)
-    raise Refused.new(key, message, why: interpolations[:why], record: code)
+  # The codes its undo would leave out, which the drawer says before he presses it: none, but where its model says so.
+  def undo_leaves_out
+    eventable_type&.safe_constantize.try(:undo_leaves_out, self).to_a
   end
 
+  # An inverse's own refusal, worded as the ones here are.
+  def refuse_undo_with(key, record: code, changes: [], more: 0, **interpolations)
+    said = changes.map { I18n.t("events.undo.refusals.change", code: it.code, action: it.action, event: it.id) }
+    said << I18n.t("events.undo.refusals.more", count: more) if more.positive?
+    message = I18n.t(key, scope: "events.undo.refusals", action:, code: record, changes: said.join(", "), **interpolations)
+    raise Refused.new(key, message, why: interpolations[:why], record:, changes:, more:)
+  end
+
+  # A model may judge more than its own record, and name what it found (`refuse_undo_of`: a goal, by what is inside it).
   def refuse_undo(ignoring: [])
-    if (key = undo_refusal(ignoring:))
+    key = undo_refusal(ignoring:)
+    eventable_type&.safe_constantize.try(:refuse_undo_of, self, ignoring:) if key.nil? || key == :superseded
+
+    if key
       key = :processed_since if key == :superseded && eventable.try(:processed_since?, self)
       refuse_undo_with key, why: (irreversible_reason if key == :irreversible)
     end

@@ -42,23 +42,22 @@ class Goal < ApplicationRecord
       end
     end
 
-    # The inverse of a removal (PlanNode#remove): the goal as the event kept it, under a new code, with its status.
-    def add_again(before, reason:)
-      transaction do
-        add(title: before.fetch("title"), horizon: before["horizon"], why: before["why"], export_folder: before["export_folder"], reason:)
-          .tap { it.revise(status: before.fetch("status"), reason:) }
+    # The goal as its removal kept it, with its projects (PlanNode::Restorable.put_back).
+    def create_kept(kept)
+      create!(**kept.slice("id", "code", "title", "status", "why", "export_folder"), horizon_on: kept["horizon"]).tap do |goal|
+        Array(kept["projects"]).each { Project.create_kept(it, goal:) }
       end
     end
   end
 
-  # Brain 2's `plan add-project`, under this goal.
-  def add_project(title:, owner: nil, reason: nil, evidence: nil)
+  # Brain 2's `plan add-project`, under this goal. `tree` is the event of the goal it was typed with (Setup::Tree).
+  def add_project(title:, owner: nil, reason: nil, evidence: nil, tree: nil)
     PlanChange.gate("project_added")
 
     transaction do
       project = projects.create!(title: Project.planned_title(:added, title), owner: owner.presence && Person.resolve(owner))
       project.record_structure :added, diff: I18n.t("planning.diff.project_added", code: project.code, goal: code, title: project.title),
-        reason: reason.presence || I18n.t("planning.reasons.project_added", goal: code), evidence:, particulars: { after: project.state.compact }
+        reason: reason.presence || I18n.t("planning.reasons.project_added", goal: code), evidence:, particulars: { after: project.state.compact, tree: }
       project
     end
   end
@@ -72,6 +71,11 @@ class Goal < ApplicationRecord
     PlanChange::Draft.new(diff: nil, lines: [ Gate::Line.say("planning.preview.project_added", goal: Gate::Line.id(code), title:),
       Gate::Line.say("planning.preview.under_goal", code: Gate::Line.id(code), title: self.title, status: Gate::Line.say("agent_text.statuses.#{status}")),
       *self.class.preview_lines({ owner: owner&.slug }.compact) ])
+  end
+
+  # What its removal takes, and its event keeps.
+  def inside
+    { projects: projects.includes(:owner, :deliverables).sort_by(&:code_number).map(&:kept) }
   end
 
   def projects_in_order

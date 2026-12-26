@@ -201,7 +201,7 @@ class GoalTest < ActiveSupport::TestCase
     assert_equal %w[ revised revised revised revised ], PlanChange.chronologically.map(&:kind)
   end
 
-  test "undoes removing a goal or a project by adding it again, under a new code" do
+  test "undoes removing a goal or a project by putting it back, under its own code" do
     goal = acting_as(:owner) do
       Goal.add(title: "Criado por engano", horizon: "2027-05-01", why: "teste").tap { it.revise(status: "depois") }.tap(&:remove)
     end
@@ -210,10 +210,10 @@ class GoalTest < ActiveSupport::TestCase
     acting_as(:owner) { Event.where(action: %w[ goal_removed project_removed ]).order(:id).each(&:undo) }
 
     again = Goal.find_by!(title: "Criado por engano")
-    assert_not_equal goal.code, again.code
+    assert_equal [ goal.id, goal.code ], [ again.id, again.code ]
     assert_equal [ Date.new(2027, 5, 1), "teste", "depois" ], again.slice(:horizon_on, :why, :status).values
     restored = Project.find_by!(title: "Errado")
-    assert_not_equal project.code, restored.code
+    assert_equal [ project.id, project.code ], [ restored.id, restored.code ]
     assert_equal [ goals(:produtores), people(:marina_demo), "congelado" ], [ restored.goal, restored.owner, restored.status ]
     assert Event.where(action: %w[ goal_removed project_removed ]).all?(&:undone?)
   end

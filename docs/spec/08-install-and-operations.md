@@ -398,10 +398,9 @@ conversa" (B-13):
   is refused beside its line. The tree is created whole or not at all, by the same methods as the commands, with one
   `PlanChange` for each goal and project, all with his reason. An agent has `plan.add_goal`, `plan.add_project` and
   `plan.add_deliverable`, and no command for the tree.
-- One Desfazer takes back the tree, his approval and the closing of the skip's task, together. It is refused, whole, once a
-  task, a mark, a decision, a win or a document rests on something of the tree, or one of its goals changed. A project or a
-  deliverable renamed since, or added under one of its goals by another tab or an agent, does not stop it: it goes with the goal, and the toast does not
-  name it. Any goal taken back does the same (issue #386). Later, each goal and project has its own undo.
+- One Desfazer takes back the tree, his approval and the closing of the skip's task, together. It is refused, whole, once
+  anything in the tree changed or anything rests on it, whoever did it, and the toast names each code and what happened to it
+  (spec/02, "Undoing on the plan"). Later, each goal and project has its own undo, and a goal taken back comes back whole.
 - What he typed stays through a refusal, Cancelar, another's change and leaving the step, in that browser tab, until the tree is made.
 - Continuar with nothing typed goes on when there is a goal; with none, it asks for one or for Pular.
 

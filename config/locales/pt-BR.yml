@@ -346,6 +346,14 @@ pt-BR:
         restoring: "%{action}: uma restauração está em andamento, ou acabou agora, e até ela ser contada nenhum arquivo volta ao lugar; nada mudou, tente de novo em alguns minutos"
         halfway: "events.undo: o desfazer parou no meio: voltou ao lugar %{returned}; não voltou %{left}; o Brain ainda tem a cópia de todos, e desfazer de novo termina, sem mexer no que já voltou"
         halfway_all: "events.undo: voltou ao lugar %{returned}, mas o Brain não conseguiu registrar isso; ele ainda tem a cópia, e desfazer de novo termina, sem mexer no que já voltou"
+        changed_inside: "%{action}: %{code} mudou depois disso, e desfazer levaria as mudanças junto: %{changes}. Nada foi desfeito: desfaça antes cada uma delas, ou remova %{code} do plano, com o portão que mostra tudo o que sai com ele"
+        used_inside: "%{action}: %{code} já tem histórico, que desfazer apagaria. O que veio depois: %{changes}. Nada foi desfeito: para tirá-lo de vista, mude o status para finalizado, congelado ou depois"
+        out_of_plan: "%{action}: %{code} não está mais no plano; nada mudou: desfaça primeiro a remoção dele, depois isto"
+        gone: "%{action}: %{code} não está mais no plano, e a remoção dele não guardou como trazê-lo de volta; nada mudou"
+        change: "%{code} (%{action}, evento %{event})"
+        more:
+          one: "e mais 1"
+          other: "e mais %{count}"
         processed_since: "%{action}: %{code} já foi processado; nada mudou: desfaça primeiro o processamento (original_processed), depois isto"
       irreversible:
         question_replied: "a conversa é o registro do que foi dito; ela não se apaga"
@@ -400,6 +408,13 @@ pt-BR:
         restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nenhum arquivo volta ao lugar dele. Nada mudou: desfaça de novo em alguns minutos."
         halfway: "O desfazer parou no meio: %{returned}, e %{left}. O Brain ainda tem a cópia de todos: em Atividade, desfaça de novo cada um, e o que já voltou fica como está."
         halfway_all: "%{returned}, mas o Brain não conseguiu registrar isso. Ele ainda tem a cópia: em Atividade, desfaça de novo, e o que já voltou fica como está."
+        changed_inside: "%{code} mudou depois disto, e desfazer levaria as mudanças junto: %{changes}. Nada foi desfeito: em Atividade, desfaça antes cada uma delas ou, em Planejamento, use Remover em %{code}, que mostra tudo o que sai com ele."
+        used_inside: "%{code} já tem histórico, que desfazer apagaria. O que veio depois: %{changes}. Nada foi desfeito: para tirá-lo de vista, mude o status dele em Planejamento."
+        out_of_plan: "%{code} não está mais no plano. Nada mudou: em Atividade, desfaça primeiro “removeu %{code}”, e depois isto."
+        gone: "%{code} não está mais no plano, e não há como trazê-lo de volta. Nada mudou."
+        more:
+          one: "e mais 1"
+          other: "e mais %{count}"
         processed_since: "O agente já processou %{code}. Nada mudou: em Atividade, desfaça primeiro “processou %{code}”, e depois isto."
         failed: "Não deu para desfazer isto: o registro não aceitou voltar como era. Nada mudou."
   memory:
@@ -2277,7 +2292,8 @@ pt-BR:
       revised: "%{code} editado · %{changes}"
       change: "%{field}: %{before} → %{after}"
       removed: "%{code} %{kind} removido: %{title}"
-      removed_inside:
+      restored: "%{code} %{kind} de volta ao plano: %{title}"
+      with_inside:
         one: " (com 1 item dentro: %{codes})"
         other: " (com %{count} itens dentro: %{codes})"
       fields:
@@ -3538,6 +3554,7 @@ pt-BR:
       only_ahead: "Vale para o que ainda não saiu: o que já foi enviado fica lá."
       undone: "desfeito"
       irreversible: "Não se desfaz: %{why}."
+      leaves_out: "Desfazer traz de volta só %{code}, sem o que havia dentro (%{codes}): esta remoção é de uma versão antiga, que não guardava isso."
       evidence: "evidência: %{kind}"
     # "O que o agente fez sozinho" (D-03): today's autonomous changes, each with its evidence and Desfazer.
     done_alone:
@@ -4004,11 +4021,11 @@ pt-BR:
         add_goal: "Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo."
         revise_goal: "Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada."
         close_goal: "Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes."
-        remove_goal: "Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta."
+        remove_goal: "Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código não vai para outro, e desfazer traz de volta o objetivo e tudo o que saiu com ele."
         add_project: "Cria um projeto sob um objetivo, com um dono opcional. Mudança estrutural, com motivo."
         revise_project: "Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o que não muda não grava nada."
         close_project: "Fecha um projeto (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes."
-        remove_project: "Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta."
+        remove_project: "Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código não vai para outro, e desfazer traz de volta o projeto e os entregáveis que saíram com ele."
         declare_progress: "Declara o progresso de um objetivo ou projeto, de 0 a 100, com nota: fica ao lado do calculado, nunca no lugar dele. Só o dono, ou repassado."
         retract_progress: "Retira o progresso declarado que vale hoje de um objetivo ou projeto; o anterior volta a valer."
       commands:
@@ -4030,7 +4047,7 @@ pt-BR:
         report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."
         repos_fetch: "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Os commits novos da branch padrão que citam o código de uma tarefa ou de um entregável viram sinal forte: Brain fecha a tarefa ou marca o entregável feito, com Desfazer em O que o agente fez sozinho. Rode antes do dump; precisa da extensão git_repos ligada."
       events:
-        undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta."
+        undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta."
       health:
         checks: "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma."
       settings:

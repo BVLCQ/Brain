@@ -83,7 +83,8 @@ class Setup::TreesController < Setup::BaseController
       render "setup/steps/show", status: :unprocessable_entity
     end
 
-    # Taking back a goal takes all that is under it by then, so one Desfazer has each goal, his approval and the task that closed.
+    # Taking back a goal takes what was made with it, and is refused once anything there changed (PlanNode::Restorable), so one
+    # Desfazer has each goal, his approval and the task that closed: a tree has more lines than one undo takes events.
     def undo_event_ids
       Event.where(id: super).where.not(action: %w[ project_added deliverable_added ]).ids
     end

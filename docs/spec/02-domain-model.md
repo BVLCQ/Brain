@@ -651,11 +651,29 @@ What the owner said of the pair comes first, before the decider is asked and aga
     (Brain 2's default when none is given), evidence, the approval and `changed_on`. `log_line` is Brain 2's
     `PLANNING/log.md` line.
   - Changing a deliverable's factual state, with evidence, is a fact or an autonomous change.
-  - Removing a node that has history is refused. A node without history can be removed, and its code is never
-    reused. History is a task, decision, win, document or declared progress on the node or inside it, or any event
-    that names one of their codes, except the events that shaped the tree (as Brain 2's `plan remove` ignores
-    `plan.changed`). A goal goes with its projects and deliverables. A deliverable is never removed: cancelling it
-    takes it out of the count.
+  - Removing a node that has history is refused. A node without history can be removed, and its code is never reused.
+    History is a task, decision, win, document or declared progress on the node or inside it, or any event that names
+    one of their codes, except the events that shaped the tree (as Brain 2's `plan remove` ignores `plan.changed`) and
+    the mark by which a deliverable's addition was undone. A goal goes with its projects and deliverables. A deliverable
+    is never removed: cancelling it takes it out of the count.
+  - **Undoing on the plan** (issue 386, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) items 13 to 16;
+    `PlanNode::Restorable`):
+    - Undoing a removal brings back the node and everything that went with it, whole or not at all, with its fields, its
+      states, its order and its own codes. Progress and health are computed again. A project's owner merged meanwhile is
+      who they were merged into.
+    - Undoing an addition takes back what that addition made and nothing else. While any later change of the node, or of
+      a project or a deliverable inside it, still stands (added, edited, marked, removed), or anything rests on it (a task,
+      a decision, a win, a document), it is refused, and the refusal names each code, who changed it and how: the newest
+      five, and how many more. Each way out the refusal names is open: undoing every change it names, or Remover, whose gate
+      shows what goes; and, once there is history, for which Remover is refused too, a status that puts it out of sight. A
+      mark is history even once it was undone, as any event that names the code is.
+    - Undoing the addition of a deliverable cancels it. That mark, and each undo of it (a redo brings the deliverable back,
+      and the next undo cancels it again), is no history: only the addition counts, while it stands. The cancelled
+      deliverable goes with its goal and comes back with it, cancelled.
+    - A wizard's tree is one addition: each line's event names its goal's (`tree`).
+    - An event of a record that left with its goal or its project is refused with the code to bring back first.
+    - A removal by an older version kept only the codes of what was inside. Its undo brings the node back alone, and the
+      drawer says so over its Desfazer, with the codes.
 - **Domain methods.** Each records one event, and its inverse is next to it (E-11, D-07):
 
   | Method | Event | Who | Inverse |
@@ -663,7 +681,7 @@ What the owner said of the pair comes first, before the decider is asked and aga
   | `Goal.add` (title, horizon, why, export folder, reason, evidence) | `goal_added` + `PlanChange` | the gate | `remove` |
   | `goal.add_project` (title, owner, reason, evidence) | `project_added` + `PlanChange` | the gate | `remove` |
   | `revise` (goal: title, status, horizon, why, export folder; project: title, status, owner) | `goal_revised` / `project_revised`, the before and after of what changed, + `PlanChange`; nothing changed records nothing | the gate | `revise` back to the `before` |
-  | `remove` (reason, evidence) | `goal_removed` / `project_removed`, with what it was and the codes removed inside, + `PlanChange` | the gate | adding it again, under a new code |
+  | `remove` (reason, evidence) | `goal_removed` / `project_removed`, with what it was and all that was inside it (`inside`, and its codes in `removed`), + `PlanChange` | the gate | putting it back with all of it, each on its own row and code: one `goal_added` / `project_added` that names them (`restored`) |
   | `declare_progress(pct, note:)` | `goal_progress_declared` / `project_progress_declared`, with the computed value beside it | the gate | `retract_progress` |
   | `retract_progress` | `…_progress_retracted`, with what was declared | the gate | `declare_progress` |
   | `project.add_deliverable` (title, due, weight) | `deliverable_added` | anyone present; an agent states its provenance | `mark("cancelado")` |

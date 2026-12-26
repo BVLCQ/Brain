@@ -63,7 +63,9 @@ class Events::UndosController < ApplicationController
     # anything else the inverse raised (a validation of its own, a record gone) says it could not be undone.
     def refusal_line(error)
       if error.is_a?(Event::Undoable::Refused)
-        t(error.key, scope: "events.undos.refused", why: error.why, code: error.record)
+        changes = error.changes.map { helpers.activity_line(it) }
+        changes << t("events.undos.refused.more", count: error.more) if error.more.positive?
+        t(error.key, scope: "events.undos.refused", why: error.why, code: error.record, changes: changes.join("; "))
       else
         t("events.undos.refused.failed")
       end

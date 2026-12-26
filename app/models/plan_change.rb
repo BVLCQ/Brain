@@ -1,7 +1,7 @@
 # A structural change to the planning tree (Brain 2's `plan.changed` and its PLANNING/log.md line): adding, revising
 # or removing a goal or a project. It keeps the diff, the reason, the evidence and the owner's approval: his own session,
 # or an agent relaying him with his words as the quote (D-04, D-06, ADR-0003 class 3). The node is held by its code, so
-# the change outlives a removed node, whose code is never reused (C-04). The node records the change's event.
+# the change outlives a removed node, whose code is never given to another (C-04). The node records the change's event.
 class PlanChange < ApplicationRecord
   KINDS = %w[ added revised removed ].freeze
 

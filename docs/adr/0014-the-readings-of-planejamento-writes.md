@@ -51,6 +51,20 @@ The domain methods were P1's. The rulings, the prototype's pick F of `planejamen
     actions no task builds. The two actions this task does serve leave the list, and the `goal` prompt now names them:
     `brain_planning.set_deliverable` and `brain_planning.declare_progress`. *Fallback:* a `plan.tree` read command in
     this task.
+13. **What a removal took comes back whole, under its own codes** (issue 386, 2026-12-26). C-04 says a code is never
+    reused, read here as: it never names two things. A goal whose removal is undone is the same goal, so it takes its own row
+    and code again, with its projects and deliverables, as a win he took out already does (`Win.restore`). No other
+    record is ever given them. *Fallback:* new codes for all of it, and the toast lists old and new.
+14. **The undo of an addition never takes what came after it** (issue 386). Before, it took whatever was inside by then
+    and named none of it. Now it is refused, naming what came later. A project he removed from it counts too: its own
+    undo needs the goal. A refusal names only ways out that are open, so the mark by which a deliverable's addition was
+    undone, and any undo of that mark, is no history: counted, it closed both ways he was told to take. *Fallback:* the
+    undo opens the removal's gate, which lists what goes.
+15. **A tree made at once is one addition** (issue 386): the event of each line under a goal names the goal's event. A
+    project or a deliverable he adds later, even a minute later, is another addition. *Fallback:* none.
+16. **An older removal comes back in part, and says so first** (issue 386). Its event holds only the codes of what was
+    inside, so its undo brings the goal or the project alone. The drawer says it over Desfazer, and the command's
+    text says it to an agent. *Fallback:* that undo is refused.
 
 ## Consequences
 

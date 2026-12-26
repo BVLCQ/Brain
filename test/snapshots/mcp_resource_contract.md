@@ -132,7 +132,7 @@ Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu,
 
 ### `brain_events.undo`
 
-Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta.
+Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -496,7 +496,7 @@ Declara o progresso de um objetivo ou projeto, de 0 a 100, com nota: fica ao lad
 
 ### `brain_planning.remove_goal`
 
-Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta.
+Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código não vai para outro, e desfazer traz de volta o objetivo e tudo o que saiu com ele.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
@@ -504,7 +504,7 @@ Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cit
 
 ### `brain_planning.remove_project`
 
-Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta.
+Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código não vai para outro, e desfazer traz de volta o projeto e os entregáveis que saíram com ele.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode

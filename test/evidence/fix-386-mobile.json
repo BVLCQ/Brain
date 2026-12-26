@@ -1,0 +1,19 @@
+{
+  "name": "fix-386-mobile",
+  "description": "Issue 386: the undo of a goal is refused when something inside it changed later, naming each code and who changed it; the drawer says, over Desfazer, what a removal of an older version cannot bring back, on a phone.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'owner = ->(&act) { Current.set(presence: \"owner\", actor_kind: \"owner\", &act) }; relay = ->(&act) { Current.set(presence: \"agent\", actor_kind: \"agent\", actor_name: \"claude-code\", quote: \"pode criar, sim\", via: \"mcp\", &act) }; older = owner.() { Goal.add(title: \"Feira de domingo\").tap { it.add_project(title: \"Barraca\").add_deliverable(title: \"Toldo\") } }; older.define_singleton_method(:inside) { nil }; owner.() { older.remove }; whole = owner.() { Goal.add(title: \"Oficinas de pão\").tap { it.add_project(title: \"Turma de sábado\").add_deliverable(title: \"Apostila\") } }; owner.() { whole.remove }; changed = owner.() { Goal.add(title: \"Vender para cafés\") }; relay.() { changed.add_project(title: \"Amostras\") }', then start the server. It changes nothing.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/atividade"},
+    {"wait_for": "[data-undo-leaves-out]"},
+    {"expect_text": "Desfazer traz de volta só GOAL-"},
+    {"screenshot": "fix-386-remocao-antiga-celular"},
+    {"click": "tr:has-text('Adicionou o objetivo GOAL-'):not(:has([data-undone])) [data-command=undo-entry]"},
+    {"wait_for": "#toasts .alert"},
+    {"expect_text": "mudou depois disto, e desfazer levaria as mudanças junto: Agente claude-code adicionou o projeto PROJ-"},
+    {"screenshot": "fix-386-recusado-celular"}
+  ]
+}

@@ -16,21 +16,21 @@ class Project < ApplicationRecord
   has_many :decisions, dependent: :restrict_with_exception
   has_many :wins, as: :ref, dependent: :restrict_with_exception
 
-  # The inverse of a removal (PlanNode#remove): the project as the event kept it, under its goal and a new code, with
-  # its status.
-  def self.add_again(before, reason:)
-    transaction do
-      Goal.find_node(before.fetch("goal")).add_project(title: before.fetch("title"), owner: before["owner"], reason:)
-        .tap { it.revise(status: before.fetch("status"), reason:) }
+  # The project as a removal kept it, its own or its goal's, with its deliverables (PlanNode::Restorable.put_back). Its owner
+  # is who they are now, when they were merged into somebody meanwhile.
+  def self.create_kept(kept, goal: Goal.find_by_code!(kept["goal"]))
+    goal.projects.create!(**kept.slice("id", "code", "title", "status"), owner: kept["owner"] && Person.resolve(kept["owner"])).tap do |project|
+      Array(kept["deliverables"]).each { project.deliverables.create!(it) }
     end
   end
 
-  # Brain 2's `plan add-deliverable`: a weight from 1, and a due date as people type it.
-  def add_deliverable(title:, due: nil, weight: 1, prov: nil, source: nil, occurred_on: nil)
+  # Brain 2's `plan add-deliverable`: a weight from 1, and a due date as people type it. `tree` is the event of the goal it
+  # was typed with (Setup::Tree).
+  def add_deliverable(title:, due: nil, weight: 1, prov: nil, source: nil, occurred_on: nil, tree: nil)
     transaction do
       deliverable = deliverables.create!(title: Deliverable.planned_title(:added, title), due_on: DueDate.parse(due),
         weight: Deliverable.planned_weight(:added, weight))
-      deliverable.track_event :added, prov:, source:, occurred_on:, particulars: { after: deliverable.snapshot.compact }
+      deliverable.track_event :added, prov:, source:, occurred_on:, particulars: { after: deliverable.snapshot.compact, tree: }.compact
       deliverable
     end
   end
@@ -47,6 +47,16 @@ class Project < ApplicationRecord
         reason: reason.presence || I18n.t("planning.reasons.deliverable_added", project: code), evidence:)
       deliverable
     end
+  end
+
+  # What its removal takes, and its event keeps.
+  def inside
+    { deliverables: plan_deliverables.map(&:kept) }
+  end
+
+  # All of it, as its goal's removal keeps it.
+  def kept
+    { id:, code:, **state.except(:goal), **inside }
   end
 
   def plan_deliverables
