@@ -320,6 +320,26 @@ conversa" (B-13):
 - An extension that is on goes off by the dialog of Extensões alone (Q-63 A), and one that would take another memory
   provider's place, or bring a text he has to read, goes on by its own. Both come back to the step.
 
+**Conectores e fontes** (P8-04d, ADR-0031 items 33 to 37):
+
+- `conectores` shows a card for each kind of source of the extensions that are on, with an example of what would arrive, and none
+  ticked (Q-62 A). The document a record links to is not among them: its link lists it.
+- Ticking one and Continuar lists it, by its short name, as Nova fonte does, or a repository by its folder, as Repositórios does: their
+  rules, their words, one Desfazer for the press. All that he ticked is listed or none, with each refusal beside its card. A name typed
+  and not ticked is refused in words. What he has already is shown, and changes on Fontes and on Repositórios.
+- The step says that his agent reads, by its own connectors, and that he connects each account there; Brain signs in to none (ADR-0007).
+  It says that Auto-sync does not read by those connectors yet (Q-70): the agent reads them when he is with it. It names the kinds whose
+  reading tools Brain does not know for any agent of his, by Fontes' own rule: they may be listed, and nobody reads them until he names
+  the tools on Fontes. With Repositórios git alone it says none of this, since Brain fetches those itself.
+- While Google is on, Conexões' own Sondar is here too, and comes back here. It says which agent answered, when, and of each kind whether
+  every tool that reads it was there; that the one that answered is not connected now; or why no agent can answer. A check that failed or was canceled takes no earlier answer away.
+  Nothing it says holds what he lists. The other connectors have no check.
+- An extension that is off is named with what it reads, what of his stopped with it, and the way to turn it on, which comes back here.
+- The step is settled once he has one source of an extension that is on, read or not, or a repository while Repositórios git is on.
+  Otherwise Continuar asks for one, or for Pular ("Escolher o que o agente pode ler"). With no such extension on it asks nothing: no Pular, and
+  Visão geral says there is nothing to fill in.
+- What he typed and ticked stays in that tab until it is listed, through Voltar, Sair, a dialog, a refusal and another's write.
+
 **Memória, and the failure card** (P8-04e, ADR-0031's items about memory):
 
 - `memoria` is there only while a memory extension is on. It is Configurações › Memória's own cards (mode, providers, keys, what

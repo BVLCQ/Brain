@@ -281,8 +281,8 @@ class Source < ApplicationRecord
 
   def read? = enabled && extension_on? && !toolless?
 
-  # A source that would be read, but with no tools for it (ADR-0019 item 26): neither its extension nor the owner names one,
-  # so the agent's list says none and the agent leaves it. Fontes and Saúde ask him for them.
+  # A source that would be read, but with no tools for it (ADR-0019 item 26): neither its extension, for any agent of his, nor
+  # the owner names one, so the agent's list says none and the agent leaves it. Fontes, Saúde and the setup ask him for them.
   def toolless?
     enabled && read_tools.blank? && registered_kind&.toolless? == true && extension_on?
   end

@@ -6,8 +6,9 @@ class Setup::SkipsController < Setup::BaseController
   def create
     @setup = Setup.new
     step = @setup.steps.find { it.key == params[:step] && it.skippable? } or raise ActiveRecord::RecordNotFound
-    task = Setup::Skip.new(step).open
+    # A step that asks nothing any more, since its extensions went off in another tab, leaves no task that nobody could do.
+    task = Setup::Skip.new(step).open if @setup.asks?(step)
 
-    redirect_to onward_path(step), status: :see_other, notice: t("setup.skips.create.done", code: task.code, title: task.title)
+    redirect_to onward_path(step), status: :see_other, notice: (t("setup.skips.create.done", code: task.code, title: task.title) if task)
   end
 end

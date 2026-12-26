@@ -9,7 +9,7 @@ Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say 
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
 built as twelve rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
 P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo's engine, by P8-04j; the three after
-the computer's own, about its card, way in and band, by P8-04l; the three about his agent and his extensions by P8-04c; 28 to 32 by P8-04i.
+the computer's own, about its card, way in and band, by P8-04l; the three about his agent and his extensions by P8-04c; 28 to 32 by P8-04i; 33 to 37 by P8-04d.
 
 ## Decision
 
@@ -116,6 +116,23 @@ the computer's own, about its card, way in and band, by P8-04l; the three about 
 32. **Accepting a draft adds it after what he typed, and asks nothing.** It writes nothing, and his lines are never replaced.
     The marks stay on the draft, and the editor names the marked titles once, over the lines: a line in his editor is his.
     *Fallback:* it replaces the editor, after a warning.
+33. **Conectores e fontes can be missing, and skipping it leaves a task** (P8-04d). The plan's §3.2 had it always settled; its row asks for
+    a skip that becomes the task, as the others do, and only he knows what may be read. It is settled by one source of an extension that is
+    on, one he switched off too, and asks nothing while no such extension is on: a task a skip left then stays open, since nothing was listed. *Fallback:* always settled, with no Pular.
+34. **What he types is the source's short name**, the one thing a source has today that says what to read. The pick draws "o que ler", in his
+    words, which is P4-13d's (`target`); the kind's example is only a placeholder, never a value, since it is the bakery's.
+    *Fallback:* the field waits for P4-13d.
+35. **A kind whose tools Brain does not know may still be listed**, said beside it, in the notice and in the list. "Knows" is the one rule of
+    Fontes, Saúde and Visão geral too (ADR-0019 item 26): for any agent that reaches Brain, or, while none does, for any at all.
+    No round reads through an agent's connectors yet (Q-70), so which agent does the rounds does not matter, and the step and the
+    notice say so.
+    *Fallback:* such a kind has no tick until its tools are named.
+36. **The connector's check never holds a source.** Its answer may be old, or miss a tool the agent has, so it informs only.
+    The check now asks the first connected agent that can answer with no tool; before, one connected earlier that cannot
+    made it fail. The run keeps who answered, and the step and Conexões name that agent. What it has is not shown while it
+    is not connected. *Fallback:* a kind whose tools were not found has no tick.
+37. **What he typed there is kept in the tab, not in Brain** (`kept_form`), and goes when it is listed. A half-typed name is no fact.
+    *Fallback:* the browser asks before he leaves.
 
 ## Consequences
 

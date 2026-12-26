@@ -9,6 +9,7 @@ class Setup
     Step.new(key: "sobre", group: "voce", informs: true),
     Step.new(key: "agente", group: "conexoes", informs: true),
     Step.new(key: "extensoes", group: "conexoes", informs: false),
+    Step.new(key: "conectores", group: "conexoes", informs: true),
     Step.new(key: "memoria", group: "conexoes", informs: true),
     Step.new(key: "maquina", group: "cerebro", informs: false),
     Step.new(key: "app", group: "cerebro", informs: false),
@@ -19,8 +20,8 @@ class Setup
   DEMO = "ver-a-demo".freeze
 
   # A step and where the owner stands in it: `settled`; `skipped`, with the task that waits for him; `under_way`, while a job of
-  # its runs; or `missing`.
-  Line = Data.define(:step, :standing, :task)
+  # its runs; or `missing`. `asks` is whether it asks for what only he knows (asks?).
+  Line = Data.define(:step, :standing, :task, :asks)
 
   class << self
     # Whether this Brain has not met its owner yet: his first run, which opens the wizard. Before P8-04a only the import and
@@ -77,7 +78,7 @@ class Setup
   def lines
     @lines ||= steps.map do |step|
       task = skipped[step.path]
-      Line.new(step:, task:, standing: task ? :skipped : standing_of(step))
+      Line.new(step:, task:, asks: asks?(step), standing: task ? :skipped : standing_of(step))
     end
   end
 
@@ -99,9 +100,14 @@ class Setup
     steps.find { it.path == address }
   end
 
+  # Whether a step asks for what only he knows. Conectores e fontes does while an extension that reads sources is on.
+  def asks?(step)
+    step.informs && (step.key != "conectores" || SourceChoices.kinds.any?)
+  end
+
   # A step that asks nothing of the owner has nothing to be missing.
   def settled?(step)
-    !step.informs || (step.key == "memoria" ? memory.settled? : settled_steps.fetch(step.key))
+    !asks?(step) || (step.key == "memoria" ? memory.settled? : settled_steps.fetch(step.key))
   end
 
   # His choice of memory, read once for the page and the list of steps.
@@ -126,6 +132,7 @@ class Setup
         "voce" => Person.exists?(owner: true) && Profile.exists? && Shift.exists?,
         "sobre" => Profile.where.not(about: [ nil, "" ]).exists? || Answers.originals.exists?,
         "agente" => AgentChoice.connected?,
+        "conectores" => SourceChoices.any_listed?,
         "planejamento" => Goal.exists?
       }
     end

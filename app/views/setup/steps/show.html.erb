@@ -33,7 +33,7 @@
     <% if @step.purpose %><p class="mt-1 text-sm text-muted"><%= @step.purpose %></p><% end %>
     <% if skipped %>
       <p role="status" class="alert alert-soft alert-warning mt-3 py-2 text-sm" data-skipped>
-        <span><%= t("setup.skips.waiting", title: @step.skipping) %> <%= link_to skipped.code, task_path(skipped), class: "b-code" %></span>
+        <span><%= t(@setup.asks?(@step) ? "waiting" : "open", scope: "setup.skips", title: @step.skipping) %> <%= link_to skipped.code, task_path(skipped), class: "b-code" %></span>
       </p>
     <% end %>
   </header>
@@ -43,7 +43,7 @@
   <footer class="mt-2 flex flex-wrap items-center gap-2 border-t border-base-300 pt-4">
     <% if back %><%= hotkey_link_to t("setup.frame.back"), back.path, key: "v", class: "btn btn-ghost" %><% end %>
     <span class="flex-1"></span>
-    <% if @step.skippable? %>
+    <% if @step.skippable? && @setup.asks?(@step) %>
       <%= hotkey_button_to t("setup.skips.skip", title: @step.skipping), setup_skip_path(@step.key), key: "u",
         class: "btn btn-ghost btn-sm h-auto min-h-8 max-w-full py-1 text-left whitespace-normal", form: { class: "contents" }, data: { command: "setup-skip" } %>
     <% end %>

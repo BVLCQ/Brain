@@ -103,7 +103,7 @@ class SetupMobileTest < MobileSystemTestCase
   test "fits a phone, with the step on one line" do
     Setup.new.steps.map(&:path).each do |path|
       visit path
-      assert_text(/Passo \d de #{Setup.new.steps.size}/)
+      assert_text(/Passo \d+ de #{Setup.new.steps.size}/)
       assert_no_selector "nav[aria-label='Passos da configuração']", visible: true
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), path
       # The same with wider letters, as other systems' fonts have: this Mac's let a row pass that CI's Linux does not.

@@ -216,7 +216,8 @@ Instalar como app (P8-04g) has `u` (Agora não), and its panel, there and on Apa
 only while the browser offers it) and `o` (Usa outro navegador?).
 Seu agente has `a`, `b`… (Escolher, on the cards in their order, while he has picked none), then `o` (Conectar) or `p` (Testar
 agora), as on Agentes, and the live job's `t`, `c` and `x`; a stage folded away takes its keys with it. On O que você quer usar
-the switches are reached by Tab. Memória has
+the switches are reached by Tab. Conectores e fontes has `s` (Sondar as ferramentas, as on Conexões, while Google is on and an agent
+can answer) and the live job's `t`, `c` and `x`; its ticks, fields and links are reached by Tab. Memória has
 `i` (Instalar a memória) or `p` (Reparar, when the server does not answer), the live job's `t`, `c` and `x`, and `d` (Copiar
 diagnóstico) on the failure's card; the modes and the providers are reached by Tab, as on Configurações › Memória. On
 Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While Brain has no

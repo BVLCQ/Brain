@@ -9,6 +9,7 @@ class Configurations::ConnectionsController < Configurations::BaseController
 
   def show
     @probe = Connections::Probe.latest(Connections::Probe::CONNECTION)
+    @probed = @probe&.harness
     @probe_active = Connections::Probe.probe_active?
     @google_on = Brain::Extensions.on?(Connections::Probe::CONNECTION)
     @agent_names = Harness.connected.order(:name).pluck(:name)

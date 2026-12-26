@@ -143,6 +143,12 @@ class Connections::Probe < ApplicationRecord
 
   def ok? = status == "ok"
 
+  # The agent that answered, or nil: its run keeps it, and of a run from before P8-04d nobody knows. Probes run one at a time,
+  # so the run is the last one that started before this row.
+  def harness
+    Run.where(kind: "connection_probe", created_at: ..created_at).order(:id).last&.harness
+  end
+
   # The tools' full names, as the agent reports them: what a door's declared list is matched against.
   def tool_names
     tools.pluck("name")

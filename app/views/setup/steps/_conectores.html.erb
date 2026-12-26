@@ -1,0 +1,50 @@
+<%# Conectores e fontes, the owner's pick D of `wz-conectores` ("Com a prévia do que chega"): a card per kind of source of the
+    extensions that are on, with an example of what would arrive. What he ticks is listed by Continuar, as Nova fonte and
+    Acompanhar list it; what he has already is shown, and changes on Fontes and on Repositórios. What he typed stays in the
+    tab until it is sent. %>
+<% cards = @choices.cards %>
+<%= form_with url: setup_source_choices_path, id: "sources", class: "flex flex-col gap-3", data: { controller: "requires kept-form",
+      kept_form_key_value: "setup-sources", kept_form_refused_value: @choices.given?,
+      action: "input->kept-form#keep change->kept-form#keep turbo:submit-end->kept-form#sent turbo:render@document->kept-form#rendered turbo:render@document->requires#count" } do %>
+  <% if (refusal = @missing || @choices.error || (t("setup.source_choices.refused") if cards.any?(&:error))) %>
+    <p id="sources-missing" role="alert" tabindex="-1" class="alert alert-soft alert-error"><%= refusal %></p>
+  <% end %>
+
+  <% if cards.any? %>
+    <p class="text-sm" role="status">
+      <span class="font-semibold" data-requires-target="count" data-on="<%= cards.sum { it.listed.size } %>"><%= @choices.count %></span>
+      <%= t("setup.source_choices.count") %>
+    </p>
+    <% if @choices.by_agent? %><p id="sources-hint" class="text-xs text-muted"><%= t("setup.source_choices.name_hint") %></p><% end %>
+    <%= render partial: "setup/steps/source_card", collection: cards, as: :card, locals: { choices: @choices } %>
+  <% else %>
+    <p class="alert alert-soft alert-info text-sm" data-no-sources><%= t("setup.source_choices.empty") %></p>
+  <% end %>
+<% end %>
+
+<% if @choices.by_agent? %>
+  <%= render "setup/steps/connector", choices: @choices, connector: @connector, findings: @findings %>
+<% end %>
+
+<% if @choices.off.any? %>
+  <section class="flex flex-col gap-2" aria-labelledby="sources-off">
+    <h2 id="sources-off" class="text-sm font-semibold"><%= t("setup.source_choices.outside.title") %></h2>
+    <ul class="flex flex-col gap-2">
+      <% @choices.off.each do |extension, kinds| %>
+        <% stopped = @choices.stopped(kinds) %>
+        <li class="flex flex-wrap items-center gap-2 text-sm" data-extension-off="<%= extension %>">
+          <span class="min-w-0 flex-1">
+            <%= kinds.first.extension_title %><% if (labels = kinds.map(&:label)) != [ kinds.first.extension_title ] %>: <%= labels.to_sentence %><% end %>
+            <% if stopped.any? %><span class="block text-xs text-warning"><%= t("setup.source_choices.outside.stopped", count: stopped.size) %></span><% end %>
+          </span>
+          <%= link_to t("configurations.extensions.switch.turn_on", title: kinds.first.extension_title), new_settings_extension_activation_path(extension, return_to: @step.path),
+            class: "btn btn-xs h-auto max-w-full whitespace-normal", data: { command: "source-extension-on" } %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<% content_for :onward do %>
+  <%= tag.button t("setup.frame.onward"), type: "submit", form: "sources", class: "btn btn-primary", **hotkey_options("mod+enter") %>
+<% end %>

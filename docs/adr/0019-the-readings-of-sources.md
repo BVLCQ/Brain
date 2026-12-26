@@ -184,6 +184,8 @@ overrule:
     ready with one that no agent has. Whether his tool only reads is not judged here (P4-13e), and the names a source already
     has stay, through an edit and an undo. The names go into the extension once a run has shown them, and every source
     without a list of its own has them at once (item 21).
+    Since P8-04d the same is said of a kind that ships names, when it ships none for any agent that reaches Brain: a Gmail
+    source with only a Codex connected. While no agent does, a kind that ships names for some agent waits for none.
     - *Fallback:* ship the plan's names. A wrong one is refused by the agent, and the source shows as not read.
 27. **The upgrade turns no extension on.** A Slack, Jira or Granola source listed before these extensions existed was never
     read (item 3) and was shown stopped. It stays whole, valid and by the same name, still stopped, with **Ligar** on its

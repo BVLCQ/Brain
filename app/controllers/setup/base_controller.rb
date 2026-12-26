@@ -18,6 +18,7 @@ class Setup::BaseController < ApplicationController
       when "sobre" then load_answers(form)
       when "agente" then load_agents
       when "extensoes" then @choices = form || Setup::ExtensionChoices.new
+      when "conectores" then load_sources(form)
       when "memoria" then load_memory
       when "maquina" then load_machine
       when "app" then @browser = BrowserName.of(request)
@@ -77,6 +78,14 @@ class Setup::BaseController < ApplicationController
       @given, @given_digests = given.first(5), given.map(&:sha256)
       @agent = Setup::PlanDraft.agent
       @no_agent = Setup::PlanDraft.unavailable_reason
+    end
+
+    def load_sources(choices)
+      @choices = choices || Setup::SourceChoices.new
+      if Brain::Extensions.on?(Connections::Probe::CONNECTION)
+        @connector = Setup::ConnectorCheck.new
+        @findings = @connector.answer ? @connector.findings(@choices.cards.map(&:kind)) : []
+      end
     end
 
     def load_memory

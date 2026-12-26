@@ -5,6 +5,11 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [ "choice", "count" ]
 
+  // Ticks that another controller put back before this one was there count too (kept_form_controller.js).
+  connect() {
+    this.count()
+  }
+
   follow({ target }) {
     this.choiceTargets.forEach((choice) => {
       if (!choice.disabled && this.#follows(choice, target)) choice.checked = target.checked
@@ -14,6 +19,8 @@ export default class extends Controller {
 
   // Again after a live refresh too, which writes the server's own count and keeps his ticks (live_controller.js).
   count() {
+    if (!this.hasCountTarget) return
+
     this.countTarget.textContent = Number(this.countTarget.dataset.on) + this.choiceTargets.filter((choice) => choice.checked).length
   }
 

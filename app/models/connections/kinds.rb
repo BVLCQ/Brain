@@ -31,9 +31,11 @@ module Connections::Kinds
 
   def probe(run)
     connection = run.arguments["connection"]
-    harness = Harness.order(:id).to_a.select(&:connected?).find { it.agent.restrictable? }
-    raise Run::Failure, I18n.t("connections.probe.failures.no_agent") unless harness
+    # The one that can answer with no tool at all, whichever was connected first. The run keeps it, to say who answered.
+    harness = Harness::AgentStep.agent(tools: Harness::Restriction::NO_TOOLS)
+    raise Run::Failure, Harness::AgentStep.unavailable_reason(tools: Harness::Restriction::NO_TOOLS).upcase_first unless harness
 
+    run.record_harness(harness)
     result = run_the_agent(harness, run)
     raise Run::Failure, timed_out_message(result) unless result.ok
 

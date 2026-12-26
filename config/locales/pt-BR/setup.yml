@@ -25,6 +25,7 @@ pt-BR:
       sobre: "Sobre você"
       agente: "Seu agente"
       extensoes: "O que você quer usar"
+      conectores: "Conectores e fontes"
       memoria: "Memória"
       maquina: "A máquina"
       app: "Instalar como app"
@@ -35,6 +36,7 @@ pt-BR:
       sobre: "Sobre você"
       agente: "Seu agente"
       extensoes: "O que você quer usar"
+      conectores: "Conectores e fontes"
       memoria: "Memória"
       maquina: "A máquina"
       app: "Instalar como app"
@@ -45,6 +47,7 @@ pt-BR:
       sobre: "Conte do seu trabalho ou envie um documento. O agente propõe o perfil; você confere e aplica."
       agente: "O agente que trabalha com o Brain. O Brain encontra os deste computador e destaca; quem escolhe e conecta é você."
       extensoes: "As extensões oficiais, uma frase cada. Marque o que quer; dá para mudar depois em Configurações › Extensões."
+      conectores: "O que o agente pode ler. Só o que está listado é lido."
       memoria: "Como o Brain lembra do que você guarda. O modo, quem processa e a chave, se precisar, ficam aqui juntos."
       maquina: "Quando o Auto-sync roda e se o Brain liga junto com o sistema."
       app: "Uma janela só do Brain, com ícone próprio. Opcional."
@@ -63,12 +66,14 @@ pt-BR:
     skips:
       skip: "Pular · vira a tarefa “%{title}”"
       waiting: "Você pulou este passo, e ele virou a tarefa “%{title}”. Fazer o passo e continuar fecha a tarefa."
+      open: "Você pulou este passo, e ele virou a tarefa “%{title}”, que continua aberta."
       origin: "Configuração"
       done: "Feito na Configuração, no passo “%{step}”"
       no_owner: "Primeiro diga quem é você: a tarefa precisa de um dono."
       tasks:
         sobre: "Completar seu perfil"
         agente: "Conectar seu agente"
+        conectores: "Escolher o que o agente pode ler"
         memoria: "Configurar a memória"
         planejamento: "Cadastrar seus objetivos e projetos"
       create:
@@ -250,6 +255,51 @@ pt-BR:
       refusals:
         unknown: "Uma das extensões escolhidas não está nesta lista. Nada foi ligado: confira e continue de novo."
         asks: "%{title} pede uma confirmação própria. Nada foi ligado: desmarque e ligue pela chave dela."
+    source_choices:
+      count: "na lista, com o que você marcou. Cada uma vira uma linha em Configurações › Fontes ou Repositórios."
+      empty: "Nenhuma fonte para listar: nenhuma extensão que lê fontes está ligada. Sem fontes, você põe reuniões e documentos à mão em Documentos."
+      from: "vem de %{title}"
+      example: "Ex.: %{name}"
+      name_hint: "O nome curto diz ao agente o que ler: o canal, a pasta, a agenda. Minúsculas, números, ponto, sublinhado e hífen. Para listar outra do mesmo tipo, volte aqui ou use Configurações › Fontes."
+      sample: "Chegaria assim: “%{text}”"
+      tools_unknown: "Pode listar agora, mas ninguém lê ainda: o Brain não sabe com que ferramentas o seu agente lê isto. Peça a ele os nomes e coloque-os em Configurações › Fontes, em Editar."
+      listed: "Já na lista"
+      switched_off: "você parou esta leitura"
+      waiting: "espera os nomes das ferramentas"
+      manage:
+        sources: "Mudar em Configurações › Fontes"
+        repositories: "Mudar em Configurações › Repositórios"
+      outside:
+        title: "Fora da lista: a extensão está desligada"
+        stopped:
+          one: "1 que você já tem está parada."
+          other: "%{count} que você já tem estão paradas."
+      refused: "Nada entrou na lista. Veja o que corrigir, abaixo."
+      missing: "Marque o que pode ser lido e continue, ou pule este passo"
+      refusals:
+        unticked: "Você escreveu aqui, mas não marcou. Marque para listar, ou apague."
+      create:
+        done:
+          one: "Na lista: %{names}."
+          other: "Na lista: %{names}."
+        waiting:
+          one: "%{names} ainda não é lida: faltam os nomes das ferramentas, em Configurações › Fontes."
+          other: "%{names} ainda não são lidas: faltam os nomes das ferramentas, em Configurações › Fontes."
+    connector:
+      title: "Quem lê é o seu agente"
+      text: "Ele lê pelos conectores dele. O Brain não entra em conta nenhuma e não guarda senha nem chave delas."
+      unattended: "O Auto-sync ainda não lê pelos conectores do seu agente: ele lê estas fontes quando você está com ele."
+      do: "Falta uma parte sua, no próprio agente: conecte lá a conta de cada fonte que você listar."
+      no_agent: "Nenhum agente conectado ainda. O que você listar fica guardado, e ninguém lê até você conectar um no passo"
+      answered: "Em %{on}, o %{agent} disse o que o conector do Google dele tem:"
+      found: "ferramentas encontradas"
+      missing: "faltam ferramentas"
+      gone: "Em %{on}, o %{agent} respondeu, mas não está conectado agora: conecte-o de novo para ver aqui o que ele tem."
+      someone: "agente"
+      nothing: "Em %{on}, o %{agent} respondeu que não vê ferramenta nenhuma do Google. Confira no próprio agente se a conta está conectada. Você pode listar mesmo assim."
+      unasked: "O Brain ainda não sabe se o seu agente tem o conector do Google. Sondar pergunta a ele, sem ler nada da sua conta."
+      unavailable: "O Brain não consegue perguntar ao seu agente se ele tem o conector do Google. Você pode listar mesmo assim. Motivo: %{reason}"
+      others: "O Brain só sabe sondar o conector do Google. Os outros, confira no próprio agente."
     memory:
       choose: "Escolha um modo. Para começar, o recomendado é embed (local): o Brain encontra pelo sentido, neste computador e de graça."
       standing: "Memória"

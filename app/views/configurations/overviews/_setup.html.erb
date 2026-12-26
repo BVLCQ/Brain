@@ -5,7 +5,7 @@
     <p class="text-sm text-muted"><%= t("setup.card.text") %></p>
     <ol class="grid gap-x-4 md:grid-cols-2">
       <% lines.each do |line| %>
-        <% standing = line.step.informs || line.task ? line.standing : :nothing %>
+        <% standing = line.asks || line.task ? line.standing : :nothing %>
         <li class="min-w-0" data-setup-step="<%= line.step.key %>" data-standing="<%= standing %>">
           <%= link_to line.step.path, class: "link-hover flex items-center gap-2 py-1" do %>
             <span class="<%= class_names("status shrink-0", "status-success": standing == :settled, "status-info": standing == :under_way, "status-warning": standing.in?(%i[ missing skipped ])) %>" aria-hidden="true"></span>

@@ -1,0 +1,45 @@
+<%# One kind of source: the tick, what to call it (or the folder of a repository), and an example of what would arrive. The tick
+    and the field are there whatever he has listed, so a live refresh never takes away what he is typing. %>
+<% id, prefix, listed = "source_#{card.key}", "source_choices[#{card.key}]", card.listed %>
+<section id="<%= id %>" class="card border border-base-300 bg-base-100" aria-labelledby="<%= id %>_label" data-source-choice="<%= card.key %>">
+  <div class="card-body gap-3 p-4 sm:flex-row">
+    <div class="flex flex-col items-start gap-1 sm:w-44 sm:shrink-0">
+      <label class="flex items-start gap-2">
+        <%= check_box_tag "#{prefix}[read]", "1", card.ticked, id: "#{id}_read", class: "checkbox checkbox-sm shrink-0",
+          data: { requires_target: "choice", action: "requires#count" } %>
+        <span id="<%= id %>_label" class="font-semibold wrap-anywhere"><%= card.label %></span>
+      </label>
+      <% if card.extension_title != card.label %><span class="badge badge-ghost badge-sm h-auto max-w-full whitespace-normal"><%= t("setup.source_choices.from", title: card.extension_title) %></span><% end %>
+    </div>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <label for="<%= id %>_name" class="text-sm"><%= card.repository? ? t("configurations.repositories.show.path_field") : t("forms.settings.source_add.fields.name.label") %></label>
+      <%= text_field_tag "#{prefix}[name]", card.name, id: "#{id}_name", class: class_names("input input-sm w-full", "input-error": card.error), maxlength: card.repository? ? 1_000 : 64,
+        placeholder: (t("setup.source_choices.example", name: card.target_hint.parameterize) unless card.repository?), autocomplete: "off", autocapitalize: "off", spellcheck: false,
+        aria: { describedby: [ ("#{id}_error" if card.error), card.repository? ? "#{id}_hint" : "sources-hint" ].compact.join(" "), invalid: (true if card.error) } %>
+      <% if card.error %><p id="<%= id %>_error" class="text-sm text-error wrap-anywhere"><%= card.error %></p><% end %>
+      <% if card.repository? %><p id="<%= id %>_hint" class="text-xs text-muted"><%= t("configurations.repositories.show.add_note") %></p><% end %>
+      <p class="text-sm text-muted" data-sample><%= t("setup.source_choices.sample", text: card.sample.tr("“”", "‘’")) %></p>
+      <% if card.kind.toolless? %><p class="text-xs text-warning" data-tools-unknown><%= t("setup.source_choices.tools_unknown") %></p><% end %>
+
+      <% if listed.any? %>
+        <div class="mt-1 border-t border-line-soft pt-2 text-sm" data-listed>
+          <p class="font-medium"><%= t("setup.source_choices.listed") %></p>
+          <ul>
+            <% listed.each do |item| %>
+              <li class="wrap-anywhere">
+                <% if item.is_a?(Source) %>
+                  <%= item.key %> <span class="text-xs text-muted">· <%= item.enabled ? t("configurations.sources.show.last_read", when: settings_time(item.last_pulled_at)) : t("setup.source_choices.switched_off") %></span>
+                  <% if item.toolless? %><span class="text-xs text-warning">· <%= t("setup.source_choices.waiting") %></span><% end %>
+                <% else %>
+                  <%= item.name %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+          <%= link_to t(card.repository? ? "repositories" : "sources", scope: "setup.source_choices.manage"), card.repository? ? settings_repositories_path : settings_sources_path, class: "link text-xs" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>

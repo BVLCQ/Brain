@@ -96,7 +96,7 @@
           <section aria-labelledby="connection-tools">
             <h3 id="connection-tools" class="text-sm font-semibold">
               <%= t(".tools") %>
-              <span class="text-xs font-normal text-muted"><%= settings_time(@probe.created_at) %></span>
+              <span class="text-xs font-normal text-muted"><%= [ settings_time(@probe.created_at), (t(".answered_by", agent: @probed.name) if @probed) ].compact.join(" · ") %></span>
             </h3>
             <% if @probe.tools.empty? %>
               <p class="text-sm text-muted"><%= t(".tools_empty") %></p>

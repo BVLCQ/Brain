@@ -119,7 +119,7 @@ class Setup::MemoryChoiceTest < ActiveSupport::TestCase
   test "is a step only while a memory extension is on, in its place, and says when its job is under way" do
     line = -> { Setup.new.lines.find { it.step.key == "memoria" } }
     keys = Setup.new.steps.map(&:key)
-    assert_equal "extensoes", keys[keys.index("memoria") - 1]
+    assert_equal "conectores", keys[keys.index("memoria") - 1]
     assert_equal :missing, line.call.standing
     choose "embed"
     memory_run(:queued)

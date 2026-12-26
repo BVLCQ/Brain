@@ -37,6 +37,8 @@ Rails.application.config.filter_parameters += [
   /\Atree\z/,
   # What he describes there, or the file he gives, by name, for his agent to draft them from (P8-04i).
   /\Aplan_request\z/,
+  # The short names he gives his sources there, and the folders of his repositories, which are the machine's paths (P8-04d).
+  /\Asource_choices\z/,
   # The files and folders the owner drops (P3-12), by their paths on his machine. An address typed by hand has them under
   # the whole name, `document[paths][]`, which the "Started" line keeps as it was typed.
   /(?:\A|\[|%5B)paths(?:\z|[\[\]]|%5[BD])/i

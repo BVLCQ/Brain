@@ -261,6 +261,7 @@ Rails.application.routes.draw do
     resource :answers, only: :create, path: "sobre"
     resource :agent, only: :create, path: "agente"
     resource :extension_choices, only: :create, path: "extensoes"
+    resource :source_choices, only: :create, path: "conectores"
     resource :memory, only: :create, path: "memoria"
     resource :memory_install, only: :create, path: "memoria/instalacao"
     resource :tree, only: :create, path: "planejamento"

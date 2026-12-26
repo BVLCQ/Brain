@@ -4663,7 +4663,6 @@ pt-BR:
         uma leitura da sua lista de ferramentas.
       failures:
         unreadable: "A resposta do agente não trouxe a lista de ferramentas como um documento JSON. Tente de novo."
-        no_agent: "Nenhum agente conectado em Agentes: a sondagem não corre."
         timed_out: "O agente não respondeu a tempo: a sondagem parou. Tente de novo."
         exit: "O agente saiu com o código %{code} antes de responder: a sondagem parou. Tente de novo."
   # A door run through the agent (P6-01b, spec/06 §2, ADR-0007): the prompt, built from the approved payload alone
@@ -5344,6 +5343,7 @@ pt-BR:
           replace_file_content: "Este conector não reescreve o conteúdo de um arquivo no lugar: a exportação em Markdown vai como Doc, reescrita pelas ferramentas de Docs, e a HTML por uma pasta do Drive para desktop."
           private_event_mark: "Este conector não grava propriedade privada num evento: a marca do Brain vai na descrição (brain:FOCUS-####)."
         tools: "As ferramentas do Google na última sondagem"
+        answered_by: "respondeu: %{agent}"
         tools_empty: "A sondagem não achou ferramentas do Google no conector. Confira em Agentes se o seu agente tem o conector Google, e sonde de novo."
         tool_table:
           tool: "Ferramenta"

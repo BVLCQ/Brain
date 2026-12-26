@@ -71,7 +71,7 @@ class Connections::KindsTest < ActiveSupport::TestCase
     run = Run.find_by(kind: "connection_probe")
 
     assert run.failed?
-    assert_equal I18n.t("connections.probe.failures.no_agent"), run.steps.last.message
+    assert_equal "Nenhum agente conectado em Agentes", run.steps.last.message
     assert_empty Connections::Probe.where(connection: "google")
     assert_empty @machine.calls.select { it.argv.first.end_with?("/claude") }
   end
@@ -96,6 +96,29 @@ class Connections::KindsTest < ActiveSupport::TestCase
     assert_empty @machine.calls.select { it.argv.first.end_with?("/claude") }, "nothing started"
   end
 
+  test "asks the agent that can answer with no tool, though one that cannot was connected first (P8-04d)" do
+    Harness.delete_all
+    connect_agent("hermes")
+    connect_agent
+    @machine.answer = ->(_call) { probe_result(%({"tools": []})) }
+    acting_as(:owner) { Run.start(:connection_probe, arguments: { connection: "google" }) }
+    perform_enqueued_jobs
+
+    assert Run.find_by(kind: "connection_probe").succeeded?
+    assert_predicate Connections::Probe.latest("google"), :ok?
+    assert_equal "Claude Code", Connections::Probe.latest("google").harness.name
+  end
+
+  test "says why, when the only agent connected is one that cannot answer (P8-04d)" do
+    Harness.delete_all
+    connect_agent("codex")
+    acting_as(:owner) { Run.start(:connection_probe, arguments: { connection: "google" }) }
+    perform_enqueued_jobs
+    message = Run.find_by(kind: "connection_probe").steps.last.message
+    assert_match(/Codex está conectado, mas/, message)
+    assert_no_match(/nenhum agente/i, message)
+  end
+
   test "with only a hermes connected, the probe run refuses before anything starts, in Brain's words (P6-01a)" do
     harnesses(:claude_code).update!(mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false)
     connect_agent("hermes")
@@ -107,8 +130,8 @@ class Connections::KindsTest < ActiveSupport::TestCase
 
     run = Run.find_by(kind: "connection_probe")
     assert run.failed?
-    assert_equal I18n.t("harnesses.refusals.no_tools_unsupported"), run.steps.last.message,
-      "a harness that cannot run tool-less yet is refused, never a probe that mounts Brain's tools"
+    assert_match(/Hermes está conectado, mas .*sem dar nenhuma ferramenta/, run.steps.last.message,
+      "a harness that cannot run tool-less yet is refused, never a probe that mounts Brain's tools")
     assert_empty @machine.calls.select { it.argv.first.end_with?("/hermes") }, "nothing ran"
   end
 

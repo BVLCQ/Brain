@@ -1,0 +1,53 @@
+<%# Who reads: his agent, by its own connectors (ADR-0007). Brain signs in to nothing and calls none, so what he has to do in
+    the agent is said here. For Google there is Conexões' own Sondar, which asks the agent what it has; the other
+    connectors have none. Nothing here holds what he lists. The button he pressed goes off while its job runs, so the focus goes to
+    the title. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="connector" data-connector
+  data-controller="refocus" data-action="turbo:submit-start->refocus#expect turbo:render@document->refocus#land">
+  <div class="card-body gap-2 p-4">
+    <h2 id="connector" class="font-semibold" tabindex="-1" data-refocus-target="landing"><%= t("setup.connector.title") %></h2>
+    <p class="text-sm"><%= t("setup.connector.text") %></p>
+    <p class="text-sm" data-unattended><%= t("setup.connector.unattended") %></p>
+    <p class="text-sm"><%= t("setup.connector.do") %></p>
+
+    <% if choices.agents.empty? %>
+      <p class="text-sm text-warning" data-no-agent><%= t("setup.connector.no_agent") %> <%= link_to t("setup.names.agente"), "#{Setup::Step::PATH}agente", class: "link" %></p>
+    <% end %>
+
+    <% if connector %>
+      <% unavailable, answer, run = connector.unavailable, connector.answer, connector.run %>
+      <% said = { on: settings_time(answer.created_at), agent: connector.answered_by&.name || t("setup.connector.someone") } if answer %>
+      <h3 class="mt-2 text-sm font-semibold"><%= t("configurations.connections.show.google") %></h3>
+      <% if answer %>
+        <% if answer.tools.empty? %>
+          <p class="text-sm text-warning" data-connector-answer="nothing"><%= t("setup.connector.nothing", **said) %></p>
+        <% elsif findings.empty? %>
+          <p class="text-sm text-muted" data-connector-answer="gone"><%= t("setup.connector.gone", **said) %></p>
+        <% else %>
+          <p class="text-sm" data-connector-answer="found"><%= t("setup.connector.answered", **said) %></p>
+          <ul class="text-sm">
+            <% findings.each do |kind, found| %>
+              <li data-finding="<%= kind.key %>" data-found="<%= found %>"><%= kind.label %>: <span class="<%= found ? "text-success" : "text-warning" %>"><%= t(found ? "found" : "missing", scope: "setup.connector") %></span></li>
+            <% end %>
+          </ul>
+        <% end %>
+      <% elsif !run && !unavailable %>
+        <p class="text-sm text-muted" data-connector-answer="none"><%= t("setup.connector.unasked") %></p>
+      <% end %>
+
+      <% if unavailable && !connector.busy? %>
+        <% unless choices.agents.empty? %><p class="text-sm text-muted" data-connector-unavailable><%= t("setup.connector.unavailable", reason: unavailable) %></p><% end %>
+      <% else %>
+        <div>
+          <%= hotkey_button_to t(answer || run ? "probe_again" : "probe", scope: "configurations.connections.show"), settings_connection_probe_path, key: "s", params: { return_to: @step.path },
+            class: "btn btn-sm h-auto max-w-full whitespace-normal", form: { class: "contents" }, data: { command: "connection-probe" }, disabled: connector.busy? %>
+        </div>
+      <% end %>
+      <%= render "runs/run", run:, activity: false if run %>
+    <% end %>
+
+    <% if choices.cards.any? { !it.repository? && it.kind.extension != Connections::Probe::CONNECTION } %>
+      <p class="text-xs text-muted" data-connector-others><%= t("setup.connector.others") %></p>
+    <% end %>
+  </div>
+</section>

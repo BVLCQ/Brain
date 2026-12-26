@@ -139,7 +139,7 @@ class SetupConnectionsMobileTest < MobileSystemTestCase
   test "fits a phone, with an agent picked, another of his own, and the switches" do
     [ "agente", "agente?agente=codex", "agente?agente=outro", "extensoes" ].each do |path|
       visit "/configuracao/#{path}"
-      assert_text(/Passo \d de #{Setup.new.steps.size}/)
+      assert_text(/Passo \d+ de #{Setup.new.steps.size}/)
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), path
       assert_no_axe_violations
     end

@@ -13,6 +13,11 @@ class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample
     # The kind as registered, or nil when no loaded extension reads it: one that is gone from this Brain, or never was here.
     def find(key) = all.find { it.key == key.to_s }
 
+    # The agents of his that reach Brain, by kind; one Brain does not connect by itself, which has only a token, is nil.
+    def agents
+      Harness.connected.order(:id).pluck(:agent_kind) + (AccessToken.active.for_other_agent.exists? ? [ nil ] : [])
+    end
+
     # The hard signals (G-07) his stopped sources would bring, each with the titles of their extensions, unless another
     # source of his that is read brings the same one: a meeting from Granola while Google is off. A followed repository is
     # a source too (ADR-0019 item 13). What he never listed is never said to have stopped.
@@ -28,7 +33,7 @@ class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample
     private
       # The kinds that Repositórios' list feeds, while he follows a repository.
       def of_repositories
-        Repository.exists? ? all.select { it.extension == AutoSync::Steps::REPOSITORIES } : []
+        Repository.exists? ? all.select(&:repository?) : []
       end
 
       def from(entries)
@@ -49,9 +54,18 @@ class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample
   # The tools an agent of this kind reads it with unless the owner named others: none for an agent nobody proved (P0-07).
   def tools_for(agent) = read_tools.fetch(agent.to_s, [])
 
-  # Whether his agent reads it with tools that nobody named (ADR-0019 item 26). An extension with a routine of its own, as
+  # Whether nobody named the tools his agents read it with (ADR-0019 item 26): not one of those that reach Brain has any,
+  # whichever was connected first, or, while none does, no agent at all. An extension with a routine of its own, as
   # Repositórios git, reads it itself.
-  def toolless? = read_tools.empty? && manifest.routines.none?
+  def toolless?
+    return false if manifest.routines.any?
+
+    agents = self.class.agents
+    agents.empty? ? read_tools.empty? : agents.none? { tools_for(it).any? }
+  end
+
+  # Whether Brain reads it itself, from the folders on Repositórios (ADR-0019 item 13).
+  def repository? = extension == AutoSync::Steps::REPOSITORIES
 
   private
     def manifest = Brain::Extensions.registry.manifest(extension)

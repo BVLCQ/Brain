@@ -27,10 +27,11 @@ class Setup::ExtensionChoicesPageTest < ActionDispatch::IntegrationTest
     assert_no_broken_text
   end
 
-  test "turns the choice on in one press, goes to the step that came on, and one Desfazer takes it all back" do
+  test "turns the choice on in one press, goes on to what comes next with it on, and one Desfazer takes it all back" do
     choose "encomendas", "processes"
 
-    assert_redirected_to "/configuracao/batches", "the step of one that just came on"
+    assert_redirected_to "/configuracao/conectores"
+    assert_equal "batches", Setup.new.then { it.after(it.find("conectores")) }.key, "the step of one that just came on"
     assert_match(/\ALigadas: /, flash[:notice])
     assert_equal %w[ batches encomendas processes ], Extension.on.pluck(:name).sort
     post event_undo_path(flash[:undo].last), params: { together: flash[:undo][0...-1] }
