@@ -19,7 +19,8 @@ StandardError` does not catch.
    leaves behind (`.DS_Store`) is not read and not counted.
    - *Fallback:* each part of the runtime adds its files to the layout, never a kind of file.
 2. **YAML as plain data.** The parser's events are walked before any value is built: an anchor, an alias, a tag, a repeated key, a second
-   document, a merge, a key that is no text, NaN, more than 16 levels or 5,000 nodes refuses the file.
+   document, a merge, a key that is no text, NaN, more than 16 levels or 5,000 nodes refuses the file. A parser that stops first (libyaml 0.2.6 and later have a limit of their
+   own, at 1,000 levels) changes no answer: what came before the place it stopped at is counted by itself.
 3. **A manifest claims only what something holds it to.** `declarative` lists what the package brings, and it must be what is in the
    folder. `capabilities`, `exports`, `records`, `doors`, `routines`, `egress` and `outbound` are refused until the part that runs each: a
    package that offered `memory.recall` would turn the real memory off.

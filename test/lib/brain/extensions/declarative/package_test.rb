@@ -120,6 +120,18 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
     assert_refused(:package_encoding, write_package("caso_demo", files: { "extension.yml" => "name: p\xE3o" }))
   end
 
+  test "says a file is too deep on every libyaml, the ones that stop by themselves included" do
+    # Its look ahead meets what it cannot read before any level is handed over: a bad character on any libyaml, and the
+    # 1,001st bracket on 0.2.6 and later (`a: [[[…`, above).
+    [ "a: #{"[" * 500}@", "# um\u2028a: 1\u0085\r\nb:\r  - #{"[" * 500}@", "a: #{"{b: " * 200}@" ].each do |text|
+      assert_refused(:package_yaml_deep, write_package("caso_demo", files: { "extension.yml" => text }), text.first(20))
+    end
+    [ "a: [@", "a: #{"[" * 15}@", "@", "", "a: 1\n@#{"[" * 500}" ].each do |text|
+      reason = text.empty? ? :manifest_not_mapping : :package_yaml_syntax
+      assert_refused(reason, write_package("caso_demo", files: { "extension.yml" => text }), text.first(20))
+    end
+  end
+
   test "refuses a key it does not know, and each one no part of the runtime runs yet" do
     assert_refused(:package_key, write_package(manifest: { "permissions" => [ "all" ] }))
     { "capabilities" => [ "memory.recall" ], "exports" => {}, "records" => [ "pedido" ], "doors" => {}, "routines" => [], "egress" => [ "forno-demo.example" ], "outbound" => [] }

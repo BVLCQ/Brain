@@ -11,11 +11,29 @@ module Brain
 
         # `file` is the file's name inside the package, for the refusal alone.
         def self.load(text, file:)
-          Psych::Parser.new(new(file)).parse(text)
+          walk(text, file)
           YAML.safe_load(text, aliases: false).tap { check(it, file) }
         rescue Psych::Exception
           Declarative.refuse(:package_yaml_syntax, file:)
         end
+
+        # The parser reads up to 1,024 characters ahead before it hands over what it already has, so what stops it there is
+        # told before our own count: libyaml 0.2.6 and later stop at 1,000 levels of their own, and 0.2.5 does not. What came
+        # before that place is walked by itself, and refused by our count when it was too deep already, whatever the libyaml.
+        def self.walk(text, file)
+          Psych::Parser.new(new(file)).parse(text)
+        rescue Psych::SyntaxError => error
+          Psych::Parser.new(new(file)).parse(before(text, error))
+          raise
+        end
+        private_class_method :walk
+
+        # The text up to where the parser stopped, by its own lines: it breaks one at NEL, U+2028 and U+2029 too.
+        def self.before(text, error)
+          lines = text.lines.flat_map { it.split(/(?<=[\u0085\u2028\u2029])|(?<=\r)(?!\n)/) }
+          lines.first(error.line - 1).join + lines.fetch(error.line - 1, "").first(error.column - 1)
+        end
+        private_class_method :before
 
         def self.check(value, file)
           case value
