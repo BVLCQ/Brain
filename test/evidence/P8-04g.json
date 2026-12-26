@@ -1,0 +1,24 @@
+{
+  "name": "P8-04g",
+  "description": "Instalar como app, the setup's step and the same panel on Aparência › App: the two windows, the browser's own way, the other browsers open. The capture's browser is headless and may make no offer, so the button Instalar o Brain como app may be missing from the shots; the system test covers it.",
+  "seed": "The bakery demo (`bin/rails demo:reset`). It writes nothing.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracao/app"},
+    {"expect_url": "/configuracao/app"},
+    {"expect_text": "Uma janela só do Brain, com ícone próprio. Opcional."},
+    {"wait_for": "#install-app .mockup-window"},
+    {"wait_for": "[data-install-app-target=way]"},
+    {"screenshot": "p8-04g-passo"},
+    {"click": "#install-app summary"},
+    {"expect_text": "O Firefox não instala o Brain como app"},
+    {"screenshot": "p8-04g-outros-navegadores"},
+    {"goto": "/configuracoes/aparencia?aba=app"},
+    {"wait_for": "[data-appearance-tab=app] #install-app"},
+    {"expect_text": "Instalado como app"},
+    {"screenshot": "p8-04g-aparencia"}
+  ]
+}

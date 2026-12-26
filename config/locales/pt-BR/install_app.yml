@@ -1,0 +1,44 @@
+# "Instalar como app" (Q-12, P8-04g): one panel, in the setup and on Configurações › Aparência.
+pt-BR:
+  pwa:
+    install_panel:
+      windows:
+        tab: "No navegador (como é hoje)"
+        tab_note: "O Brain é uma aba entre as outras, com a barra de endereço em cima."
+        other_tabs:
+          before: "E-mail"
+          after: "Agenda"
+        app: "Instalado como app"
+        app_bar: "sem barra de endereço"
+        greeting: "Bom dia"
+        app_note:
+          mac: "O endereço some: o Brain abre na janela dele, com ícone no Dock, como qualquer programa."
+          windows: "O Brain abre na janela dele, com ícone próprio, como qualquer programa. No Chrome e no Edge o endereço some; no Firefox ele continua à vista."
+          linux: "O endereço some: o Brain abre na janela dele, com ícone entre os seus aplicativos, como qualquer programa."
+          unknown: "O Brain abre na janela dele, com ícone próprio, como qualquer programa. No Chrome e no Edge o endereço some."
+      names:
+        chrome: "Chrome"
+        edge: "Edge"
+        safari: "Safari"
+        firefox: "Firefox"
+      detected: "Seu navegador: %{name}"
+      unknown: "Seu navegador"
+      ways:
+        chrome: "Clique em Instalar, no fim da barra de endereço, e confirme na janela do Chrome. Se no lugar aparecer a opção de abrir no app, o Brain já está instalado."
+        edge: "Em Configurações e muito mais (…) › Mais ferramentas › Aplicativos, escolha instalar o Brain e confirme. Se ele já estiver nessa lista, está instalado."
+        safari: "No menu Arquivo, escolha Adicionar ao Dock, mantenha o nome %{app} e confirme (a partir do macOS Sonoma). Se o Brain já está no Dock com janela própria, está instalado. Na primeira vez, feche as abas do Brain e abra-o pelo ícone que ele já tinha: a janela nova abre com você dentro."
+        firefox:
+          mac: "O Firefox não instala o Brain como app. Tudo bem: o ícone que o Brain já tem basta, ele abre o Brain numa aba."
+          windows: "Clique em Adicionar aba à barra de tarefas, no fim da barra de endereço: o Brain ganha uma janela só dele no Firefox, com ícone na barra de tarefas. Se o botão não aparecer, atualize o Firefox; o ícone que o Brain já tem também basta."
+          linux: "O Firefox não instala o Brain como app. Tudo bem: o ícone que o Brain já tem basta, ele abre o Brain numa aba."
+          unknown: "O Firefox instala o Brain como app só no Windows, pelo botão Adicionar aba à barra de tarefas, no fim da barra de endereço. Nos outros sistemas, o ícone que o Brain já tem basta: ele abre o Brain numa aba."
+        unknown: "Procure Instalar no menu do navegador ou no fim da barra de endereço. Se não houver, o ícone que o Brain já tem basta: ele abre o Brain numa aba."
+      install: "Instalar o Brain como app"
+      others: "Usa outro navegador?"
+      others_first: "Primeiro, torne esse navegador o padrão do computador, feche as abas do Brain e abra o Brain pelo ícone que ele já tinha. Depois, siga o caminho:"
+      messages:
+        inside: "Você já está no app: esta é a janela do Brain, com você dentro."
+        installing: "O navegador está instalando o Brain. Se a janela nova não abrir, siga o caminho abaixo."
+        installed: "O Brain está instalado como app neste navegador. O ícone que ele já tinha continua valendo: é por ele que o Brain liga."
+        dismissed: "Nada foi instalado. Quando quiser, o caminho abaixo continua valendo."
+        unopened: "O navegador não abriu a janela de instalação. Siga o caminho abaixo."

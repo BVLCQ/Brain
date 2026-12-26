@@ -25,16 +25,16 @@ class BoardTest < ActiveSupport::TestCase
     section.scan(/^\| [^|]+ \| [^|(]+\(`([a-z]+)`/).flatten
   end
 
-  test "spec/08's wizard step \"Instalar como app\" has a planned w-app screen" do
+  test "spec/08's wizard step \"Instalar como app\" has a live w-app screen" do
     assert_includes spec_wizard_ids, "app"
     screen = @screens["w-app"]
 
     assert screen, "board.json has no w-app screen"
     assert_equal "/configuracao/app", screen["route"]
-    assert_equal "planned", screen["status"]
+    assert_equal "live", screen["status"]
     assert_match(/\AConfiguração \d+ · Instalar como app\z/, screen["title"])
     text = layout_text(screen)
-    %w[Chrome Safari Edge Firefox Pular].each { |word| assert_includes text, word }
+    %w[Chrome Safari Edge Firefox Agora].each { |word| assert_includes text, word }
     assert_includes text, "não instala"
   end
 
@@ -48,7 +48,7 @@ class BoardTest < ActiveSupport::TestCase
   end
 
   test "Configurações › Aparência offers installing Brain as an app" do
-    assert_includes layout_text(@screens.fetch("cfg-aparencia")), "Instalar como app"
+    assert_includes layout_text(@screens.fetch("cfg-aparencia")), "Instalar o Brain como app"
   end
 
   test "the reader's reveal is \"Mostrar na pasta\" on every system (O-08)" do

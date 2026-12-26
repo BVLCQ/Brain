@@ -69,8 +69,11 @@ class SetupSystemTest < ApplicationSystemTestCase
 
     fill_in "Como chamar", with: "Mestre-demo"
     until_answered { press :control, :enter }
-    assert_selector "h1", text: "Início"
+    assert_selector "h1", text: Setup.new.then { it.after(it.find("voce")).title }
     assert_equal "Mestre-demo", Person.owner.name
+    find("main h1").click
+    press "q"
+    assert_selector "h1", text: "Início"
     assert_no_selector "[data-setup]"
   end
 
@@ -92,9 +95,9 @@ class SetupMobileTest < MobileSystemTestCase
   include SetupSteps
 
   test "fits a phone, with the step on one line" do
-    [ "/configuracao/inicio", "/configuracao/voce" ].each do |path|
+    Setup.new.steps.map(&:path).each do |path|
       visit path
-      assert_text(/Passo \d de 2/)
+      assert_text(/Passo \d de #{Setup.new.steps.size}/)
       assert_no_selector "nav[aria-label='Passos da configuração']", visible: true
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), path
       assert_no_axe_violations

@@ -83,8 +83,8 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
 
     assert_select "h1", count: 1, text: "Bem-vindo ao Brain"
     assert_select "nav [aria-current=step]", text: "Boas-vindas"
-    assert_select "[data-step]", count: 2
-    assert_equal %w[ 1 2 ], css_select("[data-step]").map { it["data-content"] }
+    assert_select "[data-step]", count: 3
+    assert_equal %w[ 1 2 3 ], css_select("[data-step]").map { it["data-content"] }
     assert_select "[data-beginning]", count: 1, text: /Começar do zero/
     assert_select "main", text: /importa|demonstração|em breve/i, count: 0
     assert_select "a[href='/configuracao/voce'][aria-keyshortcuts='Meta+Enter Control+Enter']", text: "Continuar"
@@ -97,7 +97,7 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
 
     get "/configuracao/batches"
     assert_equal [ [ "✓", "Boas-vindas · feito" ], [ "!", "Você e sua rotina falta preencher" ] ], shown.call.first(2)
-    assert_equal "3", shown.call.last.first
+    assert_equal "3", shown.call.third.first
     acting_as(:owner) { Setup::Introduction.new(name: "Você (demo)", called: Person.owner.name).save }
     get "/configuracao/batches"
     assert_equal [ "✓", "Você e sua rotina · feito" ], shown.call.second
@@ -131,7 +131,7 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
     forget_the_owner
 
     post setup_introduction_path, params: { introduction: { name: "Você da Silva-demo", called: "Mestre-demo", role: "", email: "" } }
-    assert_redirected_to "/"
+    assert_redirected_to after_voce
     assert_equal "Mestre-demo", Person.owner.name
     follow_redirect!
     assert_select "#toasts", text: /Pronto, Mestre-demo\./
@@ -153,7 +153,7 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
 
     post setup_introduction_path, params: { introduction: { name: "Você da Silva-demo", called: "Mestre-demo", role: "", email: "" } }
     assert raced
-    assert_redirected_to "/", "he loses nothing of what he typed"
+    assert_redirected_to after_voce, "he loses nothing of what he typed"
     assert_equal [ [ owner.id, "Mestre-demo" ] ], Person.where(owner: true).pluck(:id, :name)
   ensure
     Shell.singleton_class.remove_method(:new)
@@ -213,7 +213,7 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "answers a request of his that asks for no format, which gets no shell" do
-    [ "/configuracao/inicio", "/configuracao/voce" ].each do |path|
+    Setup.new.steps.map(&:path).each do |path|
       get path, headers: { "Accept" => "*/*" }
       assert_response :success, path
       assert_select "h1", 1
@@ -233,6 +233,10 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def after_voce
+      Setup.new.then { it.after(it.find("voce")).path }
+    end
+
     def forget_the_owner
       Person.where(owner: true).update_all(owner: false)
     end

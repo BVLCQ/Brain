@@ -5,7 +5,8 @@ class Setup
   # The Core's steps, in the spec's order, each listed once its page exists (N-13).
   CORE = [
     Step.new(key: "inicio", group: "voce", informs: false),
-    Step.new(key: "voce", group: "voce", informs: true)
+    Step.new(key: "voce", group: "voce", informs: true),
+    Step.new(key: "app", group: "cerebro", informs: false)
   ].freeze
 
   class << self
@@ -41,8 +42,12 @@ class Setup
     @beginnings ||= Brain::Extensions.registry.entries(:wizard_step).select { it.attributes[:at] == :inicio }.map { Step.of(it) }
   end
 
+  # An extension's step comes with the connections, before what is about this computer.
   def steps
-    @steps ||= CORE.flat_map { |step| step.key == "inicio" ? [ step, *registered(:inicio) ] : [ step ] } + registered(:extensoes)
+    @steps ||= begin
+      before, after = CORE.partition { it.group.in?(%w[ voce conexoes ]) }
+      before.flat_map { |step| step.key == "inicio" ? [ step, *registered(:inicio) ] : [ step ] } + registered(:extensoes) + after
+    end
   end
 
   def find(key)

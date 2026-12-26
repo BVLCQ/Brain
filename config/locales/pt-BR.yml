@@ -5508,7 +5508,6 @@ pt-BR:
         no_key: "—"
         keys_note: "As páginas do Core ficam com 1 a 7; uma extensão pega a próxima livre entre 8, 9 e 0."
         keys_edit: "Mudar as teclas em Atalhos"
-        app: "O Brain pode abrir numa janela própria, fora das abas do navegador. A instalação como app ainda não está disponível nesta versão."
     instance:
       show:
         title: "Instância"

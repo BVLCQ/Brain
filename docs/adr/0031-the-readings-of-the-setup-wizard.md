@@ -36,6 +36,9 @@ built as eleven rows, and each needs the same answers. Items 1 to 6 are built by
    key that is one of the Core's steps is refused. *Fallback:* `brain2_import` comes on by itself.
 7. **The tree made in the wizard is one structural approval**, recorded on each goal and project. *Fallback:* one gate per goal.
 8. **The demo is another process**, with a data folder of its own, for at most four hours. *Fallback:* only its button closes it.
+9. **Whether Brain is installed as an app is the browser's to say, and Brain keeps nothing of it** (P8-04g). The panel shows what the
+   browser said since the page was loaded, and where it says nothing (Safari) the words cover both cases. *Fallback:* a preference that
+   he installed it, which goes stale when he takes the app away in the browser.
 
 ## Consequences
 

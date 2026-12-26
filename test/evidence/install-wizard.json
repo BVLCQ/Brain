@@ -11,6 +11,9 @@
     {"screenshot": "install-wizard-inicio"},
     {"goto": "/configuracao/voce"},
     {"expect_text": "Sua semana"},
-    {"screenshot": "install-wizard-voce"}
+    {"screenshot": "install-wizard-voce"},
+    {"goto": "/configuracao/app"},
+    {"expect_text": "Instalado como app"},
+    {"screenshot": "install-wizard-app"}
   ]
 }

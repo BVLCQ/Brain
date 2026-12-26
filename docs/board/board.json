@@ -2746,11 +2746,11 @@
         },
         {
           "kind": "text",
-          "text": "App: Instalado como app no Chrome · janela própria"
+          "text": "App: o mesmo painel do passo Instalar como app"
         },
         {
           "kind": "button",
-          "text": "Instalar como app…",
+          "text": "Instalar o Brain como app",
           "primary": false
         }
       ],
@@ -3112,12 +3112,12 @@
       "title": "Configuração 9 · Instalar como app",
       "route": "/configuracao/app",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner installs Brain as an app from the browser, following his browser's path, or skips.",
       "states": [
         "Chrome / Edge: Instalar",
         "Safari: Adicionar ao Dock",
-        "Firefox: não instala, o ícone basta",
+        "Firefox: no Windows, Adicionar aba à barra de tarefas; no macOS e no Linux não instala, o ícone basta",
         "instalado: a janela abre já com você dentro"
       ],
       "rules": [
@@ -3146,23 +3146,22 @@
           "kind": "list",
           "items": [
             "Seu navegador: Chrome",
-            "✓ Brain pronto para instalar",
-            "● Clique em Instalar na janela do Chrome",
-            "○ Conferir: a janela abre já com você dentro"
+            "Clique em Instalar, no fim da barra de endereço, e confirme",
+            "Usa outro navegador? (fechado)"
           ]
         },
         {
           "kind": "text",
-          "text": "Chrome e Edge: Instalar · Safari: Arquivo › Adicionar ao Dock · Firefox não instala apps: o ícone Brain basta."
+          "text": "Chrome e Edge: Instalar · Safari: Arquivo › Adicionar ao Dock · Firefox no Windows: Adicionar aba à barra de tarefas; no macOS e no Linux o Firefox não instala apps: o ícone que o Brain já tem basta."
         },
         {
           "kind": "button",
           "text": "Instalar o Brain como app",
-          "primary": true
+          "primary": false
         },
         {
           "kind": "button",
-          "text": "Pular",
+          "text": "Agora não (não vira tarefa)",
           "primary": false
         }
       ]

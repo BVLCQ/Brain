@@ -15,15 +15,19 @@ pt-BR:
     groups:
       voce: "Você"
       conexoes: "Conexões"
+      cerebro: "O cérebro"
     names:
       inicio: "Boas-vindas"
       voce: "Você e sua rotina"
+      app: "Instalar como app"
     titles:
       inicio: "Bem-vindo ao Brain"
       voce: "Você e sua rotina"
+      app: "Instalar como app"
     purposes:
       inicio: "Seu segundo cérebro para o trabalho. Fica nesta máquina."
       voce: "Como o Brain chama você e quando você trabalha."
+      app: "Uma janela só do Brain, com ícone próprio. Opcional."
     beginnings:
       choose: "Escolher"
       chosen: "Escolhido"
@@ -51,3 +55,6 @@ pt-BR:
       list: "Lista de turnos (%{count})"
       day: "%{day}: %{hours}"
       free: "%{day}: sem turno"
+    app:
+      not_now: "Agora não (não vira tarefa)"
+      later: "Dá para instalar depois em Configurações › Aparência."

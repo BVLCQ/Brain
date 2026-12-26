@@ -194,7 +194,16 @@ no native shell, and there is nothing to package per platform.
   session yet when it reads them. None of them shows anything of the owner's.
 - Installing is the owner's own click in the browser. Brain offers it in the wizard step "Instalar como app" (§4) and
   in Configurações › Aparência, with each browser's path: Safari "Adicionar ao Dock", Chrome and Edge "Instalar".
-  A browser that cannot install web apps (Firefox) gets that said plainly, and the icon still works.
+  Firefox installs web apps on Windows only (since 143, "Adicionar aba à barra de tarefas"; its window keeps the address in
+  sight); on macOS and Linux it cannot, which is said plainly, and the icon still works. Another browser first needs Brain open in it, signed
+  in, so the list of the others begins with that: default browser, Brain's tabs closed, the icon. Safari's window gets its session
+  the same way, since `brain open` brings an open tab forward before it looks for the app, and finds the app by the name Brain 3. Both places render one
+  panel (P8-04g): the two windows side by side, the way of the browser that asks (its brands, else its user agent; one
+  Brain does not know gets general words), the others closed below. Where the browser offers its own window (Chrome, Edge),
+  "Instalar o Brain como app" (`i`) opens it, and is on the page only while there is an offer; the browser makes one once per full load, so
+  it is kept while the document lives. The panel says when he is already in the app's window, when the browser says it is
+  installed (the manifest names itself in `related_applications`, which Chrome and Edge 140 answer), and when he closed the
+  browser's window. Brain stores none of it. Safari and older browsers do not say whether the app is there, so the words do.
 - The icon stays. It is still what starts the service and applies updates (§5). When the installed app exists,
   `brain open` focuses or opens its window instead of a tab, where the platform allows it. On macOS it finds Chrome's
   and Edge's web apps by their start URL (`CrAppModeShortcutURL` in `~/Applications/Chrome Apps.localized/` and
@@ -237,6 +246,8 @@ conversa" (B-13):
   decision, win or original), and otherwise to the first step that still lacks what only he knows.
 - Nothing stores that a step is done. `voce` is settled when the owner, his profile and one shift exist; `inicio` asks for
   nothing. Each later step adds its own line here. A step is listed once it is built (N-13).
+- `app` asks for nothing, so it is always settled: "Agora não" (`u`) and Continuar both go on, with no task. An extension's
+  step comes after the connections and before the steps about this computer.
 - `voce` needs a name, how to be called and one shift, and an e-mail that is one, if he gives it. Continuar writes his
   `Person` (how he is called, with the full name as an alias) and his `Profile` together. Only he may, in person, and it is no
   command. Sent again, it corrects both. Shifts are saved as he adds them, by `settings.shift_add` and `settings.shift_remove`.

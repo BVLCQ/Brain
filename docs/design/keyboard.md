@@ -206,7 +206,8 @@ lines: one Salvar per page, and a number key there would collide with the keys i
 
 Configuração, the setup wizard (P8-04a), is outside the shell and has no global key but `?`. Every step has ⌘↵ (Continuar), `v`
 (Voltar, from the second step on) and `q` (Sair e continuar depois). Boas-vindas has `a`, `b`… (Escolher, on the cards in their
-order). On Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While
+order). Instalar como app (P8-04g) has `u` (Agora não), and its panel, there and on Aparência › App, `i` (Instalar o Brain como
+app, only while the browser offers it) and `o` (Usa outro navegador?). On Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While
 Brain has no owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves
 the setup comes back to it, so no page may use `q` for something else.
 

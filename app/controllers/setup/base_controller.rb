@@ -14,6 +14,7 @@ class Setup::BaseController < ApplicationController
       case step.key
       when "inicio" then load_beginnings
       when "voce" then load_week(introduction)
+      when "app" then @browser = BrowserName.of(request)
       end
     end
 

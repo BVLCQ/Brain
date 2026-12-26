@@ -8,5 +8,6 @@ class Configurations::AppearanceController < Configurations::BaseController
     preference = Preference.current
     @theme = preference.theme
     @entries = Nav.entries(owner_keys: preference.number_keys)
+    @browser = BrowserName.of(request)
   end
 end

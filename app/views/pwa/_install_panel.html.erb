@@ -1,0 +1,70 @@
+<%# "Instalar como app" (Q-12), the owner's pick B of `wz-app`: how Brain looks in a tab and in its own window, then the way of
+    the browser he is in, the others closed below. The setup's step and Aparência › App render it. The words are the
+    page's; what the browser says (the button, what came of it) is install_app_controller's, so a live refresh leaves
+    the panel alone. %>
+<div id="install-app" class="flex flex-col gap-4" data-controller="install-app" data-action="brain:install@window->install-app#show" data-browser="<%= browser.key || "unknown" %>" data-live-keep>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <figure class="flex min-w-0 flex-col items-stretch justify-start gap-2">
+      <figcaption class="text-sm font-medium"><%= t(".windows.tab") %></figcaption>
+      <div class="mockup-browser border border-base-300 bg-base-200" aria-hidden="true">
+        <div class="mockup-browser-toolbar"><div class="input min-w-0"><%= request.host_with_port %></div></div>
+        <div class="border-t border-base-300 bg-base-100">
+          <div class="flex gap-1 px-2 pt-1 text-2xs">
+            <span class="rounded-t bg-base-200 px-2 py-0.5"><%= t(".windows.other_tabs.before") %></span>
+            <span class="rounded-t bg-base-300 px-2 py-0.5"><%= t("app_name") %></span>
+            <span class="rounded-t bg-base-200 px-2 py-0.5"><%= t(".windows.other_tabs.after") %></span>
+          </div>
+          <%= render "pwa/sample_page" %>
+        </div>
+      </div>
+      <p class="text-xs text-muted"><%= t(".windows.tab_note") %></p>
+    </figure>
+    <figure class="flex min-w-0 flex-col items-stretch justify-start gap-2">
+      <figcaption class="text-sm font-medium"><%= t(".windows.app") %></figcaption>
+      <div class="mockup-window border border-primary bg-base-200" aria-hidden="true">
+        <div class="border-t border-base-300 bg-base-100">
+          <div class="flex items-center gap-2 border-b border-dashed border-base-300 px-3 py-1 text-2xs">
+            <span class="size-3 rounded bg-base-content"></span>
+            <span class="font-semibold"><%= t("pwa.name") %></span>
+            <span class="flex-1 text-right"><%= t(".windows.app_bar") %></span>
+          </div>
+          <%= render "pwa/sample_page" %>
+        </div>
+      </div>
+      <p class="text-xs text-muted"><%= t(".windows.app_note.#{browser.system}") %></p>
+    </figure>
+  </div>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="install-app-browser">
+    <div class="card-body gap-3">
+      <div>
+        <h2 id="install-app-browser" class="text-lg font-semibold"><%= browser.key ? t(".detected", name: t(".names.#{browser.key}")) : t(".unknown") %></h2>
+        <div role="status" tabindex="-1" data-install-app-target="status">
+          <% { inside: "success", installing: "info", installed: "success", dismissed: "info", unopened: "warning" }.each do |state, tone| %>
+            <p class="alert alert-soft alert-<%= tone %> mt-3 text-sm" data-install-app-target="message" data-state="<%= state %>" hidden><%= t(".messages.#{state}") %></p>
+          <% end %>
+        </div>
+      </div>
+      <p class="text-sm" data-install-app-target="way"><%= t(".ways.#{browser.way}", app: t("pwa.name")) %></p>
+      <div class="contents" data-install-app-target="slot"></div>
+      <template data-install-app-target="offer">
+        <div><%= tag.button t(".install"), type: "button", class: "btn btn-sm btn-soft", **hotkey_options("i", data: { action: "install-app#open" }) %></div>
+      </template>
+    </div>
+  </section>
+
+  <details class="collapse collapse-arrow border border-base-300 bg-base-100">
+    <%= tag.summary t(".others"), class: "collapse-title text-sm", **hotkey_options("o") %>
+    <div class="collapse-content flex flex-col gap-2 text-sm">
+      <p data-other-first><%= t(".others_first") %></p>
+      <dl class="flex flex-col gap-2">
+        <% browser.others.each do |other| %>
+          <div data-other-browser="<%= other %>">
+            <dt class="font-medium"><%= t(".names.#{other}") %></dt>
+            <dd><%= t(".ways.#{browser.way(other)}", app: t("pwa.name")) %></dd>
+          </div>
+        <% end %>
+      </dl>
+    </div>
+  </details>
+</div>
