@@ -151,7 +151,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
   off; development shows its debug page), outside the `{ok:false,error}` envelope: it has no `ok` and no
   `error.code`. `validation` answers 422 too, so a client tells them apart by the envelope, never by the status.
   - Tokens are issued by the owner in person, never by a token (relaying him or not): on Configurações › Agentes
-    (a name and the scopes; the token shows once, masked, with Copiar, and the answer is `no-store`), per harness by
+    (a name and the scopes; the token shows once, masked, with Copiar and Fechar, and the answer is `no-store`), per harness by
     P4-08's Conectar, or with `brain auth login`. That command makes the token itself and opens the browser on
     Autorizar with only the token's SHA-256 digest, a one-time `state`, its loopback port and a name. The page shows a
     code the terminal also prints, the owner clicks "Autorizar", Brain issues the token by its digest, and the browser

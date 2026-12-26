@@ -1,12 +1,17 @@
 <%# The token just made, once: in this answer only, masked, with a button that copies it. It is never stored, logged or
     cached (the answer says no-store, and Turbo leaves it out of the snapshot it keeps for Back), and a reload shows it no
-    more. %>
-<div role="status" class="alert alert-soft alert-success flex flex-col items-stretch gap-2 text-sm" data-issued-token="<%= access_token.name %>" data-turbo-temporary>
+    more. No page rendered after this one has it, so a live refresh leaves the box as it is until he closes it. %>
+<%= tag.div role: "status", class: "alert alert-soft alert-success flex flex-col items-stretch gap-2 text-sm",
+  data: { issued_token: access_token.name, turbo_temporary: "", live_keep: "", controller: "issued-token",
+    issued_token_row_value: dom_id(access_token), action: "turbo:render@document->issued-token#drawn" } do %>
   <p><%= t(".created", name: access_token.name) %></p>
   <div class="flex flex-wrap items-center gap-2" data-controller="clipboard">
     <input type="password" readonly value="<%= access_token.token %>" class="input input-sm min-w-0 flex-1 font-mono"
       autocomplete="off" spellcheck="false" aria-label="<%= t(".label") %>" data-clipboard-target="source">
     <button type="button" class="btn btn-sm" data-action="clipboard#copy" data-clipboard-done-param="<%= t(".copied") %>"><%= t(".copy") %></button>
   </div>
-  <p class="text-xs"><%= t(".once") %></p>
-</div>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="text-xs"><%= t(".once") %></p>
+    <button type="button" class="btn btn-ghost btn-xs" data-action="issued-token#close"><%= t(".close") %></button>
+  </div>
+<% end %>

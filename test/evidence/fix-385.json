@@ -1,0 +1,21 @@
+{
+  "name": "fix-385",
+  "description": "Issue 385: a new token's box, which stays through a live refresh until he closes it with Fechar, on Agentes. The token stays masked. The refresh itself is another session's write, which a scenario cannot make: test/system/agent_tokens_test.rb holds it.",
+  "seed": "bin/rails demo:reset, then start the server. It issues a token named Codex da padaria in the demo.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/agentes"},
+    {"fill": "#access_token_name", "value": "Codex da padaria"},
+    {"click": "#access_token_form [data-command=token-create]"},
+    {"wait_for": "[data-issued-token]"},
+    {"expect_text": "Copie agora: ele não aparece de novo."},
+    {"click": "[data-issued-token] p"},
+    {"screenshot": "fix-385-token-novo"},
+    {"click": "[data-action='issued-token#close']"},
+    {"wait_for": "[data-issued-token]", "state": "detached"},
+    {"screenshot": "fix-385-fechado"}
+  ]
+}

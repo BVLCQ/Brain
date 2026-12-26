@@ -5218,6 +5218,7 @@ pt-BR:
         copy: "Copiar"
         copied: "Copiado"
         once: "Cole na configuração do agente. Se perder, revogue este e crie outro."
+        close: "Fechar"
       destroy:
         revoked: "Token %{name} revogado: a próxima chamada dele é recusada."
     agent_authorizations:

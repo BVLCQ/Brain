@@ -80,6 +80,20 @@ class SetupConnectionsTest < ApplicationSystemTestCase
     assert_selector "[data-issued-token]"
     assert_selector "[data-agent-stage=connect] summary", text: "token criado"
     assert_no_selector "[role=alert]", text: "Crie um token para o seu agente"
+
+    token = find("[data-issued-token] input").value
+    until_refreshed { acting_as(:owner) { Shift.add(days: "7", start_time: "08:00", end_time: "12:00") } }
+    assert_equal token, find("[data-issued-token] input").value, "another's write takes away no token he has not copied (#385)"
+    2.times do
+      within("[data-agent-detail]") do
+        fill_in "access_token[name]", with: "   "
+        find("#other_agent_form [type=submit]").click
+        assert_selector "[role=alert]", count: 1
+      end
+      assert_equal token, find("[data-issued-token] input").value, "a refused one takes it away neither"
+    end
+    visit "/configuracao/agente?agente=outro"
+    assert_no_selector "[data-issued-token]"
   end
 
   test "ticks what a choice needs, unticks what needs it, keeps both through another's write, and undoes in one press" do

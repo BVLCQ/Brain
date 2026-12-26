@@ -48,6 +48,53 @@ class AgentTokensSystemTest < ApplicationSystemTestCase
     assert_predicate AccessToken.sole, :revoked?
   end
 
+  # A write from another session refreshes the page he is on (E-13), and the token exists nowhere else (#385).
+  test "keeps a new token on the screen through live refreshes and his own acts there, until he closes it" do
+    token = new_token("Codex no notebook")
+
+    until_refreshed { others_write("Encomendar farinha integral") }
+    until_refreshed { others_write("Limpar a coifa da cozinha") }
+    assert_equal token, shown_token
+    assert_equal 1, page.html.scan(token).size, "shown once, in one place"
+
+    acting_as(:owner) { AccessToken.issue(name: "Cursor", scopes: %w[ read ]) }
+    accept_confirm { within("tr[data-access-token='Cursor']") { click_button "Revogar" } }
+    assert_text "Token “Cursor” revogado"
+    assert_equal token, shown_token
+
+    within("[data-issued-token]") { click_button "Fechar" }
+    assert_no_selector "[data-issued-token]"
+    until_refreshed { others_write("Renovar o alvará da vigilância") }
+    assert_no_selector "[data-issued-token]"
+    assert_not_includes page.html, token
+  end
+
+  test "keeps the token he has not copied when a second one is refused" do
+    token = new_token("Codex no notebook")
+    fill_in "Nome do agente", with: "   "
+    click_button "Criar token"
+
+    assert_selector "#access_token_name_error"
+    assert_equal token, shown_token
+    assert_equal 1, AccessToken.count
+  end
+
+  test "takes the token off the screen once it is revoked, and keeps it in no page he goes back to" do
+    new_token("Codex no notebook")
+    until_refreshed { others_write("Encomendar farinha integral") }
+    until_refreshed { acting_as(:owner) { AccessToken.sole.revoke } }
+    assert_no_selector "[data-issued-token]"
+
+    token = new_token("Codex da padaria")
+    until_refreshed { others_write("Limpar a coifa da cozinha") }
+    click_on "Início", match: :first
+    assert_selector "h1", text: "Início"
+    page.go_back
+    assert_selector "tr[data-access-token='Codex da padaria']"
+    assert_no_selector "[data-issued-token]"
+    assert_not_includes page.html, token
+  end
+
   test "shows a terminal's request with its code, relaying on and writing off by default" do
     digest = Digest::SHA256.hexdigest("token-do-terminal")
     visit new_settings_agents_authorization_path(digest:, state: "s" * 43, callback_port: 49152, name: "Codex")
@@ -72,4 +119,20 @@ class AgentTokensSystemTest < ApplicationSystemTestCase
       end
     end
   end
+
+  private
+    def new_token(name)
+      visit settings_agents_path unless page.has_current_path?(settings_agents_path, wait: 0)
+      fill_in "Nome do agente", with: name
+      click_button "Criar token"
+      assert_selector "[data-issued-token='#{name}']"
+      assert_page_settled
+      shown_token.tap { assert_equal AccessToken.find_by!(name:), AccessToken.authenticate(it) }
+    end
+
+    def shown_token = find("[data-issued-token] input").value
+
+    def others_write(title)
+      Current.set(presence: "agent", actor_name: "claude-code") { Task.open(title:, prov: "observado", source: "SRC-0007") }
+    end
 end
