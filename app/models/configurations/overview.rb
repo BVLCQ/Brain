@@ -101,7 +101,7 @@ class Configurations::Overview
 
     def sources
       sources = Source.all.to_a
-      failing = sources.count { it.consecutive_failures >= FAILING_READS }
+      failing = sources.count(&:failing?)
 
       if sources.empty?
         [ "falta", summary(:sources, :none) ]

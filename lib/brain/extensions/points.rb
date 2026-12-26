@@ -47,8 +47,8 @@ module Brain
       IMPORT_TYPE = /\A[a-z_]+\.[a-z_]+\z/
       # A resource's address (spec/03 §5): Brain's scheme, and nothing that could reach another one.
       URI = %r{\Abrain://[a-z0-9][a-z0-9\-/]*\z}
-      # An agent tool's name, a door's and a source kind's alike (Brain 2's connector tools).
-      TOOL_NAME = /\A[a-z][a-z0-9_.-]{0,63}\z/
+      # A source kind's name: a key that may hold a hyphen (`drive-doc`), as long as `sources.report` takes.
+      SOURCE_KIND = /\A(?=.{1,40}\z)[a-z][a-z0-9_]*(?:-[a-z0-9_]+)*\z/
 
       # ADR-0003's classes, plus reads; and the gate kinds of spec/03 §1.
       KINDS = %w[ read fact autonomous owner_act door ].freeze
@@ -297,17 +297,22 @@ module Brain
         register :resource, key.to_s, uri: uri.to_s, description: description.to_s, read: read.to_s
       end
 
-      # A kind on Fontes (G-03, N-02): the read tools its sources start with, whether it is read on change instead of
-      # by window (spec/07 §7), and the hard signal its reads feed — one of the closed list, or none (G-07). Its name
-      # is never the Core's or another extension's kind (R13).
-      def source_kind(key, read_tools: [], signal: nil, on_change: false)
-        unless Manifest::KEY.match?(key.to_s) && ::Source::KEY.match?(key.to_s) && tools_are_names?(read_tools) &&
-            (signal.nil? || ::Evidence::KINDS.include?(signal.to_s)) && on_change.in?([ true, false ]) &&
-            ::Source::KINDS.exclude?(key.to_s)
+      # A kind on Fontes (G-03, N-02), with three keys of the extension's locale: its name, a hint of what to read in it and
+      # a sample of what would arrive (the setup wizard's). `read_tools` are the tools each agent starts with, by the agent
+      # (`"claude-code" => [ … ]`), judged by ReadTool: a source's own list replaces them. `on_change` says it is read when it
+      # changes instead of by window (spec/07 §7), `quiet` that a read with nothing new leaves no report, so a round never
+      # names it as unread, and `signal` the hard signal it feeds, one of the closed list (G-07). Its name is never the
+      # Core's or another extension's kind (R13).
+      def source_kind(key, label:, target_hint:, sample:, read_tools: {}, signal: nil, on_change: false, quiet: false)
+        unless SOURCE_KIND.match?(key.to_s) && [ label, target_hint, sample ].all? { LOCALE_KEY.match?(it.to_s) } && tools_by_agent?(read_tools) &&
+            (signal.nil? || ::Evidence::KINDS.include?(signal.to_s)) && [ on_change, quiet ].all? { it.in?([ true, false ]) } &&
+            !::Source::Kind.core?(key)
           refuse :point_invalid, field: "source_kind", key: key.to_s, point: point_name(:source_kind)
         end
+        refuse_read_tools key, read_tools
 
-        register :source_kind, key.to_s, read_tools: read_tools.map(&:to_s).freeze, signal: signal&.to_s, on_change: on_change == true
+        register :source_kind, key.to_s, label: label.to_s, target_hint: target_hint.to_s, sample: sample.to_s,
+          read_tools: read_tools.to_h { |agent, tools| [ agent.to_s, tools.dup.freeze ] }.freeze, signal: signal&.to_s, on_change:, quiet:
       end
 
       # A kind of export (spec/06 §4): its label in the extension's locale and the class of its own that builds it.
@@ -398,8 +403,20 @@ module Brain
           types.is_a?(Array) && types.any? && types.all? { it.is_a?(String) && IMPORT_TYPE.match?(it) } && types.uniq.size == types.size
         end
 
-        def tools_are_names?(tools)
-          tools.is_a?(Array) && tools.all? { it.is_a?(String) && TOOL_NAME.match?(it) } && tools.uniq.size == tools.size
+        def tools_by_agent?(tools)
+          tools.is_a?(Hash) && tools.values.all? { it.is_a?(Array) && it.uniq.size == it.size }
+        end
+
+        def refuse_read_tools(key, tools)
+          tools.each do |agent, names|
+            refuse :read_tool_agent, field: "read_tools", key: key.to_s, agent: agent.to_s unless ::Harness::Agent[agent]
+
+            names.each do |name|
+              if (reason = ReadTool.refusal(name))
+                refuse reason, field: "read_tools", key: key.to_s, tool: name.to_s
+              end
+            end
+          end
         end
 
         # The Core's own addresses, and another extension's: whoever registered first holds the URI (R13). The Core's

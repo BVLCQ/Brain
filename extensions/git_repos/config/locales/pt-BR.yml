@@ -1,5 +1,10 @@
 pt-BR:
   git_repos:
+    sources:
+      github:
+        label: "Repositório no GitHub"
+        target_hint: "forno-site-demo"
+        sample: "PR “Cardápio novo no site” mesclado"
     commands:
       fetch: "Busca os commits novos dos repositórios acompanhados, sem nunca mesclar nem enviar, e guarda um snapshot de cada um."
       irreversible:

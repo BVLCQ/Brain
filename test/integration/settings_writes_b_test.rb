@@ -285,6 +285,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   end
 
   test "switches a source off and on from its row, edits its window, and takes it off the list" do
+    extensions(:google).update!(enabled: true)
     source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-loja", window: "2d") }
     sign_in_as_owner
 
@@ -299,6 +300,48 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
 
     delete settings_source_entry_path(source)
     assert_not Source.exists?(source.id)
+  end
+
+  # P4-13b: Fontes offers and names a kind by the extension that reads it, and says the truth of one that nothing reads.
+  test "offers on Nova fonte only the kinds of the extensions that are on, each by its extension's name for it" do
+    sign_in_as_owner
+    get new_settings_source_entry_path
+    assert_equal %w[ Granola Jira Slack ], css_select("dialog#form-dialog select[name='source[kind]'] option").map(&:text).reject(&:blank?)
+
+    extensions(:google).update!(enabled: true)
+    get new_settings_source_entry_path
+    assert_select "dialog#form-dialog select[name='source[kind]'] option[value='gcal']", "Agenda · Google"
+    assert_select "dialog#form-dialog", /Falta um tipo\? Ele aparece quando você liga em Extensões/
+
+    extensions(:google).update!(enabled: false)
+    post settings_source_entries_path, params: { source: { kind: "gmail", name: "caixa-da-loja" } }, headers: PAGE
+    assert_response :unprocessable_content
+    assert_match "a extensão Google, que lê fontes do tipo Gmail, está desligada", response.body
+    assert_not Source.exists?(kind: "gmail")
+  end
+
+  test "shows a source of an extension that is off, and one no extension reads, as stopped, and still takes them off" do
+    extensions(:google).update!(enabled: true)
+    acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao") }
+    lost = Source.new(kind: "balcao", key: "caderno-da-loja", window: "2d").tap { it.save!(validate: false) }
+    sign_in_as_owner
+
+    get settings_sources_path
+    assert_select "[data-source-group=google]", /Google.*Documento do Drive/m do
+      assert_select "[data-extension-off]", 0
+      assert_select "[data-source=drive-doc] .status-success"
+    end
+
+    extensions(:google).update!(enabled: false)
+    get settings_sources_path
+    assert_select "[data-source-group=google] [data-extension-off]", "extensão desligada · fontes paradas"
+    assert_select "[data-source-group=google] [data-source=drive-doc] .status-neutral"
+    assert_select "[data-source-group=sem-extensao]", /Sem extensão.*nada neste Brain lê estes tipos.*balcao/m do
+      assert_select ".status-neutral"
+    end
+
+    delete settings_source_entry_path(lost)
+    assert_not Source.exists?(lost.id)
   end
 
   test "keeps the sources the present owner's through the JSON face: relayed yes, an agent alone and an unattended run no" do

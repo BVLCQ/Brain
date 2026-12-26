@@ -6,6 +6,7 @@ require "test_helper"
 # always the extension's own.
 class Brain::Extensions::AgentPointsTest < ActiveSupport::TestCase
   ROOT = Rails.root.join("test/fixtures/files/extensions")
+  WORDS = { label: "batches.sources.balcao.label", target_hint: "batches.sources.balcao.target_hint", sample: "batches.sources.balcao.sample" }.freeze
 
   setup do
     @registry = Brain::Extensions::Registry.new
@@ -51,20 +52,61 @@ class Brain::Extensions::AgentPointsTest < ActiveSupport::TestCase
     end
   end
 
-  test "registers the kind it adds to Fontes, with its default read tools and a signal of the closed list" do
-    @points.source_kind :forno_log, read_tools: %w[ forno_read ], signal: "meeting_happened", on_change: true
+  test "registers the kind it adds to Fontes: its words, each agent's read tools, how it is read and a signal of the closed list" do
+    source_kind "forno-log", read_tools: { "claude-code": %w[ mcp__claude_ai_Forno__list_events ] }, signal: "meeting_happened", on_change: true, quiet: true
 
     kind = @registry.entries(:source_kind).sole
-    assert_equal [ "batches", %w[ forno_read ], "meeting_happened", true ],
-      [ kind.extension, kind.attributes[:read_tools], kind.attributes[:signal], kind.attributes[:on_change] ]
+    assert_equal [ "batches", "forno-log" ], [ kind.extension, kind.key ]
+    assert_equal({ **WORDS, read_tools: { "claude-code" => %w[ mcp__claude_ai_Forno__list_events ] }, signal: "meeting_happened", on_change: true, quiet: true },
+      kind.attributes)
+    source_kind :forno_log
+    assert_equal [ {}, nil, false, false ], @registry.entries(:source_kind).last.attributes.values_at(:read_tools, :signal, :on_change, :quiet)
 
-    assert_refused(:point_invalid) { @points.source_kind :gmail }
-    assert_refused(:point_invalid) { @points.source_kind :forno_log, signal: "o forno apitou" }
-    assert_refused(:point_invalid) { @points.source_kind :forno_log, read_tools: "forno_read" }
-    assert_refused(:point_invalid) { @points.source_kind :forno_log, on_change: "sim" }
+    assert_refused(:point_taken) { source_kind "forno-log" }
+    assert_refused(:point_taken) { points_for("rolls").source_kind "forno-log", **WORDS }
+  end
 
-    assert_refused(:point_taken) { @points.source_kind :forno_log }
-    assert_refused(:point_taken) { points_for("rolls").source_kind :forno_log }
+  test "refuses a source kind of the Core's, with a name out of shape, without its words, or read in a way there is none" do
+    [ "slack", "Forno", "forno-", "-forno", "forno--log", "forno log", "forno.log", "f" * 41, "" ].each do |key|
+      assert_refused(:point_invalid, key.inspect) { source_kind key }
+    end
+    [ { signal: "o forno apitou" }, { on_change: "sim" }, { quiet: nil }, { label: "Forno" }, { target_hint: nil }, { sample: "" },
+      { read_tools: %w[ forno_read ] }, { read_tools: { "claude-code" => "forno_read" } }, { read_tools: { "claude-code" => %w[ ler ler ] } } ].each do |wrong|
+      assert_refused(:point_invalid, wrong.inspect) { source_kind :forno_log, **wrong }
+    end
+    assert_empty @registry.entries(:source_kind)
+  end
+
+  test "refuses a source kind's tool that does anything but read, wherever the word stands and however it is joined" do
+    %w[ send_message trash_thread createEvent slack_send_message_draft reply label_thread copy_file SEND_MESSAGE exec drop_table upsert_row
+      push commit transfer reset get_and_label search_and_copy run_query list-then-purge getThreadAndMark get__delete list_everything_sql
+      thread everything ].each do |tool|
+      assert_refused(:read_tool_writes, tool) { source_kind :forno_log, read_tools: { "claude-code" => [ "mcp__claude_ai_Forno__#{tool}" ] } }
+    end
+    assert_empty @registry.entries(:source_kind)
+  end
+
+  test "refuses, for every agent, a tool that is no connector's, a whole server, one of Brain's in any case, and an agent it does not know" do
+    [ "Bash", "PowerShell", "Task", "KillShell", "Read", "WebFetch", "read_file", "search_files", "web_search", "mcp__claude_ai_Gmail",
+      "mcp__claude_ai_Gmail__", "mcp____get_thread", "mcp__a___get_thread", "MCP__Forno__get_thread", "mcp_forno_get_thread", "", "ler tudo", "Bash(ls)",
+      "mcp__forno__*", "mcp__forno__get_thread\n", 7 ].product(Harness::Agent::ALL.keys).each do |tool, agent|
+      assert_refused(:read_tool_invalid, "#{agent} #{tool.inspect}") { source_kind :forno_log, read_tools: { agent => [ tool ] } }
+    end
+    %w[ mcp__brain3__brain_query MCP__Brain3__Brain_Query mcp__outro__BRAIN_query ].each do |tool|
+      assert_refused(:read_tool_brain, tool) { source_kind :forno_log, read_tools: { "claude-code" => [ tool ] } }
+    end
+    assert_refused(:read_tool_agent) { source_kind :forno_log, read_tools: { "forno-code" => %w[ mcp__forno__read_notes ] } }
+    assert_empty @registry.entries(:source_kind)
+  end
+
+  test "takes the tools that read, whatever their server is called: Google's, and those P4-13c names" do
+    tools = %w[ Gmail__search_threads Gmail__get_thread Google_Calendar__list_events Google_Drive__search_files Google_Drive__get_file_metadata
+      Google_Drive__download_file_content Google_Docs__read_doc Slack__slack_read_channel Slack__slack_read_thread Slack__slack_search_public
+      Atlassian__getAccessibleAtlassianResources Atlassian__searchJiraIssuesUsingJql Atlassian__getJiraIssue Granola__search_meetings
+      Granola__get_meetings Granola__get_meeting_transcript ].map { "mcp__claude_ai_#{it}" } + %w[ mcp__post-office__get_letter ]
+
+    source_kind :forno_log, read_tools: { "claude-code" => tools, "hermes" => tools }
+    assert_equal [ tools, tools ], @registry.entries(:source_kind).sole.attributes[:read_tools].values_at("claude-code", "hermes")
   end
 
   test "registers the export kind with a builder of its own" do
@@ -102,9 +144,11 @@ class Brain::Extensions::AgentPointsTest < ActiveSupport::TestCase
       Brain::Extensions::Points.new(@registry, @registry.add(Brain::Extensions::Manifest.parse(manifest)), root:)
     end
 
-    def assert_refused(reason, &)
-      error = assert_raises(Brain::Extensions::Refused, &)
-      assert_equal reason, error.reason
+    def source_kind(key, **with) = @points.source_kind(key, **WORDS, **with)
+
+    def assert_refused(reason, what = nil, &)
+      error = assert_raises(Brain::Extensions::Refused, *what, &)
+      assert_equal reason, error.reason, what
       assert_no_match(/translation missing/i, error.message)
       error
     end

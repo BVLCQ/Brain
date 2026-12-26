@@ -20,6 +20,7 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 18, 10)
     BrainMcp::Endpoint.reset!
     %w[ slack jira ].each { Extension.create!(name: it, version: "1.0.0", enabled: true) }
+    extensions(:google).update!(enabled: true)
     acting_as(:owner) do
       @slack = Source.add(kind: "slack", key: "slack-padaria", window: "2d", read_tools: [ "slack_read_channel" ])
       @jira = Source.add(kind: "jira", key: "jira-reforma", window: "1w", read_tools: [ "jira_search" ])
@@ -27,6 +28,7 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
       @gmail = Source.add(kind: "gmail", key: "caixa-da-padaria")
       @doc = Source.add(kind: "drive-doc", key: "receita-do-pao")
     end
+    extensions(:google).update!(enabled: false)
   end
 
   # -- sources.list -------------------------------------------------------------------------------------------------------
@@ -47,7 +49,7 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
       slack.values_at("since", "hours", "epoch", "why")
     assert_equal [ [ "caixa-da-padaria", "extensao_desligada" ], [ "receita-do-pao", "extensao_desligada" ], [ "slack-antigo", "desligada" ] ],
       data["left_out"].map { it.values_at("key", "reason") }.sort
-    assert_equal "2 fontes a ler. 3 ficam de fora (desligadas, ou a extensão delas está desligada).", response.parsed_body["summary"]
+    assert_equal "2 fontes a ler. 3 ficam de fora (desligadas, ou a extensão que as lê está desligada ou não está neste Brain).", response.parsed_body["summary"]
   end
 
   test "lists a source read on change with no start, once its extension is on" do
@@ -58,6 +60,37 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
     doc = response.parsed_body["data"]["sources"].find { it["key"] == "receita-do-pao" }
     assert_equal [ true, nil, nil, nil, "lida na mudança, sem janela" ], doc.values_at("read_on_change", "since", "epoch", "hours", "why")
     assert_equal [ "slack-antigo" ], response.parsed_body["data"]["left_out"].pluck("key")
+  end
+
+  test "gives the agent that asks its own read tools: the owner's list, else its kind's, and a round's by the agent it runs" do
+    extensions(:google).update!(enabled: true)
+    round = acting_as(:owner) { AutoSync.start_now }.tap { it.update!(arguments: { "harness" => harnesses(:claude_code).id }) }
+    claude, codex, other = acting_as(:owner) do
+      [ { harness: harnesses(:claude_code) }, { name: "codex" }, { name: "Agente da padaria" } ].map { AccessToken.issue(scopes: %w[ read ], **it).token }
+    end
+    night = acting_as(:system) { AccessToken.issue_run(name: "Auto-sync run-#{round.id}", expires_at: 1.hour.from_now) }.token
+    gmail = %w[ mcp__claude_ai_Gmail__search_threads mcp__claude_ai_Gmail__get_thread ]
+
+    assert_equal [ [ gmail, [ "slack_read_channel" ] ] ] * 2, [ claude, night ].map { tools_given(it) }
+    assert_equal [ [ [], [ "slack_read_channel" ] ] ] * 2, [ codex, other ].map { tools_given(it) }, "no other agent has proven connectors"
+
+    harnesses(:claude_code).update_columns(slug: "claude-da-loja")
+    named = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ], name: "claude-code").token }
+    assert_equal [ gmail, [ "slack_read_channel" ] ], tools_given(named), "a token named after an agent Brain knows, with no harness"
+  end
+
+  test "leaves out a source whose kind no extension here reads, and says so" do
+    Source.new(kind: "balcao", key: "caderno-da-loja", window: "2d").save!(validate: false)
+
+    as_token("agente") { get_json sources_reading_path }
+
+    left = response.parsed_body["data"]["left_out"].find { it["key"] == "caderno-da-loja" }
+    assert_equal [ "balcao", "sem_extensao" ], left.values_at("kind", "reason")
+    Source.find_by!(kind: "balcao").update_columns(enabled: false)
+    as_token("agente") { get_json sources_reading_path }
+    assert_equal "desligada", response.parsed_body["data"]["left_out"].find { it["kind"] == "balcao" }["reason"], "his switch is said first"
+    as_token("auto-sync") { post_json sources_reports_path, { source_key: "caderno-da-loja", outcome: "novidades" } }
+    assert_equal [ "validation", "source_key" ], response.parsed_body["error"].values_at("code", "field")
   end
 
   test "answers the list in every presence, on the JSON face only, and writes nothing" do
@@ -221,6 +254,13 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # The read tools the list answers this token, for the source with none of its own and for the one with the owner's.
+    def tools_given(token)
+      body, error = mcp_call("brain_sources", { action: "list", params: {} }, token:)
+      assert_not error, body.inspect
+      body.dig("data", "sources").index_by { it["key"] }.values_at("caixa-da-padaria", "slack-padaria").pluck("read_tools")
+    end
+
     # A repository on Repositórios, a real clone of a bare remote, in a home of its own; git_repos on unless `on` is false.
     def with_followed_repository(on: true)
       before, ENV["HOME"] = ENV["HOME"], File.realpath(Dir.mktmpdir("casa-demo"))

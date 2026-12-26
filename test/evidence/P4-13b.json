@@ -1,0 +1,25 @@
+{
+  "name": "P4-13b",
+  "description": "Fontes and Nova fonte once the kinds come from the extensions: only the kinds of the extensions that are on, each by its extension's name; a source of Google's Agenda added; the card of an extension that is off, and the one of a kind nothing here reads, both stopped.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\"); Source.add(kind: \"slack\", key: \"slack-padaria\", window: \"2d\") }; Source.new(kind: \"balcao\", key: \"caderno-da-loja\", window: \"2d\").save!(validate: false)'. Start the server after that: demo:reset replaces the database file under a running one. The demo lists no source. Slack has no extension yet (P4-13c), so its card is the one of an extension that is off; `balcao` is a kind no extension here reads.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/fontes/nova"},
+    {"wait_for": "dialog[open] #source_name"},
+    {"expect_text": "Falta um tipo? Ele aparece quando você liga em Extensões a extensão que o lê."},
+    {"select": "#source_kind", "value": "gcal"},
+    {"fill": "#source_name", "value": "agenda-da-padaria"},
+    {"screenshot": "p4-13b-nova-fonte"},
+    {"click": "dialog[open] button[type=submit]"},
+    {"wait_for": "[data-source-group=google] [data-source=gcal]"},
+    {"expect_text": "Fonte agenda-da-padaria na lista."},
+    {"goto": "/configuracoes/fontes"},
+    {"wait_for": "[data-source-group=slack] [data-extension-off]"},
+    {"wait_for": "[data-source-group=sem-extensao] [data-extension-off]"},
+    {"expect_text": "nada neste Brain lê estes tipos"},
+    {"screenshot": "p4-13b-fontes"}
+  ]
+}

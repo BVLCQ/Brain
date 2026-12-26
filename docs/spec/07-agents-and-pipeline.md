@@ -152,7 +152,8 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 - **The agent step reports what it read** (Brain 2 2.66.2). An agent that exits cleanly has not necessarily read
   anything (no connector, a failed write). The step fails when the run recorded no pull from any enabled source,
   and passes while listing the sources it missed when it read only some. Sources that leave no trace when nothing
-  changed are left out of that count: `github` (read by Brain itself), `drive-doc`, `drive` folders and `granola`.
+  changed are left out of that count, and their kind says so itself (`quiet`, §7): `github` (read by Brain itself),
+  `drive-doc`, `drive` folders and `granola`.
   A source listed twice counts once. Saúde explains the failure in plain words ("a rotina rodou e não trouxe nada
   das fontes") and offers "Sincronizar agora", not an agent probe, which passes even without a connector.
 - **Where the agent runs.** Brain starts a restricted agent from a working directory it controls, never from a
@@ -304,7 +305,12 @@ daily and reports drift.
   - `gmail`, `gcal`, `slack`, `jira`, `drive`, `drive-doc`, `github`, `granola`.
 - Each kind is registered by an extension: `google` (`gmail`, `gcal`, `drive`, `drive-doc`), `slack`, `jira`,
   `granola` and `git_repos` (`github`). Fontes, its rules and the failure escalation are Core
-  (N-02).
+  (N-02). `google` and `git_repos` register theirs since P4-13b; `slack`, `jira` and `granola` are still the Core's until
+  P4-13c (`Source::Kind::CORE`).
+- **A kind whose extension is off** is not on Nova fonte, and a new source of it is refused, naming the extension to turn on
+  (O-05). The sources it already has keep their rows, events and undo; Fontes shows them as stopped (R14).
+- **A kind no extension here reads** (an extension that is gone) keeps its source too: Fontes puts it under "Sem extensão",
+  nothing reads it, and the owner can still switch it, take it off and bring it back.
 - Fields: key, window (`<n>[hdw]`; first pull 7 days, at most 14 days, 2 h overlap), enabled, the read tools the
   agent may use, last pull, consecutive failures and last error.
 - `drive-doc` and `github` sources are read on change, not by window.
@@ -323,7 +329,10 @@ daily and reports drift.
 - **`brain_sources.list`** (read, `GET /fontes/leitura`) answers the sources to read: those that are on, of an extension
   that is on. Each comes with where its read starts, worked out by Brain: `since` (ISO 8601, the machine's zone), `epoch`,
   `jql` (`%Y/%m/%d %H:%M`), `hours` and `why`, plus its read tools, last read, failures and last error. A source read on
-  change has no start. The rest come apart in `left_out`, each with its reason (`desligada`, `extensao_desligada`).
+  change has no start. The rest come apart in `left_out`, each with its reason (`desligada`, `extensao_desligada`,
+  `sem_extensao`).
+  - The read tools are the source's own list when the owner gave one, else its kind's for the agent that asks (P4-13b): the
+    token's harness, or the round's agent for an Auto-sync token. An agent the kind names no tools for gets an empty list.
 - **Where a read starts.**
   - The first read looks back over the window (`7d` when the owner set none).
   - Every later read starts two hours before the last good read, however long the window, so a missed or failed run
@@ -340,7 +349,8 @@ daily and reports drift.
   - Refused: a key not on Fontes (`not_found`), a source that is off, a source whose extension is off, and a failure
     without its message.
 - **Saúde** warns from two failures in a row (`Configurations::Overview::FAILING_READS`), as its Fontes check already
-  did; the report's answer says so.
+  did; the report's answer says so. Only a source that is read counts, there and on Visão geral: one that is off, or whose
+  extension is, keeps its failures and warns again when it is back.
 - **Repositórios** follows a clone (a `.git` folder with its `HEAD`) or a worktree (a `.git` file that starts
   `gitdir:`). Besides the home, the root and Brain's folders, it refuses the machine's own folders (`/etc`, `/usr`, `/bin`,
   `/sbin`, `/lib`, `/run`, `/root`, `/System`, `/Library`, `/dev`, `/proc`, `/sys`, `/boot`, what the system keeps in

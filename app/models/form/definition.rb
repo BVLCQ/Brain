@@ -101,11 +101,12 @@ class Form::Definition
 
     # The choices of a list: what the command offers now, read at the moment the form is drawn (a `choices` lambda may
     # take the values, so a select can follow the record the form names — the mover's stages, P3-11b), else the
-    # schema's `enum`. The catalog the agents read holds the enum and never varies with a record or an extension.
+    # schema's `enum`. A choice that brings its own name comes as a pair (a kind of source, named by its extension). The
+    # catalog the agents read holds the enum and never varies with a record or an extension.
     def choices_for(param, spec)
       offered = spec[:choices] || spec[:enum]
       offered = offered.respond_to?(:call) ? (offered.parameters.empty? ? offered.call : offered.call(values)) : offered
-      offered.map { [ word(param, "options.#{it}", it.to_s), it.to_s ] }
+      offered.map { |choice| choice.is_a?(Array) ? choice : [ word(param, "options.#{choice}", choice.to_s), choice.to_s ] }
     end
 
     def selected_of(spec, value)

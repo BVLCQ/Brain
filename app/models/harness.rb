@@ -17,4 +17,13 @@ class Harness < ApplicationRecord
   validates :slug, presence: true, uniqueness: true, format: { with: Person::SLUG, allow_blank: true }
   validates :name, presence: true
   validates :agent_kind, inclusion: { in: AGENT_KINDS }
+
+  # What kind of agent signs its work with this name (F-04, Current.actor_name): its harness's, or, for the token of a run
+  # Brain started, the kind of the agent running it. Nil for a name that says no agent Brain knows.
+  def self.kind_signing_as(name)
+    if name.present?
+      harness = find_by(slug: name) || AccessToken.where(presence: "unattended", name:).order(:id).last&.run&.harness
+      harness&.agent_kind || Harness::Agent[name]&.kind
+    end
+  end
 end

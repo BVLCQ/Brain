@@ -81,7 +81,7 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
   end
 
   test "one that is on in both and cannot be kept as he has it is off, and he is told" do
-    today = another_brain { source_of("jornal"); sql "UPDATE sources SET \"window\" = '2d' WHERE kind = 'jornal'" }
+    today = another_brain { source_of("jornal"); sql "UPDATE sources SET \"window\" = '3w' WHERE kind = 'jornal'" }
     in_a_brain(-> { source_of "jornal" }) do
       Backup::Restore::Closing.settle(switched_from(today))
       assert_not Source.find_by!(kind: "jornal").enabled

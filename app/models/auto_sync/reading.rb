@@ -2,12 +2,11 @@
 # (no connector, a report that failed), so the step judges the run's own pulls against the sources it had to read. The
 # sources it had to read are those on Fontes that are on, of an extension that is on — the same list
 # `brain_sources.list` hands the agent — and the pulls it counts are the good reads (`brain_sources.report`) recorded
-# during this run. A source whose kind leaves no trace when nothing changed stays out of the count: `github` is read by
-# Brain itself (the repositories' fetch), and `drive-doc`, `drive` and `granola` only ever have something when there is
-# something. The count is per key: the same key listed under two kinds is one source to the owner, and counts once.
+# during this run. A source whose kind leaves no trace when nothing changed stays out of the count, and the kind says so
+# itself (Source::Kind#quiet): `github` is read by Brain (the repositories' fetch), and a Drive folder or a recorded
+# meeting only ever has something when there is something. The count is per key: the same key listed under two kinds is
+# one source to the owner, and counts once.
 class AutoSync::Reading
-  OUT_OF_THE_COUNT = %w[ github drive-doc drive granola ].freeze
-
   attr_reader :sources, :pulled, :missed
 
   # `run` is the round under way: a pull counts for it when its read happened after the run began, so last round's
@@ -16,7 +15,7 @@ class AutoSync::Reading
   # named once when it was missed.
   def self.of(run)
     on_extensions = Extension.on.pluck(:name)
-    sources = Source.where(enabled: true).where.not(kind: OUT_OF_THE_COUNT).select { it.extension.in?(on_extensions) }
+    sources = Source.where(enabled: true).select { it.extension.in?(on_extensions) && !it.registered_kind.quiet }
     read = sources.empty? ? [] : Event.where(eventable_type: "Source", action: "source_read", eventable_id: sources.map(&:id))
       .where(created_at: run.created_at..).distinct.pluck(:eventable_id)
 

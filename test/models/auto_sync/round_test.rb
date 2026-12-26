@@ -248,6 +248,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
       run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
 
     # The kinds that leave no trace when nothing changed never hold the step hostage, whatever they did.
+    Extension.find_or_create_by!(name: "git_repos") { it.version = "1.0.0" }.update!(enabled: true)
     acting_as(:owner) do
       Source.add(kind: "github", key: "bvlcq-brain")
       sources.each { it.revise(enabled: false) }

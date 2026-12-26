@@ -202,6 +202,7 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
   %w[ light dark ].each do |scheme|
     test "passes axe-core WCAG 2.2 AA on Rotina, Fontes, Repositórios, Portas, Aparência and the source's forms, in the #{scheme} theme" do
       emulate_color_scheme(scheme)
+      extensions(:google).update!(enabled: true)
       source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-loja", window: "2d") }
       acting_as(:owner) { Repository.create!(path: Dir.mktmpdir("forno-e-farinha")) }
 
@@ -248,6 +249,24 @@ class SettingsWritesBMobileSystemTest < MobileSystemTestCase
     end
   end
 
+  # P4-13b: the longest names Fontes has, a card whose extension is off and one nothing here reads, at 390 px.
+  test "fits Fontes and Nova fonte on a phone, with its sources stopped and with wide letters" do
+    extensions(:google).update!(enabled: true)
+    acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao-de-queijo-com-parmesao-e-manteiga-da-padaria") }
+    Source.new(kind: "balcao", key: "caderno-da-loja", window: "2d").save!(validate: false)
+    visit new_settings_source_entry_path
+    assert_selector "dialog[open] option", text: "Documento do Drive · Google"
+    assert_fits_with_wide_letters
+    assert_no_axe_violations
+
+    extensions(:google).update!(enabled: false)
+    visit settings_sources_path
+    assert_selector "[data-source-group=google] [data-extension-off]", text: "extensão desligada · fontes paradas"
+    assert_selector "[data-source-group=sem-extensao] [data-extension-off]", text: "nada neste Brain lê estes tipos"
+    assert_fits_with_wide_letters
+    assert_no_axe_violations
+  end
+
   # Auto-sync's card at 390×844 (P4-11a): the switches stacked, the time before the first shift a touch away, and the
   # switch turning by touch; keys are off on a phone (E-21).
   test "shows Auto-sync's card on Rotina at a phone's width, and turns it on by touch" do
@@ -265,4 +284,21 @@ class SettingsWritesBMobileSystemTest < MobileSystemTestCase
     assert_selector "[data-auto-sync-switch=enabled] button[role=switch][aria-checked=true]"
     assert_no_axe_violations
   end
+
+  private
+    # Other systems' fonts are wider: this Mac's let a row pass that CI's Linux does not.
+    def assert_fits_with_wide_letters
+      wide, window = page.evaluate_script(<<~JS)
+        (() => {
+          const letters = new CSSStyleSheet(), page = document.documentElement
+          letters.replaceSync("* { letter-spacing: 0.12em !important; transition: none !important }")
+          document.adoptedStyleSheets.push(letters)
+          const inner = [...document.querySelectorAll("main .card, dialog[open] .modal-box")].map(it => it.scrollWidth - it.clientWidth)
+          const widths = [ page.scrollWidth + Math.max(0, ...inner), page.clientWidth ]
+          document.adoptedStyleSheets.pop()
+          return widths
+        })()
+      JS
+      assert_operator wide, :<=, window
+    end
 end

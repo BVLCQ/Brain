@@ -26,6 +26,7 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
     acting_as(:owner) do
       extensions(:processes).turn_on
       extensions(:opportunities).turn_on
+      extensions(:google).turn_on
     end
   end
 

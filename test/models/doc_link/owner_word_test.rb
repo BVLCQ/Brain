@@ -37,7 +37,7 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
   HIS = %i[ owner relay ].freeze
 
   test "holds what the owner decided through any sequence of acts, whoever else acts" do
-    acting_as(:owner) { extensions(:processes).turn_on; extensions(:opportunities).turn_on }
+    acting_as(:owner) { %i[ processes opportunities google ].each { extensions(it).turn_on } }
     done = Hash.new(0)
 
     [ *SEEDS, *IMPORTED_SEEDS, *ALIKE_SEEDS ].each do |seed|

@@ -169,10 +169,10 @@ module Health::Checks
     end
   end
 
-  # Sources that failed their last reads in a row, as Visão geral counts them.
+  # Sources that failed their last reads in a row, as Visão geral counts them, of those that are read.
   def sources
-    sources = Source.where(enabled: true)
-    failing = sources.where(consecutive_failures: Configurations::Overview::FAILING_READS..).order(:kind, :key).to_a
+    sources = Source.where(enabled: true).order(:kind, :key)
+    failing = sources.select(&:failing?)
 
     if failing.any?
       finding :sources, "aviso", :failing, count: failing.size, sources: failing.map { "#{it.kind} #{it.key}" }.to_sentence, link: "sources"

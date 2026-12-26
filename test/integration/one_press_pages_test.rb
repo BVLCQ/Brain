@@ -121,6 +121,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       ask
       agent { Profile.sole.propose(role: "x", about: "x", **PROV) }
       Opportunities::Opportunity.find_by!(code: "OPP-0091").update_columns(impact: 3, confidence: 3, ease: 3, ice_suggested: true, ice_reason: "x")
+      Extension.create!(name: "jira", version: "1.0.0", enabled: true)
       Source.create!(kind: "jira", key: "FORNO", window: "7d", last_error: "x", consecutive_failures: 5)
       @inbox = acting_as(:owner) { Original.capture(io: StringIO.new("ata"), filename: "ata.txt") }
       Connections::Probe.create!(connection: "google", status: "falhou", message: "x", tools: [])

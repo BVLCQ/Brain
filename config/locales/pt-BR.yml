@@ -976,6 +976,10 @@ pt-BR:
       record_not_owned: "Extensão %{extension}: os registros de %{owner} só mudam por um comando que %{owner} exporta, não por '%{command}'. Nada foi gravado."
       repositories_owner: "Os repositórios só se leem como %{owner}, não como %{extension}. Nada foi feito."
       memory_variable_invalid: "Extensão %{extension}: a variável %{name} não pode ir ao servidor de memória — só variáveis HINDSIGHT_API_ com valor de uma linha. Nada foi gravado."
+      read_tool_agent: "Extensão %{extension}: o tipo de fonte '%{key}' dá ferramentas a um agente que o Brain não conhece ('%{agent}')."
+      read_tool_invalid: "Extensão %{extension}: o tipo de fonte '%{key}' cita uma ferramenta que não é de um conector do agente ('%{tool}') — o nome inteiro é mcp__servidor__ferramenta."
+      read_tool_brain: "Extensão %{extension}: o tipo de fonte '%{key}' cita uma ferramenta do próprio Brain ('%{tool}') — fonte se lê com as do conector do agente."
+      read_tool_writes: "Extensão %{extension}: o tipo de fonte '%{key}' cita uma ferramenta que não é só de leitura ('%{tool}') — fonte só se lê."
       native_unchecked: "Extensão %{extension}: é nativa e liga só pela tela Modo desenvolvedor, depois da checagem. Nada foi ligado."
       native_requires: "Extensão %{extension}: precisa de %{other}, que está desligada. Ligue %{other} antes. Nada foi ligado."
       native_developer_mode: "Extensão %{extension}: ligue o modo desenvolvedor antes de ligar uma extensão nativa. Nada foi ligado."
@@ -2778,7 +2782,7 @@ pt-BR:
         read_tools:
           label: "Ferramentas de leitura"
           placeholder: "slack_read_channel"
-          hint: "As ferramentas do agente que podem ler esta fonte, separadas por vírgula."
+          hint: "As ferramentas do agente que podem ler esta fonte, separadas por vírgula. Em branco, valem as do tipo da fonte para o seu agente, quando ele as traz."
       profile_update:
         title: "Editar o perfil"
         submit: "Salvar o perfil"
@@ -2813,15 +2817,7 @@ pt-BR:
         fields:
           kind:
             label: "Tipo"
-            options:
-              gmail: "Gmail"
-              gcal: "Agenda"
-              slack: "Slack"
-              jira: "Jira"
-              drive: "Drive"
-              drive-doc: "Documento do Drive"
-              github: "Repositório no GitHub"
-              granola: "Granola"
+            hint: "Falta um tipo? Ele aparece quando você liga em Extensões a extensão que o lê."
           name:
             label: "Nome curto"
             placeholder: "slack-padaria"
@@ -5241,24 +5237,19 @@ pt-BR:
         purpose: "Só as fontes desta lista são lidas, e os repositórios que você acompanha em Repositórios. A primeira leitura olha a janela de cada uma; as seguintes, desde a última leitura (até 14 dias)."
         new: "Nova fonte"
         kinds:
-          gmail: "Gmail"
-          gcal: "Agenda"
           slack: "Slack"
           jira: "Jira"
-          drive: "Drive"
-          drive-doc: "Documento do Drive"
-          github: "Repositório no GitHub"
           granola: "Granola"
         extensions:
-          google: "Google"
           slack: "Slack"
           jira: "Jira"
           granola: "Granola"
-          git_repos: "Repositórios git"
+        no_extension: "Sem extensão"
         count:
           one: "1 fonte"
           other: "%{count} fontes"
         extension_off: "extensão desligada · fontes paradas"
+        no_reader: "nada neste Brain lê estes tipos · fontes paradas"
         on_change: "lida na mudança"
         window: "primeira leitura: %{window}"
         last_read: "última leitura: %{when}"
@@ -5826,6 +5817,8 @@ pt-BR:
     refusals:
       owner_only: "%{action}: o que o Brain lê é do dono presente; mude com ele, ou cite as palavras dele"
       kind_invalid: "%{action}: tipo de fonte '%{value}' não existe — use %{kinds}"
+      kind_stopped: "%{action}: a extensão %{extension}, que lê fontes do tipo %{kind}, está desligada; ligue-a em Extensões antes"
+      kind_unread: "%{action}: nenhuma extensão deste Brain lê fontes do tipo '%{kind}': a fonte '%{key}' não se lê"
       key_invalid: "%{action}: nome curto inválido: '%{value}' (minúsculas, números, '.', '_' e '-'; ex.: slack-time-dados)"
       key_taken: "%{action}: já existe uma fonte com o nome curto '%{key}'"
       window_invalid: "%{action}: janela inválida: '%{value}' (use 12h, 1d, 2w…)"
@@ -5856,8 +5849,8 @@ pt-BR:
         one: "1 fonte a ler."
         other: "%{count} fontes a ler."
       left_out:
-        one: "1 fica de fora (desligada, ou a extensão dela está desligada)."
-        other: "%{count} ficam de fora (desligadas, ou a extensão delas está desligada)."
+        one: "1 fica de fora (desligada, ou a extensão que a lê está desligada ou não está neste Brain)."
+        other: "%{count} ficam de fora (desligadas, ou a extensão que as lê está desligada ou não está neste Brain)."
     reports:
       summary:
         novidades: "%{key}: leitura registrada, com novidades."

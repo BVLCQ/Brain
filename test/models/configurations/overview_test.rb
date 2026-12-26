@@ -33,6 +33,7 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
   test "warns about sources that keep failing, and asks for one while there is none" do
     assert_equal "falta", line("sources").level
 
+    Extension.create!(name: "slack", version: "1.0.0", enabled: true)
     Source.create!(kind: "slack", key: "#forno-demo", window: "7d", consecutive_failures: Configurations::Overview::FAILING_READS)
     Source.create!(kind: "gmail", key: "label:forno-demo", window: "1d")
 

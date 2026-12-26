@@ -3,6 +3,5 @@
 class Configurations::SourcesController < Configurations::BaseController
   def show
     @sources = Source.order(:kind, :key).to_a
-    @extensions_on = Source::EXTENSIONS.values.uniq.select { Brain::Extensions.on?(it) }
   end
 end

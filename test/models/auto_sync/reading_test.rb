@@ -34,6 +34,7 @@ class AutoSync::ReadingTest < ActiveSupport::TestCase
   end
 
   test "misses the key when none of its sources pulled, listing it once" do
+    extensions(:google).update!(enabled: true)
     acting_as(:owner) { Source.add(kind: "gmail", key: "slack-padaria") }
     reading = AutoSync::Reading.of(started_round)
 
@@ -68,16 +69,25 @@ class AutoSync::ReadingTest < ActiveSupport::TestCase
   end
 
   test "reads only the sources of an extension that is on, and only those that are on" do
+    extensions(:google).update!(enabled: true)
     acting_as(:owner) do
       Source.add(kind: "jira", key: "jira-reforma")
       Source.add(kind: "gcal", key: "calendario", window: "2d")
     end
-    extensions(:google).update!(enabled: true)
     @slack.update!(enabled: false)
 
     reading = AutoSync::Reading.of(started_round)
     assert_equal [ "calendario" ], reading.missed, "a source that is off and one whose extension is off read nothing"
     assert_equal [ "calendario" ], reading.sources.map(&:key)
+  end
+
+  test "counts a windowed kind of google, which says nothing of being quiet, and never one no extension here reads" do
+    extensions(:google).update!(enabled: true)
+    @slack.update!(enabled: false)
+    acting_as(:owner) { %w[ gmail gcal ].each { |kind| Source.add(kind:, key: "#{kind}-da-padaria") } }
+    Source.new(kind: "balcao", key: "caderno-da-loja", window: "2d").save!(validate: false)
+
+    assert_equal %w[ gcal-da-padaria gmail-da-padaria ], AutoSync::Reading.of(started_round).missed.sort
   end
 
   test "judges each run by its own pulls: last round's never cover this one" do

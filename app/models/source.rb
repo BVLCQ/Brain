@@ -11,14 +11,6 @@
 class Source < ApplicationRecord
   include Eventable, Refusable
 
-  # The Core's kinds (spec/07 §7). Each kind is registered by an extension (N-02): the loaded extensions' kinds join
-  # these, with their default read tools and the hard signal they feed (P4-12, spec/11 §3), and P4-13 moves the Core's
-  # into their extensions. The Core list stays until then.
-  KINDS = %w[ gmail gcal slack jira drive drive-doc github granola ].freeze
-  READ_ON_CHANGE = %w[ drive-doc github ].freeze
-  # The extension that reads each kind (spec/07 §7), by which Fontes groups them (the owner's pick C of `cfg-fontes`).
-  EXTENSIONS = { "gmail" => "google", "gcal" => "google", "drive" => "google", "drive-doc" => "google", "slack" => "slack",
-    "jira" => "jira", "granola" => "granola", "github" => "git_repos" }.freeze
   # Brain 2's watch.KEY_RE: lowercase letters, digits, `.`, `_` and `-`, at most 64.
   KEY = /\A[a-z0-9][a-z0-9._-]{0,63}\z/
   EDITABLE = %w[ window read_tools enabled ].freeze
@@ -58,43 +50,32 @@ class Source < ApplicationRecord
   # A door listed one of its own sources (spec/06 §7): the owner's consent is the door's switch; he takes it off.
   acts :listed, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
 
-  validates :kind, inclusion: { in: ->(_) { kinds } }
+  # The kind and the window are judged when they are given, not again on a row that has them: one whose extension is gone
+  # from this Brain is still switched, taken off and brought back, as it was (R14).
+  validates :kind, inclusion: { in: ->(_) { kinds } }, if: :kind_given?
   validates :key, presence: true, uniqueness: { scope: :kind }
   validates :consecutive_failures, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validate :window_within_reach, unless: :read_on_change?
+  validate :window_within_reach, if: :window_given?, unless: :read_on_change?
   validate :read_tools_are_a_list
 
+  # Set on a source that comes back after it was taken off (`bring_back`).
+  attr_accessor :returning
+
   class << self
-    # Every kind Fontes knows: the Core's, and those the loaded extensions registered — on or off, so a source of an
-    # extension that went off is still a valid row, its events read, its undo whole (R14). What the extension being off
-    # stops is the read (`extension_on?`), never the record.
-    def kinds
-      KINDS | Brain::Extensions.registry.entries(:source_kind).map(&:key)
-    end
+    # Every kind Fontes knows, of the loaded extensions, on or off: a source of one that went off is still a valid row, its
+    # events read, its undo whole (R14). What the extension being off stops is the read (`extension_on?`), never the record.
+    def kinds = Kind.all.map(&:key)
 
-    # The kinds Fontes offers now: the Core's, and those of the extensions that are on — what the form lists and the
-    # commands' schemas name (O-05). A kind of an extension that is off stays known (`kinds`), for the rows it has;
-    # none new is taken while it is off.
-    def offered_kinds
-      KINDS | Brain::Extensions.slots(:source_kind).map(&:key)
-    end
+    # The kinds Fontes takes a new source of now (O-05): what its form lists.
+    def offers = Kind.offered
 
-    # The extensions Fontes groups its sources by (the owner's pick C of `cfg-fontes`): the Core's mapping, then those
-    # of the loaded extensions that registered a kind.
-    def extensions
-      (EXTENSIONS.values | Brain::Extensions.registry.entries(:source_kind).map(&:extension)).uniq
-    end
+    def offered_kinds = offers.map(&:key)
 
-    # The read tools a source of this kind starts with, when its listing gives none: the kind's registered default. A
-    # kind the Core holds starts with none, as it always has.
-    def default_tools(kind)
-      entry = Brain::Extensions.registry.entries(:source_kind).find { it.key == kind.to_s }
-      entry ? entry.attributes[:read_tools] : []
-    end
     # Brain 2's `watch add`, validated before anything is written: a kind an extension reads, a key, and a window for a
-    # windowed kind (a week when none is given).
+    # windowed kind (a week when none is given). Nothing new is taken of a kind whose extension is off.
     def add(kind:, key:, window: nil, read_tools: [], prov: nil, source: nil)
       require_owner_gate(:added, :owner_only)
+      refuse_stopped(kind.to_s.squish)
       enlist(listing(:added, kind:, key:, window:, read_tools:), prov:, source:)
     end
 
@@ -157,6 +138,12 @@ class Source < ApplicationRecord
     end
 
     private
+      def refuse_stopped(kind)
+        if (known = Kind.find(kind)) && offered_kinds.exclude?(kind)
+          raise refusal(:added, :kind_stopped, field: :kind, kind: known.label, extension: known.extension_title)
+        end
+      end
+
       # A removed source, undone: the same source again on its own row (ids are never reused, AUTOINCREMENT), so its
       # earlier events still reach it, as it was, its read history starting over.
       # Whoever had made it, he asked for the source itself, so it is his from then on (DocLink::OwnerWord).
@@ -168,7 +155,7 @@ class Source < ApplicationRecord
       # A source as it was when this event took it off, on its own row; `link` names the record when a link's undo asks.
       def bring_back(event, prov:, source:, link: nil)
         state = event.particulars.fetch("source")
-        record = listing(:added, **state.slice("kind", "key", "window", "read_tools").symbolize_keys, id: event.eventable_id, short: false)
+        record = listing(:added, **state.slice("kind", "key", "window", "read_tools").symbolize_keys, id: event.eventable_id, short: false, returning: true)
         record.enabled = state.fetch("enabled", true) == true
         enlist(record, link:, prov:, source:)
       end
@@ -181,16 +168,15 @@ class Source < ApplicationRecord
 
       # A source to put on Fontes, every check made before anything is written, named for the event it will record. The
       # owner types a short name (`short`); a watched document's key is its Drive id, and a source that was on Fontes
-      # comes back under the key it had.
-      def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil, short: true)
+      # comes back (`returning`) under the key, the kind and the window it had.
+      def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil, short: true, returning: false)
         kind, key = kind.to_s.squish, key.to_s.squish
-        raise refusal(verb, :kind_invalid, field: :kind, value: kind.first(40), kinds: kinds.join(", ")) unless kinds.include?(kind)
+        raise refusal(verb, :kind_invalid, field: :kind, value: kind.first(40), kinds: offered_kinds.join(", ")) unless returning || kinds.include?(kind)
         raise refusal(verb, :key_invalid, field: :key, value: key.first(80)) if short && !KEY.match?(key)
         raise refusal(verb, :key_taken, field: :key, key:) if exists?(kind:, key:)
 
-        tools = clean_tools(read_tools).presence || default_tools(kind)
-        record = new(id:, kind:, key:, read_tools: tools)
-        record.window = record.read_on_change? ? nil : (window.to_s.squish.presence || DEFAULT_WINDOW)
+        record = new(id:, kind:, key:, read_tools: clean_tools(read_tools), returning:)
+        record.window = window.to_s.squish.presence || (DEFAULT_WINDOW unless returning) unless record.read_on_change?
         record.tap { it.refuse_invalid(verb) }
       end
 
@@ -204,18 +190,26 @@ class Source < ApplicationRecord
       end
   end
 
+  # Its kind as the extension that reads it registered it, or nil when no loaded extension does.
+  def registered_kind = Kind.find(kind)
+
   def read_on_change?
-    kind.in?(READ_ON_CHANGE) || registered&.attributes&.dig(:on_change) == true
+    registered_kind&.on_change == true
   end
 
-  # The extension that reads its kind: the Core's mapping, or the one that registered the kind (N-02).
+  # The extension that reads its kind (N-02), or nil when none here does.
   def extension
-    EXTENSIONS[kind] || registered&.then { it.extension }
+    registered_kind&.extension
+  end
+
+  # The tools this agent reads it with: the owner's list for the source, else the kind's own for that agent.
+  def tools_for(agent)
+    read_tools.presence || registered_kind&.tools_for(agent) || []
   end
 
   # Whether the extension that reads its kind is on: an extension that is off reads nothing (spec/11 §5.2).
   def extension_on?
-    Brain::Extensions.on?(extension)
+    extension.present? && Brain::Extensions.on?(extension)
   end
 
   # Where the next read starts (Brain 2's `watch since`, watch.py:162-185; ADR-0019 item 1), or nil for a source read on
@@ -254,6 +248,7 @@ class Source < ApplicationRecord
       # commit and reads its count. A change to that adapter must keep it, or this counts one failure for two.
       lock!
       refuse_to(verb, :disabled, field: :source_key, key:) unless enabled
+      refuse_to(verb, :kind_unread, field: :source_key, key:, kind:) unless extension
       refuse_to(verb, :extension_off, field: :source_key, key:, extension:) unless extension_on?
 
       if verb == :failed
@@ -271,14 +266,10 @@ class Source < ApplicationRecord
     self
   end
 
-  # The registration of a kind an extension declared, or nil for one of the Core's.
-  def registered
-    Brain::Extensions.registry.entries(:source_kind).find { it.key == kind }
-  end
-
-  # Two failed reads in a row, the escalation Saúde shows (spec/07 §7).
+  # Two failed reads in a row, the escalation Saúde shows (spec/07 §7), of a source that is read: one that is off, or whose
+  # extension is, keeps its count, and warns again when it is back.
   def failing?
-    consecutive_failures >= Configurations::Overview::FAILING_READS
+    enabled && consecutive_failures >= Configurations::Overview::FAILING_READS && extension_on?
   end
 
   # Brain 2's `watch edit`: the window, the read tools (the whole list) and whether it is read at all. An edit that
@@ -358,6 +349,9 @@ class Source < ApplicationRecord
   end
 
   private
+    def kind_given? = !returning && (new_record? || kind_changed?)
+    def window_given? = !returning && (new_record? || window_changed?)
+
     # How far back the window looks (a week when it reads none).
     def window_length
       match = WINDOW.match(window.to_s) || WINDOW.match(DEFAULT_WINDOW)

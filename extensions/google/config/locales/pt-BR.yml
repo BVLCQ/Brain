@@ -1,5 +1,22 @@
 pt-BR:
   google:
+    sources:
+      gmail:
+        label: "Gmail"
+        target_hint: "caixa principal"
+        sample: "E-mail: fechamento de setembro conferido"
+      gcal:
+        label: "Agenda"
+        target_hint: "agenda principal"
+        sample: "Reunião de números do ponto novo, qui 10:00"
+      drive:
+        label: "Drive"
+        target_hint: "pasta Reforma"
+        sample: "Orçamento da galeria v2.pdf"
+      drive_doc:
+        label: "Documento do Drive"
+        target_hint: "documento Receita do pão"
+        sample: "Receita do pão: a hidratação mudou para 72%"
     doors:
       calendar:
         name: "Agenda"

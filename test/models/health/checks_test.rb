@@ -244,6 +244,7 @@ class Health::ChecksTest < ActiveSupport::TestCase
     Source.create!(kind: "slack", key: "#forno-demo", window: "7d", consecutive_failures: 1)
     assert_finding Health::Checks.sources, "ok", "1 fonte ligada, sem falhas."
 
+    Extension.create!(name: "jira", version: "1.0.0", enabled: true)
     Source.create!(kind: "jira", key: "FORNO", window: "7d", consecutive_failures: 3)
     finding = assert_finding(Health::Checks.sources, "aviso", "1 fonte falhou nas últimas leituras seguidas: jira FORNO.")
     assert_equal [ nil, "sources" ], [ finding.repair, finding.link ]

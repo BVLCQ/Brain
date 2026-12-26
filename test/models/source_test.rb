@@ -13,6 +13,7 @@ class SourceTest < ActiveSupport::TestCase
   # -- where a read starts ----------------------------------------------------------------------------------------------
 
   test "starts the first read the window back, a week when the source names none" do
+    turn_on "google"
     week = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria") }
 
     assert_equal 2.days.ago, @slack.since
@@ -43,6 +44,7 @@ class SourceTest < ActiveSupport::TestCase
   end
 
   test "gives no start to a source read on change" do
+    turn_on "google"
     doc = acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao") }
 
     assert_nil doc.since
@@ -144,6 +146,7 @@ class SourceTest < ActiveSupport::TestCase
   end
 
   test "lets the door only list, never re-point or turn back on a source, and only its own kinds while it is open" do
+    turn_on "google"
     off = acting_as(:owner) { Source.add(kind: "drive-doc", key: "opp-0002-vitrine").tap { it.revise(enabled: false) } }
     attempt = ->(kind: "drive-doc", key: "opp-0002-vitrine", extension: "opportunity_drive") do
       acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind:, key:, extension:) }
@@ -196,78 +199,115 @@ class SourceTest < ActiveSupport::TestCase
     assert_equal jira, Source.for_key("slack-padaria", kind: "jira")
   end
 
-  # -- the kinds an extension registers (P4-12, N-02) -------------------------------------------------------------------
+  # -- the kinds an extension registers (P4-12, P4-13, N-02, spec/11 §3) ------------------------------------------------
 
-  test "takes a source of a kind a loaded extension registered, starting with the kind's read tools" do
-    registry = Brain::Extensions.registry
-    registry.register(:source_kind, extension: "caderno", key: "caderno_loja", read_tools: %w[ caderno_read ].freeze,
-      signal: "owner_said", on_change: false)
-    Extension.create!(name: "caderno", version: "1.0.0", enabled: true)
-
-    source = acting_as(:owner) { Source.add(kind: "caderno_loja", key: "caderno-da-loja") }
-
-    assert_includes Source.kinds, "caderno_loja"
-    assert_equal [ "caderno", %w[ caderno_read ] ], [ source.extension, source.read_tools ]
-    assert source.extension_on?, "the kind's extension is on, so the source is read"
-    assert_equal "7d", source.window, "a kind of its own is windowed like the Core's"
-
-    clean = acting_as(:owner) { Source.add(kind: "caderno_loja", key: "caderno-outro", read_tools: %w[ own_tool ]) }
-    assert_equal %w[ own_tool ], clean.read_tools, "what the listing gives wins over the kind's default"
-  ensure
-    Brain::Extensions.registry.forget("caderno")
+  test "knows a kind only through its extension: google's four, git_repos' github, and the three still the Core's" do
+    assert_equal({ "gmail" => "google", "gcal" => "google", "drive" => "google", "drive-doc" => "google", "github" => "git_repos",
+      "slack" => "slack", "jira" => "jira", "granola" => "granola" }, Source::Kind.all.to_h { [ it.key, it.extension ] })
   end
 
-  test "keeps a source of a registered kind valid while its extension is off, and leaves it out of the read" do
-    registry = Brain::Extensions.registry
-    registry.register(:source_kind, extension: "caderno", key: "caderno_loja", read_tools: [].freeze, signal: nil, on_change: false)
-    Extension.create!(name: "caderno", version: "1.0.0")
-    source = acting_as(:owner) { Source.add(kind: "caderno_loja", key: "caderno-da-loja") }
+  test "offers only the kinds of the extensions that are on, by name, and takes nothing new of one that is off" do
+    assert_equal %w[ granola jira slack ], Source.offered_kinds
+    turn_on "google"
+    assert_equal [ "Agenda · Google", "Documento do Drive · Google", "Drive · Google", "Gmail · Google", "Granola", "Jira", "Slack" ], Source.offers.map(&:option)
+    source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria", window: "2d") }
 
-    error = assert_raises(Brain::Error::Validation) do
-      source.report(outcome: "novidades")
-    end
-    assert error.message.include?("caderno"), "an off extension's source is not read"
-
-    acting_as(:owner) { Extension.find_by!(name: "caderno").update!(enabled: true) }
-    acting_as(:owner) { source.report(outcome: "novidades") }
-    assert source.reload.last_pulled_at
-  ensure
-    Brain::Extensions.registry.forget("caderno")
+    turn_off "google"
+    assert_not_includes Source.offered_kinds, "gmail"
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-nova") } }
+    assert_equal [ "kind", "source_added: a extensão Google, que lê fontes do tipo Gmail, está desligada; ligue-a em Extensões antes" ],
+      [ error.details[:field], error.message ]
+    assert source.reload.valid?, "the row it has stays valid (R14)"
+    acting_as(:owner) { source.revise(window: "3d") }
+    assert_equal "3d", source.reload.window
   end
 
-  test "offers only the kinds of the extensions that are on, and keeps an off one's kind known" do
-    registry = Brain::Extensions.registry
-    registry.register(:source_kind, extension: "caderno", key: "caderno_loja", read_tools: [].freeze, signal: nil, on_change: false)
-    Extension.create!(name: "caderno", version: "1.0.0", enabled: true)
+  test "keeps a source through its extension turned off and on again: its row and events untouched, only its reads stopped" do
+    turn_on "google"
+    source = acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao", read_tools: [ "ler_documento" ]) }
+    acting_as(:agent) { source.report(outcome: "falhou", error: "timeout", prov: "observado") }
+    before = [ source.reload.attributes, source.events.pluck(:id, :action) ]
 
-    assert_includes Source.offered_kinds, "caderno_loja"
+    turn_off "google"
+    error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { source.report(outcome: "novidades", prov: "observado") } }
+    assert_match "extensão google está desligada", error.message
+    assert_equal before, [ source.reload.attributes, source.events.pluck(:id, :action) ]
 
-    acting_as(:owner) { Extension.find_by!(name: "caderno").turn_off }
-
-    assert_includes Source.kinds, "caderno_loja", "the kind stays known for the rows it has (R14)"
-    assert_not_includes Source.offered_kinds, "caderno_loja", "an off extension's kind leaves the form's list (O-05)"
-  ensure
-    Brain::Extensions.registry.forget("caderno")
+    turn_on "google"
+    acting_as(:agent) { source.report(outcome: "novidades", prov: "observado") }
+    assert_equal 0, source.reload.consecutive_failures
   end
 
-  test "refuses a kind no loaded extension reads, whatever its window" do
-    error = assert_raises(Brain::Error::Validation) do
-      acting_as(:owner) { Source.add(kind: "balcao", key: "balcao-padaria") }
-    end
+  # The review of P4-13b: Saúde and Visão geral warned for ever of a source nothing reads.
+  test "warns of a source that keeps failing only while it is read: not with its extension off, again when it is back, until a good read" do
+    turn_on "google"
+    source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria") }
+    2.times { acting_as(:agent) { source.report(outcome: "falhou", error: "timeout", prov: "observado") } }
+    levels = -> { [ Health::Checks.sources.level, Configurations::Overview.new.lines.find { it.setting.key == "sources" }.level ] }
+    assert_equal %w[ aviso aviso ], levels.call
 
-    assert_equal "kind", error.details[:field]
-    assert error.message.include?("gmail"), "the words name the kinds there are"
+    turn_off "google"
+    assert_equal %w[ ok ok ], levels.call
+    turn_on "google"
+    assert_equal %w[ aviso aviso ], levels.call
+    acting_as(:owner) { source.revise(enabled: false) }
+    assert_equal %w[ ok ok ], levels.call
+    acting_as(:owner) { source.revise(enabled: true) }
+
+    acting_as(:agent) { source.report(outcome: "sem_novidade", prov: "observado") }
+    assert_equal %w[ ok ok ], levels.call
   end
 
-  test "names a registered kind where a read is reported, and reads it on change when the kind says so" do
-    registry = Brain::Extensions.registry
-    registry.register(:source_kind, extension: "caderno", key: "caderno_vivo", read_tools: [].freeze, signal: "meeting_happened", on_change: true)
+  test "brings back a source taken off, as it was, though its extension went off meanwhile" do
+    turn_on "google"
+    source = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria", window: "2d", read_tools: [ "ler_caixa" ]) }
+    before = source.reload.attributes.except("created_at", "updated_at")
+    acting_as(:owner) { source.remove }
+    turn_off "google"
 
-    source = acting_as(:owner) { Source.add(kind: "caderno_vivo", key: "caderno-vivo") }
-    assert source.read_on_change?
-    assert_nil source.since
-    assert_equal "meeting_happened", Brain::Extensions.registry.entries(:source_kind).sole.attributes[:signal]
-  ensure
-    Brain::Extensions.registry.forget("caderno")
+    acting_as(:owner) { Event.where(action: "source_removed").sole.undo }
+    assert_equal before, Source.find(source.id).attributes.except("created_at", "updated_at")
   end
+
+  test "reads with the owner's list, else with the kind's own tools for the agent that asks" do
+    turn_on "google"
+    source = acting_as(:owner) { Source.add(kind: "gcal", key: "agenda-da-padaria") }
+
+    assert_empty source.read_tools, "the row keeps only what the owner named"
+    assert_equal %w[ mcp__claude_ai_Google_Calendar__list_events ], source.tools_for("claude-code")
+    assert_equal [ [], [] ], [ source.tools_for("codex"), source.tools_for(nil) ], "no agent but the proven one has a list"
+
+    acting_as(:owner) { source.revise(read_tools: [ "listar_agenda" ]) }
+    assert_equal [ %w[ listar_agenda ] ] * 2, [ source.tools_for("claude-code"), source.tools_for("codex") ]
+  end
+
+  test "refuses a kind no loaded extension reads, naming the ones offered" do
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.add(kind: "balcao", key: "balcao-padaria") } }
+
+    assert_equal [ "kind", "source_added: tipo de fonte 'balcao' não existe — use granola, jira, slack" ], [ error.details[:field], error.message ]
+  end
+
+  test "keeps a source whose kind no extension here reads: never read, still switched, taken off and brought back as it was" do
+    source = Source.new(kind: "balcao", key: "Caderno da loja", window: "3w").tap { it.save!(validate: false) }
+
+    assert_equal [ nil, nil, false, false ], [ source.registered_kind, source.extension, source.extension_on?, source.read_on_change? ]
+    error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { source.report(outcome: "novidades", prov: "observado") } }
+    assert_match "nenhuma extensão deste Brain lê fontes do tipo 'balcao'", error.message
+
+    acting_as(:owner) { source.revise(enabled: false) }
+    acting_as(:owner) { source.remove }
+    acting_as(:owner) { Event.where(action: "source_removed").sole.undo }
+    assert_equal [ source.id, "balcao", "Caderno da loja", "3w", false ],
+      Source.find_by!(kind: "balcao").then { [ it.id, it.kind, it.key, it.window, it.enabled ] }
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.find(source.id).revise(window: "4w") } }
+
+    on_change = Source.new(kind: "balcao", key: "avisos-da-loja").tap { it.save!(validate: false) }
+    acting_as(:owner) { on_change.remove }
+    acting_as(:owner) { Event.where(action: "source_removed").order(:id).last.undo }
+    assert_nil Source.find(on_change.id).window, "no window is made up for a source that had none"
+  end
+
+  private
+    def turn_on(name) = Extension.find_or_create_by!(name:) { it.version = "1.0.0" }.update!(enabled: true)
+    def turn_off(name) = Extension.find_by!(name:).update!(enabled: false)
 end

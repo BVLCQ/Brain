@@ -90,6 +90,7 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
   # -- Fontes ---------------------------------------------------------------------------------------------------------
 
   test "adds a source with a week's window by default, none for one read on change, and records it" do
+    extensions(:google).update!(enabled: true)
     slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", read_tools: [ " slack_read_channel ", "", "slack_read_channel" ]) }
     doc = acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao", window: "2d") }
 
@@ -99,6 +100,7 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
   end
 
   test "refuses a kind no extension reads, a key Brain 2 would refuse, a key taken, and a window out of reach" do
+    extensions(:google).update!(enabled: true)
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Source.add(kind: "telegram", key: "x") } }
     assert_match "tipo de fonte 'telegram' não existe", error.message
     [ "Slack", "-slack", "slack time", "s" * 65, " " ].each do |key|

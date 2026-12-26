@@ -1,6 +1,7 @@
 <%# Fontes (G-03), the owner's pick C of `cfg-fontes` ("Agrupada pela extensão"): Nova fonte (n) on top, then one card
     per extension that reads a kind, its sources inside, each with its window, its last read and failures, its switch,
-    Editar and Tirar. An extension that is off reads nothing, and its card says so. Only listed sources are read. %>
+    Editar and Tirar. An extension that is off reads nothing: its card says so, and no source in it shows as read. So does
+    the card of the kinds no extension here reads. Only listed sources are read. %>
 <% content_for :title, t(".title") %>
 <% content_for :page_actions do %>
   <%= hotkey_link_to t(".new"), new_settings_source_entry_path, key: "n", class: "btn btn-sm btn-primary", data: { command: "source-new" } %>
@@ -9,23 +10,23 @@
 
 <% if @sources.any? %>
   <% @sources.group_by(&:extension).each do |extension, sources| %>
-    <section class="card border border-base-300 bg-base-100" aria-labelledby="sources-<%= extension %>" data-source-group="<%= extension %>">
+    <% on, group = sources.first.extension_on?, extension || "sem-extensao" %>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="sources-<%= group %>" data-source-group="<%= group %>">
       <div class="card-body gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 id="sources-<%= extension %>" class="flex-1 font-semibold"><%= t(".extensions.#{extension}") %></h2>
+          <h2 id="sources-<%= group %>" class="flex-1 font-semibold"><%= sources.first.registered_kind&.extension_title || t(".no_extension") %></h2>
           <span class="text-sm text-muted"><%= t(".count", count: sources.size) %></span>
-          <% unless @extensions_on.include?(extension) %>
-            <span class="badge badge-sm badge-ghost" data-extension-off><%= t(".extension_off") %></span>
+          <% unless on %>
+            <span class="badge badge-sm badge-ghost h-auto max-w-full whitespace-normal" data-extension-off><%= extension ? t(".extension_off") : t(".no_reader") %></span>
           <% end %>
         </div>
         <ul class="flex flex-col">
           <% sources.each do |source| %>
-            <% failing = source.consecutive_failures >= Configurations::Overview::FAILING_READS %>
             <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-soft py-2 first:border-t-0" data-source="<%= source.kind %>" data-source-id="<%= source.id %>">
-              <%= settings_level_dot(source.enabled ? (failing ? "aviso" : "ok") : "desligado") %>
+              <%= settings_level_dot(source.enabled && on ? (source.failing? ? "aviso" : "ok") : "desligado") %>
               <span class="min-w-40 flex-1">
                 <span class="font-medium"><%= source.key %></span>
-                <span class="badge badge-sm badge-ghost"><%= t(".kinds.#{source.kind}") %></span>
+                <span class="badge badge-sm badge-ghost"><%= source.registered_kind&.label || source.kind %></span>
                 <span class="block text-xs text-muted">
                   <%= source.read_on_change? ? t(".on_change") : t(".window", window: source.window) %> ·
                   <%= t(".last_read", when: settings_time(source.last_pulled_at)) %>

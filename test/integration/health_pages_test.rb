@@ -74,6 +74,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-health-in-order][open]"
     assert_select "header p", text: "Tudo em ordem. Uma linha por checagem, com o botão que conserta."
 
+    Extension.create!(name: "jira", version: "1.0.0", enabled: true)
     Source.create!(kind: "jira", key: "FORNO", window: "7d", consecutive_failures: 4)
     post settings_health_check_path
     follow_redirect!

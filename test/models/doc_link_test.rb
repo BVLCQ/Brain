@@ -9,7 +9,7 @@ class DocLinkTest < ActiveSupport::TestCase
   PLAYBOOK = "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit"
 
   setup do
-    acting_as(:owner) { extensions(:processes).turn_on }
+    acting_as(:owner) { extensions(:processes).turn_on; extensions(:google).turn_on }
   end
 
   test "links a document to a process and records it" do

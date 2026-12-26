@@ -153,8 +153,12 @@ reads: one source for the MCP prompt the server serves while the extension is on
 A `resource` registers at the extension's own point: an address under `brain://` the Core does not hold, its
 description from its own locale, and a class of its own that answers the text — listed and served only while the
 extension is on, as `brain://rubric/ice` is by `opportunities` (P4-12). A `source_kind` registers a kind on Fontes
-(N-02) with the read tools its sources start with, whether it is read on change, and the hard signal its reads feed —
-one of the closed list, or none (G-03, G-07). An `export_kind` registers a kind of export (spec/06 §4) with its label
+(N-02): its label, a hint of what to read and a sample of what would arrive, from its own locale; whether it is read on
+change; whether it is `quiet`, leaving no trace when nothing changed (spec/07 §5); and the hard signal its reads feed, one
+of the closed list, or none (G-03, G-07). Its name may hold a hyphen (`drive-doc`). `read_tools` are the tools each agent
+starts with, by agent (`"claude-code" => [ … ]`), and a source's own list replaces them. The load refuses an agent Brain
+does not know, a tool of Brain's own in any case, a name that is not a connector's whole one (`mcp__<server>__<tool>`), and
+a tool whose name does not say that it only reads (`Brain::Extensions::ReadTool`). An `export_kind` registers a kind of export (spec/06 §4) with its label
 and the builder class of its own, which answers an `Export::Document` that the Core writes in both formats; the Core
 registers its own kinds through the same point
 ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 1). A door is the manifest's alone: the loader registers it with its `via` and tools,

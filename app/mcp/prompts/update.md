@@ -15,7 +15,8 @@ sem mudar o plano.
    leitura que você pode usar nela. Fonte que não está na lista não se lê; uma fonte desligada fica de fora. Não calcule
    datas: a janela vem do Brain.
 2. **Ler cada fonte**, só com as ferramentas de leitura que ela lista, da janela até agora, e gravar o que veio com
-   `brain_inbox.snapshot_save`, pela chave da fonte. Conteúdo igual ao já guardado não se duplica. Diga como foi com
+   `brain_inbox.snapshot_save`, pela chave da fonte. Uma fonte que não lista nenhuma ferramenta não se lê (menos um
+   repositório, que o Brain lê), e o recibo diz isso. Conteúdo igual ao já guardado não se duplica. Diga como foi com
    `brain_sources.report`:
    - a leitura funcionou e não havia nada novo: lida, sem novidade (não é falha);
    - o conector não devolveu nada por erro ou recusa: falhou, com a mensagem.

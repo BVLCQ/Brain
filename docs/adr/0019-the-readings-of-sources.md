@@ -28,9 +28,10 @@ command.
    `falhou`, with the message.
    - *Fallback:* none needed; counting a quiet channel as a failure would put every quiet source on Saúde.
 3. **Only a source that is read takes a report.** A source that is off, or whose extension is off, is not read (G-03,
-   spec/11 §5.2), so a report for it is refused, as is a key not on Fontes. Until the source extensions land (P4-13),
-   their kinds' sources are listed apart (`left_out`, `extensao_desligada`), as Fontes shows them off.
-   - *Fallback:* read the kinds of extensions not installed yet as the Core's, until P4-13.
+   spec/11 §5.2), so a report for it is refused, as is a key not on Fontes. Those sources
+   are listed apart (`left_out`, `extensao_desligada`), as Fontes shows them off. `google` and `git_repos` register their
+   kinds since P4-13b; `slack`, `jira` and `granola` have no extension until P4-13c, so theirs stay listed apart.
+   - *Fallback:* read the kinds of extensions not installed yet as the Core's, until P4-13c.
 4. **A report is any presence's fact, never undone.** Recording what was read is the point of the unattended run; a
    report changes only the source's read history (last read, failures, error), never what is read or how, so it needs
    no owner. It is an event, sourced to the source's key, and the next read counts over it.
@@ -147,3 +148,29 @@ overrule:
     had it, with no source, as it had none there, and the page does not call it `vigiado`. Watching a document looks for
     the source that already reads it, under whatever key, before listing another.
     - *Fallback:* the import lists a source for each older one, which would start reads Brain 2 did not make.
+21. **A kind's default tools are worked out when an agent asks, never copied into the source** (P4-13b). The row keeps only
+    what the owner named, and a blank list means the kind's own for the agent that asks. A connector's renamed tool is then
+    fixed in the extension, for every source at once. The agent is known by its token: its harness, or, for a round's token,
+    the agent of that round.
+    - *Fallback:* copy the default into the row when the source is listed, as P4-12 did.
+22. **A new source of a kind whose extension is off is refused**, not only left out of Nova fonte, on every face, and the
+    refusal names the extension to turn on. A source that is already there, one brought back by an undo, a door's own and a
+    watched document are not new requests of the owner's on Fontes, and are not held to it. `slack`, `jira` and `granola`
+    stay offered until their extensions exist (P4-13c).
+    - *Fallback:* take it, and show it stopped.
+23. **A source whose kind nothing here reads is kept as it is.** Its kind and window are judged when they are given, not again
+    on a row that has them, so it can be switched off, taken off and brought back. It is listed apart with a reason of its
+    own (`sem_extensao`), because turning an extension on would not make it read.
+    - *Fallback:* call it `extensao_desligada`, like the others.
+24. **What a read tool may be is judged by its name, and what the name does not tell is refused**
+    (`Brain::Extensions::ReadTool`; P4-13e is to use the same judgement). For every agent, the load asks for the whole form,
+    `mcp__<server>__<tool>`: a bare name is one of the agent's own tools (`Bash`, `Read`, `web_search`), and a server alone is
+    every tool it has. The tool's words must hold one that reads, and none that does anything else, wherever it stands
+    (`get_and_label`, `run_query`). A noun that is also a verb is refused with it (`get_draft`). The server's own name is not
+    judged. The form is proven for Claude Code and Hermes (P0-06); Codex and Cursor name no tools until theirs is. This is a
+    guard against a slip; it does not prove what a tool does.
+    - *Fallback:* a closed list of the read tools of each connector.
+25. **The Core still names two kinds**: `drive-doc`, which a watched document link is read by (#71), and `drive` and
+    `drive-doc`, which the opportunity door lists (spec/06 §7). Both are the Core's own features asking for a kind, not a
+    list of the kinds there are.
+    - *Fallback:* the extension declares which of its kinds a watched document uses.

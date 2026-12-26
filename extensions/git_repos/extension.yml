@@ -3,7 +3,7 @@
 # 2 and `brain_sources.repos_fetch` (P4-07 part B). Git reaches each repository's own remotes, with the owner's own
 # settings and credentials: no host of Brain's is called, so it declares no `egress` or `outbound` (ADR-0019 item 9).
 name: git_repos
-version: "1.0.0"
+version: "1.1.0"
 requires_brain: ">=3.0 <4"
 title: "Repositórios git"
 summary: "Busca os commits novos dos repositórios desta máquina, sem nunca mesclar nem enviar, e guarda um snapshot deles."

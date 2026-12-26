@@ -4,10 +4,10 @@
 # inputs, with their availability, is the Core's (Conexões, P6-01a): the door run through those tools is the Core's
 # runner. The Drive export destination's engine (the export kinds and their builder) lands with P6-03.
 name: google
-version: "1.0.0"
+version: "1.1.0"
 requires_brain: ">=3.0 <4"
 title: "Google"
-summary: "As portas do Google pelo conector do seu agente: Agenda, Drive e Docs, cada uma com a lista de ferramentas."
+summary: "As portas do Google pelo conector do seu agente: Agenda, Drive e Docs, cada uma com a lista de ferramentas. E as fontes que ele lê: Gmail, Agenda e Drive."
 category: sources
 requires: {}
 enhances: {}

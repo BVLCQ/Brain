@@ -40,6 +40,11 @@ pt-BR:
       text: "As fornadas aparecem em Fornadas."
     exports:
       prateleira: "A prateleira de fornadas, em Markdown e em HTML"
+    sources:
+      balcao:
+        label: "Caderno do balcão"
+        target_hint: "caderno da loja"
+        sample: "Faltou pão de queijo às 10:00"
     resources:
       notas: "As notas da prateleira: o que o caderno do balcão anotou."
   runs:
@@ -47,10 +52,3 @@ pt-BR:
       auto_sync:
         steps:
           batches_count_batches: "Fornadas do dia"
-  forms:
-    settings:
-      source_add:
-        fields:
-          kind:
-            options:
-              balcao: "Caderno do balcão"

@@ -6,9 +6,9 @@ class Configurations::SourceEntriesController < Configurations::BaseController
   command "settings.source_add", on: :create, kind: :owner_act, scope: :source, ui: true, inverse: "events.undo",
     params: {
       # The schema names no kinds: they grow with the extensions that read them, and the catalog an agent reads
-      # never varies with one being on (P4-12). The form offers the kinds of the moment; the model refuses the rest,
-      # naming the ones there are.
-      kind: { type: :string, max: 40, required: true, input: :select, choices: -> { Source.offered_kinds } },
+      # never varies with one being on (P4-12). The form offers the kinds of the moment, each by the name its
+      # extension gives it; the model refuses the rest, naming the ones there are.
+      kind: { type: :string, max: 40, required: true, input: :select, choices: -> { Source.offers.map { [ it.option, it.key ] } } },
       # The source's key (Brain 2's `watch` key); not `key`, which the CLI refuses as a secret's flag.
       name: { type: :string, required: true, max: 64 },
       window: { type: :string, max: 10 },
@@ -60,7 +60,6 @@ class Configurations::SourceEntriesController < Configurations::BaseController
 
     def render_page(status)
       @sources = Source.order(:kind, :key).to_a
-      @extensions_on = Source.extensions.select { Brain::Extensions.on?(it) }
       render "configurations/sources/show", status:
     end
 
