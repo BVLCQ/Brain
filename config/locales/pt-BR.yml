@@ -5772,6 +5772,7 @@ pt-BR:
       usage: "A checagem não recebeu o que precisava."
       unknown: "Algo inesperado aconteceu."
       with_detail: "%{why} Erro: %{detail}"
+      untold: "a mensagem não ficou guardada. Ligue a extensão de novo para ver o que houve."
     refusals:
       agent: "%{action}: ligar uma extensão nativa é do dono, na tela Modo desenvolvedor; um agente sozinho não liga."
       unattended: "%{action}: nada liga uma extensão nativa sem alguém presente."

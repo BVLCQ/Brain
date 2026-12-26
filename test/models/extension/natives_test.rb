@@ -236,6 +236,48 @@ class Extension::NativesTest < ActiveSupport::TestCase
     Brain::NativeExtensions.instance_variable_set(:@loaded, [])
   end
 
+  # What a start of before #375 left, in the boot file and on a row: the text it never looked up, by its key.
+  test "says in words what an earlier start wrote as a missing translation, from the boot file and from a row" do
+    missing = ->(key) { "Brain::Extensions::Refused: Translation missing: en.#{key} (forno_painel/lib/forno_painel/engine.rb:6)" }
+    untold = "Brain::Extensions::Refused: a mensagem não ficou guardada. Ligue a extensão de novo para ver o que houve. (forno_painel/lib/forno_painel/engine.rb:6)"
+    broke = "Carregou, mas quebrou uma regra ao se registrar. Erro: "
+    { "extensions.refusals.dependency_missing" => untold, "extensions.refusals.gone_since" => untold, "extensions.refusals" => untold,
+      "brain.errors.not_found" => "Brain::Extensions::Refused: não consta (forno_painel/lib/forno_painel/engine.rb:6)" }.each do |key, said|
+      Extension.native.delete_all
+      native_state.update { it["failed"] = { "forno_painel" => { "reason" => "register_failed", "detail" => missing[key] } } }
+      assert_equal broke + said, error_listed("forno_painel"), key
+
+      row = Extension.create!(name: "forno_painel", kind: "native_local", version: "1.0.0", enabled: true)
+      Extension::Natives.sync_now
+      assert_equal [ false, broke + said ], [ row.reload.enabled, row.read_attribute(:last_error) ], key
+
+      row.update_columns(last_error: broke + missing[key])
+      assert_equal [ broke + said ] * 2, [ error_listed("forno_painel"), Extension::Natives.failures.sole.last_error ], key
+    end
+  end
+
+  # A text the extension itself misses, or its own `en.` one in a check: turning it on again would say the same (#375).
+  test "keeps an extension's own missing text as it is, from a check, a start and a row" do
+    own = ->(locale) { "RuntimeError: Translation missing: #{locale}.forno_painel.sem_lenha" }
+
+    [ [ "smoke_failed", "pt-BR" ], [ "load_failed", "pt-BR" ], [ "smoke_failed", "en" ], [ "load_failed", "en" ] ].each do |reason, locale|
+      fail_check("forno_painel", reason, own[locale])
+      error = assert_raises(Brain::Extensions::Refused) { acting_as(:owner) { Extension::Natives.turn_on("forno_painel") } }
+
+      said = "#{I18n.t(reason, scope: "native_extensions.reasons")} Erro: #{own[locale]}"
+      assert_includes error.message, said, [ reason, locale ].inspect
+      assert_equal said, Extension.find_by!(name: "forno_painel").last_error, [ reason, locale ].inspect
+    end
+
+    Extension.native.delete_all
+    native_state.update { it["failed"] = { "forno_painel" => { "reason" => "register_failed", "detail" => own["pt-BR"] } } }
+    said = "Carregou, mas quebrou uma regra ao se registrar. Erro: #{own["pt-BR"]}"
+    assert_equal said, error_listed("forno_painel")
+    Extension.create!(name: "forno_painel", kind: "native_local", version: "1.0.0", enabled: true)
+    Extension::Natives.sync_now
+    assert_equal said, error_listed("forno_painel")
+  end
+
   test "brings the boot file's developer mode back in line with the owner's, should a crash have come between them" do
     native_state.update { it["developer_mode"] = false }
 
@@ -256,6 +298,8 @@ class Extension::NativesTest < ActiveSupport::TestCase
   end
 
   private
+    def error_listed(name) = Extension::Natives.list.find { it.name == name }.error
+
     Killed = Class.new(Exception) # rubocop:disable Lint/InheritException
 
     def assert_loads_only_what_is_on

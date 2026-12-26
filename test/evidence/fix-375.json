@@ -1,0 +1,42 @@
+{
+  "name": "fix-375",
+  "description": "#375 on the bakery demo: a native extension that needs one nobody installed is left out at the server's start, and Modo desenvolvedor and Saúde say why in PT-BR, where they said \"Translation missing\". Read-only, so both viewports find the same state.",
+  "seed": "On the head server's checkout, with its server stopped, after bin/rails demo:reset: mkdir -p storage/extensions-dev && cp -R test/fixtures/files/native_extensions/forno_painel storage/extensions-dev/ && printf \"requires:\\n  sumida_demo: \\\">=1.0\\\"\\n\" >> storage/extensions-dev/forno_painel/extension.yml && chmod -R go-w storage/extensions-dev && bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Preference.current.turn_on_developer_mode(typed: \"ok\") }; Extension.create!(name: \"forno_painel\", kind: \"native_local\", version: \"1.0.0\", enabled: true); Brain::NativeExtensions.state.update { it[\"on\"] = [ \"forno_painel\" ] }' ; then start the server, whose start leaves the extension out, and once it answers: bin/rails runner 'Extension::Natives.sync_now'. After the capture: rm -r storage/extensions-dev storage/extensions-dev.json storage/extensions-dev.lock, and bin/rails demo:reset.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/extensoes/modo-desenvolvedor"
+    },
+    {
+      "expect_text": "Carregou, mas quebrou uma regra ao se registrar."
+    },
+    {
+      "expect_text": "Extensão forno_painel: precisa de sumida_demo, que não está instalada."
+    },
+    {
+      "screenshot": "fix-375-modo-desenvolvedor"
+    },
+    {
+      "goto": "/configuracoes/saude"
+    },
+    {
+      "expect_text": "A extensão nativa forno_painel ficou desligada"
+    },
+    {
+      "expect_text": "Extensão forno_painel: precisa de sumida_demo, que não está instalada."
+    },
+    {
+      "screenshot": "fix-375-saude"
+    }
+  ]
+}

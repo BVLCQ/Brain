@@ -318,6 +318,7 @@ module Extension::Natives
         return nil unless failure
 
         reason, detail = failure.values_at("reason", "detail").map(&:to_s)
+        detail = Brain::NativeExtensions.retold(detail) if reason == Brain::NativeExtensions::REGISTER_FAILED
         reason, detail = detail, "" if reason == "refused" && I18n.exists?("native_extensions.problems.#{detail}")
         why = I18n.t(reason, scope: "native_extensions.reasons",
           default: I18n.t(reason, scope: "native_extensions.problems", default: I18n.t("native_extensions.reasons.unknown")))

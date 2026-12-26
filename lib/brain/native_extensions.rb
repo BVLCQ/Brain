@@ -24,6 +24,12 @@ module Brain
     NAME = /\A[a-z][a-z0-9_]{1,39}\z/
     MAX_DETAIL = Check::MAX_DETAIL
 
+    # What an error has in place of a text it looked up as natives registered, before Rails had the locale and the texts:
+    # Ruby's own locale, `en`. A text missed in Brain's is an extension's own mistake, and stays for its author to read.
+    MISSING = /Translation missing: en\.([\w.]*\w)/
+    # The one failure recorded with such an error. A check registers once Rails has the texts, so its words stay too.
+    REGISTER_FAILED = "register_failed"
+
     # Another move is checking that extension now (`exclusively`).
     Busy = Class.new(StandardError)
     # Beside the boot file, one lock per extension's name: never in the extension's own folder, which Folder judges.
@@ -83,7 +89,7 @@ module Brain
       end
 
       # Registers what was required into the registry the Core just built (config/initializers/extensions.rb), one at a
-      # time: one that breaks a rule, or raises, is taken out again, and the others stay.
+      # time: one that breaks a rule, or raises, is taken out again, and the others stay. Why is told by `tell_refused`.
       def register(registry)
         @loaded = []
         required.each do |name|
@@ -92,8 +98,15 @@ module Brain
           loaded << name
         rescue ScriptError, StandardError, SystemExit => error
           registry.forget(name) unless held
-          refuse(name, "register_failed", describe(error))
+          refused[name] = error
         end
+      end
+
+      # Records why `register` took each one out, once Rails has set the locale and read the texts, which an error's
+      # sentence is worded from (#375). A start that dies before leaves them out all the same: `booting` names them.
+      def tell_refused
+        refused.each { |name, error| refuse(name, REGISTER_FAILED, retold(describe(error))) }
+        refused.clear
       end
 
       # The start is done: the crash marks are cleared. One the disk refuses to clear stays, and the next start leaves
@@ -150,6 +163,15 @@ module Brain
         clip([ "#{error.class}: #{error.message.to_s.lines.first.to_s.strip}", own ].compact.join(" (") + (own ? ")" : ""))
       end
 
+      # The words of a registration that failed at a start, with each text it missed looked up again, now that Rails has them
+      # (#375): one a native's own code asked for as it registered, or one an earlier start wrote. A sentence whose values nobody kept says how to see it.
+      def retold(words)
+        words.gsub(MISSING) do
+          sentence = I18n.t($1, default: "")
+          sentence.is_a?(String) && sentence.present? && sentence.exclude?("%{") ? sentence : I18n.t("native_extensions.reasons.untold")
+        end
+      end
+
       def clip(text, root: self.root)
         return nil if text.nil?
 
@@ -158,6 +180,9 @@ module Brain
       end
 
       private
+        # The error of each one `register` took out, until it is told.
+        def refused = (@refused ||= {})
+
         def crash_mark?(state) = !state["loading"].nil? || state["booting"].any?
 
         def recover(state)

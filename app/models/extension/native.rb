@@ -28,6 +28,12 @@ module Extension::Native
     kind == KIND
   end
 
+  # Why its last start or check left it off. What a start of before #375 wrote on the row may be a text it never looked up.
+  def last_error
+    failed_at_registration = I18n.t(Brain::NativeExtensions::REGISTER_FAILED, scope: "native_extensions.reasons")
+    super&.then { it.start_with?(failed_at_registration) ? Brain::NativeExtensions.retold(it) : it }
+  end
+
   # Switches it on, once checked. What it requires must be on already: the owner turns that on first, as each extension
   # of a native's chain is judged on its own.
   def turn_on_native(manifest, prov: nil, source: nil)

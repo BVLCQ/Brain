@@ -4,12 +4,17 @@
 Rails.application.config.to_prepare do
   Brain::Extensions.load_official
   Brain::NativeExtensions.register(Brain::Extensions.registry)
-  Brain::Extensions::Declarative.register(Brain::Extensions.registry) if Rails.application.initialized?
+  if Rails.application.initialized?
+    Brain::NativeExtensions.tell_refused
+    Brain::Extensions::Declarative.register(Brain::Extensions.registry)
+  end
 end
 
-# At a start, the packages wait for this: Rails sets the locale and reads the Core's texts only after the block above, and a
-# package is judged against those texts (the names it may not take) and refused in them.
+# At a start, what needs the texts waits for this: Rails sets the locale and reads them only after the block above. A native
+# registers there, where Rails still takes its routes and views, and why one was left out is told here (#375); a package is
+# judged against the Core's texts (the names it may not take) and refused in them.
 Rails.application.config.after_initialize do
+  Brain::NativeExtensions.tell_refused
   Brain::Extensions::Declarative.register(Brain::Extensions.registry)
 end
 

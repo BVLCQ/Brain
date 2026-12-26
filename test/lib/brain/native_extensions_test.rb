@@ -17,6 +17,7 @@ class Brain::NativeExtensionsTest < ActiveSupport::TestCase
     natives.instance_variable_set(:@required, [])
     natives.instance_variable_set(:@loaded, [])
     natives.instance_variable_set(:@stray, [])
+    natives.instance_variable_set(:@refused, nil)
   end
 
   test "loads nothing while developer mode is off, and only what the state has on when it is on" do
@@ -123,7 +124,10 @@ class Brain::NativeExtensionsTest < ActiveSupport::TestCase
     native_state.update { it.merge!("developer_mode" => true, "on" => [ breaking.basename.to_s ]) }
     natives.boot
 
-    on_a_full_disk { natives.register(Brain::Extensions.registry) }
+    on_a_full_disk do
+      natives.register(Brain::Extensions.registry)
+      natives.tell_refused
+    end
 
     assert_empty natives.loaded
     assert_nil Brain::Extensions.registry.manifest(breaking.basename.to_s)
@@ -172,9 +176,17 @@ class Brain::NativeExtensionsTest < ActiveSupport::TestCase
     assert_nil registry.command("#{nn("regra")}.assar"), "nothing of the one that failed is left"
     assert_nil registry.manifest(nn("regra"))
     assert_not_equal "9.0.0", registry.manifest("processes").version, "the official keeps its name"
+    assert_empty native_state.read["failed"], "why waits for the texts"
+    assert_includes native_state.read["booting"], nn("regra"), "a start that dies before it is told leaves it out"
+
+    natives.tell_refused
     state = native_state.read
     assert_equal "register_failed", state.dig("failed", nn("regra"), "reason")
     assert_equal "register_failed", state.dig("failed", "processes", "reason")
+
+    native_state.update { it["failed"] = {} }
+    natives.tell_refused
+    assert_empty native_state.read["failed"], "told once"
   end
 
   test "reads a state that is not Brain's own as empty, and writes it whole" do

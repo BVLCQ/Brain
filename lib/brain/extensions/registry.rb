@@ -71,7 +71,7 @@ module Brain
       def register(point, extension:, key:, **attributes)
         if (taken = entries(point).find { it.key == key })
           raise Refused.new(:point_taken, field: point.to_s, extension:, key:, owner: taken.extension,
-            point: I18n.t(point, scope: "extensions.points"))
+            point: Refused.text("extensions.points.#{point}"))
         end
 
         Entry.new(point:, extension:, key:, attributes: attributes.freeze).tap { entries(point) << it }
@@ -96,10 +96,10 @@ module Brain
         entries(:record_type).to_h { [ it.attributes[:prefix], CODE_WIDTH ] }
       end
 
-      # Who holds a code prefix already: the Core, an extension, or nobody (R13).
+      # Who holds a code prefix already, as a refusal names it: the Core, an extension, or nobody (R13).
       def prefix_owner(prefix)
         if Codes::WIDTHS.key?(prefix)
-          I18n.t("extensions.core")
+          Refused.text("extensions.core")
         else
           record_type_with_prefix(prefix)&.extension
         end

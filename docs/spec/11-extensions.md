@@ -472,6 +472,12 @@ declarative extension is `reports`.
   umask 002 leaves it), no device, no Gemfile, gemspec or inline gem. An error or an exit at `require`,
   a rule broken at registration (the extension is taken out of the registry whole), or the process dying while it
   loads (the crash marks `loading` and `booting`) leaves that extension out, records why, and Brain starts without it.
+  Why a rule broken at registration is recorded once Rails has set the locale and read the texts, after the natives
+  register (`tell_refused`, #375), as the packages of §7 are read then: a refusal's sentence is worded when it is read.
+  What an earlier start recorded of that as "Translation missing: en.…", in the boot file or on a row, is said in words
+  when it is read (`Brain::NativeExtensions.retold`), or says to turn the extension on again when its values were not
+  kept. Nothing else is reworded: a check's words, and a text the extension itself misses in `pt-BR`, stay as they are,
+  since turning it on again would say the same.
   After each start the rows follow what really loaded, and the file follows the rows (`Extension::Natives.sync_now`). A
   move that puts code in writes the row first and the file after it; a move that takes code out (turning one off,
   developer mode off) writes the file first and the row after it; so a crash between them leaves a row on whose code

@@ -274,7 +274,7 @@ module Brain
         unless Manifest::KEY.match?(key) && Brain::SkillPack::NAME.match?(key)
           refuse :point_invalid, field: "skill", key:, point: point_name(:skill)
         end
-        refuse :name_taken, field: "skill", key:, owner: I18n.t("extensions.core") if Brain::SkillPack.find(key)
+        refuse :name_taken, field: "skill", key:, owner: Refused.text("extensions.core") if Brain::SkillPack.find(key)
 
         path = root&.join("mcp", "prompts", "#{key}.md")
         refuse :point_invalid, field: "skill", key:, point: point_name(:skill) unless path&.file?
@@ -391,7 +391,7 @@ module Brain
         end
 
         def point_name(point)
-          I18n.t(point, scope: "extensions.points")
+          Refused.text("extensions.points.#{point}")
         end
 
         def import_types?(types)
