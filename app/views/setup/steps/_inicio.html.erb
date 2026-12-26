@@ -1,10 +1,11 @@
-<%# Boas-vindas, the owner's pick A of `wz-inicio` (cards side by side, the same weight): a new Brain, and each way to begin
-    an extension brings. Choosing changes nothing: Continuar goes on by the one chosen, and turns its extension on. %>
+<%# Boas-vindas, the owner's pick A of `wz-inicio` (cards side by side, the same weight): a new Brain, each way to begin an
+    extension brings, and Ver a demo. Choosing changes nothing: Continuar goes on by the one chosen, turns its extension on, or opens the demo. %>
 <div class="grid gap-4 md:grid-cols-3">
-  <%= render "setup/steps/beginning", number: 1, key: nil, title: t("setup.beginnings.new.title"), text: t("setup.beginnings.new.text"), chosen: @chosen.nil? %>
+  <%= render "setup/steps/beginning", number: 1, key: nil, title: t("setup.beginnings.new.title"), text: t("setup.beginnings.new.text"), chosen: @chosen.nil? && !@demo_chosen %>
   <% @setup.beginnings.each.with_index(2) do |step, number| %>
     <%= render "setup/steps/beginning", number:, key: step.key, title: step.name, text: step.summary, chosen: step == @chosen %>
   <% end %>
+  <% if Demo.offered? %><%= render "setup/steps/demo", number: @setup.beginnings.size + 2 %><% end %>
 </div>
 
 <% if @chosen && !@activation.on? %>
@@ -19,5 +20,9 @@
 <% elsif @chosen %>
   <% content_for :onward do %>
     <%= hotkey_link_to t("setup.frame.onward"), @chosen.path, key: "mod+enter", class: "btn btn-primary" %>
+  <% end %>
+<% elsif @demo_chosen %>
+  <% content_for :onward do %>
+    <%= hotkey_button_to t("setup.frame.onward"), setup_demo_path, key: "mod+enter", class: "btn btn-primary", data: { command: "demo-open" }, form: { class: "contents" } %>
   <% end %>
 <% end %>

@@ -1,7 +1,7 @@
 <%# Instalar como app: Aparência's own panel. It carries nothing that only he knows, so Agora não goes on as Continuar does,
     with no task (spec/08 §4). %>
-<%= render "pwa/install_panel", browser: @browser %>
-<p class="text-xs text-muted"><%= t("setup.app.later") %></p>
+<%= render Demo.inside? ? "pwa/not_in_the_demo" : "pwa/install_panel", browser: @browser %>
+<% unless Demo.inside? %><p class="text-xs text-muted"><%= t("setup.app.later") %></p><% end %>
 
 <% content_for :onward do %>
   <% onward = @setup.after(@step)&.path || root_path %>

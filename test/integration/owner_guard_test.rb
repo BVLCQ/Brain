@@ -255,8 +255,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
 
     owner_routes.select { it.verb == "GET" }.each do |route|
       get path_for(route)
-      # The setup's own address is no page: it goes to the step to resume at (P8-04a).
-      follow_redirect! if route.name == "setup"
+      # The setup's own address is no page: it goes to the step to resume at (P8-04a). The demo's goes to its card (P8-04l).
+      follow_redirect! if route.name.in?(%w[ setup setup_demo ])
 
       assert_response :success, path_for(route)
     end

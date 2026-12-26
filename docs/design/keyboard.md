@@ -206,7 +206,9 @@ lines: one Salvar per page, and a number key there would collide with the keys i
 
 Configuração, the setup wizard (P8-04a), is outside the shell and has no global key but `?`. Every step has ⌘↵ (Continuar),
 `v` (Voltar, from the second step on) and `q` (Sair e continuar depois). Boas-vindas has `a`, `b`… (Escolher, on the cards in
-their order). A step that can be skipped has `u` (Pular). Sobre você has `p` (Pedir a proposta) and, while a proposal waits
+their order); while there is a demo, its card's letter presses Abrir a demo, Tentar de novo or Abrir outra, and `x` Cancelar,
+Fechar e apagar or Apagar o que sobrou (P8-04l). The band on the demo's own pages stays off the keys.
+A step that can be skipped has `u` (Pular). Sobre você has `p` (Pedir a proposta) and, while a proposal waits
 in its place, `a` (Aplicar) and `x` (Descartar), as on Perfil; ⌘↵ works from inside its boxes, where ↵ breaks the line.
 A máquina (P8-04f) has `l` and `r` (Auto-sync's switches, as on Rotina), `i` (Iniciar o Brain com o sistema, where a login
 opens this Brain) and `m` (Conferir a máquina, off while one runs); the live job's card keeps `t`, `c` and `x`.

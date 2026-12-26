@@ -262,6 +262,10 @@ Rails.application.routes.draw do
     resource :tree, only: :create, path: "planejamento"
     resource :login_start, only: :update, path: "maquina/iniciar-com-o-sistema"
     resource :machine_check, only: :create, path: "maquina/conferencia"
+    # Ver a demo (P-17, P8-04l): opened, watched and closed at one address, which no step's key can take, and entered at its own.
+    resource :demo, only: %i[ show create destroy ], path: Setup::DEMO, format: /json|html/ do
+      resource :entry, only: :create, path: "entrada", controller: "demo_entries"
+    end
     post ":step/pular", to: "skips#create", as: :skip, format: false, constraints: { step: /[a-z][a-z0-9_]*/ }
     get ":step", to: "steps#show", as: :step, format: false, constraints: { step: /[a-z][a-z0-9_]*/ }
   end

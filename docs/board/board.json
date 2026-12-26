@@ -2843,11 +2843,12 @@
       "route": "/configuracao/inicio",
       "access": "signed-in",
       "status": "live",
-      "purpose": "On first run the owner chooses how to begin: a new Brain, or a way an extension brings (the import, P9-01; the demo, P8-04l).",
+      "purpose": "On first run the owner chooses how to begin: a new Brain, a way an extension brings (the import, P9-01), or a look at the demo.",
       "rules": [
         "The launcher opens it while nobody is the owner; Início never sends him here (spec/08 §4).",
         "\"Importar do Brain 2\" appears only once `brain2_import` registers it (P9-01); there is no placeholder (N-13).",
-        "Choosing changes nothing: Continuar goes on by the card chosen, and turns its extension on."
+        "Choosing changes nothing: Continuar goes on by the card chosen, turns its extension on, or opens the demo.",
+        "While there is a demo, its card says where it stands and has its own buttons; the demo's pages have a band and no such card (P-17)."
       ],
       "layout": [
         {
@@ -2867,7 +2868,8 @@
         {
           "kind": "cards",
           "items": [
-            "Começar do zero"
+            "Começar do zero",
+            "Ver a demo"
           ]
         }
       ]

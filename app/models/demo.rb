@@ -27,8 +27,13 @@ class Demo
 
     def available? = !inside? && availability.call
 
-    # The demo there is: the one that runs, or else what is left of one that died, which has something to tell.
+    # Whether Boas-vindas speaks of the demo at all: not in the demo, nor in the preview, which is the bakery already.
+    def offered? = !inside? && !Rails.configuration.x.preview
+
+    # The demo there is: the one that runs, or else what is left of one that died, which has something to tell. In the demo, itself.
     def current
+      return own if inside?
+
       found = all
       found.find(&:running?) || found.find(&:held?) || found.find(&:state)
     end
@@ -50,9 +55,20 @@ class Demo
       raise Brain::Error::ForbiddenPresence, I18n.t("demo.refusals.in_person") unless Current.voice == "owner"
     end
 
+    # Held on the data folder itself, which leaves no file in it, across a look and what it decides.
+    def one_at_a_time
+      Pathname(Health::Checks.machine.data_dir).open do |folder|
+        folder.flock(File::LOCK_EX)
+        yield
+      end
+    end
+
     private
       def all = Brain::Demo::Folder.all(base: base.call, key:).map { new(it) }
       def key = Brain::Demo::Folder.key(Health::Checks.machine.data_dir)
+      # The folder this Brain, the demo, was made in: its data is inside. Any other Brain told it is one has none.
+      def own = Brain::Demo::Folder.new(Health::Checks.machine.data_dir.realpath.dirname).then { new(it) if it.proven? }
+
       def program = [ RbConfig.ruby, Rails.root.join("bin/brain-demo").to_s ]
 
       def start
@@ -64,14 +80,6 @@ class Demo
         raise Brain::Error::Validation.new(I18n.t("demo.refusals.no_room"), field: "base")
       ensure
         lock&.close
-      end
-
-      # Held on the data folder itself, which leaves no file in it, across the look and the start.
-      def one_at_a_time
-        Pathname(Health::Checks.machine.data_dir).open do |folder|
-          folder.flock(File::LOCK_EX)
-          yield
-        end
       end
   end
 
@@ -100,14 +108,17 @@ class Demo
   def ends_at = said["ends_at"]&.then { Time.zone.at(it) }
 
   # The link that opens the demo signed in, good once (LaunchCode, in the demo's own folder), at the name the owner reached this
-  # Brain by: another name of this machine is another site to the browser, which would keep the demo's cookie from it.
+  # Brain by: another name of this machine is another site to the browser, which would keep the demo's cookie from it. Pressed
+  # twice before the first one is used, it is the same link: a second code would take the place of the first, and any code
+  # offered uses up the one that is there.
   def link(host: "127.0.0.1")
     self.class.refuse_unless_owner
+    self.class.refuse_inside
     return unless ready?
 
     door = Door.new(data_dir: @folder.data, launch_code_path: @folder.data.join(LaunchCode::FILE_NAME), base_url: "http://#{host}:#{said.fetch("port")}")
     handoff = Brain::Launcher::Handoff.new(door)
-    handoff.link(handoff.mint)
+    handoff.link(self.class.one_at_a_time { waiting_code || handoff.mint })
   end
 
   # Its supervisor stops it and deletes its folder (Brain::Demo::Supervisor#call); one that has none left is swept.
@@ -122,4 +133,10 @@ class Demo
 
   private
     def said = @folder.status
+
+    def waiting_code
+      @folder.data.join(LaunchCode::FILE_NAME).read.presence
+    rescue Errno::ENOENT
+      nil
+    end
 end

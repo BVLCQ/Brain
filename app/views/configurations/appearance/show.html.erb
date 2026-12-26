@@ -81,7 +81,7 @@
       </div>
       <p class="text-xs text-muted"><%= t(".keys_note") %> <%= link_to t(".keys_edit"), settings_number_keys_path, class: "link", data: { keys_editor: true } %></p>
     <% else %>
-      <%= render "pwa/install_panel", browser: @browser %>
+      <%= render Demo.inside? ? "pwa/not_in_the_demo" : "pwa/install_panel", browser: @browser %>
     <% end %>
   </div>
 </section>

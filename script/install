@@ -649,7 +649,8 @@ systemd_exec_quote() { systemd_quote "$1" | sed -e 's/\$/$$/g'; }
 
 # One line per variable, NAME=value: what the service runs with, and nothing of the installer's own environment. The
 # preview's switch and hosts are set empty, so a systemd user manager that imported a session's BRAIN_PREVIEW, or a
-# launchd that carries one, never passes it on (the app turns the preview on only for BRAIN_PREVIEW=1).
+# launchd that carries one, never passes it on (the app turns the preview on only for BRAIN_PREVIEW=1). So is the demo's
+# switch: a Brain that took itself for the demo would refuse its owner's work.
 service_environment() {
   printf 'RAILS_ENV=production\n'
   printf 'BRAIN_DATA_DIR=%s\n' "$DATA_DIR"
@@ -662,6 +663,7 @@ service_environment() {
   printf 'LANG=%s\n' "$UTF8_LOCALE"
   printf 'BRAIN_PREVIEW=\n'
   printf 'BRAIN_PREVIEW_HOSTS=\n'
+  printf 'BRAIN_DEMO=\n'
 }
 
 write_launchd_plist() {
@@ -948,7 +950,7 @@ main() {
   # The installer's own shell may carry a developer's settings; none of them belongs to the installed Brain.
   unset RAILS_MASTER_KEY SECRET_KEY_BASE SECRET_KEY_BASE_DUMMY DATABASE_URL RAILS_ENV RACK_ENV \
     BUNDLE_GEMFILE BUNDLE_PATH BUNDLE_WITHOUT BUNDLE_WITH BUNDLE_DEPLOYMENT BUNDLE_FROZEN BUNDLE_APP_CONFIG \
-    BUNDLE_BIN_PATH RUBYOPT RUBYLIB GEM_HOME GEM_PATH PORT BINDING BRAIN_PREVIEW BRAIN_PREVIEW_HOSTS
+    BUNDLE_BIN_PATH RUBYOPT RUBYLIB GEM_HOME GEM_PATH PORT BINDING BRAIN_PREVIEW BRAIN_PREVIEW_HOSTS BRAIN_DEMO
   umask 077
 
   if [ -z "${HOME:-}" ] || [ ! -d "$HOME" ]; then

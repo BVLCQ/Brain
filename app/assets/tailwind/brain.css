@@ -116,6 +116,22 @@
     scrollbar-gutter: stable;
   }
 
+  /* The demo's band stays at the top of the window (P-17; demo_band_controller.js says how tall it is), so what the page scrolls
+     to, a focus or an anchor, and the panels that stay beside a list stop below it. Until the script has measured it, it is
+     taken to be as tall as on a phone. With no band this changes nothing. */
+  :root:has([data-demo-band]) {
+    --demo-band: 6rem;
+  }
+
+  :root {
+    scroll-padding-top: var(--demo-band, 0px);
+  }
+
+  .sticky.top-4,
+  .lg\:sticky.lg\:top-4 {
+    top: calc(var(--demo-band, 0px) + var(--spacing) * 4);
+  }
+
   /* An extension's page fills the Core's column, as every page does (spec/11 §3, P-19): a block at the top of its
      template that narrows or centres itself is held to the column, so a native local extension written before the rule
      still lines up with the rest. An empty state keeps its card's width, as the Core's do. This selector outranks a

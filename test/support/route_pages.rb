@@ -44,6 +44,7 @@ module RoutePages
   EXCLUDED = {
     "sessions#create" => "opens the owner's session from the launcher's one-time code, then redirects; no page",
     "setups#show" => "goes to the step of the setup to resume at (P8-04a); no page",
+    "setup/demos#show" => "where the demo stands, as JSON for its card's poll (P8-04l); asked as a page it goes to the card, on Boas-vindas",
     "dev/sessions#create" => "signs the demo owner in (development and test only), then redirects; no page",
     "styleguides#show" => "the development-only styleguide, outside the owner's pages; styleguide_test checks it in both themes",
     "commands#index" => "the command catalog (ADR-0002): JSON for agents, which answers an HTML request 406",

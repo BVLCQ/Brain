@@ -78,14 +78,14 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/configuracao"
   end
 
-  test "draws the frame with one way to begin and no trace of the import" do
+  test "draws the frame with the ways to begin and no trace of the import" do
     get "/configuracao/inicio"
 
     assert_select "h1", count: 1, text: "Bem-vindo ao Brain"
     assert_select "nav [aria-current=step]", text: "Boas-vindas"
     assert_equal (1..Setup.new.steps.size).map(&:to_s), css_select("[data-step]").map { it["data-content"] }
-    assert_select "[data-beginning]", count: 1, text: /Começar do zero/
-    assert_select "main", text: /importa|demonstração|em breve/i, count: 0
+    assert_equal %w[ novo ver-a-demo ], css_select("[data-beginning]").map { it["data-beginning"] }
+    assert_select "main", text: /importa|em breve/i, count: 0
     assert_select "a[href='/configuracao/voce'][aria-keyshortcuts='Meta+Enter Control+Enter']", text: "Continuar"
     assert_select "a[href='/'][aria-keyshortcuts=q]", text: "Sair e continuar depois"
   end

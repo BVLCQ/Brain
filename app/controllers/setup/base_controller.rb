@@ -29,10 +29,19 @@ class Setup::BaseController < ApplicationController
       @setup.after(step)&.path || root_path
     end
 
-    # The way to begin that Continuar takes: the one he chose (`caminho`), or none, which is a new Brain.
+    # The way to begin that Continuar takes: the one he chose (`caminho`), or none, which is a new Brain. Ver a demo can be chosen
+    # while there is no demo; once there is one, its card says where it stands and has buttons of its own.
     def load_beginnings
       @chosen = @setup.beginnings.find { it.key == params[:caminho] }
       @activation = Extension::Activation.new(@chosen.entry.extension) if @chosen
+      load_demo if Demo.offered?
+    end
+
+    def load_demo
+      @demo = Demo.current
+      @demo_state, @demo_step = @demo&.state, @demo&.step
+      @demo_available = Demo.available?
+      @demo_chosen = params[:caminho] == Setup::DEMO && @demo_available && @demo_state.nil?
     end
 
     def load_week(introduction)

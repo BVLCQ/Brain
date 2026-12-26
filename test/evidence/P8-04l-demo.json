@@ -1,0 +1,23 @@
+{
+  "name": "P8-04l-demo",
+  "description": "The demo's own pages: the band on Início, on Aparência › App, where the demo is not installed, and on the setup, which has no card to open a demo.",
+  "seed": "A development server that takes itself for the demo, since a real one is on a port of its own behind a pass good once. In this worktree, after `bin/rails demo:reset`: ruby -Ilib -rbrain/demo/folder -e 'folder, lock = Brain::Demo::Folder.create(base: \"/tmp\", key: \"0\" * 12); folder.data.mkpath; folder.say(state: \"ready\", port: 3201, ends_at: Time.now.to_i + 14_400); lock.close_on_exec = false; exec({ \"BRAIN_DEMO\" => \"1\", \"BRAIN_DATA_DIR\" => folder.data.to_s }, \"bin/rails\", \"server\", \"-p\", \"3201\", close_others: false)'. Capture with `--head http://127.0.0.1:3201`. It writes nothing.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/"},
+    {"wait_for": "[data-demo-band] summary"},
+    {"expect_text": "Esta é a demonstração. Nada aqui é seu."},
+    {"screenshot": "p8-04l-demo-inicio"},
+    {"goto": "/configuracoes/aparencia?aba=app"},
+    {"wait_for": "[data-demo-band] summary"},
+    {"wait_for": "[data-not-in-the-demo]"},
+    {"screenshot": "p8-04l-demo-aparencia"},
+    {"goto": "/configuracao/inicio"},
+    {"wait_for": "[data-demo-band] summary"},
+    {"expect_text": "Bem-vindo ao Brain"},
+    {"screenshot": "p8-04l-demo-configuracao"}
+  ]
+}

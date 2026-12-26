@@ -1,4 +1,4 @@
-<title><%= content_for(:title) || t("app_name", default: "Brain") %></title>
+<title><%= page_title %></title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Brain">
@@ -8,8 +8,9 @@
 
 <%= yield :head %>
 
-<%# The installable app (Q-12): the manifest, and the service worker application.js registers. %>
-<%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+<%# The installable app (Q-12): the manifest, and the service worker application.js registers where there is one. The demo has
+    neither: the app, and the worker's "O Brain está parado", would outlive it. %>
+<% unless Demo.inside? %><%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %><% end %>
 
 <link rel="icon" href="/icon.png" type="image/png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">

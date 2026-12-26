@@ -8,5 +8,6 @@ keepSubmissionsFromRefreshes()
 keepFocusWhereHeMoves()
 watchInstallation()
 
-// The installable app (Q-12, spec/08 §3): the service worker shows "O Brain está parado" when the service is down.
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+// The installable app (Q-12, spec/08 §3): the service worker shows "O Brain está parado" when the service is down. A page with
+// no manifest is the demo's, which leaves nothing behind.
+if ("serviceWorker" in navigator && document.querySelector("link[rel=manifest]")) navigator.serviceWorker.register("/service-worker.js", { scope: "/" })

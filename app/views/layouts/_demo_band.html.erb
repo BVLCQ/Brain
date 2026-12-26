@@ -1,0 +1,21 @@
+<%# What every page of the demo begins with (P-17): it is not his Brain, until when it lives, and its end. It stays in sight as the page
+    scrolls, under the drawers, the dialogs and the toasts. The end is there for who is in, until it is pressed. It deletes for good
+    and is the page's first Tab stop, so it asks once; and it stays off the keys. %>
+<% demo = Demo.current&.then { it if it.running? } if Current.presence == "owner" %>
+<section id="demo-band" class="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 bg-warning px-4 py-2 text-sm text-warning-content" aria-label="<%= t("demo.band.name") %>"
+  data-demo-band data-controller="demo-band">
+  <p class="min-w-0 flex-1 basis-60">
+    <strong><%= t("demo.band.text") %></strong>
+    <% if demo && (time = demo_end(demo)) %><%= t("demo.band.ends", time:) %><% end %>
+  </p>
+  <% if demo %>
+    <details class="min-w-0">
+      <summary class="btn btn-sm"><%= t("demo.band.close") %></summary>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <p><%= t("demo.band.sure") %></p>
+        <%# Outside Turbo: the page it answers with is the demo's last. %>
+        <%= button_to t("demo.band.confirm"), setup_demo_path, method: :delete, class: "btn btn-sm", data: { command: "demo-band-close" }, form: { data: { turbo: false } } %>
+      </div>
+    </details>
+  <% end %>
+</section>

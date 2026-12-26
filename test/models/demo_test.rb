@@ -85,6 +85,39 @@ class DemoTest < ActiveSupport::TestCase
     assert_nil Demo.current, "one that died closing is only a leftover"
   end
 
+  test "gives two presses at once one pass, and a new one once it was used" do
+    folder = as_owner { Demo.open }.then { demo_folders.sole }
+    folder.data.mkpath
+    folder.say(state: "ready", port: 20_123, ends_at: 1)
+    second = nil
+    just_before(File, :rename) do
+      second = Thread.new { as_owner { Demo.current.link } }
+      wait_until("the second press") { second.stop? }
+      second.join(1)
+    end
+
+    first = as_owner { Demo.current.link }
+    assert_equal first, second.value
+    folder.data.join("launch-code").delete
+    assert_not_equal first, as_owner { Demo.current.link }
+  end
+
+  test "is itself inside a demo, which it can close and not enter, and nothing in a Brain only told it is one" do
+    folder = as_owner { Demo.open }.then { demo_folders.sole }
+    folder.data.mkpath
+    folder.say(state: "ready", port: 20_123, ends_at: 1)
+    @owner.dirname.join("open").write("do dono")
+    Rails.configuration.x.demo = true
+    assert_nil Demo.current, "its data is in no demo's folder"
+
+    @health_machine.data_dir = folder.data
+    as_owner do
+      assert_raises(Brain::Error::Validation) { Demo.current.link }
+      Demo.current.close
+    end
+    assert_equal [ "closing", "do dono" ], [ Demo.current.state, @owner.dirname.join("open").read ]
+  end
+
   test "tells of a demo that died, whatever it managed to say, until he opens another" do
     demo = as_owner { Demo.open }
     folder = demo_folders.sole

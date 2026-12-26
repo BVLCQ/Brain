@@ -22,6 +22,7 @@
         data-shell-menu-target="checkbox" data-action="shell-menu#sync" data-live-keep>
 
       <div class="drawer-content flex min-h-dvh min-w-0 flex-col">
+        <%= render "layouts/demo_band" if Demo.inside? %>
         <%= render "layouts/shell/top_bar" %>
 
         <%# The one page width (ui-style.md §5, P-19): every page, the Core's and the extensions', fills this column and

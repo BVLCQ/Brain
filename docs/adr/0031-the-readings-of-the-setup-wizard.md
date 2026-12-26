@@ -8,8 +8,8 @@ picks, P8-04). The owner may overrule any item; each names its fallback.
 Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say when the wizard opens by itself, how it
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
 built as twelve rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
-P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo, by P8-04j;
-the three about his agent and his extensions by P8-04c.
+P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo's engine, by P8-04j; the three after
+the computer's own, about its card, way in and band, by P8-04l; the three about his agent and his extensions by P8-04c.
 
 ## Decision
 
@@ -83,6 +83,15 @@ the three about his agent and his extensions by P8-04c.
     installer reads it with no database, so it is `<data>/login-start`; the history records it and undoes it. Every Brain of a
     machine has the same service name, so Brain changes only a service whose file names its own data folder. *Fallback:* a
     command, with the owner's word.
+22. **Once there is a demo, its card has its own buttons, and Continuar goes on with his own Brain.** Escolher and Continuar open one;
+    from then on the card says where it stands, with Abrir a demo, Cancelar, Fechar e apagar, Tentar de novo or Abrir outra. The demo
+    is beside the setup, and never a step he waits for. *Fallback:* Continuar opens the demo while its card is the chosen one.
+23. **The band stays in sight, and asks once before it deletes.** It is the first thing on every page of the demo and stays at the top of
+    the window as the page scrolls, under the drawers, the dialogs and the toasts; what he jumps to stops below it. The tab's name says
+    "Demonstração" first. "Fechar e apagar" is always at hand and is the page's first Tab stop, and it deletes for good, so it opens a
+    line that says so, with "Apagar agora"; and no key presses it. *Fallback:* a band that closes the demo at the first press.
+24. **The demo is not an app to install.** It has no manifest and no service worker, and says so where the setup and Aparência offer it:
+    the app, and the page "O Brain está parado", would stay on his computer after the demo is gone. *Fallback:* the panel as it is.
 
 ## Consequences
 

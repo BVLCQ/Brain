@@ -67,12 +67,51 @@ pt-BR:
         planejamento: "Cadastrar seus objetivos e projetos"
       create:
         done: "O passo ficou para depois: é a tarefa %{code}, “%{title}”."
+    demos:
+      create:
+        done: "O cartão “Ver a demo” mostra o andamento e, quando ela estiver pronta, o botão que a abre."
+    demo_entries:
+      create:
+        title: "Abrindo a demonstração"
+        body: "Abrindo a demonstração… Se ela não aparecer, volte à Configuração do seu Brain: o cartão “Ver a demo” diz como ela está."
+        gone: "A demonstração não está aberta. O cartão “Ver a demo” diz como ela está."
     beginnings:
       choose: "Escolher"
       chosen: "Escolhido"
       new:
         title: "Começar do zero"
         text: "Quem você é, quando trabalha e como o Brain roda nesta máquina. Dá para sair e voltar."
+    steps:
+      demo:
+        title: "Ver a demo"
+        text: "A padaria Forno & Farinha, para conhecer. Só pessoas fictícias. É outro Brain, em outra aba, e nada dele entra no seu."
+        preparing:
+          start: "Começando a preparar a demonstração."
+          keys: "Preparando a demonstração: criando as chaves dela (1 de 4)."
+          database: "Preparando a demonstração: criando o banco de dados dela (2 de 4)."
+          content: "Preparando a demonstração: colocando os dados da padaria (3 de 4)."
+          server: "Preparando a demonstração: ligando (4 de 4)."
+        meanwhile: "Pode levar alguns minutos. Dá para seguir com a configuração e voltar aqui depois."
+        ready: "A demonstração está pronta. Ela vive até %{time} e depois se apaga sozinha."
+        blocked: "Abre em outra aba. Se nenhuma aba abrir, o navegador bloqueou: permita que este endereço abra janelas e aperte de novo."
+        closing: "Fechando e apagando a demonstração."
+        failed:
+          start: "A demonstração não abriu: parou logo no começo. Nada mudou no seu Brain."
+          keys: "A demonstração não abriu: parou ao criar as chaves dela. Nada mudou no seu Brain."
+          database: "A demonstração não abriu: parou ao criar o banco de dados dela. Nada mudou no seu Brain."
+          content: "A demonstração não abriu: parou ao colocar os dados da padaria. Nada mudou no seu Brain."
+          server: "A demonstração não abriu: parou ao ligar. Nada mudou no seu Brain."
+          onward: "Tente de novo. Se ela parar outra vez, veja se há espaço no disco."
+          unavailable: "Siga com “Começar do zero”: a configuração não depende dela."
+        ended: "A demonstração parou sozinha e não dá mais para entrar nela. Nada mudou no seu Brain."
+        enter: "Abrir a demo"
+        again: "Tentar de novo"
+        another: "Abrir outra"
+        close:
+          preparing: "Cancelar"
+          ready: "Fechar e apagar"
+          failed: "Apagar o que sobrou"
+          ended: "Apagar o que sobrou"
     introduction:
       title: "Quem é você"
       fields:

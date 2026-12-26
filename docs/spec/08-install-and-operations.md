@@ -320,7 +320,7 @@ conversa" (B-13):
 - An extension that is on goes off by the dialog of Extensões alone (Q-63 A), and one that would take another memory
   provider's place, or bring a text he has to read, goes on by its own. Both come back to the step.
 
-**The demo** (P-17, P8-04j, ADR-0031's items about the demo; its card, way in and band are P8-04l's):
+**The demo** (P-17, P8-04j, P8-04l, ADR-0031's items about the demo):
 
 - `bin/brain-demo`, a process of its own, makes and serves it: a whole Brain in production mode with the bakery's data, on a
   free loopback port between 20000 and 32000. The owner's Brain only starts that program, reads what it says and asks it to
@@ -346,6 +346,21 @@ conversa" (B-13):
   whichever code asks for one by name; none is asked for by its whole path, but `open`, which starts OrbStack in a live job.
   `Brain::Launcher::Runner` and the updater's and the uninstaller's spawner refuse too, and a native
   extension's restart leaves the release's `tmp/restart.txt`, which the owner's Brain follows.
+- **The card**, "Ver a demo", is the last on Boas-vindas, but in a demo and in the preview. With no demo it has Escolher, and Continuar
+  opens one. Then it says where the demo stands (`Demo#state`), and its buttons follow: the step it is at, with Cancelar (`x`); ready,
+  until when it lives, with Abrir a demo (the card's letter) and Fechar e apagar (`x`); closing; the step it failed on, or that it
+  stopped by itself, with Tentar de novo or Abrir outra (the letter) and Apagar o que sobrou (`x`). It follows the demo by itself, and
+  Continuar goes on with the setup meanwhile. Where there is no built release it says so and offers nothing; with no room
+  to begin, a toast says so and the card still offers it.
+- **The way in.** Abrir a demo answers, in a new tab, a page that takes that tab to the demo by itself: the policy's `form-action
+  'self'` stops a form whose answer leads to another port. The link has a one-time code (`LaunchCode`, in the demo's folder), at the
+  name he reached his Brain by; the page is kept nowhere, sends no referrer, and the code is in no log. Two presses before the first is
+  used give the same code, and who is already in stays in. If the browser blocks the tab, the card says what to do.
+- **The band**, "Esta é a demonstração. Nada aqui é seu.", begins every page of the demo, the setup's and the signed-out one included,
+  with until when it lives and Fechar e apagar, which asks once (Apagar agora) and whose answer is the demo's last page. It stays at the
+  top of the window, and what the page scrolls to stops below it. Every tab of the demo is named "Demonstração · " and its page. The
+  demo has no manifest and no service worker, so no app and no "O Brain está parado" stays behind it.
+- `script/install` clears `BRAIN_DEMO` from its own shell and sets it empty in the service, as it does the preview's switch.
 
 **Goals e projetos, by hand** (P8-04h):
 

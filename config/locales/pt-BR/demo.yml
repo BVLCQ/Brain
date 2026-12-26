@@ -1,8 +1,25 @@
 # The throwaway demo (P-17, spec/08 §4).
 pt-BR:
   demo:
+    page_title: "Demonstração · %{title}"
+    band:
+      name: "Aviso da demonstração"
+      text: "Esta é a demonstração. Nada aqui é seu."
+      ends: "Ela vive até %{time} e depois se apaga, com tudo o que você fizer nela."
+      close: "Fechar e apagar"
+      sure: "Apaga agora tudo o que você fez aqui. Não dá para desfazer."
+      confirm: "Apagar agora"
+    closed:
+      title: "A demonstração fechou"
+      body: "Ela está sendo apagada, com tudo o que você fez nela. Pode fechar esta aba. O seu Brain continua como estava: volte à aba dele, ou abra-o pelo ícone do app."
+    ends:
+      today: "%{time}"
+      other_day: "%{day}, %{time}"
     refusals:
       inside: "Na demonstração isto não funciona: ela não mexe em nada fora dela. Faça no seu Brain."
       in_person: "Abrir, entrar e fechar a demonstração é só seu, na sua sessão: nenhum agente faz isso por você."
       no_room: "Não deu para criar a pasta da demonstração. Veja se há espaço no disco e tente de novo."
       unavailable: "Este Brain não consegue abrir a demonstração: falta a parte dela que vem com a instalação."
+    required:
+      title: "Entre pela Configuração do seu Brain"
+      body: "Esta aba não está mais dentro da demonstração. No seu Brain, em Configuração, passo “Boas-vindas”, aperte “Abrir a demo”."

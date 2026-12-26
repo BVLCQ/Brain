@@ -14,6 +14,9 @@ class Setup
     Step.new(key: "planejamento", group: "comecando", informs: true)
   ].freeze
 
+  # Ver a demo, the last way to begin (P-17): its name in an address, which no step's key can be.
+  DEMO = "ver-a-demo".freeze
+
   # A step and where the owner stands in it: `settled`; `skipped`, with the task that waits for him; or `missing`.
   Line = Data.define(:step, :standing, :task)
 

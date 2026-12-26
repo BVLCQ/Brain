@@ -4,7 +4,12 @@ class SessionsController < ApplicationController
   allow_unauthenticated_access
 
   def create
-    if LaunchCode.redeem(params[:code])
+    redeemed = LaunchCode.redeem(params[:code])
+
+    if Demo.inside? && session[:owner]
+      # "Abrir a demo" pressed again: he is in, and a new session would leave the demo's other tabs with forms it refuses.
+      redirect_to landing_path
+    elsif redeemed
       keeping_setup_step { start_owner_session }
       redirect_to landing_path
     else

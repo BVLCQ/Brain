@@ -460,31 +460,34 @@ class InstallerTest < ActiveSupport::TestCase
     assert_includes lines, "BINDING=127.0.0.1"
     assert_includes lines, "BRAIN_DATA_DIR=#{@home.join(".local/share/brain")}"
     assert_includes lines, "BRAIN_PREVIEW="
+    assert_includes lines, "BRAIN_DEMO="
   end
 
   test "starts the detached Brain with the service's environment only" do
-    result = install(:linux, "FAKE_NO_SYSTEMD" => "1", "BRAIN_PREVIEW" => "1", "BRAIN_PREVIEW_HOSTS" => "evil.example.test", "LEAK_PROBE" => "1")
+    result = install(:linux, "FAKE_NO_SYSTEMD" => "1", "BRAIN_PREVIEW" => "1", "BRAIN_PREVIEW_HOSTS" => "evil.example.test", "BRAIN_DEMO" => "1", "LEAK_PROBE" => "1")
 
     assert result.ok?, result.output
     servers = calls("rails").select { it.start_with?("server|") }
     assert_equal 1, servers.size
-    assert_equal [ "server", "production", @home.join(".local/share/brain").to_s, @home.join(".local/share/brain/tmp/cache").to_s, "", "", "" ],
+    assert_equal [ "server", "production", @home.join(".local/share/brain").to_s, @home.join(".local/share/brain/tmp/cache").to_s, "", "", "", "" ],
       servers.first.split("|", -1)
-    assert calls("rails").all? { it.split("|", -1)[4].empty? }, "BRAIN_PREVIEW reached the installed Brain"
+    assert calls("rails").all? { it.split("|", -1).values_at(4, 7) == [ "", "" ] }, "BRAIN_PREVIEW or BRAIN_DEMO reached the installed Brain"
     # The installer's own steps see the shell's LEAK_PROBE; only `env -i` keeps it from the server.
     assert_includes calls("rails").find { it.start_with?("db:prepare|") }, "|1"
   end
 
-  test "sets the preview's switch and hosts empty in the service, so a session's BRAIN_PREVIEW never reaches it" do
+  test "sets the preview's and the demo's switches empty in the service, so a session's BRAIN_PREVIEW or BRAIN_DEMO never reaches it" do
     assert install(:linux).ok?
     unit = @home.join(".config/systemd/user/#{LABEL}.service").read
     assert_includes unit, %(Environment="BRAIN_PREVIEW="\n)
     assert_includes unit, %(Environment="BRAIN_PREVIEW_HOSTS="\n)
+    assert_includes unit, %(Environment="BRAIN_DEMO="\n)
 
     assert install(:mac).ok?
     plist = @home.join("Library/LaunchAgents/#{LABEL}.plist").read
     assert_includes plist, "<key>BRAIN_PREVIEW</key>\n    <string></string>"
     assert_includes plist, "<key>BRAIN_PREVIEW_HOSTS</key>\n    <string></string>"
+    assert_includes plist, "<key>BRAIN_DEMO</key>\n    <string></string>"
   end
 
   test "refuses a release folder that is neither https:// nor file://" do
@@ -1016,7 +1019,7 @@ class InstallerTest < ActiveSupport::TestCase
         dir.join("mise.toml").write(%([tools]\nruby = "#{RUBY_PIN}"\n))
         # The detached server starts with `env -i`, so the fake app finds its state by path, not by FAKE_STATE.
         stub dir.join("bin/rails"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
-          printf '%s|%s|%s|%s|%s|%s|%s\\n' "$*" "$RAILS_ENV" "$BRAIN_DATA_DIR" "$BOOTSNAP_CACHE_DIR" "$BRAIN_PREVIEW" "$BRAIN_PREVIEW_HOSTS" "$LEAK_PROBE" >>"$FAKE_STATE/rails.log"
+          printf '%s|%s|%s|%s|%s|%s|%s|%s\\n' "$*" "$RAILS_ENV" "$BRAIN_DATA_DIR" "$BOOTSNAP_CACHE_DIR" "$BRAIN_PREVIEW" "$BRAIN_PREVIEW_HOSTS" "$LEAK_PROBE" "$BRAIN_DEMO" >>"$FAKE_STATE/rails.log"
           case "$1" in
             brain:install:credentials)
               if [ -f "$BRAIN_DATA_DIR/master.key" ]; then echo kept; exit 0; fi

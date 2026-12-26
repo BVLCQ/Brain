@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<%# The new tab's first page, gone at once: it takes the tab on to the demo, signed in (Brain::Launcher::Handoff#page does the same). %>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="refresh" content="0;url=<%= @link %>">
+    <title><%= t(".title") %></title>
+  </head>
+  <body>
+    <p><%= t(".body") %></p>
+  </body>
+</html>

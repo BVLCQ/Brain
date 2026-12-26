@@ -13,6 +13,7 @@
       turbo:before-morph-element@document->live#keep turbo:before-morph-attribute@document->live#keepOpen
       turbo:click@document->live#follow turbo:submit-start@document->live#submitted turbo:submit-end@document->live#answer
       turbo:render@document->live#rendered turbo:load@document->live#loaded brain:unanswered@document->live#loaded">
+    <%= render "layouts/demo_band" if Demo.inside? %>
     <header class="flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3">
       <span class="size-6 rounded-field bg-base-content" aria-hidden="true"></span>
       <span class="font-bold"><%= t("app_name") %></span>

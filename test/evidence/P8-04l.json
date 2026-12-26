@@ -1,0 +1,27 @@
+{
+  "name": "P8-04l",
+  "description": "Ver a demo on Boas-vindas, with a real demo: offered, chosen, being prepared, ready and closed. Its card follows it by itself, so nothing is pressed between the shots of being prepared and ready.",
+  "seed": "The lane's own development database after `bin/rails demo:reset`. A demo runs in production mode, so first, in this worktree only: `RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile`, and start the server after it; afterwards delete public/assets. It opens and closes a real demo (about half a minute each time) in the system's temporary folder; should a run stop in the middle, press Fechar e apagar on Boas-vindas.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": true,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracao/inicio"},
+    {"wait_for": "[data-beginning=ver-a-demo]"},
+    {"expect_text": "Ver a demo"},
+    {"screenshot": "p8-04l-oferecida"},
+    {"click": "[data-beginning=ver-a-demo] a"},
+    {"wait_for": "[data-beginning=ver-a-demo] a[aria-current=true]"},
+    {"click": "main footer form button"},
+    {"wait_for": "[data-demo=preparing]", "timeout": 15000},
+    {"expect_text": "Pode levar alguns minutos."},
+    {"screenshot": "p8-04l-preparando"},
+    {"wait_for": "[data-demo=ready]", "timeout": 400000},
+    {"expect_text": "A demonstração está pronta."},
+    {"screenshot": "p8-04l-pronta"},
+    {"click": "#demo-close"},
+    {"wait_for": "[data-beginning=ver-a-demo] a", "timeout": 60000},
+    {"expect_url": "/configuracao/inicio"}
+  ]
+}

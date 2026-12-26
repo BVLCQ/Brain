@@ -1,0 +1,47 @@
+<%# Ver a demo (P-17), the last card. While there is a demo it says where it stands (Demo#state) and has that state's buttons, its
+    letter on the first of them; it is followed by the updater's poll, since a demo writes nothing here that could tell the page:
+    often while something is on its way, and seldom through the hours it may stay ready. %>
+<% letter = ("a".."z").to_a[number - 1] %>
+<% standing = capture do %>
+  <div id="demo-standing" role="status" class="text-sm">
+    <% case @demo_state %>
+    <% when "preparing" %>
+      <p><span class="loading loading-spinner loading-xs align-middle" aria-hidden="true"></span> <%= t(".preparing.#{@demo_step || "start"}") %></p>
+      <p class="mt-1 text-muted"><%= t(".meanwhile") %></p>
+    <% when "ready" %>
+      <p><%= t(".ready", time: demo_end(@demo)) %></p>
+      <p class="mt-1 text-muted"><%= t(".blocked") %></p>
+    <% when "closing" %>
+      <p><span class="loading loading-spinner loading-xs align-middle" aria-hidden="true"></span> <%= t(".closing") %></p>
+    <% when "failed" %>
+      <p><%= t(".failed.#{@demo_step || "start"}") %></p>
+      <p class="mt-1 text-muted"><%= t(@demo_available ? ".failed.onward" : ".failed.unavailable") %></p>
+    <% when "ended" %>
+      <p><%= t(".ended") %></p>
+    <% else %>
+      <% unless @demo_available %><p><%= t("demo.refusals.unavailable") %></p><% end %>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @demo_state.nil? && @demo_available %>
+  <%= render "setup/steps/beginning", number:, key: Setup::DEMO, title: t(".title"), text: t(".text"), chosen: @demo_chosen, standing: %>
+<% else %>
+  <% actions = capture do %>
+    <% if @demo_state == "ready" %>
+      <%# In a tab of its own, outside Turbo: what it answers sends that tab on to the demo (Setup::DemoEntriesController). %>
+      <%= hotkey_button_to t(".enter"), setup_demo_entry_path, key: letter, class: "btn btn-sm btn-primary", data: { command: "demo-enter" },
+        form: { class: "contents", target: "_blank", rel: "noopener", data: { turbo: false } } %>
+    <% elsif @demo_state.in?(%w[ failed ended ]) && @demo_available %>
+      <%= hotkey_button_to @demo_state == "failed" ? t(".again") : t(".another"), setup_demo_path, key: letter, class: "btn btn-sm btn-soft",
+        data: { command: "demo-open" }, form: { class: "contents" } %>
+    <% end %>
+    <% if @demo_state && @demo_state != "closing" %>
+      <%= hotkey_button_to t(".close.#{@demo_state}"), setup_demo_path, method: :delete, key: "x", id: "demo-close", class: "btn btn-sm btn-ghost",
+        data: { command: "demo-close" }, form: { class: "contents" } %>
+    <% end %>
+  <% end %>
+  <%= render "setup/steps/beginning", number:, key: Setup::DEMO, title: t(".title"), text: t(".text"), chosen: false, standing:, actions:,
+    data: { demo: @demo_state || "unavailable", **(@demo_state ? { controller: "update-job", update_job_url_value: setup_demo_path(format: :json),
+      update_job_signature_value: demo_signature(@demo_state, @demo_step), update_job_interval_value: @demo_state == "ready" ? 10_000 : 2_000 } : {}) } %>
+<% end %>

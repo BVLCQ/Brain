@@ -1,6 +1,8 @@
 # "Instalar como app" (Q-12, P8-04g): one panel, in the setup and on Configurações › Aparência.
 pt-BR:
   pwa:
+    not_in_the_demo:
+      text: "A demonstração não se instala: ela se apaga quando fecha. Instale o seu Brain, pela Configuração ou pela Aparência dele."
     install_panel:
       windows:
         tab: "No navegador (como é hoje)"
