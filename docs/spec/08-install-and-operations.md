@@ -448,6 +448,24 @@ conversa" (B-13):
   brought back. Once a tree is made after he took it, it is gone, though he looked at it again.
 - Canceled, stopped, without an answer in time, signed out, over his account's limit and with no agent are each said in words.
 
+**Pronto** (P8-04k, ADR-0031 items 38 to 40):
+
+- A line for each step but Boas-vindas, with what its records say now (`Setup::Summary`) and Alterar, which opens the step. The setup keeps
+  nothing of its own for it: a step undone, a skip whose task was closed, an agent disconnected, an extension turned off, a source
+  stopped or with no tools, or a memory server that went quiet is told as it is, whenever the page is opened. A job still at work is
+  followed, and the page changes when it ends.
+- **It says only what was seen to work.** An agent "respondeu ao teste em" a day, or no test of it ended; another agent's token was used on a
+  day, or nobody used it; a source was never read; memory answered now, or did not. Whether Brain is installed as an app only the
+  browser knows. What does not work yet is told as to come: text "vai sair" of the machine until memory answers.
+- **Pendências**: each skipped step with its task, each one missing, what waits for him inside a step (a proposal, a draft, a failure), and
+  the task of a step that went away with its extension. Each leads to the page that shows what it speaks of: an agent's to that agent,
+  a source that failed or has no tools to Fontes. Portas and Conexões are named as things for later, never as pending.
+- **Primeiros passos**: Documentos, whose words say whether his agent reads by itself, when he asks, or not at all yet; Revisão; and
+  "Segure Shift", or Início where there are no keys (below 900 px).
+- It has no key card and nothing to confirm (P-20), and asks nothing, so it holds nothing. Abrir o Brain (`⌘↵`) goes to Início. Nothing marks
+  the setup as finished: Início's notice and the sidebar's Continuar a configuração last while Brain has no owner (Q-60), and
+  Visão geral lists every step, this one as "o resumo dos outros".
+
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
 ## 5. Updates (B-08, B-15)

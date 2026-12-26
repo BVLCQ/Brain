@@ -172,7 +172,7 @@ class Setup::PlanTreeTest < ActionDispatch::IntegrationTest
 
   private
     # The step that follows, whichever is built, or Início.
-    def onward = Setup.new.then { it.after(it.find("planejamento")) }&.path || "/"
+    def onward = Setup.new.then { it.after(it.find("planejamento")) }.path
 
     def send_tree(goals: FESTAS, headers: TURBO, **more)
       post PATH, params: { tree: { goals:, **more } }, headers:

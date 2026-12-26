@@ -1,0 +1,84 @@
+<%# Pronto, the owner's pick B of `wz-pronto` ("Resumo passo a passo"): a line per step with what it left and Alterar, then what
+    waits for him and the first three things to do. Everything is read now (Setup::Summary); it has no key card and no
+    "Guardei" (P-20). While a job of a step is at work the page follows it, as its own card does. %>
+<% @summary.following.each do |run| %>
+  <div hidden data-following="<%= run.code %>" data-controller="live-job" data-live-job-following-value="true"
+    data-action="visibilitychange@document->live-job#shown turbo:before-morph-attribute@document->live-job#keepConnected turbo:visit@document->live-job#visited turbo:load@document->live-job#loaded">
+    <%= turbo_stream_from run %>
+  </div>
+<% end %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="summary-title">
+  <div class="card-body gap-1 p-4">
+    <h2 id="summary-title" class="text-lg font-semibold"><%= t("setup.summary.title") %></h2>
+    <ul class="flex flex-col">
+      <% @summary.rows.each do |row| %>
+        <% mark, colour = { settled: [ "✓", "text-success" ], nothing: [ "·", "text-muted" ], under_way: [ "●", "text-info" ] }.fetch(row.state, [ "!", "text-warning" ]) %>
+        <li class="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-line-soft py-2 last:border-0 sm:grid-cols-[1rem_11rem_minmax(0,1fr)_auto]"
+          data-summary="<%= row.step.key %>" data-state="<%= row.state %>">
+          <span class="<%= colour %> text-center" aria-hidden="true"><%= mark %></span>
+          <span class="font-medium wrap-anywhere"><%= row.step.name %></span>
+          <div class="min-w-0 text-sm text-muted max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2">
+            <span class="<%= row.state.in?(%i[ settled nothing ]) ? "sr-only" : "block #{colour}" %>"><%= t(row.state, scope: "setup.card", task: row.task&.code) %></span>
+            <span class="wrap-anywhere" data-facts><%= row.facts.join(" ") %></span>
+          </div>
+          <%= link_to t("setup.summary.change"), row.step.path, class: "btn btn-ghost btn-sm", aria: { label: t("setup.summary.change_step", step: row.step.name) } %>
+        </li>
+      <% end %>
+    </ul>
+    <p class="mt-2 text-xs text-muted"><%= t("setup.summary.back") %> <%= link_to t("setup.summary.overview"), settings_path, class: "link" %></p>
+  </div>
+</section>
+
+<div class="grid items-start gap-4 md:grid-cols-2">
+  <section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="summary-pending" data-pending="<%= @summary.pending_count %>">
+    <div class="card-body gap-2 p-4">
+      <h2 id="summary-pending" class="text-lg font-semibold"><%= t("setup.summary.pending.title") %></h2>
+      <% if @summary.pending_count.zero? %>
+        <p class="text-sm"><%= t("setup.summary.pending.none") %></p>
+      <% else %>
+        <ul class="flex flex-col gap-2 text-sm wrap-anywhere">
+          <% @summary.pending.each do |row| %>
+            <% if row.state.in?(%i[ skipped missing ]) %>
+              <li data-pending-step="<%= row.step.key %>">
+                <% if row.task %><%= link_to row.task.code, task_path(row.task), class: "b-code" %><% end %>
+                <%= link_to row.step.key == "voce" ? t("setup.summary.pending.voce") : row.step.skipping, row.step.path, class: "link" %>
+              </li>
+            <% elsif row.state == :under_way %>
+              <li data-pending-step="<%= row.step.key %>"><%= link_to t("setup.summary.pending.under_way", step: row.step.name), row.step.path, class: "link" %></li>
+            <% end %>
+            <% row.needs.each do |need| %>
+              <li data-need="<%= row.step.key %>"><%= link_to need.text, need.path, class: "link" %></li>
+            <% end %>
+          <% end %>
+          <% @summary.left_over.each do |task| %>
+            <li data-left-over><%= link_to task.code, task_path(task), class: "b-code" %> <%= t("setup.summary.pending.left_over") %></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% open, total = @summary.doors %>
+      <p class="text-xs text-muted" data-later>
+        <%= t("setup.summary.pending.later") %>
+        <%= link_to t("setup.summary.pending.doors"), settings_doors_path, class: "link" %> <%= t("setup.summary.pending.doors_count", open:, total:) %>
+        · <%= link_to t("setup.summary.pending.connections"), settings_connections_path, class: "link" %>
+      </p>
+    </div>
+  </section>
+
+  <section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="summary-first">
+    <div class="card-body gap-2 p-4">
+      <h2 id="summary-first" class="text-lg font-semibold"><%= t("setup.summary.first.title") %></h2>
+      <%# Below 900 px there are no keys (E-21), so the third thing is another one. %>
+      <ol class="ml-5 flex list-decimal flex-col gap-2 text-sm" data-first-steps>
+        <% [ [ :documents, documents_path, @summary.reader ], [ :review, reviews_path, :text ], [ :shift, root_path, :text, "max-shell:hidden" ],
+             [ :home, root_path, :text, "shell:hidden" ] ].each do |thing, path, text, shown| %>
+          <li class="<%= shown %>"><%= link_to t("setup.summary.first.#{thing}.title"), path, class: "link" %> <span class="block text-xs text-muted"><%= t("setup.summary.first.#{thing}.#{text}") %></span></li>
+        <% end %>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<% content_for :onward do %>
+  <%= hotkey_link_to t("setup.summary.open"), root_path, key: "mod+enter", class: "btn btn-primary" %>
+<% end %>

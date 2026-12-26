@@ -3281,8 +3281,12 @@
       "title": "Configuração 11 · Pronto",
       "route": "/configuracao/pronto",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sees what is on and off and the first three things to do.",
+      "status": "live",
+      "purpose": "The owner sees what each step left, as it is now, what waits for him and the first three things to do.",
+      "rules": [
+        "Everything is read from the records each time; nothing marks the setup as finished.",
+        "Nothing is said to work that nobody tried."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -3290,23 +3294,32 @@
           "items": []
         },
         {
-          "kind": "cards",
+          "kind": "list",
+          "text": "O que ficou",
           "items": [
-            "Ligado: agente, memória local",
-            "Desligado: portas"
+            "Seu agente · nenhum agente conectado · Alterar",
+            "Goals e projetos · 3 objetivos · Alterar"
           ]
         },
         {
           "kind": "list",
+          "text": "Pendências",
           "items": [
-            "1. …",
-            "2. …",
-            "3. …"
+            "Conectar seu agente"
+          ]
+        },
+        {
+          "kind": "list",
+          "text": "Primeiros passos",
+          "items": [
+            "1. Traga uma reunião para Documentos",
+            "2. Veja a Revisão",
+            "3. Segure Shift"
           ]
         },
         {
           "kind": "button",
-          "text": "Ir para o Início",
+          "text": "Abrir o Brain",
           "primary": true
         }
       ]

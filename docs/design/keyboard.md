@@ -222,7 +222,7 @@ can answer) and the live job's `t`, `c` and `x`; its ticks, fields and links are
 diagnóstico) on the failure's card; the modes and the providers are reached by Tab, as on Configurações › Memória. On
 Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While Brain has no
 owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves the setup
-comes back to it, so no page may use `q` for something else.
+comes back to it, so no page may use `q` for something else. Pronto (P8-04k) has these alone: its ⌘↵ is Abrir o Brain, and its links are reached by Tab.
 
 Goals e projetos, a step of it (P8-04h), has `n` (Objetivo, a new one) and `c` (Aprovar e criar). In a line's field, ↵
 presses the button that adds a line under it, or the next deliverable, and ⌘↵ presses Continuar; each ✕ is reached by Tab.

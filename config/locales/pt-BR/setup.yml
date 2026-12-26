@@ -30,6 +30,7 @@ pt-BR:
       maquina: "A máquina"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
+      pronto: "Pronto"
     titles:
       inicio: "Bem-vindo ao Brain"
       voce: "Você e sua rotina"
@@ -41,6 +42,7 @@ pt-BR:
       maquina: "A máquina"
       app: "Instalar como app"
       planejamento: "Goals e projetos"
+      pronto: "Pronto"
     purposes:
       inicio: "Seu segundo cérebro para o trabalho. Fica nesta máquina."
       voce: "Como o Brain chama você e quando você trabalha."
@@ -52,6 +54,7 @@ pt-BR:
       maquina: "Quando o Auto-sync roda e se o Brain liga junto com o sistema."
       app: "Uma janela só do Brain, com ícone próprio. Opcional."
       planejamento: "Conte o que você quer alcançar, ou monte à mão. Nada é criado antes de você aprovar."
+      pronto: "O que ficou ligado, o que ficou pendente e as três primeiras coisas a fazer."
     card:
       title: "Configuração guiada"
       text: "Os passos da configuração, para voltar a qualquer um deles quando quiser."
@@ -60,6 +63,8 @@ pt-BR:
       skipped: "pulado, é a tarefa %{task}"
       under_way: "em andamento"
       nothing: "nada a preencher"
+      attention: "precisa de você"
+      summary: "o resumo dos outros"
     banner:
       text: "A configuração não terminou."
       continue: "Continuar"

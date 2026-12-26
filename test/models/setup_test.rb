@@ -35,7 +35,7 @@ class SetupTest < ActiveSupport::TestCase
   test "resumes at the step he saw last, else at what is missing" do
     assert_equal "voce", Setup.new.resume.key
     assert_equal "inicio", Setup.new.resume("inicio").key
-    assert_equal "voce", Setup.new.resume("pronto").key, "a step that is not there is no place to go"
+    assert_equal "voce", Setup.new.resume("memoria").key, "a step that is not there is no place to go"
     introduce(name: "Você (demo)", called: "Você (demo)")
     assert_equal "sobre", Setup.new.resume.key
     Profile.first.update_columns(about: "Cuido da padaria.")
@@ -68,16 +68,16 @@ class SetupTest < ActiveSupport::TestCase
   end
 
   test "knows a step's key, its extension on or off, and no other" do
-    assert_equal [ true ] * 5, %w[ inicio voce memoria maquina batches ].map { Setup.known?(it) }
-    [ nil, "", "pronto", "/configuracao/voce", 1, [ "voce" ] ].each { |other| assert_not Setup.known?(other), other.inspect }
+    assert_equal [ true ] * 6, %w[ inicio voce memoria maquina pronto batches ].map { Setup.known?(it) }
+    [ nil, "", "conversa", "/configuracao/voce", 1, [ "voce" ] ].each { |other| assert_not Setup.known?(other), other.inspect }
   end
 
   test "lists only the steps that are built, and an extension's while it is on" do
-    assert_equal %w[ inicio voce sobre agente extensoes conectores maquina app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes conectores maquina app planejamento pronto ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio voce sobre agente extensoes conectores batches maquina app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes conectores batches maquina app planejamento pronto ], Setup.new.steps.map(&:key)
     turn_off_test_extension
-    assert_equal %w[ inicio voce sobre agente extensoes conectores maquina app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes conectores maquina app planejamento pronto ], Setup.new.steps.map(&:key)
   end
 
   test "offers another way to begin while its extension is off, and its step once it is on" do
@@ -85,9 +85,9 @@ class SetupTest < ActiveSupport::TestCase
 
     register_a_beginning
     assert_equal %w[ mudanca ], Setup.new.beginnings.map(&:key)
-    assert_equal %w[ inicio voce sobre agente extensoes conectores maquina app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio voce sobre agente extensoes conectores maquina app planejamento pronto ], Setup.new.steps.map(&:key)
     turn_on_test_extension
-    assert_equal %w[ inicio mudanca voce sobre agente extensoes conectores batches maquina app planejamento ], Setup.new.steps.map(&:key)
+    assert_equal %w[ inicio mudanca voce sobre agente extensoes conectores batches maquina app planejamento pronto ], Setup.new.steps.map(&:key)
   end
 
   test "creates the owner and his profile together, his full name as an alias" do

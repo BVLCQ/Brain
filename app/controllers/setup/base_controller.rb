@@ -23,6 +23,7 @@ class Setup::BaseController < ApplicationController
       when "maquina" then load_machine
       when "app" then @browser = BrowserName.of(request)
       when "planejamento" then load_plan(form)
+      when "pronto" then @summary = Setup::Summary.new(@setup)
       end
     end
 

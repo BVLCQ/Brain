@@ -68,7 +68,7 @@ class InstallAppTest < ActionDispatch::IntegrationTest
   end
 
   test "leaves the step with no task, by Agora não and by Continuar" do
-    onward = Setup.new.then { it.after(it.find("app"))&.path || root_path }
+    onward = Setup.new.then { it.after(it.find("app")).path }
     assert_no_difference [ -> { Task.count }, -> { Event.count } ] do
       get PAGES.first
       assert_select "main footer a[href='#{onward}'][aria-keyshortcuts=u]", text: "Agora não (não vira tarefa)"

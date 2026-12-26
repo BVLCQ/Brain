@@ -13,7 +13,8 @@ class Setup
     Step.new(key: "memoria", group: "conexoes", informs: true),
     Step.new(key: "maquina", group: "cerebro", informs: false),
     Step.new(key: "app", group: "cerebro", informs: false),
-    Step.new(key: "planejamento", group: "comecando", informs: true)
+    Step.new(key: "planejamento", group: "comecando", informs: true),
+    Step.new(key: "pronto", group: "comecando", informs: false)
   ].freeze
 
   # Ver a demo, the last way to begin (P-17): its name in an address, which no step's key can be.

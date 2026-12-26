@@ -25,7 +25,7 @@ module PlanTreeSteps
 
     def typed = page.evaluate_script("[...document.querySelectorAll('#tree [data-field=title]')].map((field) => field.value)")
     # The step that follows, whichever is built, or Início.
-    def onward = Setup.new.then { it.after(it.find("planejamento")) }&.title || "Início"
+    def onward = Setup.new.then { it.after(it.find("planejamento")) }.title
     def focused = page.evaluate_script("document.activeElement.getAttribute('aria-label')")
 end
 

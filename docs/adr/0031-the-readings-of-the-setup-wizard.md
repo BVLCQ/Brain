@@ -9,7 +9,7 @@ Spec/08 §4 lists the wizard's eleven steps and what each does. It does not say 
 knows what is done, who may say who the owner is, or how an extension that is off can offer a way to begin. P8-04 is
 built as twelve rows, and each needs the same answers. Items 1 to 6 are built by P8-04a, and 9 to 11 by
 P8-04b; 7, and the two about the tree of goals, by P8-04h; 8, and the three about the demo's engine, by P8-04j; the three after
-the computer's own, about its card, way in and band, by P8-04l; the three about his agent and his extensions by P8-04c; 28 to 32 by P8-04i; 33 to 37 by P8-04d.
+the computer's own, about its card, way in and band, by P8-04l; the three about his agent and his extensions by P8-04c; 28 to 32 by P8-04i; 33 to 37 by P8-04d; 38 to 40 by P8-04k.
 
 ## Decision
 
@@ -133,9 +133,17 @@ the computer's own, about its card, way in and band, by P8-04l; the three about 
     is not connected. *Fallback:* a kind whose tools were not found has no tick.
 37. **What he typed there is kept in the tab, not in Brain** (`kept_form`), and goes when it is listed. A half-typed name is no fact.
     *Fallback:* the browser asks before he leaves.
+38. **Nothing marks the setup as finished** (P8-04k). Pronto reads the records each time, so it is right a year later too, and reaching it
+    changes nothing. The first run ends when Brain has an owner, as Q-60's default has it. *Fallback:* Pronto records that he
+    finished, and Início asks until then.
+39. **Pronto says a thing works only when something showed it**, with the day: an agent's last test that ended well, a token's last use, a
+    source's reading, the memory server's answer as the page opens. A step that asks nothing has no ✓, since nothing was checked.
+    *Fallback:* every step he went through has a ✓.
+40. **The three first things are ones he can do.** The pick's "Solte uma reunião" is "Traga", as Documentos takes a file by its place, not only by a drop;
+    and on a screen with no keys "Segure Shift" gives way to Início. *Fallback:* the pick's three, everywhere.
 
 ## Consequences
 
 - Nothing to migrate, and nothing to repair when Configurações undoes what a step did: the step is missing again.
-- A step appears in the frame when its row lands and never before (N-13), so between P8-04a and P8-04k the wizard ends
-  early, at Início. A release should wait for P8-04k and P8-04l.
+- A step appears in the frame when its row lands and never before (N-13), so between P8-04a and P8-04k the wizard ended
+  early, at Início. P8-04k gave it its end.

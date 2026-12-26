@@ -1,0 +1,112 @@
+# Pronto, the setup's last step (P8-04k; the owner's pick B of `wz-pronto`): what each step left, as it is now (Setup::Summary).
+pt-BR:
+  setup:
+    summary:
+      title: "O que ficou"
+      change: "Alterar"
+      change_step: "Alterar: %{step}"
+      open: "Abrir o Brain"
+      back: "Para voltar a um passo depois:"
+      overview: "Configurações › Visão geral"
+      pending:
+        title: "Pendências"
+        none: "Nenhum passo espera você."
+        under_way: "%{step}: em andamento, e segue sozinho"
+        voce: "Dizer quem é você e quando trabalha"
+        left_over: "passo que saiu, com a extensão desligada"
+        later: "Fica para depois, em Configurações:"
+        doors: "Portas"
+        doors_count: "(%{open} de %{total} abertas)"
+        connections: "Conexões"
+      first:
+        title: "Primeiros passos"
+        documents:
+          title: "Traga uma reunião para Documentos"
+          rounds: "O seu agente lê na próxima rodada do Auto-sync, ou quando você pedir, e propõe tarefas e decisões."
+          asked: "O seu agente lê quando você pedir, lá mesmo, e propõe tarefas e decisões."
+          nobody: "Ela fica guardada até haver um agente que o Brain possa chamar para ler."
+        review:
+          title: "Veja a Revisão"
+          text: "O que o agente propõe espera você lá."
+        shift:
+          title: "Segure Shift"
+          text: "Em qualquer página, os atalhos aparecem nos botões."
+        home:
+          title: "Abra o Início"
+          text: "O seu dia e o que precisa de você."
+      rows:
+        more:
+          one: "%{names} e mais 1"
+          other: "%{names} e mais %{count}"
+        voce:
+          nobody: "O Brain ainda não sabe quem é você."
+          shifts:
+            zero: "Nenhum turno de trabalho."
+            one: "1 turno de trabalho."
+            other: "%{count} turnos de trabalho."
+        sobre:
+          written: "O seu perfil tem um texto sobre você."
+          blank: "O seu perfil ainda não tem um texto sobre você."
+          given:
+            one: "Você deu 1 documento, guardado em Documentos."
+            other: "Você deu %{count} documentos, guardados em Documentos."
+          proposal: "Uma proposta para o seu perfil espera você aplicar ou descartar"
+          stopped: "O último pedido ao agente parou antes do fim: veja o motivo e peça de novo"
+        agente:
+          none: "Nenhum agente conectado."
+          answered: "%{agent}: conectado; respondeu ao teste em %{at}."
+          untried: "%{agent}: conectado, mas nenhum teste chegou ao fim ainda."
+          token: "Outro agente: o token existe, e ninguém o usou ainda."
+          token_used: "Outro agente: usou o token dele em %{at}."
+          failed: "%{agent}: o último job parou num erro. Veja o motivo"
+          leftover: "%{agent}: algo do Brain ficou nos arquivos dele. Veja como resolver"
+        extensoes:
+          "on": "Ligadas: %{titles}."
+          "off": "Desligadas: %{titles}."
+          none: "Nenhuma extensão ligada."
+        conectores:
+          none: "Nenhuma fonte na lista: nada é lido."
+          none_here: "Nenhuma fonte na lista."
+          listed:
+            one: "1 na lista: %{names}."
+            other: "%{count} na lista: %{names}."
+          nobody: "O que o agente lê espera você conectar um."
+          unread: "O seu agente ainda não leu nenhuma."
+          switched_off:
+            one: "Você parou a leitura de 1."
+            other: "Você parou a leitura de %{count}."
+          toolless: "Faltam os nomes das ferramentas para ler: %{names}"
+          failing: "A leitura falhou nas últimas vezes: %{names}"
+          stopped:
+            one: "1 fonte está parada: a extensão dela está desligada"
+            other: "%{count} fontes estão paradas: a extensão delas está desligada"
+        memoria:
+          mode: "Modo: %{mode}."
+          unchosen: "Nenhum modo escolhido."
+          "off": "Desligada, como você escolheu: a busca usa os seus registros e documentos."
+          waiting: "Escolhida, mas ainda não instalada neste computador."
+          under_way: "O job da memória está em andamento."
+          interrupted: "O job da memória parou no meio."
+          failed: "O último job da memória parou num erro."
+          canceled: "O último job da memória foi cancelado."
+          working: "O servidor respondeu agora."
+          down: "Instalada, mas o servidor não respondeu agora."
+          leaves: "Sai texto da máquina para %{providers}."
+          will_leave: "Vai sair texto da máquina para %{providers}, quando a memória funcionar."
+          look: "A memória não está pronta: veja o motivo e o que fazer"
+        maquina:
+          auto_sync:
+            "off": "O Auto-sync está desligado."
+            times: "O Auto-sync roda às %{times}."
+            shift: "O Auto-sync roda antes do primeiro turno do dia."
+            never: "O Auto-sync está ligado, mas sem horário e sem turno, e não roda."
+          no_time: "Dar um horário ao Auto-sync, ou desligá-lo"
+          with_system: "O Brain abre junto com o sistema."
+          with_wsl: "O Brain abre quando o WSL2 abre."
+          by_icon: "O Brain abre só pelo ícone."
+          found: "A última conferência, em %{at}, achou algo para você ver."
+        app: "Se o Brain está instalado como app, só o navegador sabe. É opcional."
+        planejamento:
+          none: "Nenhum objetivo ainda."
+          draft: "Um rascunho do agente espera você ler"
+          stopped: "O último pedido de rascunho parou antes do fim: veja o motivo e peça de novo"
