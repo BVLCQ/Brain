@@ -42,8 +42,20 @@ module DemoPages
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), what
     end
 
-    # The band stays at the top of the window, over nothing the page begins with, and what he jumps to stops below it.
+    # The band stays at the top of the window, over nothing the page begins with, and what he jumps to stops below it. The page
+    # learns a band that grew in the next frame (demo_band_controller.js), so the measure waits for that, and fails without it.
     def assert_band_covers_nothing(what)
+      told = using_wait_time(10) do
+        page.evaluate_async_script(<<~JS)
+          const done = arguments[0], band = document.querySelector("[data-demo-band]"), until = performance.now() + 5000
+          const look = () => {
+            const told = getComputedStyle(document.documentElement).getPropertyValue("--demo-band") === `${band.offsetHeight}px`
+            told || performance.now() > until ? done(told) : requestAnimationFrame(look)
+          }
+          look()
+        JS
+      end
+      assert told, "the page knows how tall the band is, #{what}"
       covered = page.evaluate_script(<<~JS)
         (() => {
           const band = document.querySelector("[data-demo-band]"), box = () => band.getBoundingClientRect()
