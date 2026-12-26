@@ -36,7 +36,7 @@ module Memory::Runtime::Kinds
   end
 
   def define_server
-    Run.define :memory_install, as: :owner_act do
+    define_job :memory_install do
       step(:runtime, idempotent: true) { Memory::Runtime.new.install_runtime }
       step(:runtime_start, idempotent: true) { Memory::Runtime.new.start_runtime }
       step(:lm_studio, idempotent: true) { Memory::Runtime.new.install_lm_studio }
@@ -47,7 +47,7 @@ module Memory::Runtime::Kinds
       Memory::Runtime::Kinds.verify_steps(self)
     end
 
-    Run.define :memory_verify, as: :owner_act do
+    define_job :memory_verify do
       Memory::Runtime::Kinds.verify_steps(self)
     end
 
@@ -56,7 +56,7 @@ module Memory::Runtime::Kinds
     # recreated with the new settings — the env file is written just before — and the verify sequence asks the new
     # setup. The recreate is the repair of the same name; the undo is the owner's next choice (the previous vendor's
     # key does not come back, as Configurable declares).
-    Run.define :memory_apply, as: :owner_act do
+    define_job :memory_apply do
       step(:recreate, idempotent: true) { Memory::Runtime.new.repair("recreate") }
       Memory::Runtime::Kinds.verify_steps(self)
     end
@@ -64,21 +64,21 @@ module Memory::Runtime::Kinds
     # A slot's test (spec/05 §7): the probe that exists for it — through the server's own checks, or, for the decider,
     # one real judgement asked of it. A slot the mode does not run has no probe, and the starter is refused before the
     # run exists (Memory::SetupJobs).
-    Run.define :memory_slot_test, as: :owner_act do
+    define_job :memory_slot_test do
       step(:server, idempotent: true) { Memory::SetupJobs.reach_server(it) }
       step(:probe, idempotent: true) { Memory::SetupJobs.probe(it) }
     end
 
     # The banks' sync asked now (P5-10b, spec/05 §7): the same run the debounce and the Auto-sync ask, on a card.
     # Its rows are bookkeeping — no event, whatever voice asked — and the numbers the step answers are the report's.
-    Run.define :memory_sync, as: :owner_act do
+    define_job :memory_sync do
       step(:sync, idempotent: true) { Memory::SetupJobs.sync_report(Memory::Sync.new.run) }
     end
 
     # The rebuild (P5-10b, spec/05 §2): clear the banks, send everything again. The step refuses what the owner did
     # not confirm — a corpus that changed since the preview, an unattended voice, memory off — each in words, and
     # nothing is wiped before the refusal. The model's refusals become the run's own failure words.
-    Run.define :memory_rebuild, as: :owner_act do
+    define_job :memory_rebuild do
       step(:rebuild, idempotent: true) do
         report = Memory::Sync.new.rebuild(digest: it.arguments["digest"])
       rescue Brain::Error => error
@@ -91,7 +91,7 @@ module Memory::Runtime::Kinds
     # The server's Reparar (P5-10b, spec/05 §1): what the runtime's own diagnose names, then the verify sequence —
     # the same shape every repair's job has. Nothing to fix is a skip that says so; a missing runtime is never
     # installed by a Reparar press (the installer may ask the owner's password): the step says what installing is.
-    Run.define :memory_repair, as: :owner_act do
+    define_job :memory_repair do
       step(:repair, idempotent: true) { Memory::SetupJobs.repair_diagnosed }
       Memory::Runtime::Kinds.verify_steps(self)
     end
@@ -101,7 +101,7 @@ module Memory::Runtime::Kinds
     # document; a failure after the recreate rolls the server back and restores the bank from the archive
     # (Memory::Update). The command that starts it, its gate and its button come with P5-10h. The first step refuses
     # another voice in words, as the rebuild's does.
-    Run.define :memory_update, as: :owner_act do
+    define_job :memory_update do
       step(:export, idempotent: true) do |run|
         Memory::Update.new(run).export
       rescue Brain::Error => error
@@ -113,7 +113,7 @@ module Memory::Runtime::Kinds
     end
 
     REPAIR_KINDS.each do |repair, name|
-      Run.define name, as: :owner_act do
+      define_job name do
         step(:repair, idempotent: true) { Memory::Runtime.new.repair(repair) }
         Memory::Runtime::Kinds.verify_steps(self)
       end
@@ -121,7 +121,7 @@ module Memory::Runtime::Kinds
   end
 
   def define_decider
-    Run.define :decider_install, as: :owner_act do
+    define_job :decider_install do
       step(:python, idempotent: true) { Memory::Runtime.new.decider.find_python }
       step(:venv, idempotent: true) { Memory::Runtime.new.decider.create_venv }
       step(:packages, idempotent: true) { Memory::Runtime.new.decider.install_packages }
@@ -132,23 +132,28 @@ module Memory::Runtime::Kinds
       step(:decide, idempotent: true) { Memory::Decider.new.check }
     end
 
-    Run.define :decider_verify, as: :owner_act do
+    define_job :decider_verify do
       step(:decide, idempotent: true) { Memory::Decider.new.check }
     end
 
     # The stop (P5-10c): one step, done when the lock is free. The system starts it after the owner's choice
     # persisted, and Saúde offers it when a stop failed or a job kept it out; the way back is starting the
     # decider again, and the run's words say so. A server that is not running makes the step say so, skipped.
-    Run.define :decider_stop, as: :owner_act do
+    define_job :decider_stop do
       step(:stop, idempotent: true) { Memory::Runtime.new.decider.stop }
     end
 
     DECIDER_REPAIR_KINDS.each do |repair, name|
-      Run.define name, as: :owner_act do
+      define_job name do
         step(:repair, idempotent: true) { Memory::Runtime.new.decider.repair(repair) }
         step(:decide, idempotent: true) { Memory::Decider.new.check }
       end
     end
+  end
+
+  # Each is an owner act, and one memory or decider job works at a time (ADR-0020 item 3).
+  def define_job(name, &)
+    Run.define(name, as: :owner_act, alone: ->(_arguments, but) { Memory::SetupJobs.busy(but:) }, &)
   end
 
   def verify_steps(kind)
@@ -167,8 +172,8 @@ module Memory::Runtime::Kinds
 
   # The memory or decider job at work, or nil: waiting, or held by a process, a canceled one's step included. One a
   # restart interrupted waits for the owner's Continuar and keeps nobody out.
-  def at_work
-    Run.at_work(names + decider_names)
+  def at_work(but: nil)
+    Run.at_work(names + decider_names, but:)
   end
 
   def running?

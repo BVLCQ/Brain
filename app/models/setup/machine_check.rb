@@ -9,7 +9,7 @@ module Setup::MachineCheck
   KIND = "setup_machine_check"
 
   def define
-    Run.define KIND, as: :owner_act, in_person: true do
+    Run.define KIND, as: :owner_act, in_person: true, alone: "setup.machine_checks.create.running" do
       step(:service, idempotent: true) { Setup::MachineCheck.read(:service) }
       step(:container, idempotent: true) { Setup::MachineCheck.container }
       step(:disk, idempotent: true) { Setup::MachineCheck.read(:disk) }
@@ -18,11 +18,11 @@ module Setup::MachineCheck
   end
 
   # The run, or nil while one is under way: the look and the start are one transaction, so two presses start one. One that
-  # failed, or that Brain's own stop cut short, is given up for the new one.
+  # failed, or that Brain's own stop cut short, is given up for the new one; one he canceled is waited for while its step ends.
   def start
     Run.transaction do
       before = last
-      next if under_way?(before)
+      next if under_way?(before) || Run.at_work(KIND)
 
       before&.cancel unless before&.finished?
       Run.start(KIND.to_sym)

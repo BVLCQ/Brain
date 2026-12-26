@@ -17,23 +17,16 @@ module InboxDump
     # The kind, defined when the app is prepared (config/initializers/inbox_dump.rb), so `Run.start` knows it before
     # anything references this file, and again after a reload in development, when Run comes back empty.
     def define
-      Run.define KIND.to_sym, as: :owner_act, voice: :system do
+      Run.define KIND.to_sym, as: :owner_act, voice: :system, alone: "inbox_dump.refusals.running" do
         step(:agent) { |run| InboxDump.agent_step(run) }
       end
     end
 
     # Starts a dump now, for the owner in person or an agent relaying his words; an agent alone and an unattended run
     # are the kind's refusal (ADR-0003). A second dump waits for the one under way, and for a canceled one's agent,
-    # which goes on until its step ends: the check and the start hold the kind's lock together (Run::Lock.hold_kind),
-    # so two presses racing cannot both pass it. Answers the run.
+    # which goes on until its step ends: the kind says so (Run::Kind's `alone`), as Run.start checks. Answers the run.
     def start_now
-      Run::Lock.hold_kind(KIND) do
-        if Run.at_work(KIND)
-          raise Brain::Error::Validation.new(I18n.t("inbox_dump.refusals.running"), field: "run")
-        else
-          Run.start(KIND.to_sym)
-        end
-      end
+      Run.start(KIND.to_sym)
     end
 
     # The dump under way (queued, or running with a process holding it), or nil: while one is, the button waits. An

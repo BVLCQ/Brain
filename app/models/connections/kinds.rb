@@ -11,7 +11,7 @@ module Connections::Kinds
   extend self
 
   def define
-    Run.define :connection_probe, as: :owner_act, in_person: true do
+    Run.define :connection_probe, as: :owner_act, in_person: true, alone: "configurations.connection_probes.create.already_running" do
       step(:probe, idempotent: true) { |run| Connections::Kinds.probe(run) }
     end
   end

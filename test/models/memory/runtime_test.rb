@@ -65,7 +65,11 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
   end
 
   test "lets the owner, his relayed words and the system start a memory job, never an agent alone or an unattended run" do
-    %i[ owner relay system ].each { |who| assert acting_as(who) { Run.start(:memory_verify) }.queued?, who }
+    %i[ owner relay system ].each do |who|
+      run = acting_as(who) { Run.start(:memory_verify) }
+      assert run.queued?, who
+      run.update!(status: "concluido")
+    end
     %i[ agent unattended ].each do |who|
       assert_raises(Brain::Error) { acting_as(who) { Run.start(:memory_verify) } }
     end

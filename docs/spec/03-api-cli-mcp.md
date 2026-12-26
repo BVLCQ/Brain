@@ -429,7 +429,9 @@ a `Run` of its kind (spec/04 §6) and answers at once; its work goes on in a job
 `runs.show` (`GET /execucoes/:id`: the steps, their states and a failure's message), `runs.retry` (the failed step and
 the rest after it; a done step never runs again), `runs.resume` (an interrupted run, at the step it was on) and
 `runs.cancel` (before the next step). The three writes are declared owner acts and irreversible (a retry runs a step
-again, whose effect has its own undo), and a second call that finds nothing to do changes nothing. **Who may act on a
+again, whose effect has its own undo), and a second call that finds nothing to do changes nothing and says why (the job is
+already under way, or has nothing to take up). A retry or a resume beside a job it may not work with is refused, as a start
+is (spec/04 §6, "One at a time"). **Who may act on a
 run is the class of the command that started it**: the model judges each call by the run's kind (`Run.define … as:`,
 ADR-0003), so an agent alone retries a fact's run with its provenance, asks the owner for an owner act's or a door's,
 and an unattended run or the system never acts on a door's.

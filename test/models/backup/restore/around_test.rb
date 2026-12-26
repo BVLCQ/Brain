@@ -165,13 +165,16 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
     waiting = enqueued_jobs.dup
     clear_enqueued_jobs
     before = shelf.copies.map(&:name)
-    in_person { failed.retry }
-    weekly = Current.set(presence: "system") { Backup.start(why: Backup::WEEKLY, folder:, prov: "sistema") }
-    perform_enqueued_jobs
-    [ failed, weekly ].each do |run|
-      assert_predicate run.reload, :failed?
-      assert_equal I18n.t("backups.refusals.restoring"), run.steps.find(&:failed?).message
+    { "tried again" => -> { in_person { failed.retry } },
+      "weekly" => -> { Current.set(presence: "system") { Backup.start(why: Backup::WEEKLY, folder:, prov: "sistema") } } }.each do |how, start|
+      assert_equal I18n.t("backups.refusals.restoring"), assert_raises(Brain::Error::Validation, how, &start).message
     end
+    # However one came to be at work, its own step looks again.
+    failed.steps.select(&:failed?).each(&:reset)
+    failed.update!(status: Run::STATUSES[:queued])
+    failed.execute_now
+    assert_predicate failed.reload, :failed?
+    assert_equal I18n.t("backups.refusals.restoring"), failed.steps.find(&:failed?).message
     assert_equal before, shelf.copies.map(&:name)
     assert_equal 1, waiting.size
 

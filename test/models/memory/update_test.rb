@@ -315,10 +315,9 @@ class Memory::UpdateTest < ActiveSupport::TestCase
   end
 
   test "replaces the last update's archives at the next export, and never a failed run's" do
-    succeeded_before, failed, last = 3.times.map { acting_as(:owner) { Run.start(:memory_update) } }
-    succeeded_before.update!(status: "concluido")
-    failed.update!(status: "falhou")
-    last.update!(status: "concluido")
+    succeeded_before, failed, last = %w[ concluido falhou concluido ].map do |status|
+      acting_as(:owner) { Run.start(:memory_update) }.tap { it.update!(status:) }
+    end
     root = @machine.data_dir.join("memory-archives")
     [ succeeded_before, failed, last ].each { |other| root.join(other.id.to_s).mkpath }
     root.join("notas").mkpath

@@ -93,8 +93,8 @@ class Run < ApplicationRecord
       end
     end
 
-    def define(name, as:, in_person: false, isolated: false, voice: :starter, &steps)
-      kind = Run::Kind.new(name, as:, in_person:, isolated:, voice:)
+    def define(name, as:, in_person: false, isolated: false, voice: :starter, alone: nil, &steps)
+      kind = Run::Kind.new(name, as:, in_person:, isolated:, voice:, alone:)
       kind.instance_eval(&steps)
       raise ArgumentError, "#{name}: a run's kind has steps" if kind.steps.empty?
 
@@ -102,7 +102,8 @@ class Run < ApplicationRecord
     end
 
     # Starts a run of the kind for whoever speaks now, and returns it; its job runs it once the run is committed. The demo starts
-    # none: they connect agents, install programs and write copies, on the owner's machine.
+    # none: they connect agents, install programs and write copies, on the owner's machine. One that may not work beside
+    # another is refused while that one is at work, in the transaction that would create it, so two presses start one.
     def start(kind, arguments: {}, prov: nil, source: nil)
       Demo.refuse_inside
       definition = kinds.fetch(kind.to_s) { raise ArgumentError, "no run kind #{kind}" }
@@ -110,6 +111,7 @@ class Run < ApplicationRecord
       refuse_unless_in_person definition
 
       transaction do
+        refuse_beside_another definition, arguments
         create!(kind: definition.name, arguments:, presence: Current.presence, actor_kind: Current.actor_kind,
           actor_name: Current.actor_name, quote: Current.quote).tap do |run|
           definition.steps.each.with_index { |step, position| run.steps.create!(position:, key: step.key, label: definition.label(step.key)) }
@@ -121,10 +123,22 @@ class Run < ApplicationRecord
 
     # The run of the kind (or of any of these kinds) still at work: one that waits in the queue, or one a process holds, a
     # canceled one included, whose step goes on until it ends. nil when a new one may start: whoever starts a run beside
-    # no other asks this, never the status alone (#382).
-    def at_work(kind)
-      where(kind:).merge(where(status: STATUSES[:queued]).or(where(id: Run::Lock.ids))).order(id: :desc)
-        .find { it.queued? || Run::Lock.held?(it) }
+    # no other asks this, never the status alone (#382). `but` is the run that asks for itself. Read past the request's query
+    # cache, which another process's start never clears.
+    def at_work(kind, but: nil)
+      uncached do
+        where(kind:).where.not(id: but&.id).merge(where(status: STATUSES[:queued]).or(where(id: Run::Lock.ids))).order(id: :desc)
+          .find { it.queued? || Run::Lock.held?(it) }
+      end
+    end
+
+    # What a kind that may not work beside another says while one is at work (Run::Kind's `alone`), a new run and one taken up
+    # again alike. SQLite's transactions begin by taking the database to write, so asked inside the one that puts the run to work,
+    # no other gets there in between.
+    def refuse_beside_another(definition, arguments, but: nil)
+      if (words = definition.busy(arguments, but:))
+        raise Brain::Error::Validation.new(words, field: "run")
+      end
     end
 
     def title_of(kind)
@@ -236,8 +250,8 @@ class Run < ApplicationRecord
   end
 
   # Runs the failed step again, and the rest after it; the steps done stay done. A second retry finds the run no longer
-  # failed and does nothing. An isolated run (Run::Kind#isolated?) takes up every step it went past, each once. Answers
-  # whether it retried.
+  # failed and does nothing. An isolated run (Run::Kind#isolated?) takes up every step it went past, each once. Refused, as
+  # a new one is, while a run it may not work beside is at work. Answers whether it retried.
   def retry(prov: nil, source: nil)
     authorize_for :retried
 
@@ -245,6 +259,7 @@ class Run < ApplicationRecord
       reload
 
       if retryable?
+        self.class.refuse_beside_another(definition, arguments, but: self)
         failed_steps = steps.select(&:failed?)
         failed_steps.each(&:reset)
         update!(status: STATUSES[:queued], attempts: attempts + 1)
@@ -258,7 +273,8 @@ class Run < ApplicationRecord
   end
 
   # Takes up an interrupted run at the step it was on (see the class comment). A run that is not interrupted (another
-  # process holds it, or it is not running) is left alone. Answers whether it resumed.
+  # process holds it, or it is not running) is left alone. Refused, as a new one is, while a run it may not work beside is at
+  # work. Answers whether it resumed.
   def resume(prov: nil, source: nil)
     authorize_for :resumed
 
@@ -266,6 +282,7 @@ class Run < ApplicationRecord
       reload
 
       if interrupted?
+        self.class.refuse_beside_another(definition, arguments, but: self)
         update!(status: STATUSES[:queued])
         track_event :resumed, prov:, source:, particulars: { kind:, step: current_step&.key, attempt: attempts }
         execute_after_commit

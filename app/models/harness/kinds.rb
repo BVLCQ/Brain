@@ -11,7 +11,9 @@ module Harness::Kinds
   extend self
 
   def define
-    Run.define :harness_connect, as: :owner_act, in_person: true do
+    in_the_same_home = ->(arguments, but) { Harness.find_by(id: arguments["harness"])&.busy(but:) }
+
+    Run.define :harness_connect, as: :owner_act, in_person: true, alone: in_the_same_home do
       step(:token, idempotent: true) { |run| Harness::Kinds.write(run) { it.install_token(run.arguments["scopes"]) } }
       step(:mcp, idempotent: true) { |run| Harness::Kinds.write(run) { it.register_server(url: run.arguments["url"]) } }
       step(:cli, idempotent: true) { |run| Harness::Kinds.work(run, &:check_cli) }
@@ -20,15 +22,16 @@ module Harness::Kinds
       step(:test, idempotent: true) { |run| Harness::Kinds.work(run) { it.probe(url: run.arguments["url"]) } }
     end
 
-    Run.define :harness_test, as: :owner_act, in_person: true do
+    Run.define :harness_test, as: :owner_act, in_person: true, alone: in_the_same_home do
       step(:probe, idempotent: true) { |run| Harness::Kinds.work(run) { it.probe(url: run.arguments["url"]) } }
     end
 
     # \"Responder e retomar\" (spec/07 §4, P4-10): the agent's session resumes with the owner's answer, under Brain's
     # restriction (Harness::Session), from the run the question was asked in. One step: the session, what it learned (its
     # own session id, for the next answer) and the permissions it was denied (each a question, as the system). Not
-    # idempotent: a run interrupted mid-session stops as failed, and the owner decides whether to resume again.
-    Run.define :question_resume, as: :owner_act do
+    # idempotent: a run interrupted mid-session stops as failed, and the owner decides whether to resume again. One session
+    # has one agent: another resume of it, of this question or of another asked there, waits.
+    Run.define :question_resume, as: :owner_act, alone: ->(arguments, but) { Question.busy_session(arguments["session"], but:) } do
       step(:agent) { |run| Harness::Kinds.resume(run) }
     end
   end

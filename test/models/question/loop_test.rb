@@ -122,6 +122,7 @@ class Question::LoopTest < ActiveSupport::TestCase
       assert_not run.arguments.key?("prompt"), "the owner's answer lives on the question alone"
       assert_equal run.presence, who == :owner ? "owner" : "agent"
       assert_enqueued_with job: Run::ExecutionJob
+      run.update!(status: "concluido")
     end
   end
 

@@ -20,15 +20,20 @@
 # A kind declared `isolated: true` is a routine (G-05): a failed step is recorded and the run goes on to the next, and it
 # ends `concluído` once its last step ran. One declared `voice: :system` runs its steps as the system's own, whoever
 # started the round, since they are the app's jobs (a repair, the memory sync), never the starter's acts.
+#
+# A kind whose runs may not work beside another names it in `alone:`, with the words he reads while one is at work: a
+# locale key when what is in the way is another of its kind, or a callable that gets the run's arguments and the run to
+# leave out (`but`) and answers the words, or nil when nothing is. Starting, Tentar de novo and Continuar all ask it (Run),
+# so the three refuse alike. Without it, its runs may go side by side.
 class Run::Kind
   Step = Data.define(:key, :idempotent, :owner, :work)
 
   VOICES = %i[ starter system ].freeze
 
-  attr_reader :name, :as, :steps
+  attr_reader :name, :as, :steps, :alone
 
-  def initialize(name, as:, in_person: false, isolated: false, voice: :starter)
-    @name, @as, @steps, @in_person, @isolated, @voice = name.to_s, as.to_s, [], in_person == true, isolated == true, voice.to_sym
+  def initialize(name, as:, in_person: false, isolated: false, voice: :starter, alone: nil)
+    @name, @as, @steps, @in_person, @isolated, @voice, @alone = name.to_s, as.to_s, [], in_person == true, isolated == true, voice.to_sym, alone
     raise ArgumentError, "#{name}: a run's kind is one of #{Autonomy::Policy::KINDS.join(", ")} (ADR-0003)" unless Autonomy::Policy::KINDS.include?(@as)
     raise ArgumentError, "#{name}: a run's steps speak with its starter's voice or the system's" unless VOICES.include?(@voice)
   end
@@ -43,6 +48,15 @@ class Run::Kind
 
   def system_voice?
     @voice == :system
+  end
+
+  # What keeps a run with these arguments from going to work now, in the owner's words, or nil.
+  def busy(arguments, but: nil)
+    case alone
+    when nil then nil
+    when String then I18n.t(alone) if Run.at_work(name, but:)
+    else alone.call(arguments.to_h.with_indifferent_access, but)
+    end
   end
 
   def step(key, idempotent: false, owner: nil, &work)

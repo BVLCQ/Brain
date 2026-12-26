@@ -12,6 +12,7 @@ pt-BR:
     refusals:
       run_invalid: "%{action}: run deve ser o id de uma rodada do Brain (run-N), sem caracteres de controle"
       not_resumable: "%{action}: %{code} está '%{status}': só pergunta aberta ou respondida pode ser retomada"
+      resuming: "O agente já está retomando esta conversa com uma resposta sua: espere ele terminar."
       no_session: "%{action}: %{code} não tem uma sessão do agente para retomar; o agente aplica a resposta na próxima rodada"
     resumptions:
       create:

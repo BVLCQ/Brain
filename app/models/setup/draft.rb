@@ -13,7 +13,7 @@ module Setup::Draft
   class << self
     # The kind, defined when the app is prepared (config/initializers/setup_draft.rb), as InboxDump's is.
     def define
-      Run.define KIND.to_sym, as: :owner_act, in_person: true, voice: :system do
+      Run.define KIND.to_sym, as: :owner_act, in_person: true, voice: :system, alone: "setup.drafts.refusals.running" do
         step(:agent) { |run| (run.arguments["step"] == Setup::PlanDraft.step.key ? Setup::PlanDraft : Setup::Draft).agent_step(run) }
       end
     end
@@ -26,16 +26,13 @@ module Setup::Draft
       start(step: "sobre", originals:)
     end
 
-    # A step's draft from these originals. One at a time: the check and the start hold the kind's lock together.
+    # A step's draft from these originals. One at a time, as the kind says (Run::Kind's `alone`).
     def start(step:, originals:, tools: nil)
       if (reason = Harness::AgentStep.unavailable_reason(tools:))
         refuse :no_agent, reason:
       end
 
-      Run::Lock.hold_kind(KIND) do
-        refuse :running if Run.at_work(KIND)
-        Run.start(KIND.to_sym, arguments: { step:, originals: })
-      end
+      Run.start(KIND.to_sym, arguments: { step:, originals: })
     end
 
     def last(step = "sobre")

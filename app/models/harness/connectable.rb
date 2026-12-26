@@ -190,6 +190,11 @@ module Harness::Connectable
     connected? && !cli_installed
   end
 
+  # What keeps another of its jobs from going to work now, in words, or nil: two would write in the same home.
+  def busy(but: nil)
+    I18n.t("harnesses.refusals.running", agent: name) if persisted? && runs.at_work(RUN_KINDS, but:)
+  end
+
   # Its live jobs, the newest first.
   def runs
     Run.where(kind: RUN_KINDS).where("json_extract(arguments, '$.harness') = ?", id).order(id: :desc)
@@ -283,8 +288,8 @@ module Harness::Connectable
 
   private
     def refuse_while_running
-      if persisted? && runs.at_work(RUN_KINDS)
-        raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.running", agent: name), field: "agent")
+      if (words = busy)
+        raise Brain::Error::Validation.new(words, field: "agent")
       end
     end
 

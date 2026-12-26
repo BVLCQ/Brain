@@ -19,6 +19,7 @@ class Run::AtWorkTest < ActiveSupport::TestCase
       "the routine's look" => [ "auto_sync", {}, -> { AutoSync::Schedule.tick(now: MONDAY.in_time_zone(Current.zone), settings:, shifts: []) } ],
       "Fazer backup agora" => [ "backup", {}, -> { Backup.start_now } ],
       "Sondar" => [ "connection_probe", { connection: "google" }, -> { Connections::Kinds.start_probe } ],
+      "Conferir a máquina" => [ "setup_machine_check", {}, -> { Setup::MachineCheck.start } ],
       "Conectar" => [ "harness_connect", { harness: codex.id }, -> { codex.connect(scopes: %w[ read ], url: URL, skills: Extension::Skills.offered.map(&:token)) } ],
       "a memory job" => [ "memory_sync", {}, -> { Memory::SetupJobs.repair } ]
     }.each do |name, (kind, arguments, start)|

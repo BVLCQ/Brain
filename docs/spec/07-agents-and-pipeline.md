@@ -104,7 +104,9 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 - Either side can **reply in the thread**. The agent asks for more context; the owner answers back.
 - The owner answers in Revisão. The agent applies the answer and records how (`brain_review.applied`).
 - Step 0 of every `update` and `dump` is applying the questions that have been answered.
-- "Responder e retomar" resumes the agent's session with the answer, where the agent supports resuming. Allow-rules
+- "Responder e retomar" resumes the agent's session with the answer, where the agent supports resuming. One session has
+  one agent: while a resume of it is at work, another one, from this question or from another asked in that session, is
+  refused in words before the gate asks him, and nothing is answered. Allow-rules
   apply **only** from `Question`s of `kind: permissao` born from a recorded denial (never from arbitrary questions),
   and rule validation rejects shells, interpreters, `Write`/`Edit`/`WebFetch` and arbitrary network tools.
 - A permission the agent was denied also becomes a question, of kind `permissao`.

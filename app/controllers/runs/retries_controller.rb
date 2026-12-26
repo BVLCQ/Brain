@@ -1,5 +1,6 @@
 # Tentar de novo (E-12): runs a failed run's failed step again, and the rest after it. Who may is the class of the
-# command that started the run (Run#retry, ADR-0003); a second press finds nothing left to retry and changes nothing.
+# command that started the run (Run#retry, ADR-0003). A second press changes nothing and says the run is under way; beside
+# another job this one may not work with, it is refused in that kind's words (Run::Kind's `alone`).
 class Runs::RetriesController < ApplicationController
   include RunScoped
 
@@ -7,7 +8,10 @@ class Runs::RetriesController < ApplicationController
     params: { prov: { type: :string, enum: RunScoped::PROVENANCES }, source: { type: :string, max: 200 } }, example: {}
 
   def create
-    retried = @run.retry(**provenance)
-    respond_with_run t(retried ? "runs.summaries.retried" : "runs.summaries.not_retried", title: @run.title)
+    if @run.retry(**provenance)
+      respond_with_run t("runs.summaries.retried", title: @run.title)
+    else
+      respond_with_nothing_done "runs.summaries.not_retried"
+    end
   end
 end

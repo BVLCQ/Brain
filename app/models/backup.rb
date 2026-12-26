@@ -42,7 +42,7 @@ module Backup
     # the ones before it left and may run again after a crash in its middle; one whose leftovers are gone makes them again
     # (Backup::Work#through).
     def define
-      Run.define KIND.to_sym, as: :owner_act, voice: :system do
+      Run.define KIND.to_sym, as: :owner_act, voice: :system, alone: ->(_arguments, but) { Backup.busy(but:) } do
         step(:database, idempotent: true) { |run| Backup::Steps.new(run).database }
         step(:files, idempotent: true) { |run| Backup::Steps.new(run).files }
         step(:events, idempotent: true) { |run| Backup::Steps.new(run).events }
@@ -61,14 +61,20 @@ module Backup
 
       Run::Lock.hold_kind(KIND) do
         Restore::Outcome.settle
-        raise Brain::Error::Validation.new(I18n.t("backups.refusals.running"), field: "run") if Run.at_work(KIND)
-        raise Brain::Error::Validation.new(I18n.t("backups.refusals.restoring"), field: "run") if Restore.under_way?
+        Run.refuse_beside_another(Run.kinds.fetch(KIND), {})
 
         folder = Folder.current.prepare
         start(why: ASKED, folder:, prov:, source:)
       end
     rescue Refused => refused
       raise Brain::Error::Validation.new(refused.message, field: "folder")
+    end
+
+    # What keeps a copy from going to work now, in words, or nil: another copy, or a restore.
+    def busy(but: nil)
+      if Run.at_work(KIND, but:) then I18n.t("backups.refusals.running")
+      elsif Restore.under_way? then I18n.t("backups.refusals.restoring")
+      end
     end
 
     # A copy's run in `folder`. The token names what this run leaves on the disk, so a run taken up again finds it, and no

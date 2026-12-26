@@ -200,6 +200,11 @@ class Question < ApplicationRecord
     (record = run_record) && record.session.present? && (agent = record.harness) && agent.connected? && agent.agent.restrictable?
   end
 
+  # What keeps the agent's session from being resumed now, in words, or nil: a resume of it at work, whatever the question.
+  def self.busy_session(session, but: nil)
+    I18n.t("questions.refusals.resuming") if Run.where("json_extract(arguments, '$.session') = ?", session).at_work("question_resume", but:)
+  end
+
   # The refusal `resume` raises when the question cannot be resumed, in the owner's words.
   def refuse_resumable(verb)
     refuse_to(verb, :not_resumable, status:) unless status.in?(%w[ aberta respondida ])
@@ -239,6 +244,7 @@ class Question < ApplicationRecord
     require_owner_gate(:answered, :answer_owner_only)
     refuse_resumable(:answered)
     refuse_to(:answered, :answer_required, field: :answer) if pending? && answer.blank?
+    Run.refuse_beside_another(Run.kinds.fetch("question_resume"), { session: run_record.session })
     answer = self.answer unless pending?
     harness = run_record.harness
 

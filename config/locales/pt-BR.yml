@@ -4302,6 +4302,8 @@ pt-BR:
       not_resumed: "%{title}: não está interrompido, nada a retomar."
       canceled: "%{title}: cancelado."
       not_canceled: "%{title}: já tinha terminado, nada a cancelar."
+      # Tentar de novo or Continuar pressed again: the first press already did it.
+      under_way: "%{title}: já está em andamento."
     show:
       purpose: "Cada passo no lugar, ao vivo. Você pode sair e voltar: o job não depende desta tela."
       steps: "Passos"

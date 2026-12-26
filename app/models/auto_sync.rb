@@ -23,7 +23,7 @@ module AutoSync
     # (runs.kinds.auto_sync.steps); the agent step may not run again after a crash in its middle, as a session resumed
     # blind could repeat what it did.
     def define
-      Run.define KIND.to_sym, as: :owner_act, isolated: true, voice: :system do
+      Run.define KIND.to_sym, as: :owner_act, isolated: true, voice: :system, alone: "auto_sync.refusals.running" do
         step(:services, idempotent: true) { AutoSync::Steps.services }
         step(:repositories, idempotent: true, owner: "git_repos") { AutoSync::Steps.repositories }
         step(:agent) { |run| AutoSync::Agent.run(run) }
@@ -79,18 +79,11 @@ module AutoSync
 
     # Starts a round now ("Sincronizar agora"), for whoever asks: the owner in person, or an agent relaying his words; an
     # agent alone and the routine itself are refused (Run judges the kind's class). A second round waits for the one
-    # under way, and for a canceled one's agent, which works until its step ends (Run.at_work); an interrupted one, which
-    # no process holds, keeps no other from starting. The check and the start hold the kind's lock together
-    # (Run::Lock.hold_kind), so a tick racing this cannot both pass it: the second starter finds the first one's round,
-    # and loses. Answers the run.
+    # under way, and for a canceled one's agent, which works until its step ends (Run.at_work): the kind says so
+    # (Run::Kind's `alone`), as Run.start checks. An interrupted one, which no process holds, keeps no other from starting.
+    # It holds the kind's lock, as the routine's look does (Schedule.tick). Answers the run.
     def start_now(prov: nil, source: nil)
-      Run::Lock.hold_kind(KIND) do
-        if Run.at_work(KIND)
-          raise Brain::Error::Validation.new(I18n.t("auto_sync.refusals.running"), field: "run")
-        else
-          Run.start(KIND.to_sym, prov:, source:)
-        end
-      end
+      Run::Lock.hold_kind(KIND) { Run.start(KIND.to_sym, prov:, source:) }
     end
 
     # The last round, with its steps, whatever its state: the one Rotina's card follows.

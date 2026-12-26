@@ -71,7 +71,7 @@ class InboxDumpPageTest < ActionDispatch::IntegrationTest
     assert_equal run_path(run), response.parsed_body.dig("data", "run", "path")
     assert_equal I18n.t("documents.dumps.create.asked"), response.parsed_body["summary"]
 
-    error = assert_raises(Brain::Error::Validation) { InboxDump.start_now }
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { InboxDump.start_now } }
     assert_equal "O agente já está na caixa de entrada: espere ele terminar.", error.message
   end
 
