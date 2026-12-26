@@ -226,7 +226,7 @@ Rails.application.routes.draw do
   resource :review_queue, only: :show, path: "revisao/fila", controller: "reviews/queues"
   resource :batch_acceptance, only: :create, path: "revisao/aceite-em-lote", controller: "reviews/batch_acceptances"
   resources :proposals, only: :create, path: "revisao/propostas"
-  # An export (spec/06 §4, P6-03): JSON only until the map's panel.
+  # An export (spec/06 §4, P6-03), asked for on the page of what is exported.
   resources :exports, only: :create, path: "exportacoes"
   resources :exports, only: :show, path: "exportacoes", constraints: { id: Codes.pattern("PUB") } do
     resource :sending, only: %i[ create destroy ], path: "envio", controller: "exports/sendings"

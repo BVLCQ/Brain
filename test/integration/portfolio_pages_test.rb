@@ -135,6 +135,18 @@ class PortfolioPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-map-area=financeiro] [data-map-process=PROC-0092]", text: /sem oportunidade/
   end
 
+  test "maps an opportunity once, under its process of another area, and each area says where its own are" do
+    acting_as(:owner) { opportunities_opportunities(:encomendas).revise(process: "PROC-0091") }
+    get "/portfolio?aba=mapa"
+
+    assert_equal %w[ OPP-0091 OPP-0092 ], css_select("[data-map-opportunity]").map { it["data-map-opportunity"] }.sort
+    assert_select "[data-map-area=producao] [data-map-process=PROC-0091] [data-map-opportunity=OPP-0091]", text: /da área Atendimento/
+    assert_select "[data-map-process=PROC-0091] [data-map-opportunity=OPP-0092]", text: /da área/, count: 0
+    assert_select "[data-map-loose]", count: 0
+    assert_select "[data-map-area=atendimento]", text: /1 oportunidade desta área está em um processo de outra área/
+    assert_select "[data-map-area=atendimento]", text: /Nada nesta área/, count: 0
+  end
+
   test "lists the areas with their numbers and links to their one editor, Perfil › Áreas" do
     get "/portfolio?aba=areas"
 

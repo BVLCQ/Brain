@@ -127,6 +127,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "actions.merge" => -> { duplicate_pair_page }, "actions.not_dup" => -> { duplicate_pair_page },
     "proposals.accept" => "/revisao/PROP-0901",
     "proposals.reject" => -> { "/revisao/#{sample(Brain::Commands::Catalog.find("proposals.reject"), "proposal_id")}" },
+    "doors.export" => -> { acting_as(:owner) { extensions(:opportunities).turn_on }; "/portfolio?aba=mapa" },
     **%w[ doors.export_send doors.export_drop ].index_with { |name| -> { "/exportacoes/#{sample(Brain::Commands::Catalog.find(name), "export_id")}" } },
     "questions.answer" => "/revisao/ASK-0901", "questions.drop" => "/revisao/ASK-0902", "questions.reply" => "/revisao/ASK-0901",
     "questions.resume" => "/revisao/ASK-0904",

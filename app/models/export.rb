@@ -68,7 +68,7 @@ class Export < ApplicationRecord
     # as cut is looked at: whatever else changed in the folder is his.
     def finish_owed = moving.order(:id).each(&:finish)
 
-    # The files' name, in plain lower-case letters, so no disk reads it in two ways: `brain-goal-1`, `brain-mapa`.
+    # The files' name, in plain lower-case letters, so no disk reads it in two ways: `brain-goal-1`, `brain-map`.
     def file_name(kind, subject_code)
       [ "brain", kind, subject_code&.downcase&.delete_prefix("#{kind}-") ].compact.join("-")
     end
@@ -82,7 +82,7 @@ class Export < ApplicationRecord
               DRIVE => ({ "folder" => drive, "asked" => true } if drive) }.compact)
           export.track_event :exported, prov:, source:,
             particulars: { kind:, subject: code, folder: folder.stored, replaced: (previous&.code if replaced.any?), drive: }.compact
-          Preference.current.remember_export(kind, { LOCAL => true, DRIVE => drive }.compact)
+          Preference.current.remember_export(kind, drive:)
           export
         end
       end
@@ -112,17 +112,13 @@ class Export < ApplicationRecord
     end
   end
 
-  # Its kind in words; its key, when the extension that has it is off or gone.
-  def kind_title
-    Kind.find(kind).title
-  rescue Refused
-    kind
-  end
+  # Its kind in words, though its extension be off; its key, when that one is gone.
+  def kind_title = Kind.known.find { it.key == kind }&.title || kind
 
   # In Revisão while it waits to go to Drive (E-09). Every page counts the queue, so what takes reading its file or its goal
   # again is the open item's alone (ReviewQueue::Item#payload and #notes).
   def review_item
-    ReviewQueue::Item.new(kind: "export", code:, title: Gate::Line.say("exports.review.title", kind: Gate::Line.id(kind_title), subject: Gate::Line.id(subject_code.to_s)),
+    ReviewQueue::Item.new(kind: "export", code:, title: review_title,
       why: Gate::Line.say("exports.review.why"), effect: nil, prov: nil, source: nil, occurred_on: exported_on, batch_acceptable: false, door: true, record: self)
   end
 
@@ -183,6 +179,11 @@ class Export < ApplicationRecord
   end
 
   private
+    def review_title
+      kind = Gate::Line.id(kind_title)
+      subject_code ? Gate::Line.say("exports.review.title", kind:, subject: Gate::Line.id(subject_code)) : Gate::Line.say("exports.review.title_alone", kind:)
+    end
+
     # Read again under the write lock, since another process may have ended the change meanwhile.
     def note_wait(reason)
       with_lock do

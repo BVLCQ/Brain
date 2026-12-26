@@ -139,7 +139,8 @@ while it is off), `Brain::Extensions.minutes` (a duration as people type it) and
 current form, from any accepted form, legacy ones included), `Brain::Extensions::Areas` (slugs from
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
 the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, with its title and status, `nodes`, many at once in one query per level, and adding one behind
-the structural gate, each level with its `PlanChange`). `brain2_import` alone also calls
+the structural gate, each level with its `PlanChange`) and `Brain::Extensions::Exports` (the parts of a document an export kind's
+builder answers, and `panel`, what the Core's `exports/panel` partial draws on the page of that kind). `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)). Since P4-07 part B,
 `Brain::Extensions.snapshot` keeps what an extension read from outside as an original (G-02), `git_repos` alone reaches
 the followed repositories through `Brain::Extensions::Repositories` (list them, ask whether a folder is forbidden, record
@@ -159,7 +160,7 @@ of the closed list, or none (G-03, G-07). Its name may hold a hyphen (`drive-doc
 starts with, by agent (`"claude-code" => [ … ]`), and a source's own list replaces them. The load refuses an agent Brain
 does not know, a tool of Brain's own in any case, a name that is not a connector's whole one (`mcp__<server>__<tool>`), and
 a tool whose name does not say that it only reads (`Brain::Extensions::ReadTool`). An `export_kind` registers a kind of export (spec/06 §4) with its label
-and the builder class of its own, which answers an `Export::Document` that the Core writes in both formats; the Core
+and the builder class of its own, which answers a document (`Brain::Extensions::Exports.document`) that the Core dates and writes in both formats, as `opportunities`' map does; the Core
 registers its own kinds through the same point
 ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 1). A door is the manifest's alone: the loader registers it with its `via` and tools,
 and no engine registers one. A record type's refusals and owner gates are worded from its

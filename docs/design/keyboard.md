@@ -148,6 +148,8 @@ process is active, and `o` (Trazer de volta) once it is retired. The maturity bu
 have no key: one per process, so the edit is the button itself, a Tab away, and Desfazer in its toast (⌘Z) takes the
 change back.
 
+Portfólio › Mapa (P6-03e, the pick A of `mapa`) has `e` (Exportar mapa) and `u` (Desfazer, on the line of the export that stands).
+
 Portfólio's opportunities (P3-11b, the picks A of `oportunidades` and `oportunidade`) have `n` (Nova oportunidade) on
 the board's tab. An opportunity's page has `e` (Editar), `r` (Renomear, the title's own command and event), `p`
 (Promover, which opens the promotion's form; its submit then passes the structural gate's dialog, ⌘↵), `c` (Confirmar

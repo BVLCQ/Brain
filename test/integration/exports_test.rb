@@ -39,7 +39,7 @@ class ExportsTest < ActionDispatch::IntegrationTest
 
     body, failed = mcp_call "brain_doors", { action: "export", params: { kind: "bolo" }, quote: "pode exportar" }, token: mcp_token(:relay)
     assert failed
-    assert_equal "Tipo de exportação desconhecido: bolo. Nada foi gravado.", body.dig("error", "message")
+    assert_equal "Tipo de exportação desconhecido: bolo. Os que há agora: goal. Nada foi gravado.", body.dig("error", "message")
   end
 
   test "words the refusal of an undo in the toast, with no command and no folder in it" do

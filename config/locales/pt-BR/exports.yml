@@ -43,6 +43,31 @@ pt-BR:
     create:
       done: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação."
       replaced: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação, no lugar de %{previous}. A versão anterior ficou guardada em “.previous”, na mesma pasta, e o Desfazer a traz de volta. Essas versões se somam: apague as que não quiser mais."
+      on_page: "%{code}: %{kind} na pasta de exportação, em Markdown e em página HTML."
+      # Said after any of them, by where it is on the way to Drive (Export::Drive#told).
+      drive:
+        waiting: "Para ir ao Drive, espera o seu sim em Revisão."
+        held: "Você a pediu no Drive, mas ela não pode ir assim. %{why}"
+    panel:
+      title: "Exportar"
+      destination: "Destino"
+      local: "Pasta de exportação"
+      local_note: "Vai sempre para lá: o Drive recebe o mesmo texto."
+      drive: "Google Drive (pelo agente)"
+      drive_closed: "Para usar, ligue o Google e a porta Docs."
+      open_doors: "Abrir Portas"
+      link: "Link da pasta no Drive"
+      link_hint: "Abra a pasta no navegador e copie o endereço. Nada vai ao Drive sem o seu sim, em Revisão."
+      last: "Último:"
+      undo: "Desfazer"
+      places:
+        local: "pasta de exportação"
+        there: "Google Drive"
+        waiting: "Google Drive, esperando o seu sim"
+        held: "não vai ao Google Drive assim. %{why}"
+        at_work: "a caminho do Google Drive"
+        unsure: "Google Drive, sem confirmação"
+      about: "Um arquivo que abre sem internet, para quem não usa o Brain. Os códigos ficam só nas fontes. Um novo substitui o anterior, que fica guardado."
     show:
       title: "Exportação %{code}"
       purpose: "O que saiu do Brain em arquivo, e onde está no Drive."
@@ -54,6 +79,7 @@ pt-BR:
         there: "Está no Drive: na última leitura, o texto de lá era o que você aprovou."
         still_there: "Esta versão não vale mais aqui, mas é a que está no Drive, pela última leitura. O Brain não apaga o documento: ele muda quando você envia a versão que vale."
         waiting: "Espera o seu sim para ir ao Drive."
+        held: "Você a pediu no Drive, mas ela não pode ir assim. %{why}"
         unsure: "Um envio desta versão começou, e nada confirma o que ele fez: o documento no Drive pode já ter este texto."
         at_work: "A caminho do Drive."
         not_standing: "Há uma versão mais nova, ou esta foi desfeita: só a que vale pode ir ao Drive."
@@ -77,6 +103,7 @@ pt-BR:
       history: "Histórico"
     review:
       title: "Enviar ao Drive: %{kind} %{subject}"
+      title_alone: "Enviar ao Drive: %{kind}"
       why: "Você pediu esta exportação também no Drive. Ela sai só com o seu sim a este texto."
     drive:
       destination:
@@ -105,14 +132,14 @@ pt-BR:
       drive_not_standing: "Esta não é a versão que vale: há uma mais nova, ou ela foi desfeita. Envie a que vale."
       drive_there: "Na última leitura, o documento no Drive já tinha este texto. Se ele mudou lá, exporte de novo com o Drive: o envio novo olha o documento antes de escrever."
       drive_closed: "Para exportar ao Drive, ligue a extensão Google e a porta Docs, em Configurações › Portas. A exportação espera aqui."
-      drive_too_long: "O texto é longo demais para o agente levar inteiro. Escolha para as exportações uma pasta do Google Drive para computador, ou não envie."
+      drive_too_long: "O texto é longo demais para o agente levar inteiro. Leve você mesmo ao Drive o arquivo que está na pasta de exportação, e escolha “Não enviar” aqui."
       drive_file_gone: "O arquivo desta exportação mudou ou saiu da pasta, e o Brain só manda o que gravou. Exporte de novo."
       drive_at_work: "Um envio ao Drive está em andamento. Espere ele terminar e veja como acabou."
       drive_restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai ao Drive. Nada foi enviado: tente de novo em alguns minutos."
       drive_updating: "Uma atualização está em andamento, e o Brain vai parar por um instante. Nada foi enviado: tente de novo quando ela terminar."
       drive_digest: "O sim do dono vale para o texto que ele viu, e este é outro ou não foi dito qual. Leia a exportação de novo (doors.export_show), mostre o texto e os avisos a ele e mande o digest que veio junto."
       no_stylesheet: "A página HTML não pôde ser montada nesta instalação; nada foi gravado."
-      kind_unknown: "Tipo de exportação desconhecido: %{kind}. Nada foi gravado."
+      kind_unknown: "Tipo de exportação desconhecido: %{kind}. Os que há agora: %{kinds}. Nada foi gravado."
       extension_off: "A extensão %{extension} está desligada: “%{kind}” não pode ser exportado. Nada foi gravado."
       subject_missing: "“%{kind}” precisa de qual registro exportar (ex.: GOAL-1). Nada foi gravado."
       subject_unknown: "Não consta %{subject}. Nada foi gravado."
@@ -230,13 +257,10 @@ pt-BR:
   commands:
     summaries:
       doors:
-        export: "Exporta um objetivo (kind “goal”, com o código dele em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele."
+        export: "Exporta um objetivo (kind “goal”, com o código dele em subject) ou o que uma extensão ligada traz (sem subject; um kind desconhecido é recusado com a lista dos que há agora) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele."
         export_show: "Mostra uma exportação: se está no Drive, se espera, os avisos e o texto exato que sairia, com o digest que o envio pede."
         export_send: "Envia ao Google Drive, pelo agente, a exportação que o dono pediu para lá: um documento criado uma vez e reescrito no lugar, com o mesmo link. Só com o sim do dono ao texto exato: mostre a ele payload, destination e warnings de doors.export_show e mande o digest de lá com a resposta literal dele."
         export_drop: "Tira uma exportação da espera pelo Drive. O que já está lá fica como está."
     irreversible:
       doors:
         export_send: "quem abriu o documento já leu: para voltar atrás, desfaça a exportação, e a versão anterior espera o seu sim para ir ao mesmo documento"
-    no_ui:
-      doors:
-        export: "o botão de exportar chega com o mapa de oportunidades e com a página de cada objetivo"

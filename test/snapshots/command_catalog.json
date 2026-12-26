@@ -1194,7 +1194,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/exportacoes",
-      "summary": "Exporta um objetivo (kind “goal”, com o código dele em subject) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele.",
+      "summary": "Exporta um objetivo (kind “goal”, com o código dele em subject) ou o que uma extensão ligada traz (sem subject; um kind desconhecido é recusado com a lista dos que há agora) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
@@ -1235,7 +1235,7 @@
         "subject": "GOAL-91",
         "local": true
       },
-      "ui": "o botão de exportar chega com o mapa de oportunidades e com a página de cada objetivo"
+      "ui": true
     },
     {
       "name": "doors.export_drop",

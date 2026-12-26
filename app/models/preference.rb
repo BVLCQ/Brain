@@ -215,9 +215,10 @@ class Preference < ApplicationRecord
   end
 
   # Where a kind went, remembered in the export's own transaction and told by its event (ADR-0029 item 3).
-  def remember_export(kind, destinations)
+  def remember_export(kind, drive:)
     before = Export::Defaults.current
-    write_exports(before.with(kinds: before.kinds.merge(kind => destinations))) if before.kinds[kind] != destinations
+    kinds = before.gone(kind, drive:)
+    write_exports(before.with(kinds:)) if before.kinds != kinds
   end
 
   # The computer changes last, so a refusal of the system records nothing. A Brain that no login opens (a checkout, a

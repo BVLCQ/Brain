@@ -4,14 +4,19 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
   # The Core's kinds, each of one record: its label, and its document from the record's code.
   CORE = { "goal" => [ "exports.kinds.goal", ->(code) { Goal.find_by_code!(code).export_document } ] }.freeze
 
-  def self.find(name)
-    if CORE.key?(name)
-      label, build = CORE.fetch(name)
-      new(key: name, label:, extension: nil, build:)
-    else
-      entry = Brain::Extensions.registry.entries(:export_kind).find { it.key == name } || raise(Export::Refused.new(:kind_unknown, field: "kind", kind: name.first(40)))
-      new(key: name, label: entry.attributes[:label], extension: entry.extension, build: entry.attributes[:build]).tap(&:refuse_when_off)
+  class << self
+    def find(name)
+      known.find { it.key == name }&.tap(&:refuse_when_off) ||
+        raise(Export::Refused.new(:kind_unknown, field: "kind", kind: name.first(40), kinds: on.map(&:key).to_sentence))
     end
+
+    # Every kind there is, those of an extension that is off included.
+    def known
+      CORE.map { |key, (label, build)| new(key:, label:, extension: nil, build:) } +
+        Brain::Extensions.registry.entries(:export_kind).map { new(key: it.key, label: it.attributes[:label], extension: it.extension, build: it.attributes[:build]) }
+    end
+
+    def on = known.select(&:on?)
   end
 
   def title = I18n.t(label)
@@ -27,9 +32,10 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     end
   end
 
-  # { "md" => …, "html" => … }. An extension's builder runs as the extension.
+  # { "md" => …, "html" => … }. An extension's builder answers a document (Brain::Extensions::Exports), or its two texts whole.
   def files(code)
-    made = extension ? Brain::Extensions.acting_as(extension) { build.constantize.call } : build.(code).files
+    made = made(code)
+    made = made.files if made.is_a?(Export::Document)
     files = { "md" => made["md"] || made["markdown"], "html" => made["html"] }
     raise TypeError, "a kind answers both of its files" unless files.values.all? { it.is_a?(String) && it.present? }
 
@@ -41,15 +47,20 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     raise Export::Refused.new(:build_failed, field: "kind", kind: title)
   end
 
-  # The Markdown this kind would write now, dated `on`, to compare with one it wrote; nil for an extension's, which answers
+  # The Markdown this kind would write now, dated `on`, to compare with one it wrote; nil for an extension's that answers
   # texts already dated.
   def markdown(code, on:)
-    Export::Markdown.new(build.(code), exported_on: on).to_s unless extension
+    document = made(code)
+    Export::Markdown.new(document, exported_on: on).to_s if document.is_a?(Export::Document)
   end
 
+  def on? = extension.nil? || Brain::Extensions.on?(extension)
+
   def refuse_when_off
-    unless Brain::Extensions.on?(extension)
-      raise Export::Refused.new(:extension_off, field: "kind", extension:, kind: title)
-    end
+    raise Export::Refused.new(:extension_off, field: "kind", extension:, kind: title) unless on?
   end
+
+  private
+    # An extension's builder runs as the extension.
+    def made(code) = extension ? Brain::Extensions.acting_as(extension) { build.constantize.call } : build.(code)
 end

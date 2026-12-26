@@ -51,6 +51,9 @@ module Opportunities
       ext.record_tab :portfolio, on: "GOAL", label: "opportunities.goal_tab.label", template: "opportunities/tabs/goal",
         with: "Opportunities::GoalTab"
 
+      # The map as a file to share (K-05), asked for on the map's own tab.
+      ext.export_kind :map, label: "opportunities.map_export.title", build: "Opportunities::MapExport"
+
       ext.import_entry :opportunities, to: "Opportunities::Importer",
         types: %w[ opportunity.added opportunity.updated opportunity.status opportunity.scored opportunity.evidence opportunity.promoted ]
     end

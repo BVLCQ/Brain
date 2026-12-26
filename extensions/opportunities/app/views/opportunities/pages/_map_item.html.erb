@@ -3,6 +3,9 @@
   <span class="font-mono text-xs"><%= item.id %></span>
   <span class="text-sm"><%= item.title %></span>
   <%= render "opportunities/pages/stage_badge", status: item.status %>
+  <% if item.area != area.name %>
+    <span class="text-xs text-muted"><%= t("opportunities.map.from_area", area: item.area) %></span>
+  <% end %>
   <% if item.goal %>
     <span class="text-xs text-muted" title="<%= item.goal_title %>"><%= t("opportunities.map.goal", goal: item.goal) %></span>
   <% end %>

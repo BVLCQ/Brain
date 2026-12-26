@@ -42,6 +42,9 @@ class Export::Drive
       link.strip[FOLDER, 1] || raise(Export::Refused.new(:drive_link, field: "drive")) if link.present?
     end
 
+    # Whether his door lets one be sent, or would after he looks at what changed in it.
+    def open? = (door = DoorSetting.find_by(door: DOOR)).present? && (door.open? || door.consent_void?)
+
     # Those he asked to send that wait for his yes, for Revisão.
     def waiting = Export.in_force.where("json_extract(destinations, '$.drive.asked')").order(:id).select { it.drive.waiting? }
   end
@@ -63,16 +66,21 @@ class Export::Drive
   def at_work? = (run = Run.at_work(RUN)).present? && run.arguments["export"] == @export.id
   def last_run = Run.where(kind: RUN).where("json_extract(arguments, '$.export') = ?", @export.id).order(:id).last
 
-  # Where it is, as its page says it: on the Doc, on its way, waiting for him, or none of them; then whether the Doc still has
+  # Where it is, as its page says it: on the Doc, on its way, waiting for him, held by what he has to put right first, or none of
+  # them; then whether the Doc still has
   # what an undo took back from here, or may have it, by a send of it that nothing confirms.
   def standing
     if there? then stands? ? "there" : "still_there"
     elsif at_work? then "at_work"
-    elsif waiting? then "waiting"
+    elsif waiting? then trouble ? "held" : "waiting"
     elsif doc.unsure && doc.unsure_id == @export.id then "unsure"
     else asked? ? "not_standing" : "not_asked"
     end
   end
+
+  # That in words, for every place that says it (`scope` holds one for each), with what stands in the way of one held; "" where
+  # there is nothing to say.
+  def told(scope) = I18n.t(standing, scope:, why: trouble, default: "")
 
   # Exactly what the agent is handed, the export's own code included, so no two exports' payloads are the same. The Doc there is
   # one of is rewritten in place, at the revision Brain last saw; the folder is only for a new one, made when there never was
@@ -107,12 +115,19 @@ class Export::Drive
       (:again if doc.md == @export.digests["md"] && !there? && !doc.unsure), (:changed if changed?), (:back if doc.holds_newer?(@export)) ].compact.map { Gate::Line.say("exports.drive.warnings.#{it}") }
   end
 
-  # Whether the record says something else by now than this export does. nil for a kind whose text Brain cannot make again.
+  # Whether the record says something else by now than this export does. nil when Brain cannot tell: a text it cannot make
+  # again, or an extension that is off or gone, or fails.
   def changed?
-    now = Export::Kind.find(@export.kind).markdown(@export.subject_code, on: @export.exported_on)
+    kind = Export::Kind.on.find { it.key == @export.kind }
+    now = kind&.markdown(@export.subject_code, on: @export.exported_on)
     now && Digest::SHA256.hexdigest(now) != @export.digests["md"]
   rescue Brain::Error
-    true
+    kind.extension.nil? || nil
+  rescue StandardError => error
+    raise unless kind&.extension
+
+    Rails.error.report(error, handled: true)
+    nil
   end
 
   # What an open item of Revisão says of it: what stands in its way, or else the warnings.
@@ -184,7 +199,7 @@ class Export::Drive
       refuse(:drive_not_asked) unless asked?
       refuse(:drive_not_standing) unless stands?
       refuse(:drive_there) if there?
-      refuse(:drive_closed) unless door && (door.open? || door.consent_void?)
+      refuse(:drive_closed) unless self.class.open?
       Doors::AgentRun.refuse_unready(door, Doors::Attempt::DRIVE_DOC)
       refuse(:drive_too_long) unless Doors::AgentRun.fits?(payload)
     end

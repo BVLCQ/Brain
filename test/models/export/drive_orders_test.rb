@@ -142,6 +142,7 @@ class Export::DriveOrdersTest < ActiveSupport::TestCase
         when "there" then holds && drive.stands?
         when "still_there" then holds && !drive.stands?
         when "waiting" then drive.stands? && drive.trouble.nil? && Export::Drive.waiting.include?(export)
+        when "held" then drive.stands? && drive.trouble.present?
         when "at_work" then Run.where(status: Run::STATUSES[:queued]).any? { it.arguments["export"] == export.id }
         when "unsure" then EgressEntry.door_runs.last.attempt.nil?
         when "not_standing" then !drive.stands?

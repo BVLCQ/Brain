@@ -18,8 +18,17 @@ class Export::Defaults
   # A kind never exported goes to the folder: the only destination that asks nobody.
   def local?(kind) = kinds.dig(kind, "local") != false
 
-  # The id of the Drive folder a kind last went to, or nil.
-  def drive(kind) = kinds.dig(kind, "drive")
+  # The id of the Drive folder a kind is to go to as it last did; nil when it did not go to Drive.
+  def drive(kind) = (drive_folder(kind) if kinds.dig(kind, "asked") != false)
+
+  # The last folder it went to there, remembered though the exports since stayed here (J-03).
+  def drive_folder(kind) = kinds.dig(kind, "drive")
+
+  # The kinds with one that went to the folder, and to this one of Drive, or to none.
+  def gone(kind, drive:)
+    folder = drive || drive_folder(kind)
+    kinds.merge(kind => { "local" => true, "drive" => folder, "asked" => (false if folder && drive.nil?) }.compact)
+  end
 
   def with(folder: @folder, kinds: @kinds) = { "folder" => folder, "kinds" => kinds }.compact
 

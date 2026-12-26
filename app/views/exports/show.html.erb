@@ -9,7 +9,7 @@
 <%= render "layouts/shell/page_header", title: t(".title", code: @export.code), purpose: t(".purpose") %>
 
 <div class="flex flex-col gap-4" data-export="<%= @export.code %>">
-  <p class="<%= class_names("alert alert-soft text-sm", @drive.there? ? "alert-success" : "alert-info") %>" data-standing><span class="min-w-0 wrap-anywhere"><%= t(@drive.standing, scope: "exports.show.standing") %></span></p>
+  <p class="<%= class_names("alert alert-soft text-sm", @drive.there? ? "alert-success" : "alert-info") %>" data-standing><span class="min-w-0 wrap-anywhere"><%= @drive.told("exports.show.standing") %></span></p>
   <% if (words = @drive.last_words) %>
     <p class="alert alert-soft alert-warning text-sm" data-last-run><span class="min-w-0 wrap-anywhere"><%= t(".last_run") %> <%= words %> <%= link_to t(".run"), run_path(@run), class: "link" %></span></p>
   <% end %>

@@ -20,4 +20,4 @@ json.data do
     json.last_run @run && { id: @run.id, status: @run.state, message: @drive.last_words }
   end
 end
-json.summary t("exports.show.summary", code: @export.code, where: t(@drive.standing, scope: "exports.show.standing"))
+json.summary t("exports.show.summary", code: @export.code, where: @drive.told("exports.show.standing"))

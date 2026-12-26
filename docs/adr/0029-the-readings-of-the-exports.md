@@ -22,7 +22,8 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
 2. **Both formats, always.** The pick for the map draws a Formato select; J-03 is a ruling, so the select is not built.
    - *Fallback:* the owner amends J-03 and the select comes back.
 3. **The remembered destinations ride the export's transaction with no event of their own**; the export's event records
-   them. Undoing an export does not forget them: he chose to remember them.
+   them. Undoing an export does not forget them: he chose to remember them. The Drive folder is remembered apart from whether the
+   last export went there, so one that stayed here does not lose the link.
    - *Fallback:* a `Preference` event for each change, with its undo.
 4. **On Drive the Markdown is a Google Doc, created once and rewritten in place** (J-09). The interactive HTML never goes
    through the Drive door on a connector that cannot replace a file's content (P0-07): it goes to a local folder, which a
@@ -107,9 +108,28 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
     must be comparable. The compare is of the whole text but the line ends at its end. The look, the comments and the suggestions
     are not compared, and the attempt says so (`read_back.not_compared`).
     - *Fallback:* the agent formats it, and only the words are compared.
-21. **A text longer than the agent's prompt takes (10,000 characters with the instructions) is refused**, with the Google Drive for
-    desktop folder as the way on. Nothing is cut and nothing is sent in parts.
+21. **A text longer than the agent's prompt takes (10,000 characters with the instructions) is refused**. Nothing is cut and
+    nothing is sent in parts: he takes the file to Drive himself. Every place that says where the export is (`Export::Drive#told`)
+    says that it is held and why, never that it waits for his yes. Once P6-08 gives the export folder its editor, the words may offer a
+    Google Drive for desktop folder as well.
     - *Fallback:* sent in parts, each read back.
+22. **What the map's file says** (P6-03e, K-05): the totals, one table of the opportunities (area, process, stage, goal, ICE, declared
+    hours) and one of the active processes with their computed hours, by `opportunities`' own read model. An opportunity stands once, with its
+    active process wherever that one is: the page's columns now do the same, with the area it is of written on it. One table each, with the
+    area as its choice, reads better than a section for each area once there are hundreds. The map shows no health, so the file
+    has none.
+    - *Fallback:* one section for each area.
+23. **What it leaves out, it says, with how many:** discarded opportunities (the page's map still draws them), retired processes, and
+    an ICE the agent suggested and he has not confirmed ("não confirmado"; one never rated says "sem ICE"). The problem, the suggestion, the people and the sources of an opportunity
+    are never in it, and the file says that too.
+    - *Fallback:* the discarded ones in the table, with their stage.
+24. **On the panel the folder's switch is on and fixed.** The pick draws two free switches, but Drive is sent the text of the file in
+    the folder (item 16), so an export with the folder off could only be refused. Drive's switch is off, with the way to
+    Portas, while its door is closed.
+    - *Fallback:* both free, and the export with the folder off refused in a toast.
+25. **An export of an extension that is off keeps its name and its text,** and may still go to Drive or be undone. Whether its record
+    changed since is not known then, and nothing is said of it.
+    - *Fallback:* its key in place of its name, and "o registro mudou" as a caution.
 
 ## Consequences
 
@@ -119,5 +139,6 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
 - The page's controls answer the mouse and the browser's own keys. The keys of Brain's pages (E-02) are not in it: its reader
   does not know them.
 - A file is dated, and its name does not change from one export to the next (E-18, J-03).
-- An official extension never names a Core constant (N-02), so the first extension's kind needs the document through
-  `Brain::Extensions` (P6-03e). Until then an extension's kind answers its two texts whole, as P4-12 built it.
+- An official extension never names a Core constant (N-02), so its builder makes the document with
+  `Brain::Extensions::Exports`, and the page of its kind asks there for the panel (P6-03e). A builder may still answer its two
+  texts whole, as P4-12 built it: Brain cannot tell then whether the record changed since.

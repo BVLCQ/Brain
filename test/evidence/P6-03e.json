@@ -1,0 +1,25 @@
+{
+  "name": "P6-03e",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "seed": "On the head server's checkout, after bin/rails demo:reset and before its server starts: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\", consent: [\"docs\"]); Harness.of(\"claude-code\").update!(mcp_registered: true) }'. demo:reset leaves the files of storage/exports there: before a second run, stop the server (a running one keeps the old database) and delete the checkout's storage/exports, or the export is refused because the files are not the ones on record. The folder of the link is made up the agent is marked as connected in the demo's row alone, and nothing is sent: the export only waits in Revisão.",
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio?aba=mapa"},
+    {"wait_for": "[data-export-panel]"},
+    {"expect_text": "Exportar mapa"},
+    {"screenshot": "P6-03e-painel"},
+    {"click": "[data-command=export]"},
+    {"expect_text": "na pasta de exportação, em Markdown e em página HTML"},
+    {"wait_for": "[data-export-last]"},
+    {"screenshot": "P6-03e-exportado"},
+    {"click": "[data-command=export-undo]"},
+    {"wait_for": "[data-export-panel]:not(:has([data-export-last]))"},
+    {"click": "[data-destination=drive]"},
+    {"wait_for": "#export_panel_drive"},
+    {"fill": "#export_panel_drive", "value": "https://drive.google.com/drive/folders/1PastaDaPadaria_demo"},
+    {"click": "[data-command=export]"},
+    {"expect_text": "Google Drive, esperando o seu sim"},
+    {"screenshot": "P6-03e-drive"}
+  ]
+}

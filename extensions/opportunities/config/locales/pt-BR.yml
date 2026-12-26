@@ -93,9 +93,49 @@ pt-BR:
       without_process: "Sem processo"
       no_opportunity: "sem oportunidade"
       empty_area: "Nada nesta área ainda."
+      from_area: "da área %{area}"
+      elsewhere:
+        one: "1 oportunidade desta área está em um processo de outra área."
+        other: "%{count} oportunidades desta área estão em processos de outra área."
       legend_with_processes: "Áreas → processos → oportunidades, com o estágio."
       legend: "Áreas → oportunidades, com o estágio."
       goal: "objetivo %{goal}"
+    # The map as a file (K-05), for who has no Brain.
+    map_export:
+      title: "Mapa de oportunidades"
+      submit: "Exportar mapa"
+      sections:
+        summary: "Resumo"
+        opportunities: "Oportunidades"
+        processes: "Processos"
+        left_out: "O que ficou de fora"
+      facts:
+        areas: "Áreas: %{count}"
+        opportunities: "Oportunidades: %{count}, com ganho declarado de %{hours} horas por mês"
+        processes: "Processos ativos: %{count}, que tomam %{hours} horas por mês"
+      columns:
+        area: "Área"
+        process: "Processo"
+        opportunity: "Oportunidade"
+        stage: "Estágio"
+        goal: "Objetivo"
+        ice: "ICE (impacto × confiança × facilidade)"
+        hours_saved: "Ganho declarado (h/mês)"
+        hours_per_month: "Tempo (h/mês)"
+        opportunities: "Oportunidades"
+      none:
+        opportunities: "Nenhuma oportunidade a mostrar."
+        processes: "Nenhum processo ativo."
+        process: "sem processo ativo"
+        goal: "sem objetivo"
+        score: "sem ICE"
+        confirmed: "não confirmado"
+        hours: "não informado"
+      left_out:
+        discarded: "Oportunidades descartadas: %{count}"
+        unconfirmed: "Notas de ICE sugeridas e ainda não confirmadas: %{count}"
+        retired: "Processos aposentados: %{count}"
+        texts: "De cada oportunidade: o problema, a sugestão, as pessoas e as fontes"
     areas:
       edit: "Editar em Perfil › Áreas"
       note: "As áreas são do Core e têm um editor só: Configurações › Perfil › Áreas. As contagens vêm das extensões ligadas."
