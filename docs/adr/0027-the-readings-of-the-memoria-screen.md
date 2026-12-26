@@ -53,3 +53,36 @@ and nothing about the slots.
    its planted fault (the clearing dropped; the endpoint dropped; the probe skipped; the blank question accepted) and
    passes restored.
    - *Fallback:* none — this is the ruling (L-14) read as tests, which is what it says.
+
+## Amendment (P5-10h, interpretation, 2026-12-25)
+
+The memory server's Atualizar (`memory.update`), read against ADR-0003 (presence, the gate, undo) and spec/05 §1 and
+§7, on the defaults of Q-47 A, Q-48 A and Q-49 A until the owner answers. The owner may overrule each; it names its
+fallback.
+
+7. **The server's update is irreversible, with its reason.** The previous image stays on the machine and the memory
+   bank's archive stays in the data folder until the next update; going back would lose what was written to the memory
+   since, so it is the owner's restore, not an undo, and nothing in the UI imports after a *successful* update. This is
+   ADR-0003's exception ("unless marked `irreversible` with a reason"), applied where the app's own update already
+   applied it (B-08, B-16). The job's cancel stays on its card, and a *failed* update restores by itself inside the step
+   that failed: that is the act keeping its promise, not an undo.
+   - *Fallback:* Q-48 B — a "Voltar à versão anterior" command of its own, with its gate, refused if anything was
+     written since.
+8. **The gate binds the plan the owner read, and asks before anything else.** What the ticket carries is the plan, not
+   the command's (empty) params: the image the server runs and the pin this Brain brings, the documents Brain keeps per
+   bank, the restart, and the restore promise (ADR-0003 #102, "shows, binds and writes one plan"), so an image or a bank
+   that changed since the dialog asks again. The refusals — nothing to update, the server never started, the server
+   down, a job under way — come before the dialog, in the starter's words (ADR-0003 #60 item 3), and no call that leaves
+   the machine runs inside the gate's transaction (Outbound's rule), so the gate asks the server before its own. The
+   update brings the file's pin, never `current_image`: after a rollback the server stays on the image it went back to
+   until the owner presses Atualizar. A relay cannot start it without the owner's literal words, and the owner's dialog
+   is the only thing a ticket is minted from.
+   - *Fallback:* Q-47 B — no gate, one press, as the prototype draws it.
+9. **The memory bank's restore is into a fresh bank, through an anchor, and the knowledge bank's by a sync.** The
+   server restores only into a bank that does not exist and records the operation against one that does, so the way
+   back deletes the bank, imports the archive against an anchor of the run's own, reads the operation there and recounts
+   by document id; the knowledge bank has no transfer on the server, so its texts (Brain's own) are sent again by the
+   knowledge leg of a sync. The bank is deleted only after the previous image is up and healthy and the archive on disk
+   is whole; a failed update keeps its archives and says where they are, and when the previous image does not come up
+   nothing else runs (Q-49 A: nothing is emptied by itself).
+   - *Fallback:* Q-49 C — a repair on Saúde, "Restaurar dos arquivos", the owner presses.

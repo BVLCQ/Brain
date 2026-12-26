@@ -1,5 +1,6 @@
 # The Servidor card's body (P5-10b, spec/05 §7), read on its own so the page never waits: the server's state as the
-# health check answered it, its own version, and the loopback address Brain started it at — the runtime state's
+# health check answered it, its own version, the loopback address Brain started it at, and when the image it runs is
+# not the one this Brain pins, the two short digests (P5-10h: what Atualizar's dialog says) — the runtime state's
 # record. It shows what is, and decides nothing: the port repair's offering stays Saúde's (Q-46). Only reads, the
 # owner's on both faces.
 class Configurations::MemoryServersController < Configurations::BaseController
@@ -8,11 +9,12 @@ class Configurations::MemoryServersController < Configurations::BaseController
     @server = overview.server
     @port = port
     @version = version
+    @versions = versions
 
     respond_to do |format|
       format.html
       format.json do
-        render json: { ok: true, data: { state: @server.state, value: @server.value, port: @port, version: @version },
+        render json: { ok: true, data: { state: @server.state, value: @server.value, port: @port, version: @version, versions: @versions },
           summary: @server.note }
       end
     end
@@ -22,6 +24,15 @@ class Configurations::MemoryServersController < Configurations::BaseController
     # The address Brain started the server at, its own record — never an ask of the machine (spec/05 §1: the state).
     def port
       Memory.mode == "none" ? nil : Memory::Runtime.new.state.port
+    end
+
+    # The two versions when they differ: the image the state records (what the server runs) and the file's pin, as short
+    # digests; nil when they are the same, or the state names none (this Brain never started the server).
+    def versions
+      image = Memory.mode == "none" ? nil : Memory::Runtime.new.state.image
+      return if image.blank? || image == Memory::Runtime::Compose::PINNED_IMAGE
+
+      { now: Memory::Runtime.short_image(image), pinned: Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE) }
     end
 
     # The server's own word on what it is; nothing when it does not answer (the state's words cover that card).

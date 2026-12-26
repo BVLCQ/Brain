@@ -8,6 +8,10 @@ require "application_system_test_case"
 class MemoryScreenTest < ApplicationSystemTestCase
   SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
 
+  # Atualizar's world (P5-10h) is the sweeps' (`an_update_to_make`): on the refusing machine, so a press that would
+  # ask it fails here.
+  include SweepMemoryRuns
+
   setup do
     reduce_motion
     extensions(:hindsight).update!(enabled: true)
@@ -188,6 +192,112 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_text "um servidor remoto não é permitido"
   end
 
+  # Atualizar (P5-10h) beside Reparar with its key: the Servidor card names the two versions, `u` opens the gate's
+  # dialog with the plan the owner reads and why there is no way back, Escape writes nothing, and the press on the
+  # button starts the job as a card, which the one-job rule then guards, and which is cancelled after. On the refusing
+  # machine, which raises if anything is asked of it: nothing is pulled, exported or recreated.
+  test "shows Atualizar beside Reparar with its key, opens the gate's dialog by the key with its plan, and starts the job as a card" do
+    an_update_to_make
+    older = Memory::Runtime.short_image(SweepMemoryRuns::OLDER_IMAGE)
+    pin = Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
+    visit settings_memory_path
+
+    within "section[aria-labelledby=memory-servidor]" do
+      assert_selector "button[data-command=memory-update][aria-keyshortcuts=u]", text: "Atualizar"
+      assert_selector "button[data-command=memory-repair][aria-keyshortcuts=p]", text: "Reparar"
+      assert_selector "turbo-frame#memory_servidor [data-memory-servidor-versions]", text: "agora #{older} · fixada nesta versão do Brain #{pin}", wait: 10
+    end
+
+    find("main h1").click
+    page.send_keys("u")
+    assert_selector "dialog#gate-dialog[open][data-gate-command='memory.update']" do
+      assert_selector "[data-gate-act]", text: "Atualizar o servidor de memória para a versão fixada desta versão do Brain"
+      assert_selector "[data-gate-preview] li", text: "Servidor de memória agora: #{older}"
+      assert_selector "[data-gate-preview] li", text: "Versão fixada desta versão do Brain: #{pin}"
+      assert_selector "[data-gate-preview] li", text: "O servidor reinicia"
+      assert_selector "[data-gate-preview] li", text: "Se a atualização falhar"
+      assert_selector "[data-gate-warning]", text: /não um desfazer/
+      assert_selector "[data-command=gate-submit][aria-keyshortcuts=a]", text: "Aceitar"
+    end
+    assert_empty Run.where(kind: "memory_update")
+
+    page.send_keys(:escape)
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_empty Run.where(kind: "memory_update"), "Escape writes nothing"
+
+    click_button "Atualizar"
+    assert_selector "dialog#gate-dialog[open]"
+    find("dialog#gate-dialog [data-command=gate-submit]").click
+    assert_text "Atualizando o servidor de memória: o banco de memória é exportado antes."
+    assert_selector "section[aria-labelledby] h2", text: "Atualizar o servidor de memória"
+    assert_text "Guardar o arquivo do banco de memória e a lista da base de conhecimento nesta máquina"
+    assert_text "Conferir o banco de memória e a base de conhecimento, documento por documento"
+    assert_equal Run::STATUSES[:queued], Run.where(kind: "memory_update").sole.status
+
+    # While the job runs the button stays, and a second press is refused in words before any dialog.
+    click_button "Atualizar"
+    assert_text "Um job da memória já está rodando"
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_equal 1, Run.where(kind: "memory_update").count
+
+    click_button "Cancelar o job"
+    within "dialog[open]" do
+      find("[data-command=gate-submit]").click
+    end
+    assert_text "cancelado"
+  end
+
+  # A gate never accepts on the key that opened it (keyboard.md §1; the review of #203): the page's keys are inert while
+  # a dialog is open, so when Atualizar was `a` and the gate's Aceitar is `a` too, a double-tap 120 ms apart started the
+  # update before the owner read the plan. The opener's own key, read from the page, pressed twice: the second press,
+  # 120 ms after the dialog is up, lands on nothing — the dialog stays, no run starts and no toast says one did. And `a`,
+  # with no dialog open, presses no control on the page.
+  test "keeps Atualizar's gate open on a double-tap of its key, with no control behind a" do
+    an_update_to_make
+    started = I18n.t("configurations.memory_updates.create.started")
+    visit settings_memory_path
+    find("main h1").click
+    opener = find("button[data-command=memory-update]")["aria-keyshortcuts"]
+
+    page.send_keys(opener)
+    assert_selector "dialog#gate-dialog[open][data-gate-command='memory.update']"
+    sleep 0.12
+    page.send_keys(opener)
+
+    assert_selector "dialog#gate-dialog[open][data-gate-command='memory.update']"
+    assert_no_selector "#toasts .alert", text: started
+    assert_empty Run.where(kind: "memory_update"), "a double-tap of Atualizar's key started the update"
+
+    page.send_keys(:escape)
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_page_settled
+    find("main h1").click
+    page.send_keys("a")
+
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_no_selector "#toasts .alert", text: started
+    assert_empty Run.where(kind: "memory_update"), "a press of a acted with no dialog open"
+    assert_equal settings_memory_path, current_path
+  end
+
+  # Where there is nothing to update, the press is refused in words on the page and no dialog opens (P5-10h).
+  test "refuses Atualizar in words where there is nothing to update, with no dialog" do
+    an_update_to_make
+    Memory::Runtime.new.state.update(image: Memory::Runtime::Compose::PINNED_IMAGE)
+    visit settings_memory_path
+
+    within "section[aria-labelledby=memory-servidor]" do
+      assert_selector "button[data-command=memory-update]", text: "Atualizar"
+      assert_selector "turbo-frame#memory_servidor [data-memory-servidor-state]", wait: 10
+      assert_no_selector "[data-memory-servidor-versions]", wait: 10
+    end
+
+    click_button "Atualizar"
+    assert_text "Nada a atualizar"
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_empty Run.where(kind: "memory_update")
+  end
+
   %w[light dark].each do |scheme|
     test "passes axe-core WCAG 2.2 AA in the #{scheme} theme, at a desktop and a phone's width" do
       MemorySetup.create!(mode: "embed")
@@ -203,6 +313,8 @@ end
 # The same screen at a phone's width (E-21): the tiles stack, the table scrolls in its region, nothing is cut.
 class MemoryScreenMobileTest < MobileSystemTestCase
   SERVER = %r{\Ahttp://127\.0\.0\.1:8890/}
+
+  include SweepMemoryRuns
 
   setup do
     reduce_motion
@@ -288,5 +400,31 @@ class MemoryScreenMobileTest < MobileSystemTestCase
         "at #{width} px Cancelar runs past the window: #{boxes['cancelar'].inspect} against #{boxes['inner']}"
       assert_text_fits "turbo-frame#memory_rebuild_preview", "turbo-frame", widths: { width => height }
     end
+  end
+
+  # With an update under way (P5-10h): the Servidor card names the two versions beside its two buttons, and every line
+  # of the card stays inside it at both phone widths, the run card above the Bancos card as the sync's is.
+  test "keeps the server card's lines inside it at both phone widths, with an update under way" do
+    an_update_to_make
+    acting_as(:owner) { Memory::SetupJobs.update }
+    visit settings_memory_path
+
+    assert_selector "section[aria-labelledby] h2", text: "Atualizar o servidor de memória"
+    within "section[aria-labelledby=memory-servidor]" do
+      assert_selector "turbo-frame#memory_servidor [data-memory-servidor-versions]", wait: 10
+      assert_selector "button[data-command=memory-update]", text: "Atualizar"
+    end
+    assert_text_fits "section[aria-labelledby=memory-servidor]", "section"
+    assert page.evaluate_script(<<~JS), "the run card's label is not in its own place above the Bancos card"
+      (() => { const h = [...document.querySelectorAll("section[aria-labelledby] h2")].find(it => it.textContent.trim() === "Atualizar o servidor de memória").getBoundingClientRect();
+        const c = document.querySelector("section[aria-labelledby=memory-bancos]").getBoundingClientRect();
+        return h.bottom <= c.top + 0.5; })()
+    JS
+
+    click_button "Cancelar o job"
+    within "dialog[open]" do
+      find("[data-command=gate-submit]").click
+    end
+    assert_text "cancelado"
   end
 end

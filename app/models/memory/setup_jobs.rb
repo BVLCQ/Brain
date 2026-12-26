@@ -65,17 +65,20 @@ class Memory::SetupJobs
     end
 
     # The server's Atualizar (P5-10g, spec/05 §1): the update's job, started only where there is one (`available!`),
-    # one memory job at a time. The command and its gate (P5-10h) ask `available!` before the dialog.
-    def update
+    # with a server that answers (`reach!`), one memory job at a time. The command's gate (P5-10h) asks both before its
+    # own transaction — no call leaves the machine inside one (Outbound) — and starts the job with `reached: true`.
+    def update(reached: false)
       available!
+      reach! unless reached
       refuse_when_busy
       Run.start(:memory_update)
     end
 
     # Whether there is an update to make, refused in words when there is none: the owner present, memory on, a server
-    # this Brain started, an image that is not the one this Brain pins, and a server that answers. The image is compared
-    # with the file's pin, never with `current_image`: after a rollback the server stays on the image it went back to
-    # until Atualizar brings the pin. Asks the machine nothing, so a queued job performs nothing on a test's machine.
+    # this Brain started, and an image that is not the one this Brain pins. The image is compared with the file's pin,
+    # never with `current_image`: after a rollback the server stays on the image it went back to until Atualizar brings
+    # the pin. Asks the machine and the server nothing, so a queued job performs nothing on a test's machine and a
+    # gate may ask it inside its transaction.
     def available!
       if Current.presence == "unattended"
         raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action: "memory_updated")
@@ -88,12 +91,25 @@ class Memory::SetupJobs
       elsif image == Memory::Runtime::Compose::PINNED_IMAGE
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.already_pinned", version: pinned_version), field: "server")
       else
-        begin
-          Memory::Runtime.new.check("health")
-        rescue Run::Failure
-          raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_down"), field: "server")
-        end
         true
+      end
+    end
+
+    # The server answers health, refused in words when it does not (Saúde conserta first). It asks the server, so it
+    # never runs inside a transaction (`Memory::SetupJobs.update` outside one; the gate, before its own).
+    def reach!
+      Memory::Runtime.new.check("health")
+      true
+    rescue Run::Failure
+      raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_down"), field: "server")
+    end
+
+    # One memory job at a time (spec/05 §7, ADR-0020 item 3), refused in words where the owner acted. Public for the
+    # update's gate (P5-10h), which asks it before its dialog: a second press while a job runs is refused at once, not
+    # after the owner read a plan and accepted it.
+    def refuse_when_busy
+      if Memory::Runtime::Kinds.running?
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.busy"), field: "slot")
       end
     end
 
@@ -185,12 +201,6 @@ class Memory::SetupJobs
         Memory.provider.attributes.fetch(:provider).constantize.version.presence || Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
       rescue Brain::Extensions::MemoryProvider::Unavailable
         Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE)
-      end
-
-      def refuse_when_busy
-        if Memory::Runtime::Kinds.running?
-          raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.busy"), field: "slot")
-        end
       end
   end
 end

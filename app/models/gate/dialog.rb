@@ -45,9 +45,15 @@ class Gate::Dialog
   end
 
   # The submit's key as the owner's pick D shows it: Aceitar is `a`; the others submit with ⌘↵, which every dialog
-  # takes from its fields too (dialog_controller).
-  def key
+  # takes from its fields too (dialog_controller). `a` is the gate's on every confirm gate, so it is never the key of
+  # the control that opens one (GateOpenersTest): the page's keys are inert while a dialog is open, and a second press
+  # of the opener would land on Aceitar.
+  def self.accept_key(kind)
     "a" if kind == "confirm"
+  end
+
+  def key
+    self.class.accept_key(kind)
   end
 
   def key_label

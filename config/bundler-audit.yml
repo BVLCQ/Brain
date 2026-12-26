@@ -3,12 +3,13 @@
 # An entry stays only with its reason beside it and an open issue that removes it.
 
 ignore:
-  # CVE-2026-159134 (GHSA-c435-jmvx-qpw9), pdf-reader 2.17.0, published 2026-12-22: text extraction walks
-  # nested form XObjects exponentially, so a small crafted PDF can keep one core busy for minutes. It is a
-  # denial of service; nothing is exposed or altered. No patched release exists. Brain reads PDFs only from
-  # its owner, one at a time, in a process of its own that a wall of a few seconds kills (ADR-0026), and the
-  # advisory's severity is for "applications that run text extraction on PDFs received from untrusted users".
-  # Both identifiers are listed because the audit matches an advisory's identifiers exactly.
+  # CVE-2026-159134 (GHSA-c435-jmvx-qpw9; the gem's own page for it is GHSA-ch63-h7wf-rxf2), pdf-reader 2.17.0,
+  # published 2026-12-22: text extraction walks nested form XObjects exponentially, so a small crafted PDF can keep
+  # one core busy for minutes. It is a denial of service; nothing is exposed or altered. No patched release exists.
+  # What bounds it here is the wall: Brain reads every PDF as hostile, whoever put it there, one at a time, in a
+  # process of its own that a wall of fifty seconds kills (ADR-0026), so the crafted file ends as "unreadable: slow".
+  # Both identifiers are listed because the audit matches an advisory's identifiers exactly, and it reads the audit
+  # database's pair, not the gem repository's.
   # Removed when a release past 2.17.0 carries the fix: issue #209, which also owes the test that proves the wall.
   - CVE-2026-159134
   - GHSA-c435-jmvx-qpw9

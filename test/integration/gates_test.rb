@@ -66,6 +66,18 @@ class GatesTest < ActionDispatch::IntegrationTest
         end
         ok
       } },
+    # Atualizar (P5-10h): the plan binds the two images and the counts Brain keeps, and the ticket is the owner's
+    # dialog's; the run it starts is cancelled after, as the sweep's rule keeps. Where there is nothing to update, the
+    # starter refuses before any dialog (MemoryScreenWritesTest): this row's world is one with an update to make.
+    "memory.update" => { command: "memory.update", gate: "confirm", alone: "gate_required", unattended: "forbidden_presence",
+      path: "/configuracoes/memoria/atualizacao", body: {}, real: true,
+      done: -> {
+        ok = Run.exists?(kind: "memory_update")
+        Current.set(presence: "owner", actor_kind: "owner", actor_name: "dono (demonstração)") do
+          Run.where(kind: "memory_update").find_each { it.cancel unless it.finished? }
+        end
+        ok
+      } },
     "actions.not_dup" => { command: "actions.not_dup", gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" },
       real: true, provenance: true, alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } },
     # Tarefas (P3-07): Descartar and Reabrir ask the reason gate; each is an owner act an agent alone meets in the model.
@@ -131,7 +143,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   PLANNED = %w[
     actions.merge actions.not_dup actions.drop actions.reopen proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
-    decisions.supersede opportunities.promote memory.rebuild
+    decisions.supersede opportunities.promote memory.rebuild memory.update
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
   OWN = { "inbox.move" => "files", "settings.door_on" => "declaration" }.freeze
@@ -165,6 +177,9 @@ class GatesTest < ActionDispatch::IntegrationTest
     # is what refuses — an agent alone and an unattended run by presence, exactly as the Memória screen's own tests do.
     acting_as(:owner) { extensions(:hindsight).turn_on; MemorySetup.create!(mode: "embed") unless MemorySetup.current.persisted? }
     stub_request(:any, %r{\Ahttp://127\.0\.0\.1:8890/}).to_rack(FakeHindsight.new)
+    # Atualizar's world (P5-10h): the runtime state names another image than the pin, so the starter finds an update.
+    # The state is a file in the machine's data folder, which the refusing machine answers from Saúde's scratch.
+    Memory::Runtime.new.state.update(port: 8890, image: SweepMemoryRuns::OLDER_IMAGE)
     GATES["inbox.move"][:body][:paths].replace([ drop_file(drop_folder.join("contrato.txt"), "Contrato da reforma da padaria").to_s ])
   end
 

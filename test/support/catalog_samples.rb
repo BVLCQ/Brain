@@ -5,6 +5,8 @@ module CatalogSamples
   include DropFixtures
   include GitFixtures
   include FullMemory
+  # The memory entries that start a job are drained through it, and `memory.update`'s example takes its world from it.
+  include SweepMemoryRuns
 
   # A path's params, for the commands whose route names a record: the params, or a call that makes the record, run as
   # the owner. The runs are those of test/fixtures/runs.yml, one per command, as each example changes its run.
@@ -87,7 +89,9 @@ module CatalogSamples
     # Reflect and the mental models run in full mode only (P5-07), on the fake Hindsight; a page and a refresh need the
     # catalog synced first.
     "memory.reflect" => -> { full_memory }, "memory.models_list" => -> { full_memory }, "memory.models_sync" => -> { full_memory },
-    "memory.model_show" => -> { full_memory(synced: true) }, "memory.models_refresh" => -> { full_memory(synced: true) }
+    "memory.model_show" => -> { full_memory(synced: true) }, "memory.models_refresh" => -> { full_memory(synced: true) },
+    # The memory server's update (P5-10h): its example takes nothing, but it starts only where there is one to make.
+    "memory.update" => -> { an_update_to_make }
   }.freeze
 
   # A body other than the command's own example, for a command whose example names something only the owner's machine

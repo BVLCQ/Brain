@@ -763,6 +763,8 @@ pt-BR:
         move: "Os arquivos abaixo saem do lugar deles neste computador e passam a ficar no Brain, que guarda o conteúdo, o nome, a data e as permissões. As etiquetas, os comentários e os outros atributos que o sistema põe num arquivo se perdem, e o Desfazer não os devolve. Confira um por um e aceite."
       questions:
         resume: "O agente volta a trabalhar neste computador com a sua resposta: confira e aceite."
+      memory:
+        update: "O servidor de memória desta máquina reinicia, e a memória fica fora do ar por alguns minutos: leia as duas versões e aceite."
     dialog:
       destination: "destino: %{destination}"
       digest: "digest"
@@ -805,6 +807,8 @@ pt-BR:
         cancel: "Cancelar o job"
       settings:
         developer_mode_on: "Ligar o modo desenvolvedor"
+      memory:
+        update: "Atualizar o servidor de memória para a versão fixada desta versão do Brain"
     submits:
       actions:
         merge: "Unir"
@@ -3876,6 +3880,7 @@ pt-BR:
         rebuild: "os bancos foram apagados e reescritos com o que o Brain tem; o que só o servidor tinha, e o custo do LLM no modo completo, não voltam"
         models_sync: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez"
         models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
+        update: "a imagem que o servidor rodava fica na máquina e o banco de memória fica guardado como arquivo na pasta de dados, mas voltar atrás perderia o que foi escrito na memória depois da atualização: é a restauração do dono, não um desfazer"
       runs:
         retry: "a nova tentativa roda de novo o passo que parou; o que ele fizer tem o seu próprio desfazer"
         resume: "retomar roda o job do passo em que parou; o que cada passo fizer tem o seu próprio desfazer"
@@ -4034,6 +4039,7 @@ pt-BR:
         sync: "Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele."
         rebuild: "Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). É do dono: um agente só repassa a fala dele."
         repair: "Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequência de verificação, num job ao vivo. Reparar nunca instala. Um job de memória por vez."
+        update: "Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. Não tem Desfazer. É do dono: um agente só repassa a fala dele."
       runs:
         show: "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro."
         retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo."
@@ -4722,6 +4728,7 @@ pt-BR:
         title: "Servidor"
         loading: "lendo o servidor…"
         repair: "Reparar"
+        update: "Atualizar"
         note: "O servidor de memória é sempre local; um servidor remoto não é permitido (Q-28). Container pelo OrbStack no macOS e pelo Docker no Linux e no WSL2."
     memory_statuses:
       show:
@@ -4756,6 +4763,16 @@ pt-BR:
     memory_repairs:
       create:
         started: "Reparando a memória."
+    memory_updates:
+      create:
+        started: "Atualizando o servidor de memória: o banco de memória é exportado antes."
+      # The plan the owner reads before his memory server restarts (Q-47 A), and what the ticket binds.
+      gates:
+        image_now: "Servidor de memória agora: %{image}"
+        image_pinned: "Versão fixada desta versão do Brain: %{image}"
+        exported_first: "O banco de memória é exportado antes (%{memory} documentos) e a base de conhecimento fica no Brain (%{knowledge})."
+        restart: "O servidor reinicia: a memória fica fora do ar por alguns minutos."
+        restore_promise: "Se a atualização falhar, o Brain volta à versão anterior e restaura o banco de memória do arquivo e a base de conhecimento do que ele guarda, refazendo os vetores com o provedor de embeddings configurado."
     memory_rebuilds:
       create:
         started: "Reconstruindo os bancos."
@@ -4802,6 +4819,10 @@ pt-BR:
       show:
         version: "Hindsight %{version}"
         local: "só nesta máquina"
+        # The two versions, when the image the server runs is not the one this Brain pins (after a rollback, or a Brain
+        # that moved on): Brain's own record, the short digests.
+        now: "agora %{image}"
+        pinned: "fixada nesta versão do Brain %{image}"
     memory_setup_jobs:
       busy: "Um job da memória já está rodando: espere ele terminar, ou cancele-o, e tente de novo."
       not_running: "%{slot} não roda neste modo: nada a testar."

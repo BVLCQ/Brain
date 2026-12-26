@@ -257,7 +257,7 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 **The gem audit's ignore list** is `config/bundler-audit.yml`. An advisory is on it only with the reason
 beside it and an open issue that removes it, and `bundler_audit_ignore_test` keeps both. The first is
 CVE-2026-159134 in `pdf-reader` (#209): no patched release exists, and what bounds it meanwhile is Brain's own
-wall around PDF reading (ADR-0026).
+wall around PDF reading, fifty seconds, with every file read as hostile (ADR-0026).
 
 `install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy; P8-08 grows it to open
 the wizard's first screen with Playwright and upload the install log and the video.

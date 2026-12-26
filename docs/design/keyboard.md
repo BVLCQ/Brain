@@ -41,6 +41,11 @@ Consequences:
 
 - A shortcut **can never do something the screen cannot**. There are no JS-only actions.
 - **Gates still apply.** A key that triggers a gated action opens the same confirmation the click opens.
+- **A gate never accepts on the key that opened it.** `a` is Aceitar on every confirm gate, so it is never a control's
+  that opens one: the page's keys are inert while a dialog is open, and a second press of the opener would land on
+  Aceitar before the owner read the plan (P5-10h's review, #203). An opener takes another letter (`l` the door, `u`
+  Atualizar and Desinstalar…, `x` Cancelar o job), and `GateOpenersTest` keeps the two apart. Where a prototype pick
+  gives an opener `a`, this contract wins.
 - One helper (`hotkey_button_to`, `hotkey_link_to`) writes both `data-action` and `aria-keyshortcuts`, so the
   declaration exists once.
 
@@ -204,6 +209,11 @@ Configuração, the setup wizard (P8-04a), is outside the shell and has no globa
 order). On Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While
 Brain has no owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves
 the setup comes back to it, so no page may use `q` for something else.
+
+Memória (P5-10a, P5-10b, P5-10h, the owner's pick C) has `s` (Sincronizar agora), `r` (Reconstruir…, which opens the
+preview whose Reconstruir is mouse-only), `p` (Reparar) and `u` (Atualizar, which opens its gate, whose Aceitar is `a`
+while the dialog is open; the pick showed `a`, and §1's rule moved it, #203); each part's Testar and Trocar stay per
+row. The live job's card it embeds keeps its `t`, `c` and `x`.
 
 Port the rest of Brain 2's per-page keys from:
 
