@@ -59,7 +59,7 @@ class GoalTest < ActiveSupport::TestCase
     assert_equal [ "Goal renomeado", Date.new(2027, 3, 1), "congelado" ], [ goal.title, goal.horizon_on, goal.status ]
     change = PlanChange.sole
     assert_equal "GOAL-91 editado · título: Primeiro ponto sem sustos → Goal renomeado; status: ativo → congelado; " \
-      "horizonte: 2027-03-31 → 2027-03-01", change.diff
+      "horizonte: 31/03/2027 → 01/03/2027", change.diff
     assert_equal [ "revised", "pausa" ], [ change.kind, change.reason ]
     assert_equal({ "title" => "Primeiro ponto sem sustos", "status" => "ativo", "horizon" => "2027-03-31" }, goal.events.sole.particulars["before"])
   end
@@ -260,7 +260,7 @@ class GoalTest < ActiveSupport::TestCase
     assert_match %r{goal_removed: GOAL-91 tem histórico}, error.message
 
     assert_equal "GOAL-93 goal removido: Abrir o segundo ponto da Forno & Farinha (com 1 item dentro: PROJ-94)", goals(:segundo_ponto).removal.diff
-    assert_equal [ "novo objetivo: “Feira”", "horizonte: 2027-01-31" ], Goal.addition(title: "Feira", horizon: "2027-01-31").lines.map(&:to_s)
+    assert_equal [ "novo objetivo: “Feira”", "horizonte: 31/01/2027" ], Goal.addition(title: "Feira", horizon: "2027-01-31").lines.map(&:to_s)
     assert_empty Event.all
   end
 

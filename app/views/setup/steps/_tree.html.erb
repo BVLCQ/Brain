@@ -25,7 +25,7 @@
     <% end %>
 
     <%= form_with url: setup_tree_path, id: "tree", class: "flex flex-col gap-3", autocomplete: "off",
-      data: { action: "input->tree-editor#keep keydown.enter->tree-editor#under keydown.meta+enter->tree-editor#onward keydown.ctrl+enter->tree-editor#onward" } do %>
+      data: { action: "input->tree-editor#right input->tree-editor#keep keydown.enter->tree-editor#under keydown.meta+enter->tree-editor#onward keydown.ctrl+enter->tree-editor#onward" } do %>
       <ul class="flex flex-col gap-3" data-tree-editor-target="goals" data-lines="goals">
         <% rows.each_with_index do |goal, index| %><%= render "setup/steps/tree_line", node: goal, name: "tree[goals][#{index}]" %><% end %>
       </ul>
@@ -34,7 +34,7 @@
           <span aria-hidden="true">+</span> <%= t("setup.trees.levels.goals") %>
         <% end %>
         <span class="flex-1"></span>
-        <span class="text-xs text-muted"><%= t("setup.trees.left_out") %></span>
+        <span class="text-xs text-muted max-sm:order-last max-sm:basis-full"><%= t("setup.trees.left_out") %></span>
         <%= tag.button t("setup.trees.submit"), type: "submit", class: "btn btn-soft btn-sm", data: { command: "setup-tree", **row_hotkey_data("c") } %>
       </div>
     <% end %>

@@ -128,7 +128,7 @@ class Event::UndoableTest < ActiveSupport::TestCase
 
     acting_as(:owner) { tasks(:forno).close }
     reopening = acting_as(:owner) { tasks(:forno).events.order(:id).last.undo }.sole
-    assert_equal "desfeito (task_closed)", reopening.particulars["reason"]
+    assert_equal "desfeito", reopening.particulars["reason"]
   end
 
   test "rolls the whole change back when one of its events is refused" do

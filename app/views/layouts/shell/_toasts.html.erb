@@ -1,7 +1,7 @@
 <%# The toasts (E-11): one line that confirms a write, with Desfazer when the write takes an undo (the events of the request
     ride the flash as `undo`, and are not a toast of their own). ⌘Z presses the newest toast's Desfazer. A page refresh
     adds the next one, and never takes away one the owner has not dismissed (data-live-stay, P2-14). A page inside a
-    Turbo frame (the /ask panel) appends its own toasts here with a stream. %>
-<div id="toasts" class="toast toast-end z-50" aria-live="polite">
+    Turbo frame (the /ask panel) appends its own toasts here with a stream. The setup gives them another place (`place`). %>
+<div id="toasts" class="<%= local_assigns.fetch(:place, "toast toast-end") %> z-50" aria-live="polite">
   <%= render "layouts/shell/toast_items" %>
 </div>

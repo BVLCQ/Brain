@@ -15,7 +15,7 @@
     {"screenshot": "p8-04e-mobile-falta"},
     {"click": "[data-memory-mode=embed] [data-command=memory-mode]"},
     {"wait_for": "[data-memory-install=waiting]"},
-    {"expect_text": "Agora falta instalar"},
+    {"expect_text": "Escolher não instala nada"},
     {"screenshot": "p8-04e-mobile-instalar"},
     {"click": "main footer .btn-primary"},
     {"expect_text": "Instale a memória, ou pule este passo"},

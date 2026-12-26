@@ -59,7 +59,7 @@ class SetupSourcesTest < ApplicationSystemTestCase
 
     find("main h1").click
     until_answered { press :control, :enter }
-    assert_selector "#source_gmail_error", text: "inválido"
+    assert_selector "#source_gmail_error", text: "sem espaço nem acento"
     assert_selector "#source_gmail_name:focus"
     assert_selector "#source_slack_error", text: "não marcou"
     kept.call

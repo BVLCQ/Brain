@@ -6,10 +6,11 @@
     <h2 id="agent-detail-title" class="text-lg font-semibold"><%= t(".title") %></h2>
     <p class="text-sm"><%= t(".purpose") %></p>
 
-    <div class="flex flex-wrap items-center gap-2" data-controller="clipboard">
-      <span class="w-28 text-sm text-muted"><%= t(".address") %></span>
-      <input type="text" readonly value="<%= mcp_url %>" class="input input-sm min-w-0 flex-1 font-mono" aria-label="<%= t(".address") %>"
-        data-clipboard-target="source" data-mcp-address>
+    <div class="flex flex-wrap items-end gap-2" data-controller="clipboard">
+      <label class="flex min-w-48 flex-1 flex-col gap-1">
+        <span class="text-sm"><%= t(".address") %></span>
+        <input type="text" readonly value="<%= mcp_url %>" class="input input-sm w-full font-mono" data-clipboard-target="source" data-mcp-address>
+      </label>
       <button type="button" class="btn btn-sm" data-action="clipboard#copy" data-clipboard-done-param="<%= t(".copied") %>"><%= t(".copy") %></button>
     </div>
 

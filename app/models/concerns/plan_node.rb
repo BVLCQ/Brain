@@ -191,6 +191,7 @@ module PlanNode
     # A field's value in a diff: a title, a why and a folder are text he or an agent wrote; the others, Brain's own words.
     def shown(field, value)
       if value.blank? then Gate::Line.say("planning.empty")
+      elsif field.to_sym == :horizon then Gate::Line.join([ Date.iso8601(value) ])
       else field.to_sym.in?(PlanNode::TEXTS) ? value.to_s : Gate::Line.id(value.to_s)
       end
     end

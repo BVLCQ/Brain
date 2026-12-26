@@ -40,14 +40,21 @@
 
   <%= body %>
 
+  <%# On a phone Voltar and Continuar share the first line on every step, and what leaves the step for later goes under them. %>
   <footer class="mt-2 flex flex-wrap items-center gap-2 border-t border-base-300 pt-4">
     <% if back %><%= hotkey_link_to t("setup.frame.back"), back.path, key: "v", class: "btn btn-ghost" %><% end %>
     <span class="flex-1"></span>
-    <% if @step.skippable? && @setup.asks?(@step) %>
-      <%= hotkey_button_to t("setup.skips.skip", title: @step.skipping), setup_skip_path(@step.key), key: "u",
-        class: "btn btn-ghost btn-sm h-auto min-h-8 max-w-full py-1 text-left whitespace-normal", form: { class: "contents" }, data: { command: "setup-skip" } %>
+    <% if content_for?(:later) || (@step.skippable? && @setup.asks?(@step)) %>
+      <div class="max-w-full max-sm:order-last max-sm:flex max-sm:basis-full max-sm:justify-end" data-later>
+        <% if content_for?(:later) %>
+          <%= yield :later %>
+        <% else %>
+          <%= hotkey_button_to t("setup.skips.skip", title: @step.skipping), setup_skip_path(@step.key), key: "u",
+            class: "btn btn-ghost btn-sm h-auto min-h-8 max-w-full py-1 text-left whitespace-normal", form: { class: "contents" }, data: { command: "setup-skip" } %>
+        <% end %>
+      </div>
     <% end %>
-    <div class="ml-auto flex flex-wrap justify-end gap-2">
+    <div class="ml-auto flex flex-wrap justify-end gap-2" data-onward>
       <% if content_for?(:onward) %>
         <%= yield :onward %>
       <% else %>

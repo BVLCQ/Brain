@@ -219,7 +219,7 @@ module Event::Undoable
 
   # The reason an inverse that asks for one (reopen, drop, reinstate…) records.
   def undo_reason
-    @undo_reason.presence || I18n.t("events.undo.reason", action:)
+    @undo_reason.presence || I18n.t("events.undo.reason")
   end
 
   # Some undo of it still stands (an undone undo brings it back).

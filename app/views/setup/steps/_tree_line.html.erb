@@ -10,24 +10,24 @@ end %>
 <li class="<%= class_names("flex min-w-0 flex-col gap-2", "rounded-box border border-base-300 p-3": node.name == :goals,
   "ml-1 border-l-2 border-base-300 pl-3 sm:ml-5": node.name == :projects, "sm:ml-5": node.name == :deliverables) %>" data-line="<%= node.name %>" data-name="<%= name %>">
   <div class="flex flex-wrap items-center gap-2">
-    <div class="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-0">
-      <span class="w-20 shrink-0 text-xs font-semibold" aria-hidden="true"><%= t("setup.trees.levels.#{node.name}") %></span>
+    <div class="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-1 sm:basis-0 sm:flex-nowrap">
+      <span class="basis-full text-xs sm:w-20 sm:shrink-0 sm:basis-auto font-semibold" aria-hidden="true"><%= t("setup.trees.levels.#{node.name}") %></span>
       <%= field.call(:title, class: "flex-1") %>
       <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="<%= t("setup.trees.remove.#{node.name}") %>" title="<%= t("setup.trees.remove.#{node.name}") %>" data-action="tree-editor#remove"><%= icon "x-mark", class: "size-4" %></button>
     </div>
-    <% if node.name == :deliverables %><%= field.call(:due, class: "ml-22 flex-1 sm:ml-0 sm:w-40 sm:flex-none") %><% end %>
+    <% if node.name == :deliverables %><%= field.call(:due, class: "basis-full sm:w-40 sm:basis-auto") %><% end %>
   </div>
   <% if node.name == :goals %>
     <div class="flex flex-wrap items-center gap-2">
-      <div class="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-0">
-        <span class="w-20 shrink-0 text-xs text-muted" aria-hidden="true"><%= t("setup.trees.why") %></span>
+      <div class="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-1 sm:basis-0 sm:flex-nowrap">
+        <span class="basis-full text-xs sm:w-20 sm:shrink-0 sm:basis-auto text-muted" aria-hidden="true"><%= t("setup.trees.why") %></span>
         <%= field.call(:why, class: "flex-1") %>
       </div>
-      <%= field.call(:horizon, class: "ml-22 flex-1 sm:ml-0 sm:w-40 sm:flex-none") %>
+      <%= field.call(:horizon, class: "basis-full sm:w-40 sm:basis-auto") %>
     </div>
   <% end %>
   <% if node.errors.any? %>
-    <p id="<%= id %>_error" role="alert" tabindex="-1" class="text-xs text-error"><%= node.errors.values.join(". ") %></p>
+    <p id="<%= id %>_error" role="alert" tabindex="-1" class="text-xs text-error"><%= safe_join(node.errors.map { |key, message| tag.span(message, class: "block", data: { error: key }) }) %></p>
   <% end %>
   <% if level.under %>
     <ul class="flex flex-col gap-2" data-lines="<%= level.under %>">

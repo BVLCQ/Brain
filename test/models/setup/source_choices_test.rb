@@ -42,7 +42,7 @@ class Setup::SourceChoicesTest < ActiveSupport::TestCase
     assert_empty refused.added
     errors = refused.cards.to_h { [ it.key, it.error ] }.compact
     assert_equal %w[ gcal github ], errors.keys.sort
-    assert_match(/\Anome curto inválido/i, errors["gcal"])
+    assert_match(/\AUse só minúsculas.*agenda-principal/, errors["gcal"])
     assert_no_match(/existe-demo/, errors["github"])
     assert_equal [ "Agenda Principal!", true ], refused.cards.find { it.key == "gcal" }.then { [ it.name, it.ticked ] }
   end
@@ -65,7 +65,7 @@ class Setup::SourceChoicesTest < ActiveSupport::TestCase
   test "refuses one that another tab listed first" do
     turn_on "google"
     save({ "gmail" => ticked("caixa-principal") })
-    assert_match(/já existe/, save({ "gmail" => ticked("caixa-principal") }, taken: false).cards.find { it.key == "gmail" }.error)
+    assert_match(/\AJá existe/, save({ "gmail" => ticked("caixa-principal") }, taken: false).cards.find { it.key == "gmail" }.error)
     assert_equal 1, Source.count
   end
 

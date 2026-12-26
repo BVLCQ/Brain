@@ -85,6 +85,16 @@
     @apply text-muted;
   }
 
+  /* A ghost button on a filled alert (a red toast's Fechar) takes the alert's own text colour, over which daisyUI writes the
+     page's: that read 2.6:1 on red in light and 2.3:1 in dark. */
+  :where(.alert-error:not(.alert-soft, .alert-outline, .alert-dash)) :where(.btn-ghost) {
+    --btn-rest-fg: currentColor;
+  }
+
+  :where(.alert-error:not(.alert-soft, .alert-outline, .alert-dash)) :where(.btn-ghost:hover, .btn-ghost:active) {
+    --btn-bg: color-mix(in oklab, var(--color-error-content) 18%, transparent);
+  }
+
   /* A closed popover stays hidden even when its component or a utility sets a display (toasts), as the browser's own
      rule means; this one keeps its specificity on purpose. */
   [popover]:not(:popover-open) {

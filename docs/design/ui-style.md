@@ -153,7 +153,7 @@ Weights: 400 body, 500 nav, 600 card titles and chips, 700 page titles and numbe
 | sidebar, off-canvas | `drawer lg:drawer-open` | `lib/nav.rb` renders it; below 900 px the toggle is a real button |
 | activity drawer | `modal modal-bottom` + `modal-box`, held by a `modal-toggle` checkbox (not a `<dialog>`), its entries a `table table-sm table-pin-rows` | the owner's pick D of `atividade`: a panel from the bottom, the page in view above; overlay, internal scroll; below 900 px each row is a block (`max-shell:grid`) |
 | menus and dropdowns | `dropdown` + `menu` | `aria-expanded` kept in sync (L-19) |
-| toast with undo | `toast toast-end` + `alert` | one line plus **Desfazer** (E-11) |
+| toast with undo | `toast toast-end` + `alert` | one line plus **Desfazer** (E-11); in the setup it stands beside the step, and at the page's end on a phone (spec/08 §4) |
 | banners | `alert alert-soft alert-<color>` | one slot, the highest priority wins |
 | live job steps | `steps steps-vertical` or `list` with `loading`, `✓` / `✗` | in place on the page, never blocking (E-12) |
 | setup wizard progress | `steps` | each step reachable later (U9) |
@@ -206,6 +206,8 @@ writes its components into layers nested under `utilities`, so a rule there wins
 - the plain `btn` is a panel with a line border (Brain 2's `.btn`); daisyUI's border follows the fill and the depth,
   which left a plain button on a dark card with no visible edge;
 - table heads and stat labels use `text-muted`; daisyUI's 60% mix of the text colour read 4.49:1 on white, under AA;
+- a ghost button on a filled red alert (a toast's Fechar) takes the alert's own text colour; daisyUI's, the page's, read 2.6:1 on
+  red in light and 2.3:1 in dark;
 - a closed `[popover]` stays hidden even when its component sets a display (toasts);
 - an open dialog dims with `--brain-backdrop`;
 - `prefers-reduced-motion` turns transitions and animations off.

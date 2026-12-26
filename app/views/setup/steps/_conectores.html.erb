@@ -11,10 +11,12 @@
   <% end %>
 
   <% if cards.any? %>
-    <p class="text-sm" role="status">
-      <span class="font-semibold" data-requires-target="count" data-on="<%= cards.sum { it.listed.size } %>"><%= @choices.count %></span>
-      <%= t("setup.source_choices.count") %>
-    </p>
+    <% unless @choices.refused? && cards.none?(&:ticked) %>
+      <p class="text-sm" role="status">
+        <span class="font-semibold" data-requires-target="count" data-on="<%= @choices.refused? ? 0 : cards.sum { it.listed.size } %>"><%= @choices.refused? ? cards.count(&:ticked) : @choices.count %></span>
+        <%= t(@choices.refused? ? "refused_count" : "count", scope: "setup.source_choices") %>
+      </p>
+    <% end %>
     <% if @choices.by_agent? %><p id="sources-hint" class="text-xs text-muted"><%= t("setup.source_choices.name_hint") %></p><% end %>
     <%= render partial: "setup/steps/source_card", collection: cards, as: :card, locals: { choices: @choices } %>
   <% else %>

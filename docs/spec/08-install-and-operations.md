@@ -448,6 +448,10 @@ conversa" (B-13):
   brought back. Once a tree is made after he took it, it is gone, though he looked at it again.
 - Canceled, stopped, without an answer in time, signed out, over his account's limit and with no agent are each said in words.
 
+**The frame's foot and its toasts** (P8-04k): every step has Voltar and Continuar in one place; on a phone they share the first line, and
+Pular or Agora não goes under them. A toast stands beside the step, in the column of the steps, and on a phone at the end of the page with
+room of its own, so a step's control is never left under one.
+
 **Pronto** (P8-04k, ADR-0031 items 38 to 40):
 
 - A line for each step but Boas-vindas, with what its records say now (`Setup::Summary`) and Alterar, which opens the step. The setup keeps

@@ -88,6 +88,7 @@ class Setup::MemoryChoice
   def advice
     if outdated? then :outdated
     elsif changed? then :changed
+    elsif failure == :server_unhealthy && setup.mode == "embed" then :server_unhealthy_embed
     elsif I18n.exists?("setup.failure.advice.#{failure}") then failure || :other
     else :other
     end

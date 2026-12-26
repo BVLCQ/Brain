@@ -261,6 +261,7 @@ pt-BR:
         unknown: "Uma das extensões escolhidas não está nesta lista. Nada foi ligado: confira e continue de novo."
         asks: "%{title} pede uma confirmação própria. Nada foi ligado: desmarque e ligue pela chave dela."
     source_choices:
+      refused_count: "com a sua marca, e nenhuma entrou na lista ainda."
       count: "na lista, com o que você marcou. Cada uma vira uma linha em Configurações › Fontes ou Repositórios."
       empty: "Nenhuma fonte para listar: nenhuma extensão que lê fontes está ligada. Sem fontes, você põe reuniões e documentos à mão em Documentos."
       from: "vem de %{title}"
@@ -282,6 +283,7 @@ pt-BR:
       refused: "Nada entrou na lista. Veja o que corrigir, abaixo."
       missing: "Marque o que pode ser lido e continue, ou pule este passo"
       refusals:
+        name: "Use só minúsculas, números, ponto, “_” e “-”, sem espaço nem acento; por exemplo, %{example}."
         unticked: "Você escreveu aqui, mas não marcou. Marque para listar, ou apague."
       create:
         done:
@@ -325,7 +327,7 @@ pt-BR:
         to: "para %{providers}, com a sua chave; pago pelo uso, sem teto"
       other_job: "Outro job da memória está rodando, e só “nenhuma” dá para escolher antes de ele terminar:"
       manage: "Configurações › Memória"
-      install_next: "Agora falta instalar, neste passo."
+      install_next: "Escolher não instala nada: instalar é à parte, neste passo."
       install:
         title: "Instalação"
         start: "Instalar a memória"
@@ -380,6 +382,7 @@ pt-BR:
         runtime_missing: "Use “Instalar a memória”, abaixo: ela instala o que falta, desde o primeiro passo."
         runtime_stopped: "Abra o OrbStack (no Mac) ou ligue o Docker (no Linux), confirme o que o sistema pedir e tente de novo."
         port_busy: "Feche os programas que não está usando, ou reinicie o computador, e tente de novo."
+        server_unhealthy_embed: "Reinicie o computador, espere o Docker ou o OrbStack abrir e tente de novo. Se parar outra vez, copie o diagnóstico e peça ajuda com ele."
         server_unhealthy: "No modo completo, confira a chave do LLM em “Provedores”, acima; trocada a chave, esta página passa a oferecer “Instalar a memória”. Com a mesma chave, tente de novo."
         lm_studio_missing: "Use “Instalar a memória”, abaixo: ela instala o que falta, desde o primeiro passo."
         lm_studio_stopped: "Abra o LM Studio e tente de novo."
@@ -595,7 +598,7 @@ pt-BR:
       setup_draft:
         title: "Leitura do que você deu à configuração"
         steps:
-          agent: "Agente"
+          agent: "O agente lê e monta o rascunho"
         failures:
           timed_out: "O agente não respondeu a tempo. O que você deu está guardado; peça de novo."
           exit: "O agente parou antes do fim. O que você deu está guardado; peça de novo."

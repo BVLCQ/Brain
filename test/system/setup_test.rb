@@ -23,16 +23,17 @@ module SetupSteps
       keys.size > 1 ? action.key_down(keys.first).send_keys(*keys.drop(1)).key_up(keys.first).perform : action.send_keys(*keys).perform
     end
 
-    # A toast stays until he dismisses it, so at the end of the page Continuar must be above it, never under it.
+    # A toast stays until he dismisses it, so at the end of the page Continuar must stand clear of it: beside it, or above.
     def assert_onward_clear_of_the_toast
       assert_selector "#toasts .alert"
-      bottom, top = page.evaluate_script(<<~JS)
+      covered = page.evaluate_script(<<~JS)
         (() => {
           window.scrollTo(0, document.documentElement.scrollHeight)
-          return [ document.querySelector("main footer .btn-primary").getBoundingClientRect().bottom, document.querySelector("#toasts .alert").getBoundingClientRect().top ]
+          const [ onward, toasts ] = [ "main footer .btn-primary", "#toasts" ].map((part) => document.querySelector(part).getBoundingClientRect())
+          return onward.bottom > toasts.top && toasts.right > onward.left
         })()
       JS
-      assert_operator bottom, :<=, top, "the toast covers Continuar"
+      assert_not covered, "the toast covers Continuar"
     end
 end
 
@@ -83,6 +84,35 @@ class SetupSystemTest < ApplicationSystemTestCase
     assert_no_selector "[data-setup]"
   end
 
+  test "stands a toast beside the step, never over it" do
+    page.driver.browser.manage.window.resize_to(1440, 700)
+    visit "/configuracao/voce"
+    until_answered { click_button "Acrescentar turno" }
+    assert_selector "#toasts .alert"
+    toast, step = page.evaluate_script(%([ document.querySelector("#toasts").getBoundingClientRect().right, document.querySelector("main").getBoundingClientRect().left ]))
+    assert_operator toast, :<=, step
+    assert_operator page.evaluate_script(%(document.querySelector("#toasts .alert span").getBoundingClientRect().width)), :>, 120, "its words have the column's width"
+  end
+
+  test "keeps the cards beside the questions together" do
+    page.driver.browser.manage.window.resize_to(1440, 900)
+    visit "/configuracao/sobre"
+    above, below = page.evaluate_script(%([ document.querySelector("[aria-labelledby=setup-documents]").getBoundingClientRect().bottom, document.querySelector("[data-setup-draft]").getBoundingClientRect().top ]))
+    assert_operator below - above, :<=, 24
+  end
+
+  test "gives Fechar the red toast's own colour, in both themes" do
+    %w[ light dark ].each do |theme|
+      page.execute_script(<<~JS, theme)
+        document.documentElement.dataset.theme = arguments[0]
+        document.getElementById("toasts").innerHTML = `<div class="alert alert-error"><span>Algo falhou</span><button type="button" class="btn btn-ghost btn-xs">Fechar</button></div>`
+      JS
+      text, control = page.evaluate_script(%([ ...document.querySelectorAll("#toasts span, #toasts button") ].map((part) => getComputedStyle(part).color)))
+      assert_equal text, control, theme
+      assert_no_axe_violations
+    end
+  end
+
   test "keeps what he typed through another's write, and shows the keys of the page" do
     visit "/configuracao/voce"
     fill_in "Nome", with: "Você da Silva-demo"
@@ -120,6 +150,46 @@ class SetupMobileTest < MobileSystemTestCase
       assert_operator wide, :<=, window, "#{path}, with wide letters"
       assert_no_axe_violations
     end
+  end
+
+  test "has Voltar and Continuar in one place on every step, whatever else its foot has" do
+    places = Setup.new.steps.drop(1).to_h do |step|
+      visit step.path
+      assert_text(/Passo \d+ de \d+/)
+      [ step.key, page.evaluate_script(<<~JS) ]
+        (() => {
+          const foot = document.querySelector("main footer"), top = foot.getBoundingClientRect().top
+          const [ back, onward ] = [ foot.querySelector("a"), foot.querySelector("[data-onward] .btn-primary, [data-onward] .btn") ].map((part) => part.getBoundingClientRect())
+          return [ Math.round(back.top - top), Math.round(back.left), Math.round(onward.top - top), Math.round(onward.right) ]
+        })()
+      JS
+    end
+    assert_equal 1, places.values.uniq.size, places
+  end
+
+  test "gives each field its room, and hides none of the three systems" do
+    width = ->(part) { page.evaluate_script("document.querySelector(#{part.to_json}).getBoundingClientRect().width") }
+    visit "/configuracao/agente?agente=outro"
+    assert_selector "[data-mcp-address]"
+    assert_operator width.("[data-mcp-address]"), :>, 180
+    visit "/configuracao/planejamento"
+    choose "Fazer à mão"
+    assert_selector "#tree"
+    %w[ goals projects deliverables ].each { assert_operator width.("#tree [data-line=#{it}] [data-field=title]"), :>, 220 }
+
+    visit "/configuracao/maquina"
+    find("#setup-systems summary").click
+    region = find("#setup-systems [role=region]")
+    assert_equal region.evaluate_script("this.clientWidth"), region.evaluate_script("this.scrollWidth")
+    I18n.t("setup.machine.systems.names").each_value { assert_selector "#setup-systems td", text: it, minimum: 1 }
+  end
+
+  test "keeps Continuar clear of several toasts at once" do
+    visit "/configuracao/sobre"
+    page.execute_script(<<~JS)
+      document.getElementById("toasts").innerHTML = `<div class="alert"><span>${"O passo ficou para depois. ".repeat(6)}</span><button class="btn btn-xs">Fechar</button></div>`.repeat(3)
+    JS
+    assert_onward_clear_of_the_toast
   end
 
   test "keeps Continuar clear of the toast of a shift he added" do

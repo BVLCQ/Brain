@@ -3,7 +3,7 @@
     they lead to are still empty. It keeps what every page of the owner has: his theme, the live refresh, the toasts, and
     the keys with their sheet. %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve %>
-<html lang="<%= I18n.locale %>" <%= tag.attributes(data: { theme: @shell&.data_theme }) %>>
+<html lang="<%= I18n.locale %>" class="max-lg:scroll-pb-40" <%= tag.attributes(data: { theme: @shell&.data_theme }) %>>
   <head>
     <%= render "layouts/head" %>
   </head>
@@ -28,15 +28,16 @@
       </div>
     </header>
 
-    <%# The shell's own page width (P-19), on a page outside the shell. A toast stays until he dismisses it, and Continuar is
-        the last thing on the page, at the toasts' corner: the room below keeps it clear of one. %>
-    <div class="mx-auto grid w-full max-w-6xl flex-1 content-start gap-4 px-4 pt-4 pb-28 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:px-6 lg:pt-6">
+    <%# The shell's own page width (P-19), on a page outside the shell. %>
+    <div class="mx-auto grid w-full max-w-6xl flex-1 content-start gap-4 px-4 pt-4 pb-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:px-6 lg:pt-6">
       <%= yield %>
     </div>
 
     <%# A gate's dialog over the step, when it asks for the owner's yes (gates/_dialog), as in the shell. %>
     <div id="gate"><%= render "gates/dialog", dialog: @gate if @gate %></div>
-    <%= render "layouts/shell/toasts" %>
+    <%# A toast stays until he dismisses it, so in the setup it stands off the step: beside it, in the column of the steps; and
+        on a phone, which has no such column, at the end of the page, with room of its own, so nothing stays under it. %>
+    <%= render "layouts/shell/toasts", place: "sticky bottom-2 flex max-h-[50dvh] flex-col gap-2 overflow-y-auto px-4 has-[.alert]:pb-2 lg:*:grid-flow-row lg:*:grid-cols-1 lg:*:justify-items-start lg:*:text-left lg:fixed lg:bottom-6 lg:left-[max(1.5rem,calc(50%-34.5rem))] lg:w-52 lg:px-0" %>
     <%= render "layouts/shell/cheatsheet" %>
     <%= turbo_stream_from Event::Broadcastable::STREAM %>
     <div aria-hidden="true" data-keycaps-target="layer" hidden></div>

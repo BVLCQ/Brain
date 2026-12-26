@@ -17,8 +17,8 @@ class Setup::PlanTreeTest < ActionDispatch::IntegrationTest
     assert_no_difference(COUNTS) { send_tree }
     assert_response :unprocessable_entity
     assert_select "turbo-stream[action=update][target=gate] [data-gate-act]", text: "Criar tudo o que está abaixo no seu plano, de uma vez"
-    assert_equal [ "1 objetivo, 1 projeto, 1 entregável", "novo objetivo: “Encomendas para festas”", "horizonte: 2027-06-30", "por quê: “enche a semana fraca”",
-      "projeto: “Cardápio de festas”", "entregável de “Cardápio de festas”: “Tabela de preços” · prazo: 2027-02-10" ], preview
+    assert_equal [ "1 objetivo, 1 projeto, 1 entregável", "novo objetivo: “Encomendas para festas”", "horizonte: 30/06/2027", "por quê: “enche a semana fraca”",
+      "projeto: “Cardápio de festas”", "entregável de “Cardápio de festas”: “Tabela de preços” · prazo: 10/02/2027" ], preview
 
     assert_difference [ "Goal.count", "Project.count", "Deliverable.count", "Approval.count" ], 1 do
       answer reason: "o plano do ano"

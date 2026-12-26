@@ -35,7 +35,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
       post goals_path, params: { goal: given }, headers: PAGE
     end
     assert_response :unprocessable_content
-    assert_equal [ "novo objetivo: “Encomendas para festas”", "horizonte: 2027-06-30", "por quê: “as festas pagam o forno novo”" ], preview_lines
+    assert_equal [ "novo objetivo: “Encomendas para festas”", "horizonte: 30/06/2027", "por quê: “as festas pagam o forno novo”" ], preview_lines
 
     assert_difference [ -> { Goal.count }, -> { PlanChange.count }, -> { Approval.count } ], +1 do
       post goals_path, params: { goal: given.merge(reason: REASON), gate: { ticket: ticket_in } }, headers: PAGE

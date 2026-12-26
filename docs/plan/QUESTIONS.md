@@ -46,7 +46,8 @@ has. Q-73 to Q-75 came up building the declarative package (P7-01b) and are the
 owner's: they decide whether an extension's skill goes to an agent's folder, what happens when the files of one that
 is on change, and who turns on a package that brings one. Q-78 came up building the setup's A máquina (P8-04f), is the
 owner's, and blocks no row: it decides whether Brain starts with Windows itself. Q-91 came up building the draft of the plan (P8-04i),
-is the owner's, and takes the place of Q-67.
+is the owner's, and takes the place of Q-67. Q-99 came up in the polish of the setup (P8-04k), is the owner's, and blocks no row: it
+decides whether the plan's step says "Goal" or "Objetivo".
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1222,3 +1223,17 @@ they are, with the same name and settings.
 Importing from Brain 2 is another case: it turns on the extensions of the sources it brings, as you ruled (N-09).
 
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13c.** If B or C: a small row of its own.
+
+### Q-99 In Goals e projetos, does the setup say "Goal" or "Objetivo"? (2026-12-26)
+
+The legend of the plan's step is your text, "Goal · objetivo grande → Projeto · como chegar lá → Entregável · o que sai pronto". The
+fields right under it say "Objetivo", as the rest of Brain does, so the same thing has two names on one page.
+
+| Option | Trade-off |
+|---|---|
+| **A** As it is: "Goal" in your legend, "Objetivo" in the fields | your text stays to the letter, and the legend itself says that a Goal is an "objetivo grande" ← **recommended** |
+| B "Objetivo" in both; the legend becomes "Objetivo · aonde você quer chegar" | one word on the page; your text changes, and the step's name, "Goals e projetos", keeps the other word |
+| C "Goal" in both | one word on the page and in the step's name; every other page of Brain still says "objetivo" |
+
+**Recommendation: A.** **Default until the owner answers: A, what is on `main`.** If B or C: a change of words in
+`config/locales/pt-BR/setup.yml` and the tests that quote them.

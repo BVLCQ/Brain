@@ -6,7 +6,7 @@
   <p role="alert" class="alert alert-soft alert-error"><%= errors[:nothing] %></p>
 <% end %>
 
-<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
   <%= form_with url: setup_answers_path, scope: :answers, id: "answers", class: "contents", multipart: true,
     data: { controller: "composer", action: "keydown.meta+enter->composer#send keydown.ctrl+enter->composer#send", live_keep: true, live_fresh_on_submit: true } do |form| %>
     <section class="card border border-base-300 bg-base-100 lg:row-span-2" aria-label="<%= t("setup.answers.title") %>">

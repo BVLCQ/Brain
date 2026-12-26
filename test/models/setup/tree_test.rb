@@ -144,8 +144,8 @@ class Setup::TreeTest < ActiveSupport::TestCase
 
   test "shows each line it will write, with its dates as they were read" do
     assert_equal [ "1 objetivo, 2 projetos, 2 entregáveis",
-      "novo objetivo: “Encomendas para festas”", "  horizonte: 2027-06-30", "  por quê: “enche a semana fraca”",
-      "  projeto: “Cardápio de festas”", "  entregável de “Cardápio de festas”: “Tabela de preços” · prazo: 2027-02-10",
+      "novo objetivo: “Encomendas para festas”", "  horizonte: 30/06/2027", "  por quê: “enche a semana fraca”",
+      "  projeto: “Cardápio de festas”", "  entregável de “Cardápio de festas”: “Tabela de preços” · prazo: 10/02/2027",
       "  entregável de “Cardápio de festas”: “Fotos dos bolos”", "  projeto: “Entrega própria”" ], tree_of(GOAL).plan.lines.map(&:to_s)
   end
 

@@ -332,7 +332,7 @@ pt-BR:
       sentence: "Trazer de volta o que você encerrou em %{code}: %{title}"
       refused: "%{action}: o dono encerrou %{code}, e este título só volta com a palavra dele. Para pedir: proposals.propose com kind \"outro\" e summary \"%{sentence}\"; se ele aceitar, repita este comando. Ou repasse a fala literal dele (quote)"
     undo:
-      reason: "desfeito (%{action})"
+      reason: "desfeito"
       approval_spent: "a aprovação já foi usada, e retirá-la não desfaz o que ela liberou: quando isso tem como se desfazer, o Desfazer fica na linha do próprio ato"
       refusals:
         not_undoable: "%{action}: não há como desfazer isto"
@@ -4823,7 +4823,7 @@ pt-BR:
       update:
         applying: "O servidor está sendo aplicado no job ao lado."
         done:
-          none: "Memória no modo nenhuma: o /ask usa busca, documento e original."
+          none: "Memória no modo nenhuma: as respostas usam a busca, os documentos e os originais."
           embed: "Memória no modo embed: nada sai desta máquina. %{job}"
           full: "Modo completo ligado com %{provider}; o consentimento fica em Privacidade. %{job}"
     memory_providers:

@@ -51,6 +51,9 @@ class Setup::SourceChoices
     end
   end
 
+  # Whether what he ticked was refused, so none of it is on the list.
+  def refused? = @errors.any?
+
   def count = cards.sum { it.listed.size + (it.ticked ? 1 : 0) }
 
   # Whether one of them is read by his agent, and not by Brain.
@@ -91,7 +94,16 @@ class Setup::SourceChoices
         @errors[name] = I18n.t("setup.source_choices.refusals.unticked")
       end
     rescue Brain::Error::Validation => refusal
-      @errors[name] = Form::Definition.owner_words(refusal.message)
+      @errors[name] = refused(kind, refusal)
+    end
+
+    # A short name that will not do is told by this kind's own example; the rest in Fontes' or Repositórios' words, as a sentence.
+    def refused(kind, refusal)
+      if kind && !kind.repository? && !Source::KEY.match?(name_of(kind.key).squish)
+        I18n.t("setup.source_choices.refusals.name", example: kind.target_hint.parameterize)
+      else
+        Form::Definition.owner_words(refusal.message).upcase_first
+      end
     end
 
     def listed(kind)

@@ -91,15 +91,27 @@ class Setup::SourceChoicesPageTest < ActionDispatch::IntegrationTest
 
   test "keeps what he sent beside each refusal, and lists none" do
     turn_on "google"
+    acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-antiga") }
     post PATH, params: { source_choices: { gmail: { read: "1", name: "caixa-principal" }, gcal: { read: "1", name: "Agenda <b>!" }, drive: { name: "reforma" } } }
     assert_response :unprocessable_entity
-    assert_empty Source.all
+    assert_equal [ "caixa-antiga" ], Source.pluck(:key)
     assert_select "#sources-missing", text: /Nada entrou na lista/
     assert_select "#source_gcal_name[aria-invalid=true][value='Agenda <b>!']"
-    assert_select "#source_gcal_error", text: /inválido/
+    assert_select "#source_gcal_error", text: "Use só minúsculas, números, ponto, “_” e “-”, sem espaço nem acento; por exemplo, #{Source::Kind.find("gcal").target_hint.parameterize}."
+    assert_select "[data-requires-target=count][data-on='0']", text: "2"
+    assert_select "p[role=status]", text: /com a sua marca, e nenhuma entrou na lista ainda/
     assert_select "#source_drive_error", text: /não marcou/
     assert_select "#source_gmail_read[checked]"
     assert_select "form[data-kept-form-refused-value=true]"
+  end
+
+  test "counts nothing after a refusal of a name he typed without its tick" do
+    turn_on "google"
+    acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-antiga") }
+    post PATH, params: { source_choices: { drive: { name: "reforma" } } }
+    assert_response :unprocessable_entity
+    assert_select "#source_drive_error", text: /não marcou/
+    assert_select "[data-requires-target=count], main p[role=status]", count: 0
   end
 
   test "says a kind went off since the page was drawn, and counts what stopped with it" do

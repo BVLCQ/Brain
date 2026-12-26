@@ -83,6 +83,8 @@ class SetupPlanTest < ApplicationSystemTestCase
     click_button "Aprovar e criar"
     assert_selector "[data-field=horizon][aria-invalid=true]"
     assert_equal "Prazo do objetivo", focused
+    fill_in "Título do objetivo", with: "Encomendas para festas"
+    assert_selector "[data-field=horizon][aria-invalid=true]"
     until_refreshed { acting_as(:owner) { Goal.add(title: "Cursos") } }
     assert_selector "[data-field=horizon][aria-invalid=true]"
     assert_no_axe_violations
@@ -93,6 +95,23 @@ class SetupPlanTest < ApplicationSystemTestCase
     visit "/configuracao/planejamento"
     assert_field "Título do objetivo", with: "Encomendas para festas"
     assert_field "Prazo do objetivo", with: "31/02/2027"
+  end
+
+  test "clears what was wrong with a field, and only that, once he changes it" do
+    fill_in "Título do objetivo", with: "Encomendas para festas"
+    fill_in "Prazo do objetivo", with: "31/02/2027"
+    fill_in "Prazo do entregável", with: "um dia"
+    click_button "Aprovar e criar"
+    assert_selector "[data-field=horizon][aria-invalid=true].input-error"
+    fill_in "Prazo do objetivo", with: "28/02/2027"
+    assert_no_selector "[data-field=horizon][aria-invalid], [data-field=horizon].input-error, [data-error=horizon]"
+    assert_selector "[data-line=deliverables] [data-field=due][aria-invalid=true]"
+    assert_selector "[data-line=deliverables] [data-error=due]"
+    fill_in "Prazo do entregável", with: "10/02/2027"
+    assert_no_selector "[data-error=due]"
+    assert_selector "[data-line=deliverables] [data-error=title]"
+    fill_in "Título do entregável", with: "Tabela de preços"
+    assert_no_selector "[data-line=deliverables] [role=alert]"
   end
 
   test "takes him to what was refused when it is no field's" do

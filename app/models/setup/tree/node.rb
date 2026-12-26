@@ -130,7 +130,7 @@ class Setup::Tree::Node
 
     def deliverable_line(project)
       values = { title:, project: project.title }
-      date ? Gate::Line.say("setup.trees.lines.deliverable_due", due: Gate::Line.id(date.iso8601), **values) : Gate::Line.say("setup.trees.lines.deliverable", **values)
+      date ? Gate::Line.say("setup.trees.lines.deliverable_due", due: date, **values) : Gate::Line.say("setup.trees.lines.deliverable", **values)
     end
 
     def say(key, **)

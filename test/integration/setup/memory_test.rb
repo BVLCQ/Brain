@@ -29,7 +29,7 @@ class Setup::MemoryTest < ActionDispatch::IntegrationTest
   test "keeps the mode with no job while there is no server, and comes back here" do
     assert_no_difference(-> { Run.count }) { patch settings_memory_mode_path, params: { mode: "embed", return_to: PATH } }
     assert_redirected_to PATH
-    assert_equal "Memória no modo embed: nada sai desta máquina. Agora falta instalar, neste passo.", flash[:notice]
+    assert_equal "Memória no modo embed: nada sai desta máquina. Escolher não instala nada: instalar é à parte, neste passo.", flash[:notice]
 
     get PATH
     assert_select "[data-memory-mode=embed] .badge", text: "atual"
@@ -158,7 +158,7 @@ class Setup::MemoryTest < ActionDispatch::IntegrationTest
     assert_empty lm_studio_installs, "nothing local was needed"
 
     patch settings_memory_provider_path, params: { slot: "embeddings", provider: "local", return_to: PATH }
-    assert_match(/Agora falta instalar, neste passo\./, flash[:notice])
+    assert_match(/instalar é à parte, neste passo\./, flash[:notice])
     get PATH
     assert_buttons "Instalar a memória"
     @memory_machine.answer(/ compose .* up /, true)
@@ -173,14 +173,14 @@ class Setup::MemoryTest < ActionDispatch::IntegrationTest
   # Each advice against what its button does: one that names Instalar is beside Instalar alone, and any other beside Tentar de novo.
   test "has an advice for each failure of memory's that names only a button that is there" do
     known = I18n.t("setup.failure.advice")
-    assert_empty known.keys - I18n.t("memory.runtime.failures").keys - %i[ other changed outdated ]
+    assert_empty known.keys - I18n.t("memory.runtime.failures").keys - %i[ other changed outdated server_unhealthy_embed ]
     choose "embed"
     run = memory_run(:failed)
     [ *I18n.t("memory.runtime.failures").values, "<b>outra coisa</b>" ].each do |message|
       run.steps.first.fail_with(message)
       get PATH
       cause = I18n.t("memory.runtime.failures").key(message)
-      advice = known[cause] || known[:other]
+      advice = cause == :server_unhealthy ? known[:server_unhealthy_embed] : known[cause] || known[:other]
       assert_select "[data-failure-advice]", text: advice
       assert_select "[data-step-message]", text: message
       if Setup::MemoryChoice::EARLIER.include?(cause)
@@ -191,6 +191,11 @@ class Setup::MemoryTest < ActionDispatch::IntegrationTest
         assert_match(/tente de novo|Tentar de novo/i, advice)
       end
     end
+
+    run.steps.first.fail_with(I18n.t("memory.runtime.failures.server_unhealthy"))
+    MemorySetup.current.update_columns(mode: "full")
+    assert_equal :server_unhealthy, Setup.new.memory.tap { |memory| memory.define_singleton_method(:changed?) { false } }.advice
+    assert_no_match(/chave/, known[:server_unhealthy_embed])
   end
 
   test "sends him to Atualizar, and installs nothing, when the server here is of another version" do

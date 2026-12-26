@@ -60,7 +60,7 @@ class PlanningWritesSystemTest < ApplicationSystemTestCase
       click_button "Criar objetivo"
     end
     within("dialog#gate-dialog[open]") do
-      assert_selector "[data-gate-preview]", text: "novo objetivo: “Encomendas para festas”\nhorizonte: 2027-06-30"
+      assert_selector "[data-gate-preview]", text: "novo objetivo: “Encomendas para festas”\nhorizonte: 30/06/2027"
       fill_in "Motivo (obrigatório)", with: "as festas pagam o forno novo"
       click_button "Aplicar mudança"
     end

@@ -4,7 +4,7 @@
 <%= render "configurations/routines/auto_sync", settings: @auto_sync, suggested_time: @suggested_time, next_round: @next_round,
   title: t("setup.machine.auto_sync"), day: @day, return_to: @step.path %>
 
-<div class="grid items-start gap-4 lg:grid-cols-2">
+<div class="grid gap-4 lg:grid-cols-2">
   <section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="setup-login-start">
     <div class="card-body gap-2">
       <% elsewhere = @login_start ? @login_start.elsewhere : :none %>
@@ -46,7 +46,8 @@
   <div class="collapse-content flex flex-col gap-2">
     <div class="overflow-x-auto" tabindex="0" role="region" aria-label="<%= t("setup.machine.systems.title") %>">
       <table class="table table-sm">
-        <thead>
+        <%# On a phone each system goes under the other, with its name: a third column out of sight gave no sign of itself. %>
+        <thead class="max-sm:hidden">
           <tr>
             <th scope="col"><span class="sr-only"><%= t("setup.machine.systems.what") %></span></th>
             <% t("setup.machine.systems.names").each do |system, name| %>
@@ -56,9 +57,9 @@
         </thead>
         <tbody>
           <% t("setup.machine.systems.rows").each_value do |row| %>
-            <tr>
-              <th scope="row" class="font-medium"><%= row[:name] %></th>
-              <% t("setup.machine.systems.names").each_key do |system| %><td class="<%= "bg-base-200" if system.to_s == @system %>"><%= row[system] %></td><% end %>
+            <tr class="max-sm:block">
+              <th scope="row" class="font-medium max-sm:block"><%= row[:name] %></th>
+              <% t("setup.machine.systems.names").each do |system, name| %><td class="<%= class_names("max-sm:block", "bg-base-200": system.to_s == @system) %>"><span class="block text-xs text-muted sm:hidden"><%= name %></span><%= row[system] %></td><% end %>
             </tr>
           <% end %>
         </tbody>

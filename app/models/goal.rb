@@ -30,15 +30,15 @@ class Goal < ApplicationRecord
     def addition(title:, horizon: nil, why: nil)
       title = planned_title(:added, title)
       horizon_on = DueDate.parse(horizon)
-      fields = { horizon: horizon_on&.iso8601, why: why.to_s.strip.presence }.compact
+      fields = { horizon: horizon_on, why: why.to_s.strip.presence }.compact
 
       PlanChange::Draft.new(diff: nil, lines: [ Gate::Line.say("planning.preview.goal_added", title:), *preview_lines(fields) ])
     end
 
-    # One line per field the new node is given: `horizonte: 2027-03-31`.
+    # One line per field the new node is given: `horizonte: 31/03/2027`.
     def preview_lines(fields)
       fields.map do |field, value|
-        Gate::Line.say("planning.preview.field", field: Gate::Line.say("planning.diff.fields.#{field}"), value: field == :why ? value : Gate::Line.id(value))
+        Gate::Line.say("planning.preview.field", field: Gate::Line.say("planning.diff.fields.#{field}"), value: field == :why || value.is_a?(Date) ? value : Gate::Line.id(value))
       end
     end
 

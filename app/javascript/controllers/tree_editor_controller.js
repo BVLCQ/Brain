@@ -55,6 +55,18 @@ export default class extends Controller {
     document.querySelector("[data-tree-onward]").click()
   }
 
+  // He is changing a field, so what was wrong with it goes, with its message.
+  right({ target: field }) {
+    if (!field.hasAttribute("aria-invalid")) return
+
+    const messages = document.getElementById(field.getAttribute("aria-describedby"))
+    messages?.querySelector(`[data-error="${field.dataset.field}"]`)?.remove()
+    if (messages && !messages.children.length) messages.remove()
+    field.classList.remove("input-error")
+    field.removeAttribute("aria-invalid")
+    field.removeAttribute("aria-describedby")
+  }
+
   keep() {
     const goals = this.#read(this.goalsTarget)
     goals.some((goal) => this.#filled(goal)) ? sessionStorage.setItem(KEPT, JSON.stringify(goals)) : sessionStorage.removeItem(KEPT)

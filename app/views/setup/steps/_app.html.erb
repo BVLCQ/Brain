@@ -3,8 +3,6 @@
 <%= render Demo.inside? ? "pwa/not_in_the_demo" : "pwa/install_panel", browser: @browser %>
 <% unless Demo.inside? %><p class="text-xs text-muted"><%= t("setup.app.later") %></p><% end %>
 
-<% content_for :onward do %>
-  <% onward = @setup.after(@step)&.path || root_path %>
-  <%= hotkey_link_to t("setup.app.not_now"), onward, key: "u", class: "btn btn-ghost" %>
-  <%= hotkey_link_to t("setup.frame.onward"), onward, key: "mod+enter", class: "btn btn-primary" %>
+<% content_for :later do %>
+  <%= hotkey_link_to t("setup.app.not_now"), @setup.after(@step).path, key: "u", class: "btn btn-ghost btn-sm h-auto min-h-8 max-w-full py-1 whitespace-normal" %>
 <% end %>
