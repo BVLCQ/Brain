@@ -145,7 +145,8 @@ class SetupDemoSystemTest < ApplicationSystemTestCase
   test "asks where the demo stands as often as each state needs, on the card the page keeps" do
     demo_says(state: "preparing", step: "content")
     on_the_card
-    page.execute_script("window.asked = []; const set = setInterval; window.setInterval = (look, every) => { asked.push(every); return set(look, every) }")
+    # Turbo's progress bar has a timer of its own, of 300 ms, on a page that is slow to come: it is not the card's.
+    page.execute_script("window.asked = []; const set = setInterval; window.setInterval = (look, every) => { if (every !== 300) asked.push(every); return set(look, every) }")
     folder = demo_ready
     assert_selector "[data-demo=ready]", wait: 15
     assert_equal [ 10_000 ], page.evaluate_script("asked"), "seldom through the hours it is ready"
