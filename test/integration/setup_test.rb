@@ -78,14 +78,14 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/configuracao"
   end
 
-  test "draws the frame with the ways to begin and no trace of the import" do
+  test "draws the frame with the ways to begin, the import's among them" do
     get "/configuracao/inicio"
 
     assert_select "h1", count: 1, text: "Bem-vindo ao Brain"
     assert_select "nav [aria-current=step]", text: "Boas-vindas"
     assert_equal (1..Setup.new.steps.size).map(&:to_s), css_select("[data-step]").map { it["data-content"] }
-    assert_equal %w[ novo ver-a-demo ], css_select("[data-beginning]").map { it["data-beginning"] }
-    assert_select "main", text: /importa|em breve/i, count: 0
+    assert_equal %w[ novo brain2 ver-a-demo ], css_select("[data-beginning]").map { it["data-beginning"] }
+    assert_select "main", text: /em breve/i, count: 0
     assert_select "a[href='/configuracao/voce'][aria-keyshortcuts='Meta+Enter Control+Enter']", text: "Continuar"
     assert_select "a[href='/'][aria-keyshortcuts=q]", text: "Sair e continuar depois"
   end
@@ -108,7 +108,7 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
     Brain::Extensions::Points.new(registry, registry.manifest("batches")).wizard_step :mudanca, label: "batches.wizard.label", template: "batches/wizard/step", at: :inicio
 
     get "/configuracao/inicio?caminho=mudanca"
-    assert_select "[data-beginning=mudanca] a[aria-current=true][aria-keyshortcuts=b]", text: "Escolhido"
+    assert_select "[data-beginning=mudanca] a[aria-current=true][aria-keyshortcuts=c]", text: "Escolhido"
     assert_not Brain::Extensions.on?("batches")
     # It asks for a door the first time, so its dialog comes before; once he consented, Continuar turns it on at once.
     onward = css_select("main footer a[aria-keyshortcuts^=Meta]").sole

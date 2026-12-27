@@ -1993,6 +1993,7 @@ pt-BR:
       unavailable: "Este Brain não foi instalado nesta máquina: não há versão para trocar."
       running: "Já há uma atualização em andamento."
       restoring: "Uma restauração está em andamento: espere ela terminar para atualizar."
+      importing: "A importação do Brain 2 está em andamento: espere ela terminar para atualizar."
     refusals:
       agent: "Atualizar é só do dono, na tela Atualização: um agente não atualiza o Brain, nem repassando o pedido do dono."
       unattended: "Atualizar é só do dono, na tela Atualização: nada atualiza o Brain sem ele presente."
@@ -5740,6 +5741,9 @@ pt-BR:
           linux: "Linux"
           other: "outro sistema"
         one_process: "um processo só"
+        import: "Importar do Brain 2"
+        import_note: "Traz o que você já tem no Brain 2, uma vez, e mostra a conferência."
+        import_open: "Abrir a importação"
         danger: "Zona de perigo"
         uninstall: "Desinstalar"
         uninstall_note: "Pergunta item a item. Seus dados ficam, a menos que você marque e digite o nome da pasta."

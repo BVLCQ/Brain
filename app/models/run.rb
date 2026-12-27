@@ -227,6 +227,12 @@ class Run < ApplicationRecord
     update!(arguments: arguments.merge("draft" => draft).compact)
   end
 
+  # Keeps the report of a Brain 2 import (Brain2::Import), in the transaction that imports. The run's own bookkeeping
+  # (record_session).
+  def record_import(report)
+    update!(arguments: arguments.merge("report" => report))
+  end
+
   def active?
     queued? || running?
   end

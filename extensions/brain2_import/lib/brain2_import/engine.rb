@@ -8,6 +8,7 @@ module Brain2Import
 
     def self.register_points(ext)
       ext.instance_import :brain2, with: "Brain2Import::Arrival"
+      ext.wizard_step :brain2, label: "brain2_import.step.label", template: "brain2_import/steps/begin", at: :inicio
     end
   end
 end

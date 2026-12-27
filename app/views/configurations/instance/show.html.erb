@@ -1,7 +1,7 @@
 <%# Instância, the owner's pick D of `cfg-instancia` ("Zona de perigo separada"): this installation and the support bundle
     on top; leaving Brain sits below, in a marked zone far from a distracted click, and Desinstalar opens its gate above
     both (spec/08 §9). The data folder's path and the command stay off the screen (L-07); the gate names the folder only
-    by its name, which the owner types to delete it. The import from Brain 2 (O-04) comes with its extension (P9). %>
+    by its name, which the owner types to delete it. The import from Brain 2 (O-04) is here while its extension is on. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -28,6 +28,18 @@
     </div>
   </div>
 </section>
+
+<% if @importable %>
+  <section class="card card-border bg-base-100" aria-labelledby="instance-import" data-instance-import>
+    <div class="card-body flex-row flex-wrap items-center gap-3">
+      <div class="min-w-0 flex-1 basis-64">
+        <h2 id="instance-import" class="card-title text-base"><%= t(".import") %></h2>
+        <p class="text-sm text-muted"><%= t(".import_note") %></p>
+      </div>
+      <%= hotkey_link_to t(".import_open"), settings_instance_import_path, key: "i", class: "btn btn-sm" %>
+    </div>
+  </section>
+<% end %>
 
 <section class="card card-border border-error bg-base-100" aria-labelledby="instance-danger" data-danger-zone>
   <div class="card-body gap-4">

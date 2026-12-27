@@ -25,7 +25,8 @@ class Export::Drive
     # - another send, of any export: two could reach one Doc, and the second would go by what the first is changing;
     # - a restore, until what it came to is told. The Doc would be written, and the only Brain that knows it would be the one put
     #   away: the one that comes would make a second Doc in silence. So a restore waits for a send too (Backup::Restore);
-    # - an update, which stops Brain: cut in the middle, the send costs him a look at Drive and another yes.
+    # - an update, which stops Brain: cut in the middle, the send costs him a look at Drive and another yes;
+    # - the import of a Brain 2, which holds the database: what the send did could not be written down.
     #
     # Beside the rest it goes. A copy only reads, and one made meanwhile says what is true, that nothing confirms the send. An
     # Auto-sync opens no door, and what it changes in the record is not in the text he approved. A door's agent reaches neither
@@ -34,6 +35,7 @@ class Export::Drive
       if Run.at_work(RUN, but:) then I18n.t("exports.refusals.drive_at_work")
       elsif Backup::Restore.unsettled? then I18n.t("exports.refusals.drive_restoring")
       elsif Update.job.running? then I18n.t("exports.refusals.drive_updating")
+      elsif Brain2::Import.at_work? then I18n.t("exports.refusals.drive_importing")
       end
     end
 

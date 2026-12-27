@@ -1,0 +1,24 @@
+<%# Importar do Brain 2 › Relatório de conferência, the owner's pick D of `imp-relatorio` ("Veredito primeiro"): one sentence says
+    whether it matches and what to look at; the tables are folded below. While it runs, or when it stopped, the live job is here. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%= render "configurations/imports/tabs", here: :report %>
+
+<% if @run && (@report.nil? || !@run.succeeded?) %>
+  <% note = if @run.interrupted? then t(".interrupted")
+     elsif @run.active? then t(".running")
+     else t(".stopped")
+     end %>
+  <%= render "runs/run", run: @run, note: %>
+<% end %>
+
+<% if @report %>
+  <%= render "configurations/imports/report", report: @report %>
+<% elsif @run.nil? %>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="import-none" data-import-none>
+    <div class="card-body gap-2">
+      <h2 id="import-none" class="font-semibold"><%= t(".none") %></h2>
+      <p class="text-sm"><%= t(".none_note") %></p>
+    </div>
+  </section>
+<% end %>

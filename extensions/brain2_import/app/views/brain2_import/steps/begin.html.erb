@@ -1,0 +1,7 @@
+<%# The way to begin that this extension brings to the setup (O-04): what the import does, and the way to its page. %>
+<section class="card border border-base-300 bg-base-100" data-import-begin>
+  <div class="card-body gap-3 text-sm">
+    <% t("brain2_import.step.lines").each do |line| %><p><%= line %></p><% end %>
+    <div><%= link_to t("brain2_import.step.open"), "/configuracoes/instancia/importar", hotkey_options("i", class: "btn btn-sm btn-primary") %></div>
+  </div>
+</section>

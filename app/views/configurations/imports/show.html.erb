@@ -1,0 +1,64 @@
+<%# Importar do Brain 2 › Origem, the owner's pick A of `imp-origem` ("Uma página em seções"): the folder, what each part of Brain 2
+    becomes and the extensions that come on, top to bottom, with one button at the end. The button looks at the folder and opens
+    the gate with what is there; nothing is read before it, and Brain suggests no folder. What the pick calls Segredos is P9-02's:
+    until then the page says that keys and passwords do not come. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%= render "configurations/imports/tabs", here: :origin %>
+
+<% if @report %>
+  <div role="status" class="alert alert-soft alert-success flex-wrap text-sm" data-import-done>
+    <span class="min-w-0 flex-1"><%= t(".done", at: settings_time(@report.at)) %></span>
+  </div>
+<% elsif @busy %>
+  <div role="status" class="alert alert-soft alert-info flex-wrap text-sm" data-import-running>
+    <span class="min-w-0 flex-1"><%= t(".running") %></span>
+  </div>
+<% elsif @records %>
+  <div role="note" class="alert alert-soft alert-warning text-sm" data-import-refused="records"><span class="min-w-0"><%= t("imports.refusals.has_records") %></span></div>
+<% end %>
+
+<%= form_with url: settings_instance_import_path, method: :post, class: "flex flex-col gap-4", data: { import_form: true } do %>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="import-origin">
+    <div class="card-body gap-3">
+      <h2 id="import-origin" class="font-semibold"><%= t(".origin") %></h2>
+      <% unless @report || @records %>
+        <label class="flex flex-col gap-1">
+          <span class="text-sm font-medium"><%= t(".folder") %></span>
+          <%= text_field_tag :brain2_folder, @typed, class: class_names("input w-full max-w-md font-mono", "input-error": @refusal), maxlength: LocalFolder::MAX_LENGTH, autocomplete: "off",
+            autocapitalize: "none", autocorrect: "off", spellcheck: false, disabled: @busy, id: "import-folder", aria: { describedby: "import-folder-note", invalid: @refusal.present? } %>
+          <span id="import-folder-note" class="text-xs text-muted"><%= t(".folder_note") %></span>
+        </label>
+      <% end %>
+      <% if @refusal %>
+        <div role="alert" class="alert alert-soft alert-error text-sm" data-import-refusal><span class="min-w-0 wrap-anywhere"><%= @refusal %></span></div>
+      <% end %>
+      <table class="table table-sm">
+        <thead><tr><th scope="col"><%= t(".part") %></th><th scope="col"><%= t(".becomes") %></th></tr></thead>
+        <tbody>
+          <% t(".parts").each_value do |part| %><tr><td><%= part[:from] %></td><td><%= part[:to] %></td></tr><% end %>
+        </tbody>
+      </table>
+      <p class="text-sm" data-import-secrets><%= t(".secrets") %></p>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="import-extensions">
+    <div class="card-body gap-3">
+      <h2 id="import-extensions" class="font-semibold"><%= t(".extensions") %></h2>
+      <ul class="flex flex-wrap gap-1">
+        <% @holders.each do |title, on| %>
+          <li class="<%= class_names("badge badge-sm h-auto", on ? "badge-soft badge-success" : "badge-ghost") %>"><%= on ? t(".already_on", title:) : t(".comes_on", title:) %></li>
+        <% end %>
+      </ul>
+      <p class="text-xs text-muted"><%= t(".extensions_note") %></p>
+    </div>
+  </section>
+
+  <% unless @report || @records %>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= button_tag t(".submit"), **hotkey_options("mod+enter", type: "submit", name: nil, class: "btn btn-primary", disabled: @busy, data: { command: "brain2-import" }) %>
+      <span class="text-xs text-muted"><%= t(".submit_note") %></span>
+    </div>
+  <% end %>
+<% end %>

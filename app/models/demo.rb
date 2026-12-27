@@ -28,7 +28,10 @@ class Demo
     def available? = !inside? && availability.call
 
     # Whether Boas-vindas speaks of the demo at all: not in the demo, nor in the preview, which is the bakery already.
-    def offered? = !inside? && !Rails.configuration.x.preview
+    def offered? = !for_show?
+
+    # Whether this very Brain holds the bakery for show, in the demo or the preview: it takes nobody's own records.
+    def for_show? = inside? || Rails.configuration.x.preview
 
     # The demo there is: the one that runs, or else what is left of one that died, which has something to tell. In the demo, itself.
     def current

@@ -1,0 +1,87 @@
+# Configurações › Instância › Importar do Brain 2 (O-04, C-07; the owner's picks A of `imp-origem` and D of `imp-relatorio`): the
+# folder, the gate that says what was found in it, the live job, and the report. The owner's in person alone: it is no command, so
+# no catalog, CLI or MCP has it. With no importer on there is no such page.
+class Configurations::ImportsController < Configurations::BaseController
+  # The backup's lock comes before SQLite's one write lock (through_gate), which the gate then takes itself.
+  skip_around_action :hold_gate
+  before_action :require_importer
+
+  GATE = Brain::Commands::Declaration.build("brain2.import", controller_path: "configurations/imports", action: "create", kind: :owner_act, gate: :confirm,
+    irreversible: true, params: { brain2_folder: { type: :string, max: LocalFolder::MAX_LENGTH } }, example: {}, ui: true)
+
+  # The field's own schema. What the folder is refused for names it, so that one is answered before Rails logs it (through_gate).
+  rescue_from(Brain::Error::Usage) { |refusal| refuse_beside refusal.message }
+
+  def show
+    load_page
+  end
+
+  def create
+    Brain2::Import.start(**found.to_h.symbolize_keys)
+    redirect_to report_settings_instance_import_path, status: :see_other
+  end
+
+  def report
+    @report, @run = Brain2::Import.report, Brain2::Import.last_run
+  end
+
+  private
+    def require_importer
+      raise ActionController::RoutingError, "no importer is on" unless Brain2::Import.importer
+    end
+
+    def declared_command = (GATE if action_name == "create")
+
+    # No token opens it, so a token's write meets the form's own check, as on every page of his (spec/01 §8).
+    def verified_request?
+      super && (request.get? || bearer_token.blank? || !protect_against_forgery?)
+    end
+
+    def refuse_unknown_format
+      raise ActionController::UnknownFormat unless request.format.html?
+    end
+
+    # No copy or restore begins between what the ticket is compared with and the start.
+    def through_gate(&)
+      Backup::Restore.exclusively { super }
+    rescue Brain::Extensions::Refused, Brain::Error::Validation => refusal
+      refuse_beside refusal.message
+    end
+
+    # The folder is read before the gate's transaction, so nobody who writes waits for it.
+    def prepare_gated_act = found
+
+    def found
+      @found ||= begin
+        # Cancelar opens the page again, which shows him what he typed; one too long for the session's cookie he types again.
+        typed = @checked_params["brain2_folder"].to_s
+        flash[:brain2_folder] = typed if typed.bytesize <= 1.kilobyte
+        Brain2::Import.refuse :has_records if Brain2::Import.records?
+        if (busy = Brain2::Import.busy)
+          raise Brain::Error::Validation.new(busy, field: "folder")
+        end
+
+        Brain2::Import::Found.new(**Brain2::Import.look(@checked_params["brain2_folder"]).symbolize_keys)
+      end
+    end
+
+    def gate_words = { act: t("imports.gate.act"), when_text: t("imports.gate.when") }
+    def gate_payload = found.to_h
+
+    def gate_preview
+      found.lines
+    end
+
+    def refuse_beside(message)
+      @refusal = message
+      load_page
+      render :show, status: :unprocessable_entity
+    end
+
+    def load_page
+      @report, @run = Brain2::Import.report, Brain2::Import.last_run
+      @records, @busy = Brain2::Import.records?, Brain2::Import.at_work?
+      @typed = params[:brain2_folder].presence || flash[:brain2_folder] || @run&.arguments&.dig("folder")
+      @holders = Brain::Extensions.registry.entries(:import_entry).map { [ Brain::Extensions.registry.manifest(it.extension).title, Brain::Extensions.on?(it.extension) ] }
+    end
+end

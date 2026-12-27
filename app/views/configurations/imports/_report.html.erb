@@ -1,0 +1,56 @@
+<% warnings = report.file_warnings + report.record_warnings %>
+<%= tag.div role: "status", class: class_names("alert alert-soft items-start", report.match? ? "alert-success" : "alert-warning"), data: { import_verdict: report.match? ? "match" : "differs" } do %>
+  <div class="min-w-0">
+    <p class="font-medium"><%= t(report.match? ? "configurations.imports.report_body.match" : "configurations.imports.report_body.differs", here: report.events_here, read: report.events_read) %></p>
+    <p class="text-sm" data-import-warnings><%= t("configurations.imports.report_body.warnings", count: warnings) %> <%= t("configurations.imports.report_body.stays") %></p>
+  </div>
+<% end %>
+<p class="text-sm text-muted" data-import-source><%= t(report.version ? "configurations.imports.report_body.source" : "configurations.imports.report_body.source_unknown", folder: report.folder, version: report.version, at: settings_time(report.at)) %></p>
+<div class="flex flex-wrap gap-2">
+  <%= hotkey_link_to t("configurations.imports.report_body.home"), root_path, key: "h", class: "btn btn-sm btn-primary" %>
+  <%= hotkey_link_to t("configurations.imports.report_body.setup"), setup_path, key: "c", class: "btn btn-sm" %>
+</div>
+
+<%= render layout: "configurations/imports/fold", locals: { key: "open", title: t("configurations.imports.report_body.open"), differs: !report.same?(report.open) } do %>
+  <%= render "configurations/imports/compared", rows: report.open.transform_keys { t(it, scope: "imports.open") } %>
+<% end %>
+<%= render layout: "configurations/imports/fold", locals: { key: "records", title: t("configurations.imports.report_body.records"), differs: !report.same?(report.records) } do %>
+  <%= render "configurations/imports/compared", rows: report.records.transform_keys { Brain::Extensions.registry.manifest(it)&.title || t(it, scope: "imports.records") } %>
+  <% if report.adjusted.any? %>
+    <p class="mt-3 text-sm font-medium"><%= t("configurations.imports.report_body.adjusted") %></p>
+    <% report.adjusted.each do |rule, records| %><%= render "configurations/imports/names", text: t(rule, scope: "imports.adjusted", count: records["count"]), list: records %><% end %>
+  <% end %>
+<% end %>
+<%= render layout: "configurations/imports/fold", locals: { key: "goals", title: t("configurations.imports.report_body.goals") } do %>
+  <table class="table table-sm">
+    <thead><tr><th scope="col"><%= t("configurations.imports.report_body.goal") %></th><th scope="col"><%= t("configurations.imports.report_body.progress") %></th><th scope="col"><%= t("configurations.imports.report_body.health") %></th></tr></thead>
+    <tbody>
+      <% report.goals.each do |goal| %>
+        <tr><td><%= link_to goal["code"], goal_path(goal["code"]), class: "b-code" %></td><td><%= goal["progress"] ? "#{goal["progress"]}%" : "–" %></td><td><%= t(goal["health"], scope: "planning.health.levels") %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p class="text-xs text-muted"><%= t("configurations.imports.report_body.goals_note") %></p>
+<% end %>
+<%= render layout: "configurations/imports/fold", locals: { key: "files", title: t("configurations.imports.report_body.files", count: report.file_warnings), differs: !report.files_add_up? } do %>
+  <% files = report.files %>
+  <ul class="flex flex-col gap-1 text-sm">
+    <li class="font-medium"><%= t("configurations.imports.report_body.found", count: files["found"]) %></li>
+    <li><%= t("configurations.imports.report_body.copied", count: files["copied"]) %></li>
+  </ul>
+  <%= render "configurations/imports/names", text: t("configurations.imports.report_body.repeated", count: files["repeated"]["count"]), list: files["repeated"] if files["repeated"]["count"].positive? %>
+  <% files["left_out"].each do |reason, list| %><%= render "configurations/imports/names", text: t(reason, scope: "imports.found.left_out", count: list["count"]), list: %><% end %>
+  <%= render "configurations/imports/names", text: t("configurations.imports.report_body.missing", count: files["missing"]["count"]), list: files["missing"] if files["missing"]["count"].positive? %>
+  <p class="mt-2 text-xs text-muted"><%= t("configurations.imports.report_body.outside") %></p>
+<% end %>
+<%= render layout: "configurations/imports/fold", locals: { key: "events", title: t("configurations.imports.report_body.events"), differs: !report.same?(report.events) } do %>
+  <%= render "configurations/imports/compared", rows: report.events %>
+<% end %>
+<%= render layout: "configurations/imports/fold", locals: { key: "codes", title: t("configurations.imports.report_body.codes"), differs: report.conflicts["count"].positive? } do %>
+  <table class="table table-sm">
+    <thead><tr><th scope="col"><%= t("configurations.imports.report_body.prefix") %></th><th scope="col"><%= t("configurations.imports.report_body.last") %></th></tr></thead>
+    <tbody><% report.codes.each do |prefix, last| %><tr><td class="font-mono text-xs"><%= prefix %></td><td><%= last %></td></tr><% end %></tbody>
+  </table>
+  <p class="text-xs text-muted"><%= t("configurations.imports.report_body.codes_note", legacy: report.legacy_codes) %></p>
+  <%= render "configurations/imports/names", text: t("configurations.imports.report_body.conflicts", count: report.conflicts["count"]), list: report.conflicts if report.conflicts["count"].positive? %>
+<% end %>

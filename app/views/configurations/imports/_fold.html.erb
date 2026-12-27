@@ -1,0 +1,6 @@
+<%# A part of the report. One that differs is open and says so: the verdict sends him to it. %>
+<% differs = local_assigns.fetch(:differs, false) %>
+<%= tag.details class: "collapse collapse-arrow border border-base-300 bg-base-100", open: differs, data: { import_part: key } do %>
+  <summary class="collapse-title font-medium"><%= title %><% if differs %> <span class="badge badge-sm badge-soft badge-error"><%= t(".different") %></span><% end %></summary>
+  <div class="collapse-content min-w-0"><%= yield %></div>
+<% end %>

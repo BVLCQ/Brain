@@ -97,6 +97,9 @@ class AutoSync::ScheduleTest < ActiveSupport::TestCase
     with_zone("UTC") do
       schedule(times: [], catch_up: true)
       travel_to at(MONDAY, "03:40")
+      importing = acting_as(:owner) { Run.create!(kind: Brain2::Import::KIND, arguments: {}, presence: "owner", actor_kind: "user") }
+      assert_nil acting_as(:system) { AutoSync::Schedule.tick(settings: settings(times: []), shifts: Shift.ordered.to_a) }, "it waits for the import"
+      importing.update!(status: Run::STATUSES[:canceled])
       run = acting_as(:system) { AutoSync::Schedule.tick(settings: settings(times: []), shifts: Shift.ordered.to_a) }
 
       assert run

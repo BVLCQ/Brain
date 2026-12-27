@@ -1,0 +1,9 @@
+<table class="table table-sm">
+  <thead><tr><th scope="col"><%= t(".what") %></th><th scope="col">Brain 2</th><th scope="col">Brain 3</th><th scope="col"><span class="sr-only"><%= t(".verdict") %></span></th></tr></thead>
+  <tbody>
+    <% rows.each do |name, (read, here)| %>
+      <tr><td class="wrap-anywhere"><%= name %></td><td><%= read %></td><td><%= here %></td>
+        <td><span class="<%= class_names("badge badge-sm badge-soft", read == here ? "badge-success" : "badge-error") %>"><%= read == here ? t(".same") : t(".different") %></span></td></tr>
+    <% end %>
+  </tbody>
+</table>

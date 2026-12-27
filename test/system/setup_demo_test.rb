@@ -80,7 +80,7 @@ class SetupDemoSystemTest < ApplicationSystemTestCase
     Demo.spawner = @said_before.second
     on_the_card
     find("main h1").click
-    press "b"
+    press "c"
     assert_selector "[data-beginning=ver-a-demo] a[aria-current=true]", text: "Escolhido"
     assert_page_settled
     find("main h1").click
@@ -91,7 +91,7 @@ class SetupDemoSystemTest < ApplicationSystemTestCase
     folder = demo_folders.sole
 
     find("main h1").click
-    demo = window_opened_by { press "b" }
+    demo = window_opened_by { press "c" }
     within_window(demo) do
       assert_selector "h1", text: "Início", wait: 60
       assert_equal folder.status["port"], URI(current_url).port

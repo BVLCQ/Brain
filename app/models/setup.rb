@@ -52,9 +52,10 @@ class Setup
       end
   end
 
-  # The ways to begin that extensions bring to Boas-vindas, on or off: choosing one turns it on (ADR-0031 item 6).
+  # The ways to begin that extensions bring to Boas-vindas, on or off: choosing one turns it on (ADR-0031 item 6). A Brain
+  # that is there for show has none.
   def beginnings
-    @beginnings ||= Brain::Extensions.registry.entries(:wizard_step).select { it.attributes[:at] == :inicio }.map { Step.of(it) }
+    @beginnings ||= Demo.for_show? ? [] : Brain::Extensions.registry.entries(:wizard_step).select { it.attributes[:at] == :inicio }.map { Step.of(it) }
   end
 
   # Memória is there only while a memory extension is on (U7). An extension's step comes with the connections, before what is about this computer.

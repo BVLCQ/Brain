@@ -1,0 +1,8 @@
+<%# What stayed out or was adjusted, with its reason, and the names of it: they are his files' and records', never Brain's words. %>
+<div class="mt-2 text-sm">
+  <p><%= text %></p>
+  <ul class="max-h-48 overflow-auto font-mono text-xs text-muted" tabindex="0" aria-label="<%= text %>">
+    <% list["names"].each do |name| %><li class="wrap-anywhere"><%= Gate::Line::Marks.visible(name.to_s) %></li><% end %>
+  </ul>
+  <% list["rest"].each do |folder, count| %><p class="wrap-anywhere text-xs text-muted"><%= t(".more", count:, folder: Gate::Line::Marks.visible(folder)) %></p><% end %>
+</div>

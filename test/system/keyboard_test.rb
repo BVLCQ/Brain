@@ -603,6 +603,7 @@ class KeyboardWithPortfolioTest < KeyboardTest
     acting_as(:owner) do
       extensions(:processes).turn_on
       extensions(:opportunities).turn_on
+      Extension.turn_on("brain2_import")
     end
     visit "/"
     assert_selector "nav a[href='/portfolio'] [data-nav-number]", text: "5"

@@ -26,6 +26,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
 
   setup do
     acting_as(:owner) { extensions(:opportunities).turn_on && extensions(:focus).turn_on }
+    turn_on "brain2_import"
     get dev_session_path
   end
 

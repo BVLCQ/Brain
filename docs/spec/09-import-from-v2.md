@@ -13,22 +13,41 @@ database (C-08). The whole instance is read before anything is written, and ever
 transaction: the Core's records, then each extension's (`processes`, then `opportunities`), then the doc links that
 name them, then every Brain 2 event as history. The switch (§4) is offered only on a 3.0 that ships the whole of N-08.
 
+**In the app (P9-01).** The page is Configurações › Instância › Importar do Brain 2, reached from Instância and from Boas-vindas,
+and there only while `brain2_import` is on; it is the owner's in person alone, and no command. He types the folder: Brain neither
+searches for one nor suggests one. The button looks at it, writes nothing, and opens a gate with what is there: the version, the
+events, goals, documents and sources in counts, the extensions that come on, and what stays out with its reason: of the plan,
+the config and the events too, each kind with its count and its first five names. His yes binds a
+fingerprint of the folder (each part's path, size, times and file number), so another state of it asks again; the job takes it
+again before it writes and before it commits.
+
+- **Read only.** Nothing is written in his folder, not even a lock. Its five parts are followed through a link only while it stays
+  inside; a link among the documents is left out. `config/.env` is never opened.
+- **Refused, in words:** a folder that is not a Brain 2 or has no history, a line that does not read (with its number), a part that
+  leads outside, cannot be read, is no file or has invalid text (named, never quoted), no room on the disk, and a Brain that already has a record of any kind (never a mix, C-08;
+  P9-01c replaces it). A newer Brain 2 is said, and what this Brain does not know is kept as history.
+- **One at a time,** and never beside a backup, a restore, an update, a send to Drive or an Auto-sync round, both ways round.
+- **All or nothing.** The records, the events and the report are one transaction. The files are named in a journal before they are
+  copied, and the ones a crash leaves go when a worker starts or the import is taken up again, which begins it anew.
+
 ## 1. What is read
 
 | Brain 2 part | Path (inside the Brain 2 checkout) | Becomes |
 |---|---|---|
 | Ledger | `vault/PROCESSED/_ledger/events.jsonl` | the models ([`02`](02-domain-model.md)), plus every event imported as history (`v2_<type>`, the original envelope in `particulars.v2`) |
-| Planning | `vault/PLANNING/goals.md`, `log.md` | `Goal` / `Project` / `Deliverable`, `PlanChange` history |
-| Profile | `vault/PROFILE/` | `Profile` (the curated text) |
+| Planning | `vault/PLANNING/goals.md`, `log.md` | `Goal` / `Project` / `Deliverable`, `PlanChange` history. What Brain 2's parser passes over (a project outside a goal, a deliverable outside a project, a line or a detail it does not know) is left out and named |
+| Profile | `vault/PROFILE/` | `Profile` (the curated text: the `.md` files at its top; any other file there is left out and named) |
 | Originals | `vault/RAW/**` (by year, month and type) | `Original` records with files **copied** into Active Storage ([ADR-0006](../adr/0006-originals-in-active-storage.md); symlinks skipped; still under Active Storage's random keys until the importer writes the `<AAAA>/<MM>/<kind>/` keys of the ADR's Amendment §4, so run `bin/rails originals:move_to_folders` after an import); kind from the type folder; capture date from the path, at noon of the month's first day in the machine's zone (B-14), and every day read back from it is read in that zone |
-| Artifacts | `vault/PROCESSED/<year>/<month>/*.md` | `Artifact` records linked to their originals (through `artifact.added.raw`); an artifact with no day of its own takes its original's capture day |
-| Notes and narratives | `vault/FRESH/notes/`, inbox notes | `Narrative` and note originals |
-| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14; a lunch break splits the day in two), sources → `Source` (`enabled` is read as Brain 2's `watch.is_enabled`: a TOML boolean as it is; a string is on only when it says so, so `no`/`off`/`disabled`/`false` and anything unknown are `false`; no `enabled` is on; a window Brain cannot read becomes `1d`, and the report says so; the fields that say what is read become one line, `target`, and the report names each field that did not come; the source comes switched off when one of them may have narrowed what is read, ADR-0019 item 34), memory setup, doors |
+| Artifacts | `vault/PROCESSED/<year>/<month>/*.md` | `Artifact` records linked to their originals (through `artifact.added.raw`); an artifact with no day of its own takes its original's capture day. **The text of the file does not come:** the ledger has its title and summary alone, and Brain 3's artifact has no body. It is the agent's own writing and no rendering (Brain 2's `AGENTS.md`), so the gate and the report name each one |
+| Notes and narratives | `vault/FRESH/notes/` | **not imported**: no event names them. The gate counts them and the report names each one |
+| Anything else in `vault/` and `config/` | | **not imported**, and named: `vault/reports/`, a loose file, another file under `config/`. Outside those two folders the import looks at nothing, and the report says so |
+| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14; a lunch break splits the day in two), sources → `Source` (`enabled` is read as Brain 2's `watch.is_enabled`: a TOML boolean as it is; a string is on only when it says so, so `no`/`off`/`disabled`/`false` and anything unknown are `false`; no `enabled` is on; a window Brain cannot read becomes `1d`, and the report says so; the fields that say what is read become one line, `target`, and the report names each field that did not come; the source comes switched off when one of them may have narrowed what is read, ADR-0019 item 34), memory setup, doors. Every other setting is left out and named, never its value |
 | Secrets | `config/.env` | **not read by default**. The import lists the secret *names* it found, and the owner re-enters them, or lets Brain import them encrypted with one explicit click. The values are never shown or logged. |
 
 The following are **not** imported:
 
 - `FRESH/` views, the dashboard HTML and the `FRESH/_index` search index (all derived);
+- `vault/logs/`, lock files and the `*.example` files of `config/` (Brain 2's own);
 - service units and Brain 2's memory bank. The memory is rebuilt (H-02, [`05`](05-memory.md) §2).
 
 ## 2. Rules carried from the Brain 2 ledger
@@ -56,7 +75,19 @@ can recognise:
 - goals with their progress and health, computed by Brain 3 beside Brain 2's own numbers when Brain 2's Python is
   available;
 - codes: highest per prefix, legacy forms found, conflicts (none expected);
+- records by kind: **every** kind an import writes, the extensions' too, what the folder holds against what is here. The Core counts
+  both sides again from the ledger, the plan and the config (`Brain2::Tally`); an importer is never asked. Tests walk the registry's
+  importers, the ledger's event types and the tables an import wrote, so a kind that is not compared fails;
+- what changed or stayed out, by its rule and by name: of the plan, the config, and what a record cites that Brain 2 does not have;
 - files: originals copied, skipped (too large, with the limit shown) and missing.
+
+The owner puts Brain 2 away on the strength of this report, so nothing of the folder is left out without the gate and the report
+naming it.
+
+In the app the report is kept on the import's own run and stays readable while the extension is on. One sentence says whether it
+matches ("Tudo bate" only when every event, record, open item and file does, and no code was used twice); the tables are folded under
+it, one that differs open and marked, and every list of what stayed out adds up to what was found: found = copied + the same as
+another + left out, each with its reason. Until P9-01d the goals' numbers are Brain 3's alone, and the page says so (Q-111).
 
 The report never leaves the machine and never goes into the repository. `bin/rails import:check <folder>` imports
 into a fresh SQLite database with its own file store, in a folder of its own under `BRAIN_IMPORT_CHECK_DIR` (or the

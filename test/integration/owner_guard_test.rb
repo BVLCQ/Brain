@@ -12,6 +12,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # `processes` extension, whose command's form is an owner page (P3-11a).
   setup :turn_on_test_extension
   setup { acting_as(:owner) { extensions(:processes).turn_on } }
+  setup { turn_on "brain2_import" }
 
   # The command layer's JSON face (ADR-0002): every declared command, whose controller opens its action to agents and
   # checks the token's scope and voice (Commandable). The catalog is the one list; Saúde's checks are `brain health

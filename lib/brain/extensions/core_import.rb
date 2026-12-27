@@ -90,7 +90,7 @@ module Brain
         end
 
         def refuse_stale
-          raise Refused.new(:import_not_fresh, field: "database") if ::Person.exists? || ::Event.where("action LIKE 'v2\\_%' ESCAPE '\\'").exists?
+          raise Refused.new(:import_not_fresh, field: "database") if ::Brain2::Import.records?
         end
     end
   end

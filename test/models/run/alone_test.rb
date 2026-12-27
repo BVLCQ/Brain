@@ -106,6 +106,7 @@ class Run::AloneTest < ActiveSupport::TestCase
         "auto_sync" => [ I18n.t("auto_sync.refusals.running"), %w[ auto_sync ] ],
         "inbox_dump" => [ I18n.t("inbox_dump.refusals.running"), %w[ inbox_dump ] ],
         "backup" => [ I18n.t("backups.refusals.running"), %w[ backup ] ],
+        "brain2_import" => [ I18n.t("imports.refusals.running"), %w[ brain2_import ] ],
         "export_send" => [ I18n.t("exports.refusals.drive_at_work"), %w[ export_send ] ],
         "connection_probe" => [ I18n.t("configurations.connection_probes.create.already_running"), %w[ connection_probe ] ],
         "setup_draft" => [ I18n.t("setup.drafts.refusals.running"), %w[ setup_draft ] ],

@@ -9,12 +9,12 @@ class SetupDemoTest < ActionDispatch::IntegrationTest
   setup { get dev_session_path }
 
   # What each state says, and the ways on it has: each button's words, address, verb and key.
-  OPEN = [ "/configuracao/ver-a-demo", "post", "b" ].freeze
+  OPEN = [ "/configuracao/ver-a-demo", "post", "c" ].freeze
   CLOSE = [ "/configuracao/ver-a-demo", "delete", "x" ].freeze
   STANDINGS = {
     "preparing" => [ { state: "preparing", step: "content" }, /colocando os dados da padaria \(3 de 4\)/, { "Cancelar" => CLOSE } ],
     "ready" => [ { state: "ready", port: 20_123, ends_at: Time.utc(2100, 1, 2, 15, 30).to_i }, /vive até sáb 02\/01, \d\d:30 e depois se apaga sozinha/,
-      { "Abrir a demo" => [ "/configuracao/ver-a-demo/entrada", "post", "b" ], "Fechar e apagar" => CLOSE } ],
+      { "Abrir a demo" => [ "/configuracao/ver-a-demo/entrada", "post", "c" ], "Fechar e apagar" => CLOSE } ],
     "failed" => [ { state: "failed", step: "database" }, /parou ao criar o banco de dados dela\. Nada mudou/, { "Tentar de novo" => OPEN, "Apagar o que sobrou" => CLOSE } ],
     "ended" => [ { state: "ready", port: 20_123, ends_at: 1 }, /parou sozinha e não dá mais para entrar/, { "Abrir outra" => OPEN, "Apagar o que sobrou" => CLOSE } ]
   }.freeze
@@ -60,7 +60,7 @@ class SetupDemoTest < ActionDispatch::IntegrationTest
 
   test "opens one by Escolher and Continuar, and shows it" do
     get "/configuracao/inicio"
-    assert_select "[data-beginning=ver-a-demo] a[href='/configuracao/inicio?caminho=ver-a-demo'][aria-keyshortcuts=b]", text: "Escolher"
+    assert_select "[data-beginning=ver-a-demo] a[href='/configuracao/inicio?caminho=ver-a-demo'][aria-keyshortcuts=c]", text: "Escolher"
     assert_select "[data-demo]", count: 0
     get "/configuracao/inicio?caminho=ver-a-demo"
     assert_empty @spawned, "choosing changes nothing"

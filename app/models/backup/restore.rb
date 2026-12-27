@@ -126,6 +126,7 @@ class Backup::Restore
           refuse_for_now :running if job.running? || job.unsettled?
           refuse_for_now :updating if Update.job.running? || Update.job.unsettled?
           refuse_for_now :copying if Run.at_work(Backup::KIND)
+          refuse_for_now :importing if Brain2::Import.at_work?
           # What it writes on Drive would be known to the Brain that leaves alone (Export::Drive.busy).
           refuse_for_now :sending if Run.at_work(Export::Drive::RUN)
 

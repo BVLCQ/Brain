@@ -1,0 +1,53 @@
+# The check report of an import (C-07, spec/09 §3; the owner's pick D of `imp-relatorio`): what Brain 2 had beside what came, counted
+# once, as the import ended. It is kept on the import's run, never leaves this computer, and is no command's answer.
+class Brain2::Import::Report
+  # Paths and records kept by name; past them, their folders and how many are in each.
+  LISTED = 1_000
+
+  # What stays out and is nothing of his to go and look at: what the system or Brain 2 made, and the keys the page tells him of.
+  QUIET = %w[ hidden derived secrets ].freeze
+
+  class << self
+    # What the import counted (Brain2Import::Arrival) and what Brain holds now, as plain data.
+    def of(result, folder:)
+      numbers, core = Brain::Extensions::CoreImport.numbers, result[:core]
+      left_out = result[:skipped_files].group_by { it["reason"] }.transform_values { |files| listed(files.map { it["path"] }) }
+
+      { "folder" => folder.to_s.scrub, "version" => result[:version], "events" => side_by_side(result[:events], numbers["events"]),
+        **result[:compared].slice("records", "open"), "goals" => numbers["goals"], "codes" => numbers["codes"],
+        "legacy_codes" => result[:legacy_codes], "conflicts" => listed(result[:conflicts]), "extensions" => result[:extensions].keys,
+        "files" => { "found" => result[:files], "copied" => numbers["originals"], "repeated" => listed(core["repeated"]), "left_out" => left_out,
+          "missing" => listed(core["missing"].map { it["raw"].presence || it["artifact"] }) },
+        "adjusted" => core["adjusted"].group_by { it["rule"] }.transform_values { |records| listed(records.map { it["record"] }) } }
+    end
+
+    def listed(names)
+      { "count" => names.size, "names" => names.first(LISTED), "rest" => names.drop(LISTED).map { it.to_s.split("/").first(2).join("/") }.tally }
+    end
+
+    private
+      def side_by_side(before, here) = (before.keys | here.keys).sort.to_h { [ it, [ before[it].to_i, here[it].to_i ] ] }
+  end
+
+  attr_reader :at
+
+  def initialize(data, at:)
+    @data, @at = data, at
+  end
+
+  %w[ folder version events records open goals codes legacy_codes conflicts extensions files adjusted ].each { |key| define_method(key) { @data[key] } }
+
+  def events_read = events.values.sum(&:first)
+  def events_here = events.values.sum(&:last)
+
+  # Whether every event and record of Brain 2 is here, one for one, and every file was told apart.
+  def match? = [ events, records, open ].all? { same?(it) } && conflicts["count"].zero? && files_add_up?
+  def same?(table) = table.values.all? { |read, here| read == here }
+
+  # The files that stayed out or are gone, each a thing to look at in Brain 2.
+  def file_warnings = files["left_out"].except(*QUIET).values.sum { it["count"] } + files["missing"]["count"]
+  def record_warnings = adjusted.values.sum { it["count"] }
+
+  # Every file found is copied, the same as another, or left out for a reason.
+  def files_add_up? = files["found"] == files["copied"] + files["repeated"]["count"] + files["left_out"].values.sum { it["count"] }
+end

@@ -195,6 +195,10 @@ Rails.application.routes.draw do
     resource :instance, only: :show, path: "instancia", controller: "instance" do
       # Desinstalar (spec/08 §9): the gate on Instância's page, and the uninstall it starts.
       resource :uninstall, only: %i[ show create ], path: "desinstalar", controller: "uninstalls"
+      # Importar do Brain 2 (O-04, P9-01b): the folder, the gate and the job, and the check report.
+      resource :import, only: %i[ show create ], path: "importar", controller: "imports" do
+        get :report, path: "relatorio"
+      end
     end
 
     # Extensões (spec/11 §9, P3-14): the installed list; turning an extension on or off, each first showing what it does

@@ -250,7 +250,7 @@ conversa" (B-13):
 
 | Group | Step (Brain 2 id) | The owner | Brain |
 |---|---|---|---|
-| Você | Boas-vindas (`inicio`) | chooses: new Brain · import from Brain 2 ([`09`](09-import-from-v2.md); the option exists only once `brain2_import` registers it as a wizard-step entry, P9-01, with no placeholder before, N-13) · look at the demo | "look at the demo" opens a separate, throwaway instance with the bakery data, never mixed with the owner's, deleted when closed (P-17) |
+| Você | Boas-vindas (`inicio`) | chooses: new Brain · import from Brain 2 ([`09`](09-import-from-v2.md); `brain2_import`'s wizard-step entry, which Continuar turns on; it leads to Importar do Brain 2, P9-01b) · look at the demo | "look at the demo" opens a separate, throwaway instance with the bakery data, never mixed with the owner's, deleted when closed (P-17) |
 | Você | Você e sua rotina (`voce`) | name, how to be called, role, e-mail; **work shifts**, several per day if needed (B-14) | creates the owner `Person`; time zone from the machine, always (B-14) |
 | Você | Sobre você (`sobre`) | free text, **or an uploaded file** (an onboarding document, a CV, a role description) | the file becomes an original; the agent proposes the profile; the owner applies it (C-10) |
 | Conexões | Seu agente (`agente`) | picks a detected agent or "outro" | Conectar + "testar agora" ([`07`](07-agents-and-pipeline.md) §6) |

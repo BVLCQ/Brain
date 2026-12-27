@@ -81,10 +81,10 @@ class SetupTest < ActiveSupport::TestCase
   end
 
   test "offers another way to begin while its extension is off, and its step once it is on" do
-    assert_empty Setup.new.beginnings, "no import before its extension registers one (N-13)"
+    assert_equal %w[ brain2 ], Setup.new.beginnings.map(&:key), "the import's, by its extension (P9-01b)"
 
     register_a_beginning
-    assert_equal %w[ mudanca ], Setup.new.beginnings.map(&:key)
+    assert_equal %w[ brain2 mudanca ], Setup.new.beginnings.map(&:key).sort
     assert_equal %w[ inicio voce sobre agente extensoes conectores maquina app planejamento pronto ], Setup.new.steps.map(&:key)
     turn_on_test_extension
     assert_equal %w[ inicio mudanca voce sobre agente extensoes conectores batches maquina app planejamento pronto ], Setup.new.steps.map(&:key)

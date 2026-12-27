@@ -1,0 +1,143 @@
+# Bringing a Brain 2 instance in from Brain's own page (C-07, O-04, P9-01b; spec/09 §3): the owner types the folder, reads what
+# is there, and his yes, bound to what he read, starts a live job that imports it in one transaction. The extension that is on
+# and registers `instance_import` does the reading; this holds who may, when, what is kept of a crash, and the report.
+#
+# It writes into this Brain, and only while it has no record of his: Brain 2's data is never mixed with what is here (C-08).
+class Brain2::Import
+  KIND = "brain2_import"
+  MODELS = -> { [ Person, Profile, Shift, Source, Area, Goal, Task, Decision, Win, Proposal, Question, Original ] }
+
+  class << self
+    # The importer of the extension that is on, or nil: with none there is no page, no way in and no report. The demo and the
+    # preview have none: his Brain 2 is no part of either.
+    def importer
+      return if Demo.for_show?
+
+      Brain::Extensions.slots(:instance_import).first&.attributes&.fetch(:with)&.constantize
+    end
+
+    # Whether this Brain holds a record already, his, an agent's or an extension's.
+    def records?
+      types = Brain::Extensions.registry.entries(:record_type).map { it.attributes[:model].constantize }.uniq
+      [ *MODELS.call, *types ].any?(&:exists?) || Event.where("action LIKE 'v2\\_%' ESCAPE '\\'").exists?
+    end
+
+    # What is in the folder he typed, in counts, with its real address: nothing is written, there or here.
+    def look(typed)
+      address = LocalFolder.address(typed) { refuse(it) } || refuse(:folder_blank)
+      found = importer.look(address)
+      refuse_without_room found["bytes"]
+
+      { "folder" => address, "found" => found }
+    rescue SystemCallError
+      refuse :folder_gone
+    end
+
+    def start(folder:, found:)
+      refuse :has_records if records?
+
+      Run.start(KIND, arguments: { "folder" => folder, "fingerprint" => found["fingerprint"], "bytes" => found["bytes"] }, prov: "declarado", source: "painel")
+    end
+
+    # What an import may not work beside, in words, or nil: each of them copies, replaces or writes what the import is writing.
+    def busy(but: nil)
+      reason = if Run.at_work(KIND, but:) then :running
+      elsif Run.at_work(Backup::KIND) then :copying
+      elsif Backup::Restore.under_way? || Backup::Restore.unsettled? then :restoring
+      elsif Update.job.running? || Update.job.unsettled? then :updating
+      elsif Run.at_work(Export::Drive::RUN) then :sending
+      elsif Run.at_work(AutoSync::KIND) then :syncing
+      end
+      I18n.t(reason, scope: "imports.refusals") if reason
+    end
+
+    def at_work? = Run.at_work(KIND).present?
+
+    def define
+      Run.define KIND, as: :owner_act, in_person: true, alone: ->(_arguments, but) { Brain2::Import.busy(but:) } do
+        step(:room, idempotent: true) { |run| Brain2::Import.new(run).make_sure }
+        step(:bring, idempotent: true) { |run| Brain2::Import.new(run).bring }
+      end
+    end
+
+    def last_run = Run.includes(:steps).where(kind: KIND).order(id: :desc).first
+
+    # The report of the import this Brain was made from, or nil. It is on the import's own run, which no command answers.
+    def report
+      run = Run.where(kind: KIND).where("json_extract(arguments, '$.report') IS NOT NULL").order(id: :desc).first
+      Report.new(run.arguments["report"], at: run.updated_at) if run
+    end
+
+    # Takes away the files of an import a crash cut, which no record names: when a worker starts, and before one begins again.
+    def sweep
+      Journal.all.each { it.sweep unless it.held? }
+    end
+
+    def refuse(reason, **values)
+      raise Brain::Error::Validation.new(I18n.t(reason, scope: "imports.refusals", **values), field: "folder")
+    end
+
+    def refuse_without_room(bytes)
+      free = Health::Checks.machine.free_bytes
+      # The files, and as much again in small for the records and SQLite's own.
+      needed = (bytes * 1.1).ceil + 50.megabytes
+      refuse :no_room, needed: size(needed), free: size(free) if free && free < needed
+    end
+
+    private
+      def size(bytes) = ActiveSupport::NumberHelper.number_to_human_size(bytes, precision: 2)
+  end
+
+  def initialize(run)
+    @run = run
+  end
+
+  # Before anything is read: what a crash left is gone, this Brain has no record, and the disk still has the room.
+  def make_sure
+    self.class.sweep
+    in_words do
+      self.class.refuse :has_records if self.class.records?
+      self.class.refuse_without_room @run.arguments["bytes"].to_i
+    end
+  end
+
+  # The import and its report are one transaction, so there are both or neither, and a run taken up again after a crash finds
+  # either nothing, and imports, or its report, and is done.
+  def bring
+    return if imported?
+
+    in_words do
+      importer = self.class.importer || self.class.refuse(:extension_off)
+      Journal.of(@run).keep do
+        importer.bring(@run.arguments["folder"], fingerprint: @run.arguments["fingerprint"]) do |result|
+          @run.record_import(Report.of(result, folder: File.basename(@run.arguments["folder"])))
+        end
+      end
+    end
+    nil
+  end
+
+  private
+    def imported? = @run.reload.arguments.key?("report")
+
+    # Why it stopped, always with what became of his data: nothing of it is here.
+    def in_words
+      yield
+    rescue Brain::Extensions::Refused, Brain::Error => refusal
+      stop refusal.message
+    rescue Brain::DiskRefusal => error
+      stop I18n.t("imports.failures.disk"), error
+    rescue ActiveRecord::RecordInvalid => invalid
+      stop I18n.t("imports.failures.record", code: invalid.record.try(:code) || invalid.record.try(:slug) || invalid.record.try(:title)), invalid
+    rescue StandardError => error
+      stop I18n.t("imports.failures.unexpected"), error
+    end
+
+    def stop(words, error = nil)
+      # By its kind and where alone: the system's own message carries the path, and so a document's name.
+      Rails.logger.warn("import run #{@run.id}: #{error.class} #{Rails.backtrace_cleaner.clean(Array(error.backtrace)).first}") if error
+      return if imported?
+
+      raise Run::Failure, "#{words} #{I18n.t("imports.failures.nothing_kept")}"
+    end
+end

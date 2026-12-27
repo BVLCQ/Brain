@@ -225,6 +225,18 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     assert_equal 1, Event.where(action: "restore_started").count
   end
 
+  test "a restore waits for the import of a Brain 2, and goes ahead once it ends" do
+    copy = other_copy
+    importing = acting_as(:owner) { Run.create!(kind: Brain2::Import::KIND, arguments: {}, presence: "owner", actor_kind: "user") }
+    start = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }
+
+    assert_equal I18n.t("restores.refusals.importing"), assert_raises(Brain::Error::Validation, &start).message
+    assert_nil Backup::Restore.job.read
+    importing.update!(status: Run::STATUSES[:canceled])
+    start.call
+    assert_equal 1, Event.where(action: "restore_started").count
+  end
+
   # A Doc written on Drive would be known to the Brain that leaves alone, and the one that comes would make another.
   test "a restore waits for a send to Drive that is still at work, and goes ahead once it ends" do
     copy = other_copy

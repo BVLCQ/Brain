@@ -105,6 +105,9 @@ module RoutePages
     "configurations/panels#show" => "the extensions' settings panels, read from the registry of the extensions that are on (below)"
   }.freeze
 
+  # A page of the Core that an extension opens: it is one only while that extension is on, and a 404 otherwise.
+  OPENED_BY = { "configurations/imports#show" => "brain2_import", "configurations/imports#report" => "brain2_import" }.freeze
+
   # An extension's page with records: the record each sweep opens, by the page's root.
   EXTENSION_RECORDS = {
     "/foco" => %w[ FOCUS-0901 ],
@@ -137,7 +140,7 @@ module RoutePages
     routes.flat_map do |route|
       endpoint = endpoint(route)
 
-      if EXCLUDED.key?(endpoint)
+      if EXCLUDED.key?(endpoint) || (OPENED_BY.key?(endpoint) && !Brain::Extensions.on?(OPENED_BY[endpoint]))
         []
       elsif route.required_parts.any?
         next [] unless records || RECORDLESS.include?(endpoint)

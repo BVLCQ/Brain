@@ -6,6 +6,7 @@ pt-BR:
     prompt: "%{text}\n\nId desta rodada: %{run}. Uma dúvida nova vira brain_review.ask, com run %{run}."
     refusals:
       running: "Uma rodada do Auto-sync já está rodando: espere ela terminar."
+      importing: "A importação do Brain 2 está em andamento: espere ela terminar para sincronizar."
     agent:
       token_name: "Auto-sync %{run}"
       unavailable: "agente indisponível: %{reason}"

@@ -7,12 +7,14 @@
 #
 # It also sweeps what a crash left behind: the lock files of finished runs that no job removed
 # (Run.remove_finished_locks), the working folders of runs no process runs — a session's round token with them
-# (Run.remove_finished_work_dirs) — and the run tokens of those runs (AccessToken.revoke_ended_run_tokens).
+# (Run.remove_finished_work_dirs) — and the run tokens of those runs (AccessToken.revoke_ended_run_tokens), and
+# the files of a Brain 2 import a crash cut, which no record names (Brain2::Import.sweep).
 SolidQueue.on_worker_start do
   Rails.application.reloader.wrap do
     Run.requeue_waiting
     Run.remove_finished_locks
     Run.remove_finished_work_dirs
     AccessToken.revoke_ended_run_tokens
+    Brain2::Import.sweep
   end
 end

@@ -1,0 +1,279 @@
+# Importar do Brain 2 (C-07, O-04, P9-01b; spec/09 §3): the page, the gate's lines, the live job, the refusals and the check report
+# (the owner's picks A of `imp-origem` and D of `imp-relatorio`).
+pt-BR:
+  imports:
+    gate:
+      act: "Trazer para este Brain o que está nessa pasta do Brain 2"
+      when: "Confira o que foi encontrado. Nada foi trazido ainda."
+    found:
+      folder: "Pasta: %{name}."
+      version: "Versão do Brain 2: %{version}."
+      version_newer: "Versão do Brain 2: %{version}, mais nova que a última conferida com este Brain. O que ele não conhecer fica guardado no histórico."
+      version_unknown: "A pasta não diz qual é a versão do Brain 2."
+      events:
+        one: "1 evento no histórico."
+        other: "%{count} eventos no histórico."
+      goals:
+        one: "1 objetivo no plano."
+        other: "%{count} objetivos no plano."
+      projects:
+        one: "1 projeto no plano."
+        other: "%{count} projetos no plano."
+      files:
+        one: "1 documento original, de até %{mb} MB."
+        other: "%{count} documentos originais, até %{mb} MB ao todo."
+      sources:
+        one: "1 fonte configurada."
+        other: "%{count} fontes configuradas."
+      turns_on: "Extensões que serão ligadas, porque guardam dados seus: %{extensions}."
+      left_out:
+        symlink:
+          one: "Fica de fora 1 atalho: o Brain não segue atalhos, que podem levar para fora da pasta."
+          other: "Ficam de fora %{count} atalhos: o Brain não segue atalhos, que podem levar para fora da pasta."
+        too_large:
+          one: "Fica de fora 1 arquivo com mais de 100 MB."
+          other: "Ficam de fora %{count} arquivos com mais de 100 MB."
+        hidden:
+          one: "Fica de fora 1 item oculto, que o computador ou outro programa criou."
+          other: "Ficam de fora %{count} itens ocultos, que o computador ou outros programas criaram."
+        unreadable:
+          one: "Fica de fora 1 item que este computador não deixa o Brain ler."
+          other: "Ficam de fora %{count} itens que este computador não deixa o Brain ler."
+        not_a_file:
+          one: "Fica de fora 1 item que não é um documento nem uma pasta."
+          other: "Ficam de fora %{count} itens que não são documentos nem pastas."
+        name:
+          one: "Fica de fora 1 item com um nome que não dá para ler."
+          other: "Ficam de fora %{count} itens com nomes que não dá para ler."
+        processed:
+          one: "Fica de fora 1 texto que o agente escreveu de um documento: daqui vêm só o título e o resumo dele."
+          other: "Ficam de fora %{count} textos que o agente escreveu dos documentos: daqui vêm só o título e o resumo de cada um."
+        notes:
+          one: "Fica de fora 1 resumo do seu trabalho que o agente escreveu."
+          other: "Ficam de fora %{count} resumos do seu trabalho que o agente escreveu."
+        profile:
+          one: "Fica de fora 1 arquivo da pasta do perfil que não é um dos textos dele."
+          other: "Ficam de fora %{count} arquivos da pasta do perfil que não são os textos dele."
+        other:
+          one: "Fica de fora 1 arquivo que não é de nenhuma parte que o Brain traz."
+          other: "Ficam de fora %{count} arquivos que não são de nenhuma parte que o Brain traz."
+        derived:
+          one: "Fica de fora 1 item que o próprio Brain 2 montava, como telas e registros técnicos."
+          other: "Ficam de fora %{count} itens que o próprio Brain 2 montava, como telas e registros técnicos."
+        secrets:
+          one: "Fica de fora 1 arquivo de chaves e senhas, que o Brain não abriu."
+          other: "Ficam de fora %{count} arquivos de chaves e senhas, que o Brain não abriu."
+      set_aside:
+        project_outside_goal:
+          one: "Fica de fora 1 projeto escrito fora de um objetivo."
+          other: "Ficam de fora %{count} projetos escritos fora de um objetivo."
+        deliverable_without_project:
+          one: "Fica de fora 1 entregável escrito fora de um projeto."
+          other: "Ficam de fora %{count} entregáveis escritos fora de um projeto."
+        plan_lines:
+          one: "Fica de fora 1 trecho do plano que não é objetivo, projeto nem entregável."
+          other: "Ficam de fora %{count} trechos do plano que não são objetivo, projeto nem entregável."
+        plan_fields:
+          one: "Fica de fora 1 detalhe do plano que o Brain não entende."
+          other: "Ficam de fora %{count} detalhes do plano que o Brain não entende."
+        config_left:
+          one: "Fica de fora 1 ajuste da configuração do Brain 2: você o refaz aqui."
+          other: "Ficam de fora %{count} ajustes da configuração do Brain 2: você os refaz aqui."
+        work_unread: "Seu horário de trabalho não deu para entender por inteiro: confira os turnos aqui."
+        source_incomplete:
+          one: "Fica de fora 1 fonte sem o nome ou o tipo."
+          other: "Ficam de fora %{count} fontes sem o nome ou o tipo."
+        source_kind_unknown:
+          one: "Fica de fora 1 fonte de um tipo que este Brain não lê."
+          other: "Ficam de fora %{count} fontes de tipos que este Brain não lê."
+        event_type_unknown:
+          one: "Os eventos de 1 tipo que este Brain não conhece ficam guardados no histórico e não viram registros."
+          other: "Os eventos de %{count} tipos que este Brain não conhece ficam guardados no histórico e não viram registros."
+      names: "%{names}"
+      names_and_more:
+        one: "%{names} e mais 1"
+        other: "%{names} e mais %{count}"
+      named: "O relatório dá o nome de cada coisa que fica de fora, e do que mais não couber nas regras deste Brain."
+      never: "Não vêm: chaves e senhas, as telas que o Brain 2 montava e a memória dele. O Brain faz as próprias."
+      intact: "O Brain 2 fica como está: o Brain só lê a pasta."
+    refusals:
+      folder_blank: "Escreva o endereço da pasta do Brain 2."
+      folder_invalid: "Esse endereço de pasta não serve: ele é longo demais ou tem caracteres que não aparecem. Copie e cole de novo."
+      folder_relative: "Escreva o endereço inteiro da pasta, desde o começo do disco, e não só o nome dela."
+      folder_gone: "O Brain não conseguiu ler essa pasta até o fim. Se ela fica num disco externo, confira se ele está ligado, e tente de novo."
+      has_records: "Este Brain já tem dados, e o Brain nunca mistura os do Brain 2 com os que já estão aqui. Por enquanto a importação só entra num Brain novo. Nada foi alterado."
+      no_room: "Falta espaço no disco: a importação pede cerca de %{needed} e há %{free} livres. Libere espaço e tente de novo."
+      extension_off: "A extensão Importar do Brain 2 está desligada."
+      running: "Uma importação já está em andamento: espere ela terminar."
+      copying: "Um backup está em andamento: espere ele terminar para importar."
+      restoring: "Uma restauração está em andamento, ou acabou agora: espere ela terminar para importar."
+      updating: "Uma atualização está em andamento: espere ela terminar para importar."
+      sending: "Um envio ao Drive está em andamento: espere ele terminar para importar."
+      syncing: "O Auto-sync está rodando: espere ele terminar para importar."
+    failures:
+      disk: "O disco encheu ou não deixou gravar."
+      record: "Um registro do Brain 2 não cabe nas regras deste Brain: “%{code}”."
+      unexpected: "A importação parou num erro que o Brain não esperava."
+      nothing_kept: "Nada entrou neste Brain, e o Brain 2 não foi alterado."
+    open:
+      mine: "Tarefas abertas: minhas"
+      waiting: "Tarefas abertas: aguardando de outros"
+      watching: "Tarefas abertas: observando"
+      proposals: "Propostas abertas"
+      questions: "Perguntas abertas"
+    records:
+      goals: "Objetivos"
+      projects: "Projetos"
+      deliverables: "Entregáveis"
+      people: "Pessoas"
+      areas: "Áreas"
+      tasks: "Tarefas"
+      decisions: "Decisões"
+      wins: "Entregas"
+      proposals: "Propostas"
+      questions: "Perguntas"
+      artifacts: "Documentos processados"
+      progress: "Avanços declarados"
+      plan_changes: "Mudanças do plano"
+      doc_links: "Documentos ligados"
+      sources: "Fontes"
+      shifts: "Turnos de trabalho"
+      profile: "Perfil"
+    # What Brain changed or left out because its rules differ from Brain 2's (Brain2::Writer#adjusted).
+    adjusted:
+      plan_duplicate: "O plano repetia estes códigos: ficou o primeiro, e o que estava dentro do repetido ficou de fora."
+      project_outside_goal: "Projetos escritos fora de um objetivo: ficaram de fora."
+      deliverable_without_project: "Entregáveis escritos fora de um projeto: ficaram de fora."
+      plan_lines: "Linhas do plano que não são objetivo, projeto nem entregável: ficaram de fora. Os números são as linhas de cada arquivo."
+      plan_fields: "Detalhes do plano que o Brain não entende: ficaram de fora."
+      plan_log_line: "Linhas do diário do plano que não dizem de qual objetivo ou projeto eram: ficaram de fora."
+      event_id_unread: "Eventos com um código que o próprio Brain 2 não lia: estão só no histórico."
+      event_type_unknown: "Eventos de tipos que este Brain não conhece: estão só no histórico."
+      refs_unknown: "Citavam um registro ou uma pessoa que não existe no Brain 2: ficaram sem essa ligação."
+      config_left: "Ajustes da configuração que o Brain não traz: refaça aqui os que ainda quiser."
+      work_unread: "O horário de trabalho não deu para entender por inteiro: confira os turnos na Rotina."
+      deliverable_outside_project: "Entregáveis escritos dentro de outro projeto: ficaram de fora."
+      owner_unknown: "O dono não estava entre as pessoas: nas tarefas ficou você, nos projetos ficou sem dono."
+      artifact_shares_original: "Havia outro texto para o mesmo documento: ficou o primeiro."
+      mine_is_the_owner: "Estavam na sua lista, mas com outra pessoa como dona: foram para a lista do que você aguarda de outros."
+      suggested_due_without_reason: "O prazo sugerido não dizia o motivo: virou um prazo comum."
+      win_ref_unknown: "A entrega citava um registro que não existe: ficou sem essa ligação."
+      progress_node_unknown: "Um avanço declarado para um objetivo ou projeto que não existe mais: está só no histórico."
+      plan_change_without_node: "Uma mudança do plano que não dizia de qual objetivo ou projeto era: está só no histórico."
+      source_incomplete: "Fontes sem o nome ou o tipo: ficaram de fora."
+      source_kind_unknown: "Fontes de um tipo que este Brain não lê: ficaram de fora."
+      source_window: "Fontes com um período que este Brain não entende: ficaram com um dia."
+      source_fields_left: "Fontes com campos que este Brain não usa: vieram sem eles."
+      source_switched_off: "Fontes desligadas, porque sem um filtro que ficou de fora o agente leria mais do que você queria. Confira em Fontes."
+  gates:
+    submits:
+      brain2:
+        import: "Importar"
+  runs:
+    kinds:
+      brain2_import:
+        title: "Importar do Brain 2"
+        steps:
+          room: "Ver se este Brain está vazio e se há espaço"
+          bring: "Trazer e conferir"
+  configurations:
+    imports:
+      tabs:
+        label: "Partes da importação"
+        back: "Voltar para Instância"
+        origin: "1. Origem"
+        report: "2. Relatório de conferência"
+      show:
+        title: "Importar do Brain 2"
+        purpose: "Importa uma vez, num Brain novo. O Brain 2 fica intacto."
+        done: "Importado em %{at}. O relatório de conferência está pronto."
+        running: "A importação está em andamento. Pode sair desta tela: ela continua sozinha."
+        origin: "Origem"
+        folder: "Pasta do Brain 2"
+        folder_note: "Escreva o endereço inteiro. O Brain não procura a pasta sozinho e não abre nenhuma outra."
+        part: "No Brain 2"
+        becomes: "Vira no Brain 3"
+        parts:
+          history:
+            from: "Histórico"
+            to: "Tarefas, decisões, entregas, propostas, perguntas e pessoas, com cada evento guardado"
+          plan:
+            from: "Plano"
+            to: "Objetivos, projetos e entregáveis"
+          files:
+            from: "Documentos"
+            to: "Originais, copiados para cá, com o título e o resumo que o agente fez de cada um"
+          settings:
+            from: "Perfil e configuração"
+            to: "Seu perfil, seus turnos e suas fontes"
+        secrets: "Chaves e senhas não vêm: o Brain não abre o arquivo delas. Você as escreve de novo aqui."
+        extensions: "Extensões que serão ligadas"
+        already_on: "%{title} · já ligada"
+        comes_on: "%{title} · será ligada se houver dados dela"
+        extensions_note: "Elas guardam dados importados, por isso são ligadas junto."
+        submit: "Conferir e importar"
+        submit_note: "Primeiro o Brain mostra o que encontrou, e só importa com o seu sim."
+      report:
+        title: "Relatório de conferência"
+        purpose: "O que havia no Brain 2 e o que chegou aqui. Nunca sai deste computador."
+        running: "Tudo entra de uma vez, no fim. Enquanto isso o Brain não consegue gravar outra coisa. Pode sair desta tela: a importação continua sozinha."
+        interrupted: "O Brain parou no meio da importação. Nada entrou, e o Brain 2 não foi alterado. Continuar começa de novo do zero."
+        stopped: "Nada entrou neste Brain. Para escolher a pasta de novo, abra a parte Origem."
+        none: "Ainda não rodou"
+        none_note: "O relatório aparece depois da importação. Comece pela parte Origem."
+      report_body:
+        match: "Tudo bate: %{here} de %{read} eventos, e os mesmos registros nos dois Brains."
+        differs: "Algo não bate: chegaram %{here} de %{read} eventos. Abra as partes marcadas com “diferente”."
+        warnings:
+          zero: "Nenhum aviso."
+          one: "1 aviso: veja em Registros e em Arquivos."
+          other: "%{count} avisos: veja em Registros e em Arquivos."
+        stays: "O que ficou de fora existe só no Brain 2: confira os nomes antes de guardar ou apagar a pasta dele."
+        outside: "Além destes, o Brain não olhou nada que esteja na pasta do Brain 2 fora de vault e config, como cópias de segurança."
+        source: "Pasta %{folder}, versão %{version}, importada em %{at}."
+        source_unknown: "Pasta %{folder}, importada em %{at}."
+        home: "Ir para o Início"
+        setup: "Continuar a configuração"
+        open: "Itens abertos"
+        records: "Registros"
+        adjusted: "O que mudou ou ficou de fora, e por quê"
+        goals: "Objetivos"
+        goal: "Objetivo"
+        progress: "Progresso"
+        health: "Saúde"
+        goals_note: "São os números deste Brain. O Brain 2 pode mostrar outros, porque contava de outro jeito."
+        files:
+          zero: "Arquivos"
+          one: "Arquivos (1 aviso)"
+          other: "Arquivos (%{count} avisos)"
+        found:
+          one: "1 item encontrado"
+          other: "%{count} itens encontrados"
+        copied:
+          one: "1 copiado"
+          other: "%{count} copiados"
+        repeated:
+          one: "1 igual a outro já copiado: ficou um só."
+          other: "%{count} iguais a outros já copiados: ficou um só de cada."
+        missing:
+          one: "1 documento citado pelo Brain 2 não estava na pasta. O texto dele ficou só no histórico."
+          other: "%{count} documentos citados pelo Brain 2 não estavam na pasta. Os textos deles ficaram só no histórico."
+        events: "Eventos por tipo"
+        codes: "Códigos"
+        prefix: "Tipo de código"
+        last: "Último número usado"
+        codes_note: "Registros com código no formato antigo: %{legacy}."
+        conflicts:
+          one: "1 código era de mais de um registro no Brain 2, e aqui ficou um registro só. Confira no Brain 2."
+          other: "%{count} códigos eram de mais de um registro no Brain 2, e aqui ficou um registro só de cada. Confira no Brain 2."
+      compared:
+        what: "O quê"
+        verdict: "Conferência"
+        same: "ok"
+        different: "diferente"
+      names:
+        more:
+          one: "e mais 1 em %{folder}"
+          other: "e mais %{count} em %{folder}"
+      fold:
+        different: "diferente"

@@ -38,6 +38,7 @@ pt-BR:
     refusals:
       running: "Um backup já está em andamento: espere ele terminar."
       restoring: "Uma restauração está em andamento: espere ela terminar para fazer um backup."
+      importing: "A importação do Brain 2 está em andamento: espere ela terminar para fazer um backup."
       settings_invalid: "Escolha o dia, um horário de 00:00 a 23:59 e quantas cópias manter (4, 8 ou 12)."
       folder_invalid: "Esse endereço de pasta não serve: ele é longo demais ou tem caracteres que não aparecem. Copie e cole de novo."
       folder_relative: "Escreva o endereço inteiro da pasta, desde o começo do disco, e não só o nome dela."

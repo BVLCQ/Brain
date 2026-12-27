@@ -23,7 +23,7 @@ module AutoSync
     # (runs.kinds.auto_sync.steps); the agent step may not run again after a crash in its middle, as a session resumed
     # blind could repeat what it did.
     def define
-      Run.define KIND.to_sym, as: :owner_act, isolated: true, voice: :system, alone: "auto_sync.refusals.running" do
+      Run.define KIND.to_sym, as: :owner_act, isolated: true, voice: :system, alone: ->(_arguments, but) { AutoSync.busy(but:) } do
         step(:services, idempotent: true) { AutoSync::Steps.services }
         step(:repositories, idempotent: true, owner: "git_repos") { AutoSync::Steps.repositories }
         step(:agent) { |run| AutoSync::Agent.run(run) }
@@ -36,6 +36,14 @@ module AutoSync
         step(:backup, idempotent: true) { AutoSync::Steps.backup }
         step(:brief, idempotent: true) { AutoSync::Steps.brief }
         step(:update, idempotent: true) { AutoSync::Steps.update }
+      end
+    end
+
+    # What keeps a round from going to work now, in words, or nil: another round, or the import of a Brain 2, which holds the
+    # database until it ends.
+    def busy(but: nil)
+      if Run.at_work(KIND, but:) then I18n.t("auto_sync.refusals.running")
+      elsif Brain2::Import.at_work? then I18n.t("auto_sync.refusals.importing")
       end
     end
 

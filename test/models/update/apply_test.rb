@@ -35,6 +35,13 @@ class Update::ApplyTest < ActiveSupport::TestCase
     assert_empty enqueued_jobs
   end
 
+  test "waits for the import of a Brain 2" do
+    acting_as(:owner) { Run.create!(kind: Brain2::Import::KIND, arguments: {}, presence: "owner", actor_kind: "user") }
+
+    assert_equal I18n.t("update.errors.importing"), assert_raises(Brain::Error::Validation) { acting_as(:owner) { Update::Apply.new.save } }.message
+    assert_nil Update.job.read
+  end
+
   test "waits while a restore switches the folders, and starts the program that does either" do
     Backup::Restore.job.start({ "version" => "3.0.0" })
     assert_match "restauração", assert_raises(Brain::Error::Validation) { acting_as(:owner) { Update::Apply.new.save } }.message
