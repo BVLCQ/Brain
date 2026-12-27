@@ -587,7 +587,7 @@ runs the three probes before the push.
      the scratch folder, so it would have compared nothing in CI (PR #371). Filter by the path inside the folder, and
      refuse an empty list.
 110. **A text looked up in `to_prepare` at a first start.** Rails sets the locale after that block, so the message is
-     "Translation missing" (PR #373; still open for the native extensions, #375). A test process has
+     "Translation missing" (PR #373; the native extensions' case was #375). A test process has
      started already and never sees it: prove it with a real start in a child process.
 111. **A mutant that survives because two rules cover the same example.** A sample name that breaks two rules does not
      prove either (PR #373). Pick one that only the rule under test refuses.
@@ -604,3 +604,59 @@ runs the three probes before the push.
      it back. When a `just_before` test had run first, what it saved was the helper's wrapper, and it went back under
      itself: 42 tests of that process failed, by chance of the order (PR #371, found on #373). A test that replaces a
      method uses `just_before`, and one failure in a pile of the same error is looked for in what ran before it.
+116. **A limit that ends before the work does.** A template's render was bounded, and what was built from its output
+     was not: a table padded to its header's width, a short code replaced by a long title (P7-01e). Follow the output
+     to the file, count what each step adds, and test each bound with the others out of the way.
+117. **What he removed, put back.** Auto-sync wrote again files he had deleted, because the database still called them
+     standing (P6-04). Work nobody watches looks in the folder first; a file missing from its place is a removal, not
+     a file to write.
+118. **Whose thing outside Brain is it.** A calendar event Brain wrote was compared by the fields Brain wrote, so
+     guests or a recurrence he added were not seen, and removing it would have deleted his meeting. A copy he made
+     carried Brain's mark, and the untouched original was taken for the spare (P6-02c, P6-02e). Any change makes it
+     his, a field not reported is unknown, and Brain deletes only what it recorded writing.
+119. **A fake that is stricter than the prompt.** The fake calendar compared the whole event while the prompt named
+     four fields, so every test was green over the fault (P6-02c). A fake of an agent does only what the prompt asks
+     of it.
+120. **An outside write asked for and never confirmed.** A run cut before the answer came back wrote the same event
+     again (P6-02c). Not confirmed is unknown: look, say so and ask him; never write it again alone.
+121. **A report that says all is well.** The import's "Tudo bate" compared some kinds, and left out others, unread
+     values and marks not yet collected (P9-01). A sentence that says everything matches is built from a walk of every
+     kind on both sides, and whatever was dropped, blanked or read differently is named.
+122. **A value that cannot be read, turned into one that can.** "2h" became 2 minutes, "quase tudo" 0%, a bad date
+     today (P9-01). `to_i`, `to_f`, a rescue with a default and an enum's fallback assert something nobody said. Leave
+     it blank and name it. `Date.strptime` also accepts text after the date.
+123. **A listing read by its first line.** A cut between create and rename can leave two containers, and Brain read
+     the first (#406). More than one is unknown. A count that leaves the failed rows out calls an empty copy whole.
+124. **Words that follow the setting, not what runs.** Memória said "nada sai" from the mode he chose, while the
+     server that ran had been created with another provider (#407). What leaves the machine is said from what the
+     running thing was created with, and "I do not know" is a sentence too.
+125. **A record kept only on the way out.** The state was written after the old server was gone, so a cut in between
+     left nothing to go back to (#406). Write what is about to happen before it happens, find a lost record again from
+     the machine, and test a cut at each step.
+126. **A yes handed over by its digest.** "Any active approval with this digest" let the twin of a withdrawn yes send
+     (the Drive door). The run carries the approval it was given, and no other.
+127. **A stranger's words inside Brain's quotes.** A package's title held the closing quotation mark, and what
+     followed read as Brain's own voice to an agent (P7-01c). Refuse the marks that wrap it, and test what MCP shows.
+128. **`maxlength` on a field that promises to refuse.** It cuts a paste in silence (P4-13d). A limit that says
+     "refused, not cut" has no `maxlength`, and its test pastes.
+129. **An import that drops part of a filter.** What narrowed the source is gone and it reads more than before
+     (P4-13d). Whatever narrows and does not fit arrives switched off.
+130. **The flash drawn whole.** Every key of the flash became a toast, and one that carried a link covered the button
+     (PR #412). Only `notice` and `alert` are sentences.
+131. **A sentence taken off a page and left in a test.** The unit tests were green and one browser test still looked
+     for the old words, which cost a full run (PR #413). `grep` each removed sentence in the whole of `test/`, and run
+     the test files that name the class or word you changed, not only those you edited.
+132. **A new entry, and the tests that list them all.** A run kind, event, door, review item, command or route is
+     counted by tests no line of the change touches: `run/alone_test`, `presence_from_token_test`,
+     `get_commands_face_test`, `questions_loop_test`, `reviews_helper_test`, the owner guard (PR #401). Run
+     `test/models`, `test/integration`, `test/helpers` and `test/controllers` whole.
+133. **A process that ends between the question and the signal.** A teardown asked whether the child ran and then
+     killed it, and `ESRCH` failed a full run (PR #413). Take "already gone" as the answer it is.
+134. **A test of an observer, one frame early.** It measured before the ResizeObserver wrote (`setup_demo_test`). Wait
+     for the written value, and fail when it never comes.
+135. **A gate that is quieter here than in CI.** The private list of one Mac allowed what CI's data gate refuses, so
+     an inline fictional key passed at home (PR #412). Run `script/data-gate` with an empty list too.
+136. **A seed that finds the last one's files.** `demo:reset` leaves `storage/exports`, so a second seed that exports
+     is refused (P6-03d). Empty it by hand between two captures.
+137. **Two test processes on one checkout.** They share `storage/test.sqlite3`, and one fails with a locked database
+     (P9-01). To run two parts at once, give each its own worktree at the same commit.
