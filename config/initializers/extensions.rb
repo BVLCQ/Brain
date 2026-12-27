@@ -7,15 +7,18 @@ Rails.application.config.to_prepare do
   if Rails.application.initialized?
     Brain::NativeExtensions.tell_refused
     Brain::Extensions::Declarative.register(Brain::Extensions.registry)
+    AutoSync.define
   end
 end
 
 # At a start, what needs the texts waits for this: Rails sets the locale and reads them only after the block above. A native
 # registers there, where Rails still takes its routes and views, and why one was left out is told here (#375); a package is
-# judged against the Core's texts (the names it may not take) and refused in them.
+# judged against the Core's texts (the names it may not take) and refused in them. Auto-sync's round is defined again, with the
+# routines the packages brought.
 Rails.application.config.after_initialize do
   Brain::NativeExtensions.tell_refused
   Brain::Extensions::Declarative.register(Brain::Extensions.registry)
+  AutoSync.define
 end
 
 # The start is done: the native extensions' crash marks are cleared, and a server brings the rows in line with what loaded

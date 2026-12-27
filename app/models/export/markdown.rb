@@ -9,6 +9,7 @@ class Export::Markdown
   MARKUP = %r{[\\`*_\[\]<>|~]|&(?=\#?\w+;)|:(?=//)|(?<=www)\.}i
   # The whole run an e-mail is in, so two that touch are one piece of code: two would join their marks and lose both.
   EMAIL = /(?<![\p{Alnum}._+@-])(?=[\p{Alnum}._+@-]*[\p{Alnum}._+-]@[\p{Alnum}_-]*\.)[\p{Alnum}._+@-]*\p{Alnum}/
+  ESCAPED = Regexp.union(EMAIL, MARKUP)
   # What starts a heading, a list, a rule, an underlined title or a table's second line at the head of a line.
   LINE_START = /\A(?:[-+=#]|:(?=-)|\d+(?=[.)]))/
   # A run of `#` that Markdown takes for the end of a heading's mark, and drops.
@@ -60,7 +61,7 @@ class Export::Markdown
     end
 
     def escape(text)
-      text.strip.gsub(Regexp.union(EMAIL, MARKUP)) { it.include?("@") ? "`#{it}`" : "\\#{it}" }
+      text.strip.gsub(ESCAPED) { it.include?("@") ? "`#{it}`" : "\\#{it}" }
         .sub(LINE_START) { it.match?(/\d/) ? "#{it}\\" : "\\#{it}" }
     end
 end

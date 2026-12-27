@@ -34,6 +34,8 @@ module Brain
         package.types.each { register(:record_type, extension: package.name, key: it.name, model: "ExtensionRecord", table: "extension_records", prefix: it.prefix, declared: it) }
         points = Declarative::PackagePoints.new(self, package.manifest)
         package.commands.each { it.register(points) }
+        package.templates.each { it.register(points) }
+        package.routines.each { |name, command| register_routine(points, package, name, command) }
         packages[package.name] = package
       end
 
@@ -159,6 +161,13 @@ module Brain
       end
 
       private
+        # The step has the package's word for it, in a sentence of Brain's.
+        def register_routine(points, package, name, command)
+          label = I18n.t("extension_records.routine", label: package.texts.dig("routines", name), extension: package.manifest.title)
+          I18n.backend.store_translations(I18n.default_locale, runs: { kinds: { auto_sync: { steps: { AutoSync.step_key(package.name, name).to_sym => label } } } })
+          points.routine(name, with: Declarative::Command.name, command: command.key)
+        end
+
         def subscriptions_to(action)
           entries(:subscription).select { it.attributes[:action] == action.to_s }
         end

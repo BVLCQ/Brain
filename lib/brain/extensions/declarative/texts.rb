@@ -1,8 +1,8 @@
 module Brain
   module Extensions
     module Declarative
-      # The package's own words, `locales/pt-BR.yml`: a label for each type of record it brings, for each field and for each
-      # option, and nothing else. The keys are Brain's, so none is a key a page would print unescaped (R10), and each label is
+      # The package's own words, `locales/pt-BR.yml`: a label for each type of record it brings, with its fields and its
+      # options, for each template and for each routine, and nothing else. The keys are Brain's, so none is a key a page would print unescaped (R10), and each label is
       # a line he can read whole. A sentence around one is always Brain's.
       class Texts
         include Part
@@ -10,10 +10,10 @@ module Brain
         FILE = "locales/pt-BR.yml"
         LABEL_MAX = 60
 
-        # The words of each type, by its name.
-        def self.read(document, name, types)
-          new.send(:compare, document, { name => { "records" => types.to_h { [ it.name, it.wording ] } } }, [])
-          document.dig(name, "records")
+        # The words of the package, in the shape of `wanted`, which has `true` where a label goes.
+        def self.read(document, name, wanted)
+          new.send(:compare, document, { name => wanted }, [])
+          document.fetch(name)
         end
 
         private

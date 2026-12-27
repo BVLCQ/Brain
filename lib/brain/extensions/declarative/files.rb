@@ -7,16 +7,16 @@ module Brain
       # looked at again once all is read, so none was swapped for a link meanwhile.
       class Files
         # The whole layout: anything else in the folder refuses the package. The later parts of P7-01 add their files here.
-        FOLDERS = %w[ mcp mcp/prompts locales ].freeze
-        LAYOUT = %r{\A(?:extension\.yml|records\.yml|commands\.yml|locales/pt-BR\.yml|mcp/prompts/[a-z][a-z0-9]{0,39}\.md)\z}
+        FOLDERS = %w[ mcp mcp/prompts locales templates ].freeze
+        LAYOUT = %r{\A(?:extension\.yml|records\.yml|commands\.yml|locales/pt-BR\.yml|mcp/prompts/[a-z][a-z0-9]{0,39}\.md|templates/[a-z][a-z0-9_]{0,39}\.liquid)\z}
         # What a file manager leaves in a folder somebody opened: never read, and no part of the package.
         LITTER = %w[ .DS_Store desktop.ini Thumbs.db ].freeze
 
         MAX_FILES = 64
         MAX_BYTES = 1.megabyte
         MAX_FILE_BYTES = 64.kilobytes
-        # What describes many fields takes more than the rest.
-        LARGER = { "records.yml" => 256.kilobytes, "locales/pt-BR.yml" => 256.kilobytes }.freeze
+        # What describes many fields takes more than the rest, and a template less.
+        LIMITS = { "records.yml" => 256.kilobytes, "locales/pt-BR.yml" => 256.kilobytes }.freeze
 
         def self.read(dir) = new(dir).read
 
@@ -66,7 +66,7 @@ module Brain
 
           # NONBLOCK: a pipe put in the file's place answers at once, and is refused as another file.
           def text_of(path, stat)
-            limit = LARGER.fetch(path, MAX_FILE_BYTES)
+            limit = path.end_with?(Template::EXTENSION) ? Template::MAX_BYTES : LIMITS.fetch(path, MAX_FILE_BYTES)
             bytes = File.open(@dir.join(path), File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
               refuse :package_changed unless same?(file.stat, stat)
               file.binmode.read(limit + 1) || +""

@@ -40,10 +40,15 @@ module AutoSync::Steps
     #    off, with the words for it.
     def routine(extension, key)
       title = Brain::Extensions.registry.manifest(extension)&.title || extension
+      title = "“#{title}”" if Brain::Extensions.registry.packages.key?(extension)
       raise Run::Skipped, I18n.t("auto_sync.steps.routine.off", extension: title) unless Brain::Extensions.on?(extension)
 
-      Brain::Extensions.routine(extension, key)
-      I18n.t("auto_sync.steps.routine.done", extension: title)
+      answer = Brain::Extensions.routine(extension, key)
+      if answer.is_a?(Hash) && answer["total"].is_a?(Integer)
+        I18n.t("auto_sync.steps.routine.counted", extension: title, count: answer["total"])
+      else
+        I18n.t("auto_sync.steps.routine.done", extension: title)
+      end
     end
 
     # 4. Foco: the `focus` extension's (P6-02, the one calendar write of P-11), not built yet.

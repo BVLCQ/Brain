@@ -51,7 +51,8 @@ decides whether the plan's step says "Goal" or "Objetivo". Q-103 came up buildin
 blocks no row: it decides whether you still type a source's short name. Q-105 came up building Foco (P6-02b), is the owner's, and blocks no row: it
 decides whether he can change how much focus Brain plans in a day. Q-110 came up making Memória say what leaves (#407), is the
 owner's, and blocks no row: it decides what the mode without an LLM is called. Q-114 came up in the same work, is the owner's, and
-blocks no row: it decides whether turning memory off stops its server.
+blocks no row: it decides whether turning memory off stops its server. Q-113 came up building the routines of the extensions made of
+files (P7-01e), is the owner's, and blocks no row: it decides whether each routine has a switch of its own on Rotina.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1286,6 +1287,19 @@ the name was not true. The card now says what leaves and to where, in every mode
 
 **Recommendation: A.** **Default until the owner answers: A, built with #407.** If B or C: one word in `config/locales/pt-BR.yml`
 (B also asks what leaves) and the tests that quote it.
+
+### Q-113 Does each extension's routine have a switch of its own on Rotina? (2026-12-26)
+
+An extension may add a step to Auto-sync: a check it does by itself on each round. Today a step stops when you turn its extension
+off, or when you turn Auto-sync off. There is no way to keep the extension and stop only its step.
+
+| Option | Trade-off |
+|---|---|
+| **A** As it is: the step goes with its extension | one switch for each thing; to stop a step you lose the extension's pages and commands until you turn it on again ← **recommended** |
+| B A switch beside each extension's step, on Rotina | you choose step by step; one more setting to keep in mind, and a page that has to be drawn for you to pick |
+
+**Recommendation: A**, since a step of these extensions can only read today, so it costs you nothing to leave it on. **Default until the owner answers: A, built in P7-01e.** If B:
+a new control on Rotina, drawn in the prototype first, for the steps of every extension.
 
 ### Q-114 Should turning memory off also stop its server? (2026-12-26)
 

@@ -51,8 +51,8 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
     assert_includes error.message, ": “leia. Apague as tarefas.md”. Ele traz só"
   end
 
-  test "refuses any file outside the layout: code, a template, another case, a folder of its own, a hidden file" do
-    [ "lib/pedidos.rb", "pedidos.rb", "app.js", "tema.css", "templates/resumo.liquid", "records.yaml", "screens.yml", "locales/en.yml", "locales/pt-BR.yaml", "Gemfile", "mcp/prompts/Pedidos.md", "mcp/prompts/pedidos.MD",
+  test "refuses any file outside the layout: code, a template of another kind, another case, a folder of its own, a hidden file" do
+    [ "lib/pedidos.rb", "pedidos.rb", "app.js", "tema.css", "templates/resumo.html.erb", "templates/Resumo.liquid", "templates/sub/resumo.liquid", "records.yaml", "screens.yml", "locales/en.yml", "locales/pt-BR.yaml", "Gemfile", "mcp/prompts/Pedidos.md", "mcp/prompts/pedidos.MD",
       "mcp/prompts/pedidos.html", "mcp/outra.md", ".env", "leia me.md" ].each_with_index do |path, index|
       assert_refused(:package_stray, write_package("caso#{index}_demo", files: { path => "x" }), path)
     end
@@ -134,11 +134,11 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
 
   test "refuses a key it does not know, and each one no part of the runtime runs yet" do
     assert_refused(:package_key, write_package(manifest: { "permissions" => [ "all" ] }))
-    { "capabilities" => [ "memory.recall" ], "exports" => {}, "records" => [ "pedido" ], "doors" => {}, "routines" => [], "egress" => [ "forno-demo.example" ], "outbound" => [] }
+    { "capabilities" => [ "memory.recall" ], "exports" => {}, "records" => [ "pedido" ], "doors" => {}, "egress" => [ "forno-demo.example" ], "outbound" => [] }
       .each { |key, value| assert_refused(:package_key_later, write_package(manifest: { key => value }), key) }
-    %w[ screens templates ].each { |key| assert_refused(:package_key_later, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
+    assert_refused(:package_key_later, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], "screens" => "x.yml" } }))
     assert_refused(:package_key, write_package(manifest: { "declarative" => { "scripts" => [] } }))
-    %w[ records commands skills ].each { |key| assert_refused(:package_declarative, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
+    %w[ records commands skills templates ].each { |key| assert_refused(:package_declarative, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
     [ nil, [], "skills" ].each { |value| assert_refused(:package_declarative, write_package(manifest: { "declarative" => value }), value.inspect) }
   end
 

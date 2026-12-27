@@ -1209,7 +1209,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "maxLength": 40
+            "maxLength": 81
           },
           "subject": {
             "type": "string",

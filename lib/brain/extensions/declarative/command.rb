@@ -25,8 +25,8 @@ module Brain
         REASON = { reason: { type: :string, max: 500 } }.freeze
 
         class << self
-          # What the Core calls for the command running now.
-          def call(params)
+          # What the Core calls for the command running now, with nothing given when a routine runs it.
+          def call(params = {})
             entry = Extensions.registry.command(::Current.command)
             Extensions.registry.packages.fetch(entry.extension).commands.find { it.key == entry.key }.run(params)
           end
@@ -48,6 +48,9 @@ module Brain
         end
 
         def key = "#{type.extension}.#{name}"
+
+        # Whether Brain may run it with nobody there: it needs nothing said, and it only reads or is of the class that needs no yes.
+        def alone? = ACTS.fetch(act)[:kind].in?(%w[ read autonomous ]) && params.none? { |_, param| param[:required] }
 
         def register(points)
           I18n.backend.store_translations(I18n.default_locale, extension_packages: { type.extension.to_sym => { commands: { name.to_sym => summary } } })

@@ -53,7 +53,9 @@ class Export < ApplicationRecord
       folder = Folder.at(defaults.folder)
       versions = versions_of(kind.key, code, folder)
       Writer.hold(versions, folder:, name: file_name(kind.key, code)) do |writer|
-        writer.write(kind.files(code)) { |digests, replaced| record(kind.key, code, folder, versions.standing, digests, replaced, drive:, prov:, source:) }
+        # Before the files: a record that changes in between is a change to tell, and never one that goes unsaid.
+        basis = kind.basis
+        writer.write(kind.files(code)) { |digests, replaced| record(kind, code, folder, versions.standing, digests, replaced, basis:, drive:, prov:, source:) }
       end
     end
 
@@ -74,15 +76,15 @@ class Export < ApplicationRecord
     end
 
     private
-      def record(kind, code, folder, previous, digests, replaced, drive:, prov:, source:)
+      def record(kind, code, folder, previous, digests, replaced, basis:, drive:, prov:, source:)
         transaction do
           formats = digests.transform_values { { "sha256" => it } }
-          export = create!(kind:, subject_code: code, status: WAITING, previous:, formats:, payload_digest: Digest::SHA256.hexdigest(formats.sort.to_json),
+          export = create!(kind: kind.key, subject_code: code, status: WAITING, previous:, formats:, payload_digest: Digest::SHA256.hexdigest(formats.sort.to_json),
             destinations: { LOCAL => { "folder" => folder_mark(folder), "replaced" => replaced, "moving" => true },
               DRIVE => ({ "folder" => drive, "asked" => true } if drive) }.compact)
           export.track_event :exported, prov:, source:,
-            particulars: { kind:, subject: code, folder: folder.stored, replaced: (previous&.code if replaced.any?), drive: }.compact
-          Preference.current.remember_export(kind, drive:)
+            particulars: { kind: kind.key, named: (kind.title if kind.extension), basis:, subject: code, folder: folder.stored, replaced: (previous&.code if replaced.any?), drive: }.compact
+          Preference.current.remember_export(kind.key, drive:)
           export
         end
       end
@@ -93,6 +95,9 @@ class Export < ApplicationRecord
   def drive = @drive ||= Drive.new(self)
   # The day its document says.
   def exported_on = created_at.in_time_zone(Current.zone).to_date
+
+  # The digest of what a template made it from (Kind#basis), or nil.
+  def basis = exported.particulars["basis"]
 
   # The text of one of its files as it was written, or nil when no file of it is there any more.
   def kept_text(extension)
@@ -112,8 +117,10 @@ class Export < ApplicationRecord
     end
   end
 
-  # Its kind in words, though its extension be off; its key, when that one is gone.
-  def kind_title = Kind.known.find { it.key == kind }&.title || kind
+  # Its kind in words. An extension's is called as it was when he exported, though it be off, gone or changed since.
+  def kind_title
+    @kind_title ||= Kind::CORE.key?(kind) ? Kind.find(kind).title : exported.particulars["named"] || Kind.known.find { it.key == kind }&.title || kind
+  end
 
   # In Revisão while it waits to go to Drive (E-09). Every page counts the queue, so what takes reading its file or its goal
   # again is the open item's alone (ReviewQueue::Item#payload and #notes).
@@ -135,7 +142,7 @@ class Export < ApplicationRecord
     status.in?([ WAITING, DONE ]) ? digests : previous&.digests.to_h.slice(*replaced)
   end
 
-  def folder = @folder ||= Folder.at(events.find_by!(action: "export_exported").particulars["folder"])
+  def folder = @folder ||= Folder.at(exported.particulars["folder"])
   def file_name(extension) = "#{self.class.file_name(kind, subject_code)}.#{extension}"
 
   def move! = update!(destinations: destinations.deep_merge(LOCAL => { "moving" => true }))
@@ -179,6 +186,8 @@ class Export < ApplicationRecord
   end
 
   private
+    def exported = @exported ||= events.find_by!(action: "export_exported")
+
     def review_title
       kind = Gate::Line.id(kind_title)
       subject_code ? Gate::Line.say("exports.review.title", kind:, subject: Gate::Line.id(subject_code)) : Gate::Line.say("exports.review.title_alone", kind:)

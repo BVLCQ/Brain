@@ -18,7 +18,9 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
    class of the extension's own. A kind answers an `Export::Document` (title, day, opening, sections, sources), and the
    Core's two renderers write it, so escaping and the offline rule are kept in one place. The Core's own
    kinds are listed in `Export::Kind::CORE`, whose names no extension may register.
-   - *Fallback:* add Liquid when a kind wants templates the owner can edit.
+   A package of files alone has no class: its kind is a Liquid template, which Brain reads into the same document
+   ([ADR-0030](0030-the-declarative-package.md) item 18).
+   - *Fallback:* add Liquid when a kind of an extension with code wants templates the owner can edit.
 2. **Both formats, always.** The pick for the map draws a Formato select; J-03 is a ruling, so the select is not built.
    - *Fallback:* the owner amends J-03 and the select comes back.
 3. **The remembered destinations ride the export's transaction with no event of their own**; the export's event records

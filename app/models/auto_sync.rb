@@ -28,7 +28,7 @@ module AutoSync
         step(:repositories, idempotent: true, owner: "git_repos") { AutoSync::Steps.repositories }
         step(:agent) { |run| AutoSync::Agent.run(run) }
         AutoSync.extension_routines.each do |extension, routine|
-          step(:"#{extension}_#{routine}", idempotent: AutoSync.routine_idempotent?(extension, routine), owner: extension) { AutoSync::Steps.routine(extension, routine) }
+          step(AutoSync.step_key(extension, routine), idempotent: AutoSync.routine_idempotent?(extension, routine), owner: extension) { AutoSync::Steps.routine(extension, routine) }
         end
         step(:focus, idempotent: true, owner: "focus") { AutoSync::Steps.focus }
         step(:memory, idempotent: true, owner: "hindsight") { AutoSync::Steps.memory }
@@ -54,6 +54,8 @@ module AutoSync
       end
     end
 
+    def step_key(extension, routine) = "#{extension}_#{routine}"
+
     # Whether a routine's step may run again after a crash in its middle (Run::Kind's `idempotent`): the command the
     # routine runs inside decides (spec/03 §1, the catalog's kinds) — a `read` finds its own work done and does no
     # more, so it is; one that writes (a `fact`, an owner act, `autonomous`) is not, so a crashed one stops as failed
@@ -70,7 +72,7 @@ module AutoSync
     # the check runs once the app is up, where a routine without its words stops the boot, as the loader would.
     def check_step_labels
       extension_routines.each do |extension, routine|
-        key = "runs.kinds.auto_sync.steps.#{extension}_#{routine}"
+        key = "runs.kinds.auto_sync.steps.#{step_key(extension, routine)}"
         next if I18n.exists?(key, I18n.default_locale)
 
         raise Brain::Extensions::Refused.new(:routine_label_missing, field: "routine", extension:, routine:, key:)

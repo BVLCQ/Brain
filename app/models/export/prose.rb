@@ -8,6 +8,12 @@ class Export::Prose
 
   class << self
     def cleaned_line(value) = AgentText::Cleaning.line(value)
+
+    # Every code in the form Brain writes today, the loaded extensions' too, as a whole word. Brain 2's old forms (`A-0146`,
+    # `G1`, `P3.2`) are left as they are: they read as a paper size or a room as often as a code.
+    def codes
+      /(?<!\p{Alnum})(?:#{Regexp.union(Codes.widths.keys).source})-[0-9]+(?:\.[0-9]+)?(?!\p{Alnum})/i
+    end
   end
 
   def initialize(sources)
@@ -25,14 +31,11 @@ class Export::Prose
 
   private
     def without_codes(text, titles)
-      text.gsub(Regexp.union(ADDRESS, codes)) do |found|
+      text.gsub(told) do |found|
         found.start_with?(":") ? found : titles.fetch(Codes.parse(found)) { I18n.t("exports.document.unnamed") }
       end
     end
 
-    # Every code in the form Brain writes today, the loaded extensions' too, as a whole word. Brain 2's old forms (`A-0146`,
-    # `G1`, `P3.2`) are left as they are: they read as a paper size or a room as often as a code.
-    def codes
-      @codes ||= /(?<!\p{Alnum})(?:#{Regexp.union(Codes.widths.keys).source})-[0-9]+(?:\.[0-9]+)?(?!\p{Alnum})/i
-    end
+    # Read once for a document: a table has thousands of cells.
+    def told = @told ||= Regexp.union(ADDRESS, self.class.codes)
 end

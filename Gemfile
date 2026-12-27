@@ -78,3 +78,7 @@ gem "json_schemer", "~> 2.4"
 # A PDF's text for the pipeline (G-11 as amended by N-11: PDF stays in the Core). Pure Ruby, so every system Brain runs
 # on reads the same text from the same file (N-10), with no poppler to install; Rails has no PDF reader of its own.
 gem "pdf-reader", "~> 2.16", require: false
+
+# The templates of a declarative extension's exports (R1, N-03, ADR-0030 item 18): Shopify's, pure Ruby. Rails' own templates
+# run Ruby, which no package may bring. Only Brain::Extensions::Declarative::Template names it.
+gem "liquid", "~> 5.14", require: false

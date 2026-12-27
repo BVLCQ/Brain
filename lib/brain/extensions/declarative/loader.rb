@@ -104,13 +104,17 @@ module Brain
             I18n.t("extensions.refusals.package_link_unknown", key: to) if to
           end
 
-          # Two skills, types of record or code prefixes of one name: the first package's, in name order, stays.
+          # Two skills, types of record, code prefixes, kinds of export or steps of the round of one name: the first package's, in
+          # name order, stays. The last two are named by the extension and the template or routine (`a_b` and `c`, `a` and `b_c`),
+          # so an extension that is loaded already may have one.
           def clash(packages)
-            seen = Set.new
+            seen = @registry.entries(:export_kind).map { [ :package_template_taken, it.key ] }.to_set
+            seen.merge(@registry.manifests.flat_map { |manifest| steps(manifest) })
             packages.each do |package|
               claims = { package_skill_taken: package.skills, package_record_taken: package.types }.transform_values { |all| all.map(&:name) }
               claims[:package_prefix_taken] = package.types.map(&:prefix)
-              claims = claims.flat_map { |reason, keys| keys.map { [ reason, it ] } }
+              claims[:package_template_taken] = package.templates.map(&:key)
+              claims = claims.flat_map { |reason, keys| keys.map { [ reason, it ] } } + steps(package.manifest)
               reason, key = claims.find { seen.include?(it) }
               return { package.name => I18n.t("extensions.refusals.#{reason}", key:) } if key
 
@@ -118,6 +122,8 @@ module Brain
             end
             nil
           end
+
+          def steps(manifest) = manifest.routines.map { [ :package_routine_taken, AutoSync.step_key(manifest.name, it["name"]) ] }
 
           # A circle always goes through a package: the officials and the natives held without them. One that does not is no
           # package's to answer for, and nothing leaving would end it.

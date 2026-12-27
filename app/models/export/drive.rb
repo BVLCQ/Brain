@@ -116,10 +116,13 @@ class Export::Drive
   end
 
   # Whether the record says something else by now than this export does. nil when Brain cannot tell: a text it cannot make
-  # again, or an extension that is off or gone, or fails.
+  # again, or an extension that is off or gone, or fails. A package's template is never rendered to know it: what it would be
+  # made from now is compared with what the export was made from.
   def changed?
-    kind = Export::Kind.on.find { it.key == @export.kind }
-    now = kind&.markdown(@export.subject_code, on: @export.exported_on)
+    kind = Export::Kind.on.find { it.key == @export.kind } or return
+    return @export.basis && kind.basis != @export.basis unless kind.coded?
+
+    now = kind.markdown(@export.subject_code, on: @export.exported_on)
     now && Digest::SHA256.hexdigest(now) != @export.digests["md"]
   rescue Brain::Error
     kind.extension.nil? || nil

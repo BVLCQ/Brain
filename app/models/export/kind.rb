@@ -20,13 +20,15 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
   end
 
   def title = I18n.t(label)
+  # Inside a sentence, where a package's title has its own marks already.
+  def quoted = title.start_with?("“") ? title : "“#{title}”"
 
   # The code of the record it is of, from any form he writes it in; nil for a kind that is of none.
   def subject_code(subject)
     if extension
-      raise Export::Refused.new(:subject_unneeded, field: "subject", kind: title) if subject.present?
+      raise Export::Refused.new(:subject_unneeded, field: "subject", kind: quoted) if subject.present?
     elsif subject.blank?
-      raise Export::Refused.new(:subject_missing, field: "subject", kind: title)
+      raise Export::Refused.new(:subject_missing, field: "subject", kind: quoted)
     else
       Goal.find_by(code: Codes.parse(subject))&.code || raise(Export::Refused.new(:subject_unknown, field: "subject", subject: subject.first(40)))
     end
@@ -44,11 +46,18 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     raise
   rescue StandardError => error
     Rails.error.report(error, handled: true)
-    raise Export::Refused.new(:build_failed, field: "kind", kind: title)
+    raise Export::Refused.new(:build_failed, field: "kind", kind: quoted)
   end
 
+  # The digest of what its document is made from now, for a kind made of a package's template; nil for one Brain's or an
+  # extension's code builds.
+  def basis = (Brain::Extensions.acting_as(extension) { build.basis } unless coded?)
+
+  # Whether code Brain trusts builds it, and not a template a stranger wrote.
+  def coded? = extension.nil? || build.is_a?(String)
+
   # The Markdown this kind would write now, dated `on`, to compare with one it wrote; nil for an extension's that answers
-  # texts already dated.
+  # texts already dated. Never for a template's, whose basis answers (Export::Drive#changed?).
   def markdown(code, on:)
     document = made(code)
     Export::Markdown.new(document, exported_on: on).to_s if document.is_a?(Export::Document)
@@ -57,10 +66,10 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
   def on? = extension.nil? || Brain::Extensions.on?(extension)
 
   def refuse_when_off
-    raise Export::Refused.new(:extension_off, field: "kind", extension:, kind: title) unless on?
+    raise Export::Refused.new(:extension_off, field: "kind", extension:, kind: quoted) unless on?
   end
 
   private
     # An extension's builder runs as the extension.
-    def made(code) = extension ? Brain::Extensions.acting_as(extension) { build.constantize.call } : build.(code)
+    def made(code) = extension ? Brain::Extensions.acting_as(extension) { (build.is_a?(String) ? build.constantize : build).call } : build.(code)
 end

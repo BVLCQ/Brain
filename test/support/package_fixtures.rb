@@ -48,17 +48,20 @@ module PackageFixtures
     **{ "move" => "comecar", "terminar" => "terminar", "refazer" => "refazer", "devolver" => "devolver", "entregar" => "entregar" }
       .transform_values { { "act" => "move", "record" => "pedido", "move" => it } } }.freeze
 
-  # A sound package with records, and no skill unless asked. `labels` are its texts, written from its records unless given.
-  def write_records(name = "pedidos_demo", records: RECORDS, commands: COMMANDS, labels: labels_of(name, records), manifest: {}, skill: nil, files: {})
-    declarative = { "skills" => [ skill ].compact, "records" => records.keys, "commands" => commands.keys }.compact_blank
+  # A sound package with records, and no skill unless asked. `labels` are its texts, written from what it brings unless given.
+  # `templates` are its templates by name, and `routines` the command each one calls.
+  def write_records(name = "pedidos_demo", records: RECORDS, commands: COMMANDS, templates: {}, routines: {}, labels: labels_of(name, records, templates:, routines:), manifest: {}, skill: nil, files: {})
+    declarative = { "skills" => [ skill ].compact, "records" => records.keys, "commands" => commands.keys, "templates" => templates.keys }.compact_blank
+    manifest = { "routines" => routines.map { |routine, command| { "name" => routine, "in" => "auto_sync", "command" => command } }, **manifest } if routines.any?
+    files = { **templates.transform_keys { "templates/#{it}.liquid" }, **files }
     parts = { "records.yml" => records, "commands.yml" => commands, "locales/pt-BR.yml" => labels }.compact_blank.transform_values { it.deep_dup.to_yaml }
 
     FileUtils.rm_rf(@packages.join(name))
     write_package(name, manifest: { "declarative" => declarative, **manifest }, skill:, files: { **parts, **files })
   end
 
-  def labels_of(name, records)
-    { name => { "records" => records.to_h { |type, declared|
+  def labels_of(name, records, templates: {}, routines: {})
+    { name => { **{ "templates" => templates, "routines" => routines }.compact_blank.transform_values { |parts| parts.keys.index_with { |part| part.to_s.capitalize } }, "records" => records.to_h { |type, declared|
       fields = declared["fields"].is_a?(Hash) ? declared["fields"] : {}
       options = fields.select { |_, field| field.is_a?(Hash) && field["options"].is_a?(Array) }.transform_values { |field| field["options"].index_with { |option| option.to_s.capitalize } }
       [ type, { "name" => type.capitalize, "fields" => fields.keys.index_with { |field| field.to_s.capitalize }, "options" => options.presence,
@@ -90,10 +93,19 @@ module PackageFixtures
 
   # The registry this process has, read again with the test's packages in it; what was there comes back at the end.
   def with_packages
-    previous = Brain::Extensions.registry
+    before = loaded_now
     yield read_packages
   ensure
-    Brain::Extensions.registry = previous
+    put_back(before)
+  end
+
+  # The registry and Auto-sync's round as this process has them. The round comes back as it was, never defined again: inside
+  # another fixture's registry that would leave the round with that one's steps.
+  def loaded_now = [ Brain::Extensions.registry, Run.kinds.fetch(AutoSync::KIND) ]
+
+  def put_back((registry, round))
+    Brain::Extensions.registry = registry
+    Run.kinds[AutoSync::KIND] = round
   end
 
   def read_packages
@@ -102,6 +114,8 @@ module PackageFixtures
       Brain::Extensions::Loader.new(registry).load(Rails.root.join(Brain::Extensions::OFFICIAL))
       Brain::Extensions::Declarative.register(registry)
     end
+    AutoSync.define
+    Brain::Extensions.registry
   end
 
   # For a matrix, whose tests are written by row: the sample's package is there, and on, for the whole of each test.
@@ -112,13 +126,13 @@ module PackageFixtures
       include PackageFixtures
 
       setup do
-        @registry_before = Brain::Extensions.registry
+        @loaded_before = loaded_now
         write_records
         read_packages
         turn_on_package
       end
 
-      teardown { Brain::Extensions.registry = @registry_before }
+      teardown { put_back(@loaded_before) }
     end
 
     private

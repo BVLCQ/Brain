@@ -421,25 +421,24 @@ to R1 and R5 (§8).
   JavaScript or CSS.
 - **Formulas** (hours per month, a score) run in an evaluator with no object access, so the model still computes and
   the LLM still judges.
-- **Templates** for exports are Liquid with autoescape. A kind built in code is not a template: it is a builder class
-  ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 1), and no Liquid is installed until a declarative
-  extension brings a template.
-- **Skills and routines** are Markdown prompts and schedules. They reach Brain through the command layer and the
-  outside world through the agent.
+- **Templates** for exports are Liquid with autoescape, for the extensions of files alone. A kind built in code is a builder class
+  ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 1). Both answer the same document, and the Core writes it.
+- **Skills** are Markdown prompts. They reach Brain through the command layer and the outside world through the agent.
+- **Routines** are calls to the extension's own commands, in Auto-sync's round.
 
 **The package** (P7-01b, [ADR-0030](../adr/0030-the-declarative-package.md)). A declarative extension is a folder of text
 files in the data folder, `extensions/<name>/`: `extension.yml` (§4) with one more key, `declarative`, which names what the
-package brings: its records (`records.yml`), its commands (`commands.yml`), the words of both (`locales/pt-BR.yml`) and its
-skills (`mcp/prompts/<skill>.md`). Templates and screens join the layout with the part of the runtime that runs each; until
-then a package that names one is refused.
+package brings: its records (`records.yml`), its commands (`commands.yml`), its templates (`templates/<template>.liquid`), its
+skills (`mcp/prompts/<skill>.md`), and the words of all but the skills (`locales/pt-BR.yml`). Screens join the layout with the part of the runtime that
+runs them; until then a package that names one is refused.
 
 - Any other file or folder, a link, a pipe, a file another user may change, a folder whose name is not the manifest's, more
-  than 64 files, 1 MB in all or 64 KB in one (256 KB for the records and their words) refuses the package. Each file is read once, with no link followed, and what was
+  than 64 files, 1 MB in all or 64 KB in one (256 KB for the records and the words, 16 KB for a template) refuses the package. Each file is read once, with no link followed, and what was
   read is what is judged and used.
 - Its YAML is plain data: no anchor, alias, tag, merge, repeated key, second document or number that is none, at most 16
-  levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors`, `routines`, `egress` or
+  levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors`, `egress` or
   `outbound` that nothing yet holds it to.
-- `requires`, `enhances`, `requires_capability` and `reads` have at most 32 items each.
+- `requires`, `enhances`, `requires_capability`, `reads` and `routines` have at most 32 items each.
 - A name is refused when a loaded or a native extension, an area of the Core's commands or tools, a constant or a root of
   the Core's texts has it, or an address of the Core's; so are the title of another extension, compared by letters and digits alone, a title in
   more than one alphabet, and a skill's name already taken. A skill with an `argument` is refused until a package needs one.
@@ -465,9 +464,29 @@ then a package that names one is refused.
   `NOT`, `IF(c, a, b)`, `EMPTY(x)`; `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`; `ROUND(n, places)`, `ABS`, `CONCAT`, `TODAY()`. Up to 2,000
   characters, 200 tokens and 32 levels; exact, and with no way to an object
   ([ADR-0030](../adr/0030-the-declarative-package.md) item 17).
+- **Templates** (P7-01e). Up to 8, each a kind of export, `<extension>_<template>`, by the Core's command, folder, undo and Drive
+  ([`06`](06-doors.md) §4). A line that starts with `## ` opens a section, `- ` is an item, `| a | b |` a row (the first names the columns), and any
+  other is a paragraph; the title is the package's word for the template, and a first line of Brain's says whose it is. All the rest is text: no HTML and no
+  Markdown of a template or of a record is read as such in either file.
+  - Names: `today`, and `records.<type>`, each record with its `code`, its fields, its `state` and its computed values. A value prints as
+    the owner writes it (`1.234,50`, `26/12/2026`, `sim`), a choice and a state by their labels, an empty one as nothing. A `code` prints as the
+    record's title, and puts the record among the sources.
+  - Tags: `if`, `elsif`, `else`, `unless`, `for … in` (`limit`, `reversed`), `assign` (once each name, outside any other tag) and `comment`. Filters: `size`,
+    `sum: "field"`, `sort: "field"`, `where: "field"` (a yes) or `where: "field", value`, and `default: value`. Questions: `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `nil`,
+    of two values of one kind; a whole number is the only one written in a template.
+  - Anything else refuses the package as it loads, with the file, the line and the word. One export reads at most 5,000 records and 8 MB, of all its
+    types, and takes 500,000 steps, 512 KB of the template's text and as much of values (a title counts each time it takes a code's place), 50,000 parts (headings, items,
+    cells, those a short row does not have included, and lines of paragraphs), 50 columns in a table, and 5 seconds until the document is there; past any of them the export is
+    refused and nothing is written.
+  - No page renders a template. Whether the record changed since an export is told by a digest of what it was made from: the template with its words, and the records it reads.
+    Another day is no change.
+  - While its extension is off there is no such kind. An export keeps the name it had, its text and its undo with the package off, gone or changed.
+- **Routines** (P7-01e). `routines` of `extension.yml` lists each with `name`, `in: auto_sync` and `command`, one of the package's own that needs no param and that
+  only reads or is `autonomous`; today that is a `list`. It is a step of the round ([`07`](07-agents-and-pipeline.md) §5), run as the extension with nobody there, and
+  the step says how many records it saw. It goes with the extension's switch and with Auto-sync's (Q-113).
 - **Links** name the Core's `TASK`, `DEC`, `WIN`, `SRC`, `GOAL` and `PROJ`, the package's own records, and those of an extension it
   `requires`. The record has to be there when the link is written; `gone` says the links whose record went away since.
-- **Words**: a label for each type, field, option, state, move and computed value, of up to 60 characters on one line, and no other key. No quotation
+- **Words**: a label for each type, field, option, state, move, computed value, template and routine, of up to 60 characters on one line, and no other key. No quotation
   mark and no backtick, in these or in the title, the summary and a skill's description: Brain quotes them.
 - Packages load after the officials and the natives, the required ones first. One that breaks a rule, whatever the error, is
   left out with its reason, and so is whoever requires it; Brain starts and the others load. Extensões shows it off with

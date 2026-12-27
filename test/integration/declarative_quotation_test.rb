@@ -18,6 +18,9 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
     **{ "states" => PackageFixtures::RECORDS["pedido"]["states"], "moves" => PackageFixtures::RECORDS["pedido"]["moves"].keys, "computed" => PackageFixtures::RECORDS["pedido"]["computed"].keys }.transform_values { it.index_with(&:capitalize) } } } } }.freeze
   TYPE = %w[ pedidos_demo records pedido ].freeze
 
+  BROUGHT = { templates: { "resumo" => "x" }, routines: { "conferir" => "list" } }.freeze
+  BROUGHT_LABELS = ->(part, name, text) { { **BROUGHT, labels: RECORDS_LABELS.deep_merge("pedidos_demo" => { "templates" => { "resumo" => "Resumo" }, "routines" => { "conferir" => "Conferir" } }).deep_merge("pedidos_demo" => { part => { name => text } }) } }
+
   # What a package may write as it likes: each is a line of its own choosing that some sentence of Brain's goes around.
   LINES = {
     "the title" => ->(text) { { manifest: { "title" => text } } },
@@ -29,6 +32,8 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
     "a state's label" => ->(text) { { labels: LABELS.(*TYPE, "states", "producao", text) } },
     "a move's label" => ->(text) { { labels: LABELS.(*TYPE, "moves", "comecar", text) } },
     "a computed value's label" => ->(text) { { labels: LABELS.(*TYPE, "computed", "falta", text) } },
+    "a template's label" => ->(text) { BROUGHT_LABELS.("templates", "resumo", text) },
+    "a routine's label" => ->(text) { BROUGHT_LABELS.("routines", "conferir", text) },
     "a text in a formula" => ->(text) { { records: with(computed: PackageFixtures::RECORDS["pedido"]["computed"].merge("falta" => { "type" => "text", "formula" => "'#{text.tr("'", " ")}'" })) } }
   }.freeze
 
@@ -53,6 +58,11 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
     "a key of the records" => ->(text) { { records: { "pedido" => PackageFixtures::RECORDS["pedido"].merge(text => "x") } } },
     "a key of the commands" => ->(text) { { commands: { "ver" => { "act" => "list", "record" => "pedido", text => "x" } } } },
     "a key of the words" => ->(text) { { labels: LABELS.(*TYPE, "fields", text, "x") } },
+    "a template's name" => ->(text) { { files: { "templates/resumo.liquid" => "x" }, manifest: { "declarative" => { "records" => %w[ pedido ], "commands" => PackageFixtures::COMMANDS.keys, "templates" => [ text ] } } } },
+    "a line of a template" => ->(text) { { templates: { "resumo" => "{{ #{text} }}" } } },
+    "a filter of a template" => ->(text) { { templates: { "resumo" => "{{ today | default: 'a' | where: '#{text}' }}" } } },
+    "a routine's name" => ->(text) { { manifest: { "routines" => [ { "name" => text, "in" => "auto_sync", "command" => "list" } ] } } },
+    "a routine's command" => ->(text) { { routines: { "conferir" => text } } },
     "a file's name" => ->(text) { { files: { "#{text.tr("\n", " ")}.md" => "x" } } }
   }.freeze
 
@@ -88,7 +98,7 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
         said.any? { it.include?(ORDER) }
       end
     end
-    assert_equal [ "a text in a formula", "a type's name", "a field's name", "a move's name", "a computed value's name", "a formula", "a command's name", "a key of the manifest", "a key of the records", "a key of the commands", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
+    assert_equal [ "a text in a formula", "a type's name", "a field's name", "a move's name", "a computed value's name", "a formula", "a command's name", "a key of the manifest", "a key of the records", "a key of the commands", "a line of a template", "a filter of a template", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
 
     # The same places with a word that breaks nothing, in what an agent reads: there, and in its quotation.
     LINES.each do |place, write|

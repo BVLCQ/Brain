@@ -1,6 +1,6 @@
 # 0030 — The declarative package
 
-**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7, spec/02 §7; P7-01b to P7-01d). The owner
+**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7, spec/02 §7; P7-01b to P7-01e). The owner
 may overrule any item; each names its fallback.
 
 ## Context
@@ -13,16 +13,16 @@ StandardError` does not catch.
 
 ## Decision
 
-1. **A closed layout, read once.** A package is `extension.yml`, `records.yml`, `commands.yml`, `locales/pt-BR.yml` and
-   `mcp/prompts/<skill>.md`, for now. Any other file, a link, a pipe, a file another user may change, more than 64 files, 1 MB in all or
-   64 KB in one (256 KB for the records and their words) refuses it. Each file is opened once, with no link followed, and must be the one the walk saw. What was read is what is judged and used; no path is opened again. What a file manager
+1. **A closed layout, read once.** A package is `extension.yml`, `records.yml`, `commands.yml`, `locales/pt-BR.yml`,
+   `templates/<template>.liquid` and `mcp/prompts/<skill>.md`, for now. Any other file, a link, a pipe, a file another user may change, more than 64 files, 1 MB in all or
+   64 KB in one (256 KB for the records and the words, 16 KB for a template) refuses it. Each file is opened once, with no link followed, and must be the one the walk saw. What was read is what is judged and used; no path is opened again. What a file manager
    leaves behind (`.DS_Store`) is not read and not counted.
    - *Fallback:* each part of the runtime adds its files to the layout, never a kind of file.
 2. **YAML as plain data.** The parser's events are walked before any value is built: an anchor, an alias, a tag, a repeated key, a second
    document, a merge, a key that is no text, NaN, more than 16 levels or 5,000 nodes refuses the file. A parser that stops first (libyaml 0.2.6 and later have a limit of their
    own, at 1,000 levels) changes no answer: what came before the place it stopped at is counted by itself.
 3. **A manifest claims only what something holds it to.** `declarative` lists what the package brings, and it must be what is in the
-   folder. `capabilities`, `exports`, `records`, `doors`, `routines`, `egress` and `outbound` are refused until the part that runs each: a
+   folder. `capabilities`, `exports`, `records`, `doors`, `egress` and `outbound` are refused until the part that runs each: a
    package that offered `memory.recall` would turn the real memory off.
 4. **Names that are taken are refused before anything is registered**: a loaded extension's or a native's, an area of the Core's commands
    or tools, a constant of the Core's, a root of the Core's texts (`tasks`), an address of the Core's (`tarefas`), a skill's, a record type's, a code
@@ -137,6 +137,28 @@ StandardError` does not catch.
     order is empty, a condition is a no, and a function over many skips it; `EMPTY` asks. A division by zero, a bound passed, or a stored value that today's field would refuse
     leaves the value empty and says why (`failed`), and never stops the read.
     - *Fallback:* the plan's list without `EMPTY`.
+18. **A template says what a document has, and never how it is written.** The `liquid` gem reads it (the options table is in the
+    [checklist](../plan/checklists/P7-01.md), part e), with a closed list of tags and filters of Brain's own: none of Liquid's standard filters is there,
+    and `{% liquid %}`, which the gem opens by itself, is refused. What it renders is not a file: its lines are read into the
+    parts of an `Export::Document`, and the Core's two renderers write that, as they do for every kind. Each value travels as a mark and takes its place
+    once the lines were read, so nothing in a record is a heading, a cell or an item, and no filter or tag can undo it: there is nothing to turn off.
+    The cost is that a template has no bold, no link and no layout of its own.
+    - It is judged on its tree as the package loads, with each name's kind known: an unknown name, a comparison of two kinds, a state that is not of the type or a
+      list printed whole is refused then, with the file and the line. A value that a record kept and today's field refuses is empty.
+    - A template sees texts, numbers, dates, yes or no and lists of records, never a model. It works out nothing beyond `size` and `sum`: that is
+      a computed value's job (item 17).
+    - A `code` gives way to the record's title, as in any export, and puts the record among the sources, the only place a code is written.
+    - The limits are Brain's (steps, text, values, records and a clock), since Liquid counts nothing for a loop with an empty body. They go on after the render:
+      each part of the document counts, each cell a short row does not have, and each title that takes a code's place. What comes after, the two files, takes a time that goes
+      with those counts.
+    - A page never renders a template, not even to say that the record changed since an export: the export's event keeps the digest of what it was made from (the
+      template with its words, and the records of the types it reads), and today's is compared with it. The day is not part of it.
+    - An export records the name its kind had, for every extension's kind, so it is called the same when the package is off, gone or changed.
+    - *Fallback:* a template that writes the Markdown and the HTML itself, with a filter that escapes each value.
+19. **A routine is a call to a command of the package, in Auto-sync's round.** `in: auto_sync` is required, and there is no time of its own: one schedule, one lock and
+    one catch-up serve them all. The command may need no param and has to read or be `autonomous`. No act of a package is autonomous today, so a routine reads, and says on its step how many
+    records it saw. It is turned off where the others are: with its extension, or with the whole routine (Q-113).
+    - *Fallback:* a switch of each routine on Rotina, once the owner picks how it looks.
 
 ## Consequences
 

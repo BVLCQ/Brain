@@ -322,7 +322,7 @@ module Brain
           refuse :point_invalid, field: "export_kind", key: key.to_s, point: point_name(:export_kind)
         end
 
-        register :export_kind, key.to_s, label: label.to_s, build: build.to_s
+        register :export_kind, key.to_s, label: label.to_s, build: builder(build)
       end
 
       # A door is declared in the manifest alone (N-07): the loader registers it from there, so an engine never
@@ -373,6 +373,9 @@ module Brain
         def own_class?(name)
           CONSTANT.match?(name.to_s) && name.to_s.start_with?("#{namespace}::")
         end
+
+        # What makes a kind's document: the class by its name, so a reload finds the new one.
+        def builder(build) = build.to_s
 
         def namespace
           manifest.name.camelize
