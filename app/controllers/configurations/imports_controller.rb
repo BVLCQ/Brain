@@ -53,16 +53,23 @@ class Configurations::ImportsController < Configurations::BaseController
 
     def found
       @found ||= begin
-        # Cancelar opens the page again, which shows him what he typed; one too long for the session's cookie he types again.
-        typed = @checked_params["brain2_folder"].to_s
-        flash[:brain2_folder] = typed if typed.bytesize <= 1.kilobyte
+        keep_typed
         Brain2::Import.refuse :has_records if Brain2::Import.records?
-        if (busy = Brain2::Import.busy)
-          raise Brain::Error::Validation.new(busy, field: "folder")
-        end
+        refuse_when_busy
 
         Brain2::Import::Found.new(**Brain2::Import.look(@checked_params["brain2_folder"]).symbolize_keys)
       end
+    end
+
+    # Cancelar opens the page again, which shows him what he typed; one too long for the session's cookie he types again.
+    def keep_typed
+      typed = @checked_params["brain2_folder"].to_s
+      flash[:brain2_folder] = typed if typed.bytesize <= 1.kilobyte
+    end
+
+    def refuse_when_busy
+      busy = Brain2::Import.busy
+      raise Brain::Error::Validation.new(busy, field: "folder") if busy
     end
 
     def gate_words = { act: t("imports.gate.act"), when_text: t("imports.gate.when") }

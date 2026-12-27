@@ -162,11 +162,11 @@ pt-BR:
       no_room: "Falta espaço no disco: a importação pede cerca de %{needed} e há %{free} livres. Libere espaço e tente de novo."
       extension_off: "A extensão Importar do Brain 2 está desligada."
       running: "Uma importação já está em andamento: espere ela terminar."
-      copying: "Um backup está em andamento: espere ele terminar para importar."
-      restoring: "Uma restauração está em andamento, ou acabou agora: espere ela terminar para importar."
-      updating: "Uma atualização está em andamento: espere ela terminar para importar."
-      sending: "Um envio ao Drive ou à agenda está em andamento: espere ele terminar para importar."
-      syncing: "O Auto-sync está rodando: espere ele terminar para importar."
+      copying: "Um backup está em andamento: espere ele terminar e tente de novo."
+      restoring: "Uma restauração está em andamento, ou acabou agora: espere ela terminar e tente de novo."
+      updating: "Uma atualização está em andamento: espere ela terminar e tente de novo."
+      sending: "Um envio ao Drive ou à agenda está em andamento: espere ele terminar e tente de novo."
+      syncing: "O Auto-sync está rodando: espere ele terminar e tente de novo."
     failures:
       disk: "O disco encheu ou não deixou gravar."
       record: "Um registro do Brain 2 não cabe nas regras deste Brain: “%{code}”."
@@ -295,26 +295,29 @@ pt-BR:
         taken: "Não entra %{key}: já há uma chave de %{slot} aqui, e fica a daqui. Para trocar, escreva a nova em Memória."
         elsewhere: "Não entra %{key}: aqui %{slot} usa outro provedor, e o Brain não troca por você. Se quiser %{provider}, escolha-o em Memória e volte aqui."
         refused: "Não entra %{key}: o endereço ou o modelo que o Brain 2 usava para %{slot} não serve aqui. Escolha o provedor em Memória e escreva a chave lá."
+        unaddressed: "Não entra %{key}: ela é de um provedor com endereço seu, que o Brain não traz do Brain 2. Escreva o endereço e a chave em Memória."
+        unclear: "Não entra %{key}: o config/.env e o brain.toml não dizem o mesmo provedor para %{slot}, e a chave pode ser de outro. Confira de quem ela é e escreva-a em Memória."
         not_offered: "Não entra %{key}: este Brain não oferece para %{slot} o provedor que o Brain 2 usava."
+      unsaid: "Só o brain.toml diz que ela é desse provedor; o config/.env não diz. Confira antes do seu sim."
       others:
         google:
           one: "Não entra 1 nome do Google: este Brain não guarda acesso ao Google, quem acessa é o seu agente."
           other: "Não entram %{count} nomes do Google: este Brain não guarda acesso ao Google, quem acessa é o seu agente."
         idle:
-          one: "Não entra 1 chave de um provedor que o Brain 2 não estava usando."
-          other: "Não entram %{count} chaves de provedores que o Brain 2 não estava usando."
+          one: "Não entra 1 chave de um provedor que não é o escolhido no brain.toml."
+          other: "Não entram %{count} chaves de provedores que não são os escolhidos no brain.toml."
+        unnamed:
+          one: "Não entra 1 chave: o brain.toml não diz de que provedor ela é. Escolha-o em Memória e escreva a chave lá."
+          other: "Não entram %{count} chaves: o brain.toml não diz de que provedor elas são. Escolha-os em Memória e escreva as chaves lá."
         settings:
           one: "Não entra 1 ajuste que não é chave: escolha em Memória."
           other: "Não entram %{count} ajustes que não são chaves: escolha em Memória."
         gone:
           one: "Não entra 1 chave que este Brain não usa."
           other: "Não entram %{count} chaves que este Brain não usa."
-        unknown:
-          one: "Não entra 1 nome que o Brain não conhece: ele não sabe o que essa chave abre."
-          other: "Não entram %{count} nomes que o Brain não conhece: ele não sabe o que essas chaves abrem."
       hidden:
-        one: "1 linha tem um nome que pode ser uma chave: o Brain não o mostra."
-        other: "%{count} linhas têm nomes que podem ser chaves: o Brain não os mostra."
+        one: "1 linha tem um nome que o Brain não conhece: ela não entra, e ele não mostra o nome, que pode ser uma chave."
+        other: "%{count} linhas têm nomes que o Brain não conhece: elas não entram, e ele não mostra os nomes, que podem ser chaves."
       unread:
         one: "1 linha do arquivo não deu para entender: confira no Brain 2."
         other: "%{count} linhas do arquivo não deu para entender: confira no Brain 2."

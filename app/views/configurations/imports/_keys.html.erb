@@ -1,0 +1,27 @@
+<%# The keys of his Brain 2 (P9-02): the button reads their names, and the gate it opens says what becomes of each. `names` are the
+    same lines with no gate, when none of them comes. No value is ever here. %>
+<%= form_with url: settings_instance_import_keys_path, method: :post, data: { import_keys: true } do %>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="import-keys">
+    <div class="card-body gap-3">
+      <h2 id="import-keys" class="font-semibold"><%= t(".title") %></h2>
+      <p class="text-sm"><%= t(".purpose") %></p>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium"><%= t("configurations.imports.show.folder") %></span>
+        <%= text_field_tag :brain2_folder, typed, class: class_names("input w-full max-w-md font-mono", "input-error": refusal), maxlength: LocalFolder::MAX_LENGTH, autocomplete: "off",
+          autocapitalize: "none", autocorrect: "off", spellcheck: false, disabled: busy, id: "import-folder", aria: { invalid: refusal.present? } %>
+      </label>
+      <% if refusal %>
+        <div role="alert" class="alert alert-soft alert-error text-sm" data-import-refusal><span class="min-w-0 wrap-anywhere"><%= refusal %></span></div>
+      <% end %>
+      <% if names %>
+        <div role="status" class="alert alert-soft alert-info text-sm" data-import-keys-none><span class="min-w-0"><%= t(".none") %></span></div>
+        <%= render "gates/lines", lines: names, tabindex: 0, data: { import_keys_names: true },
+          class: "b-more flex max-h-72 flex-col gap-1 overflow-auto rounded-box border border-base-300 p-3 font-mono text-xs" %>
+      <% end %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= button_tag t(".submit"), **hotkey_options("mod+enter", type: "submit", name: nil, class: "btn btn-primary", disabled: busy, data: { command: "brain2-keys" }) %>
+        <span class="text-xs text-muted"><%= t(".submit_note") %></span>
+      </div>
+    </div>
+  </section>
+<% end %>

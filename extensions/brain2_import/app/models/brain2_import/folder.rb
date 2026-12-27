@@ -8,12 +8,15 @@ module Brain2Import
     PROFILE = "vault/PROFILE"
     PARTS = { ledger: Ledger::PATH, plan: GoalsFile::PATH, plan_log: "vault/PLANNING/log.md", brain: Settings::BRAIN, watch: Settings::WATCH }.freeze
     VERSION = "brainlib/__init__.py"
+    # The file of his keys, which the import never opens: only the owner's own press on the page does (Keys).
+    KEYS = "config/.env"
+    LARGEST_ENV = 64.kilobytes
 
     # The folders the parts are in, followed as they are when one is a link inside the instance.
     FOLLOWED = %w[ vault vault/PROFILE vault/PLANNING vault/PROCESSED vault/PROCESSED/_ledger config ].freeze
 
     # Why a file that is no part and no original stays, by where it is; the first that matches. What Brain 2 wrote for itself is
-    # `derived`: its screens, logs, locks and examples. Its keys are never opened (`secrets`). The text the agent wrote of a document
+    # `derived`: its screens, logs, locks and examples. Its keys are not opened by an import (`secrets`). The text the agent wrote of a document
     # is no copy of anything (Brain 2's AGENTS.md: PROCESSED is append-only), and Brain keeps its title and summary alone.
     PLACES = {
       %r{\Aconfig/[^/]*\.env\z} => "secrets",
@@ -59,6 +62,19 @@ module Brain2Import
       part(name).then { it ? read(it, name) : "" }
     end
 
+    # The bytes of the file of his keys, or nil when there is none.
+    def keys
+      keys_file&.then do |file|
+        refuse(:import_part_broken, :keys) if file.size > LARGEST_ENV
+        file.binread
+      end
+    end
+
+    # What tells this state of the keys, and of the configuration that says whose they are, from another.
+    def keys_stamp
+      Digest::SHA256.hexdigest([ keys_file, part(:brain) ].compact.map { stamp(relative(it), it.stat) }.join("\0"))
+    end
+
     # The curated profile text, PROFILE/*.md in name order.
     def profile
       profile_files.map { read(it, :profile).strip }.compact_blank.join("\n\n")
@@ -101,6 +117,8 @@ module Brain2Import
     end
 
     private
+      def keys_file = real(KEYS, :keys)&.tap { refuse(:import_part_broken, :keys) unless it.file? }
+
       def profile_files
         folder = real(PROFILE, :profile) or return []
         refuse(:import_part_broken, :profile) unless folder.directory?

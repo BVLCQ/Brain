@@ -16,6 +16,7 @@ pt-BR:
       profile: "o perfil"
       brain: "a configuração"
       watch: "a lista de fontes"
+      keys: "o arquivo das chaves"
     check:
       usage: "Diga a pasta do Brain 2: bin/rails import:check <pasta>"
       written: "Relatório gravado em %{path} (fora do repositório)."

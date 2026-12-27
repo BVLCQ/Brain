@@ -37,6 +37,25 @@ module Brain2Import
         as_he_saw_it?(folder, fingerprint) ? raise : refuse_changed
       end
 
+      # Which keys his Brain 2 has, by name: what each one opened there, whether its two files say the same of it, and how many
+      # lines are not shown. Never a value. `hosts` are each provider's own; `stamp` binds his yes to it.
+      def keys(folder, hosts:)
+        folder = Folder.new(folder)
+        stamp = folder.keys_stamp
+        keys = Keys.of(folder)
+        settings = Settings.read(brain: folder.text(:brain), watch: "")
+
+        { "name" => folder.root.basename.to_s.scrub, "stamp" => stamp, "hidden" => keys.hidden, "unread" => keys.unread, **keys.sorted(settings.memory, hosts:) }
+      end
+
+      # The values of these names, for the Core to store at once. A file that is not as he saw it gives none.
+      def key_values(folder, stamp:, names:)
+        folder = Folder.new(folder)
+        keys = Keys.of(folder)
+        refuse_changed unless folder.keys_stamp == stamp
+        keys.values_of(names)
+      end
+
       private
         # What the plan, its log, the config and the ledger say that becomes no record, by the rule the report names each under.
         def set_aside(instance)

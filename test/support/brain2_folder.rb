@@ -2,7 +2,7 @@ require "json"
 require "pathname"
 
 # Fictional Brain 2 folders, the bakery's (A-07), written where a test says: from ledger lines, or a whole small one. Run as a
-# program, it writes the whole one for a live scenario: `ruby test/support/brain2_folder.rb <folder that is not there yet>`.
+# program, it writes the whole one for a live scenario: `ruby test/support/brain2_folder.rb <folder that is not there yet>`, with `--keys` for made-up keys too.
 module Brain2Folder
   extend self
 
@@ -75,6 +75,14 @@ module Brain2Folder
     end
   end
 
+  # The same, with made-up keys of each kind and the providers they were for (P9-02).
+  def add_keys(folder)
+    folder.join("config/brain.toml").open("a") { it.write("[memory]\nllm_provider = \"fireworks\"\nembeddings_provider = \"openai\"\n") }
+    names = %w[ HINDSIGHT_API_LLM_API_KEY HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN GITHUB_TOKEN CHAVE_DEMO_KEY ]
+    folder.join("config/.env").write("#{names.map { "#{it}=segredo-demo" }.join("\n")}\nsk-demo-0001=\n")
+    folder
+  end
+
   def bakery_events
     [ owner_added, event(2, "person.added", id: "marina-demo", data: { "name" => "Marina (demo)", "role" => "chef de confeitaria" }),
       event(3, "area.added", id: "producao", data: { "name" => "Produção" }),
@@ -99,5 +107,7 @@ end
 if $PROGRAM_NAME == __FILE__
   folder = ARGV.first or abort "Say the folder to write"
   abort "#{folder} is there already" if File.exist?(folder)
-  puts Brain2Folder.write_bakery(File.expand_path(folder))
+  written = Brain2Folder.write_bakery(File.expand_path(folder))
+  Brain2Folder.add_keys(written) if ARGV.include?("--keys")
+  puts written
 end

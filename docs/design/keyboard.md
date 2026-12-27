@@ -200,7 +200,7 @@ Configurações' pages that act declare theirs too:
 | `a` | Sincronizar agora (only while the auto_sync card warns) | — | Atualizar agora (only while a version waits) | — |
 
 Importar do Brain 2 (P9-01b, the owner's picks A of `imp-origem` and D of `imp-relatorio`) has `o` and `r` (its tabs, Origem and
-Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e importar, whose gate has `a`, Aceitar). The report has
+Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e importar, whose gate has `a`, Aceitar; once there is something here, Ver as chaves in its place, with the same gate, P9-02). The report has
 `h` (Ir para o Início) and `c` (Continuar a configuração, which gives way to the live job's `c` while there is no report). In the
 setup, the import's own step has `i` (Importar do Brain 2).
 

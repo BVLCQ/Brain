@@ -19,12 +19,18 @@ module MemoryChange
     # job, or nil where there is none to start. With the extension off the server keeps the one it was made with, and the notice says so
     # (told_waiting): the new one goes there as the extension comes back (Memory::SetupJobs.apply_missed).
     def change_memory_key(slot, key)
-      held = Memory::EnvFile.new.holds_key_of?(slot)
-      Memory::SetupJobs.refuse_when_busy if held
+      held = refuse_key_when_busy(slot)
 
       MemorySetup.current.configure(slots: { slot => { "key" => key } })
-      Memory::SetupJobs.apply if held && Memory::SetupJobs.server_started?
+      apply_memory_key if held
     end
+
+    # Whether the server here holds the key of one of these slots, refused while a job is at work on it.
+    def refuse_key_when_busy(*slots)
+      slots.any? { Memory::EnvFile.new.holds_key_of?(it) }.tap { |held| Memory::SetupJobs.refuse_when_busy if held }
+    end
+
+    def apply_memory_key = (Memory::SetupJobs.apply if Memory::SetupJobs.server_started?)
 
     # Said of a key saved that the server here does not have yet, as its extension is off; nil of any other.
     def told_waiting(slot)

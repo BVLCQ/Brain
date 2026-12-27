@@ -1,9 +1,10 @@
 require "test_helper"
+require_relative "../support/brain2_folder"
 
 # A memory key pasted alone (#393): the server that holds the one before it is recreated with the new one, by the job a change of
 # provider starts, or the page says why not. On a fake machine (FakeRuntimeMachine).
 class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
-  include ActiveJob::TestHelper, SetupMemory, SweepMemoryRuns
+  include ActiveJob::TestHelper, SetupMemory, SweepMemoryRuns, DiskFixtures
 
   OLD, NEW = "chave-vazada-demo-0393", "chave-nova-demo-0393" # secret-scan: allow
   STOPPED = %({"Service":"hindsight","State":"exited","Health":""})
@@ -51,6 +52,42 @@ class MemoryKeyApplyTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs
     assert_predicate Run.last, :succeeded?
     assert_includes @env.last, NEW
+  end
+
+  # P9-02: the key of his Brain 2, whose provider he chose here and which the server was made without.
+  test "puts a key brought from Brain 2 on the server that was waiting for it, and stores none while a job is at work" do
+    acting_as(:owner) { Extension.turn_on("brain2_import") }
+    choose_provider = { "embeddings" => { "provider" => "openai" } }
+    acting_as(:owner) { MemorySetup.current.configure(mode: "embed", slots: choose_provider) }
+    server_started
+    Dir.mktmpdir do |folders|
+      folder = Brain2Folder.write_bakery(File.join(folders, "padaria")).tap { Brain2Folder.add_keys(it) }
+      folder.join("config/.env").write("HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=#{NEW}\n")
+      page = { "Referer" => "http://127.0.0.1:3000/configuracoes/instancia/importar", "Accept" => "text/vnd.turbo-stream.html, text/html" }
+      bring = -> do
+        post "/configuracoes/instancia/importar/chaves", params: { brain2_folder: folder.to_s }, headers: page
+        ticket = Nokogiri::HTML(response.body).at_css("input[name='gate[ticket]']")["value"]
+        post "/configuracoes/instancia/importar/chaves", params: { brain2_folder: folder.to_s, gate: { ticket: } }, headers: page
+      end
+
+      job = memory_run(:queued)
+      bring.call
+      assert_response :unprocessable_entity
+      assert_not Credential.exists?(key: "memory.embeddings")
+      job.update_columns(status: "cancelado", finished_at: Time.current)
+
+      just_before(Memory::SetupJobs, :apply) { job.update_columns(status: "na-fila", finished_at: nil) }
+      bring.call
+      assert_equal "Chave de embeddings guardada, criptografada. #{I18n.t("configurations.memory_setup_jobs.busy")}", flash[:notice]
+      job.update_columns(status: "cancelado", finished_at: Time.current)
+      Credential.delete_all
+
+      bring.call
+      assert_equal "Chave de embeddings guardada, criptografada. #{APPLYING}", flash[:notice]
+      assert_equal [ "memory_apply", {} ], Run.last.then { [ it.kind, it.arguments ] }
+      perform_enqueued_jobs
+      assert_includes @env.last, NEW
+    end
   end
 
   # What is at work may have read the old key already, so nothing is saved that would not get there.

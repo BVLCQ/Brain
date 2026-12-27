@@ -89,8 +89,53 @@ class ImportSystemTest < ApplicationSystemTestCase
   end
 end
 
+class ImportKeysSystemTest < ApplicationSystemTestCase
+  include ImportSteps
+
+  test "brings the keys of Brain 2 by the keyboard, and then says why none comes" do
+    acting_as(:owner) { Extension.turn_on("brain2_import") }
+    Area.create!(slug: "producao", name: "Produção")
+    MemorySetup.delete_all
+    add_keys(@folder)
+
+    visit "/configuracoes/instancia/importar"
+    assert_no_axe_violations
+    fill_in "Pasta do Brain 2", with: @folder.to_s
+    press :control, :enter
+    assert_selector "dialog[open] [data-gate-preview]", text: "passa a ser o provedor escolhido", wait: AxeAssertions::SETTLE_WAIT
+    assert_no_axe_violations
+    until_answered { press "a" }
+    assert_text "Chave de LLM guardada"
+    assert_equal "segredo-demo", Credential.sole.value
+
+    fill_in "Pasta do Brain 2", with: @folder.to_s
+    press :control, :enter
+    assert_selector "[data-import-keys-none]", text: "Nenhuma chave entra"
+    assert_no_axe_violations
+  end
+end
+
 class ImportOnAPhoneTest < MobileSystemTestCase
   include ImportSteps
+
+  test "fits a phone with the keys of Brain 2, asked and told that none comes" do
+    acting_as(:owner) { Extension.turn_on("brain2_import") }
+    Area.create!(slug: "producao", name: "Produção")
+    MemorySetup.delete_all
+    add_keys(@folder)
+
+    visit "/configuracoes/instancia/importar"
+    assert_fits
+    fill_in "Pasta do Brain 2", with: @folder.to_s
+    click_button "Ver as chaves"
+    assert_selector "dialog[open] [data-gate-preview]", text: "Não tem Desfazer", wait: AxeAssertions::SETTLE_WAIT
+    assert_fits
+    until_answered { click_button "Guardar as chaves" }
+    fill_in "Pasta do Brain 2", with: @folder.to_s
+    click_button "Ver as chaves"
+    assert_selector "[data-import-keys-none]"
+    assert_fits
+  end
 
   test "fits a phone at every step, in both themes" do
     acting_as(:owner) { Extension.turn_on("brain2_import") }

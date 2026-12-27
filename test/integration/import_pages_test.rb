@@ -193,7 +193,8 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
 
     get PAGE
     assert_select "[data-import-refused=records]", text: /nunca mistura/
-    assert_select "input[name=brain2_folder]", 0
+    assert_select "[data-command=brain2-import]", 0
+    assert_select "[data-import-form] input[name=brain2_folder]", 0
     post PAGE, params: { brain2_folder: @folder.to_s }, headers: STREAM
     assert_response :unprocessable_entity
     assert_empty runs

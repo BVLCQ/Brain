@@ -54,8 +54,8 @@ why not; his yes stores the ones that come where Memória keeps them (`MemorySet
 lists the names.
 
 - **It is the owner's in person**, and no command: an agent, a relay and an unattended run can neither read the names nor bring a key.
-- **Only names leave the reader** (`Brain2Import::Keys`): the memory's variables that Brain 2 wrote, and words in capitals joined by `_` that
-  end in `_KEY`, `_TOKEN`, `_SECRET`, `_ID`, `_URL` or `_PROVIDER`. Any other name may be a value, so it is counted and not shown; so is a line
+- **Only names leave the reader** (`Brain2Import::Keys`): those Brain knows, which are the memory's
+  variables that Brain 2 wrote, Google's and GitHub's. Any other name may be a value, so it is counted and not shown; so is a line
   that does not parse. When the last line of a name does not parse, the name has no value, never the one before; a blank value is no key. A value is
   read inside the act, and is in no page, log, event, run, flash or message.
 - **What comes** is a key of the LLM, the embeddings or the reranker whose provider in Brain 2 (`[memory]`) is the slot's here; or one of a
@@ -63,10 +63,11 @@ lists the names.
   leave, and to where, once he turns on a mode that uses it. An address of his own follows Memória's rule.
 - **A key comes only when his two files say the same provider.** The reader compares `HINDSIGHT_API_*_PROVIDER` and `*_BASE_URL` of
   `config/.env` with the wire and the hosts of the provider `brain.toml` names, and answers yes or no, never what they say. Where they
-  differ, or one of those lines does not read, the key does not come: it would go to another vendor.
+  differ, or one of those lines does not read, the key does not come: it would go to another vendor. With none of those lines
+  `brain.toml` decides, and the gate says that it alone says whose the key is.
 - **What does not** is named with why: a slot that has a key here (never written over), a provider that would start sending, one `brain.toml`
-  does not name, one this Brain does not offer, an address of his own that does not come (the LLM's), Google's (ADR-0007), what this Brain has no
-  use for, and what it does not know. The hosted decider's never comes, since it takes his typed "ok".
+  does not name, one this Brain does not offer, an address of his own that does not come (the LLM's), Google's (ADR-0007), and what this Brain has no
+  use for. What it does not know is counted. The hosted decider's never comes, since it takes his typed "ok".
 - **His yes binds** the names, what becomes of each, and the state of the file and of `brain.toml`; any change asks again. There is no
   Desfazer, and the gate says so: Brain never gives a stored key back.
 - **His file stays as it is**, and the gate says that the keys in it are still in the clear.

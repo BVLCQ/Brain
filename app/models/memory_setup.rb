@@ -109,7 +109,12 @@ class MemorySetup < ApplicationRecord
 
   # Whether the slot is in use in this mode, or would be in another with the providers he has.
   def runs?(slot, mode: self.mode)
-    SLOT_MODES[slot.to_s].include?(mode) && vendor(slot).present?
+    runs_in_mode?(slot, mode:) && vendor(slot).present?
+  end
+
+  # Whether this mode calls the slot, with whatever provider he gives it.
+  def runs_in_mode?(slot, mode: self.mode)
+    SLOT_MODES[slot.to_s].include?(mode)
   end
 
   def egress(mode: self.mode)

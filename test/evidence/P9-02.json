@@ -1,0 +1,27 @@
+{
+  "name": "P9-02",
+  "description": "The keys of Brain 2 on the import's page (P9-02): the part, the gate with what becomes of each name, the key stored, and the same press again, when none comes.",
+  "seed": "The bakery demo with `brain2_import` on and no key set: in this lane's own checkout, `bin/rails db:drop db:prepare demo:reset` before each of the two scenarios, then `bin/rails runner 'Current.set(presence: %(owner)) { Extension.turn_on(%(brain2_import)) }'`. The folder is the fictional one: `rm -rf /tmp/brain-p9-02-demo && ruby test/support/brain2_folder.rb /tmp/brain-p9-02-demo/padaria --keys`. Its keys are made up. Never point it at another folder.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/instancia/importar"},
+    {"wait_for": "[data-import-keys]"},
+    {"screenshot": "p9-02-chaves"},
+    {"fill": "#import-folder", "value": "/tmp/brain-p9-02-demo/padaria"},
+    {"click": "[data-command=brain2-keys]"},
+    {"wait_for": "dialog[open] [data-gate-preview]"},
+    {"expect_text": "Não tem Desfazer"},
+    {"screenshot": "p9-02-encontradas"},
+    {"click": "dialog[open] button[type=submit].btn-primary"},
+    {"expect_text": "Chave de LLM guardada"},
+    {"screenshot": "p9-02-guardada"},
+    {"fill": "#import-folder", "value": "/tmp/brain-p9-02-demo/padaria"},
+    {"click": "[data-command=brain2-keys]"},
+    {"wait_for": "[data-import-keys-none]"},
+    {"expect_text": "já há uma chave de LLM aqui"},
+    {"screenshot": "p9-02-nenhuma"}
+  ]
+}

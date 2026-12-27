@@ -253,8 +253,10 @@ module Brain
       end
 
       # A whole instance of another Brain, brought in from Brain's own page (P9-01a, spec/09 §3): a class of the extension's own that
-      # answers `look(folder)`, what is there in counts, and `bring(folder, fingerprint:)`, the import. The page, the owner's
-      # yes, the live job and the report are the Core's (Brain2::Import). One is offered: the first registered.
+      # answers `look(folder)`, what is there in counts, and `bring(folder, fingerprint:)`, the import; `keys(folder, hosts:)`, the
+      # names of his keys there, compared with each provider's hosts, and `key_values(folder, stamp:, names:)`, what they are
+      # (P9-02). The page, the owner's yes, the live job and the report are the Core's (Brain2::Import). One is offered: the first
+      # registered.
       def instance_import(key, with:)
         unless Manifest::KEY.match?(key.to_s) && own_class?(with) && @registry.entries(:instance_import).none?
           refuse :point_invalid, field: "instance_import", key: key.to_s, point: point_name(:instance_import)

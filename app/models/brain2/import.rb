@@ -26,11 +26,16 @@ class Brain2::Import
 
     # What is in the folder he typed, in counts, with its real address: nothing is written, there or here.
     def look(typed)
-      address = LocalFolder.address(typed) { refuse(it) } || refuse(:folder_blank)
-      found = importer.look(address)
-      refuse_without_room found["bytes"]
+      at(typed) do |address|
+        found = importer.look(address)
+        refuse_without_room found["bytes"]
+        { "folder" => address, "found" => found }
+      end
+    end
 
-      { "folder" => address, "found" => found }
+    # The block's answer for the real address of the folder he typed, whose disk may go away meanwhile.
+    def at(typed)
+      yield LocalFolder.address(typed) { refuse(it) } || refuse(:folder_blank)
     rescue SystemCallError
       refuse :folder_gone
     end

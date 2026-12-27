@@ -1023,6 +1023,7 @@ pt-BR:
       import_link_outside: "Brain 2: %{part} é um atalho para fora da pasta que você escolheu, ou para lugar nenhum. O Brain só lê o que está dentro dela."
       import_part_unreadable: "Brain 2: este computador não deixa o Brain ler %{part}. Libere a leitura e tente de novo."
       import_part_broken: "Brain 2: não dá para ler %{part}: não é um arquivo, ou tem letras estragadas. Abra no Brain 2, conserte e tente de novo. Nada foi importado."
+      import_keys_missing: "Essa pasta não tem o arquivo de chaves do Brain 2 (config/.env): não há chave para trazer."
       import_folder_changed: "A pasta do Brain 2 mudou desde que você a conferiu. Confira de novo e importe com o Brain 2 parado."
       import_event_unnamed: "Brain 2: o evento %{seq} (%{type}) não diz de qual registro é. Confira no Brain 2 e tente de novo. Nada foi importado."
       import_value_unknown: "Brain 2: no registro “%{record}”, o campo “%{name}” tem um valor que este Brain não conhece ou não aceita. Corrija no Brain 2 e tente de novo. Nada foi importado."

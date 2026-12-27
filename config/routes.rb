@@ -198,6 +198,8 @@ Rails.application.routes.draw do
       # Importar do Brain 2 (O-04, P9-01b): the folder, the gate and the job, and the check report.
       resource :import, only: %i[ show create ], path: "importar", controller: "imports" do
         get :report, path: "relatorio"
+        # The keys of his Brain 2, by name, and his yes to store them (P9-02).
+        resource :keys, only: :create, path: "chaves", controller: "import_keys"
       end
     end
 

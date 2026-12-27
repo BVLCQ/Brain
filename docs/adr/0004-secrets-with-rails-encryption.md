@@ -39,3 +39,21 @@ Item 5's second sentence no longer holds. The owner answered Q-40 with D: a back
 none. Backups still include the encrypted rows and never `master.key`. So a restore on the same computer opens them, and on
 another one the owner pastes the providers' keys again, as he does whenever `master.key` is lost. Nothing else in a copy is
 encrypted, so nothing else needs a key.
+
+## Amendment (P9-02, interpretation of M-05, B-12, P-10, C-07): the keys of Brain 2
+
+The owner can overrule each of these.
+
+1. **They come after the import, by a press of their own.** The import never opens `config/.env`. On its page, once there is something here,
+   one press reads the names and one yes stores the keys, at any time.
+2. **An import never makes the memory send.** A key comes with its provider only to a slot today's mode does not run and whose provider he
+   has not chosen. For any other slot he chooses the provider in Memória first (P-10), and the key then comes to it.
+3. **A key that is here is never written over by one of Brain 2.** He replaces it in Memória, one by one, so nothing asks him to tick a box.
+4. **There is no Desfazer.** A stored key is given back by no face (item 3), so undoing could not show what it takes away.
+5. **A name that may be a value is not shown.** A key pasted alone in the file, whose end is `=`, reads as a name. Shown by name are only
+   those Brain knows: the variables of the memory that Brain 2 wrote, Google's and GitHub's. The rest are counted.
+6. **A key comes only when his two files say the same provider.** `brain.toml` has the choice, and `config/.env` may say another in the
+   `HINDSIGHT_API_*_PROVIDER` and `*_BASE_URL` of the same part, which is where the key was really sent. The reader compares them with the
+   provider's own name, wire and hosts, and only yes or no leaves it. Where they differ, where a line of them does not read, or where a name that
+   providers share comes with no address, the key does not come and the gate says so. A file with none of those lines leaves the word to `brain.toml`,
+   and the gate says so before his yes.
