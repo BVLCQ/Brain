@@ -3751,6 +3751,39 @@
       "ui": true
     },
     {
+      "name": "plan.tree",
+      "owner": "core",
+      "method": "GET",
+      "path": "/planejamento",
+      "summary": "Lê a árvore do plano: objetivos, projetos e entregáveis, com o código, o status, o progresso calculado e o declarado lado a lado, a saúde com o motivo e os prazos, e as tarefas do dono fora do plano. Com objetivo (GOAL-1), só o ramo dele. Uma árvore grande demais vem cortada, e truncated, left_out e os totais dizem quanto faltou.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "objetivo": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "objetivo": "GOAL-91"
+      },
+      "ui": true
+    },
+    {
       "name": "probes.create",
       "owner": "core",
       "method": "POST",

@@ -50,7 +50,8 @@ The domain methods were P1's. The rulings, the prototype's pick F of `planejamen
     `NOT_YET_ACTIONS`, labelled `follow-up #318`, the issue that takes the read command, as P3-08 labelled the Revisão
     actions no task builds. The two actions this task does serve leave the list, and the `goal` prompt now names them:
     `brain_planning.set_deliverable` and `brain_planning.declare_progress`. *Fallback:* a `plan.tree` read command in
-    this task.
+    this task. **Built since** (issue 318, 2026-12-27): `plan.tree` is the JSON face of Planejamento's own address, bounded, and it
+    left `NOT_YET_ACTIONS` ([spec/03](../spec/03-api-cli-mcp.md) §5).
 13. **What a removal took comes back whole, under its own codes** (issue 386, 2026-12-26). C-04 says a code is never
     reused, read here as: it never names two things. A goal whose removal is undone is the same goal, so it takes its own row
     and code again, with its projects and deliverables, as a win he took out already does (`Win.restore`). No other
@@ -70,5 +71,5 @@ The domain methods were P1's. The rulings, the prototype's pick F of `planejamen
 
 - An agent drives every write through `brain_planning` (MCP) or `brain plan` (CLI) with the same schema the owner's
   forms use. The structural ones need the owner's relayed words and a reason.
-- The prompts that read the tree (`goal`, `map`, `week`, `project`, `todo`) still name an action that is not served,
-  until item 12's follow-up (#318) lands.
+- The prompts that read the tree (`goal`, `map`, `week`, `project`, `todo`) named an action that was not served until item
+  12's follow-up (issue 318) built it.

@@ -2465,6 +2465,9 @@ pt-BR:
       approved_relayed: "repassado por %{actor}: “%{quote}”"
       approved_relayed_unnamed: "repassado: “%{quote}”"
     show:
+      left_out:
+        plan: "A árvore não coube inteira: saiu primeiro o que já terminou, e left_out diz quanto ficou de fora. Peça um objetivo por vez (objetivo; goals_left_out traz os códigos dos que saíram), ou leia um projeto inteiro em brain_project."
+        outside_plan: "As tarefas fora do plano não couberam todas: brain_actions lista todas as abertas, e as do dono sem projeto são estas."
       title: "Planejamento"
       purpose:
         one: "%{goals} objetivo · %{projects} projetos · %{deliverables} entregáveis."
@@ -4131,6 +4134,7 @@ pt-BR:
         alias: "Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar."
         merge: "Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo."
       plan:
+        tree: "Lê a árvore do plano: objetivos, projetos e entregáveis, com o código, o status, o progresso calculado e o declarado lado a lado, a saúde com o motivo e os prazos, e as tarefas do dono fora do plano. Com objetivo (GOAL-1), só o ramo dele. Uma árvore grande demais vem cortada, e truncated, left_out e os totais dizem quanto faltou."
         add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
         revise_deliverable: "Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa."
         set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. O que o dono marcou feito ou cancelado, ou desmarcou, só ele muda. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer. O fechamento rico (D-02) é do agente: how, como foi; outcome, o resultado; win, a conquista que o feito trouxe (nenhum é campo do formulário do dono)."

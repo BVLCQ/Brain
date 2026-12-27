@@ -69,6 +69,9 @@ class Brain::Cli::ResolverTest < ActiveSupport::TestCase
     assert_equal [ "GET", "/formularios/previa" ], [ call.method, call.path ]
     assert_equal({ "kind" => "due", "text" => "sexta" }, call.query)
     assert_nil call.body
+
+    tree = resolve("plan", "tree", "--objetivo", "GOAL-91")
+    assert_equal [ "plan.tree", "GET", "/planejamento", { "objetivo" => "GOAL-91" } ], [ tree.name, tree.method, tree.path, tree.query ]
   end
 
   test "puts the relayed quote beside the params of a write, and refuses one on a read" do

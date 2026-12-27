@@ -294,7 +294,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `dupes`, `merge`, `not_dup` |
 | `brain_records` | decisions (`add`, `supersede`), wins (`record`, `revise`), narratives (`write`, with `kind` `brief`, `week` or `recap`; P3-10) |
 | `brain_people` | `resolve`, `add`, `update`, `alias`, `merge` |
-| `brain_planning` | `add_goal`, `revise_goal`, `close_goal`, `remove_goal`, the same four for a project (`*_project`), `add_deliverable`, `revise_deliverable`, `set_deliverable`, `declare_progress`, `retract_progress` (P3-09, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) item 2); `tree` (follow-up #318), `export_goal` |
+| `brain_planning` | `add_goal`, `revise_goal`, `close_goal`, `remove_goal`, the same four for a project (`*_project`), `add_deliverable`, `revise_deliverable`, `set_deliverable`, `declare_progress`, `retract_progress` (P3-09, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) item 2); `tree` (below), `export_goal` |
 | `brain_portfolio` | `areas_*`, `processes_*`, `opportunities_*`, `score`, `promote`, `rubric`; the document links are the Core's `docs` area (P3-11c, Brain 2's `doc link`/`doc unlink`): `link`, `unlink` |
 | `brain_review` (the `proposals`, `questions` and `review` areas, P3-08) | `queue`, `ask`, `reply`, `applied`, `propose`, `accept` (relay), `reject` (relay), `answer` (relay), `retract_answer` (relay), `drop`, `accept_batch` (relay) |
 | `brain_inbox` | `list` (originals in the inbox; one with its artifact is `to_archive`), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit; plain text and PDF), `artifact_write`, `discard` (P4-06, [ADR-0018](../adr/0018-the-readings-of-the-pipeline-tools.md): the `inbox` area; `archive` marks processed, the snapshot's key is `source_key`, slices count characters, `artifact_write` takes the agent's transcription as `text` and the original's facts as `facts`, each a catalog command run in the same transaction) |
@@ -310,6 +310,16 @@ A code the CLI does not know (a newer Brain's) exits 1.
 would be refused. An agent that relays his yes shows him those lines first. In `plan` and `effect`, what is between “ ” is
 what somebody wrote, never Brain's own statement; so in `title` and `why`. A value over 500 characters is cut there and says
 "inteiro em whole": the item's `whole` lists each cut value from its first letter to its last. Between “ ” is never Brain's word, and an extension's effect is said to be the extension's (#72).
+
+`brain_planning.tree` (`plan.tree`, `GET /planejamento` as JSON, `brain plan tree`; #318) gives the plan as Planejamento's page
+reads it (`PlanningTree`): each goal and project with its status, `progress` (computed) beside `declared_progress`, `health` with
+the reason, and the deliverables with their state, due date, weight, `days_late` and number of files; then the owner's open tasks in no
+project. Every presence reads it. `objetivo` narrows it to one goal, and a project's own address (`/planejamento/PROJ-1.json`) to
+that project; a code Brain does not hold is `not_found`. An answer holds at most 50 goals, 150 projects, 400 deliverables and 100
+tasks. Past that it lets go of what is over first (closed, done, cancelled) and says so: `truncated`, `left_out` by kind,
+`goals_left_out` (their codes, 200 at most), a warning that says how to read the rest of what was cut (a goal at a time or
+`brain_project` for the plan, `brain_actions` for the tasks), and in every goal and project how many it has under it (`projects_total`,
+`deliverables_total`).
 
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group
   is listed only while its extension is on. `brain_portfolio` is served by the `processes` and `opportunities`

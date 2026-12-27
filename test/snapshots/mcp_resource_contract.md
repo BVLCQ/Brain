@@ -582,6 +582,14 @@ Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado)
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `deliverable_id` (o código do registro, no caminho), `state` (nao-iniciado | em-andamento | feito | cancelado, obrigatório), `on` (texto), `evidence` (texto), `how` (texto), `outcome` (texto), `win` (texto), `signal` (tracker_done | pr_merged | meeting_happened | owner_said), `signal_original` (texto), `signal_quote` (texto), `signal_card` (texto), `signal_pr` (texto), `signal_commit` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_planning.tree`
+
+Lê a árvore do plano: objetivos, projetos e entregáveis, com o código, o status, o progresso calculado e o declarado lado a lado, a saúde com o motivo e os prazos, e as tarefas do dono fora do plano. Com objetivo (GOAL-1), só o ramo dele. Uma árvore grande demais vem cortada, e truncated, left_out e os totais dizem quanto faltou.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `objetivo` (texto)
+
 ## brain_portfolio
 
 ### `brain_portfolio.link`

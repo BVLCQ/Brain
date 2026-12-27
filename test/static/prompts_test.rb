@@ -35,8 +35,6 @@ class PromptsTest < ActiveSupport::TestCase
     # spec/03 §5 names these and no task row builds them yet (the P3-08 review, and P3-07 for dupes): a follow-up issue
     # takes them.
     "brain_tasks.dupes" => "follow-up",
-    # No task row reads the tree as a command (P3-09's review, ADR-0014 item 12): follow-up issue #318 takes it.
-    "brain_planning.tree" => "follow-up #318",
     # P3-10's row is add, edit, alias and merge; spec/03 §5 names `resolve` and no task row builds it (the P3-10 lane).
     "brain_people.resolve" => "follow-up",
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
