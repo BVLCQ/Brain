@@ -33,12 +33,20 @@ class Services::Watch
       problem, repair = @runtime.decider.diagnose
       note(problem: nil, repair: nil, off: true, decider: ({ "problem" => problem, "repair" => repair } if problem))
     elsif !busy?
+      follow_the_server
       diagnosis = @runtime.diagnose
       note(problem: diagnosis.problem, repair: diagnosis.repair, run: start_safe_repair(diagnosis))
     end
   end
 
   private
+    # A memory started over and cut in the middle (#406): Brain's record follows the server there is. Docker off, it waits.
+    def follow_the_server
+      Memory::Renewal.follow(@runtime)
+    rescue Run::Failure
+      nil
+    end
+
     def memory_on?
       Memory.mode != "none" && Memory.provider.present?
     end

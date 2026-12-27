@@ -35,6 +35,15 @@ class Memory::Runtime
   # The repairs (spec/05 §1), each a live job of its own: the fix, then the verify sequence.
   REPAIRS = %w[ start_runtime start_server pull recreate rollback port start_lm_studio model ].freeze
 
+  EMBEDDINGS_REPAIRS = { "lm_studio_missing" => "install", "lm_studio_stopped" => "start_lm_studio", "model_missing" => "model" }.freeze
+
+  # The server's container as Docker has it: its image, and the moment of its pair of volumes (Compose#volumes; nil for the first
+  # ones, `:other` for any Brain did not name).
+  Container = Data.define(:image, :volumes) do
+    # An image Docker no longer names says nothing.
+    def runs?(image, volumes) = self.volumes == volumes && self.image.in?([ nil, image ])
+  end
+
   # What a watch finds, worst first, and the job that fixes it: the install, or a repair.
   Diagnosis = Data.define(:problem, :repair) do
     def ok? = problem.nil?
@@ -190,6 +199,25 @@ class Memory::Runtime
     end
   end
 
+  # What keeps the vectors a server here needs to start, and to answer, from being made on this computer: a key of
+  # `memory.runtime.problems`, or nil. One ask of LM Studio, listed as local in the egress register.
+  def embeddings_problem
+    if local_embeddings?
+      models = lm_studio.served_models
+      if models.nil? then lm_studio.installed? ? "lm_studio_stopped" : "lm_studio_missing"
+      elsif models.exclude?(LmStudio::MODEL) then "model_missing"
+      end
+    end
+  end
+
+  # LM Studio answering with the model, or a failure that names it.
+  def ready_embeddings
+    start_lm_studio
+    if (problem = embeddings_problem)
+      raise Run::Failure, I18n.t(problem, scope: "memory.runtime.problems")
+    end
+  end
+
   # --- the server
 
   # Pulls the image to run: `current_image`, unless a caller names another (only the update does, P5-10g: the file's pin).
@@ -207,10 +235,16 @@ class Memory::Runtime
   # rollback goes to the previous image and anything else runs `current_image`. Another image than the one that was here is
   # written down before its container meets the database: a start cut there never goes back to the one before by itself. So are
   # the settings it is created with, beside those of the one that was here (Memory::ServerSetup), and other settings make another
-  # container. What the sync held for the old ones goes once it is up.
-  def start_server(recreate: false, move: false, rollback: false, image: nil)
+  # container. What the sync held for the old ones goes once it is up. `back` makes the container a memory started over left behind (#406),
+  # and writes nothing of it down: Memory::Renewal.follow does, once it sees it.
+  def start_server(recreate: false, move: false, rollback: false, back: false, image: nil)
+    Memory::Renewal.follow(self) unless image || rollback || back
+
     holding_lock do
-      image ||= rollback ? previous_image! : current_image
+      image ||= if back then state.former["image"]
+      else rollback ? previous_image! : current_image
+      end
+      volumes = back ? state.former["volumes"] : current_volumes(image)
       port = move ? free_port(except: state.port) : chosen_port
       made_with = Memory::ServerSetup.record(@setup)
       withheld = Memory.withheld?
@@ -219,20 +253,112 @@ class Memory::Runtime
       begin
         env_file.write
         fresh = recreate || move || rollback || image != state.image || port != state.port || state.made_with != [ made_with ]
-        compose = compose(port:, image:, env_file: env_file.path)
+        compose = compose(port:, image:, volumes:, env_file: env_file.path)
         local_docker!(compose)
-        remember(port:, image:, rollback:) if image != state.image && (state.image || image != Compose::PINNED_IMAGE)
+        remember(port:, image:, rollback:, volumes:) if !back && image != state.image && (state.image || image != Compose::PINNED_IMAGE)
         about_to_make(made_with)
-        docker! compose, "up", "--detach", "--wait", "--wait-timeout", SERVER_WAIT.to_s,
-          *("--force-recreate" if fresh), SERVICE, timeout: SERVER_WAIT + 600, failure: :server_unhealthy
+        bring_up(compose, fresh:)
       ensure
         env_file.remove
       end
 
-      remember(port:, image:, rollback:)
+      remember(port:, image:, rollback:, volumes:) unless back
       state.update(made_with: [ made_with ])
       Memory::Sync.request_later if withheld
     end
+  end
+
+  # Whether the server here runs another version than the one this Brain pins.
+  def outdated?
+    state.image.present? && state.image != Compose::PINNED_IMAGE
+  end
+
+  # What is here, written down before a job starts the memory over (#406): the way back, with Brain's account of what the server holds.
+  def set_aside(job:, documents:)
+    holding_lock do
+      if outdated? && state.former["job"] != job
+        state.update(former: { image: state.image, previous_image: state.previous_image, volumes: current_volumes, left: state.left, documents:, job: })
+      end
+    end
+  end
+
+  # Moves a server too old to start to this Brain's version, with an empty memory in new volumes (#406): never the old ones, which it
+  # only names. Written down before the container is made, with what was here beside it (`set_aside`), so that whatever starts it next, after
+  # a cut, finds which of the two it is (Memory::Renewal.follow). The block clears what Brain says that server holds, in the same hold
+  # of the lock, and only when there is one to leave. The names of the volumes left, last those of the old
+  # memory: the volumes of a try of yet another version are left too, since only that version opens them.
+  def start_over
+    holding_lock do
+      if outdated?
+        yield
+        tried = state.tried["volumes"].to_s[Compose::VOLUMES]
+        again = tried if state.tried["image"] == Compose::PINNED_IMAGE
+        left = [ *(tried unless again), current_volumes ]
+        names = left.flat_map { compose(port: state.port || profile.default_port, image: Compose::PINNED_IMAGE, volumes: it).volume_names }
+        state.update(image: Compose::PINNED_IMAGE, previous_image: nil, volumes: again || Time.current.utc.strftime("%Y%m%d%H%M%S"),
+          left: [ *state.left, *names ], tried: nil)
+      end
+    end
+
+    start_server(recreate: true, image: Compose::PINNED_IMAGE)
+    state.left.last(2)
+  end
+
+  # Whether a memory started over still has its way back: it was not checked yet.
+  def going_back?
+    state.former.any? && !outdated?
+  end
+
+  # Whether a memory was started over and is not settled: what the server is, and holds, is known only by looking.
+  def unfinished?
+    state.former.any?
+  end
+
+  # Writes down again the version and the volumes that were here, when it is their container that Docker has, whatever was meant to
+  # be. The block gets Brain's account of what that server holds, before the way back is let go, so a cut there does it again.
+  def follow
+    holding_lock do
+      former = state.former
+      here = containers_here if former.any?
+      if here&.one? && here.first.runs?(former["image"], former["volumes"])
+        yield former["documents"]
+        tried = outdated? ? state.tried.presence : { volumes: state.volumes, image: state.image }
+        state.update(image: former["image"], previous_image: former["previous_image"], volumes: former["volumes"], left: former["left"].presence,
+          tried:, former: nil)
+      end
+    end
+  end
+
+  # The new memory was checked: from here there is no way back to the old one. Answers whether there was one until now.
+  def settle
+    if unfinished? && !strayed?
+      state.update(former: nil)
+      true
+    end
+  end
+
+  # Why the server here is not known to be the one written down, or nil: there is another beside it, which a recreate cut in the middle
+  # leaves, or it is of another version or on other volumes, whatever put it there. Making it again leaves the one written down, alone.
+  def stray
+    here = containers_here
+
+    if here.many? then "server_doubled"
+    elsif here.any? && Compose::IMAGE.match?(state.image.to_s) && !here.first.runs?(state.image, state.volumes) then "server_strayed"
+    end
+  end
+
+  def strayed?
+    stray.present?
+  end
+
+  # The volumes left behind that Docker still has: he may have removed them since. As written down while it does not answer.
+  def left_volumes
+    names = state.left
+    return names if names.empty?
+
+    names & listed_volumes("name=#{profile.project}", timeout: 10)
+  rescue Run::Failure
+    names
   end
 
   # The container's state, from Compose: :missing, :exited, :starting, :unhealthy, :healthy or :running (up with no
@@ -330,9 +456,9 @@ class Memory::Runtime
       raise Run::Failure, I18n.t("memory.runtime.failures.busy")
     end
 
-    def compose(port:, image:, env_file: nil)
+    def compose(port:, image:, volumes: nil, env_file: nil)
       files = [ *profile.files, (Compose::FULL_FILE if @setup.mode == "full") ].compact
-      Compose.new(project: profile.project, directory: machine.data_dir, files:, port:, image:, env_file:, home: machine.home, path:)
+      Compose.new(project: profile.project, directory: machine.data_dir, files:, port:, image:, volumes:, env_file:, home: machine.home, path:)
     end
 
     def docker_program
@@ -358,16 +484,70 @@ class Memory::Runtime
       end
     end
 
+    # The volumes to start this image on. With the state file lost, the container here says (of two, the one of this image), or Docker's
+    # own list of them, whether a memory was started over: this Brain's version over the volumes that one left would be a newer version
+    # over an old database.
+    def current_volumes(image = state.image)
+      if Compose::IMAGE.match?(state.image.to_s) then state.volumes
+      elsif (here = containers_here.then { |all| all.find { it.image == image } || all.first }) && here.volumes != :other then here.volumes
+      else
+        Compose.volumes_in(listed_volumes("name=#{profile.project}-data-", timeout: 30), project: profile.project).max
+      end
+    end
+
+    def listed_volumes(filter, timeout:)
+      docker_lines("volume", "ls", "--filter", filter, "--format", "{{.Name}}", timeout:)
+    end
+
+    # The server's containers, running or not: one, none, or the two a recreate cut in the middle leaves, since Compose creates the new
+    # one before it removes the old. Its own listing cuts the volumes' names short, so Docker is asked, by the labels Compose gives
+    # this project's service. Its warnings come among the lines.
+    def containers_here
+      listed = docker_lines("ps", "--all", "--no-trunc", "--filter", "label=com.docker.compose.project=#{profile.project}",
+        "--filter", "label=com.docker.compose.service=#{SERVICE}", "--format", "{{.Image}}\t{{.Mounts}}", timeout: 30)
+
+      listed.select { it.include?("\t") }.map do |line|
+        image, mounts = line.split("\t")
+        Container.new(image: image[Compose::IMAGE], volumes: volumes_of(mounts.split(",")))
+      end
+    end
+
+    def volumes_of(names)
+      first = compose(port: profile.default_port, image: Compose::PINNED_IMAGE).volume_names.first
+      names.include?(first) ? nil : Compose.volumes_in(names, project: profile.project).first || :other
+    end
+
+    # What Docker lists, a line each, about containers and volumes outside Compose's own commands: only asked, never changed.
+    def docker_lines(*command, timeout:)
+      env = compose(port: profile.default_port, image: Compose::PINNED_IMAGE).environment
+      listed = run(docker_program, *command, timeout:, env:)
+      raise Run::Failure, cause_of(listed, :runtime_stopped) unless listed.ok?
+
+      listed.out.lines.map(&:strip).reject(&:empty?)
+    end
+
+    # Creates or starts the container and waits for it to be healthy. One that cannot get well without the vectors it asks for is not
+    # told as broken: what it waits for is named (#406).
+    def bring_up(compose, fresh:)
+      docker! compose, "up", "--detach", "--wait", "--wait-timeout", SERVER_WAIT.to_s,
+        *("--force-recreate" if fresh), SERVICE, timeout: SERVER_WAIT + 600, failure: :server_unhealthy
+    rescue Run::Failure => failure
+      waits_for = (embeddings_problem if Memory::Renewal.fault?(failure.message))
+      raise waits_for ? Run::Failure.new(I18n.t(waits_for, scope: "memory.runtime.problems")) : failure
+    end
+
     def image_of(container)
       container["Image"].to_s[Compose::IMAGE] || raise(Run::Failure, I18n.t("memory.runtime.failures.unknown_version"))
     end
 
-    # The server's container as Compose lists it, stopped or not, or nil. The image only fills the file in: listing starts none.
+    # The server's container as Compose lists it, stopped or not, or nil; of two, the one that runs. The image only fills the file in:
+    # listing starts none.
     def server_container
       listed = docker(compose(port: state.port || profile.default_port, image: Compose::PINNED_IMAGE), "ps", "--all", "--format", "json", timeout: 30)
       raise Run::Failure, cause_of(listed, :runtime_stopped) unless listed.ok?
 
-      containers_in(listed.out).find { it["Service"] == SERVICE }
+      here = containers_in(listed.out).select { it["Service"] == SERVICE }
+      here.find { it["State"] == "running" } || here.first
     end
 
     def previous_image!
@@ -391,9 +571,9 @@ class Memory::Runtime
         raise(Run::Failure, I18n.t("memory.runtime.failures.port_busy"))
     end
 
-    def remember(port:, image:, rollback:)
+    def remember(port:, image:, rollback:, volumes:)
       previous = state.image.present? && state.image != image ? state.image : state.previous_image
-      state.update(port:, image:, previous_image: (previous unless rollback))
+      state.update(port:, image:, volumes:, previous_image: (previous unless rollback))
     end
 
     # Until the container is up it may be the old one or the new. One whose settings Brain never knew stays unknown.
@@ -411,23 +591,18 @@ class Memory::Runtime
       raise Run::Failure, I18n.t("memory.runtime.failures.unknown_version")
     end
 
+    # The vectors before the server: one stopped or not well without them is not mended by starting it again (#406). LM Studio is
+    # asked once per look: one line in the egress register, listed as local. Then whether the server is the one written down, since what
+    # is said of another is not of his memory.
     def diagnose_server(decider:)
-      case server_status
-      when :missing then Diagnosis.new(problem: "server_missing", repair: "install")
-      when :exited then Diagnosis.new(problem: "server_stopped", repair: "start_server")
-      when :unhealthy then Diagnosis.new(problem: "server_unhealthy", repair: "recreate")
-      else diagnose_lm_studio(decider:)
-      end
-    end
+      status = server_status
 
-    # LM Studio is asked once per look: one line in the egress register, listed as local.
-    def diagnose_lm_studio(decider:)
-      models = lm_studio.served_models if local_embeddings?
-
-      if !local_embeddings? then diagnose_settings(decider:)
-      elsif models.nil? && !lm_studio.installed? then Diagnosis.new(problem: "lm_studio_missing", repair: "install")
-      elsif models.nil? then Diagnosis.new(problem: "lm_studio_stopped", repair: "start_lm_studio")
-      elsif models.exclude?(LmStudio::MODEL) then Diagnosis.new(problem: "model_missing", repair: "model")
+      if status == :missing then Diagnosis.new(problem: "server_missing", repair: "install")
+      elsif (problem = embeddings_problem) then Diagnosis.new(problem:, repair: EMBEDDINGS_REPAIRS.fetch(problem))
+      elsif (problem = stray) then Diagnosis.new(problem:, repair: "recreate")
+      elsif status == :exited then Diagnosis.new(problem: "server_stopped", repair: "start_server")
+      elsif status == :unhealthy then Diagnosis.new(problem: "server_unhealthy", repair: "recreate")
+      elsif unfinished? then Diagnosis.new(problem: "renewal_unfinished", repair: "recreate")
       else diagnose_settings(decider:)
       end
     end

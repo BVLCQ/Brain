@@ -43,7 +43,7 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
 
   test "defines the install, the verify, the apply, a slot's test, the banks' sync and rebuild, and one job per repair, each an owner act" do
     assert_equal Memory::Runtime::Kinds.names.sort, Run.kinds.keys.grep(/\Amemory_/).sort
-    assert_equal 16, Memory::Runtime::Kinds.names.size
+    assert_equal 17, Memory::Runtime::Kinds.names.size
     assert_equal Memory::Runtime::REPAIRS, Memory::Runtime::Kinds::REPAIR_KINDS.keys
     Memory::Runtime::Kinds.names.each do |name|
       kind = Run.kinds.fetch(name)
@@ -56,6 +56,8 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
         assert_equal 1, kind.steps.size, "#{name}: the banks' job is its one step"
       elsif name == "memory_update"
         assert_equal %w[ export pull server verify ], kind.steps.map(&:key), "#{name}: the archive, the pin, the server, the banks"
+      elsif name == "memory_renew"
+        assert_equal %w[ lm_studio_start old pull server health bank store recall forget send ], kind.steps.map(&:key), "#{name}: everything is sent once the new server is checked"
       else
         assert_equal %w[ health bank store recall forget ], kind.steps.map(&:key).last(5)
       end
@@ -515,6 +517,8 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
     @lm_studio_up = false
     assert_equal [ "lm_studio_stopped", "start_lm_studio" ], diagnosis
     @machine.answer(/ compose .* ps /, %({"Service":"hindsight","Image":"#{Memory::Runtime::Compose::PINNED_IMAGE}","State":"running","Health":"unhealthy"}))
+    assert_equal [ "lm_studio_stopped", "start_lm_studio" ], diagnosis, "no server gets well without the vectors it asks for (#406)"
+    @lm_studio_up = true
     assert_equal [ "server_unhealthy", "recreate" ], diagnosis
     @machine.answer(/ compose .* ps /, STOPPED)
     assert_equal [ "server_stopped", "start_server" ], diagnosis
@@ -563,7 +567,10 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
     docker = @machine.calls.select { it.argv.first.end_with?("/docker") }
     assert docker.any?
     assert docker.select { it.argv.second == "context" }.all? { it.argv.third == "inspect" }, "a context is only read"
-    docker.reject { it.argv.second.in?(%w[ info context ]) }.each do |call|
+    volumes = docker.select { it.argv.second == "volume" }.map { it.argv.drop(2) }.uniq
+    assert_equal [ [ "ls", "--filter", "name=brain3-memory-data-", "--format", "{{.Name}}" ] ], volumes, "volumes are only listed, and only Brain's own (#406)"
+    assert docker.select { it.argv.second == "ps" }.all? { it.argv.include?("label=com.docker.compose.project=brain3-memory") }, "only its own container is looked at (#406)"
+    docker.reject { it.argv.second.in?(%w[ info context volume ps ]) }.each do |call|
       assert_equal [ "compose", "-p", "brain3-memory", "--project-directory", @machine.data_dir.to_s ], call.argv[1, 5], call.line
       assert call.argv.each_cons(2).select { it.first == "-f" }.all? { it.last.start_with?("/") }, call.line
     end

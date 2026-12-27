@@ -1,21 +1,24 @@
 # The Servidor card's body (P5-10b, spec/05 §7), read on its own so the page never waits: the server's state as the
 # health check answered it, its own version, the loopback address Brain started it at, and when the image it runs is
 # not the one this Brain pins, the two short digests (P5-10h: what Atualizar's dialog says) — the runtime state's
-# record. It shows what is, and decides nothing: the port repair's offering stays Saúde's (Q-46). Only reads, the
+# record. A server too old to start is said to be, with the way out, and so are the volumes a memory started over left behind (#406).
+# It shows what is, and decides nothing: the port repair's offering stays Saúde's (Q-46). Only reads, the
 # owner's on both faces.
 class Configurations::MemoryServersController < Configurations::BaseController
   def show
     overview = Memory::Overview.new
     @server = overview.server
     @port = port
-    @version = version
+    @version = (version if @server.state == :up)
     @versions = versions
     @setup_of_it = MemorySetup.current.leaving.server
+    @too_old = @server.state == :down && Memory::Renewal.due?
+    @left = Memory::Runtime.new.left_volumes
 
     respond_to do |format|
       format.html
       format.json do
-        render json: { ok: true, data: { state: @server.state, value: @server.value, port: @port, version: @version, versions: @versions, setup: @setup_of_it },
+        render json: { ok: true, data: { state: @server.state, value: @server.value, port: @port, version: @version, versions: @versions, setup: @setup_of_it, too_old: @too_old, left: @left },
           summary: @server.note }
       end
     end

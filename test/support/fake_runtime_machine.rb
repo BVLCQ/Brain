@@ -10,7 +10,8 @@
 # - `busy_ports`: the loopback ports something else listens on;
 # - `answers`: the program's answer per command, by a pattern on the joined argv, the latest given winning: a String is
 #   its output, true an empty success, false or nil a failure, a Proc is called with the argv, a Result is returned as
-#   it is. An unanswered `docker info` is a running runtime; any other unanswered command succeeds with no output.
+#   it is. An unanswered `docker info` is a running runtime, and an unanswered `docker ps` lists the container of the
+#   last `compose up`, or the one the runtime's state names; any other unanswered command succeeds with no output.
 #
 # `on_run` is called before each answer, so a test can look at the world (the run's journal, the env file) at the moment
 # a command runs.
@@ -173,7 +174,19 @@ class FakeRuntimeMachine
       if found then found.last
       elsif call.line.match?(/ info --format /) then "29.8.2"
       elsif call.line.match?(/ context inspect /) then "unix:///var/run/docker.sock"
+      elsif call.line.match?(/docker ps /) then container.join("\t")
       else true
+      end
+    end
+
+    def container
+      state = Memory::Runtime::State.new(data_dir)
+      if (made = commands_matching(/ compose .* up /).last)
+        [ made.env["BRAIN_HINDSIGHT_IMAGE"], made.env["BRAIN_HINDSIGHT_DATA_VOLUME"] || "brain3-memory_brain3-hindsight-data" ]
+      elsif state.image
+        [ state.image, state.volumes ? "brain3-memory-data-#{state.volumes}" : "brain3-memory_brain3-hindsight-data" ]
+      else
+        []
       end
     end
 

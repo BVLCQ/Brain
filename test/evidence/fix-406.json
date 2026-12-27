@@ -1,0 +1,48 @@
+{
+  "name": "fix-406",
+  "description": "Issue 406 on the bakery demo: a memory server of an older version that does not start, after a Reparar that failed on it. The Servidor card says the way out, and Atualizar opens the plan of an empty memory on this Brain's version with the old one kept. The gate is only read and closed: no job starts and nothing is asked of Docker.",
+  "seed": "bin/rails demo:reset, then, before each viewport, this in a file given to bin/rails runner: ActiveJob::Base.queue_adapter = :test; Current.set(presence: \"owner\", via: \"ui\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") do   Extension.turn_on(\"hindsight\") unless Extension.on.exists?(name: \"hindsight\"); MemorySetup.delete_all; MemorySetup.create!(mode: \"embed\", providers: { \"embeddings\" => \"openai\" }); Run.where(\"kind LIKE 'memory_%'\").find_each { it.update_columns(status: \"cancelado\") }; run = Run.start(:memory_repair); run.steps.first.fail_with(I18n.t(\"memory.runtime.failures.server_unhealthy\")); run.update_columns(status: \"falhou\", finished_at: Time.current); end; Memory::Runtime.new.state.update(port: 18989, image: \"ghcr.io/vectorize-io/hindsight@sha256:#{\"b\" * 64}\", made_with: [ Memory::ServerSetup.record(MemorySetup.current) ]). The vectors are made outside, with no key, so that LM Studio is not asked. Port 18989 must have nobody listening. Start the server without Solid Queue (no SOLID_QUEUE_IN_PUMA), and delete storage/memory-runtime.json afterwards.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "[data-memory-servidor-too-old]"
+    },
+    {
+      "expect_text": "A versão antiga não ligou, nem reparada."
+    },
+    {
+      "screenshot": "406-servidor"
+    },
+    {
+      "click": "button[data-command=memory-update]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "Confira primeiro “openai” e a chave que você deu"
+    },
+    {
+      "expect_text": "Os da antiga ficam neste computador como estão, até você apagá-los."
+    },
+    {
+      "click": "dialog#gate-dialog [data-gate-act]"
+    },
+    {
+      "screenshot": "406-o-plano"
+    }
+  ]
+}

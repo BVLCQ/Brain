@@ -7,6 +7,10 @@
 # item 3): `prepare_gated_act` asks the starter before the gate's transaction, on every call, so the words are the
 # owner's before his dialog and again before his act. A relay cannot start it without the owner's literal words; an
 # agent alone and an unattended run are refused by the starter's own checks, before any plan is worked out.
+#
+# A server too old to start has no copy to give (#406): the same button opens the same gate over another plan, an empty memory on
+# this Brain's version with the old one kept (`way_to_update`, Memory::Renewal). The ticket binds that plan's lines, so a
+# yes to one way is never a yes to the other.
 class Configurations::MemoryUpdatesController < Configurations::BaseController
   include RefusedOnPage
 
@@ -19,8 +23,8 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
   command "memory.update", on: :create, kind: :owner_act, ui: true, gate: :confirm, irreversible: true, params: {}, example: {}
 
   def create
-    run = Memory::SetupJobs.update(reached: true)
-    summary = t("configurations.memory_updates.create.started")
+    run = Memory::SetupJobs.update(way: @way)
+    summary = t(renewal? ? "renewing" : "started", scope: "configurations.memory_updates.create")
 
     respond_to do |format|
       format.html { redirect_to settings_memory_path, status: :see_other, notice: summary }
@@ -34,7 +38,7 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
     # while a job runs is refused at once, not after the owner read a plan), and the JSON face answers its code.
     def prepare_gated_act
       Memory::SetupJobs.available!
-      Memory::SetupJobs.reach!
+      @way = Memory::SetupJobs.way_to_update
       Memory::SetupJobs.refuse_when_busy
     end
 
@@ -44,21 +48,60 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
     def gate_plan
       Memory::SetupJobs.available!
       image = Memory::Runtime.new.state.image
-      stored = Memory::Document.where(state: "stored").group(:bank).count
 
       Gate::Plan.new(lines: [
         Gate::Line.say("configurations.memory_updates.gates.image_now", image: Gate::Line.id(Memory::Runtime.short_image(image))),
         Gate::Line.say("configurations.memory_updates.gates.image_pinned",
           image: Gate::Line.id(Memory::Runtime.short_image(Memory::Runtime::Compose::PINNED_IMAGE))),
+        *(renewal? ? renewal_lines : update_lines)
+      ])
+    end
+
+    def update_lines
+      stored = Memory::Document.where(state: "stored").group(:bank).count
+
+      [
         Gate::Line.say("configurations.memory_updates.gates.exported_first",
           memory: stored.fetch("memory", 0), knowledge: stored.fetch("knowledge", 0)),
         Gate::Line.say("configurations.memory_updates.gates.restart"),
         Gate::Line.say("configurations.memory_updates.gates.restore_promise")
-      ])
+      ]
+    end
+
+    # With a server too old to start (#406): why no copy can be made, what stays, and what is sent again, to whom and at what cost. A
+    # provider outside that refuses its key, or does not answer, stops any version, so it is the first thing he is asked to look at.
+    def renewal_lines
+      preview, leaving, providers = Memory::Sync.new.preview, MemorySetup.current.leaving, MemorySetup.current.keyed_providers
+
+      [
+        (Gate::Line.say("configurations.memory_updates.gates.renewal.check_first", names: providers.to_sentence) if providers.any?),
+        Gate::Line.say("configurations.memory_updates.gates.renewal.no_copy"),
+        Gate::Line.say("configurations.memory_updates.gates.renewal.empty"),
+        Gate::Line.say("configurations.memory_updates.gates.renewal.sent",
+          memory: preview.documents.fetch("memory", 0), knowledge: preview.documents.fetch("knowledge", 0), cost: preview.cost_label),
+        if leaving.any?
+          Gate::Line.say("configurations.memory_updates.gates.renewal.leaves", names: leaving.names)
+        else
+          Gate::Line.say("configurations.memory_updates.gates.renewal.stays")
+        end
+      ].compact
+    end
+
+    # The act's own words where the catalog's, of an update that keeps a copy, would be false.
+    def gate_words
+      if renewal?
+        { act: t("configurations.memory_updates.gates.renewal.act"), when_text: t("configurations.memory_updates.gates.renewal.when") }
+      else
+        super
+      end
     end
 
     # Why there is no way back in the UI, said over the plan (Q-48 A): the catalog's own reason.
     def gate_warning
-      Gate::Line.say("commands.irreversible.memory.update")
+      Gate::Line.say(renewal? ? "configurations.memory_updates.gates.renewal.warning" : "commands.irreversible.memory.update")
+    end
+
+    def renewal?
+      @way == :renewal
     end
 end

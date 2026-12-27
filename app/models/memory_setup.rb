@@ -118,6 +118,12 @@ class MemorySetup < ApplicationRecord
     end
   end
 
+  # The providers the memory server itself calls with a key of his, by name, and an address of his own by its host: one that refuses
+  # the key, or does not answer, may keep the server from starting (#406).
+  def keyed_providers
+    Memory::ServerSetup::PARTS.select { runs?(it) && vendor(it).key }.map { vendor(it).custom? ? hosts_of(it).to_sentence : provider_of(it) }.uniq
+  end
+
   # The same in words: every sentence of a page, a notice or a job that says whether something leaves asks it (#407).
   def leaving(mode: self.mode)
     Leaving.new(self, mode:, provided: Memory.extension.present?)

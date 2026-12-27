@@ -103,8 +103,40 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   update to make (the state's image compared with the file's pin, never `current_image`), where the server does not answer
   (`reach!`), and while a memory job runs; the gate asks these before its own transaction, since no call that leaves the
   machine runs inside one, so the page shows the refusal in words with no dialog.
+- **A server too old to start** (#406, `Memory::Renewal`, the live job `memory_renew`, ADR-0027 item 15). Only the server reads
+  its database, so one that does not start has no copy to give. Once a job of Brain's that starts the server saw it not come up
+  (`due?`: the health wait over or timed out, or no answer after it; never Docker off, a full disk or a busy port, nor while
+  LM Studio, which any version needs with local embeddings, does not serve the model), Atualizar opens the same gate over another
+  plan: first to look at each provider the server calls with a key, by name, since one that refuses it may stop any version; then that no
+  copy can be made, that the old files stay, and how many documents are sent again, to whom and at what cost. Before that failure
+  it still says to repair it. Saúde then links to Memória, with no repair of its own. The steps: `lm_studio_start` starts LM
+  Studio, and the job stops there, naming it, if it does not serve the model; `old`
+  starts the old version one last time, and if it comes up the job stops with nothing changed; `pull` brings the pin; `server`
+  clears Brain's record of what was sent (`Memory::Document`) and starts the pin on a pair of **new volumes**
+  (`compose.fresh.yaml`, `brain3-memory-data-<moment>` and `-auth-<moment>`); the five checks; `send` sends the corpus.
+  The old volumes are never opened, renamed or removed: their names stay in the state file, the job's words and the Servidor card,
+  for him to remove in OrbStack or Docker; the card names only those Docker still lists.
+  Until the five checks pass, a failure goes back by itself: the old image on its own volumes, with Brain's account of what it holds, all
+  kept in the state file (`former`) before anything changes. **Which server is here is read from Docker, never from what was meant**
+  (`Runtime#containers_here`: its image and its volumes): Docker off, a sleep or a restart may leave either one. The old version is said to
+  be back only once its container is there; otherwise the job says it could not see which is, and the watch, a start and the job itself
+  first have the record and the account follow the one that is (`Renewal.follow`). While `former` is there the sync hands over nothing,
+  Atualizar is refused, and the watch names it (`renewal_unfinished`); the words point to the job, and to Saúde, which ends it with or
+  without a server here. It goes once any job's checks pass, Reparar's included; from
+  then on nothing goes back. Trying again starts
+  the new version once more, on the same new volumes, unless this
+  Brain pins another version by then: those are then left and named like the old ones, but if they answer first the job says that it is
+  the new, unchecked memory that did, never that the old one is back. Once the checks passed there is no way back to the old image, and
+  every later start, a repair's or an update's, uses the new ones. With the state file lost, Docker's own list of volumes says whether
+  there are new ones, so the pin never starts over the old ones.
+- **Another server than the one written down** (#406), another version or other volumes, whatever put it there, is told by the
+  watch (`server_strayed`) and mended by Reparar, which makes the right one again. So are **two servers** (`server_doubled`): Compose creates
+  the new container before it removes the old, so a recreate cut there leaves both, and Brain goes by neither: nothing follows, settles or
+  is said to be back until a recreate leaves one. Atualizar takes no copy from either, nor an empty copy of a bank Brain counts documents
+  in, sent or failed, so the new version never opens the volumes here without a copy of what they hold.
 - **The state** (`Memory::Runtime::State`): `memory-runtime.json` in the data folder (0600, written whole and synced):
-  the port, the image and the one before it, what the server was created with (§3), and what the watch found. `Brain::Extensions.memory_server_url` gives the
+  the port, the image and the one before it, the volumes of a memory started over and those left behind, what the server was created
+  with (§3), and what the watch found. `Brain::Extensions.memory_server_url` gives the
   provider's client the port.
 - **LM Studio** runs only when the embeddings slot is local. One that already serves `bge-m3` is used as it is: Brain
   never stops its server, unloads a model or restarts it.
@@ -546,7 +578,9 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   stay, and going back is the owner's restore; export the bank first via
   `POST /v1/default/banks/{id}/transfer/export`, then roll back via `transfer/import?mode=restore` on failure;
   `GET /export` exports only the bank template) and "reparar". Where there is nothing to update, the server is down or
-  a job is under way, "atualizar" is refused in words before any dialog.
+  a job is under way, "atualizar" is refused in words before any dialog. Over a server too old to start, once "reparar" failed on
+  it, the card says so, and "atualizar" opens the plan of an empty memory with the old one kept (§1, #406). The old memory's volumes
+  stay named on the card.
 
 A key pasted alone is applied too (#393): a server that holds the one before it is recreated with the new one, by the same job. Where
 none holds it, it is only saved: before the first install, with memory off, for a part the mode does not run, and for the

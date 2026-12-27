@@ -179,10 +179,8 @@ class GatesTest < ActionDispatch::IntegrationTest
     # Reconstruir's world (P5-10b): memory embed with the fake Hindsight, so the act passes the starter and the gate
     # is what refuses — an agent alone and an unattended run by presence, exactly as the Memória screen's own tests do.
     acting_as(:owner) { extensions(:hindsight).turn_on; MemorySetup.create!(mode: "embed") unless MemorySetup.current.persisted? }
-    stub_request(:any, %r{\Ahttp://127\.0\.0\.1:8890/}).to_rack(FakeHindsight.new)
-    # Atualizar's world (P5-10h): the runtime state names another image than the pin, so the starter finds an update.
-    # The state is a file in the machine's data folder, which the refusing machine answers from Saúde's scratch.
-    Memory::Runtime.new.state.update(port: 8890, image: SweepMemoryRuns::OLDER_IMAGE)
+    # And Atualizar's (P5-10h), as the sweeps build it: a server that answers, of another image than the pin, and the one written down.
+    an_update_to_make
     acting_as(:owner) { export_to_drive.then { |export| GATES["doors.export_send"][:body][:digest] = export.drive.digest } }
     GATES["inbox.move"][:body][:paths].replace([ drop_file(drop_folder.join("contrato.txt"), "Contrato da reforma da padaria").to_s ])
   end

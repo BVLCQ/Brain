@@ -5,8 +5,9 @@
 # (ADR-0027). The owner asks for them in person; an agent alone or an unattended run is refused by the kinds and by
 # Autonomy::Policy before anything starts.
 class Memory::SetupJobs
-  # The kinds this screen starts, as Run stores them (P5-10b adds the banks' and the server's; P5-10g the update's).
-  KINDS = %w[ memory_apply memory_slot_test memory_sync memory_rebuild memory_repair memory_update ].freeze
+  # The kinds this screen starts, as Run stores them (P5-10b adds the banks' and the server's; P5-10g the update's; #406 the way
+  # out of a server too old to start).
+  KINDS = %w[ memory_apply memory_slot_test memory_sync memory_rebuild memory_repair memory_update memory_renew ].freeze
 
   class << self
     # The settings' apply: the server recreated with what the owner saved, then the verify sequence. Nothing applies
@@ -84,13 +85,22 @@ class Memory::SetupJobs
     end
 
     # The server's Atualizar (P5-10g, spec/05 §1): the update's job, started only where there is one (`available!`),
-    # with a server that answers (`reach!`), one memory job at a time. The command's gate (P5-10h) asks both before its
-    # own transaction — no call leaves the machine inside one (Outbound) — and starts the job with `reached: true`.
-    def update(reached: false)
+    # by the way its server allows (`way_to_update`), one memory job at a time. The command's gate (P5-10h) asks both
+    # before its own transaction — no call leaves the machine inside one (Outbound) — and names the way it found.
+    def update(way: nil)
       available!
-      reach! unless reached
+      way ||= way_to_update
       refuse_when_busy
-      Run.start(:memory_update)
+      Run.start(way == :renewal ? :memory_renew : :memory_update)
+    end
+
+    # The update, with a server that answers; the renewal, with one too old to start (#406). One that does not answer and nobody tried to
+    # start is refused in words: Reparar comes first, and what it finds decides.
+    def way_to_update
+      reach!
+      :update
+    rescue Brain::Error::Validation
+      Memory::Renewal.due? ? :renewal : raise
     end
 
     # Whether there is an update to make, refused in words when there is none: the owner present, memory on, a server
@@ -106,6 +116,8 @@ class Memory::SetupJobs
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.nothing_to_update"), field: "mode")
       elsif (image = Memory::Runtime.new.state.image).blank?
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_never_started"), field: "server")
+      elsif Memory::Runtime.new.unfinished?
+        raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.renewal_unfinished"), field: "server")
       elsif image == Memory::Runtime::Compose::PINNED_IMAGE
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.already_pinned", version: pinned_version), field: "server")
       else
@@ -113,10 +125,15 @@ class Memory::SetupJobs
       end
     end
 
-    # The server answers health, refused in words when it does not (Saúde conserta first). It asks the server, so it
-    # never runs inside a transaction (`Memory::SetupJobs.update` outside one; the gate, before its own).
+    # The server answers health, and is the one written down: another that answers in its place has no copy of his memory to give
+    # (#406), and is told by its name. Refused in words otherwise (Saúde conserta first). It asks the server and Docker, so it never runs inside a transaction
+    # (`Memory::SetupJobs.update` outside one; the gate, before its own).
     def reach!
-      Memory::Runtime.new.check("health")
+      runtime = Memory::Runtime.new
+      runtime.check("health")
+      stray = runtime.stray
+      raise Brain::Error::Validation.new(I18n.t(stray, scope: "memory.runtime.problems"), field: "server") if stray
+
       true
     rescue Run::Failure
       raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_down"), field: "server")
@@ -188,7 +205,7 @@ class Memory::SetupJobs
     # Nothing to do says so, and so do documents held.
     def sync_report(report, kind: "memory_sync")
       if report.held
-        I18n.t("runs.kinds.memory_sync.results.held", count: report.pending)
+        I18n.t(Memory::Runtime.new.unfinished? ? "unfinished" : "held", scope: "runs.kinds.memory_sync.results", count: report.pending)
       elsif report.sent.zero? && report.confirmed.zero? && report.forgotten.zero?
         I18n.t("runs.kinds.#{kind}.results.nothing", pending: report.pending)
       else
@@ -198,13 +215,13 @@ class Memory::SetupJobs
     end
 
     # The repair the runtime's own diagnose names (P5-10b): the repair run, or a skip that says why — nothing to
-    # fix, or a runtime that was never installed, which a Reparar press does not install (it may ask the owner's
-    # password; installing the memory is its own act, with its own job). One mended may uncover another, as LM Studio off hides a server
+    # fix, or something not installed, by its name, which a Reparar press does not install (it may ask the owner's
+    # password; installing the memory is its own act, with its own job, which Saúde offers). One mended may uncover another, as LM Studio off hides a server
     # that has to be created again: each is mended once, in the same press.
     def repair_diagnosed
       runtime, done = Memory::Runtime.new, []
 
-      while (repair = runtime.diagnose(decider: false).repair) && repair != "install" && done.exclude?(repair)
+      while (repair = (found = runtime.diagnose(decider: false)).repair) && repair != "install" && done.exclude?(repair)
         runtime.repair(repair)
         done << repair
       end
@@ -212,7 +229,7 @@ class Memory::SetupJobs
       if done.any?
         I18n.t("runs.kinds.memory_repair.results.done", repair: done.map { I18n.t(it, scope: "runs.kinds.memory_repair.repairs") }.to_sentence)
       else
-        raise Run::Skipped, I18n.t(repair ? "install" : "nothing", scope: "runs.kinds.memory_repair.skips")
+        raise Run::Skipped, I18n.t(repair ? found.problem : "nothing", scope: "runs.kinds.memory_repair.skips")
       end
     end
 

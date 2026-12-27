@@ -112,6 +112,18 @@ module Memory::Runtime::Kinds
       step(:verify, idempotent: true) { |run| Memory::Update.new(run).verify }
     end
 
+    # The way out of a server too old to start (#406, spec/05 §1; Memory::Renewal): LM Studio first, the old version tried once more,
+    # then this Brain's with an empty memory in volumes of its own, checked, and everything sent again. The old volumes stay, and a
+    # new version that fails before its checks are over goes back to them.
+    define_job :memory_renew do
+      Memory::Runtime::Kinds.renewal_step(self, :lm_studio_start) { it.ready_embeddings }
+      Memory::Runtime::Kinds.renewal_step(self, :old) { it.try_old }
+      Memory::Runtime::Kinds.renewal_step(self, :pull) { it.pull }
+      Memory::Runtime::Kinds.renewal_step(self, :server) { it.start }
+      VERIFY.each { |check| Memory::Runtime::Kinds.renewal_step(self, check) { it.check(check) } }
+      Memory::Runtime::Kinds.renewal_step(self, :send) { it.send_all }
+    end
+
     REPAIR_KINDS.each do |repair, name|
       define_job name do
         step(:repair, idempotent: true) { Memory::Runtime.new.repair(repair) }
@@ -156,14 +168,28 @@ module Memory::Runtime::Kinds
     Run.define(name, as: :owner_act, alone: ->(_arguments, but) { Memory::SetupJobs.busy(but:) }, &)
   end
 
+  # With the last one passed, a memory started over is settled, whichever job checked it (#406).
   def verify_steps(kind)
-    VERIFY.each { |check| kind.step(check, idempotent: true) { Memory::Runtime.new.check(check) } }
+    VERIFY.each do |check|
+      kind.step(check, idempotent: true) do
+        Memory::Runtime.new.check(check).tap { Memory::Renewal.settle if check == VERIFY.last }
+      end
+    end
+  end
+
+  # The model's refusals become the run's own failure words, as the rebuild's do.
+  def renewal_step(kind, key)
+    kind.step(key, idempotent: true) do |run|
+      yield Memory::Renewal.new(run)
+    rescue Brain::Error => error
+      raise Run::Failure, error.message
+    end
   end
 
   # The kinds' names, as Run stores them.
   def names
     [ "memory_install", "memory_verify", "memory_apply", "memory_slot_test", "memory_sync", "memory_rebuild",
-      "memory_repair", "memory_update", *REPAIR_KINDS.values ]
+      "memory_repair", "memory_update", "memory_renew", *REPAIR_KINDS.values ]
   end
 
   def decider_names

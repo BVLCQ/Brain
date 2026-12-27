@@ -486,6 +486,9 @@ pt-BR:
         runtime_stopped: "O ambiente de contêineres está desligado: a memória não responde."
         server_missing: "O servidor de memória ainda não foi instalado."
         server_stopped: "O servidor de memória está parado."
+        server_strayed: "O servidor de memória que está aqui não é o que o Brain guardou como seu: é de outra versão, ou usa outros arquivos. Reparar liga o certo."
+        server_doubled: "Há mais de um servidor de memória neste computador, porque a criação de um deles parou no meio, e o Brain não sabe qual responde. Reparar deixa um só."
+        renewal_unfinished: "A troca para uma memória nova parou no meio, e o Brain não manda documentos ao servidor até ela terminar."
         server_unhealthy: "O servidor de memória está ligado, mas não está saudável."
         lm_studio_missing: "O LM Studio não está instalado: a memória não calcula vetores neste computador."
         lm_studio_stopped: "O servidor do LM Studio está desligado: a memória não calcula vetores."
@@ -498,6 +501,7 @@ pt-BR:
         decider_port_moved: "O decisor local está ligado numa porta que sobrou, e a de costume está livre de novo: a Saúde pode movê-lo de volta."
       skips:
         decider_not_running: "O decisor local já está parado: nada havia para fazer."
+    unfinished: "Nada foi enviado: a troca para uma memória nova parou no meio. “Tentar de novo” ou “Continuar”, no job dela, termina, e o conserto da memória, em Configurações › Saúde, também."
     withheld: "Nada foi enviado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
@@ -1945,6 +1949,7 @@ pt-BR:
       memory:
         ok: "O servidor de memória respondeu na última olhada do Brain (a cada 5 minutos)."
         "off": "A memória está desligada, ou nenhuma extensão de memória está ligada: não há servidor para olhar."
+        too_old: "O servidor de memória é de uma versão antiga e não ligou, nem reparado. Em Memória, “Atualizar” mostra a saída, que não apaga a memória antiga."
         off_with_server: "A memória está desligada, ou nenhuma extensão de memória está ligada. %{server}"
         unchecked: "O Brain ainda não olhou o servidor de memória; ele olha a cada 5 minutos."
         problem: "%{problem} O conserto inicia um job ao vivo, com cada passo à vista."
@@ -4463,6 +4468,9 @@ pt-BR:
           held:
             one: "1 documento espera, e não foi enviado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
             other: "%{count} documentos esperam, e não foram enviados: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
+          unfinished:
+            one: "1 documento espera, e não foi enviado: a troca para uma memória nova parou no meio. “Tentar de novo” ou “Continuar”, no job dela, termina, e o conserto da memória, em Configurações › Saúde, também."
+            other: "%{count} documentos esperam, e não foram enviados: a troca para uma memória nova parou no meio. “Tentar de novo” ou “Continuar”, no job dela, termina, e o conserto da memória, em Configurações › Saúde, também."
       memory_rebuild:
         title: "Reconstruir os bancos"
         steps:
@@ -4481,7 +4489,9 @@ pt-BR:
           forget: "Apagar o documento de teste"
         skips:
           nothing: "Nada a reparar: o diagnóstico não apontou problema."
-          install: "O ambiente de memória nunca foi instalado: Reparar não instala (pode pedir a sua senha). Instale a memória primeiro."
+          runtime_missing: "O ambiente de contêineres não está instalado, e Reparar não instala nada (pode pedir a sua senha). O conserto da memória, em Configurações › Saúde, instala."
+          server_missing: "Não há servidor de memória neste computador, e Reparar não instala nada (pode pedir a sua senha). O conserto da memória, em Configurações › Saúde, instala."
+          lm_studio_missing: "O LM Studio, que calcula os vetores, não está instalado neste computador, e Reparar não instala nada (pode pedir a sua senha). O conserto da memória, em Configurações › Saúde, instala."
         results:
           done: "Reparado: %{repair}."
         repairs:
@@ -4517,6 +4527,33 @@ pt-BR:
           operation_unfinished: "o servidor de memória não terminou a operação a tempo"
           operation_failed: "o servidor de memória não concluiu a operação"
           archive_too_large: "o arquivo do banco de memória é maior do que o Brain guarda"
+          server_strayed: "o servidor que responde não é o que o Brain guardou como seu: use “Reparar” antes"
+          server_doubled: "há mais de um servidor de memória neste computador, e o Brain não sabe de qual seria a cópia: use “Reparar” antes"
+          empty_copy: "o servidor diz que o banco de memória está vazio, e o Brain conta com documentos nele: uma cópia vazia não guarda nada. Use “Reconstruir” antes"
+      memory_renew:
+        title: "Começar uma memória vazia na versão nova"
+        steps:
+          lm_studio_start: "Ligar o LM Studio, que o servidor usa para ligar, quando os vetores são deste computador"
+          old: "Tentar ligar a versão antiga mais uma vez"
+          pull: "Baixar a versão fixada desta versão do Brain"
+          server: "Ligar a versão nova com uma memória vazia, sem mexer nos arquivos da antiga"
+          health: "Ver se o servidor de memória responde"
+          bank: "Criar o banco de memória"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+          send: "Mandar tudo de novo, a partir do que o Brain guarda"
+        results:
+          old: "A versão antiga não ligou."
+          server: "A versão nova ligou, com a memória vazia. A antiga continua no OrbStack ou no Docker, nos volumes %{volumes}, até você apagá-los."
+          done: "%{sent} mandados de novo, %{confirmed} confirmados, %{forgotten} esquecidos, %{pending} por mandar ou confirmar."
+          nothing: "Nada foi mandado agora; %{pending} por mandar ou confirmar."
+        failures:
+          went_back: "%{why} O Brain voltou para a versão antiga, com os arquivos dela como estavam. Tente de novo quando quiser."
+          went_back_well: "%{why} O Brain voltou para a versão antiga, e ela ligou desta vez, com a memória inteira. Aperte “Atualizar” de novo: agora dá para guardar uma cópia antes."
+          not_back: "%{why} O Brain não conseguiu ver qual servidor ficou no lugar. Os arquivos da memória antiga continuam como estavam, e nada é mandado até a troca terminar ou voltar. Com o Docker ligado, tente de novo."
+          new_came_up: "Quem respondeu foi a memória nova, que ainda não foi conferida, e não a antiga: a troca parou no meio, e depois este Brain mudou de versão. O conserto da memória, em Configurações › Saúde, confere e termina. Depois, “Atualizar” traz a versão deste Brain."
+          came_back: "A versão antiga ligou desta vez, com a memória inteira, e nada mudou. Aperte “Atualizar” de novo: agora dá para guardar uma cópia antes."
       memory_repair_start_runtime:
         title: "Reparar a memória: ligar o ambiente de contêineres"
         steps:
@@ -4918,6 +4955,7 @@ pt-BR:
     memory_updates:
       create:
         started: "Atualizando o servidor de memória: o banco de memória é exportado antes."
+        renewing: "Começando uma memória vazia na versão nova. Os arquivos da antiga ficam como estão."
       # The plan the owner reads before his memory server restarts (Q-47 A), and what the ticket binds.
       gates:
         image_now: "Servidor de memória agora: %{image}"
@@ -4925,6 +4963,17 @@ pt-BR:
         exported_first: "O banco de memória é exportado antes (%{memory} documentos) e a base de conhecimento fica no Brain (%{knowledge})."
         restart: "O servidor reinicia: a memória fica fora do ar por alguns minutos."
         restore_promise: "Se a atualização falhar, o Brain volta à versão anterior e restaura o banco de memória do arquivo e a base de conhecimento do que ele guarda, refazendo os vetores com o provedor de embeddings configurado."
+        # A server too old to start (issue 406): no copy can be made, so an empty memory starts beside the old one.
+        renewal:
+          act: "Começar uma memória vazia na versão fixada desta versão do Brain, porque a antiga não liga"
+          when: "O servidor de memória não liga na versão que está aqui: leia o que fica guardado e o que é mandado de novo, e aceite."
+          no_copy: "A versão antiga não ligou, e só ela lê a memória que está aqui: não dá para copiar antes. O Brain tenta ligá-la mais uma vez; se ela ligar, para aí e nada muda."
+          check_first: "Confira primeiro %{names} e a chave que você deu: um provedor que não responde, ou recusa a chave, também pode impedir o servidor de ligar, em qualquer versão."
+          empty: "A versão nova começa com uma memória vazia, em arquivos novos. Os da antiga ficam neste computador como estão, até você apagá-los."
+          sent: "Tudo é mandado de novo do que o Brain guarda: %{memory} documentos para o banco de memória e %{knowledge} para a base de conhecimento (%{cost})."
+          leaves: "O texto deles sai desta máquina para %{names}."
+          stays: "O texto deles não sai desta máquina."
+          warning: "O que só o servidor antigo tinha, como as conclusões que ele tirou, não passa para a memória nova: fica nos arquivos antigos. Se a versão nova falhar antes de passar nas checagens, o Brain volta para a antiga; depois delas, não volta mais."
     memory_rebuilds:
       create:
         started: "Reconstruindo os bancos."
@@ -4975,6 +5024,9 @@ pt-BR:
         # that moved on): Brain's own record, the short digests.
         now: "agora %{image}"
         pinned: "fixada nesta versão do Brain %{image}"
+        too_old: "A versão antiga não ligou, nem reparada. “Atualizar” começa uma memória vazia na versão nova e manda tudo de novo. Os arquivos da antiga ficam neste computador."
+        # The memories an owner left behind when a server was too old to start (issue 406), by Docker's names for them.
+        left: "O Brain deixou a memória antiga no OrbStack ou no Docker, nos volumes %{volumes}. Ela guarda textos seus e ocupa espaço: quando não a quiser mais, apague-os lá."
     memory_setup_jobs:
       busy: "Um job da memória já está rodando: espere ele terminar, ou cancele-o, e tente de novo."
       # The same, when the job at work is one he canceled: its step goes on until it ends.
@@ -4987,7 +5039,8 @@ pt-BR:
       nothing_to_update: "A memória está desligada, ou a extensão Hindsight está desligada: não há servidor para atualizar."
       server_never_started: "Este Brain ainda não ligou o servidor de memória: Instalar ou Reparar vem antes de Atualizar."
       already_pinned: "O servidor de memória já está na versão fixada desta versão do Brain (%{version}). Nada a atualizar."
-      server_down: "O servidor de memória não está no ar: repare-o antes de atualizar."
+      renewal_unfinished: "A troca para uma memória nova parou no meio. “Tentar de novo” ou “Continuar”, no job dela, termina, e o conserto da memória, em Configurações › Saúde, também."
+      server_down: "O servidor de memória não está no ar: repare-o antes de atualizar. Se nem assim ele ligar, aperte “Atualizar” de novo: há outra saída."
     overviews:
       show:
         purpose: "O que está ligado, o que falta e onde fica cada ajuste."

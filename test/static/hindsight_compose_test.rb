@@ -47,6 +47,18 @@ class HindsightComposeTest < ActiveSupport::TestCase
     assert_nil YAML.safe_load_file(DEV_COMPOSE_PATH)["volumes"], "the volumes stay the project's own, prefixed by its name"
   end
 
+  # #406: an empty memory beside the one an earlier version left. The same two mounts, other volumes, and nothing else changed.
+  test "puts a memory started over in volumes of its own, named by the runtime and never by a default" do
+    fresh = YAML.safe_load_file(Memory::Runtime::Compose::FRESH_FILE)
+    first = YAML.safe_load_file(COMPOSE_PATH)
+
+    assert_equal %w[ volumes ], fresh.keys
+    assert_equal first.fetch("volumes").keys, fresh.fetch("volumes").keys
+    assert_equal first.fetch("volumes").keys, Memory::Runtime::Compose::FIRST_VOLUMES
+    assert_equal %w[ ${BRAIN_HINDSIGHT_DATA_VOLUME:?} ${BRAIN_HINDSIGHT_AUTH_VOLUME:?} ], fresh.fetch("volumes").values.map { it["name"] }
+    assert_equal [ first.fetch("volumes").keys.first, "/home/hindsight/.pg0" ], first.dig("services", "hindsight", "volumes").first.split(":")
+  end
+
   test "keeps full-mode override free of literal credentials" do
     full = YAML.safe_load_file(FULL_COMPOSE_PATH)
     env = full.dig("services", "hindsight", "environment")

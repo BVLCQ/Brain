@@ -247,7 +247,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
 
     post "#{settings_memory_update_path}.json", params: {}.to_json, headers: { "Content-Type" => "application/json" }
     assert_response :unprocessable_content
-    assert_equal [ "validation", "server", "O servidor de memória não está no ar: repare-o antes de atualizar." ], response.parsed_body["error"].values_at("code", "field", "message")
+    assert_equal [ "validation", "server", I18n.t("configurations.memory_setup_jobs.server_down") ], response.parsed_body["error"].values_at("code", "field", "message")
     assert_empty Run.where(kind: "memory_update")
 
     # While a job runs, a second press is refused at once, before any dialog: the owner does not read a plan to be refused after it.

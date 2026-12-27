@@ -333,7 +333,7 @@ pt-BR:
         restart: "Instalar do começo"
         password: "O Brain baixa e liga o que faltar neste computador, um passo de cada vez, e no fim testa. O sistema pode pedir a sua senha; o passo avisa antes."
         again: "“Tentar de novo” segue do passo que falhou. “Instalar do começo” passa por todos outra vez, sem baixar de novo o que já está aqui."
-        outdated: "O servidor de memória deste computador é de outra versão. “Atualizar” guarda uma cópia antes de trocá-lo:"
+        outdated: "O servidor de memória deste computador é de outra versão. “Atualizar” troca a versão, e diz antes o que fica guardado:"
         states:
           "off": "Nada a instalar: a busca usa os seus registros e documentos. Dá para ligar a memória depois, aqui ou em Configurações › Memória."
           waiting: "A memória foi escolhida, mas ainda não está neste computador."
@@ -347,7 +347,7 @@ pt-BR:
         waiting: "Instale a memória, ou pule este passo"
       refusals:
         nothing_to_install: "Escolha antes o modo embed ou o completo: sem um deles, não há o que instalar."
-        outdated: "O servidor de memória deste computador é de outra versão. Use “Atualizar” em Configurações › Memória, que guarda uma cópia antes."
+        outdated: "O servidor de memória deste computador é de outra versão. Use “Atualizar” em Configurações › Memória, que troca a versão, e diz antes o que fica guardado."
       note: "Os bancos, o custo do mês e o teste da recuperação ficam em Configurações › Memória."
     memories:
       create:

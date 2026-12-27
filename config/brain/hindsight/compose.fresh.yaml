@@ -1,0 +1,9 @@
+# A new, empty memory beside the one an earlier version left (#406, Memory::Renewal): the same two mounts of compose.yaml, in
+# volumes of their own names, so a version of Hindsight never opens a database another one wrote and could not start on. The
+# project's first volumes are not named here, and nothing removes them. Added to every start once the runtime's state names these
+# volumes (Memory::Runtime::Compose#volumes); without the names Compose refuses, rather than make up a default.
+volumes:
+  brain3-hindsight-data:
+    name: ${BRAIN_HINDSIGHT_DATA_VOLUME:?}
+  brain3-hindsight-auth:
+    name: ${BRAIN_HINDSIGHT_AUTH_VOLUME:?}

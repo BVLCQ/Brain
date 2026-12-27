@@ -94,18 +94,26 @@ class Memory::Update
   #
   # Asks the server what it holds before anything changes, queues the export and waits for it, streams the archive into
   # the data folder written whole then renamed and checks it where it landed, and keeps the knowledge bank's listing
-  # beside it: its texts are Brain's own, and the server's copy is a cache. First the archives of the updates that
+  # beside it: its texts are Brain's own, and the server's copy is a cache. A server that is not the one written down, or an empty bank where
+  # Brain counts documents, has no copy to give (#406). First the archives of the updates that
   # succeeded before the last one go, and the anchors runs that are over left; a failed run's archives never do. A
   # failure here changes nothing on the server.
   def export
     refuse_presence!
     raise Run::Failure, I18n.t("memory.runtime.failures.memory_off") unless @provider
+    if (stray = @runtime.stray)
+      raise Run::Failure, export_failed(I18n.t(stray, scope: "runs.kinds.memory_update.causes"))
+    end
 
     sweep_archives
     forget_dead_anchors
 
     listing = @provider.knowledge_listing("knowledge")
     before = { "memory" => @provider.bank_documents("memory").size, "knowledge" => listing.map { it["document_id"] }.size }
+    if before["memory"].zero? && Memory::Document.exists?(bank: "memory")
+      raise Run::Failure, export_failed(I18n.t("runs.kinds.memory_update.causes.empty_copy"))
+    end
+
     operation = await("memory", @provider.transfer_export("memory"))
     raise Run::Failure, export_failed(operation_cause(operation)) unless operation["status"] == "completed"
 

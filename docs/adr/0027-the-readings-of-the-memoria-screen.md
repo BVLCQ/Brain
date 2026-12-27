@@ -123,3 +123,21 @@ fallback.
     questions, which the vectors' provider reads too. A server Brain does not know is told as unknown and is not held: every
     server started before this would stop learning until he pressed a button, for a difference that most of them do not have.
     - *Fallback:* the words and Reparar stay, and the sync goes on as before.
+
+## Amendment (#406, interpretation, 2026-12-26)
+
+15. **A server too old to start is left where it is, and an empty memory starts beside it.** Item 10 left that server with him: Atualizar asked
+    for one that answers, Reparar recreated the version that does not. The issue names two ways out, a copy of the files as they
+    are or an empty memory. This is the second. The memory is derived (H-02) and Brain still has what it fed it, while a copy of the files opened by
+    the new version is the very thing item 10 refuses, over a copy: whether it opens at all would be known only by trying. With new volumes
+    nothing is copied, so nothing is half copied, and the old files stay until he removes them. It is the same button, command and
+    gate as the update, because it is what he asked for, with a plan that says what is different. It is offered only after a start was
+    seen to fail, and tries that start once more first, because the price is real: what only the old server had concluded, and in full
+    mode the LLM's cost of reading everything again. Brain has no button that removes the old volumes; it says their names.
+    LM Studio off, or a provider that refuses a key, stops any version, so neither is told as the version's fault: the first is looked
+    for and started before the version is judged, and the second is the plan's first line. A new version that fails before its checks are over goes back to
+    the old one by itself, as the update does, rather than by a button of its own: he pressed for a memory that works, and was
+    told the old one would stay as it was. A mark of what was meant is not enough for that: Docker off in the middle left the new,
+    empty server under a record that named the old one. So the record follows the container Docker shows, at the cost of one listing at
+    each look, which also finds what no job of Brain's put there.
+    - *Fallback:* the pin on a copy of the old volumes, and the empty memory only if that does not start.

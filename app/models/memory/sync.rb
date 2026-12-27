@@ -19,7 +19,8 @@ class Memory::Sync
 
   # What one run did: the documents sent, confirmed and forgotten; what is still pending (never sent, changed, queued,
   # waiting for a retry, or removed and not forgotten yet); the originals whose stored file was skipped; and whether documents were
-  # held, for a server that would send them to a provider he does not choose now (Memory.withheld?).
+  # held, for a server that would send them to a provider he does not choose now (Memory.withheld?), or for a memory started over and not
+  # settled yet (Memory::Renewal), whose account is not to be written on.
   Report = Data.define(:sent, :confirmed, :forgotten, :pending, :skipped, :held)
 
   # What a rebuild sends, shown before the owner confirms it: documents and characters per bank, the tokens the memory
@@ -128,7 +129,7 @@ class Memory::Sync
   # server's copy is a cache of Brain's own verbatim texts, and a store replaces the document under the same id, so
   # the rows stay as they are and nothing is forgotten first.
   def restore_knowledge
-    return if Memory.withheld?
+    return if held?
 
     @rows = Memory::Document.keyed
     corpus.documents.select { it.bank == "knowledge" }.each_slice(BATCH_SIZE) { send_batch("knowledge", it) }
@@ -146,6 +147,8 @@ class Memory::Sync
         raise Brain::Error::Validation.new(I18n.t("memory.rebuild.memory_off"), field: "mode")
       elsif Memory.withheld?
         raise Brain::Error::Validation.new(I18n.t("memory.withheld"), field: "mode")
+      elsif unfinished?
+        raise Brain::Error::Validation.new(I18n.t("memory.unfinished"), field: "mode")
       end
     end
 
@@ -202,12 +205,16 @@ class Memory::Sync
 
       Brain::Extensions::MemoryProvider::BANKS.each do |bank|
         documents.fetch(bank, []).each_slice(BATCH_SIZE) do |batch|
-          return if (@held = Memory.withheld?)
+          return if (@held = held?)
 
           send_batch(bank, batch)
         end
       end
     end
+
+    def held? = Memory.withheld? || unfinished?
+
+    def unfinished? = Memory::Runtime.new.unfinished?
 
     def pending
       corpus.documents.select { |document| (row = @rows[[ document.bank, document.id ]]).nil? || row.sendable?(document.signature) }

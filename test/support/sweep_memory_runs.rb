@@ -23,14 +23,17 @@ module SweepMemoryRuns
 
   # `memory.update`'s world (P5-10h): memory on with the Hindsight extension, and the fake Hindsight answering health
   # at the installed profile's port, and the runtime state naming another image than the pin, so the starter finds an
-  # update and the gate opens. Idempotent, so a sweep may ask it before the entry and a test in its setup. It asks the
-  # machine nothing — the state is a file in the data folder of the machine the test gave (the refusing one's is
-  # Saúde's scratch) — and the job the example starts never performs: the sweep's `drain_memory_runs` cancels it, so
+  # update and the gate opens. Idempotent, so a sweep may ask it before the entry and a test in its setup. The starter
+  # asks Docker whether the server is the one written down (#406), so the refusing machine gives way to a fake one over the same data
+  # folder (Saúde's scratch). The job the example starts never performs: the sweep's `drain_memory_runs` cancels it, so
   # nothing is pulled, exported or recreated on a test's machine.
   def an_update_to_make
     acting_as(:owner) do
       Extension.find_by!(name: "hindsight").update!(enabled: true)
       MemorySetup.create!(mode: "embed") unless MemorySetup.current.persisted?
+    end
+    if Memory::Runtime.machine.is_a?(RefusingRuntimeMachine)
+      Memory::Runtime.machine = FakeRuntimeMachine.new(data_dir: Memory::Runtime.machine.data_dir).installed!
     end
     stub_request(:any, %r{\Ahttp://127\.0\.0\.1:8890/}).to_rack(FakeHindsight.new)
     Memory::Runtime.new.state.update(port: 8890, image: OLDER_IMAGE)

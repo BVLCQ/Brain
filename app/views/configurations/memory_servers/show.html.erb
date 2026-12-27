@@ -17,8 +17,15 @@
   <% if @versions %>
     <p class="text-sm text-muted" data-memory-servidor-versions><%= t(".now", image: @versions[:now]) %> · <%= t(".pinned", image: @versions[:pinned]) %></p>
   <% end %>
-  <p class="text-sm"><%= @server.note %></p>
+  <% if @too_old %>
+    <p role="status" class="alert alert-soft alert-warning py-2 text-sm" data-memory-servidor-too-old><%= t(".too_old") %></p>
+  <% else %>
+    <p class="text-sm"><%= @server.note %></p>
+  <% end %>
   <% if @setup_of_it %>
     <p class="text-sm wrap-anywhere" data-memory-servidor-setup><%= @setup_of_it %></p>
+  <% end %>
+  <% if @left.any? %>
+    <p class="text-xs text-muted break-words" data-memory-servidor-left><%= t(".left", volumes: @left.to_sentence) %></p>
   <% end %>
 <% end %>

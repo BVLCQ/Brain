@@ -56,7 +56,7 @@ class Setup::MemoryChoice
   end
 
   # Whether Instalar is offered: a job of its own, from the first step, with what he chose by now. Never over a server of another
-  # version (`outdated?`): nothing here would move it to this Brain's, only Atualizar does, which keeps a copy first.
+  # version (`outdated?`): nothing here would move it to this Brain's, only Atualizar does, which loses nothing that is here.
   def installable?
     standing.in?(%i[ waiting canceled failed ]) && !outdated?
   end
@@ -75,13 +75,14 @@ class Setup::MemoryChoice
 
   # The server here runs another image than the one this Brain pins.
   def outdated?
-    image = Memory::Runtime.new.state.image
-    image.present? && image != Memory::Runtime::Compose::PINNED_IMAGE
+    Memory::Runtime.new.outdated?
   end
 
-  # Why the last job failed, by the words Brain has for it (`memory.runtime.failures`); nil for a reason of somebody else's.
+  # Why the last job failed, by the words Brain has for it (`memory.runtime.failures`, or `problems` where the server waited for LM
+  # Studio); nil for a reason of somebody else's.
   def failure
-    I18n.t("memory.runtime.failures").key(run.steps.find(&:failed?)&.message)
+    message = run.steps.find(&:failed?)&.message
+    I18n.t("memory.runtime.failures").key(message) || I18n.t("memory.runtime.problems").key(message)
   end
 
   # What to do about the failure, a key of `setup.failure.advice`: each names only what the card has.

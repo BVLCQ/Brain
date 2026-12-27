@@ -314,7 +314,12 @@ module Health::Checks
         server ? finding(:memory, "ok", :off_with_server, server:) : finding(:memory, "ok", :off)
       end
     elsif (problem = watch["problem"]).present?
-      finding :memory, "aviso", :problem, problem: I18n.t(problem, scope: "memory.runtime.problems", default: ""), fix: "memory"
+      # A repair is what already failed there: the way out is on Memória (#406). The watch names LM Studio off before the server.
+      if problem.in?(%w[ server_unhealthy server_stopped ]) && Memory::Renewal.seen_to_fail?
+        finding :memory, "aviso", :too_old, link: "memory"
+      else
+        finding :memory, "aviso", :problem, problem: I18n.t(problem, scope: "memory.runtime.problems", default: ""), fix: "memory"
+      end
     elsif watch["checked_at"].blank?
       finding :memory, "ok", :unchecked
     else

@@ -176,7 +176,7 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
     run = Run.order(:id).last.reload
 
     assert_equal "concluido", run.status
-    assert_equal I18n.t("runs.kinds.memory_repair.skips.install"), run.steps.find_by(key: "repair").message
+    assert_equal I18n.t("runs.kinds.memory_repair.skips.runtime_missing"), run.steps.find_by(key: "repair").message
     assert_empty bare.calls.grep_v(/which|ps\b/), "a Reparar press never installs"
   ensure
     Memory::Runtime.machine = RefusingRuntimeMachine.new
@@ -215,7 +215,7 @@ class Memory::SetupJobsTest < ActiveSupport::TestCase
     MemorySetup.current.update!(mode: "none")
     assert_equal I18n.t("configurations.memory_setup_jobs.nothing_to_update"), refused { acting_as(:owner) { Memory::SetupJobs.update } }
     assert_equal 1, Run.where(kind: "memory_update").count
-    assert_empty machine.calls, "the starter asks the machine nothing"
+    assert_equal [ "ps" ], machine.calls.map { it.argv.second }.uniq, "the starter only asks Docker which server is here (#406)"
   ensure
     Memory::Runtime.machine = RefusingRuntimeMachine.new
     FileUtils.rm_rf(machine&.data_dir)
