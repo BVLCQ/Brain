@@ -32,11 +32,8 @@ class Export::Drive
     # Auto-sync opens no door, and what it changes in the record is not in the text he approved. A door's agent reaches neither
     # Brain nor its memory, and has a config of its own, so neither the memory's work nor connecting an agent touches it.
     def busy(but: nil)
-      if Run.at_work(RUN, but:) then I18n.t("exports.refusals.drive_at_work")
-      elsif Backup::Restore.unsettled? then I18n.t("exports.refusals.drive_restoring")
-      elsif Update.job.running? then I18n.t("exports.refusals.drive_updating")
-      elsif Brain2::Import.at_work? then I18n.t("exports.refusals.drive_importing")
-      end
+      reason = Run.at_work(RUN, but:) ? :drive_at_work : { restoring: :drive_restoring, updating: :drive_updating, importing: :drive_importing }[Doors::Apart.trouble]
+      I18n.t(reason, scope: "exports.refusals") if reason
     end
 
     # The id in a folder's link; nil for no link at all.
@@ -189,15 +186,12 @@ class Export::Drive
       text.force_encoding(Encoding::UTF_8)
     end
 
-    # The lock is taken before the restore is looked for, and a restore looks for the lock once it is under way, so one of the
-    # two always sees the other, however long the run waited in the queue.
-    def apart_from_a_restore
-      lock = Original::MoveLock.take_to_move(LOCK) || refuse(:drive_at_work)
-      yield
+    def apart_from_a_restore(&)
+      Doors::Apart.hold(LOCK, &)
+    rescue Doors::Apart::Held
+      refuse(:drive_at_work)
     rescue Original::MoveLock::Restoring
       refuse(:drive_restoring)
-    ensure
-      lock&.release
     end
 
     def refuse_unready

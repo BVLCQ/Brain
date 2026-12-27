@@ -114,6 +114,10 @@ class ExtensionCommandsController < ApplicationController
       served.plan(@checked_params)
     end
 
+    # Where a door's plan says it goes, and what he has to know before he says yes.
+    def gate_destination = planned.try(:destination) || super
+    def gate_warning = planned.try(:warning)
+
     # The page under the form: the record's when the params name a code, else the extension's first page.
     def page_path
       @page_path ||= served.first_page&.attributes&.fetch(:path).then do |root|

@@ -129,8 +129,9 @@ class Configurations::Overview
     end
 
     def doors
-      on = DoorSetting.where(door: DoorSetting::LISTED, enabled: true).pluck(:door)
-      [ "ok", summary(:doors, on.include?(Backup::KIND) ? :on_with_backup : :on, count: on.size, total: DoorSetting::LISTED.size) ]
+      listed = DoorSetting.listed
+      on = listed.select(&:enabled).map(&:door)
+      [ "ok", summary(:doors, on.include?(Backup::KIND) ? :on_with_backup : :on, count: on.size, total: listed.size) ]
     end
 
     def privacy

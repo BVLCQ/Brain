@@ -35,7 +35,10 @@ class Harness::Session
     # is over, however it ended; a crash that never lets the ensure run is the boot sweep's
     # (Run.remove_finished_work_dirs, AccessToken.revoke_ended_run_tokens). A block runs once every refusal has passed,
     # right before the agent starts: what must be on record of a start, and never of a refusal (Doors::AgentRun's egress row).
-    def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil)
+    #
+    # `lock` is an open file somebody holds a lock on: the agent holds it too, so whoever looks for the lock knows of an agent that went on
+    # working after the Brain that started it died, which nothing else tells.
+    def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil, lock: nil)
       work_dir = Harness.machine.work_dir
       restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token), allowed: tools)
 
@@ -45,7 +48,7 @@ class Harness::Session
         write_token(restriction.token_file, token) if token
         argv, env = restriction.argv, restriction.env
         yield if block_given?
-        Output.read(Harness.machine.run(argv, env:, timeout: TIMEOUT, chdir: work_dir))
+        Output.read(Harness.machine.run(argv, env:, timeout: TIMEOUT, chdir: work_dir, **{ lock: }.compact))
       ensure
         Harness.machine.remove_work_dir(work_dir)
       end

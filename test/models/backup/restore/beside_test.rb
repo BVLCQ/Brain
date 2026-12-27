@@ -237,15 +237,18 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     assert_equal 1, Event.where(action: "restore_started").count
   end
 
-  # A Doc written on Drive would be known to the Brain that leaves alone, and the one that comes would make another.
-  test "a restore waits for a send to Drive that is still at work, and goes ahead once it ends" do
+  # A Doc written on Drive, or an event in his calendar, would be known to the Brain that leaves alone, and the one that comes
+  # would make another.
+  test "a restore waits for a send to Drive or to his calendar that is still at work, and goes ahead once it ends" do
     copy = other_copy
-    sending = acting_as(:owner) { Run.start(:export_send) }
     start = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }
 
-    assert_equal I18n.t("restores.refusals.sending"), assert_raises(Brain::Error::Validation, &start).message
-    assert_nil Backup::Restore.job.read
-    acting_as(:owner) { sending.cancel }
+    %i[ export_send calendar_send ].each do |kind|
+      sending = acting_as(:owner) { Run.start(kind) }
+      assert_equal I18n.t("restores.refusals.sending"), assert_raises(Brain::Error::Validation, &start).message
+      assert_nil Backup::Restore.job.read
+      acting_as(:owner) { sending.cancel }
+    end
     start.call
     assert_equal 1, Event.where(action: "restore_started").count
   end

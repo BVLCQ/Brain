@@ -75,9 +75,9 @@ class Harness::Machine
 
   # Runs a program by its absolute path with exactly `env`, under a deadline, as the memory runtime runs its own
   # (Memory::Runtime::Machine#run). `chdir` is the folder the program runs in: a restricted agent's (Harness::Restriction),
-  # which is always one Brain made for it, never a project of the owner's.
-  def run(argv, env:, timeout:, stdin: nil, chdir: nil)
-    runner.run(argv, env:, timeout:, stdin:, chdir:)
+  # which is always one Brain made for it, never a project of the owner's. `lock` is a file it holds with whoever started it.
+  def run(argv, env:, timeout:, stdin: nil, chdir: nil, lock: nil)
+    runner.run(argv, env:, timeout:, stdin:, chdir:, lock:)
   end
 
   # A fresh folder inside Brain's own, for a restricted agent to run in (spec/07 §5, \"Where the agent runs\"): nothing of

@@ -1,5 +1,9 @@
 pt-BR:
   focus:
+    doors:
+      focus:
+        name: "Foco na agenda"
+        does: "Cria os blocos de foco da semana na sua agenda e tira os que ela criou, pelo conector do seu agente. Cada vez com o seu sim."
     page:
       title: "Foco"
       days: "de %{first} a %{last}"

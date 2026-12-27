@@ -7,6 +7,23 @@ require "test_helper"
 class Memory::Runtime::MachineTest < ActiveSupport::TestCase
   setup { @machine = Memory::Runtime::Machine.new }
 
+  test "the program holds the lock it is handed, after whoever started it let go too" do
+    Dir.mktmpdir do |folder|
+      path, pid = File.join(folder, "trava"), File.join(folder, "pid")
+      lock = File.open(path, File::RDWR | File::CREAT).tap { it.flock(File::LOCK_EX) }
+      working = Thread.new { @machine.run([ RbConfig.ruby, "-e", "File.write(ARGV.first + '.new', Process.pid); File.rename(ARGV.first + '.new', ARGV.first); sleep 60", pid ], env: {}, timeout: 60, lock:) }
+      sleep 0.05 until File.exist?(pid)
+      free = -> { File.open(path) { it.flock(File::LOCK_SH | File::LOCK_NB) } }
+
+      # What the system does to a Brain that dies: its open files are closed, and nobody unlocks anything.
+      lock.close
+      assert_not free.(), "the program is still at work"
+      Process.kill("KILL", File.read(pid).to_i)
+      working.join
+      assert free.()
+    end
+  end
+
   test "gives the program exactly the environment passed, none of Brain's own" do
     ENV["HINDSIGHT_API_LLM_API_KEY"] = "chave-vazada-demo"
     ENV["SECRET_KEY_BASE_DEMO"] = "segredo-demo"

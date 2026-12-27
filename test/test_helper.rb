@@ -41,6 +41,7 @@ require_relative "support/extension_matrix"
 require_relative "support/export_documents"
 require_relative "support/export_fixtures"
 require_relative "support/fake_docs"
+require_relative "support/fake_calendar"
 require_relative "support/map_export_fixtures"
 require_relative "support/goal_folder_fixtures"
 

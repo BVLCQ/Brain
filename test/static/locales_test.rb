@@ -67,6 +67,12 @@ class LocalesTest < ActiveSupport::TestCase
     assert_empty empty, "#{LOCALE} keys with an empty value"
   end
 
+  # YAML keeps the last of two and says nothing: the first one's screen would show the other's words.
+  test "writes no key twice in one place" do
+    assert_empty Rails.root.glob("{config,extensions/*/config}/locales/**/*.yml").flat_map { |file| repeated(Psych.parse_file(file)).map { "#{file.basename}: #{it}" } }
+    assert_equal %w[ a.b ], repeated(Psych.parse("a:\n  b: 1\n  c: 2\n  b: 3\n"))
+  end
+
   test "flags a key nobody asks for and a key the locale lacks" do
     assert_not used?("layouts.shell.sidebar.nobody_asks_for_this")
     assert_not used?("activities.verbs_nobody_asks_for")
@@ -84,6 +90,13 @@ class LocalesTest < ActiveSupport::TestCase
   end
 
   private
+    def repeated(node, path = [])
+      return node.children.to_a.flat_map { repeated(it, path) } unless node.is_a?(Psych::Nodes::Mapping)
+
+      pairs = node.children.each_slice(2).map { |key, value| [ [ *path, key.value ], value ] }
+      pairs.map(&:first).tally.select { |_key, times| times > 1 }.keys.map { it.join(".") } + pairs.flat_map { |key, value| repeated(value, key) }
+    end
+
     # The full keys a file names literally, relative keys resolved by the file's own scope when it has one.
     def resolved_literals
       @resolved_literals ||= code_files.flat_map { |path| literal_keys(path).filter_map { resolve(it, path) } }.to_set

@@ -56,6 +56,13 @@ class Original::MoveLock
       raise Restoring if Backup::Restore.unsettled?
     end
 
+    # Whether somebody has it now, asked without taking it. The answer may change the moment it is given.
+    def held?(mark)
+      File.open(folder.join(mark), File::RDONLY) { !it.flock(File::LOCK_SH | File::LOCK_NB) }
+    rescue Errno::ENOENT
+      false
+    end
+
     # Whether the move itself has it: its files are still on their way out.
     def leaving?(mark)
       folder.join(mark).read == LEAVING
@@ -104,6 +111,9 @@ class Original::MoveLock
   end
 
   def mark = File.basename(@file.path)
+
+  # The open file, for a program that holds the lock with this process (Harness::Session.run).
+  def to_io = @file
 
   # The word of whoever holds it: the move's while its files are on their way out, an undo's while they are on their way
   # back. An undo used to write nothing, and whoever found the lock taken read "not the move" as "an undo".

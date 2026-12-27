@@ -101,15 +101,19 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-profile-tab=voce] p", text: /Perfil vazio/
   end
 
-  test "Portas lists four doors, each off until turned on" do
+  test "Portas lists the Core's doors and those of the extensions that are on, each off until turned on" do
     DoorSetting.create!(door: "exports", enabled: true)
     sign_in_as_owner
     get settings_doors_path
 
-    assert_select "li[data-door]", count: 4
+    assert_select "li[data-door]", count: 3
     assert_select "li[data-door=feedback]", count: 0
     assert_select "li[data-door=exports] a", text: /ligada/
-    assert_select "li[data-door=focus] a", text: /desligada/
+    assert_select "li[data-door=focus]", count: 0
+
+    acting_as(:owner) { extensions(:focus).turn_on }
+    get settings_doors_path
+    assert_select "li[data-door=focus] a", text: /Foco na agenda.*desligada/m
   end
 
   test "Privacidade lists the egress register without content" do

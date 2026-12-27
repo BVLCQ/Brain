@@ -118,11 +118,18 @@ class ExtensionCommand
   private
     # Without lines to show or values to bind, the gate would fall back to the params, and approve what nobody read.
     def read_plan(plan)
-      refuse(:command_plan) unless plan.respond_to?(:to_h) && plan.respond_to?(:lines)
-      lines = plan.lines
+      refuse(:command_plan) unless plan.respond_to?(:to_h)
+      payload = plan.to_h.as_json
+      sheet = sheet_of(payload)
+      lines = sheet ? sheet.lines : plan.try(:lines)
       refuse(:command_plan) unless lines.is_a?(Array) && lines.any? && lines.all? { it.is_a?(Gate::Line) && !it.blank? }
 
-      Gate::Plan.new(lines: lines.dup, rests_on: plan.to_h.as_json)
+      Gate::Plan.new(lines: lines.dup, rests_on: payload, destination: sheet ? sheet.destination : plan.try(:destination), warning: plan.try(:warning))
+    end
+
+    # What a door hands to his calendar is told by the Core, from the payload itself: the extension's own words could say something else.
+    def sheet_of(payload)
+      Doors::Calendar::Sheet.new(payload) if declaration.kind == "door" && payload.is_a?(Hash) && Doors::Calendar.kind?(payload["kind"])
     end
 
     def refuse(reason)

@@ -31,6 +31,8 @@ class Memory::Runtime::Machine
 
   # The most a command's output is kept: enough for the cause of a failure, never a flood in memory.
   OUTPUT_LIMIT = 64.kilobytes
+  # The descriptor a program finds the lock it inherits on.
+  LOCK_FD = 3
 
   # How long a command that exited may leave its output pipe held by a child before the read gives up.
   READ_GRACE = 2
@@ -110,8 +112,9 @@ class Memory::Runtime::Machine
   # Runs the program with exactly `env`, and answers a Result. `stdin` is text the program reads (a script checked in
   # memory, so the bytes judged are the bytes run); `output: false` sends its output to /dev/null, for a program that
   # starts a daemon whose output nobody reads; `chdir` is the folder it runs in (a restricted agent's, Harness::Machine);
-  # `limit` caps what is kept of its output (a full `ps` table is bigger than a failure's cause needs).
-  def run(argv, env:, timeout:, stdin: nil, output: true, chdir: nil, limit: OUTPUT_LIMIT)
+  # `limit` caps what is kept of its output (a full `ps` table is bigger than a failure's cause needs); `lock` is an open file it inherits,
+  # so a lock on it stands until the program ends too, though Brain died before (a restricted agent's, Harness::Session).
+  def run(argv, env:, timeout:, stdin: nil, output: true, chdir: nil, limit: OUTPUT_LIMIT, lock: nil)
     argv = argv.map(&:to_s)
     raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
     deadline = deadline_in(timeout)
@@ -122,7 +125,7 @@ class Memory::Runtime::Machine
       # `[program, program]` is never handed to a shell, whatever the arguments hold; no `chdir` hands spawn none
       # (`nil.to_s` would be the empty folder, `Errno::ENOENT`).
       pid = Process.spawn(env, [ argv.first, argv.first ], *argv.drop(1), unsetenv_others: true, close_others: true,
-        pgroup: true, in: feed, out: writing, err: writing, **{ chdir: chdir&.to_s }.compact)
+        pgroup: true, in: feed, out: writing, err: writing, **{ chdir: chdir&.to_s, LOCK_FD => lock }.compact)
     ensure
       feed.close if input
       writing.close if reading

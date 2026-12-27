@@ -73,6 +73,9 @@ class Gate::Dialog
     @document ||= Gate::Document.of(gate.payload, destination:) if exact_payload?
   end
 
+  # Whether a door's payload is read line by line, as its own plan words it, instead of as the JSON it is.
+  def worded? = exact_payload? && @preview.present?
+
   # The payload exactly as it will run, keys in the order the digest reads them, one JSON line each: a text of it cannot
   # end its line or its quotation, and a character nobody sees is written as JSON's escape.
   def payload_lines

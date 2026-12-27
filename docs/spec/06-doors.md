@@ -80,6 +80,21 @@ before the agent starts — the check of the approval, for a retry that nobody t
 the payload's lock together — so two presses racing cannot both write. A press that finds the lock held never waits: it is
 refused, saying that a send of this content is under way, and records and spends nothing.
 
+**A calendar's events** (P6-02c, `Doors::Calendar`) are the payload kind `calendar_events`: what to create and what to take out, each with
+its mark; one to create that Brain left there before has its id too, and is written again only when it is gone. One to take out is an event whose id
+Brain recorded when it was written (`written`, in the attempt's report): an id that only a look brought is refused. It takes turns under one yes.
+The first one always looks (`calendar_look` in the register): it has only the tools that read, and spends nothing. One that acts has only the
+tools of what it does, and is handed only what the look found still to do, as much as one prompt holds; the last of them spends the yes. The answer's
+events are compared one by one with the payload, by their text and by all he can change in an event (guests, repetition, place, video call,
+colour, reminders, attachments, who sees it, whether it is busy); Brain keeps their ids, marks and digests, never a title. What the agent leaves out is
+unknown, so nothing is written; what it says it did beyond what it was asked fails the send, with the ids. Each turn also counts the events with the
+mark in those days: a look that counts more than it lists says nothing, and a count after the write that is not the one expected ends the send as a warning. The live job `calendar_send` runs the turns,
+and looks again after a write that did not end well. So it is safe to take up again, and after he imported the file. Under one yes no event is asked for twice (`asked`, in the run's arguments):
+one that was asked for and no look finds is told to him as unknown, and the next payload marks it `unsure`, a line of the gate. It never
+works beside another send, a restore or an update, nor beside an agent that outlived the Brain that started it: the agent inherits the send's lock. An extension opens such a door by its own command (`Brain::Extensions::Calendar`), the
+gate's lines and destination are the Core's, written from the payload, and the job asks that command, before each turn that writes,
+whether what he approved still stands.
+
 **What one yes covers** (#374). A run that ended `ok` spends the approval, and the runner refuses another under it: each
 run is approved on its exact payload (O-07), and only a failed one is taken up again, under its attempt's own yes and
 no other. Until then the owner may withdraw it (spec/02 §Approval), during a run too: the withdrawal waits for nobody, the run under way ends as it
@@ -115,11 +130,11 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 - **Approve.** The owner approves the plan, and the approval is bound to its digest.
 - **Apply** has two modes:
   - **Agente**: a door run with the calendar tools.
-    - Each block becomes an event marked as Brain's, carrying the task code. The mark is
-      `extendedProperties.private.brain_focus=1` when the tool can set it, and otherwise `brain:FOCUS-####` in the
-      description.
-    - Before deleting or changing any event, the agent re-reads it and checks the mark. An unmarked event is never
-      touched.
+    - Each block becomes an event marked as Brain's, carrying the task code. The mark is a line of the description,
+      `brain:FOCUS-####` with the event's own start, end and title (a short digest), since the connector sets no private property
+      (P0-07).
+    - Before deleting any event, the agent re-reads it, and Brain has compared it: one with no mark, or that he moved or
+      edited, is never touched (ADR-0032 item 12).
   - **ICS**: write an `.ics` file and offer it for download, with no agent and no API.
 - **Sync** (P-11, owner, 2026-12-15). Auto-sync removes, by itself, the future blocks of tasks that closed: only
   events with Brain's mark, never a block whose time has started or passed. Each removal shows in the activity

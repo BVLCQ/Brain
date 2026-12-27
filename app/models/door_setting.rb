@@ -5,8 +5,9 @@
 class DoorSetting < ApplicationRecord
   include Eventable
 
-  # The doors of spec/06. Extensions will declare theirs (N-07); until the extension core lands, they are listed here.
-  DOORS = %w[ focus exports backup opportunity_drive feedback ].freeze
+  # The Core's own doors (spec/06). An extension declares its door in its manifest (N-07), as Foco does; the opportunities' folder
+  # stays here until its extension does.
+  DOORS = %w[ exports backup opportunity_drive feedback ].freeze
 
   # The doors Configurações › Portas lists, in spec/06's order. P-07 dropped the feedback door; its setting stays valid
   # until the door's code goes, but no screen offers it.

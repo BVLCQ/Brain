@@ -1,8 +1,8 @@
 # 0032 — The readings of Foco
 
 **Status:** accepted (interpretation of B-14, D-10, D-11, J-01, P-11, P-12, spec/06 §3 and the owner's pick A of `foco`,
-P6-02). The owner may overrule any item; each names its fallback. Items 1 to 11 are built with P6-02a and P6-02b; the
-door's own readings are added by P6-02c.
+P6-02). The owner may overrule any item; each names its fallback. Items 1 to 11 are built with P6-02a and P6-02b, and the
+door's own from P6-02c on.
 
 ## Context
 
@@ -52,8 +52,32 @@ make a plan or throw one away, and what a change by hand may do. The options are
 11. **Dragging is the mouse's and the pen's.** A finger scrolls the week, and Ajustar, a form, is the phone's and the
     keyboard's way to the same command.
     - *Fallback:* a long press drags.
+12. **An event is Brain's while it is as Brain wrote it.** The mark is a line of the description, `brain:FOCUS-####` and the event's own
+    start, end and title (by a short digest), since the connector sets no private property (docs/reports/google-connector.md). What he touched is his,
+    whatever he touched: its time, title or text, but also guests, a repetition, a place, a video call, a colour, reminders, attachments, who sees
+    it and whether it is busy. Brain neither changes nor deletes it, and says how many it left. The agent answers each of these, and one it
+    leaves out makes the event unknown, not unchanged: nothing is written. One made to last the whole day is one he changed, and
+    the others go on. Not looked at, since an event with no guests does nothing with them: what guests may do; nor the zone, since the moment is the same.
+    Two events with one mark, one of them as Brain wrote it: that one is Brain's block, and the other, a copy he dragged, is his.
+    - *Fallback:* any event with the mark is Brain's, moved or not.
+13. **The same yes covers every turn, and taking up a run that stopped** (spec/06 §2): the job looks at the calendar first, always, a read
+    that spends nothing, and writes only what is missing, so a file he imported before is not written twice either. New events go in before old ones
+    come out, so a run that stops leaves him a block too many, never one too few. One yes asks the agent to write an event once: one that was asked for
+    and that no look finds may have gone in and been changed since, so Brain says it does not know and asks him, and the gate of the next yes says it of
+    that event. What does not fit in one session of the agent (10,000
+    characters) goes in several, each with a part of what he read, and only the last one spends the yes. Before each one Brain asks again whether what
+    he approved still stands. An agent that says it did what nobody asked fails the send, with the event's id. A send that ended spends the yes, whatever was
+    left to write. The agent holds the send's lock too, so one that outlived its Brain keeps every other send waiting, which says why.
+    - *Fallback:* a stopped run writes what is missing by itself, under the same yes.
+14. **An event whose time has come stays as it is**, there or not: the past of his calendar is not Brain's to write.
+    - *Fallback:* a block that has begun is written too.
 
+21. **Brain takes out only what it recorded as it wrote it.** The id of an event comes from the turn that wrote it, read back as it was asked for and never
+    read there before. One that only a look brought is never handed over to be deleted, whatever its mark says: the blocks of a file he
+    imported, those of a run cut before it said their ids, a copy he made. The page names them, and he deletes them. So the most a false answer about his calendar
+    can cost is an event Brain made.
+    - *Fallback:* an event a look finds exactly as Brain writes them is Brain's to take out.
 ## Consequences
 
 - The public API reads the owner's tasks, his shifts and the last reading of a kind of source; it still writes none of them.
-- What he approves in P6-02c is the plan's `digest`, which every change by hand renews.
+- What he approves in P6-02e is the plan's `digest`, which every change by hand renews.

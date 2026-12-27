@@ -233,6 +233,14 @@ class Run < ApplicationRecord
     update!(arguments: arguments.merge("report" => report))
   end
 
+  # Keeps the seals of the events a send is about to ask the agent to write (Doors::Calendar::Sending), before it asks: under one yes
+  # none of them is asked for twice. The run's own bookkeeping (record_session).
+  def record_asked(seals)
+    update!(arguments: arguments.merge("asked" => asked | seals))
+  end
+
+  def asked = arguments["asked"].to_a
+
   def active?
     queued? || running?
   end

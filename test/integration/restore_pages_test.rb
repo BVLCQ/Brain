@@ -295,7 +295,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-restore-closed=stays_off] a[href='#{settings_doors_path(porta: "exports")}']", text: /a porta /
     assert_select "[data-restore-closed=stays_off] a[href='#{settings_routine_path}']", text: "o Auto-sync"
     assert_select "[data-restore-closed=goes_off]", text: /Estava ligado antes da troca/ do
-      assert_select "a[href$='porta=focus']", text: "a porta Foco na agenda"
+      assert_select "a[href$='porta=focus']", text: "a porta “Foco na agenda”"
     end
     assert_select "[data-restore-set]", text: /a pasta e o horário das cópias/
     get "/atividade"

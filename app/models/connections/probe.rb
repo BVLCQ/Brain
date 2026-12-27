@@ -12,6 +12,9 @@ class Connections::Probe < ApplicationRecord
   # P6-01a); a further connection probes under its own extension's name.
   CONNECTION = "google"
 
+  # A tool of Google's connector, as an agent names it.
+  GOOGLE_TOOL = /\Amcp__\w*google_/i
+
   STATUSES = %w[ ok falhou ].freeze
 
   # The capabilities a door may need, each the tool operation and the input that carries it (P0-07 §2). The operation
@@ -72,6 +75,12 @@ class Connections::Probe < ApplicationRecord
 
       named = probe.tool_names
       tools.filter_map { |tool| tool unless named.include?(tool.to_s) }.presence
+    end
+
+    # The same for a door, whichever extension declares it: its extension's own connection, and for the tools of Google's
+    # connector, Google's, since Foco's door goes through that one too.
+    def missing_for(setting)
+      missing_tools(setting.tools, setting.extension) || missing_tools(setting.tools.grep(GOOGLE_TOOL), CONNECTION)
     end
 
     # Whether a probe run of this connection is still unfinished (queued or running): while one is, Sondar stands

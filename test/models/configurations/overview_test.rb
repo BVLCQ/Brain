@@ -59,8 +59,14 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
     acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
     DoorSetting.create!(door: "feedback", enabled: true)
 
-    assert_equal [ "ok", "1 de 4 ligada · o backup roda sozinho" ], level_and_summary("doors")
+    assert_equal [ "ok", "1 de 3 ligada · o backup roda sozinho" ], level_and_summary("doors")
     assert_equal [ "falta", "nenhum backup ainda" ], level_and_summary("backup")
+  end
+
+  test "counts the door of an extension that is on, as Portas lists it" do
+    acting_as(:owner) { Extension.turn_on("focus", consent: %w[ focus ]) }
+
+    assert_equal [ "ok", "1 de 4 ligada · cada envio passa por você" ], level_and_summary("doors")
   end
 
   test "files what is in order by its group, and lists the extensions that are off" do

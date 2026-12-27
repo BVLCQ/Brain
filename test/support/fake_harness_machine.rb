@@ -6,7 +6,7 @@
 # `answer`, a Proc called with the Call (argv, env, stdin), which by default answers as Brain's `brain3 mcp` does when
 # brain_overview succeeds (test/cli/harness_probe_test.rb holds the real one to the same lines).
 class FakeHarnessMachine
-  Call = Data.define(:argv, :env, :timeout, :stdin, :chdir)
+  Call = Data.define(:argv, :env, :timeout, :stdin, :chdir, :lock)
   Result = Memory::Runtime::Machine::Result
   URL = "http://127.0.0.1:3000".freeze
 
@@ -99,13 +99,13 @@ class FakeHarnessMachine
 
   def environment = { "HOME" => root, "PATH" => "/usr/bin:/bin", "LANG" => "C.UTF-8", "LC_ALL" => "C.UTF-8" }
 
-  def run(argv, env:, timeout:, stdin: nil, chdir: nil)
+  def run(argv, env:, timeout:, stdin: nil, chdir: nil, lock: nil)
     argv = argv.map(&:to_s)
     raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
     raise ArgumentError, "every command has a deadline" unless timeout.is_a?(Numeric) && timeout.positive?
     raise ArgumentError, "an agent runs in a folder of Brain's" if chdir && !chdir.to_s.start_with?(root)
 
-    Call.new(argv:, env: env.dup.freeze, timeout:, stdin:, chdir: chdir&.to_s).then do |call|
+    Call.new(argv:, env: env.dup.freeze, timeout:, stdin:, chdir: chdir&.to_s, lock:).then do |call|
       calls << call
       answer.call(call)
     end

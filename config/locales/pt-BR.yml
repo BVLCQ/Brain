@@ -1041,6 +1041,8 @@ pt-BR:
       uri_taken: "Extensão %{extension}: o endereço %{uri} já é do Core ou de outra extensão."
       snapshot_too_long: "Extensão %{extension}: o snapshot passa de %{limit} bytes. Nada foi gravado."
       command_foreign: "Extensão %{extension}: o comando '%{command}' precisa ter o nome da própria extensão — ela não registra comandos do Core nem de outra extensão."
+      door_not_its_own: "Extensão %{extension}: a porta '%{door}' não é dela. Nada saiu."
+      door_unshown: "Extensão %{extension}: o comando '%{command}' não mostrou ao dono exatamente o que ia sair. Nada saiu."
       door_gate: "Extensão %{extension}: a porta '%{command}' precisa mostrar ao dono o conteúdo exato que sai."
       command_not_exported: "Extensão %{extension}: o comando '%{command}' é de %{owner}, que não o exporta. Nada foi feito."
       write_outside_command: "Extensão %{extension}: só grava por um comando do catálogo. Nada foi gravado."
@@ -5523,6 +5525,9 @@ pt-BR:
           approved_by: "Aprovado por"
         register_kind:
           drive_file: "um arquivo no Drive"
+          drive_doc: "um documento do Google"
+          calendar_events: "eventos na agenda"
+          calendar_look: "uma conferida na agenda"
         approved_by:
           owner: "você"
           agent: "o agente, com o seu sim"
@@ -5544,12 +5549,10 @@ pt-BR:
         purpose: "O que o Brain pode levar para fora ou copiar, porta por porta. Nenhuma funciona antes de você ligar."
         doors: "Portas"
         names:
-          focus: "Foco na agenda"
           exports: "Exportações para o Drive"
           backup: "Backup"
           opportunity_drive: "Pastas de oportunidade"
         does:
-          focus: "Cria os blocos de foco da semana na sua agenda."
           exports: "Grava relatórios e a pasta de cada objetivo também numa pasta do Drive."
           backup: "Faz uma cópia do Brain sozinho, toda semana, na pasta que você escolhe na tela Backup."
           opportunity_drive: "Cria e mantém uma pasta e um one-pager no Drive para cada oportunidade."

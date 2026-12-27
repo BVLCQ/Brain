@@ -1,5 +1,6 @@
 # Foco (J-01, B-14, N-02): the owner's focus week, worked out by the model from his shifts, his calendar's last snapshot and
-# his tasks. Nothing leaves the machine yet: the calendar door is P6-02c's, and joins `doors` with it.
+# his tasks. Its door takes the plan to his calendar by his agent, through Google's connector, each time with his yes to those
+# very events (ADR-0007): the Core runs it (Doors::Calendar).
 name: focus
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
@@ -14,6 +15,16 @@ exports:
   events: [focus_planned, focus_rearranged, focus_withdrawn]
 reads: [tasks.read, shifts.read, sources.read]
 records: [plan]
-doors: {}
+doors:
+  focus:
+    via: agent
+    tools:
+      - mcp__claude_ai_Google_Calendar__list_events
+      - mcp__claude_ai_Google_Calendar__get_event
+      - mcp__claude_ai_Google_Calendar__create_event
+      - mcp__claude_ai_Google_Calendar__delete_event
+    approval:
+      apply: per_item_exact_payload
+      clear: per_item_exact_payload
 routines: []
 egress: []
