@@ -12,7 +12,7 @@
 # (docs/reports/google-connector.md). Nothing without a mark is ever handed over.
 #
 # A turn looks (`LOOK`: it only reads) or acts (`KIND`: it creates what is asked and takes out what is as Brain left it). What
-# comes back is kept as ids, marks and seals, never a title: whoever sent an event knows it by its seal. What he touched in it is his,
+# comes back is kept as ids, marks and seals, never a title: whoever sent an event knows it by its seal. The one exception is a marked event that nobody approved here (`where`). What he touched in it is his,
 # whatever he touched, so the agent answers each thing of an event he can change (`MORE`). One it leaves out is not known, and never
 # taken for unchanged.
 #
@@ -39,6 +39,8 @@ module Doors::Calendar
   MARKED = /^brain:/
   MARK = %r{^brain:([A-Z]+-\d{4,}) \d{8}T\d{6}Z/\d{8}T\d{6}Z [0-9a-f]{8}$}
   EVENT_ID = /\A[A-Za-z0-9_@.-]{5,300}\z/
+  # Of an event nobody approved here, what is longer than this is not kept.
+  TITLE_MAX, TIME_MAX = 300, 40
   # More events than this are no answer Brain reads.
   EVENTS_MAX = 500
 
@@ -46,7 +48,7 @@ module Doors::Calendar
     def kind?(kind) = KINDS.key?(kind)
 
     def mark(code, title:, from:, to:)
-      "brain:#{code} #{[ from, to ].map { it.getutc.strftime("%Y%m%dT%H%M%SZ") }.join("/")} #{Digest::SHA256.hexdigest(title.to_s.squish).first(8)}"
+      "brain:#{code} #{[ from, to ].map { it.getutc.strftime("%Y%m%dT%H%M%SZ") }.join("/")} #{title_digest(title.to_s.squish)}"
     end
 
     def mark_of(event) = event["description"][MARK]
@@ -156,7 +158,7 @@ module Doors::Calendar
     # The attempt's fields for an answer, `document` being nil when it cannot be read. `known` says which of some ids an earlier turn of
     # the door read already: none of them is a new event.
     def judge(document, payload, look:, known: ->(_ids) { [] })
-      events, gone, marked = events_in(document&.dig("events")), document && ids_in(document["gone"]), document&.dig("marked")
+      events, gone, marked = events_in(document&.dig("events"), payload), document && ids_in(document["gone"]), document&.dig("marked")
       return failed(look ? :look_unreadable : :unreadable) unless events && gone && marked.is_a?(Integer) && (!look || document["status"] == "ok")
 
       report = { "status" => document["status"], "marked" => marked, "events" => events, "gone" => gone - events.pluck("id") }
@@ -206,12 +208,14 @@ module Doors::Calendar
         there = payload["create"].count { seal(it).in?(seals) }
         gone, still = payload["delete"].partition { it["id"].in?(report["gone"]) }
         kept = still.count { found.key?(it["id"]) && found[it["id"]] != seal(it) }
-        beyond = beyond(payload, report, known)
+        odd = odd(payload, report, known)
+        beyond = odd.values.flatten
         report = report.merge("written" => report["events"].filter_map { it["id"] if it["seal"].in?(payload["create"].map { |event| seal(event) }) } - beyond)
         read_back = { "create" => payload["create"].size, "there" => there, "delete" => payload["delete"].size, "gone" => gone.size, "kept" => kept, "beyond" => beyond.presence }.compact
 
         if beyond.any?
-          failed(:beyond, report:, read_back:, count: beyond.size, ids: beyond.first(5).join(", "))
+          message = odd.map { |reason, ids| I18n.t(reason, scope: "doors.calendar.failures", count: ids.size, ids: ids.first(5).join(", ")) }.join(" ")
+          { status: "falhou", message:, report:, read_back: }
         elsif there == payload["create"].size && still.size == kept
           { status: "ok", message: nil, report:, read_back: }
         else
@@ -219,27 +223,39 @@ module Doors::Calendar
         end
       end
 
-      # The ids of what the agent says it did and nobody asked it to: an event taken out, one written, one written twice, or one that was
-      # there before and is said to be new.
-      def beyond(payload, report, known)
+      # The ids of what the agent says it did and nobody asked it to (`beyond`: an event taken out, one written, one written twice), and of
+      # what it says is new and was read before (`again`).
+      def odd(payload, report, known)
         asked, marks = payload["delete"].pluck("id"), payload["create"].map { mark_of(it) }
         written = report["events"].reject { it["id"].in?(asked) }
-        before = known.(written.pluck("id"))
+        again = known.(written.pluck("id"))
 
-        (report["gone"] - asked) | written.reject { !it["id"].in?(before) && marks.delete(it["mark"]) }.pluck("id")
+        { beyond: (report["gone"] - asked) | written.reject { it["id"].in?(again) || marks.delete(it["mark"]) }.pluck("id"), again: }.compact_blank
       end
 
       # Each event as the agent read it, or nil when one of them says no id, or two say the same. One with something left out has no seal.
-      def events_in(list)
+      # One with a mark that the payload does not have says where it stands too: nothing else here could tell him which it is.
+      def events_in(list, payload)
         return unless list.is_a?(Array) && list.size <= EVENTS_MAX
+
+        approved = payload.values_at("create", "delete").flatten.map { seal(it) }
 
         list.map do |event|
           return unless event.is_a?(Hash) && event["id"].to_s.match?(EVENT_ID)
 
           whole = [ *FIELDS, *MORE.keys ].all? { event.key?(it) } && event.values_at("start", "end").all? { it.is_a?(String) && it.present? }
-          { "id" => event["id"], "mark" => event["description"].to_s[MARK], "seal" => (seal(event) if whole) }.compact
+          read = { "id" => event["id"], "mark" => event["description"].to_s[MARK], "seal" => (seal(event) if whole) }.compact
+          read["mark"] && read["seal"] && !read["seal"].in?(approved) ? read.merge(where(event, read["mark"])) : read
         end.uniq.then { it if it.pluck("id").uniq.size == it.size }
       end
+
+      # Its times, and its title while it is the one the mark names: another one is his own words, which are not kept.
+      def where(event, mark)
+        title = event["title"].to_s.squish
+        { "title" => (title if mark.end_with?(" #{title_digest(title)}") && title.length <= TITLE_MAX), **event.slice("start", "end").select { |_, at| at.length <= TIME_MAX } }.compact
+      end
+
+      def title_digest(title) = Digest::SHA256.hexdigest(title).first(8)
 
       def ids_in(list) = Array(list).grep(String).grep(EVENT_ID).first(EVENTS_MAX)
   end

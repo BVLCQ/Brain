@@ -3432,6 +3432,7 @@ pt-BR:
       record: "Aceitar só registra o seu sim: nada muda agora."
       title_freed: "Aceitar libera o título, uma vez; rejeitar pede um motivo."
       exact_payload: "Sai da máquina: uma porta nunca é aceita com um clique nem em lote; aqui ela só pode ser rejeitada."
+      door_page: "Sai da máquina: você decide na página dela, sobre o conteúdo exato."
       answer: "Responda com uma das opções ou com as suas palavras."
       merge: "Unificar as duas tarefas, ou manter as duas com um motivo."
     index:

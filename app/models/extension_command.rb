@@ -124,7 +124,7 @@ class ExtensionCommand
       lines = sheet ? sheet.lines : plan.try(:lines)
       refuse(:command_plan) unless lines.is_a?(Array) && lines.any? && lines.all? { it.is_a?(Gate::Line) && !it.blank? }
 
-      Gate::Plan.new(lines: lines.dup, rests_on: payload, destination: sheet ? sheet.destination : plan.try(:destination), warning: plan.try(:warning))
+      Gate::Plan.new(lines: lines.dup, rests_on: payload, destination: sheet ? sheet.destination : plan.try(:destination), warning: plan.try(:warning), trouble: plan.try(:trouble))
     end
 
     # What a door hands to his calendar is told by the Core, from the payload itself: the extension's own words could say something else.

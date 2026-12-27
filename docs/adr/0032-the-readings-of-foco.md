@@ -79,13 +79,33 @@ make a plan or throw one away, and what a change by hand may do. The options are
 16. **The file is his to import.** It has the blocks still ahead, each with an id that stays when he moves the block. Brain asks no yes
     for it, since nothing leaves by Brain, and it keeps no record of it.
     - *Fallback:* the download is an event of the plan.
-
+17. **One yes makes the calendar as the plan is.** It puts in the blocks that are missing and takes out what Brain left there that is not
+    this plan's: a block he moved since, an older plan, a second copy it wrote. A copy comes out only while the block itself is there. He reads both lists in the gate, and a third: the blocks Brain already
+    put there, which are written again only if they are gone.
+    - *Fallback:* what comes out asks for a yes of its own.
+18. **What Brain says is there is what it put there and a run read back**, from the sends he approved: no table, and the plan's status does not
+    change. The page, the gate and the result say that Brain knows of his calendar only what his agent says, and when it last looked. After a write the agent
+    counts the events with the mark, and a count that is not the one expected is told to him. Conferir e repor is the way to
+    look again: the same send, with his yes, which writes only what he deleted. Nothing waits in Revisão for it. An event a run did not
+    mention is still taken to be there, so Brain never forgets one it has to take out.
+    - *Fallback:* an event missing from one reading is taken as gone.
+19. **A later yes ends an earlier send that stopped.** Trying the old run again would put back what the later one took out.
+    - *Fallback:* each stopped run can always be tried again.
+20. **The undo of a send is a send**, with its own yes: his calendar is outside Brain (D-10). Desfazer of the event says so and names
+    Tirar da agenda.
+    - *Fallback:* Desfazer opens that gate by itself.
 21. **Brain takes out only what it recorded as it wrote it.** The id of an event comes from the turn that wrote it, read back as it was asked for and never
     read there before. One that only a look brought is never handed over to be deleted, whatever its mark says: the blocks of a file he
-    imported, those of a run cut before it said their ids, a copy he made. The page names them, and he deletes them. So the most a false answer about his calendar
+    imported, those of a run cut before it said their ids, a copy he made, another Brain's, those of a Brain brought back from an older copy. The page names each
+    of them that is still to come, by its day, times and title, and says only that it has the mark and that this Brain has no record of writing it; he deletes them. Those
+    begun or over are counted. The list is what the last look read. To name one that no payload here has, the attempt keeps its times, and its title only while it is the one the
+    mark names: another title is his own words. So the most a false answer about his calendar
     can cost is an event Brain made.
-    - *Fallback:* an event a look finds exactly as Brain writes them is Brain's to take out.
+    - *Fallback:* an event a look finds exactly as Brain writes them is Brain's to take out; and one that no payload here has is only counted, with nothing of it kept.
+22. **The page says "não sabe", not "nenhum", when a cut send asked for blocks and no look found any,** and names each block asked for, an older plan's too, until its time comes.
+    - *Fallback:* only the last send's line says that it was cut.
+
 ## Consequences
 
 - The public API reads the owner's tasks, his shifts and the last reading of a kind of source; it still writes none of them.
-- What he approves in P6-02e is the plan's `digest`, which every change by hand renews.
+- What he approves is the plan's `digest`, which every change by hand renews, and the payload's.

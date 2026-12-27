@@ -122,3 +122,15 @@ module FakeCalendar
       @answered.index_with { event[it] }
     end
 end
+
+# The same, apart from the test, for one that has other `events` (CatalogSamples).
+class CalendarApart < SimpleDelegator
+  include FakeCalendar
+
+  def initialize(test, machine)
+    super(test)
+    @harness_machine = machine
+  end
+
+  def acting_as(_who) = yield
+end

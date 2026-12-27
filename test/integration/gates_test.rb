@@ -115,6 +115,9 @@ class GatesTest < ActionDispatch::IntegrationTest
     # An export he asked to send to Drive (P6-03d), an agent's yes naming the digest of what he was shown.
     "doors.export_send" => { command: "doors.export_send", gate: "exact_payload", alone: "gate_required", provenance: true, path: "/exportacoes/PUB-0001/envio",
       body: {}, done: -> { Run.exists?(kind: "export_send") }, real: true, approvals: 2 }, # and the door's own, which its run spends
+    # Foco's two sends (P6-02e): the plan's blocks to his calendar, one moved since the last send, and those that are there out of it.
+    "focus.apply" => { command: "focus.apply", gate: "exact_payload", alone: "gate_required", path: "/focus/apply", body: {}, done: -> { Run.exists?(kind: "calendar_send", status: "na-fila") }, real: true, approvals: 2 },
+    "focus.remove" => { command: "focus.remove", gate: "exact_payload", alone: "gate_required", path: "/focus/remove", body: {}, done: -> { Run.exists?(kind: "calendar_send", status: "na-fila") }, real: true, approvals: 2 },
     # Documentos (P3-12c): the drop's move, confirmed on the very files it takes from their place. Each test's setup makes
     # its own file and puts its path here.
     "inbox.move" => { command: "inbox.move", gate: "confirm", alone: "gate_required", scope: :document, provenance: true,
@@ -146,7 +149,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   PLANNED = %w[
     actions.merge actions.not_dup actions.drop actions.reopen proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
-    decisions.supersede opportunities.promote memory.rebuild memory.update
+    decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
   OWN = { "inbox.move" => "files", "settings.door_on" => "declaration", "doors.export_send" => %w[ kind export title folder document expects create_if_gone content ] }.freeze
@@ -175,13 +178,15 @@ class GatesTest < ActionDispatch::IntegrationTest
   # real rows.
   setup do
     acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }
-    acting_as(:owner) { extensions(:processes).turn_on; extensions(:opportunities).turn_on }
+    acting_as(:owner) { extensions(:processes).turn_on; extensions(:opportunities).turn_on; extensions(:focus).turn_on }
     # Reconstruir's world (P5-10b): memory embed with the fake Hindsight, so the act passes the starter and the gate
     # is what refuses — an agent alone and an unattended run by presence, exactly as the Memória screen's own tests do.
     acting_as(:owner) { extensions(:hindsight).turn_on; MemorySetup.create!(mode: "embed") unless MemorySetup.current.persisted? }
     # And Atualizar's (P5-10h), as the sweeps build it: a server that answers, of another image than the pin, and the one written down.
     an_update_to_make
     acting_as(:owner) { export_to_drive.then { |export| GATES["doors.export_send"][:body][:digest] = export.drive.digest } }
+    # Foco's world is slow to make (an agent connected, a send), so only its own rows have it.
+    sends_to_the_calendar.each { |act, body| GATES["focus.#{act}"][:body].replace(body) } if name.include?("focus.")
     GATES["inbox.move"][:body][:paths].replace([ drop_file(drop_folder.join("contrato.txt"), "Contrato da reforma da padaria").to_s ])
   end
 
@@ -210,7 +215,7 @@ class GatesTest < ActionDispatch::IntegrationTest
       assert_equal [ expected ], extra
       if expected == [ "plan" ]
         gates.each { |gate| assert gate.payload.stringify_keys["plan"].to_h.any? }
-        assert_select "[data-gate-preview]", text: /\S/
+        assert_select "[data-gate-preview], [data-gate-payload]", text: /\S/
       end
     end
   end

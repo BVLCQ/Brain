@@ -145,10 +145,12 @@ builder answers, and `panel`, what the Core's `exports/panel` partial draws on t
 machine's zone), `Brain::Extensions::Tasks` (`to_do`, what the owner can work on now, and `find`, tasks by code),
 `Brain::Extensions::Shifts.all` and `Brain::Extensions::Sources.latest_readings(kind)` (the newest snapshot of each source of a
 kind that is on, whoever took it), every one frozen. Since P6-02c a door over his calendar is opened through
-`Brain::Extensions::Calendar`: `payload`, `mark`, `own?`, `touched?`, `unsure` and `seal` make and recognise its events, `lines` puts them in words
-for a page of its own (the gate's lines and destination the Core writes itself, from the payload the ticket binds), `trouble` is what keeps the door shut, `send_out` takes his yes and starts the Core's run from the extension's own `door`
-command, only with what that command's `plan` showed, and `turns` and `last` answer how it went. Any other plan may answer its `destination`, and
-each a `warning`, and a door's plan is read in words, never as JSON. `brain2_import` alone also calls
+`Brain::Extensions::Calendar`: `payload`, `mark`, `own?`, `touched?`, `unsure`, `recorded` and `seal` make and recognise its events, `lines` puts them in words
+for a page of its own (the gate's lines and destination the Core writes itself, from the payload the ticket binds), `trouble` is what keeps the
+door shut, `send_out` takes his yes and starts the Core's run from the extension's own `door` command, only with what that command's `plan`
+showed, and `turns` and `last` answer how it went. A relayed yes names the payload's `digest`, a param of the command. A plan may answer its
+`trouble` (why it cannot leave now, said before he is asked) and a `warning`, and any but a calendar's its `destination`; a door's plan is
+read in words, never as JSON. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
 `source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),
 `known` (a person or an area that is not found stops the import by the record and the field) and `refuse_broken`. Since P4-07 part B,
@@ -241,7 +243,7 @@ rules of its point:
   | record tab | `on` (a Core record page with tabs: `GOAL`), `label`, `template`, `with` | after the record page's own tabs; a Core tab's name is never taken |
   | Início block | `label`, `template`, `with` | Início's right column, after the goals (pick A of `inicio`); a `with` that answers nil, a `with` that fails and a template that fails each leave it out, the failures reported |
   | ⌘K action | `label`, `path` | last in the jump menu's list (pick B of `jump`) |
-  | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types), never batch-accepted; a kind that fails, or answers anything else, leaves the queue without its items |
+  | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types), never batch-accepted, opened on the extension's page, where it is decided; a kind that fails, or answers anything else, leaves the queue without its items |
   | settings panel | `label`, `path` (one section right under `/configuracoes`, none of the Core's, nor Atalhos or Extensões, still to come), `template`, `with` | after Configurações' own sections; routed like a page |
   | health check | `label`, `with` | Saúde, after the Core's checks; `with` answers a `Brain::Extensions::HealthFinding` (`ok`, `aviso` or `erro`, and its cause), and one that fails is an `erro` |
   | wizard step | `label`, `template`, `at` (`:extensoes`, the default, or `:inicio`) | the setup wizard (spec/08 §4), at `/configuracao/<key>`, after O que você quer usar while the extension is on; `at: :inicio` is a way to begin on Boas-vindas, shown while the extension is **off** too, whose choice turns it on and opens the step. A key that is a Core step's is refused |

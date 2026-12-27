@@ -1,0 +1,30 @@
+{
+  "name": "P6-02e",
+  "description": "Foco: the plan's way to his calendar, every event in the gate before his yes, and the plan in Revisão.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'zone = Current.zone; day = Current.today + 1; day += 1 while day.on_weekend?; at = ->(hour) { zone.local(day.year, day.month, day.day, hour).iso8601 }; Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"focus\", consent: [\"focus\"]); Harness.of(\"claude-code\").update!(mcp_registered: true) }; Current.set(**DemoContent::AGENT) { Original.snapshot(key: \"gcal-semana\", source: \"gcal-semana\", content: { events: [ { summary: \"Entrega de farinha\", start: { dateTime: at.(5) }, end: { dateTime: at.(6) } }, { summary: \"Reunião com a Sônia-demo\", start: { dateTime: at.(9) }, end: { dateTime: at.(10) } } ] }.to_json) }'. Start the server after that: demo:reset replaces the database file under a running one. The demo has Foco off and no calendar read. The agent is marked as connected in the demo's row alone, and nothing is sent: the capture opens the dialog and never says yes. What the page says after a send is in focus_test, with the fake agent.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/foco"},
+    {"click": "[data-command=focus-plan]"},
+    {"wait_for": "[data-command=focus-apply]"},
+    {"expect_text": "O Brain não tem nenhum bloco deste plano na sua agenda."},
+    {"screenshot": "P6-02e-foco"},
+    {"click": "[data-command=focus-apply]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "a sua agenda principal do Google, pelo seu agente"},
+    {"expect_text": "Entra em"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-02e-sim"},
+    {"goto": "/revisao?tipo=foco"},
+    {"wait_for": "[data-review-item] [data-payload]"},
+    {"expect_text": "você decide na página dela"},
+    {"screenshot": "P6-02e-revisao"}
+  ]
+}

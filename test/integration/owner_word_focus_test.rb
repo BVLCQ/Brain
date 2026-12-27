@@ -16,6 +16,7 @@ class OwnerWordFocusTest < ActionDispatch::IntegrationTest
   holds_his_word({
     "focus.plan" => { "a block he moved" => [ MOVED, {} ], "a block he took out" => [ TAKEN_OUT, {} ] }
   }, acts: %w[ Focus::Plan ], no_word: {
-    "focus_planned" => "the model's sum, which he only asked for", "focus_withdrawn" => "a plan he undid leaves none, and another is a sum that goes nowhere"
+    "focus_planned" => "the model's sum, which he only asked for", "focus_withdrawn" => "a plan he undid leaves none, and another is a sum that goes nowhere",
+    "focus_sent" => "only his yes sends, each time", "focus_cleared" => "the same"
   })
 end

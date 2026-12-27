@@ -16,6 +16,8 @@ module Focus
       start: { type: :string, max: 5 },
       end: { type: :string, max: 5 }
     }.freeze
+    # What a send takes: the plan, and the digest of what an agent that relays him showed him.
+    SENT = { code: BLOCK[:plan], digest: { type: :string, max: 64, input: :none } }.freeze
     SAMPLE = { plan: "FOCUS-0001", block: 1, seal: "4b7a0d12" }.freeze
 
     def self.register_points(ext)
@@ -31,6 +33,11 @@ module Focus
         with: "Focus::TakeOutBlock", path: "/focus/take_out", params: BLOCK, example: SAMPLE, ui: true
       ext.command "focus.file", summary: "focus.commands.file", kind: "read", with: "Focus::ShowFile", path: "/focus/file",
         params: { plan: { type: :string, max: 20 } }, example: { plan: "FOCUS-0001" }, ui: true
+      ext.command "focus.apply", summary: "focus.commands.apply", kind: "door", gate: "exact_payload", inverse: "focus.remove",
+        with: "Focus::PutOnCalendar", path: "/focus/apply", params: SENT.merge(seal: BLOCK[:seal]), example: { code: SAMPLE[:plan], seal: SAMPLE[:seal] }, ui: true
+      ext.command "focus.remove", summary: "focus.commands.remove", kind: "door", gate: "exact_payload", inverse: "focus.apply",
+        with: "Focus::TakeOffCalendar", path: "/focus/remove", params: SENT, example: { code: SAMPLE[:plan] }, ui: true
+      ext.review_item_kind :focus_plan, label: "focus.review.label", filter: "foco", items: "Focus::Waiting"
 
       ext.nav_item :foco, label: "focus.page.title", path: "/foco"
       ext.page :foco, path: "/foco", title: "focus.page.title", template: "focus/pages/week", with: "Focus::WeekPage"

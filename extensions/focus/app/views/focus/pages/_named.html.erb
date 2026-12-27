@@ -1,0 +1,6 @@
+<%# Events of his calendar he may have to find there: each with its day, its times and its title. %>
+<ul class="mt-1 list-disc ps-5 wrap-anywhere">
+  <% events.each do |event| %>
+    <li><% if event.from.nil? %><%= t("focus.page.calendar.no_time") %><% elsif event.whole_day? %><%= t("focus.page.calendar.whole_day", on: day_label(event.from)) %><% else %><%= day_label(event.from) %>, <%= event.from.strftime("%H:%M") %>–<%= event.to.strftime("%H:%M") %><% end %>: <%= event.title || t("focus.page.calendar.retitled") %></li>
+  <% end %>
+</ul>

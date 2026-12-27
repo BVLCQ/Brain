@@ -4,6 +4,8 @@ module Focus
   class WeekPage
     PATH = "/foco"
     ROUTINE = "/configuracoes/rotina"
+    DOOR = "/configuracoes/portas?porta=focus"
+    AGENTS = "/configuracoes/agentes"
 
     attr_reader :plan, :draft
 
@@ -31,6 +33,25 @@ module Focus
     def file = @file ||= CalendarFile.new(plan, now:)
     def file? = editable? && file.any?
 
+    # What his yes would do in his calendar with the plan of now, and which plan's events he can take out of it: this one's, else those
+    # that an older one left there.
+    def putting = @putting ||= (Delivery.putting(plan, now:, standing:) if editable?)
+    def taking = @taking ||= (Delivery.taking(leaving, now:, standing:) if leaving)
+    def leaving = @leaving ||= (Plan.find_by(code: standing.plans.include?(plan&.code) ? plan.code : standing.plans.last) if standing.plans.any?)
+    def calendar? = (plan.nil? || plan.proposed?) && (file? || on_calendar.any? || sending?)
+    def on_calendar = @on_calendar ||= OnCalendar.new(plan, standing, now:)
+
+    # What the send is called: the first one, one that changes what Brain put there, or a look that puts back what he deleted.
+    def put_words
+      if putting.settled? then "check"
+      elsif on_calendar.state.in?(%w[ none unknown ]) && on_calendar.others.zero? then "put"
+      else "renew"
+      end
+    end
+
+    def sending? = Brain::Extensions::Calendar.at_work?
+    def last_sending = (Brain::Extensions::Calendar.last(Standing::DOOR) if standing.any_send?)
+
     def grid
       @grid ||= begin
         hours = draft.hours(days)
@@ -52,6 +73,8 @@ module Focus
     def local(time) = time.in_time_zone(zone)
 
     private
+      def standing = @standing ||= Standing.new(now:)
+
       def tasks
         @tasks ||= Brain::Extensions::Tasks.find(blocks.map(&:task) + (plan ? plan.left_out.pluck("task") : []))
       end

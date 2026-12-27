@@ -35,6 +35,12 @@ class ExtensionPageTest < ActiveSupport::TestCase
     assert_equal [ "processes", "PROC-0091" ], found("/portfolio/processos/PROC-0091")
   end
 
+  test "says where a record of an extension lives, by its code" do
+    assert_equal "/foco/FOCUS-0901", ExtensionPage.record_path("FOCUS-0901")
+    assert_nil ExtensionPage.record_path("TASK-0901")
+    assert_nil ExtensionPage.record_path("marina-demo")
+  end
+
   private
     def use_pages(pages)
       Brain::Extensions.registry = Brain::Extensions::Registry.new.tap do |registry|

@@ -1,10 +1,10 @@
 module Focus
   # A focus plan (`FOCUS-0001`, spec/06 §3): seven days of blocks, worked out by the model from the owner's shifts, his calendar
   # and his tasks (Focus::Planner). One plan is proposed at a time: a new one takes its place, and Desfazer brings it back. Only
-  # the owner changes a plan (P-12), a block at a time, and each change gives it another `digest`, which is what he will
-  # approve. Nothing here leaves the machine.
+  # the owner changes a plan (P-12), a block at a time, and each change gives it another `digest`, which is what he
+  # approves. It leaves the machine only by the door, with his yes (Sendable).
   class Plan < Brain::Extensions::Record
-    include Arrangeable
+    include Arrangeable, Sendable
 
     PROPOSED = "proposto"
     REPLACED = "substituido"

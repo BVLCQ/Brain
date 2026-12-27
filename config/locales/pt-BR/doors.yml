@@ -62,6 +62,9 @@ pt-BR:
         beyond:
           one: "O agente disse que mexeu num evento que você não aprovou (%{ids}). Confira a sua agenda."
           other: "O agente disse que mexeu em %{count} eventos que você não aprovou (%{ids}). Confira a sua agenda."
+        again:
+          one: "O agente deu como gravado agora um evento que o Brain já tinha visto na sua agenda (%{ids}). O Brain não sabe qual dos dois está lá: confira a sua agenda."
+          other: "O agente deu como gravados agora %{count} eventos que o Brain já tinha visto na sua agenda (%{ids}). O Brain não sabe quais estão lá: confira a sua agenda."
         halfway: "O agente parou no meio. Gravados: %{there} de %{create}. Tirados: %{gone} de %{delete}. Para o que falta, aprove outro envio."
       sheet:
         create: "Entra em %{day}, das %{from} às %{to}: %{title}, com a descrição %{description}"
@@ -88,13 +91,15 @@ pt-BR:
         cut_short: "O envio parou no meio: o que você aprovou mudou, você retirou a aprovação ou a porta fechou. Uma parte pode já ter ido à agenda. Veja como ela está e aprove de novo."
         unrecorded: "O Brain só tira da agenda o evento que ele mesmo gravou e registrou. Nada foi à agenda."
         unsure_unshown: "O Brain já pediu um destes eventos e não sabe se ele entrou, e a extensão não disse isso a você. Nada foi à agenda."
+        unseen: "Mostre ao dono o que sai e o que entra na agenda agora, e mande o digest do que ele viu junto com o sim dele. Nada foi à agenda."
+        later: "Você aprovou outro envio depois deste. Este não vai mais: veja no Foco como a agenda está."
         extension_off: "A extensão desta porta está desligada: nada foi à agenda."
         stopped: "O agente parou no meio, e o Brain conferiu a agenda. Gravados: %{there} de %{create}. Tirados: %{gone} de %{delete}. Para o que falta, aprove outro envio."
         done: "O seu agente diz que a agenda está como você aprovou."
         unsure:
           one: "O Brain pediu um evento ao agente e não sabe se ele entrou: não o achou na agenda, e não o grava de novo sozinho. Veja a sua agenda e, se ele não estiver lá, aprove outro envio."
           other: "O Brain pediu %{count} eventos ao agente e não sabe se eles entraram: não os achou na agenda, e não os grava de novo sozinho. Veja a sua agenda e, se eles não estiverem lá, aprove outro envio."
-        miscounted: "O seu agente contou na agenda %{counted} eventos com a marca do Brain, e deviam ser %{expected}. Veja se há algum repetido ou faltando."
+        miscounted: "O seu agente contou na agenda %{counted} eventos com a marca do Brain, e o Brain esperava %{expected}. Pode haver um repetido ou faltando, ou a agenda mudou durante o envio: confira."
         kept:
           one: "Um evento ficou de fora, porque alguém o mudou na agenda: o Brain não mexeu nele."
           other: "%{count} eventos ficaram de fora, porque alguém os mudou na agenda: o Brain não mexeu neles."

@@ -3,6 +3,8 @@ events:
 - focus_planned
 - focus_rearranged
 - focus_withdrawn
+- focus_sent
+- focus_cleared
 records:
   plan:
   - code

@@ -3,9 +3,10 @@
 # state). The lines are bound as they are read, each value whole, so a title that changed while the dialog was open opens
 # it again (ADR-0003, #102).
 #
-# A door's has also where it goes (`destination`, which the gate binds apart) and what he has to know first (`warning`).
-Gate::Plan = Data.define(:lines, :rests_on, :destination, :warning) do
-  def initialize(lines:, rests_on: nil, destination: nil, warning: nil)
+# A door's has also where it goes (`destination`, which the gate binds apart), what he has to know first (`warning`), and why it
+# cannot leave now, in words (`trouble`), which is said before he is asked for a yes.
+Gate::Plan = Data.define(:lines, :rests_on, :destination, :warning, :trouble) do
+  def initialize(lines:, rests_on: nil, destination: nil, warning: nil, trouble: nil)
     super
   end
 

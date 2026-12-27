@@ -185,8 +185,18 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
+          -> { a_plan_for_his_calendar && "/foco" },
           -> { goals(:sem_sustos).update_columns(export_folder: nil) && acting_as(:owner) { "/exportacoes/#{export_to_drive.code}" } },
           -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
+    end
+
+    # A plan with a block still ahead, whose card has the calendar's presses and names the block (P6-02e): one was asked for, and
+    # nobody knows whether it went in.
+    def a_plan_for_his_calendar
+      from = Current.time.tomorrow.change(hour: 8)
+      block = { number: 1, task: "TASK-0906", starts_at: from.utc.iso8601, ends_at: (from + 45.minutes).utc.iso8601, moved: true }
+      Focus::Plan.find_by!(code: "FOCUS-0901").update_columns(status: "proposto", starts_on: Current.today, ends_on: Current.today + 6, zone: from.time_zone.tzinfo.name, blocks: [ block ], left_out: [],
+        basis: { tasks: {}, shifts: [], busy: [], agenda: "none", zone: from.time_zone.tzinfo.name })
     end
 
     # The setup's Memória, there while a memory extension is on, with its failure's card (P8-04e).

@@ -3,7 +3,7 @@ require "test_helper"
 # What a calendar's door hands to his agent and what it makes of the answer (P6-02c, spec/06 §3): only marked events, the tools of
 # the turn and no other, and an event he changed is his.
 class Doors::CalendarTest < ActiveSupport::TestCase
-  include FakeCalendar
+  include MachineZone, FakeCalendar
 
   test "a mark says whose the event is, when it was and its title, so one that somebody moved or renamed is not Brain's" do
     bread = event("Massa", "2026-12-15 08:00", "2026-12-15 08:30")
@@ -128,6 +128,25 @@ class Doors::CalendarTest < ActiveSupport::TestCase
 
     assert_no_match "Segredo", kept.to_json
     assert_equal [ { "id" => "novo01", "mark" => bread["description"].lines.last, "seal" => Doors::Calendar.seal(bread) } ], kept[:report]["events"]
+  end
+
+  test "keeps where a marked event stands when nobody approved it here, and its title only while it is the one in the mark" do
+    bread, rye = event("Massa", "2026-12-15 08:00", "2026-12-15 08:30"), event("Centeio", "2026-12-16 09:00", "2026-12-16 10:00", code: "FOCUS-0009")
+    others = { "outro01" => rye, "outro02" => rye.merge("title" => "Consulta médica"), "outro03" => rye.merge("start" => "2026-12-17", "end" => "2026-12-18"), "dosocio" => rye.merge("title" => "Consulta médica", "description" => "Pauta") }
+    [ true, false ].each do |look|
+      kept = judged({ "status" => "ok", "events" => [ there(bread, "novo01"), *others.map { |id, it| there(it, id) } ], "gone" => [] }, payload(create: [ bread ]), look:)[:report]["events"]
+      assert_equal [ {}, rye.slice("title", "start", "end"), rye.slice("start", "end"), { "title" => "Centeio", "start" => "2026-12-17", "end" => "2026-12-18" }, {} ], kept.map { it.except("id", "mark", "seal") }, look
+    end
+  end
+
+  test "says that an id it had read before came back, and not that he approved nothing of it" do
+    bread, rye = event("Massa", "2026-12-15 08:00", "2026-12-15 08:30"), event("Centeio", "2026-12-15 09:00", "2026-12-15 10:00")
+    again = { "status" => "ok", "events" => [ there(bread, "novo01") ], "gone" => [] }
+    words = "O agente deu como gravado agora um evento que o Brain já tinha visto na sua agenda (novo01). O Brain não sabe qual dos dois está lá: confira a sua agenda."
+
+    assert_equal [ words, [ "novo01" ] ], judged(again, payload(create: [ bread ]), known: ->(ids) { ids & [ "novo01" ] }).then { [ it[:message], it[:read_back]["beyond"] ] }
+    both = judged(again.merge("events" => again["events"] + [ there(rye, "novo03") ]), payload(create: [ bread ]), known: ->(ids) { ids & [ "novo01" ] })
+    assert_equal [ "O agente disse que mexeu num evento que você não aprovou (novo03). Confira a sua agenda. #{words}", %w[ novo01 novo03 ] ], [ both[:message], both[:read_back]["beyond"].sort ]
   end
 
   test "shows every value that is handed over, in lines he can read" do

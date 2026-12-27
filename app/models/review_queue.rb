@@ -34,9 +34,10 @@ class ReviewQueue
     end
 
     # The words under it that say how it is decided: the gate's, but for a yes that lets a title he ended come back, and for
-    # an export, which is sent from here.
+    # an export, which is sent from here, and an extension's door, which is decided on its own page.
     def rule
       if kind == "export" then "send"
+      elsif door && record.nil? then "door_page"
       else gate == "record" && record.opens ? "title_freed" : gate
       end
     end
@@ -126,7 +127,7 @@ class ReviewQueue
     held = Original.where(code: items.filter_map { Codes.parse(it.source) }).pluck(:code).to_set
 
     items.map do |item|
-      Entry.new(item:, age_days: item.occurred_on && (Current.today - item.occurred_on).to_i, path: Nav.record_path(item.code),
+      Entry.new(item:, age_days: item.occurred_on && (Current.today - item.occurred_on).to_i, path: Nav.record_path(item.code) || ExtensionPage.record_path(item.code),
         source_path: (Nav.record_path(item.source) if held.include?(Codes.parse(item.source))))
     end
   end

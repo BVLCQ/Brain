@@ -23,6 +23,13 @@ class ExtensionPage
     nil
   end
 
+  # Where a record of an extension lives (spec/11 §3): `<its page>/<code>`, on its first page; nil when it has none.
+  def self.record_path(code)
+    type = (sequence, = Codes.split(code)) && Brain::Extensions.registry.record_type_with_prefix(sequence)
+    page = type && Brain::Extensions.registry.entries(:page).find { it.extension == type.extension }
+    "#{page.attributes[:path]}/#{code}" if page
+  end
+
   def self.matches?(request)
     find(request.path).present?
   end

@@ -5,7 +5,7 @@ require "application_system_test_case"
 # same with Ajustar and Tirar. Axe in both themes. Read on Monday 14 December 2026.
 module FocusWeek
   extend ActiveSupport::Concern
-  include MachineZone
+  include MachineZone, FakeCalendar
 
   included do
     setup do
@@ -152,7 +152,87 @@ class FocusTest < ApplicationSystemTestCase
     end
   end
 
+  test "puts the plan on his calendar with p and his yes to each event, says how much is there after a move, and takes it out with t" do
+    open_the_calendar
+    planned
+    assert_selector "[data-focus-calendar=none]", text: "O Brain não tem nenhum bloco deste plano na sua agenda."
+    %w[ dark light ].each do |scheme|
+      emulate_color_scheme(scheme)
+      visit "/foco"
+      assert_selector "[data-focus-there]"
+      assert_no_axe_violations
+    end
+
+    approve "p", "Pôr na agenda", text: "Entra em 14/12/2026, das 22:00 às 23:30"
+    assert_selector "[data-focus-sending]", text: "O seu agente está com a sua agenda agora."
+    assert_no_selector "[data-command=focus-apply], [data-command=focus-remove]"
+    run_the_send
+    assert_selector "[data-focus-calendar=all]", text: "O seu agente diz que todos os blocos que ainda vêm estão na sua agenda."
+    assert_equal 3, events.size
+    assert_no_axe_violations
+
+    events.delete(events.keys.first)
+    approve "p", "Pôr na agenda", text: "Se não estiver mais lá, entra de novo"
+    run_the_send
+    assert_selector "[data-command=focus-apply]", text: "Conferir e repor"
+    assert_equal 3, events.size
+
+    acting_as(:owner) { Focus::Plan.proposed.then { it.take_out(3, seal: it.digest) } }
+    assert_selector "[data-focus-there]", text: "Antes, ele pôs lá 1 bloco que não é deste plano."
+    assert_selector "[data-command=focus-apply]", text: "Atualizar a agenda"
+    assert_no_axe_violations
+
+    approve "t", "Tirar da agenda", text: "Sai de 14/12/2026"
+    run_the_send
+    assert_selector "[data-focus-calendar=none]"
+    assert_empty events
+
+    put Focus::Entry.ahead(Focus::Plan.proposed, Current.time).last.to_h.merge("id" => "copia1")
+    2.times { put events.values.first.dup, id: "copia#{events.size + 1}" }
+    self.dies = 0
+    approve "p", "Pôr na agenda", text: "Entra em 14/12/2026"
+    assert_raises(Interrupt) { run_the_send }
+    self.dies = nil
+    visit "/foco"
+    assert_selector "[data-focus-unsure]", text: "O Brain pediu 1 bloco ao agente e não sabe se ele entrou"
+    assert_selector "[data-focus-unsure] li", count: 1
+    assert_selector "[data-focus-found] li", count: 1
+    assert_selector "[data-focus-strays] li", count: 2
+    %w[ dark light ].each do |scheme|
+      emulate_color_scheme(scheme)
+      visit "/foco"
+      assert_selector "[data-focus-there]"
+      assert_no_axe_violations
+    end
+  end
+
+  test "the plan waits in Revisão with every event, and opens on its page" do
+    open_the_calendar
+    planned
+    visit "/revisao?tipo=foco"
+    assert_selector "[data-review-item='FOCUS-0001'] [data-payload]", text: "Entra em 14/12/2026"
+    assert_selector "[data-gate-rule]", text: "você decide na página dela"
+    assert_no_axe_violations
+    click_link "Abrir", exact: true, match: :first
+    assert_selector "[data-command=focus-apply]"
+    assert_current_path "/foco/FOCUS-0001"
+  end
+
   private
+    # Opens the gate by its key, reads it and says yes.
+    def approve(key, submit, text:)
+      find("main h1").click
+      press key
+      within("dialog#gate-dialog[open][data-gate=exact_payload]") do
+        assert_text text
+        assert_no_axe_violations
+        click_on submit
+      end
+      assert_no_selector "dialog#gate-dialog[open]"
+    end
+
+    def run_the_send = Run.where(kind: "calendar_send").last.execute_now
+
     def press(*keys) = page.driver.browser.action.send_keys(*keys).perform
 
     # An agent works out a plan whose block 3 is another task's, and the page he has open draws it.
@@ -192,7 +272,9 @@ class FocusMobileTest < MobileSystemTestCase
   include FocusWeek
 
   test "keeps the page inside the screen with wide letters, and moves a block by touch with Ajustar" do
+    open_the_calendar
     planned
+    assert_selector "[data-command=focus-apply]", text: "Pôr na agenda"
     assert_text "Toque num bloco e use Ajustar"
     assert_no_selector "main .b-keycap"
     assert_fits
@@ -208,6 +290,32 @@ class FocusMobileTest < MobileSystemTestCase
     visit root_path
     assert_selector "[data-home-block='focus.week']"
     assert_fits
+  end
+
+  test "names what only he can settle in his calendar inside the screen, at 390 and at 360 px, in both themes" do
+    open_the_calendar
+    tasks(:forno).update!(title: "Revisar o contrato da reforma com o empreiteiro, a contadora e a administradora do condomínio")
+    planned
+    entries = Focus::Entry.ahead(Focus::Plan.proposed, Current.time).map(&:to_h)
+    entries.each { put it }
+    3.times { put entries.last.dup }
+    put entries.first.merge("start" => "2026-12-17", "end" => "2026-12-18")
+    put event("Foco: #{"Conferência" * 6}", "2026-12-16 09:00", "2026-12-16 10:00", code: "FOCUS-0009")
+    click_button "Pôr na agenda"
+    within("dialog#gate-dialog[open]") { click_button "Pôr na agenda" }
+    assert_selector "[data-focus-sending]"
+    Run.where(kind: "calendar_send").last.execute_now
+    visit "/foco"
+    assert_selector "[data-focus-found] li", count: entries.size
+    assert_selector "[data-focus-strays] li", count: 5
+
+    %w[ dark light ].each do |scheme|
+      emulate_color_scheme(scheme)
+      visit "/foco"
+      assert_selector "[data-focus-strays] li", count: 5
+      assert_no_axe_violations
+      at_phone_widths { assert_fits }
+    end
   end
 
   private

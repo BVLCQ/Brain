@@ -4,7 +4,8 @@
 # has only events he read.
 #
 # What he approved leaves while it stands: the command that asked for the yes is asked again (`ExtensionCommand#plan`), and refuses
-# a record he changed since.
+# a record he changed since. Nor does a send leave once he gave the door a later yes: taking up again one that stopped before it would put
+# back what the later one took out.
 #
 # One yes asks the agent to write an event once. One it was asked for that no look finds may have gone in and been changed since, so it is
 # not asked for again: he is told, and the next yes shows it to him as such (`unsure`). Brain knows of his calendar only what his agent
@@ -106,6 +107,7 @@ class Doors::Calendar::Sending
 
   private
     def refuse_what_changed
+      fail_with :later if Approval.where(approvable: @approval.approvable, id: @approval.id.succ..).exists?
       command = ExtensionCommand.served.find { it.name == @command } || fail_with(:extension_off)
       self.class.refuse_unrecorded(@door, @payload)
       command.plan(@params)

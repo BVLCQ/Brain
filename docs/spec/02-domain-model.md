@@ -592,7 +592,7 @@ What the owner said of the pair comes first, before the decider is asked and aga
 - **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests and
   unjudged duplicate pairs, all with one item anatomy.
   - `ReviewQueue` reads the open proposals, the open questions and the unjudged pairs, in that order (Brain 2's
-    `review.queue`). A page reads it once: the shell's Revisão badge and Início's Precisa de você share one queue. An export he asked to send to Drive is there until it went (P6-03d). Focus plans join as their model lands (feedback drafts were dropped with P-07).
+    `review.queue`). A page reads it once: the shell's Revisão badge and Início's Precisa de você share one queue. An export he asked to send to Drive is there until it went (P6-03d). The focus plan is there while his yes would change his calendar and the door can work (P6-02e); it is decided on its page (feedback drafts were dropped with P-07).
   - Each item has: kind (`proposal`, `ask`, `dupe`), code (`DUPE:TASK-…:TASK-…` for a pair), title, why, effect,
     provenance and source, date, and whether it is batch-acceptable or a door. A kind filter keeps the whole queue's
     counts; an unknown kind is a `validation` error.
@@ -793,7 +793,9 @@ by their codes (spec/11 §5.4).
   `substituido`, `retirado`), the first and last day, the zone, `blocks` (each its number, task, start, end, and whether the
   owner moved it), `left_out` (task, minutes and `no_room`, `later` or `taken_out`), `basis` (the tasks, shifts, busy time
   and zone it was worked out from), `digest` (of the blocks) and the plan it replaced. One is `proposto` at a time. Its events
-  are `focus_planned`, `focus_rearranged` (the owner's hand) and `focus_withdrawn`, each with its undo. A block has no row.
+  are `focus_planned`, `focus_rearranged` (the owner's hand) and `focus_withdrawn`, each with its undo, and `focus_sent` and
+  `focus_cleared` (P6-02e), the sends he approved, each with its payload, taken back by the other command. A block has no row, and the
+  status does not say what is in his calendar.
 - `Export` (`PUB-`): kind, formats (each file's digest, and `left_out` for one he had taken away when Auto-sync refreshed the other), destinations, payload digest, status (`aguardando`, `feito`, `falhou`,
   `desfeito`), links, and the replaced earlier version (kept for undo). Its events are `export_exported`, `export_refreshed` (Auto-sync's, P6-04), `export_undone`,
   `export_redone`, `export_failed`, and of its way to Drive `export_drive_asked`, `export_drive_dropped` and `export_drive_approved`

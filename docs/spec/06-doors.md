@@ -86,8 +86,10 @@ Brain recorded when it was written (`written`, in the attempt's report): an id t
 The first one always looks (`calendar_look` in the register): it has only the tools that read, and spends nothing. One that acts has only the
 tools of what it does, and is handed only what the look found still to do, as much as one prompt holds; the last of them spends the yes. The answer's
 events are compared one by one with the payload, by their text and by all he can change in an event (guests, repetition, place, video call,
-colour, reminders, attachments, who sees it, whether it is busy); Brain keeps their ids, marks and digests, never a title. What the agent leaves out is
-unknown, so nothing is written; what it says it did beyond what it was asked fails the send, with the ids. Each turn also counts the events with the
+colour, reminders, attachments, who sees it, whether it is busy); Brain keeps their ids, marks and digests, never a title, but for a marked event that the
+payload does not have: of that one, its times, and its title while it is the one in the mark, so he can be told which it is. What the agent leaves out is
+unknown, so nothing is written; what it says it did beyond what it was asked fails the send, with the ids, and so does an id it says is new
+and was read before, in words of its own. Each turn also counts the events with the
 mark in those days: a look that counts more than it lists says nothing, and a count after the write that is not the one expected ends the send as a warning. The live job `calendar_send` runs the turns,
 and looks again after a write that did not end well. So it is safe to take up again, and after he imported the file. Under one yes no event is asked for twice (`asked`, in the run's arguments):
 one that was asked for and no look finds is told to him as unknown, and the next payload marks it `unsure`, a line of the gate. It never
@@ -125,15 +127,28 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   `gcal` source). The plan shows as a week grid next to the current calendar. An event is busy unless it is
   `transparent` or `cancelled`, or he declined it, or it is Brain's own, a block some plan here has or had, and stands as Brain wrote it (the next plan takes its place;
   the block that is going on stays in the way); a calendar that is missing, old or unreadable is said on the page and in the answer.
-  Built with P6-02b, with nothing leaving the machine ([ADR-0032](../adr/0032-the-readings-of-foco.md)).
+  Built with P6-02b ([ADR-0032](../adr/0032-the-readings-of-foco.md)).
 - **Change** (P-12). The owner drags a block, pulls its edges or uses Ajustar, inside his shifts and off what is busy.
   Each change gives the plan another digest and has its undo.
-- **Approve.** The owner approves the plan, and the approval is bound to its digest.
+- **Approve.** The owner approves the plan as he sees it (its `digest`) and the very events that leave and come out (the payload's): the
+  gate shows each one. An agent that relays him names that payload's digest and his literal words. A move after his yes, even
+  before the send left, asks for another one. The plan waits in Revisão while his yes would change something and the door can work.
 - **Apply** has two modes:
   - **Agente**: a door run with the calendar tools.
     - Each block becomes an event marked as Brain's, carrying the task code. The mark is a line of the description,
       `brain:FOCUS-####` with the event's own start, end and title (a short digest), since the connector sets no private property
       (P0-07).
+    - `focus.apply` makes the calendar as the plan: the blocks ahead that are not there go in, and Brain's events that are not the
+      plan's come out in the same yes. What stands there is worked out from the sends he approved and from what each run read
+      back (`Focus::Standing`), so it needs no table. The page says how much Brain put there, in part included, and when his agent last
+      looked, since what he deleted by hand is known only then. The blocks already there go in the payload with their events' ids, so any
+      send puts back one he deleted; when there is nothing else to do, the button is Conferir e repor, and nothing waits in Revisão.
+    - A plan at the planner's most (3 hours a day, 7 days, blocks of half an hour) goes in, is replaced and comes out, each with one yes (§2).
+      What keeps one of the two sends from leaving is said beside the other's button, and does not hide it.
+    - A send that stopped before a later yes is not taken up again.
+    - What only he can settle is on the page, each event with its day, times and title: the blocks asked for that nobody knows whether went in (and then the
+      page does not say that none is there), and every event with Brain's mark that this Brain has no record of writing, which he deletes himself: a file he
+      imported, of this plan or an older one, a copy, another Brain's. Those begun or over are counted. A copy of a block that he moved is his, and the block stays.
     - Before deleting any event, the agent re-reads it, and Brain has compared it: one with no mark, or that he moved or
       edited, is never touched (ADR-0032 item 12).
   - **ICS** (P6-02d): the page's link downloads the blocks still ahead as an `.ics` file, and `focus.file` gives an agent the same, with
@@ -144,7 +159,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   (`unattended: [remove_closed]`, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) Amendment), and it is a read
   run then a delete run that re-checks the mark and that the start is still in the future. With no agent the step is
   skipped and says so.
-- **Undo** deletes the blocks the apply created.
+- **Undo** (`focus.remove`, Tirar da agenda; P6-02e) deletes the blocks this plan put there that are still ahead and as Brain wrote them, with
+  its own yes. The next `focus.apply` is its undo.
 
 ## 4. Exports, share and publish (J-03, K-05, E-18)
 

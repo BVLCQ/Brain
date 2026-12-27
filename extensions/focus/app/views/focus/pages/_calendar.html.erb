@@ -1,9 +1,63 @@
-<%# The way to his calendar: the file, made with no agent. It says it is his to import, and what Brain cannot do there. %>
-<section class="card card-border bg-base-100" aria-labelledby="focus-calendar-title" data-focus-calendar>
+<%# The plan and his calendar: what Brain put there and when his agent last looked, the send his agent makes with his yes to the very events (the gate shows them), its
+    undo, and the file, made with no agent, which is his to import and which Brain cannot undo there. %>
+<% there, last = page.on_calendar, page.last_sending %>
+<section class="card card-border bg-base-100" aria-labelledby="focus-calendar-title" data-focus-calendar="<%= there.state %>">
   <div class="card-body items-start gap-3 text-sm">
     <h2 id="focus-calendar-title" class="text-lg font-semibold"><%= t("focus.page.calendar.title") %></h2>
-    <%= hotkey_link_to t("focus.page.calendar.file"), page.file.href, key: "b", class: "btn btn-sm h-auto min-h-8 py-1", download: page.file.name, data: { turbo: false, command: "focus-file" } %>
-    <p class="text-muted"><%= t("focus.page.calendar.file_what") %></p>
-    <p class="text-muted" data-focus-file-undo><%= t("focus.page.calendar.file_undo") %></p>
+    <% if page.sending? %>
+      <p role="status" data-focus-sending><%= t("focus.page.calendar.sending") %> <% if last %><%= link_to t("focus.page.calendar.run"), last.path, class: "link" %><% end %></p>
+    <% else %>
+      <p data-focus-there><%= t(there.state, scope: "focus.page.calendar.states", there: there.there, ahead: there.ahead) if page.plan %>
+        <% if there.others.positive? %><%= t("focus.page.calendar.others", count: there.others) %><% end %>
+        <% if there.his.positive? %><%= t("focus.page.calendar.his", count: there.his) %><% end %>
+        <% if there.looked_at && there.any? %><%= t("focus.page.calendar.looked", at: there.looked_at.strftime("%d/%m, %H:%M")) %><% end %></p>
+      <% if there.found.any? %>
+        <div data-focus-found>
+          <p><%= t("focus.page.calendar.found", count: there.found.size) %></p>
+          <%= render "focus/pages/named", events: there.found %>
+        </div>
+      <% end %>
+      <% if there.unsure.any? %>
+        <div data-focus-unsure>
+          <p><%= t("focus.page.calendar.unsure", count: there.unsure.size) %></p>
+          <%= render "focus/pages/named", events: there.unsure %>
+        </div>
+      <% end %>
+      <% if there.strays.any? || there.begun.any? %>
+        <div data-focus-strays>
+          <% if there.strays.any? %>
+            <p><%= t("focus.page.calendar.strays", count: there.strays.size) %></p>
+            <%= render "focus/pages/named", events: there.strays %>
+          <% end %>
+          <% if there.begun.any? %><p class="mt-1"><%= t("focus.page.calendar.begun", count: there.begun.size) %></p><% end %>
+          <p class="mt-1 text-muted"><%= t("focus.page.calendar.next_look") %></p>
+        </div>
+      <% end %>
+      <% if last && (last.cut? || last.words) %>
+        <p class="text-muted" data-focus-last><%= t("focus.page.calendar.last") %> <%= last.cut? ? t("focus.page.calendar.cut") : last.words %> <%= link_to t("focus.page.calendar.run"), last.path, class: "link" %></p>
+      <% end %>
+      <% sends = [ page.putting, page.taking ].compact.reject(&:nothing?) %>
+      <% if sends.any? { it.trouble.nil? } %>
+        <div class="flex flex-wrap gap-2">
+          <% if page.putting.in?(sends) && page.putting.trouble.nil? %>
+            <%= hotkey_button_to t(page.put_words, scope: "focus.page.calendar"), extension_command_path("focus/apply"), key: "p", method: :post,
+              params: { code: page.plan.code, seal: page.plan.digest }, class: "btn #{"btn-primary" unless page.putting.settled?} btn-sm h-auto min-h-8 py-1", data: { command: "focus-apply" } %>
+          <% end %>
+          <% if page.taking.in?(sends) && page.taking.trouble.nil? %>
+            <%= hotkey_button_to t("focus.page.calendar.take", plan: page.leaving.code), extension_command_path("focus/remove"), key: "t", method: :post,
+              params: { code: page.leaving.code }, class: "btn btn-sm h-auto min-h-8 py-1", data: { command: "focus-remove" } %>
+          <% end %>
+        </div>
+        <p class="text-muted"><%= t("focus.page.calendar.what") %></p>
+      <% end %>
+      <% sends.filter_map(&:trouble).uniq.each do |trouble| %>
+        <p class="text-muted" data-focus-trouble><%= trouble %> <%= link_to t("focus.page.calendar.doors"), Focus::WeekPage::DOOR, class: "link" %> · <%= link_to t("focus.page.calendar.agents"), Focus::WeekPage::AGENTS, class: "link" %></p>
+      <% end %>
+    <% end %>
+    <% if page.file? %>
+      <%= hotkey_link_to t("focus.page.calendar.file"), page.file.href, key: "b", class: "btn btn-sm h-auto min-h-8 py-1", download: page.file.name, data: { turbo: false, command: "focus-file" } %>
+      <p class="text-muted"><%= t("focus.page.calendar.file_what") %></p>
+      <p class="text-muted" data-focus-file-undo><%= t("focus.page.calendar.file_undo") %></p>
+    <% end %>
   </div>
 </section>

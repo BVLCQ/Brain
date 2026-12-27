@@ -83,6 +83,8 @@ module CatalogSamples
     "docs.unlink" => -> { Extension.turn_on("processes"); DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://docs.google.com/document/d/1AbCdEfGhI/edit") },
     # The plan whose first block the two examples name (P6-02b): the bakery's Monday shift and its two tasks with an effort.
     "focus.move" => -> { Focus::Plan.make }, "focus.take_out" => -> { Focus::Plan.make },
+    # What there is to send, and to take out (P6-02e).
+    "focus.apply" => -> { sends_to_the_calendar }, "focus.remove" => -> { sends_to_the_calendar },
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },
@@ -107,7 +109,8 @@ module CatalogSamples
     # The drop's two (P3-12c): a file of its own on this machine, which the copy captures and the move takes away.
     "inbox.capture" => -> { { paths: [ sample_file("amostra-captura.txt") ] } },
     "inbox.move" => -> { { paths: [ sample_file("amostra-movimento.txt") ] } },
-    "doors.export_send" => -> { { digest: Export.last.drive.digest } }
+    "doors.export_send" => -> { { digest: Export.last.drive.digest } },
+    "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] }
   }.freeze
 
   private
@@ -151,6 +154,21 @@ module CatalogSamples
       acting_as(:owner) do
         Extension.turn_on("google", consent: %w[ docs ]) unless DoorSetting.find_by(door: "docs")&.open?
         Export.write(kind: "goal", subject: "GOAL-91", drive: "https://drive.google.com/drive/folders/1PastaDaPadaria_demo")
+      end
+    end
+
+    # A plan on his calendar with a block moved since, so there is something to put and something to take out: each send's body, with
+    # the digest an agent names. The agent and the calendar are fake, and work only here (FakeCalendar).
+    def sends_to_the_calendar
+      @sends_to_the_calendar ||= acting_as(:owner) do
+        CalendarApart.new(self, @harness_machine).open_the_calendar
+        plan = Focus::Plan.make
+        Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "focus.apply" }.call("code" => plan.code, "seal" => plan.digest) }
+        Run.where(kind: "calendar_send").sole.execute_now
+        block = plan.reload.blocks.first
+        plan.move(block.number, seal: plan.digest, starts_at: block.starts_at + 15.minutes, ends_at: block.ends_at)
+
+        { apply: { code: plan.code, seal: plan.digest, digest: Focus::Delivery.putting(plan).digest }, remove: { code: plan.code, digest: Focus::Delivery.taking(plan).digest } }
       end
     end
 

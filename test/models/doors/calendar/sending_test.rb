@@ -179,6 +179,18 @@ class Doors::Calendar::SendingTest < ActiveSupport::TestCase
     assert_empty turns
   end
 
+  test "a send that stopped is not taken up again once he gave a later yes" do
+    self.mute = true
+    stopped = send_out(create: [ @bread ])
+    self.mute = false
+    events.clear
+    send_out(create: [ @rye ])
+
+    acting_as(:owner) { stopped.retry }
+    stopped.execute_now
+    assert_equal [ "falhou", I18n.t("doors.calendar.sending.later"), [ @rye ] ], [ stopped.reload.status, stopped.steps.sole.message, events.values ]
+  end
+
   test "takes out nothing he touched, whatever he touched, when the agent alone could tell" do
     touched = { "location" => "Sala 2", "attendees" => [ { "email" => "marina-demo@example.com" } ], "recurrence" => [ "RRULE:FREQ=WEEKLY" ], "meeting" => "https://meet.example.com/forno", "color" => "5",
       "reminders" => { "useDefault" => false }, "attachments" => [ { "title" => "Receita" } ], "availability" => "AVAILABILITY_FREE", "visibility" => "default" }
@@ -260,7 +272,7 @@ class Doors::Calendar::SendingTest < ActiveSupport::TestCase
     self.bends = ->(document) { turns.last[:allowed].include?("create_event") ? document.merge(events: document[:events].map { it.merge("id" => "dosocio") }) : document }
     run = send_out(create: [ @bread ])
 
-    assert_equal [ "falhou", "O agente disse que mexeu num evento que você não aprovou (dosocio). Confira a sua agenda." ], [ run.status, run.steps.sole.message ]
+    assert_equal [ "falhou", I18n.t("doors.calendar.failures.again", count: 1, ids: "dosocio") ], [ run.status, run.steps.sole.message ]
     assert_empty Doors::Attempt.written_there("focus", [ "dosocio" ])
   end
 
@@ -269,7 +281,7 @@ class Doors::Calendar::SendingTest < ActiveSupport::TestCase
     self.bends = ->(document) { turns.last[:asked].key?("ids") ? document.merge(events: [], marked: 0) : document }
     run = send_out(create: [ @bread ])
 
-    assert_equal [ "aviso", "O seu agente contou na agenda 3 eventos com a marca do Brain, e deviam ser 1. Veja se há algum repetido ou faltando." ], [ run.steps.sole.state, run.steps.sole.message ]
+    assert_equal [ "aviso", "O seu agente contou na agenda 3 eventos com a marca do Brain, e o Brain esperava 1. Pode haver um repetido ou faltando, ou a agenda mudou durante o envio: confira." ], [ run.steps.sole.state, run.steps.sole.message ]
 
     self.bends = ->(document) { turns.last[:asked].key?("ids") ? document.merge(events: []) : document }
     assert_equal [ "falhou", 3 ], [ send_out(create: [ @rye ]).status, events.size ], "a look that counts more than it lists says nothing"

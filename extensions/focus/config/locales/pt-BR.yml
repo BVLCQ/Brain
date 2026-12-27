@@ -53,6 +53,45 @@ pt-BR:
           other: "%{count} compromissos vieram sem horário ou se repetem sem dizer os dias, e o plano pode ter passado por cima deles."
       calendar:
         title: "Na sua agenda"
+        states:
+          none: "O Brain não tem nenhum bloco deste plano na sua agenda."
+          unknown: "O Brain não sabe se há algum bloco deste plano na sua agenda."
+          all: "O seu agente diz que todos os blocos que ainda vêm estão na sua agenda."
+          part: "O seu agente diz que %{there} de %{ahead} blocos deste plano estão na sua agenda."
+        others:
+          one: "Antes, ele pôs lá 1 bloco que não é deste plano."
+          other: "Antes, ele pôs lá %{count} blocos que não são deste plano."
+        his:
+          one: "Você mudou 1 deles na agenda: ele é seu, e o Brain não mexe nele."
+          other: "Você mudou %{count} deles na agenda: eles são seus, e o Brain não mexe neles."
+        found:
+          one: "Este Brain não tem registro de ter gravado 1 deles, e por isso só você o tira da agenda:"
+          other: "Este Brain não tem registro de ter gravado %{count} deles, e por isso só você os tira da agenda:"
+        unsure:
+          one: "O Brain pediu 1 bloco ao agente e não sabe se ele entrou. Veja se ele não está na sua agenda antes de pôr de novo:"
+          other: "O Brain pediu %{count} blocos ao agente e não sabe se eles entraram. Veja se eles não estão na sua agenda antes de pôr de novo:"
+        strays:
+          one: "1 evento da sua agenda leva a marca do Brain, mas este Brain não tem registro de ter gravado esse evento, e por isso não o tira. Se ele não serve mais, apague você:"
+          other: "%{count} eventos da sua agenda levam a marca do Brain, mas este Brain não tem registro de ter gravado esses eventos, e por isso não os tira. Se eles não servem mais, apague você:"
+        begun:
+          one: "Outro, que também leva a marca, já começou ou passou."
+          other: "Outros %{count}, que também levam a marca, já começaram ou passaram."
+        next_look: "A lista só muda quando o seu agente olhar a agenda de novo, no próximo envio."
+        whole_day: "%{on}, o dia todo"
+        no_time: "sem um horário que o Brain entenda"
+        retitled: "com outro título"
+        looked: "O Brain sabe da sua agenda só o que o seu agente conta, e ele olhou pela última vez em %{at}. O que você apagou ou mudou lá depois disso, o Brain só sabe quando ele olhar de novo."
+        sending: "O seu agente está com a sua agenda agora."
+        run: "Ver a execução"
+        last: "Último envio:"
+        cut: "ele parou no meio, e o Brain só sabe o que foi gravado quando o seu agente olhar a agenda de novo. Continue a execução: ele olha, e o que o Brain já pediu não é pedido outra vez sem o seu sim."
+        doors: "Abrir Portas"
+        agents: "Abrir Agentes"
+        put: "Pôr na agenda"
+        renew: "Atualizar a agenda"
+        check: "Conferir e repor"
+        take: "Tirar da agenda o %{plan}"
+        what: "Você vê cada evento antes de dizer sim. Quem grava é o seu agente, e o Brain não vê a sua agenda: acredita no que ele conta. Cada bloco leva a marca do Brain, e o que não tem a marca, ou você mudou, fica como está."
         file: "Baixar o arquivo da agenda"
         file_what: "O arquivo (.ics) leva os blocos que ainda vêm. Ele é feito aqui, sem agente, e é você que o importa na agenda: Google, Apple ou Outlook."
         file_undo: "O Brain não sabe se você importou e não desfaz nada lá. Para tirar os blocos, ou antes de importar um plano mudado, apague os antigos na própria agenda."
@@ -85,7 +124,17 @@ pt-BR:
       title: "Foco da semana"
       open: "Ver a semana"
       changed: "Algo mudou desde este plano: recalcule no Foco."
+    calendar:
+      nothing:
+        putting: "Não há nada deste plano para pôr na sua agenda, nem nada do Brain para tirar dela."
+        taking: "Não há nenhum bloco deste plano, dos que ainda vêm, na sua agenda."
+    review:
+      label: "foco"
+      title: "Foco de %{first} a %{last}: pôr na agenda"
+      why: "O plano está pronto, e a sua agenda ainda não está como ele. Nada muda nela sem o seu sim."
     commands:
+      apply: "Põe na agenda do dono, pelo agente dele, os blocos do plano que ainda vêm, e tira os que o Brain pôs antes e não são mais do plano. Só com o sim dele a esses eventos: quem repassa a fala dele manda o digest que focus.show deu."
+      remove: "Tira da agenda do dono os blocos que este plano pôs lá e ainda vêm. Só com o sim dele a esses eventos: quem repassa a fala dele manda o digest que focus.show deu."
       show: "Mostra o plano de foco: os blocos, o que não coube, a idade da agenda e o que mudou desde então."
       show_no_ui: "A página Foco já é o plano na tela."
       file: "Dá o plano de foco como arquivo de agenda (.ics), para o dono importar: sem agente, e sem o Brain poder desfazer lá."
@@ -96,6 +145,8 @@ pt-BR:
       yours: "%{action}: trocar o plano %{code}, que o dono mudou com a mão, é decisão do dono, na sessão dele ou repassada com a fala dele"
       gate: "%{action}: mudar o plano %{code} é decisão do dono, na sessão dele ou repassada com a fala dele"
       not_proposed: "%{action}: o plano %{code} não é mais o plano de agora"
+      not_now: "O %{code} não é mais o plano de agora: nada foi à agenda."
+      unseen: "O plano %{code} mudou desde que você o viu: nada foi à agenda. Veja como ele está agora e aprove de novo."
       newer: "%{action}: já há um plano mais novo que %{code}"
       changed: "%{action}: o plano mudou desde que você abriu a página: veja como ele está agora e mude de novo"
       clock: "%{action}: escreva a hora como 09:30"
@@ -111,6 +162,18 @@ pt-BR:
       focus_planned: "calculou o plano de foco %{record}"
       focus_rearranged: "mudou o plano de foco %{record}"
       focus_withdrawn: "desfez o plano de foco %{record}"
+      focus_sent: "aprovou pôr na agenda o plano de foco %{record}"
+      focus_cleared: "aprovou tirar da agenda o plano de foco %{record}"
+    approved:
+      focus:
+        apply: "pôr o plano de foco na agenda"
+        remove: "tirar o plano de foco da agenda"
+  # Why an irreversible event does not go back (ADR-0003): the drawer reads these, never the declaration's own words.
+  events:
+    undo:
+      irreversible:
+        focus_sent: "a agenda só muda com outro sim: Tirar da agenda, no Foco, tira os blocos que o Brain pôs"
+        focus_cleared: "a agenda só muda com outro sim: Pôr na agenda, no Foco, põe de volta os blocos do plano que vale"
   forms:
     focus:
       plan:
@@ -137,3 +200,20 @@ pt-BR:
         title: "Tirar do plano"
         submit: "Tirar"
         done: "Bloco fora do plano."
+      apply:
+        title: "Pôr na agenda"
+        submit: "Ver o que muda"
+        done: "Aprovado: o seu agente está pondo os blocos na agenda."
+      remove:
+        title: "Tirar da agenda"
+        submit: "Ver o que sai"
+        done: "Aprovado: o seu agente está tirando os blocos da agenda."
+  gates:
+    acts:
+      focus:
+        apply: "Pôr os blocos deste plano na sua agenda e tirar os que o Brain pôs antes e não são mais dele"
+        remove: "Tirar da sua agenda os blocos que este plano pôs lá e ainda vêm"
+    submits:
+      focus:
+        apply: "Pôr na agenda"
+        remove: "Tirar da agenda"
