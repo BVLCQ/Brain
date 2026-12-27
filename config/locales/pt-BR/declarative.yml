@@ -98,7 +98,6 @@ pt-BR:
     skills:
       of: "Skill da extensão %{extension}, %{origin}."
       origins:
-        official: "que vem com o Brain"
         declarative: "de um pacote instalado aqui: não é do Brain"
         native_local: "nativa desta máquina: não é do Brain"
       title: "Skills das extensões"
@@ -154,7 +153,7 @@ pt-BR:
       package_skills_differ: "As skills que o manifesto lista não são as que estão na pasta."
       package_skill: "A skill “%{file}” é inválida: ela começa com o nome do arquivo e uma descrição de uma linha, de até %{limit} caracteres, sem aspas, crase nem caractere invisível."
       package_skill_argument: "A skill “%{file}” usa o campo 'argument', que um pacote ainda não pode usar nesta versão do Brain."
-      package_skill_taken: "A skill “%{key}” já existe no Brain ou em outra extensão."
+      package_skill_taken: "A skill “%{key}” já existe no Brain ou em outra extensão. O pacote precisa de outro nome para ela."
       package_hidden: "O arquivo “%{file}” tem caracteres invisíveis, que você não veria ao ler."
       package_needs: "Precisa de “%{dependency}”, que também não carregou."
       package_failed: "O pacote não pôde ser lido, por um erro que o Brain não esperava."

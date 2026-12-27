@@ -7,6 +7,7 @@ module Slack
     def self.register_points(ext)
       ext.source_kind "slack", label: "slack.sources.slack.label", target_hint: "slack.sources.slack.target_hint",
         sample: "slack.sources.slack.sample"
+      ext.skill :slack
     end
   end
 end

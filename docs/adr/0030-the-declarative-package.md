@@ -32,7 +32,8 @@ StandardError` does not catch.
 5. **A skill reaches an agent's folder only by the owner's press on Conectar.** The page names each extension that is on and brings a
    skill, says which is not Brain's, has the whole text of those behind "Ler o texto inteiro", and sends the content's fingerprint with
    the press. A skill that is not the one shown is not written; when the list itself changed, nothing starts. A start, a load, a round,
-   an extension turned on and the CLI never write one. Each file says first whose it is. Turned off, the extension's skill shows as
+   an extension turned on and the CLI never write one. (Since P4-13f the CLI writes those of the extensions that ship with
+   Brain, and no other: ADR-0019 item 35.) Each file says first whose it is. Turned off, the extension's skill shows as
    drift on Saúde, and the next Conectar takes it away. What Brain removes is told by the digest it kept of what it wrote, never by the
    name; a file of the owner's stops the install, which says so. As an MCP prompt, a skill is served while its extension is on (F-07,
    O-05), with the same first line in its text and in the listed description, and Brain's rules always after it: only a prompt of

@@ -30,6 +30,24 @@ class McpExtensionSkillsResourcesTest < ActionDispatch::IntegrationTest
     assert_empty rpc("prompts/list").fetch("prompts").select { it["name"] == "oven" }
   end
 
+  test "serves each source's skill only while the extension that reads it is on (P4-13f)" do
+    names = { "slack" => %w[ slack ], "jira" => %w[ jira ], "granola" => %w[ granola ], "google" => %w[ calendar drive gmail ] }
+    served = -> { rpc("prompts/list").fetch("prompts").pluck("name") & names.values.flatten }
+    assert_empty served.call
+
+    names.each do |extension, skills|
+      acting_as(:owner) { Extension.turn_on(extension, consent: Brain::Extensions.registry.manifest(extension).doors.keys) }
+      assert_equal skills, served.call.sort
+      text = rpc("prompts/get", name: skills.first).dig("messages", 0, "content", "text")
+      assert text.start_with?("> Skill da extensão `#{extension}`, que vem com o Brain.\n\n# #{skills.first} — ")
+      assert text.end_with?(Brain::SkillPack.rules)
+
+      acting_as(:owner) { Extension.find_by!(name: extension).turn_off }
+      assert_empty served.call
+      assert_rpc_error "prompts/get", { name: skills.first }
+    end
+  end
+
   test "serves the extension's resource from its own registered point, whole, only while it is on" do
     assert_rpc_error "resources/read", { uri: "brain://batches/notas" }, message: I18n.t("mcp.resources.not_found")
     turn_on_test_extension

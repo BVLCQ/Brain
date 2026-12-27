@@ -8,6 +8,7 @@ module Granola
     def self.register_points(ext)
       ext.source_kind "granola", label: "granola.sources.granola.label", target_hint: "granola.sources.granola.target_hint",
         sample: "granola.sources.granola.sample", signal: "meeting_happened", quiet: true
+      ext.skill :granola
     end
   end
 end

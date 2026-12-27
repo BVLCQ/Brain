@@ -27,7 +27,7 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
     visit dev_session_path
     assert_selector "h1", text: "Início"
     acting_as(:owner) { Extension.turn_on("google", consent: %w[calendar drive docs]) }
-    acting_as(:owner) { Harness.of("claude-code").connect(scopes: %w[ read ], url: "http://127.0.0.1:3000") }
+    acting_as(:owner) { Harness.of("claude-code").connect(scopes: %w[ read ], url: "http://127.0.0.1:3000", skills: Extension::Skills.offered.map(&:token)) }
     perform_enqueued_jobs
     assert Harness.of("claude-code").reload.connected?, "the fake agent did not connect"
   end

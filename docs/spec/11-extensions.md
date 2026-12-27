@@ -163,6 +163,8 @@ command (ADR-0019 item 7); one declared `in: auto_sync` is a step of the round, 
 labelled by `runs.kinds.auto_sync.steps.<extension>_<routine>` in its own locale (P4-12, spec/07 §5). A `skill`
 registers from one Markdown file of the extension's own, `mcp/prompts/<key>.md` with the frontmatter `Brain::SkillPack`
 reads: one source for the MCP prompt the server serves while the extension is on and for the agent skill (F-07, O-05).
+`slack`, `jira` and `granola` bring the skill that reads their source, and `google` three: `gmail`, `drive` and `calendar`
+(P4-13f). Conectar and `brain skill install` write them while the extension is on; turning one on writes nothing by itself.
 A `resource` registers at the extension's own point: an address under `brain://` the Core does not hold, its
 description from its own locale, and a class of its own that answers the text — listed and served only while the
 extension is on, as `brain://rubric/ice` is by `opportunities` (P4-12). A `source_kind` registers a kind on Fontes
@@ -513,7 +515,7 @@ runs them; until then a package that names one is refused.
   reads and accepts it in person on the extension's card (`extension_skills_accepted`); the extension stays on meanwhile, and
   what an agent has in its folder stays until the next Conectar (Q-74).
 - The file says whose it is. `brain skill install` keeps what Conectar wrote and never
-  writes one; a file of the owner's with the same name stays, and the install says so.
+  writes one that did not come with Brain; a file of the owner's with the same name stays, and the install says so.
 
 The runtime is built only to the level its first real users need (N-08, the evidence rule). The first official
 declarative extension is `reports`.

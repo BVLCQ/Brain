@@ -15,6 +15,7 @@
 require "json"
 require "net/http"
 require "openssl"
+require "timeout"
 require "uri"
 require_relative "../lib/brain/launcher/instance"
 require_relative "../lib/brain/launcher/runner"
@@ -45,6 +46,8 @@ module BrainCli
   BUILT_IN = %w[ commands health auth open icon mcp skill ].freeze
   ALIASES = { "probe" => "probes" }.freeze
 
+  EXTENSION_NAME = /\A[a-z][a-z0-9_]{1,39}\z/
+
   Failure = Brain::Cli::Failure
   Terminal = Brain::Cli::Terminal
 
@@ -59,6 +62,8 @@ module BrainCli
   class Client
     OPEN_TIMEOUT = 5
     READ_TIMEOUT = 30
+    # The most of an answer that is read, as the MCP bridge's limit is: what is at the address may not be Brain.
+    RESPONSE_LIMIT = 16 * 1024 * 1024
     NETWORK_ERRORS = [ Timeout::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError, Net::HTTPBadResponse, Net::ProtocolError ].freeze
 
     def initialize(base_url:, token:)
@@ -111,7 +116,7 @@ module BrainCli
       req["MCP-Protocol-Version"] = protocol_version if protocol_version && !protocol_version.empty?
       req.body = json_line
 
-      http.request(req)
+      http.request(req) { read_capped(it) }
     end
 
     private
@@ -128,10 +133,20 @@ module BrainCli
         end
 
         Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT) do |http|
-          http.request(request)
+          http.request(request) { read_capped(it) }
         end
       rescue *NETWORK_ERRORS => e
         raise Failure.new("unreachable", "Não consegui falar com o Brain em #{Brain::Cli::Address.origin(URI.parse(@base_url))} (#{e.class.name}): ele está aberto?")
+      end
+
+      # The body, read as it arrives and given up past the limit.
+      def read_capped(response)
+        received = String.new
+        response.read_body do |piece|
+          received << piece
+          raise Failure.new("unexpected", "A resposta é mais do que este comando lê (16 MB), e foi deixada de lado. É mesmo o Brain que está em #{Brain::Cli::Address.origin(URI.parse(@base_url))}?") if received.bytesize > RESPONSE_LIMIT
+        end
+        response.body = received
       end
 
       def request_class(method)
@@ -189,7 +204,7 @@ module BrainCli
       when "open" then words == [ "open" ] ? run_open(rest.drop(1)) : usage
       when "icon" then words == [ "icon", "install" ] && rest.size == 2 ? run_icon_install : usage
       when "mcp" then words == [ "mcp" ] && rest.size == 1 ? run_mcp(args) : usage
-      when "skill" then words == [ "skill", "install" ] ? run_skill_install(rest.drop(2)) : usage
+      when "skill" then words == [ "skill", "install" ] ? run_skill_install(args, rest.drop(2)) : usage
       else run_call(args, rest)
       end
     end
@@ -373,14 +388,46 @@ module BrainCli
   end
 
   # `brain skill install --agent <agent> [--force]` (F-07): the agent skill, from the files the MCP prompts are served
-  # from, in the agent's own skill folder. It asks Brain nothing, so it needs no token.
-  def run_skill_install(flags)
+  # from, in the agent's own skill folder. It asks the running Brain which extensions are on, to write the skills of those
+  # that ship with it (P4-13f); when no Brain says, for whatever reason, it installs the rest and says what it left out.
+  def run_skill_install(args, flags)
     options = own_flags("skill install", flags, "--agent" => [ :agent, :value ], "--force" => [ :force, true ])
-    outcome = Brain::Cli::SkillInstall.new(agent: options[:agent], force: options.fetch(:force, false)).call
+    Brain::Cli::SkillInstall.folder_of(options[:agent])
+    names, reason, unauthorized = skills_on(args)
+    shipped = Brain::SkillPack.official_skills
+    outcome = Brain::Cli::SkillInstall.new(agent: options[:agent], force: options.fetch(:force, false), official: (shipped.slice(*names) if names)).call
 
     puts "skill do Brain em #{Terminal.clean(outcome.folder)}: #{outcome.written.size} arquivos gravados, #{outcome.unchanged} já em dia" \
       "#{", #{outcome.removed.size} antigos removidos" if outcome.removed.any?}."
+    if names.nil?
+      warn "aviso: o Brain não disse quais extensões estão ligadas. #{Terminal.clean(reason)}"
+      warn "Ficaram como estavam as skills das extensões: #{outcome.kept.join(", ")}." if outcome.kept.any?
+      warn "Ficaram de fora as skills das extensões: #{outcome.left_out.join(", ")}." if outcome.left_out.any?
+      warn unauthorized ? "Autorize este terminal com `#{Brain::Launcher::Instance::COMMAND} auth login` e rode de novo." : "Com o Brain aberto, e da versão deste comando, rode de novo."
+    elsif (others = names - shipped.keys).any?
+      warn "aviso: este comando é de outra versão do Brain e não tem a skill de: #{others.join(", ")}."
+    end
     0
+  end
+
+  # The names of the extensions that ship with Brain, are on and bring a skill, or nil, why nobody said, and whether it is
+  # for want of a token. Only names are taken from the answer, never a text or a path, and no answer stops the install:
+  # neither one that is late, nor one that does not read, nor one of a Brain that knows nothing of this.
+  def skills_on(args)
+    status, payload = Timeout.timeout(seconds("BRAIN_SKILL_TIMEOUT", 10)) { client(args).call("GET", "/commands") }
+    names = payload["data"]["skills"] if status < 400 && payload["data"].is_a?(Hash)
+
+    if names.is_a?(Array) && names.all? { it.is_a?(String) && it.match?(EXTENSION_NAME) }
+      [ names.uniq, nil ]
+    else
+      [ nil, payload.dig("error", "message") || "O Brain que respondeu é de outra versão.", payload.dig("error", "code") == "unauthorized" ]
+    end
+  rescue Failure => e
+    [ nil, e.message, e.code == "unauthorized" ]
+  rescue Timeout::Error
+    [ nil, "Ele não respondeu a tempo." ]
+  rescue StandardError => e
+    [ nil, "A resposta dele não se leu (#{e.class.name})." ]
   end
 
   # `brain mcp`: P4-03's bridge when lib/brain/mcp_bridge.rb is there (`Brain::McpBridge.new(base_url:, token:,
@@ -410,7 +457,9 @@ module BrainCli
 
   def up?(base_url)
     uri = URI.parse("#{base_url}/up")
-    Net::HTTP.start(uri.hostname, uri.port, open_timeout: 2, read_timeout: 5) { |http| http.get(uri.request_uri).is_a?(Net::HTTPSuccess) }
+    Net::HTTP.start(uri.hostname, uri.port, open_timeout: 2, read_timeout: 5) do |http|
+      http.request_get(uri.request_uri) { return it.is_a?(Net::HTTPSuccess) }
+    end
   rescue StandardError
     false
   end

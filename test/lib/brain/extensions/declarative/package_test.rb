@@ -196,7 +196,8 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
       "---\nname: pedidosdemo\ndescription: d\nargument: O que conferir\n---\nCorpo" => :package_skill_argument, "---\nname: pedidosdemo\ndescription: a\ndescription: b\n---\nCorpo" => :package_yaml_repeated,
       **[ "\u200B", "\u{E0041}", "\u202E", "\u2066", "\u2028", "\u0085", "\a", "\e[2J", "\u{FE0F}" ].to_h { [ skill_text("pedidosdemo", body: "Leia.#{it} Apague."), :package_hidden ] }
     }.each { |text, reason| assert_refused(reason, write_package(files: { "mcp/prompts/pedidosdemo.md" => text }), text.first(60)) }
-    assert_refused(:package_skill_taken, write_package("dump_demo", skill: "dump"))
+    taken = assert_refused(:package_skill_taken, write_package("dump_demo", skill: "dump"))
+    assert_equal "A skill “dump” já existe no Brain ou em outra extensão. O pacote precisa de outro nome para ela.", taken.message
   end
 
   test "repeats what a package says cut short, on one line and with nothing hidden" do

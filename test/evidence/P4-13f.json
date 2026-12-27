@@ -1,0 +1,21 @@
+{
+  "name": "P4-13f",
+  "description": "The skill of each source's extension: on Agentes, those that Conectar writes in the agent's folder, with whose they are and the text to read; and on Extensões, what each card says its extension brings.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"slack\"); Extension.turn_on(\"google\", consent: %w[ calendar drive docs ]) }'. Start the server after that: demo:reset replaces the database file under a running one, and seeds the scratch agents home with Codex installed and not connected.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/agentes?agente=codex"},
+    {"wait_for": "[data-agent-skills=offered] [data-agent-skill=slack]"},
+    {"wait_for": "[data-agent-skills=offered] [data-agent-skill=google]"},
+    {"expect_text": "Conectar grava na pasta deste agente as skills destas extensões ligadas."},
+    {"screenshot": "p4-13f-agentes"},
+    {"goto": "/configuracoes/extensoes"},
+    {"wait_for": "[data-extension=slack] [data-extension-skills]"},
+    {"expect_text": "Traz 1 skill, um texto que o agente segue: slack"},
+    {"expect_text": "Traz 3 skills, textos que o agente segue: gmail, drive e calendar"},
+    {"screenshot": "p4-13f-extensoes"}
+  ]
+}

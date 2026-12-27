@@ -31,7 +31,7 @@ class CommandsCatalogTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal %w[ ok data summary ], response.parsed_body.keys
-    assert_equal Brain::Commands::Catalog.as_json, response.parsed_body["data"]
+    assert_equal Brain::Commands::Catalog.as_json.merge("skills" => Extension::Skills.official.keys), response.parsed_body["data"]
     assert_equal I18n.t("commands.index.summary", count: Brain::Commands::Catalog.entries.size), response.parsed_body["summary"]
     assert_includes response.parsed_body.dig("data", "commands").map { it["name"] }, "commands.list"
   end

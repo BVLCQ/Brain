@@ -21,10 +21,6 @@ class Configurations::AgentsController < Configurations::BaseController
 
     # The extensions' skills Conectar would write, or, for a connected agent, those it does not have yet.
     def set_skills
-      @skills = Extension::Skills.offered
-      if @entry.connected? && @skills.any?
-        consented = @entry.harness.consented_skills
-        @skills = @skills.reject { consented.include?(it.token) }
-      end
+      @skills = @entry.connected? ? @entry.harness.missing_skills : Extension::Skills.offered
     end
 end

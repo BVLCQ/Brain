@@ -55,7 +55,8 @@ blocks no row: it decides whether turning memory off stops its server. Q-113 cam
 files (P7-01e), is the owner's, and blocks no row: it decides whether each routine has a switch of its own on Rotina. Q-115 came up
 building the goals' export folders (P6-04), is the owner's, and blocks no row: it decides how many old versions stay. Q-111 came up
 building the import in the app (P9-01), is the owner's, and blocks P9-01d alone: it decides whether Brain runs Brain 2's program to
-compare the goals.
+compare the goals. Q-121 came up building the sources' skills (P4-13f), is the owner's, and blocks no row: it decides whether
+turning an extension on also writes its skill in the folder of an agent already connected.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1347,3 +1348,18 @@ to. The rest of the report needs nothing of the kind.
 | **C** Never: Brain 3's numbers alone | the simplest; you compare by eye with Brain 2 open beside |
 
 **Default until the owner answers:** C is what P9-01b ships, and the report says so in words. P9-01d is built on A.
+
+### Q-121 When you turn on an extension, does its skill go by itself to the agents already connected? (2026-12-27)
+
+Slack, Jira, Granola and Google each bring a skill: a text, written by Brain, that tells your agent how to read that source. An agent
+connected to Brain finds it among Brain's prompts. The copy in the agent's own folder, which it follows without asking
+Brain, is written when you press Conectar or run `brain skill install`. In the setup, the step that connects the agent comes
+before the one that turns the extensions on, so that copy is usually missing at first.
+
+| Option | Trade-off |
+|---|---|
+| **A** Only by Conectar or `brain skill install`; Agentes lists the ones the agent does not have yet | nothing is written outside Brain without your press; you disconnect and connect the agent once more, or run the command, after turning one on ← **recommended** |
+| B Turning one on writes it in the folder of every connected agent, and turning it off takes it away | nothing left to press; a switch in Brain then changes files in your agents' folders |
+| C As A, and Saúde warns while one is missing | harder to miss; one more warning for something that still works through the prompts |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P4-13f.** If B or C: a small row of its own.

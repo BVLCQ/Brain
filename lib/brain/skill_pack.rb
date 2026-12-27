@@ -13,11 +13,15 @@ module Brain
   # - `skill.md`: the head of the installed skill's SKILL.md, with `{{servidor}}` and `{{comando}}` where the MCP server's
   #   name and the CLI's command go (B-10: `brain3` while Brain 2 holds `brain`), which the installer fills in.
   # - `resources/templates/extraction/<kind>.md`: what an artifact holds, by kind (`brain://templates/extraction/<kind>`).
+  # - `extensions/<name>/mcp/prompts/<skill>.md`, beside `app/`: the skills of the extensions that ship with Brain, each
+  #   served and installed only while its extension is on (P4-13f). What is not in this release is never here: the skills
+  #   of the packages and of the native extensions are Extension::Skills' alone.
   #
   # Stdlib only: bin/brain loads it without Rails. Every file is read as UTF-8 whatever the locale says (an agent may run
   # the CLI with none).
   module SkillPack
     ROOT = File.expand_path("../../app/mcp", __dir__)
+    OFFICIAL = File.expand_path("../../extensions", __dir__)
 
     NAME = /\A[a-z][a-z0-9-]{0,39}\z/
     FRONTMATTER = /\A---\n(.*?)\n---\n(.*)\z/m
@@ -48,6 +52,19 @@ module Brain
     def skill_head
       read("skill.md")
     end
+
+    # The skills of the extensions that ship with Brain, on or not, by extension: which are on, only a running Brain knows.
+    def official_skills(root = OFFICIAL)
+      Dir.glob("*/mcp/prompts/*.md", base: root).sort.group_by { it.split("/").first }.transform_values { |paths| paths.map { prompt(File.join(root, it)) } }
+    end
+
+    # Whose a skill of an extension that ships with Brain is, said first in its text. The CLI, which has no locale files to
+    # read, writes the same words as Conectar and the MCP server (Extension::Skills).
+    def official(extension) = "Skill da extensão `#{extension}`, que vem com o Brain."
+
+    # An extension's skill as an agent gets it, and where in the skill folder it goes.
+    def said_first(whose, prompt) = "> #{whose}\n\n#{prompt.body}"
+    def extension_path(extension, prompt) = "extensions/#{extension}/#{prompt.name}.md"
 
     # The extraction templates, by kind.
     def extraction_templates

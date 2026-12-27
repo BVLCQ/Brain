@@ -206,15 +206,78 @@ class ExtensionSkillsTest < ActionDispatch::IntegrationTest
   end
 
   test "the CLI's install leaves the extensions' skills as Conectar wrote them" do
-    turn_both_on
+    turn_on_package
+    acting_as(:owner) { Extension.turn_on("slack") }
     press_connect
     before = @machine.tree
 
-    outcome = Brain::Cli::SkillInstall.new(agent: "codex", home: @machine.root).call
+    assert_includes skill("extensions/index.md"), "pedidos_demo"
+    assert_not_includes skill("extensions/index.md"), "slack", "the index is of what is not Brain's"
+    [ nil, Brain::SkillPack.official_skills.slice("slack") ].each do |official|
+      outcome = Brain::Cli::SkillInstall.new(agent: "codex", home: @machine.root, official:).call
 
-    assert_empty outcome.written + outcome.removed
-    assert_equal before, @machine.tree
+      assert_empty outcome.written + outcome.removed
+      assert_equal before, @machine.tree
+    end
     assert_empty codex.drift
+  end
+
+  # What the CLI writes of an extension that ships with Brain is neither drift nor a skill the agent still lacks (P4-13f);
+  # a package's is still the owner's press alone.
+  test "takes what the CLI installed for the agent's own, and still offers what is not Brain's" do
+    press_connect
+    turn_on_package
+    acting_as(:owner) { %w[ slack jira ].each { Extension.turn_on(it) } }
+    assert_empty codex.drift, "turning one on writes nothing, and is no drift"
+    assert_equal %w[ jira pedidos_demo slack ], waiting
+
+    Brain::Cli::SkillInstall.new(agent: "codex", home: @machine.root, official: Brain::SkillPack.official_skills.slice("slack")).call
+    assert_equal %w[ jira pedidos_demo ], waiting
+    assert_empty codex.drift
+    assert_nil skill("extensions/pedidos_demo/pedidosdemo.md")
+
+    folder = File.join(@machine.root, FOLDER)
+    File.rename(folder, "#{folder}-dele")
+    File.symlink("#{folder}-dele", folder)
+    assert_equal %w[ jira pedidos_demo slack ], waiting, "a folder Brain does not follow has none"
+    File.delete(folder)
+    File.rename("#{folder}-dele", folder)
+
+    acting_as(:owner) { Extension.find_by!(name: "slack").turn_off }
+    assert_equal [ :skill_stale ], codex.drift
+    delete settings_agent_connection_path("codex")
+    assert_nil skill("extensions/slack/slack.md")
+  end
+
+  # His yes at Conectar says nothing of the folder since: turned off, an install takes the skill away (ADR-0019 item 38).
+  test "says a skill he connected with is missing again once an install took it away" do
+    acting_as(:owner) { Extension.turn_on("slack") }
+    press_connect
+    assert_empty waiting
+
+    acting_as(:owner) { Extension.find_by!(name: "slack").turn_off }
+    Brain::Cli::SkillInstall.new(agent: "codex", home: @machine.root, official: {}).call
+    acting_as(:owner) { Extension.turn_on("slack") }
+    assert_nil skill("extensions/slack/slack.md")
+    assert_equal %w[ slack ], waiting
+
+    Brain::Cli::SkillInstall.new(agent: "codex", home: @machine.root, official: Brain::SkillPack.official_skills.slice("slack")).call
+    assert_empty waiting
+    File.delete(File.join(@machine.root, FOLDER, "extensions/slack/slack.md"))
+    assert_equal %w[ slack ], waiting, "nor does the manifest alone"
+  end
+
+  test "tells whoever may read which extensions that ship with Brain are on with a skill, and never of another's" do
+    turn_on_package
+    acting_as(:owner) { %w[ slack jira processes ].each { Extension.turn_on(it) } }
+
+    %i[ read write relay unattended ].each do |kind|
+      get commands_path(format: :json), headers: { "Authorization" => "Bearer #{mcp_token(kind)}" }
+      assert_equal %w[ jira slack ], response.parsed_body.dig("data", "skills"), kind
+    end
+    get commands_path(format: :json), headers: { "Authorization" => "Bearer nenhum" }
+    assert_response :unauthorized
+    assert_not_includes response.body, "slack"
   end
 
   test "an extension turned off shows as drift, and the next Conectar takes its skill away" do
@@ -244,6 +307,12 @@ class ExtensionSkillsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # The skills Agentes says the connected agent does not have yet, by extension.
+    def waiting
+      get settings_agents_path(agente: "codex")
+      css_select("[data-agent-skills=waiting] [data-agent-skill]").map { it["data-agent-skill"] }.sort
+    end
+
     # The packages of the test's folder, read again into the test's own registry, as a start would.
     def load_packages
       registry = Brain::Extensions.registry
@@ -262,7 +331,7 @@ class ExtensionSkillsTest < ActionDispatch::IntegrationTest
       get settings_agents_path(agente: "codex")
       skills = css_select("input[form=agent_connect][name='connection[skills][]']").map { it["value"] }
       skills = Extension::Skills.offered.map(&:token) if css_select("#agent_connect").empty? # connected already: the same request, sent again
-      post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0", skills: } }
+      post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0", skills: skills.presence }.compact }
       assert_nil flash[:alert]
     end
 

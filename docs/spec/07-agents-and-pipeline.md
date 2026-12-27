@@ -183,7 +183,7 @@ details. Detection highlights; the owner's click connects (U4). "Conectar" runs 
    where the format allows it. The default transport is the agent's best supported one, verified in P0-06: HTTP
    with a header, or `brain mcp` over stdio. Never write the token into a file the agent syncs to a cloud.
 3. Make the `brain` CLI available to the agent (on PATH, with config) and install the agent skill
-   (`brain skill install`, F-07).
+   (`brain skill install`, F-07), with the skills of the extensions that are on, each named before he presses.
 4. Install the recall hook where the agent has one (H-05).
 5. Run **"testar agora"**: call `brain_overview` through the agent's registration path and show the answer.
 

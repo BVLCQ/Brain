@@ -9,7 +9,8 @@ O plano fica no Brain. Nada entra na agenda, nem sai dela, sem o sim do dono àq
 
 O plano é da extensão Foco. Sem a ferramenta `brain_focus` na lista, ela está desligada: diga isso ao dono e pare.
 
-1. Sem um retrato recente da agenda, siga antes o prompt `calendar` (ou avise que o plano não sabe quando ele está ocupado).
+1. Sem um retrato recente da agenda, siga antes a skill `calendar`, que só existe com a extensão Google ligada. Sem ela, avise
+   que o plano não sabe quando o dono está ocupado.
 2. Peça o plano com `brain_focus.plan`: o Brain encaixa as tarefas do dono com prazo e esforço nos turnos dele, em volta do
    que está ocupado. Mostre os blocos numa tabela para pessoas (dia, hora, tarefa, prazo), o que **não coube** (`left_out`),
    as tarefas sem prazo ou sem esforço (`incomplete`), a idade da agenda e quantos compromissos não deu para ler inteiros

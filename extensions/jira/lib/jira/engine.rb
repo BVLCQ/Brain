@@ -7,6 +7,7 @@ module Jira
     def self.register_points(ext)
       ext.source_kind "jira", label: "jira.sources.jira.label", target_hint: "jira.sources.jira.target_hint",
         sample: "jira.sources.jira.sample", signal: "tracker_done"
+      ext.skill :jira
     end
   end
 end

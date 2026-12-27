@@ -8,7 +8,11 @@ argument: "A fonte a ler: uma das fontes ligadas, ou uma leitura avulsa (um proj
 
 1. Identifique a fonte: uma das fontes de `brain_sources.list`, ou uma leitura avulsa que o dono descreveu.
 2. Leia com a ferramenta de leitura do conector. Numa fonte ligada, o que ler (`target`) e a janela vêm de
-   `brain_sources.list`: não calcule datas. Slack: siga o prompt `slack`, que lê as threads. Sem a ferramenta, diga que não dá e pare.
+   `brain_sources.list`: não calcule datas. O `target` pode vir vazio. Sem ele, não invente um: o que há é o nome curto.
+   Sem a ferramenta, diga que não dá e pare.
+   A extensão que lê essa fonte traz a skill que diz como lê-la: `slack`, `jira`, `granola`, e `gmail`, `calendar` e `drive`,
+   as três da extensão Google. Ela só existe com a extensão ligada: siga-a se você a tem. Sem ela, leia até o fim o que a
+   busca trouxer, com os comentários e as respostas (no Slack, as threads).
 3. Grave com `brain_inbox.snapshot_save` e diga como foi com `brain_sources.report` (numa fonte ligada). Sem nada novo,
    uma linha e pare.
 4. Processe só esse original, como no prompt `dump`, e dê um recibo curto.

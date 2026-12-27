@@ -13,7 +13,7 @@ class Brain::Extensions::Declarative::LoaderTest < ActiveSupport::TestCase
 
     with_packages do |registry|
       assert_includes registry.manifests.map(&:name), "pedidos_demo"
-      assert_equal [ "pedidos_demo" ], registry.entries(:skill).map(&:extension)
+      assert_equal "pedidos_demo", registry.entries(:skill).last.extension
       assert_empty registry.broken
     end
   end

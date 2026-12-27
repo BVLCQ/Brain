@@ -1,7 +1,8 @@
 # The skills of the extensions that are on, as Conectar writes them in an agent's folder (F-07, spec/11 §7, ADR-0030 item
 # 5). Each is a text his agent will follow, so none gets there but by the owner's press on Agentes, which names each
 # extension and says which is not Brain's: `token` is what he was shown, by content, and only what still matches it is
-# written. A start, a load, a round or the CLI never writes one.
+# written. A start, a load or a round never writes one, and `brain skill install` only those that ship with Brain, whose
+# texts are as much Brain's own as its prompts (P4-13f, ADR-0019 item 35).
 class Extension::Skills
   INDEX = "extensions/index.md"
 
@@ -28,20 +29,22 @@ class Extension::Skills
       prompts.map { it.with(description: "#{whose} #{said(it)}", body: text(it)) }
     end
 
-    # Its lines of the index: each file, whose it is and what it is for.
+    # Its lines of the index of those that are not Brain's: each file, whose it is and what it is for.
     def lines
       prompts.map { "- `#{path(it).delete_prefix("extensions/")}`: #{said(it)}. #{whose}" }
     end
 
     private
-      def text(prompt) = "> #{whose}\n\n#{prompt.body}"
+      def text(prompt) = Brain::SkillPack.said_first(whose, prompt)
 
-      def path(prompt) = "extensions/#{extension}/#{prompt.name}.md"
+      def path(prompt) = Brain::SkillPack.extension_path(extension, prompt)
 
       # What a package says of its skill is quoted, since it stands beside Brain's words in one line (ADR-0030 item 13).
       def said(prompt) = origin == "declarative" ? "“#{prompt.description}”" : prompt.description
 
-      def whose = I18n.t("extensions.skills.of", extension: "`#{extension}`", origin: I18n.t(origin, scope: "extensions.skills.origins"))
+      def whose
+        brain? ? Brain::SkillPack.official(extension) : I18n.t("extensions.skills.of", extension: "`#{extension}`", origin: I18n.t(origin, scope: "extensions.skills.origins"))
+      end
   end
 
   class << self
@@ -59,9 +62,16 @@ class Extension::Skills
       end
     end
 
-    # The files of the offers he said yes to (`tokens`), the index among them; none when there is none.
+    # The skills of the extensions that ship with Brain and are on, by extension: what the catalog answers `brain skill
+    # install` with, by name. With `tokens`, only those he said yes to.
+    def official(tokens = nil)
+      offered.select { it.brain? && (tokens.nil? || tokens.include?(it.token)) }.to_h { [ it.extension, it.prompts ] }
+    end
+
+    # The files of the offers that are not Brain's and he said yes to (`tokens`), the index among them; none when there is
+    # none.
     def files(tokens)
-      offers = offered.select { tokens.include?(it.token) }
+      offers = offered.reject(&:brain?).select { tokens.include?(it.token) }
       return {} if offers.empty?
 
       index = "# #{I18n.t("extensions.skills.title")}\n\n#{I18n.t("extensions.skills.rule")}\n\n#{offers.flat_map(&:lines).join("\n")}\n"

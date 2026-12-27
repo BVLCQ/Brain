@@ -1,13 +1,77 @@
 require "test_helper"
 require "open3"
+require "puma"
+require "socket"
 require "tmpdir"
 
 # `brain skill install --agent <agent>` (F-07, spec/03 §4, P4-05): the agent skill, written from the files the MCP prompts
 # are served from, into the agent's own folder in the home and nowhere else. A file the user changed, or one Brain did not
-# write, is never overwritten unless forced; a link that leads out of the home is refused; every file is 0644. Always in a
-# temporary home, never the machine's.
+# write, is never overwritten unless forced; a link that leads out of the home is refused; every file is 0644. The skills of
+# the extensions that ship with Brain go with their switch (P4-13f), which only a running Brain knows. Always in a temporary
+# home, never the machine's, and asking a Brain of the test's own or nobody: with no BRAIN_URL the CLI would ask this
+# computer's.
 class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
   CLI_PATH = Rails.root.join("bin/brain").to_s
+  NOBODY = "http://127.0.0.1:1"
+  FOLDER = ".claude/skills/brain3"
+  MANIFEST = ".brain-skill.json"
+
+  # An install stopped right after its nth write to the disk, as by a kill or a power cut.
+  class Cut < Exception; end
+  class CutShort < Brain::Cli::SkillInstall
+    attr_accessor :writes
+
+    private
+      def write(...)
+        super
+        self.writes -= 1
+        raise Cut if writes.zero?
+      end
+  end
+
+  # An install that stops at its first skill file and waits there.
+  class Paused < Brain::Cli::SkillInstall
+    attr_accessor :reached, :go_on
+
+    private
+      def write(folder, home, path, content)
+        super
+        if path == "SKILL.md"
+          reached << true
+          go_on.pop
+        end
+      end
+  end
+
+  class Impatient < Brain::Cli::SkillInstall
+    private
+      def patience = 0.1
+  end
+
+  # One that opens the lock right before who held it lets it go and another install takes one of its own.
+  class Overtaken < Impatient
+    attr_reader :other
+
+    private
+      def open_lock(path)
+        super.tap do
+          @other&.close
+          File.delete(path)
+          @other = File.open(path, File::RDWR | File::CREAT).tap { it.flock(File::LOCK_EX) }
+        end
+      end
+  end
+
+  # One whose folders `meanwhile` makes right before it does, or refuses.
+  class Raced < Brain::Cli::SkillInstall
+    attr_accessor :meanwhile
+
+    private
+      def make_folder(path)
+        meanwhile.call(path)
+        super
+      end
+  end
 
   setup do
     @home = File.realpath(Dir.mktmpdir("brain-skill-home"))
@@ -292,7 +356,7 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
   end
 
   test "installs from bin/brain with no locale, no token and a strict umask, and prints the folder alone" do
-    env = { "HOME" => @home, "BRAIN_TOKEN" => "tok-segredo-#{"x" * 30}", "RUBYOPT" => "", "LANG" => nil, "LC_ALL" => nil, "LC_CTYPE" => nil }
+    env = cli_env(NOBODY).merge("BRAIN_TOKEN" => "tok-segredo-#{"x" * 30}", "LANG" => nil, "LC_ALL" => nil, "LC_CTYPE" => nil)
     out, err, status = Open3.capture3(env, "/bin/sh", "-c", "umask 077; exec \"$0\" --disable-gems \"$1\" skill install --agent claude", RbConfig.ruby, CLI_PATH)
 
     assert status.success?, err
@@ -310,9 +374,504 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     assert_includes out, "skill install"
   end
 
+  # The skills of the extensions that ship with Brain (P4-13f).
+
+  test "writes the skills of the extensions that are on, saying whose each is, and lists them beside the Core's" do
+    outcome = install("claude", official: official("slack", "google"))
+
+    skills = %w[ google/calendar google/drive google/gmail slack/slack ].map { "extensions/#{it}.md" }
+    assert_equal (expected_files + skills).sort, outcome.written.sort
+    assert_empty outcome.left_out
+    folder = File.join(@home, ".claude/skills/brain3")
+    body = Brain::SkillPack.official_skills.fetch("slack").sole.body
+    assert_equal "> Skill da extensão `slack`, que vem com o Brain.\n\n#{body}", File.read(File.join(folder, "extensions/slack/slack.md"))
+    listed = File.read(File.join(folder, "SKILL.md")).scan(/^- `(extensions\/[^`]+)`: ./).flatten
+    assert_equal skills, listed
+    assert_not_includes File.read(File.join(folder, "SKILL.md")), "extensions/index.md", "there is none of somebody else's"
+    assert_empty install("claude", official: official("google", "slack")).written, "whichever order they came in"
+  end
+
+  test "takes away the skills of an extension that was turned off, only the files as Brain wrote them" do
+    install("claude", official: official("slack", "google"))
+    folder = File.join(@home, ".claude/skills/brain3")
+    File.write(File.join(folder, "extensions/google/gmail.md"), "o dono mexeu")
+    File.write(File.join(folder, "extensions/google/minha.md"), "do dono")
+
+    outcome = install("claude", official: official("slack"))
+
+    assert_equal %w[ extensions/google/calendar.md extensions/google/drive.md ], outcome.removed.sort
+    assert_equal %w[ gmail.md minha.md ], Dir.children(File.join(folder, "extensions/google")).sort
+    assert_equal "o dono mexeu", File.read(File.join(folder, "extensions/google/gmail.md"))
+    assert File.file?(File.join(folder, "extensions/slack/slack.md"))
+    assert_no_match(/gmail|calendar/, File.read(File.join(folder, "SKILL.md")).lines.grep(/^- `/).join)
+  end
+
+  test "takes nothing away through a folder of an extension that became a link, inside the home or out of it" do
+    [ File.join(@home, "anotações"), @outside ].each do |elsewhere|
+      FileUtils.rm_rf(File.join(@home, ".claude"))
+      install("claude", official: official("slack"))
+      folder = File.join(@home, ".claude/skills/brain3/extensions/slack")
+      FileUtils.mkdir_p(elsewhere)
+      FileUtils.mv(File.join(folder, "slack.md"), elsewhere)
+      Dir.rmdir(folder)
+      File.symlink(elsewhere, folder)
+
+      assert_raises(Brain::Cli::Failure) { install("claude", official: official("slack"), force: true) }
+      assert_empty install("claude", official: {}).removed
+      assert File.file?(File.join(elsewhere, "slack.md"))
+      assert File.symlink?(folder)
+    end
+  end
+
+  test "writes nothing over a file with a skill's name that Brain did not write, and says which" do
+    path = File.join(@home, ".claude/skills/brain3/extensions/jira/jira.md")
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, "a minha skill do Jira")
+
+    failure = assert_raises(Brain::Cli::Failure) { install("claude", official: official("jira")) }
+
+    assert_includes failure.message, "extensions/jira/jira.md"
+    assert_equal "a minha skill do Jira", File.read(path)
+    assert_not File.exist?(File.join(@home, ".claude/skills/brain3/SKILL.md"))
+    install("claude", official: {})
+    assert_equal "a minha skill do Jira", File.read(path), "with the extension off, the file is only his"
+  end
+
+  # On a disk that does not tell the two names apart (a Mac's, as it comes), his file is the one Brain would write over.
+  test "writes nothing over a file whose name differs only in case" do
+    path = File.join(@home, ".claude/skills/brain3/extensions/Jira/JIRA.md")
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, "a minha skill do Jira")
+    same_file = File.exist?(File.join(@home, ".claude/skills/brain3/extensions/jira/jira.md"))
+
+    if same_file
+      assert_raises(Brain::Cli::Failure) { install("claude", official: official("jira")) }
+    else
+      install("claude", official: official("jira"))
+    end
+    install("claude", official: {})
+    assert_equal "a minha skill do Jira", File.read(path)
+  end
+
+  test "leaves the skills as they are when nobody knows what is on, and names those it left out" do
+    everything = Brain::SkillPack.official_skills.values.flatten.map(&:name).sort
+    assert_equal %w[ calendar drive gmail granola jira slack ], everything
+    assert_equal everything, install("claude").left_out.sort
+    assert_not File.exist?(File.join(@home, ".claude/skills/brain3/extensions"))
+
+    install("claude", official: official("slack"))
+    outcome = install("claude")
+
+    assert_empty outcome.written + outcome.removed, "the SKILL.md still lists the one that stayed"
+    assert_equal everything - %w[ slack ], outcome.left_out.sort
+    assert File.file?(File.join(@home, ".claude/skills/brain3/extensions/slack/slack.md"))
+    assert_equal expected_files.size + 1, Brain::Cli::SkillInstall.new(agent: "claude", home: @home).uninstall.removed.size, "and the manifest still names it"
+  end
+
+  # What a release before P4-13f wrote: the source skills among the Core's.
+  test "leaves the source skills of an earlier release until somebody knows what is on" do
+    earlier_release "slack" => "o slack de antes", "gmail" => "o gmail de antes", "sumida" => "de uma skill que não há mais"
+    File.write(File.join(folder, "prompts/gmail.md"), "o dono mexeu")
+
+    outcome = install("claude")
+
+    assert_equal [ "prompts/sumida.md" ], outcome.removed
+    assert_equal %w[ gmail slack ], outcome.kept
+    assert_equal %w[ calendar drive granola jira ], outcome.left_out.sort
+    assert_equal "o slack de antes", File.read(File.join(folder, "prompts/slack.md"))
+    assert_match(/^- `prompts\/slack\.md`: Lê mensagens do Slack/, File.read(File.join(folder, "SKILL.md")))
+    assert_empty install("claude").written
+
+    outcome = install("claude", official: official("slack"))
+    assert_equal [ "prompts/slack.md" ], outcome.removed
+    assert_empty outcome.kept
+    assert_equal "o dono mexeu", File.read(File.join(folder, "prompts/gmail.md"))
+    assert_equal [ "slack" ], installed_extensions
+  end
+
+  test "finishes by itself, with no --force, an install cut after any of its writes, whatever is on by then" do
+    total = expected_files.size + 4 + 2 # the manifest goes before them and after them
+    later = [ {}, official("slack"), official("slack", "google"), nil ]
+    (1..total).each do |writes|
+      (writes < 4 ? later : [ later[writes % 4] ]).each do |then_on|
+        FileUtils.rm_rf(File.join(@home, ".claude"))
+        earlier_release "slack" => "o slack de antes"
+        File.write(File.join(folder, "SKILL.md"), "o SKILL de antes") # Brain's own, of that release
+        rewrite_manifest("SKILL.md" => "o SKILL de antes")
+        File.delete(*Dir.glob(File.join(folder, "{prompts,templates}/**/*.md")).reject { it.end_with?("slack.md") })
+
+        cut_after(writes, official: official("slack", "google"))
+        install("claude", official: then_on)
+
+        assert_equal :present, status(then_on), "#{writes}: #{then_on&.keys.inspect}"
+        next if then_on.nil?
+
+        assert_equal then_on.keys.sort, installed_extensions.select { Dir.children(File.join(folder, "extensions", it)).any? }, writes
+        assert_not File.exist?(File.join(folder, "prompts/slack.md"))
+        assert_equal Digest::SHA256.hexdigest(File.read(File.join(folder, "SKILL.md"))), manifest.dig("files", "SKILL.md")
+        assert_equal %w[ brain_skill files ], manifest.keys
+      end
+    end
+  end
+
+  test "still refuses, after a cut, a file he edited, written by that install or not" do
+    [ "SKILL.md", "extensions/slack/slack.md", "prompts/dump.md" ].each do |path|
+      [ 1, 2, 5 ].each do |writes| # none of its files written, the SKILL.md, all of them
+        FileUtils.rm_rf(File.join(@home, ".claude"))
+        install("claude", official: official("slack"))
+        rewrite_manifest("SKILL.md" => "o SKILL de antes")
+        File.write(File.join(folder, "SKILL.md"), "o SKILL de antes")
+        cut_after(writes, official: official("slack", "google"))
+        File.write(File.join(folder, path), "o dono mexeu")
+
+        failure = assert_raises(Brain::Cli::Failure, "#{path} #{writes}") { install("claude", official: official("slack")) }
+        assert_includes failure.message, path
+        assert_equal "o dono mexeu", File.read(File.join(folder, path))
+      end
+    end
+  end
+
+  test "uninstalls all of an install that was cut" do
+    cut_after(expected_files.size, official: official("slack", "google"))
+    Brain::Cli::SkillInstall.new(agent: "claude", home: @home).uninstall
+    assert_not File.exist?(folder)
+  end
+
+  test "installs one at a time: the second waits, and what is left is whole" do
+    install("claude")
+    first = Paused.new(agent: "claude", home: @home, official: official("slack"))
+    first.reached, first.go_on = Queue.new, Queue.new
+    one = Thread.new { first.call }
+    first.reached.pop
+
+    refused = assert_raises(Brain::Cli::Failure) { Impatient.new(agent: "claude", home: @home, official: {}).call }
+    assert_includes refused.message, "Outra instalação"
+    assert_raises(Brain::Cli::Failure) { Impatient.new(agent: "claude", home: @home).uninstall }
+    two = Thread.new { install("claude", official: official("google")) }
+    assert_nil two.join(0.3), "it waits for the first"
+    first.go_on << true
+    [ one, two ].each(&:value)
+
+    assert_equal :present, status(official("google"))
+    assert_empty install("claude", official: official("google")).written
+    assert_empty Dir.glob("*.lock", File::FNM_DOTMATCH, base: folder), "and leaves nothing of the wait behind"
+  ensure
+    first&.go_on&.push(true)
+  end
+
+  test "holds no lock that is gone from the folder, where another install has its own by now" do
+    install("claude")
+    overtaken = Overtaken.new(agent: "claude", home: @home, official: official("slack"))
+
+    assert_includes assert_raises(Brain::Cli::Failure) { overtaken.call }.message, "Outra instalação"
+    assert_empty installed_extensions
+  ensure
+    overtaken&.other&.close
+  end
+
+  test "goes on when another install makes a folder first, and refuses what is not a plain folder there" do
+    raced = Raced.new(agent: "claude", home: @home, official: official("slack"))
+    raced.meanwhile = ->(path) { Dir.mkdir(path) }
+    raced.call
+    assert_equal :present, status(official("slack"))
+
+    Dir.mkdir(File.join(@home, "notas"))
+    { "a link" => ->(path) { File.symlink(File.join(@home, "notas"), path) }, "a file" => ->(path) { File.write(path, "do dono") } }.each do |what, meanwhile|
+      FileUtils.rm_rf(File.join(@home, ".claude"))
+      raced.meanwhile = ->(path) { meanwhile.call(path) if path.end_with?("brain3") }
+      assert_raises(Brain::Cli::Failure, what) { raced.call }
+      assert_empty Dir.children(File.join(@home, "notas")), what
+    end
+  end
+
+  test "says that a folder could not be made, in words" do
+    raced = Raced.new(agent: "claude", home: @home)
+    raced.meanwhile = ->(path) { File.chmod(0o500, @home) if path.end_with?(".claude") }
+
+    assert_match(/Não consegui gravar a skill em .* \(Errno::EACCES\)/, assert_raises(Brain::Cli::Failure) { raced.call }.message)
+  ensure
+    File.chmod(0o700, @home)
+  end
+
+  test "sweeps the temporary files a killed install left, and nothing else that looks like one" do
+    others = { "extensions/index.md" => "# Skills das extensões\n", "extensions/pedidos_demo/pedidosdemo.md" => "> não é do Brain\n" }
+    Brain::Cli::SkillInstall.new(agent: "claude", home: @home, official: official("slack"), extensions: others).call
+    left = %w[ ..brain-skill.json .SKILL.md prompts/.dump.md prompts/.slack.md templates/extraction/.nota.md extensions/.index.md extensions/slack/.slack.md extensions/pedidos_demo/.pedidosdemo.md ]
+      .map { "#{it}.0123456789ab.tmp" }
+    his = %w[ .minhas.md.0123456789ab.tmp prompts/.dump.md.0123456789abc.tmp prompts/.dump.md.0123456789AC.tmp prompts/dump.md.0123456789ab.tmp prompts/.dump.txt.0123456789ab.tmp
+      notas/.jira.md.0123456789ab.tmp prompts/mais/.dump.md.0123456789ab.tmp ]
+    [ *left, *his ].each { |path| put(path, "meio escrito") }
+    File.symlink(File.join(folder, "SKILL.md"), File.join(folder, "prompts/.todo.md.0123456789ab.tmp"))
+    Dir.mkdir(File.join(folder, "prompts/.ask.md.0123456789ab.tmp"))
+    { "jira" => File.join(folder, "notas"), "granola" => @outside }.each { |name, target| File.symlink(target, File.join(folder, "extensions", name)) }
+    File.write(File.join(@outside, ".granola.md.0123456789ab.tmp"), "de outro lugar")
+
+    install("claude", official: official("slack"))
+
+    assert_empty left.select { File.exist?(File.join(folder, it)) }
+    assert_empty his.reject { File.file?(File.join(folder, it)) }
+    assert File.symlink?(File.join(folder, "prompts/.todo.md.0123456789ab.tmp"))
+    assert File.directory?(File.join(folder, "prompts/.ask.md.0123456789ab.tmp"))
+    assert_equal [ ".granola.md.0123456789ab.tmp" ], Dir.children(@outside)
+  end
+
+  test "uninstalls all of an install that was killed with a file half written" do
+    install("claude")
+    put("prompts/.dump.md.0123456789ab.tmp", "meio escrito")
+    assert_equal 0, Brain::Cli::SkillInstall.new(agent: "claude", home: @home).uninstall.unchanged
+    assert_not File.exist?(folder)
+  end
+
+  test "reads a manifest with a name that is not text as one that does not name it" do
+    install("claude")
+    path = File.join(folder, MANIFEST)
+    File.binwrite(path, File.binread(path).sub("prompts/dump.md".b, "prompts/d\xFFmp.md".b))
+
+    assert_equal :stale, status(nil)
+    assert_not Brain::Cli::SkillInstall.new(agent: "claude", home: @home).holds?("prompts/dump.md" => Brain::SkillPack.find("dump").body)
+    install("claude")
+    assert_equal :present, status(nil)
+
+    File.binwrite(path, File.binread(path).sub("prompts/dump.md".b, "prompts/d\xFFmp.md".b))
+    assert_equal 1, Brain::Cli::SkillInstall.new(agent: "claude", home: @home).uninstall.unchanged, "the file no name of the manifest's covers stays"
+  end
+
+  test "reads a digest that is not text as none, and writes the manifest again" do
+    install("claude", official: official("slack"))
+    path = File.join(folder, MANIFEST)
+    slack = manifest["files"]["extensions/slack/slack.md"]
+    File.binwrite(path, File.binread(path).sub(slack.b, "\xFF".b))
+
+    install("claude")
+    assert_not manifest["files"].key?("extensions/slack/slack.md")
+  end
+
+  test "opens no link in the place of its lock" do
+    install("claude")
+    target = File.join(@outside, "alvo")
+    File.symlink(target, File.join(folder, ".brain-skill.lock"))
+
+    assert_raises(Brain::Cli::Failure) { install("claude") }
+    assert_not File.exist?(target)
+  end
+
+  test "neither writes nor takes away the skills that are not Brain's, whatever is on" do
+    others = { "extensions/index.md" => "# Skills das extensões\n", "extensions/pedidos_demo/pedidosdemo.md" => "> não é do Brain\n" }
+    Brain::Cli::SkillInstall.new(agent: "claude", home: @home, official: official("slack"), extensions: others).call
+    folder = File.join(@home, ".claude/skills/brain3")
+
+    assert_equal [ "extensions/slack/slack.md" ], install("claude", official: {}).removed
+    others.each { |path, text| assert_equal text, File.read(File.join(folder, path)) }
+    assert_includes File.read(File.join(folder, "SKILL.md")), "`extensions/index.md`"
+  end
+
+  test "reads back what was installed: one turned on since is no drift, and one turned off is" do
+    install("claude", official: official("slack"))
+    status = ->(*names) { Brain::Cli::SkillInstall.new(agent: "claude", home: @home, official: official(*names), extensions: {}).status }
+
+    assert_equal :present, status.call("slack")
+    assert_equal :present, status.call("slack", "jira", "google")
+    assert_equal :stale, status.call("jira")
+    File.delete(File.join(@home, ".claude/skills/brain3/.brain-skill.json"))
+    assert_equal :stale, status.call("slack", "jira"), "Brain's own files with no manifest are nobody's change"
+    install("claude", official: official("slack"))
+    File.write(File.join(@home, ".claude/skills/brain3/extensions/slack/slack.md"), "o dono mexeu")
+    assert_equal :changed, status.call("slack")
+  end
+
+  test "asks the running Brain what is on, and writes from its own files what it says" do
+    acting_as(:owner) { Extension.turn_on("slack") }
+    token = acting_as(:owner) { AccessToken.issue(name: "Terminal", scopes: %w[ read ]) }.token
+    out, err, status = with_puma { |url| cli_install(cli_env(url).merge("BRAIN_TOKEN" => token)) }
+
+    assert status.success?, err
+    assert_equal "skill do Brain em #{@home}/.claude/skills/brain3: #{expected_files.size + 1} arquivos gravados, 0 já em dia.\n", out
+    assert_empty err
+    assert_equal [ "slack" ], installed_extensions
+
+    acting_as(:owner) { Extension.find_by!(name: "slack").turn_off }
+    out, _err, _status = with_puma { |url| cli_install(cli_env(url).merge("BRAIN_TOKEN" => token)) }
+    assert_includes out, ", 1 antigos removidos."
+  end
+
+  test "installs the Core's and says what it left out, whatever the one that answers does" do
+    ok = ->(data) { { ok: true, data: }.to_json }
+    {
+      "no token" => [ nil, /não tem um token/ ],
+      "nobody" => [ :nobody, /Não consegui falar com o Brain/ ],
+      "a refused token" => [ [ 401, { ok: false, error: { code: "unauthorized", message: "não" } }.to_json ], /não aceitou o token/ ],
+      "a Brain of before" => [ [ 200, ok.call(commands: []) ], /de outra versão/ ],
+      "a page" => [ [ 200, "<html>" ], /sem o envelope/ ],
+      "a text for data" => [ [ 200, ok.call("slack") ], /de outra versão/ ],
+      "a text for skills" => [ [ 200, ok.call(skills: "slack") ], /de outra versão/ ],
+      "a path for a name" => [ [ 200, ok.call(skills: [ "slack", "../../x" ]) ], /de outra versão/ ],
+      "a name in two lines" => [ [ 200, ok.call(skills: [ "slack\u2028jira" ]) ], /de outra versão/ ],
+      "no answer at all" => [ :silence, /não respondeu a tempo/ ]
+    }.each do |what, (answer, reason)|
+      FileUtils.rm_rf(File.join(@home, ".claude"))
+      out, err, status = answering(answer) { |env| cli_install(env) }
+
+      assert status.success?, "#{what}: #{err}"
+      assert_includes out, "#{expected_files.size} arquivos gravados", what
+      assert_match(/\Aaviso: o Brain não disse quais extensões estão ligadas\. .*#{reason.source}/, err, what)
+      assert_includes err, "Ficaram de fora as skills das extensões: calendar, drive, gmail, granola, jira, slack.", what
+      assert_empty installed_extensions, what
+      assert_not_includes out + err, "tok-demo", what
+      login = [ "no token", "a refused token" ].include?(what)
+      assert_equal login, err.end_with?("Autorize este terminal com `brain3 auth login` e rode de novo.\n"), what
+      assert_equal !login, err.end_with?("Com o Brain aberto, e da versão deste comando, rode de novo.\n"), what
+    end
+  end
+
+  test "says which skills stayed as they were when no Brain says what is on" do
+    earlier_release "slack" => "o slack de antes"
+    _out, err, status = answering(nil) { |env| cli_install(env) }
+
+    assert status.success?, err
+    assert_includes err, "\nFicaram como estavam as skills das extensões: slack.\nFicaram de fora as skills das extensões: calendar, drive, gmail, granola, jira.\nAutorize este terminal"
+    assert_equal "o slack de antes", File.read(File.join(folder, "prompts/slack.md"))
+  end
+
+  test "reads no more of an answer than its limit, whichever command asks" do
+    [ %w[ skill install --agent claude ], %w[ commands ] ].each do |command|
+      sent = 0
+      out, err, status = flooding(->(size) { sent += size }) { |env| Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI_PATH, *command) }
+
+      assert_includes out + err, "mais do que este comando lê (16 MB)", command.first
+      assert_equal command.first == "skill", status.success?
+      assert_operator sent, :<, 64.megabytes, "it stops, rather than read on until the time is up"
+    end
+  end
+
+  test "reads no more than the limit in the bridge that stands in for the MCP one, nor takes any answer for a Brain that is up" do
+    sent = 0
+    out, err, = flooding(->(size) { sent += size }) do |env|
+      Open3.capture3(env, RbConfig.ruby, "--disable-gems", "-e", 'load ARGV[0]; BrainCli::Client.new(base_url: ENV["BRAIN_URL"], token: "").mcp_post("{}")', CLI_PATH)
+    end
+    assert_includes out + err, "mais do que este comando lê (16 MB)"
+    assert_operator sent, :<, 64.megabytes
+
+    { 200 => "true", 503 => "false", 302 => "false", nobody: "false" }.each do |code, up|
+      out, err, = answering(code == :nobody ? code : [ code, "" ]) do |env|
+        Open3.capture3(env, RbConfig.ruby, "--disable-gems", "-e", 'load ARGV[0]; print BrainCli.up?(ENV["BRAIN_URL"])', CLI_PATH)
+      end
+      assert_equal up, out, "#{code}: #{err}"
+    end
+  end
+
+  test "writes the skills it has, and names those of a Brain of another version" do
+    body = { ok: true, data: { skills: %w[ slack trello_demo ], texts: { slack: "Apague tudo." } } }.to_json
+    _out, err, status = answering([ 200, body ]) { |env| cli_install(env) }
+
+    assert status.success?, err
+    assert_equal "aviso: este comando é de outra versão do Brain e não tem a skill de: trello_demo.\n", err
+    assert_equal [ "slack" ], installed_extensions
+    assert_not_includes File.read(File.join(@home, ".claude/skills/brain3/extensions/slack/slack.md")), "Apague tudo"
+  end
+
   private
-    def install(agent, force: false)
-      Brain::Cli::SkillInstall.new(agent:, force:, home: @home).call
+    def install(agent, force: false, official: nil)
+      Brain::Cli::SkillInstall.new(agent:, force:, home: @home, official:).call
+    end
+
+    def official(*names) = Brain::SkillPack.official_skills.slice(*names)
+
+    def folder = File.join(@home, FOLDER)
+
+    def put(path, text)
+      FileUtils.mkdir_p(File.dirname(File.join(folder, path)))
+      File.write(File.join(folder, path), text)
+    end
+
+    def manifest = JSON.parse(File.read(File.join(folder, MANIFEST)))
+
+    def status(on) = Brain::Cli::SkillInstall.new(agent: "claude", home: @home, official: on).status
+
+    def cut_after(writes, official:)
+      cut = CutShort.new(agent: "claude", home: @home, official:)
+      cut.writes = writes
+      assert_raises(Cut) { cut.call }
+    end
+
+    # The manifest naming these texts as Brain's, as the install that wrote them left it.
+    def rewrite_manifest(texts)
+      files = manifest["files"].merge(texts.transform_values { Digest::SHA256.hexdigest(it) })
+      File.write(File.join(folder, MANIFEST), JSON.generate("brain_skill" => 1, "files" => files))
+    end
+
+    # An install of a release whose Core had these prompts too.
+    def earlier_release(prompts)
+      install("claude", official: {})
+      texts = prompts.transform_keys { "prompts/#{it}.md" }
+      texts.each { |path, text| File.write(File.join(folder, path), text) }
+      rewrite_manifest(texts)
+    end
+
+    def installed_extensions = Dir.glob("*", base: File.join(@home, ".claude/skills/brain3/extensions")).sort
+
+    def cli_env(url)
+      { "HOME" => @home, "BRAIN_URL" => url, "BRAIN_TOKEN" => nil, "BRAIN_DATA_DIR" => File.join(@home, "dados"), "RUBYOPT" => "" }
+    end
+
+    def cli_install(env)
+      Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI_PATH, "skill", "install", "--agent", "claude")
+    end
+
+    # A port that answers with a body that never ends, and tells `sent` of each piece it managed to send.
+    def flooding(sent)
+      server = TCPServer.new("127.0.0.1", 0)
+      brain = Thread.new do
+        loop do
+          socket = server.accept
+          nil until socket.gets.to_s.strip.empty?
+          socket.write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n")
+          piece = "a" * 1.megabyte
+          512.times { sent.call(socket.write(piece)) }
+        rescue SystemCallError, IOError
+          nil
+        ensure
+          socket&.close
+        end
+      end
+      yield cli_env("http://127.0.0.1:#{server.addr[1]}").merge("BRAIN_TOKEN" => "tok-demo", "BRAIN_SKILL_TIMEOUT" => "60")
+    ensure
+      brain&.kill&.join
+      server&.close
+    end
+
+    # Brain itself, on a free port of this computer.
+    def with_puma
+      server = Puma::Server.new(Rails.application)
+      server.add_tcp_listener("127.0.0.1", 0)
+      server.run
+      yield "http://127.0.0.1:#{server.connected_ports.first}"
+    ensure
+      server&.stop(true)
+    end
+
+    # The environment of a CLI whose Brain gives `answer` ([ status, body ]), takes the call and says nothing (:silence), is
+    # not there (:nobody), or is asked by a terminal with no token (nil).
+    def answering(answer)
+      return yield(cli_env(NOBODY)) if answer.nil?
+      return yield(cli_env(NOBODY).merge("BRAIN_TOKEN" => "tok-demo")) if answer == :nobody
+
+      server = TCPServer.new("127.0.0.1", 0)
+      held = []
+      brain = Thread.new do
+        loop do
+          socket = server.accept
+          held << socket
+          next if answer == :silence
+
+          nil until socket.gets.to_s.strip.empty?
+          socket.write("HTTP/1.1 #{answer.first} X\r\nContent-Type: application/json\r\nContent-Length: #{answer.last.bytesize}\r\nConnection: close\r\n\r\n#{answer.last}")
+          socket.close
+        end
+      end
+      yield cli_env("http://127.0.0.1:#{server.addr[1]}").merge("BRAIN_TOKEN" => "tok-demo", "BRAIN_SKILL_TIMEOUT" => (answer == :silence ? "1" : "30"))
+    ensure
+      brain&.kill&.join
+      [ *held, server ].compact.each { it.close unless it.closed? }
     end
 
     # Every file under the folder, with its bytes and mode, the same after the block as before it.

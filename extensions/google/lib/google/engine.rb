@@ -19,6 +19,9 @@ module Google
         sample: "google.sources.drive.sample", read_tools: reading(DRIVE), quiet: true
       ext.source_kind "drive-doc", label: "google.sources.drive_doc.label", target_hint: "google.sources.drive_doc.target_hint",
         sample: "google.sources.drive_doc.sample", read_tools: reading([ *DRIVE, "Google_Docs__read_doc" ]), on_change: true, quiet: true
+      ext.skill :gmail
+      ext.skill :drive
+      ext.skill :calendar
     end
 
     def self.reading(tools) = { "claude-code" => tools.map { "#{CONNECTOR}#{it}" } }

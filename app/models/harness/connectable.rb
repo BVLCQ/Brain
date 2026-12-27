@@ -102,6 +102,18 @@ module Harness::Connectable
     writer&.arguments&.dig("skills").to_a
   end
 
+  # Of the extensions' skills there are now (Extension::Skills), those this agent does not have in its folder. For one that
+  # ships with Brain the folder says so, whatever he said yes to: an install may have written it since, or taken it away.
+  # For another's, his yes at Conectar does, which alone writes it.
+  def missing_skills
+    consented = consented_skills
+    missing = Extension::Skills.offered.reject { !it.brain? && consented.include?(it.token) }
+    folder = skill if missing.any?(&:brain?)
+    missing.reject { it.brain? && folder.holds?(it.files) }
+  rescue Brain::Cli::Failure, Harness::Refused
+    missing
+  end
+
   # Testar agora, on its own: the registration read back, and a call through it.
   def start_test(url:)
     AccessToken.refuse_unless_voice "owner"
@@ -243,7 +255,7 @@ module Harness::Connectable
   end
 
   def install_skill(skills: [])
-    skill(skills).call
+    skill(skills, official: Extension::Skills.official(skills)).call
   rescue Brain::Cli::Failure
     raise Harness::Refused.new(:skill)
   end
@@ -348,9 +360,11 @@ module Harness::Connectable
       Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: token_file.path)
     end
 
-    # The installer of its skill, with the extensions' skills he said yes to that are still as he was shown them.
-    def skill(consented = consented_skills)
+    # The installer of its skill, with the extensions' skills he said yes to that are still as he was shown them, and those
+    # of the extensions that ship with Brain: what Conectar writes is what he said yes to, and what is read back is any that
+    # is on, since `brain skill install` writes them too.
+    def skill(consented = consented_skills, official: Extension::Skills.official)
       Brain::Cli::SkillInstall.new(agent: agent.skill_agent, home: home.root, root: agent.skills_root(home:, config_dir:),
-        extensions: Extension::Skills.files(consented))
+        official:, extensions: Extension::Skills.files(consented))
     end
 end

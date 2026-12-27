@@ -208,7 +208,9 @@ Interpretations of F-07, J-02 and L-07 made while building them. The owner may o
    of its flow waits for the task that builds them.
 2. **One source, two readers.** The prompts, the rules, the skill's head and the extraction templates are Markdown files
    under `app/mcp/`, read by `Brain::SkillPack` (stdlib), so the MCP server and `brain skill install` (which asks Brain
-   nothing and needs no token) read the same files. `brain://contract` cannot be one of them: it is written from the
+   nothing and needs no token) read the same files. Since P4-13f the skills of the extensions that ship with Brain are such
+   files too, in their own folders, and the command asks the running Brain which of them are on (ADR-0019 item 36); with no
+   token or no answer it still installs the rest. `brain://contract` cannot be one of them: it is written from the
    catalog, which only the running app has, so the installed skill points to it and to `brain commands --json`.
    *Fallback:* `brain skill install` asks the running Brain for the contract and writes it beside the prompts.
 3. **The agent skill folders** are a reading of each agent's documented user-skill folder (`~/.claude/skills`,

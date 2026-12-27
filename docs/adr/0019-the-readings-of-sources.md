@@ -2,7 +2,7 @@
 
 **Status:** accepted (interpretation of G-03 as amended by N-02, G-04, spec/07 §7, spec/06 §7 and spec/03 §5; items 1–6
 from P4-07 part A, items 7–13 from part B, items 14–20 from #71, items 21–25 from P4-13b, items
-26–29 from P4-13c). The owner may overrule any item, and each one names its fallback.
+26–29 from P4-13c, items 30–34 from P4-13d, items 35–39 from P4-13f). The owner may overrule any item, and each one names its fallback.
 
 ## Context
 
@@ -227,3 +227,27 @@ overrule:
     switched off and the report names the field (`source_switched_off`), because the agent would read more than he wanted. Only
     `note`, `path`, `fetch` and `mode` are known not to narrow; a field nobody here knows switches it off.
     - *Fallback:* the plan's five fields alone, and the source keeps its switch.
+35. **The skill of a source is its extension's, and one that ships with Brain is Brain's own text** (P4-13f). `slack`, `jira` and
+    `granola` bring one each and `google` brings `gmail`, `drive` and `calendar`. Such a skill comes in the release, so the CLI may
+    write it, as it writes the prompts (this narrows ADR-0030 item 5). A package's or a native extension's is still written by the
+    owner's press on Conectar alone: the CLI never sees, writes or takes away one.
+    - *Fallback:* only Conectar writes any of them, and `brain skill install` says so.
+36. **`brain skill install` asks the running Brain for names, never for texts.** `GET /commands` answers `skills`: the extensions
+    that ship with Brain, are on and bring one. The CLI looks each up among its own files; a name it does not have is told as
+    another version's, and an answer that is not a list of names counts as none. With no token, no Brain, a refusal or no
+    answer in 10 seconds (`BRAIN_SKILL_TIMEOUT`), it installs the Core's, leaves the extensions' files as they are, the
+    source skills an earlier release had among the Core's included, says on stderr why, which stayed and which it left out, and
+    ends well: running it again finishes it, after the login when a token is what was missing. No answer is read past 16 MB.
+    - *Fallback:* it fails, with nothing installed.
+37. **Taking one away is telling Brain's file by its digest.** An extension that is off loses, at the next install, the files that are
+    still as Brain wrote them. One he edited stays, unlisted; one Brain did not write stops an install that would write over it, with
+    nothing changed; and nothing is removed through a folder that is a link. The manifest names what an install is about to write before it
+    writes it, and one install at a time writes in a folder, so one cut at any point is finished by the next, which sweeps the temporary file it left, and never told as his change.
+    - *Fallback:* leave every file, and only stop listing it.
+38. **Turning an extension on writes nothing in an agent's folder, and is no drift** (Q-121). Agentes lists the skill as one the agent does
+    not have yet, by what is in the folder and not by what he once said yes to, until Conectar or the CLI writes it. One turned off after it was written is drift, as in ADR-0030.
+    - *Fallback:* Brain writes it by itself (Q-121 B).
+39. **Where a prompt of the Core's names one of these skills, it says that it only exists with the extension on, and what to do without
+    it.** `update` and `connect` keep one line for each kind, so a source of an extension whose skill the agent does not have is
+    still read well.
+    - *Fallback:* name no skill, and let the agent find it in its list.

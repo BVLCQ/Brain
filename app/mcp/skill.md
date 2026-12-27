@@ -33,4 +33,4 @@ Um valor cortado diz "inteiro em whole": leia-o inteiro na lista `whole` do item
 
 ## O que fazer, por pedido
 
-Cada fluxo abaixo é um arquivo em `prompts/`, nesta pasta. Leia o do pedido antes de agir.
+Cada fluxo abaixo é um arquivo desta pasta. Leia o do pedido antes de agir.

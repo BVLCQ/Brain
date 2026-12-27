@@ -239,7 +239,13 @@ A code the CLI does not know (a newer Brain's) exits 1.
     manifest of digests (`.brain-skill.json`) refuses, before anything is written, a file the user changed or that Brain
     did not write, unless `--force`. A file an earlier install wrote is removed only while unchanged, and never through a
     linked folder. Each file is written whole (a
-    temporary file, a rename, then the folder synced), 0644. It needs no token and opens no connection;
+    temporary file, a rename, then the folder synced), 0644. It writes the skills of the extensions that ship with Brain and are
+    on, in `extensions/<extension>/`, and takes away those of one turned off (P4-13f). Which are on it asks the running Brain
+    (`skills` in `GET /commands`, names alone, with the CLI's token); with no token, no Brain or no good answer in 10
+    seconds it installs the rest, leaves those files as they are (those an earlier release put in `prompts/` too), says which stayed and
+    which it left out, and exits 0. One install at a time writes in the folder, and one that was cut is finished by the next
+    without `--force`. The CLI reads at most 16 MB of any answer. It never writes or removes a
+    skill that did not come with Brain (ADR-0019 items 35 to 37);
   - `brain open` is what the app icon runs ([`08`](08-install-and-operations.md) §3);
   - `brain health --json` returns the Health checks (B-07).
 - The CLI never prints a secret and never accepts secrets as CLI flags (`--key`, etc.). A param the catalog declares a
@@ -391,9 +397,10 @@ what somebody wrote, never Brain's own statement; so in `title` and `why`. A val
   alone, never a user, a password, a path or a query. The bridge starts no process, and its one connection is
   `bin/brain`'s (Brain's own code opens none outside Outbound, J-07).
 - **Prompts** are the skills (F-07). Each Brain 2 skill (`dump`, `update`, `brief`, `week`, `ask`, `recap`,
-  `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`, `slack`, `gmail`,
-  `drive`, `calendar`, `connect`, `focus`, `share`, `publish`, …; no `feedback` since P-07) is one Markdown file in
-  `app/mcp/prompts/`. `profile` is Brain 3's own: the proposal of the owner's profile from what he wrote in the setup's Sobre
+  `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`,
+  `connect`, `focus`, `share`, `publish`, …; no `feedback` since P-07) is one Markdown file in
+  `app/mcp/prompts/`. Those that read a source, `slack`, `gmail`, `drive`, `calendar`, and Brain 3's `jira` and `granola`, are in
+  `extensions/<extension>/mcp/prompts/`, and are served and installed only while that extension is on (P4-13f). `profile` is Brain 3's own: the proposal of the owner's profile from what he wrote in the setup's Sobre
   você (P8-04b, [`08`](08-install-and-operations.md) §4). Each is rewritten to name tool actions instead of `./brain`. `outbox` is dropped (J-02).
   `init`, `setup`, `backup` and `upgrade` become one-line pointers to their screens. The same files feed
   `brain skill install`.

@@ -3192,10 +3192,6 @@
       "description": "O dia do dono numa olhada: o que vence hoje, o que está atrasado, os próximos 3 dias, o goal em foco e o que espera por ele. Use toda manhã, ou quando o dono pedir 'meu dia'."
     },
     {
-      "name": "calendar",
-      "description": "Lê a agenda pelo conector (14 dias por padrão) e grava o retrato dela no Brain, que é o que o plano de foco usa como ocupado. Não cria evento."
-    },
-    {
       "name": "connect",
       "description": "Lê UMA fonte agora, grava o que veio e processa. Use quando o dono quiser o estado atual de algo antes de uma reunião ou de uma decisão.",
       "arguments": [
@@ -3218,34 +3214,12 @@
       ]
     },
     {
-      "name": "drive",
-      "description": "Lê documentos vivos do Drive pelo conector de leitura: grava o retrato datado e processa o que mudou. Busca por termo ou exporta pelo id. Nunca cria nem edita um documento.",
-      "arguments": [
-        {
-          "name": "pedido",
-          "description": "Um termo de busca, ou o id de um documento do Drive.",
-          "required": false
-        }
-      ]
-    },
-    {
       "name": "dump",
       "description": "Processa os originais novos dos Documentos: classifica cada um, extrai decisões, tarefas, fatos e menções com a fonte, e grava o artefato. Use sempre que houver originais sem artefato."
     },
     {
       "name": "focus",
       "description": "Planeja blocos de foco nas tarefas do dono, mostra o plano e o que não coube. Com o sim do dono, põe os blocos na agenda dele e tira de lá os que pôs. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
-    },
-    {
-      "name": "gmail",
-      "description": "Lê e-mails pelo conector de leitura, grava o que veio e processa num resumo. Aceita uma janela ou um filtro. Nunca escreve nem envia e-mail.",
-      "arguments": [
-        {
-          "name": "pedido",
-          "description": "A janela ou o filtro (de quem, sobre o quê).",
-          "required": false
-        }
-      ]
     },
     {
       "name": "goal",
@@ -3340,17 +3314,6 @@
         {
           "name": "pedido",
           "description": "O que exportar: um projeto, um goal, o status, um período, o portfólio ou uma oportunidade.",
-          "required": false
-        }
-      ]
-    },
-    {
-      "name": "slack",
-      "description": "Lê mensagens do Slack sob demanda, threads incluídas: um canal, uma pessoa, um período. Numa fonte ligada, a janela é a dela. O que vem é gravado e processado. Este prompt só lê.",
-      "arguments": [
-        {
-          "name": "pedido",
-          "description": "O canal ou a conversa, e o período (7 dias por padrão).",
           "required": false
         }
       ]

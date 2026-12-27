@@ -21,15 +21,18 @@ sem mudar o plano.
    `brain_sources.report`:
    - a leitura funcionou e não havia nada novo: lida, sem novidade (não é falha);
    - o conector não devolveu nada por erro ou recusa: falhou, com a mensagem.
+   A extensão que lê cada fonte traz a skill que diz como lê-la: `slack`, `jira`, `granola`, e `gmail`, `calendar` e `drive`,
+   as três da extensão Google. Ela só existe com a extensão ligada: siga-a se você a tem; sem ela, as linhas abaixo bastam.
    Por tipo de fonte:
-   - **Slack:** siga o prompt `slack`, que lê as threads também. Numa fonte de mensagens diretas, um registro por conversa
-     ativa, e o conteúdo dela não sai do Brain.
+   - **Slack:** leia as threads também: as respostas às mensagens da janela, e as que chegaram na janela a mensagens dos 7
+     dias anteriores. Numa fonte de mensagens diretas, um registro por conversa ativa, e o conteúdo dela não sai do Brain.
    - **Gmail:** a busca da fonte, somada à janela.
+   - **A agenda:** a lista dos eventos como ela veio, no JSON do conector, com o horário de cada um.
    - **Jira:** pagine até o fim. Numa fonte de janela, leia os comentários de cada cartão que veio. Numa fonte de estado
      (o universo inteiro, sem janela), grave um retrato estável, ordenado pela chave, sem nada que mude sozinho (nada de
      horário da leitura ou contagem de visitas).
-   - **Uma pasta ou um documento do Drive:** siga o prompt `drive`; confira a revisão antes de ler o conteúdo, e um
-     documento que o Drive não devolve conta como falha da fonte, não como inalterado.
+   - **Uma pasta ou um documento do Drive:** confira a revisão antes de ler o conteúdo, e leia só o que mudou. Um documento
+     que o Drive não devolve conta como falha da fonte, não como inalterado.
    - **Reuniões gravadas (Granola e afins):** liste as reuniões da janela, confira a revisão de cada uma antes de ler, e
      grave as notas e a transcrição juntas, como reunião.
    - **Um repositório:** `brain_sources.repos_fetch`, antes do dump; o Brain busca os commits e grava o que mudou.
