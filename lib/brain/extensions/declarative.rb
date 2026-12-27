@@ -24,6 +24,19 @@ module Brain
           Loader.new(registry, root).load unless root.nil? || ENV["BRAIN_CORE_ONLY"] == "1"
         end
 
+        # Every folder in the packages' folder, in name order, links to one too, which the reader refuses by name. The folder itself
+        # not being the owner's own refuses them all.
+        def folders(root)
+          stat = root.lstat
+          refuse :package_root unless stat.directory? && own?(stat)
+
+          root.children.select { it.symlink? || it.directory? }.sort
+        rescue Errno::ENOENT
+          []
+        rescue SystemCallError
+          refuse :package_root
+        end
+
         # What a package says, as a refusal may repeat it, between “ ”: short, on one line, with nothing a reader cannot see and
         # nothing that closes the quotation.
         def quote(text) = one_line(text).gsub(MARKS, "").truncate(QUOTE_MAX, omission: "…")

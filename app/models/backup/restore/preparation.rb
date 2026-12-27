@@ -57,6 +57,7 @@ class Backup::Restore::Preparation
       @job.update { it.merge!("pid" => Process.pid, "preparing" => true) }
       raise refused(:not_owner) unless Brain::Updater::Restore::Job.owner?(@state)
       Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
+      Backup::Restore::Packages.sweep
       step(:check) do
         raise refused(:linked, "#{swap.linked}/ is a link") if swap.linked
         wait_for_moves
@@ -138,6 +139,7 @@ class Backup::Restore::Preparation
 
       storage.mkpath(mode: 0o700)
       origin.write(storage:, files: staging.join("files"), primary: self.class.primary)
+      origin.write_packages(Backup::Restore::Packages.waiting(@state["id"]), plan["brought"].to_a)
       %w[ master.key credentials.yml.enc ].each do |name|
         secret = Backup::Restore.data_dir.join(name)
         staging.join(name).make_symlink(secret) if secret.exist?
@@ -177,6 +179,7 @@ class Backup::Restore::Preparation
       # First, as it may be what filled the disk the job is written on. A job that still cannot be is closed by the next look,
       # as nobody holds its lock any more (Restore::Reconciliation).
       FileUtils.rm_rf(staging) if @state["id"].to_s.match?(/\A\h+\z/)
+      Backup::Restore::Packages.discard(@state["id"])
       current = @job.read&.fetch("steps")&.find { |_, step| step["state"] == "running" }&.first
       @job.step(current, :failed) if current
       @job.finish(:failed, reason:, rollback: "none")

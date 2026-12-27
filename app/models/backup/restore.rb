@@ -49,9 +49,13 @@ class Backup::Restore
     def arrive
       return unless arrived?(state = job.read)
 
-      ApplicationRecord.transaction do
-        Closing.settle(state)
-        Run.close_restored(untouched_since: left_at(state))
+      # Not told live: no page listens before Brain answers, and what goes off has a link to its undo, which has no route yet. They are
+      # not to be drawn early: `/cable` would be left out, and the routes of Active Storage that Brain keeps shut would open.
+      Event.suppressing_turbo_broadcasts do
+        ApplicationRecord.transaction do
+          Closing.settle(state)
+          Run.close_restored(untouched_since: left_at(state))
+        end
       end
     end
 
@@ -138,7 +142,7 @@ class Backup::Restore
 
       def open_job(origin, owner)
         plan = { "version" => Update.installed_version, "name" => File.basename(File.readlink(Update.app_dir.join("current"))), "by" => owner, "memory" => Memory.reach,
-          "core" => Backup::Copy.core(ActiveRecord::Base.connection_db_config.database), **origin.plan }
+          "core" => Backup::Copy.core(ActiveRecord::Base.connection_db_config.database), "packages" => Packages.here, "brought" => origin.brought, **origin.plan }
         job.start(plan)
         Event.create! action: "restore_started", eventable_type: name, particulars: origin.plan.slice("at"), prov: "declarado", source: "painel",
           occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name

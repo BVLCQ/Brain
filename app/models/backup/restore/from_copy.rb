@@ -42,7 +42,17 @@ class Backup::Restore::FromCopy < Backup::Restore::Origin
   end
 
   # What the new folder takes.
-  def bytes = files.sum { it["size"] } + database.size * DATABASE_ROOM
+  def bytes = (files + package_files).sum { it["size"] } + database.size * DATABASE_ROOM
+
+  # Its packages that are not in this computer's folder.
+  def brought = Backup::Restore::Packages.missing(copy.packages.to_a)
+
+  def write_packages(folder, names)
+    package_files.each do |entry|
+      _, name, path = entry["path"].split("/", 3)
+      take(entry, folder.join(name, path), mode: 0o600) if names.include?(name)
+    end
+  end
 
   def write(storage:, files:, primary:)
     take(entry_of(Backup::Copy::DATABASE), storage.join(primary), mode: 0o600)
@@ -62,7 +72,9 @@ class Backup::Restore::FromCopy < Backup::Restore::Origin
 
     def later_version?(version) = Gem::Version.correct?(version.to_s) && Gem::Version.new(version.to_s) > Gem::Version.new(Brain::Constants::VERSION)
     def entry_of(path) = @list["entries"].find { it["path"] == path }
-    def files = @list["entries"].select { it["path"].start_with?("#{Backup::Copy::FILES}/") }
+    def files = under(Backup::Copy::FILES)
+    def package_files = under(Backup::Copy::PACKAGES)
+    def under(folder) = @list["entries"].select { it["path"].start_with?("#{folder}/") }
 
     # The files of the list are the files the rows name, one for one, but for those Brain had already lost when it copied.
     def judge_files

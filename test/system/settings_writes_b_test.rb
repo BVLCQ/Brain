@@ -351,6 +351,26 @@ class SettingsWritesBMobileSystemTest < MobileSystemTestCase
     assert Extension.on.exists?(name: "google")
   end
 
+  # The two longest things Backup says of an old copy: the last one with a package, and one Brain could not check, with a name of forty letters.
+  test "fits on a phone what Backup says of the old copies that stay for packages, with wide letters" do
+    machine, Health::Checks.machine = Health::Checks.machine, FakeHealthMachine.new
+    names = 2.times.map { |day| Backup::Work.new(folder: Backup::Folder.default.prepare, token: SecureRandom.hex(8), why: Backup::ASKED, clock: -> { day.days.ago }).shelve.name }
+    long = "pedidos_da_padaria_demo_da_segunda_loja_"
+    Run.create!(kind: Backup::KIND, status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner", arguments: { "folder" => Backup::Folder.current.to_s, "token" => "ab",
+      "why" => Backup::ASKED, "spared" => { names.first => { "last_call" => [ long ], "read" => true }, names.last => { "packages" => [ long, "agenda_demo" ], "read" => false } } })
+    visit settings_backup_path
+    assert_selector "[data-backup-spared]", text: "Sai no próximo backup, e é a última cópia com o pacote da extensão “#{long}”."
+    assert_selector "[data-backup-spared]", count: 2
+    [ page.method(:evaluate_script), ->(js) { with_wide_letters { page.evaluate_script(js) } } ].each do |measured|
+      assert_equal [], measured.call("[...document.querySelectorAll('main .card, main .card p, main .card li')].filter(it => it.getBoundingClientRect().right > innerWidth || it.scrollWidth > it.clientWidth + 1).map(it => it.outerHTML.slice(0, 120))")
+    end
+    assert_fits_with_wide_letters
+    assert_no_axe_violations
+  ensure
+    Health::Checks.machine.remove
+    Health::Checks.machine = machine
+  end
+
   # Auto-sync's card at 390×844 (P4-11a): the switches stacked, the time before the first shift a touch away, and the
   # switch turning by touch; keys are off on a phone (E-21).
   test "shows Auto-sync's card on Rotina at a phone's width, and turns it on by touch" do

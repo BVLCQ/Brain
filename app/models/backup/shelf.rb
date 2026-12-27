@@ -3,8 +3,11 @@
 class Backup::Shelf
   LOCK = "backup-shelf"
   # What came of the old copies: how many are gone from the disk, how many stayed because they hold something of the owner's,
-  # the names of those the disk did not let go whole, and those that stay for a document (Backup::Pruning::Spared).
-  Pruned = Data.define(:removed, :kept, :stuck, :spared)
+  # the names of those the disk did not let go whole, and those that stay for a document or a package (Backup::Pruning::Spared).
+  # And the packages that went with the last copy that had them (`lost`).
+  Pruned = Data.define(:removed, :kept, :stuck, :spared, :lost) do
+    def initialize(lost: [], **) = super
+  end
 
   attr_reader :folder
 
@@ -29,16 +32,17 @@ class Backup::Shelf
   def find(name) = copies.find { it.name == name }
 
   # Keeps this Brain's newest `keep` copies, `latest` always among them whatever the clock says, and takes away the older ones
-  # that hold only what Brain put in them and no document that would be lost with them: Backup::Pruning has the rule.
+  # that hold only what Brain put in them and no document or package that would be lost with them: Backup::Pruning has the rule.
   # `latest_read` says `latest` was read back just now, by whoever made it.
-  def prune(keep:, latest:, latest_read: false)
+  def prune(keep:, latest:, latest_read: false, warned: [])
     others = own.reject { it.name == latest.name }
-    leaving, spared = Backup::Pruning.new([ latest, *others ], keep:, source: @source || Backup::Source.new, latest_read:,
-      held: Backup::Restore.held_copies).call
+    leaving, spared, lost = Backup::Pruning.new([ latest, *others ], keep:, source: @source || Backup::Source.new, latest_read:,
+      held: Backup::Restore.held_copies, warned:).call
     outcomes = leaving.to_h { [ it.name, take_away(it) ] }
     @copies = nil
 
-    Pruned.new(removed: outcomes.values.count(:gone), kept: outcomes.values.count(:kept), stuck: outcomes.select { |_, came| came == :stuck }.keys, spared:)
+    Pruned.new(removed: outcomes.values.count(:gone), kept: outcomes.values.count(:kept), stuck: outcomes.select { |_, came| came == :stuck }.keys, spared:,
+      lost: lost.select { |name| leaving.any? { outcomes[it.name] != :kept && it.packages.to_a.include?(name) } })
   end
 
   # What copies cut short left behind, but for the runs still under way (`busy`, their tokens), and what an earlier deletion

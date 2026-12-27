@@ -105,8 +105,9 @@
     <% else %>
       <%= empty_state t(".empty"), @standing.weekly? ? t(".empty_next", at: settings_time(@standing.next_at)) : t(".empty_next_off") %>
     <% end %>
-    <% if @standing.spared.any? %>
-      <p class="text-sm" data-backup-extra><%= t(".extra", count: @standing.spared.size, size: backup_size(@standing.spared_bytes)) %></p>
+    <% { "extra" => false, "extra_packages" => true }.each do |key, for_packages| %>
+      <% count, bytes = @standing.spared_size(for_packages:) %>
+      <% if count.positive? %><p class="text-sm" data-backup-extra><%= t(".#{key}", count:, size: backup_size(bytes), most: Backup::Pruning::MOST_FOR_PACKAGES) %></p><% end %>
     <% end %>
     <% if @standing.newer.any? %>
       <p class="text-sm" data-backup-newer-size><%= t(".newer_size", count: @standing.newer.size, size: backup_size(@standing.newer_bytes)) %></p>

@@ -4,7 +4,7 @@ require "support/package_fixtures"
 # "Restaurar…" and "Voltar para a anterior" on Configurações › Backup (P6-05c; spec/06 §6; the owner's pick B of `cfg-backup`): the
 # gate that says what they do and binds it, who may, the live job through the restart, and how it ended.
 class RestorePagesTest < ActionDispatch::IntegrationTest
-  include MachineZone, GateLines, Restoring, PackageFixtures
+  include MachineZone, GateLines, Restoring, KeptBrain, PackageFixtures
 
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/configuracoes/backup" }.freeze
 
@@ -39,7 +39,16 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     first_start
     assert_not_equal signature, polled, "so the page that waited draws itself again"
 
+    # It is told some seconds after it ends, packages and all, and his page asks until then.
+    Backup::Restore.job.update { it["settled"] = false }
+    telling = polled
     get settings_backup_path
+    assert_select "[data-restore=done][data-controller=update-job][data-update-job-signature-value='#{telling}']"
+    Backup::Restore.job.update { it["settled"] = true }
+    assert_not_equal telling, polled
+
+    get settings_backup_path
+    assert_select "[data-restore=done][data-controller]", 0
     assert_select "[data-restore=done] [data-restore-outcome]", text: /Este Brain é o de #{at(copy.moment)}.*continua guardado inteiro/m
     kept = Backup::Restore.kept.sole
     assert_select "[data-restore-kept='#{kept.name}']", text: /até #{at(kept.moment)}. Ocupa \d/ do
@@ -275,6 +284,21 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
       get settings_backup_path
       assert_select "[data-restore-waiting]", 0
     end
+  end
+
+  test "says which packages came with the copy, and which did not, by the names that are theirs" do
+    Event.create! action: "restore_applied", eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today, presence: "system", actor_kind: "system",
+      particulars: { restore: "ab" * 6, packages: %w[ pedidos_demo ], packages_left: [ "agenda_demo", "<b>solta" ], packages_failed: [ "caderno_demo" ] }
+    keep_a_brain
+    sign_in_as_owner
+    get settings_backup_path
+    assert_select "[data-restore-packages=packages]", text: /Vieram da cópia, desligadas, estas extensões: “pedidos_demo”/
+    assert_select "[data-restore-packages=packages_left]", text: /Não vieram da cópia.*: “agenda_demo” e “<b>solta”/
+    assert_select "[data-restore-packages=packages_failed]", text: /algo falhou no Brain ao trazê-las: “caderno_demo”.*o resto da restauração está completo/
+    assert_select "[data-restore-packages] b", 0
+
+    travel_to((Backup::Restore::Closing::TOLD_FOR + 1.day).from_now) { get settings_backup_path }
+    assert_select "[data-restore-packages]", 0
   end
 
   test "says what stayed closed, with the way to turn each on, until it is on; and offers nothing where there is no install" do

@@ -1,8 +1,8 @@
 <%# The last restore (Backup::Restore::Told): its steps while it runs, followed through the restart by the updater's poll; then
     how it ended, what stayed closed with the way to each, and the Brains there are to go back to. %>
+<% followed = { controller: "update-job", update_job_url_value: settings_backup_path(format: :json), update_job_signature_value: restore_signature(restore) } %>
 <% if restore.running? %>
-  <%= tag.section class: "card border border-base-300 bg-base-100", aria: { labelledby: "restore-job" }, data: { restore_job: true, controller: "update-job",
-    update_job_url_value: settings_backup_path(format: :json), update_job_signature_value: restore_signature(restore) } do %>
+  <%= tag.section class: "card border border-base-300 bg-base-100", aria: { labelledby: "restore-job" }, data: { restore_job: true, **followed } do %>
     <div class="card-body gap-3">
       <h2 id="restore-job" class="font-semibold"><%= t(".job", at: restore.at) %></h2>
       <ul class="steps steps-vertical" aria-live="polite">
@@ -21,7 +21,7 @@
     </div>
   <% end %>
 <% elsif (restore.finding && !in_list) || restore.kept.any? || restore.left || refusal %>
-  <section class="card border border-base-300 bg-base-100" aria-labelledby="restore-last" data-restore="<%= restore.finding&.reason %>">
+  <%= tag.section class: "card border border-base-300 bg-base-100", aria: { labelledby: "restore-last" }, data: { restore: restore.finding&.reason.to_s, **(restore.being_told? ? followed : {}) } do %>
     <div class="card-body gap-3 text-sm">
       <h2 id="restore-last" class="text-lg font-semibold"><%= t(".title") %></h2>
       <% if refusal %><div role="alert" class="alert alert-soft alert-error" data-restore-refusal data-live-until-asked><span><%= refusal %></span></div><% end %>
@@ -42,6 +42,9 @@
         </div>
       <% end %>
       <% if restore.set.any? %><p class="wrap-anywhere" data-restore-set><%= gate_line(Gate::Line.say("configurations.backup.restore.set", what: Gate::Line.join(Backup::Restore::Openings.lines(restore.set)))) %></p><% end %>
+      <% restore.packages.each do |key, names| %>
+        <p class="wrap-anywhere" data-restore-packages="<%= key %>"><%= gate_line(Gate::Line.say("configurations.backup.restore.#{key}", what: Gate::Line.sentence(names.map { Gate::Line.theirs(it) }))) %></p>
+      <% end %>
       <% if restore.kept.any? %>
         <%# As the copies below: the keys walk them once the focus is in the list, and the newest starts selected. %>
         <ul class="flex flex-col gap-3" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate" data-navigable-list-selection-attribute-value="data-selected"
@@ -62,5 +65,5 @@
         </ul>
       <% end %>
     </div>
-  </section>
+  <% end %>
 <% end %>

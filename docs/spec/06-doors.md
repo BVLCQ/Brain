@@ -245,6 +245,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
     written ([`01`](01-architecture.md) §8).
   - The Active Storage files.
   - A JSONL export of `events`.
+  - The packages of the declarative extensions (`<data>/extensions/`, #372), as text.
   - The settings and preferences. J-04 and B-12 ask for the owner's setup, not only files.
   - A manifest of path, size and sha256.
 - **The live database's files are SQLite's alone** (issue #89, [ADR-0001](../adr/0001-active-record-is-the-truth.md)'s
@@ -252,8 +253,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - The snapshot is made by `VACUUM INTO`, on a connection of the `sqlite3` gem, into a file of its own. The archive,
     the size and the sha256 of the manifest read **that file**, never the live one.
   - No code opens, reads, copies, digests or archives a live `*.sqlite3`, `-wal` or `-shm` as a plain file, so none
-    walks `<data>/` or `<data>/storage/` whole: the archive names what goes in (the snapshot, `<data>/files/`, the rest
-    of the list above).
+    walks `<data>/` or `<data>/storage/` whole: the archive names what goes in (the snapshot, `<data>/files/`,
+    `<data>/extensions/`, the rest of the list above).
   - The snapshot counts only once it opens and passes `integrity_check`. When SQLite refuses it (`VACUUM INTO` stops at
     a damaged page) or the check fails, the backup failed and says so. There is no second way to copy, and the older
     copies stay: a failed run prunes none.
@@ -266,10 +267,16 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   write backups to arbitrary filesystem paths.
 - **As built (P6-05a, [ADR-0025](../adr/0025-the-readings-of-the-backup.md)).**
   - A copy is a live job (`Backup`): database, files, history, setup, list, check, and the rename that gives it its name.
-    It is a folder with `brain.sqlite3`, `arquivos/`, `historico.jsonl`, `configuracao.json` and `manifest.json`. A cut at
+    It is a folder with `brain.sqlite3`, `arquivos/`, `historico.jsonl`, `configuracao.json`, `extensoes/` and `manifest.json`. A cut at
     any point leaves no folder of a copy's name that is not whole, and the older copies as they were.
   - The files are those the snapshot's rows name. One added meanwhile is out, with its row; one that left meanwhile makes
     Brain take the database again.
+  - **The declarative extensions' packages** (#372, ADR-0025 item 30) are read as a start of Brain reads them. One that holds a link, a
+    stray or a too large file is left out, and the step, the list and the restore's gate name it. A copy with packages is of
+    format 2, which a Brain from before them says that it cannot read and leaves alone; one with none is of format 1. While an
+    extension has a row and the last copy is without its package, the newest copy with it stays beyond the owner's number, and the page
+    says why; at most three that read back stay for packages alone, and the last copy with a package beyond them goes only at the
+    backup after the one that names it.
   - Configurações › Backup (the owner's pick B) has the last copy first, then the folder, the day, the time and how many are
     kept (4, 8 or 12), then the copies with "Mostrar na pasta". The folder and the schedule are the owner's in person: no
     command, and the model refuses a relayed voice.
@@ -311,6 +318,11 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - **Then it** (`Backup::SettleRestoreJob`, `Backup::Restore::Outcome`) tells it once in Atividade,
     takes from the kept Brain the account of what the memory server holds and asks for one sync (never while memory is off in
     either Brain, nor to a host the one that was there did not send to), and writes the search index again.
+  - **The packages of the declarative extensions** (`Backup::Restore::Packages`, ADR-0025 item 30). Their folder does not switch: of the
+    copy's, those with nothing of their name in it are put there once the restore is told, each judged as at an install. What is
+    there stays as it is. They come off, the way back included, and Brain starts once more to show them, when nothing is at work. The
+    gate says which come, which stay as they are today and which the copy is without, or that a copy from before #372 has none, or
+    that Brain cannot open the folder of this computer, and then none comes and all the rest is restored; the page says which came and which did not.
   - The copies newer than the restored one stay until the owner deletes them. The page marks them and says what they take.
     Those made before a restore are outside the owner's number: of the tries that failed the newest stays, and the next backup
     takes the others.

@@ -3,7 +3,7 @@
 # after the switch, every five minutes (Backup::Schedule.tick), and before another copy or restore starts, always under the
 # backup's lock, so never twice at once.
 #
-# One that went live has three things to follow it. The search index came with its rows, whole or not (issue #112), and **is
+# One that went live brings the copy's packages that are not here (Backup::Restore::Packages), and has three things to follow it. The search index came with its rows, whole or not (issue #112), and **is
 # written again** (Search.rebuild). The other two are the memory server's, which was not switched with the databases:
 #
 # - **the account of what that server holds** (Memory::Document) is taken from the Brain that was there. The copy's own says
@@ -32,11 +32,13 @@ module Backup::Restore::Outcome
           Backup::Restore::Closing.settle(state)
           begin_on_these_databases(state)
           Backup::Restore::Beside.follow(state)
+          packages = Backup::Restore::Packages.place(state)
         end
-        tell_once(verb, state) { take_the_servers_account(state) if applied }
+        tell_once(verb, state, **packages.to_h) { take_the_servers_account(state) if applied }
         asked = applied && ask_for_a_sync(state)
         Search::RebuildJob.perform_later if applied
-        job.update { |ended| ended.merge!("settled" => true, "memory" => asked || nil) }
+        job.update { |ended| ended.merge!("settled" => true, "memory" => asked || nil, "packages" => packages.to_h[:packages]) }
+        Backup::Restore::Packages.discard(state["id"])
         Run.requeue_waiting
         # Those the switch left out of the start come back, in whichever Brain it is.
         Extension::NativesJob.perform_later if Extension::Natives.state.restore
@@ -68,12 +70,12 @@ module Backup::Restore::Outcome
       end
 
       # The event says which restore it tells, so one cut before the job was closed is not told twice.
-      def tell_once(verb, state)
+      def tell_once(verb, state, **more)
         ApplicationRecord.transaction do
           next if Event.where(action: VERBS.values).exists?([ "json_extract(particulars, '$.restore') = ?", state["id"] ])
 
           yield
-          tell verb, state
+          tell verb, state, **more
         end
       end
 
@@ -83,11 +85,11 @@ module Backup::Restore::Outcome
         nil
       end
 
-      def tell(verb, state)
+      def tell(verb, state, **more)
         Event.create! action: verb, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system",
           particulars: { restore: state["id"], at: state.dig("plan", "at"), safety: state.dig("plan", "safety"), reason: state["reason"], rollback: state["rollback"],
-                         start_failed: (true if state["start_failed"]), newer: (state.dig("plan", "newer").presence if state["status"] == "succeeded") }.compact
+                         start_failed: (true if state["start_failed"]), newer: (state.dig("plan", "newer").presence if state["status"] == "succeeded"), **more }.compact
       end
 
       # Without it, Brain goes on with the copy's own account: the sync sends what it says is missing.

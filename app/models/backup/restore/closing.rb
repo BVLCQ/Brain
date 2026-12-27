@@ -17,7 +17,7 @@ class Backup::Restore::Closing
       leaving = the_one_that_left(state)
       Current.set(presence: "system") do
         ApplicationRecord.transaction do
-          openings = Backup::Restore::Openings.new(Backup::Restore::Side.live.remember, leaving, back: state.dig("plan", "files_from").present?)
+          openings = Backup::Restore::Openings.new(Backup::Restore::Side.live.remember, leaving, back: state.dig("plan", "files_from").present?, brought: state.dig("plan", "brought").to_a)
           changed = openings.to_write
           # The consent to the copies' folder is today's too, whatever moving the folder made of it.
           changed["door:#{Backup::KIND}"] = openings.rows["door:#{Backup::KIND}"] if changed.key?("backup_settings")

@@ -162,7 +162,7 @@ class BackupTest < ActiveSupport::TestCase
 
     run = acting_as(:owner) { Backup.start_now }
     run.execute_now
-    assert_equal({ first.name => { "documents" => [ ActiveStorage::Blob.find_by!(filename: "sumiu.md").id ], "versions" => [], "read" => true } }, run.reload.arguments["spared"])
+    assert_equal({ first.name => { "documents" => [ ActiveStorage::Blob.find_by!(filename: "sumiu.md").id ], "versions" => [], "packages" => [], "last_call" => [], "read" => true } }, run.reload.arguments["spared"])
     assert_equal [ [ 1, [ "sumiu.md" ] ], [ 0, [] ], true ], Backup::Standing.new.spared.fetch(first.name).then { [ it.documents.deconstruct, it.versions.deconstruct, it.read ] }
     assert_match "Uma cópia antiga ficou além do número, por um documento que não estava inteiro no Brain.", run.steps.find { it.key == "shelve" }.message
 

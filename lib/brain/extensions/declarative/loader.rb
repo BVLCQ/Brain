@@ -26,20 +26,7 @@ module Brain
         end
 
         private
-          # Every folder in the packages' folder, in name order. The folder itself not being the owner's own is the one
-          # refusal that leaves them all out.
-          def folders
-            attempt do
-              stat = @root.lstat
-              Declarative.refuse :package_root unless stat.directory? && Declarative.own?(stat)
-
-              @root.children.select { it.symlink? || it.directory? }.sort
-            rescue Errno::ENOENT
-              []
-            rescue SystemCallError
-              Declarative.refuse :package_root
-            end || []
-          end
+          def folders = attempt { Declarative.folders(@root) } || []
 
           # What the block answers, or nil when it fails, whatever way: a stack that ends is no StandardError. What runs
           # once it failed has the same bad input in hand, so `leave_out` takes any bytes. No `folder` is the packages' own.

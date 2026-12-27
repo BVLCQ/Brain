@@ -54,7 +54,8 @@ module Brain
         def linked = PLACES.find { live(it).symlink? }
 
         # Everything the renames need, judged before the first one, and the kept folder with its note (`until`, when Brain
-        # stopped, and `core`, the Core's versions its databases have). A Brain with no document yet has no files/.
+        # stopped, and `core`, the Core's versions its databases have, and `packages`, the
+        # declarative ones there were). A Brain with no document yet has no files/.
         def open_kept!(note = {})
           raise Unresolvable.new(:mismatch, "#{live(linked)} is a link") if linked
 

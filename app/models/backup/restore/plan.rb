@@ -43,7 +43,7 @@ class Backup::Restore::Plan
   end
 
   def lines
-    @lines ||= [ say(back? ? :kept : :copy, name: Gate::Line.id(name), at: at(origin.moment)), newer_copy, incomplete, *losses, *switches, say(:keeps), say(:restarts), (keys unless back?) ].compact
+    @lines ||= [ say(back? ? :kept : :copy, name: Gate::Line.id(name), at: at(origin.moment)), newer_copy, incomplete, *losses, *switches, *packages, say(:keeps), say(:restarts), (keys unless back?) ].compact
   end
 
   def start(by:)
@@ -77,7 +77,7 @@ class Backup::Restore::Plan
     def name = origin.plan.values_at("copy", "files_from").compact.first
 
     def compare(live, other)
-      @openings = Backup::Restore::Openings.new(other.remember, live, back: back?)
+      @openings = Backup::Restore::Openings.new(other.remember, live, back: back?, brought: origin.brought)
       @gone, @returns, changed, @together = {}, 0, Set.new, Set.new
       said = live.spoken_of(since: live.parted_from(other)).group_by { |type, _| table_of(type) }.transform_values { |of| of.map(&:last) }
 
@@ -155,6 +155,23 @@ class Backup::Restore::Plan
         (say(:unread_rules, agents: sentence(@openings.unread_rules.sort)) if @openings.unread_rules.any?) ]
     end
 
+    # The packages of the declarative extensions: their folder does not switch, so what comes is what is not there.
+    def packages
+      return [] if back?
+      return [ say(:packages_none) ] if origin.copy.packages.nil?
+
+      left = { packages_left: origin.copy.packages_left }
+      return names_of(packages_unreadable: origin.copy.packages, **left) if Backup::Restore::Packages.unreadable?
+
+      comes = origin.brought
+      taken, stays = (origin.copy.packages - comes).partition { Backup::Restore::Packages.taken?(it) }
+      names_of(packages_come: comes, packages_stay: stays, packages_taken: taken, **left)
+    end
+
+    def names_of(lines)
+      lines.filter_map { |line, names| say(line, what: sentence(names.map { Gate::Line.theirs(it) })) if names.any? }
+    end
+
     # Memory's keys go with its settings: today's, when he has any.
     def keys
       return say(:keys_today) if @openings.kept_keys?
@@ -169,11 +186,7 @@ class Backup::Restore::Plan
       say(:at, day: local.to_date, time: Gate::Line.id(local.strftime("%H:%M")))
     end
 
-    # "a, b e c", each a line of its own or somebody's word.
-    def sentence(items)
-      *rest, last = items
-      rest.any? ? Gate::Line.join([ Gate::Line.join(rest), last ], I18n.t("support.array.last_word_connector")) : last
-    end
+    def sentence(items) = Gate::Line.sentence(items)
 
     def say(key, **) = Gate::Line.say("restores.gate.#{key}", **)
 end

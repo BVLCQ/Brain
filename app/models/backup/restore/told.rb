@@ -9,6 +9,13 @@ class Backup::Restore::Told
 
   def available? = Backup::Restore.availability.call
   def running? = state.present? && Backup::Restore.under_way?
+  # How long after it ended the page still waits for it to be told: two of the five-minute looks that do it.
+  TOLD_BY = 10.minutes
+
+  # It ended, and what it came to is not told yet, some seconds later (Outcome.settle): its packages come only then.
+  def being_told?
+    !running? && Backup::Restore.unsettled? && state["finished_at"].present? && Time.iso8601(state["finished_at"]).after?(TOLD_BY.ago)
+  end
   # With its record lost or unreadable there is no step to show, and the Brains to go back to are there all the same.
   def steps = Brain::Updater::Restore::Job::STEPS.map { [ it, state.to_h.dig("steps", it, "state") || "pending" ] }
   # It is waiting for a file of his on its way into Brain, or back: before it prepares anything (Preparation), or before it stops
@@ -38,5 +45,9 @@ class Backup::Restore::Told
   # The space a kept Brain takes, which only he lets go.
   def size_of(kept) = kept.folder.find.sum { it.lstat.file? ? it.lstat.size : 0 }
   def set = Array(Backup::Restore::Closing.told["kept"]).index_with(nil)
+  # The copy's packages that came, and those that did not, by the event that told it, for as long as what is off is said.
+  def packages
+    @packages ||= Event.where(action: "restore_applied").order(:id).last.then { it&.created_at&.after?(Backup::Restore::Closing::TOLD_FOR.ago) ? it.particulars.slice("packages", "packages_left", "packages_failed") : {} }
+  end
   def closed = @closed ||= Backup::Restore::Closing.standing
 end

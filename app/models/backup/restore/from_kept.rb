@@ -2,7 +2,7 @@
 # migration never touches the kept one. Its files are not copied: the very folder that was live goes back in the switch, with
 # all that was in it, the drafts of a drop that was cut and files no row names included.
 #
-# Until when it was the owner's Brain, and which of the Core's versions it has, is in the note the switch left beside it
+# Until when it was the owner's Brain, which of the Core's versions it has and which packages there were, is in the note the switch left beside it
 # (Swap::NOTE), never in the folder's own date, which moves whenever something in it does. With the note gone it has no date.
 class Backup::Restore::FromKept < Backup::Restore::Origin
   attr_reader :folder
@@ -50,6 +50,11 @@ class Backup::Restore::FromKept < Backup::Restore::Origin
     Backup::Source.open(database) { it.execute("VACUUM INTO ?", [ storage.join(primary).to_s ]) }
     storage.join(primary).chmod(0o600)
   end
+
+  # What came to the packages' folder since it was kept: a switch of its own that says on spoke of no such text. The folder does not
+  # switch, so there is nothing to write.
+  def brought = note["packages"].is_a?(Array) ? Backup::Restore::Packages.here - note["packages"] : []
+  def write_packages(_folder, _names) = nil
 
   private
     def database = folder.join("storage", Backup::Restore::Preparation.primary)

@@ -205,12 +205,12 @@ module Extension::Natives
       :done
     end
 
-    private
-      # What the restart that loads them would cut: a run some process has, or a file of the owner's on its way into Brain or back.
-      def something_at_work?
-        Run.where(id: Run::Lock.ids).any? { Run::Lock.held?(it) } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
-      end
+    # What the restart that loads an extension would cut: a run some process has, or a file of the owner's on its way into Brain or back.
+    def something_at_work?
+      Run.where(id: Run::Lock.ids).any? { Run::Lock.held?(it) } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
+    end
 
+    private
       # Between a restore's switch and its being told the file is still for the Brain it may go back to (follow_rows).
       def write_file(&) = (state.update(&) unless Backup::Restore.arrived?(Backup::Restore.job.read))
 

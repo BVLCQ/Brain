@@ -11,10 +11,11 @@
 # and neither is its row. One deleted or moved meanwhile makes Brain take the database again, so the copy is always one
 # moment: the last snapshot's.
 class Backup::Work
-  STAGES = %w[ database files events settings manifest check ].freeze
+  STAGES = %w[ database files events settings packages manifest check ].freeze
   PARTIAL, LEAVING = ".brain-backup-parcial", ".brain-backup-saindo"
   # What is in the folder of a copy half made, and in one that lost its list.
-  HALF_MADE = [ "copia", "progress.json", "progress.novo", Backup::Copy::DATABASE, Backup::Copy::EVENTS, Backup::Copy::SETTINGS, Backup::Copy::FILES ].freeze
+  HALF_MADE = [ "copia", "progress.json", "progress.novo", Backup::Copy::DATABASE, Backup::Copy::EVENTS, Backup::Copy::SETTINGS,
+    Backup::Copy::FILES, Backup::Copy::PACKAGES ].freeze
   # How many times a file that left makes Brain take the database again; past them the copy names it as missing.
   SNAPSHOTS = 3
   # Room left on the disk beyond what a copy takes.
@@ -261,18 +262,35 @@ class Backup::Work
       entry(Backup::Copy::SETTINGS)
     end
 
+    # The declarative extensions' packages, from the very texts that were read and never from the files again.
+    def packages
+      raise Errno::EIO if place.join(Backup::Copy::PACKAGES).exist? && Backup::Eraser.new(place.join(Backup::Copy::PACKAGES)).call.positive?
+      report = { "names" => [], "left" => [], "entries" => [] }
+
+      Backup::Packages.each do |name, texts|
+        report[texts ? "names" : "left"] << name
+        texts&.each do |path, text|
+          relative = File.join(Backup::Copy::PACKAGES, name, path)
+          place.join(relative).dirname.mkpath(mode: 0o700)
+          File.open(place.join(relative), File::WRONLY | File::CREAT | File::EXCL, 0o600) { it.binmode.write(text) }
+          report["entries"] << entry(relative)
+        end
+      end
+      report
+    end
+
     # The list of what the copy is, written last, once everything it names is on the disk and not in a cache.
     def manifest
       fresh(Backup::Copy::MANIFEST)
       @durable.tree(place)
-      database, files = progress.values_at("database", "files")
-      entries = [ entry(Backup::Copy::DATABASE), progress["events"], progress["settings"], *files["entries"] ]
+      database, files, packages = progress.values_at("database", "files", "packages")
+      entries = [ entry(Backup::Copy::DATABASE), progress["events"], progress["settings"], *packages["entries"], *files["entries"] ]
 
       write_flushed(place.join(Backup::Copy::MANIFEST), JSON.pretty_generate(
-        "format" => Backup::Copy::FORMAT, "mark" => Backup.mark, "token" => @token, "why" => @why, "moment" => database["moment"],
+        "format" => packages["names"].any? ? Backup::Copy::WITH_PACKAGES : Backup::Copy::FORMAT, "mark" => Backup.mark, "token" => @token, "why" => @why, "moment" => database["moment"],
         "brain" => Brain::Constants::VERSION, "schema" => Backup::Copy.schema(place.join(Backup::Copy::DATABASE)), "core" => Backup::Copy.core(place.join(Backup::Copy::DATABASE)),
         "events" => database["events"], "rows" => Backup::Export.rows(place.join(Backup::Copy::DATABASE)),
-        "missing" => files["missing"], "changed" => files["changed"], "bytes" => entries.sum { it["size"] }, "entries" => entries))
+        "packages" => packages["names"], "packages_left" => packages["left"], "missing" => files["missing"], "changed" => files["changed"], "bytes" => entries.sum { it["size"] }, "entries" => entries))
       { "files" => files["entries"].size }
     end
 

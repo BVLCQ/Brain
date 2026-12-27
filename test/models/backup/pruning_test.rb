@@ -89,10 +89,10 @@ class Backup::PruningTest < ActiveSupport::TestCase
 
     # Whole in Brain again, though in no copy that stays.
     stored_path("dois").binwrite("conteúdo de dois")
-    assert_empty Backup::Pruning.new([ latest, *shelf.own.reject { it.name == latest.name } ], keep: 4, source:).call.last
+    assert_empty Backup::Pruning.new([ latest, *shelf.own.reject { it.name == latest.name } ], keep: 4, source:).call.second
     [ "outra coisa", "conteúdo de sete" ].each do |edited|
       stored_path("dois").write(edited)
-      assert_equal 1, Backup::Pruning.new([ latest, *shelf.own.reject { it.name == latest.name } ], keep: 4, source:).call.last.size, "edited to #{edited}"
+      assert_equal 1, Backup::Pruning.new([ latest, *shelf.own.reject { it.name == latest.name } ], keep: 4, source:).call.second.size, "edited to #{edited}"
     end
     writing { it.execute("DELETE FROM active_storage_blobs WHERE key = 'dois'") }
     assert_equal 1, shelf.prune(keep: 4, latest:).removed
@@ -250,7 +250,7 @@ class Backup::PruningTest < ActiveSupport::TestCase
     stored_path("um").delete
     copies.third.path.join("historico.jsonl").write("x")
     [ copies.fourth, copies.fifth ].each { FileUtils.rm_rf(it.path.join("arquivos")) }
-    assert_equal [ copies.second.name ], Backup::Pruning.new(shelf.own, keep: 4, source:).call.last.map { it.copy.name }
+    assert_equal [ copies.second.name ], Backup::Pruning.new(shelf.own, keep: 4, source:).call.second.map { it.copy.name }
   end
 
   test "a document with no checksum is known by its place" do

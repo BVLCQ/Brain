@@ -29,8 +29,17 @@ class Backup::Steps
     speak { through(:events).dig("database", "events", "count")&.then { |count| I18n.t("backups.steps.events", count:) } }
   end
 
+  # The setup, and the declarative extensions' packages with it.
   def settings
-    speak { through(:settings) && nil }
+    speak do
+      report = through(:packages)["packages"]
+      next if report.nil?
+
+      names, left = report.values_at("names", "left")
+      raise Run::Warning, I18n.t("backups.steps.packages_left", count: left.size, names: Backup.in_words(left.first(Backup::NAMED), left.size)) if left.any?
+
+      I18n.t("backups.steps.packages", count: names.size) if names.any?
+    end
   end
 
   def manifest
@@ -50,7 +59,7 @@ class Backup::Steps
       pruned = prune(copy)
       gone = (I18n.t("backups.steps.pruned", count: pruned.removed) if pruned&.removed.to_i.positive?)
       said = [ done, gone, *what_stayed(pruned) ].compact.join(" ")
-      raise Run::Warning, said if pruned.nil? || pruned.kept.positive? || pruned.stuck.any?
+      raise Run::Warning, said if pruned.nil? || pruned.kept.positive? || pruned.stuck.any? || pruned.lost.any? || pruned.spared.any? { it.last_call.any? }
 
       said
     end
@@ -88,25 +97,38 @@ class Backup::Steps
     end
 
     # A new copy is good whatever happens to the older ones: nil when they could not be taken away. The run keeps which ones
-    # stay for a document, for the page (Backup::Standing#spared).
+    # stay for a document or a package, for the page (Backup::Standing#spared).
     def prune(copy)
       pruned = Run::Lock.hold_kind(Backup::Shelf::LOCK) do
-        Backup::Shelf.new(folder).prune(keep: Backup::Settings.current.keep, latest: copy, latest_read: work.read_back?)
+        Backup::Shelf.new(folder).prune(keep: Backup::Settings.current.keep, latest: copy, latest_read: work.read_back?, warned:)
       end
-      run.update!(arguments: run.arguments.merge("spared" => pruned.spared.to_h { [ it.copy.name, it.to_h.slice(:documents, :versions, :read).stringify_keys ] }))
+      run.update!(arguments: run.arguments.merge("spared" => pruned.spared.to_h { [ it.copy.name, it.to_h.slice(:documents, :versions, :packages, :last_call, :read).stringify_keys ] }))
       pruned
     rescue SystemCallError, SQLite3::Exception => error
       Rails.error.report(error, handled: true, context: { run: run.id })
       nil
     end
 
+    # The packages the backup before this one said would go with this.
+    def warned
+      Backup::Standing.pruned_in(run.arguments["folder"]).where.not(id: run.id).last&.arguments.to_h["spared"].to_h.values.flat_map { it["last_call"].to_a }
+    end
+
     def what_stayed(pruned)
       return [ I18n.t("backups.steps.prune_failed") ] if pruned.nil?
 
       [ (I18n.t("backups.steps.older_stay", count: pruned.kept) if pruned.kept.positive?),
-        (I18n.t("backups.steps.spared", count: pruned.spared.size) if pruned.spared.any?),
+        *spared_for(pruned.spared),
+        packages_said("package_last", pruned.spared.flat_map(&:last_call)), packages_said("package_gone", pruned.lost),
         (I18n.t("backups.steps.stuck", count: pruned.stuck.size, names: pruned.stuck.to_sentence) if pruned.stuck.any?) ]
     end
+
+    def spared_for(spared)
+      documents, packages = spared.reject { it.last_call.any? }.partition { it.documents.any? || it.versions.any? }
+      [ (I18n.t("backups.steps.spared", count: documents.size) if documents.any?), (I18n.t("backups.steps.spared_packages", count: packages.size) if packages.any?) ]
+    end
+
+    def packages_said(key, names) = (I18n.t("backups.steps.#{key}", count: names.size, names: Backup.in_words(names, names.size)) if names.any?)
 
     # A copy canceled while a step worked takes what it left with it; one canceled between two steps waits for the look
     # (Backup::Schedule.tick). What went wrong is logged by its kind alone: the system's message carries the path, and so a

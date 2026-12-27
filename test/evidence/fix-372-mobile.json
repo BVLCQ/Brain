@@ -1,0 +1,26 @@
+{
+  "name": "fix-372-mobile",
+  "description": "#372 at a phone's width (390): the same three, with no sideways scroll.",
+  "seed": "The same as fix-372.json, built again.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/session/new?code=evidencia-fix-372"},
+    {"goto": "/configuracoes/backup"},
+    {"wait_for": "[data-command=backup-restore]"},
+    {"expect_text": "os pacotes das extensões declarativas"},
+    {"screenshot": "fix-372-o-que-vai-celular"},
+    {"click": "[data-backup-copies] li:first-child [data-command=backup-restore]"},
+    {"wait_for": "dialog#gate-dialog[open]"},
+    {"expect_text": "Vêm da cópia, desligadas, estas extensões declarativas"},
+    {"expect_text": "O pacote destas extensões já está neste computador"},
+    {"expect_text": "Esta cópia está sem o pacote destas extensões"},
+    {"screenshot": "fix-372-portao-celular"},
+    {"click": "dialog#gate-dialog [data-command=gate-submit]"},
+    {"wait_for": "[data-restore=done]", "timeout": 180000},
+    {"wait_for": "[data-restore-packages=packages]", "timeout": 20000},
+    {"expect_text": "Vieram da cópia, desligadas, estas extensões"},
+    {"screenshot": "fix-372-restaurado-celular"}
+  ]
+}

@@ -25,28 +25,31 @@ module BackupsHelper
 
   # How many there are of how many he asked for, and how many more stay.
   def backup_copies_title(standing, keep)
-    beyond, spared = standing.beyond, standing.spared.size
+    beyond, spared = standing.beyond, standing.spared.values.count { !it.for_packages_alone? }
     return t("configurations.backup.show.copies", count: standing.kept, keep:) if beyond.zero?
 
     t(beyond == spared ? "copies_spared" : "copies_beyond", scope: "configurations.backup.show", count: beyond, kept: standing.kept - beyond, keep:)
   end
 
-  # Why an old copy stayed: the documents it stays for, the first by name, and those it only has the last version of.
+  # Why an old copy stayed: the documents it stays for, the first by name, those it only has the last version of, and the packages.
   def backup_spared_note(spared)
-    documents, versions = spared.documents, spared.versions
-    return backup_spared_words("spared_unread", documents.count + versions.count, (versions.names + documents.names).uniq) unless spared.read
+    documents, versions, packages = spared.documents, spared.versions, spared.packages
+    package_words = backup_spared_words(spared.read ? "spared_package" : "spared_package_unread", packages.size, packages.first(Backup::NAMED)) if packages.any?
+    return backup_spared_words("spared_last", spared.last_call.size, spared.last_call) if spared.last_call.any?
+    return package_words if spared.for_packages_alone?
+    return [ backup_spared_words("spared_unread", documents.count + versions.count, (versions.names + documents.names).uniq), package_words ].compact.join(" ") unless spared.read
 
     [ (backup_spared_words("spared_read", documents.count, documents.names) if documents.count.positive?),
-      (backup_spared_words(documents.count.positive? ? "spared_version_too" : "spared_version", versions.count, versions.names) if versions.count.positive?) ].compact.join(" ")
+      (backup_spared_words(documents.count.positive? ? "spared_version_too" : "spared_version", versions.count, versions.names) if versions.count.positive?), package_words ].compact.join(" ")
   end
 
   def backup_spared_words(key, count, names)
-    t(key, scope: "configurations.backup.show", count:, names: Backup.in_words(names, count))
+    t(key, scope: "configurations.backup.show", count:, names: Backup.in_words(names, count), most: Backup::Pruning::MOST_FOR_PACKAGES)
   end
 
   # What the page's poll compares: a step moved on, or the wait for a file of his began or ended.
   def restore_signature(restore)
-    [ update_signature(restore.state), ("moving" if restore.waiting_for_a_move?) ].compact.join("-")
+    [ update_signature(restore.state), ("moving" if restore.waiting_for_a_move?), ("telling" if restore.being_told?) ].compact.join("-")
   end
 
   # Where he turns on again what stayed closed after a restore (Backup::Restore::Closing's keys).

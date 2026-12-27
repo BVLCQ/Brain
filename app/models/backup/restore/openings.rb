@@ -15,8 +15,9 @@ class Backup::Restore::Openings
   SET_ONCE = [ *ALWAYS, "auto_sync" ].freeze
 
   # `leaving` is nil for a Brain nobody can read any more: nothing is known to be on in it, so nothing is.
-  def initialize(arriving, leaving, back:)
-    @arriving, @leaving, @back = arriving, leaving, back
+  # `brought` are the packages the Brain he goes by did not have (Packages): their extensions were not running in it, whatever its rows say.
+  def initialize(arriving, leaving, back:, brought: [])
+    @arriving, @leaving, @back, @brought = arriving, leaving, back, brought.map { "extension:#{it}" }
   end
 
   # Each opening of the one that comes, as it is to be.
@@ -88,10 +89,14 @@ class Backup::Restore::Openings
   private_class_method :door
 
   private
-    def live = @live ||= @leaving ? @leaving.openings.to_h { |key, row| [ key, held?(key) ? row : { **row, "on" => false } ] } : {}
+    def live
+      @live ||= @leaving ? @leaving.openings.to_h { |key, row| [ key, held?(key) ? row : { **row, "on" => false } ] }.then { @back ? it : without_brought(it) } : {}
+    end
+
+    def without_brought(openings) = openings.to_h { |key, row| [ key, @brought.include?(key) ? { **row, "on" => false } : row ] }
 
     def said
-      @said ||= @back && @leaving&.last_closing ? @arriving.openings.merge(words) : live
+      @said ||= @back && @leaving&.last_closing ? without_brought(@arriving.openings).merge(words) : live
     end
 
     def on?(openings, key) = !!openings.dig(key, "on")

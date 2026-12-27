@@ -3,7 +3,8 @@
 **Status:** accepted (interpretation of C-11, J-04, N-12, P-16, ADR-0001's amendments, ADR-0004, spec/06 §6, P6-05a). The
 owner may overrule any item; each names its fallback. Items 13 to 24 are the
 restore's engine (P6-05b); its gate, its page and what stays closed after one come with P6-05c (items 25 to 28), letting the kept
-Brain go with P6-05d (item 29).
+Brain go with P6-05d (item 29), and the declarative
+extensions' packages with #372 (item 30).
 
 ## Context
 
@@ -16,7 +17,7 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 ## Decision
 
 1. **A copy is a folder**, `brain-backup-<date>-<time>` in the machine's zone: `brain.sqlite3`, `arquivos/`,
-   `historico.jsonl`, `configuracao.json` and `manifest.json`. It is built as `.brain-backup-parcial-<mark>-<token>` beside
+   `historico.jsonl`, `configuracao.json`, `extensoes/` when there are declarative extensions (item 30), and `manifest.json`. It is built as `.brain-backup-parcial-<mark>-<token>` beside
    its place, flushed as the updater flushes (`Brain::Updater::Durable`), read back, and only then renamed. The manifest is
    a list, not a signature: whoever can write in the folder can change both.
    - *Fallback:* one archive file, if a cloud's client handles thousands of small files badly.
@@ -77,7 +78,7 @@ who sets the folder, and which copies Brain may delete. The options of each choi
    needs no door, as it stays in his folder. Auto-sync's step 7 asks the same question.
 9. **What is not in a copy, the page says**: what opens the pasted keys (`master.key`, and the app's own credentials file, which
    only it opens); the agents' tokens, of which the database keeps only the mark that recognises each; the code of the
-   extensions the owner is writing (`extensions-dev/`); and the memory server's index, which Brain rebuilds. The rest is not
+   native extensions the owner is writing (`extensions-dev/`); and the memory server's index, which Brain rebuilds. The rest is not
    encrypted. Restoring the pasted keys on another computer waits for the recovery key (Q-40, P6-05d).
 10. **Saúde warns** when the last copy did not end or misses originals, the weekly one is over eight days old, waits for his
     consent or was turned off by somebody other than the owner, its folder takes none, or a disk kept what Brain deleted.
@@ -99,7 +100,7 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     Mesa and Documentos may go to iCloud or OneDrive, depending on the computer's settings. The same holds for the rest of the
     page: a copy is "conferida ao ser feita", not now, and "parece" kept in the cloud.
     - *Fallback:* ask macOS and each service's own settings where they are.
-13. **A restore moves two folders and nothing else**: `storage/` and `files/`, for the ones of a new data folder made beside
+13. **A restore moves two folders and nothing else** (what item 30 adds, it adds once the switch is told): `storage/` and `files/`, for the ones of a new data folder made beside
     them in `<data>/restore/staging-<id>/`. The keys, the port, the copies and the app's version stay. What was live becomes
     `<data>/restore/kept-<id>/`, whole, and only the owner lets it go. So:
     - a Brain whose `storage/` or `files/` is a link is refused before anything is made or stopped: a rename moves the link and
@@ -312,6 +313,40 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - The name `releasing-<id>-<act>` and the event carry the same mark of the act, so an earlier act's event never answers for it.
     - The event is brought to the disk itself before `released-`, so a power loss cannot take it back and leave the erasing. The erasing
       holds no lock: no backup, restore or start waits for it.
+30. **A copy carries the packages of the declarative extensions, and a restore adds those that are not there** (issue #372;
+    `Backup::Packages`, `Backup::Restore::Packages`). They are the owner's texts, in `<data>/extensions/`, with no row that has them:
+    without them a restored Brain had the records and said that the package was gone.
+    - **What goes in** is each package whose files hold by the reader of a start (`Declarative::Files`: its closed layout, its sizes, no
+      link, nobody else's file), read once and written from what was read. One whose *rules* do not hold goes in too: a typing
+      mistake is his text all the same, and what may run is judged where it is put back. One whose files do not hold is left out, and
+      named by the step, the list and the restore's gate.
+    - **The list** names them (`packages`, `packages_left`) and has each file with its digest, so the check proves them. A path in it is of
+      the package's layout, which has no capital, no accent, no `..` and no other folder; anything else is no list of Brain's.
+    - **The format.** A copy with packages is of format 2. One with none stays of format 1, so every Brain reads it. This Brain reads
+      both, and says of a copy with no `packages` in its list that it is from before them. A Brain from before them says that it
+      cannot read a copy of format 2 ("não dá para ler"), counts it for nothing and never deletes it.
+    - **The folder does not switch.** `extensions/` is this computer's. Of the copy's packages, those with nothing of their name there are
+      written to `<data>/restore/packages-<id>/`, and once the restore is told, as item 28 has it, each is judged as any package
+      (`Declarative::Package`) and takes its place by one rename. What is there by then stays, whatever it is; nothing is written through a
+      folder that is a link. One that is refused, or that Brain fails to judge or to put
+      there whatever the error, is named, and its files stay in the copy: it never keeps the restore from being told. The way back brings and takes away none. The page
+      goes on asking after the switch ends, until this is told or ten minutes went by, so it says what came without being
+      opened again.
+    - **None comes on.** Item 25 goes by what was running, and an extension with no package was not, whatever its row says: it is off after,
+      and the gate says that it stays so. The same on the way back: the switch's note says which packages that Brain had (`packages`), so
+      one that came since does not run by an old switch, unless he turned it on meanwhile.
+    - Brain reads packages at a start, so the five-minute look starts it once more, when no run is in hand and no file is moving.
+    - **The pruning** (item 7) holds a package to the documents' rule: while the extension has a row and the copy just made is without its
+      package, the newest copy that has it and reads back stays beyond the owner's number, and the page says for which package and how
+      that ends (the package back, the extension out of Brain, or he deletes the copy). Never more than three that read back stay for
+      packages alone, the newest: a package is a small text its author has too, and a copy may take gigabytes. Those that do not read back
+      have the same number of their own, so they never push out a sound one. **What the number leaves out is said before it goes:** the last
+      copy with a package stays one backup more, named on the page and in that backup's step, and the next one says that it went.
+    - **A folder of packages Brain cannot open** (no permission, a link that goes round) is this computer's trouble. The gate says so and names
+      what does not come; the copy is sound, and all the rest of it is restored.
+    - What the page keeps of a copy's list is kept with the formats this Brain reads, so a list an older Brain could not read is read
+      again after the update.
+    - *Fallback:* the switch of the whole folder, which would lose a package he made since the copy.
 
 ## Consequences
 

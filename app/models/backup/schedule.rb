@@ -22,6 +22,7 @@ class Backup::Schedule
     def tick(now: Current.time, schedule: new)
       Run::Lock.hold_kind(Backup::KIND) do
         Backup::Restore::Outcome.ask_again
+        next if Backup::Restore::Packages.start_again
         Backup::Restore::Outcome.settle
         next if Run.at_work(Backup::KIND) || Backup::Restore.under_way? || Brain2::Import.at_work?
 

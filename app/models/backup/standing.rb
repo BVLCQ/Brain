@@ -3,6 +3,11 @@
 class Backup::Standing
   attr_reader :shelf, :schedule, :now
 
+  # The backups that looked at the old copies of a folder, the last one last.
+  def self.pruned_in(folder)
+    Run.where(kind: Backup::KIND).where("json_extract(arguments, '$.spared') IS NOT NULL AND json_extract(arguments, '$.folder') = ?", folder).order(:id)
+  end
+
   def initialize(now: Current.time)
     @now, @schedule = now, Backup::Schedule.new
     @shelf = Backup::Shelf.new(Backup::Folder.current(@schedule.settings))
@@ -15,9 +20,11 @@ class Backup::Standing
   # The last copy misses originals Brain had lost by then, and the newest one that has them all, if any is left.
   def incomplete? = last.present? && last.incomplete.positive?
   def last_whole = shelf.newest_whole
-  # What an old copy stays for: the documents it has as they came in, those it only has the last version of, and whether it was
-  # read back.
-  Spared = Data.define(:documents, :versions, :read)
+  # What an old copy stays for: the documents it has as they came in, those it only has the last version of, the declarative
+  # extensions' packages, by name, those it stays for only until the next backup, and whether it was read back.
+  Spared = Data.define(:documents, :versions, :packages, :last_call, :read) do
+    def for_packages_alone? = documents.count + versions.count == 0
+  end
   # How many documents, and the first names.
   Named = Data.define(:count, :names)
 
@@ -27,7 +34,8 @@ class Backup::Standing
   def spared
     @spared ||= last_pruning.slice(*copies.map(&:name)).filter_map do |name, held|
       documents, versions = held.values_at("documents", "versions").map { named(it) }
-      [ name, Spared.new(documents:, versions:, read: held["read"]) ] if documents.count + versions.count > 0
+      packages, last_call = held.values_at("packages", "last_call").map(&:to_a)
+      [ name, Spared.new(documents:, versions:, packages:, last_call:, read: held["read"]) ] if documents.count + versions.count + packages.size + last_call.size > 0
     end.to_h
   end
 
@@ -35,7 +43,7 @@ class Backup::Standing
   def newer = @newer ||= Backup::Restore.newer_copies.slice(*copies.map(&:name))
   def newer_bytes = copies.select { newer.key?(it.name) }.sum { it.bytes.to_i }
 
-  # How many stay beyond his number: for a document, newer than that Brain, or the last one made before a restore that did not
+  # How many stay beyond his number: for a document or a package, newer than that Brain, or the last one made before a restore that did not
   # go on. The next copy takes the older of those, so they are not said to stay.
   def beyond
     tries, counted = shelf.own.partition { it.why == Backup::BEFORE_RESTORE }
@@ -43,8 +51,11 @@ class Backup::Standing
     (held + others.first(1) + shelf.own.select { spared.key?(it.name) } + counted.drop(schedule.settings.keep).select { newer.key?(it.name) }).uniq.size
   end
 
-  # The space those that stay for a document take.
-  def spared_bytes = copies.select { spared.key?(it.name) }.sum { it.bytes.to_i }
+  # How many stay for documents, or for packages alone, and the space they take.
+  def spared_size(for_packages:)
+    names = spared.select { |_, held| held.last_call.empty? && held.for_packages_alone? == for_packages }.keys
+    [ names.size, copies.select { names.include?(it.name) }.sum { it.bytes.to_i } ]
+  end
 
   # Copies whose list a cloud keeps away: they count for nothing, and Brain does not delete them.
   def away = copies.count(&:cloud?)
@@ -90,8 +101,5 @@ class Backup::Standing
       Named.new(count: documents.count, names: documents.order(:id).limit(Backup::NAMED).map { it.filename.to_s })
     end
 
-    def last_pruning
-      Run.where(kind: Backup::KIND).where("json_extract(arguments, '$.spared') IS NOT NULL AND json_extract(arguments, '$.folder') = ?", folder.to_s)
-        .order(:id).last&.arguments.to_h.fetch("spared", {})
-    end
+    def last_pruning = self.class.pruned_in(folder.to_s).last&.arguments.to_h.fetch("spared", {})
 end

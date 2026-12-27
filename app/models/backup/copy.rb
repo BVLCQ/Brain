@@ -1,11 +1,14 @@
-# A copy on the disk (spec/06 §6): a folder with the database, the files, the history and the setup as text, and
-# `manifest.json`, the list of all of it with each size and sha256. What it says is read from the folder and never trusted
+# A copy on the disk (spec/06 §6): a folder with the database, the files, the history and the setup as text, the declarative
+# extensions' packages, and `manifest.json`, the list of all of it with each size and sha256. What it says is read from the folder and never trusted
 # further than it is checked: a folder a cloud syncs may hold another computer's copies, half of one, or a file somebody
 # changed.
 class Backup::Copy
-  FORMAT = 1
+  # The second is the first with packages in it, which a Brain from before them does not read and leaves alone. A copy with none is
+  # of the first, which every Brain reads.
+  FORMAT, WITH_PACKAGES = 1, 2
   NAME = /\Abrain-backup-\d{4}-\d{2}-\d{2}-\d{6}(?:-\d{1,2})?\z/
-  MANIFEST, DATABASE, EVENTS, SETTINGS, FILES = "manifest.json", "brain.sqlite3", "historico.jsonl", "configuracao.json", "arquivos"
+  MANIFEST, DATABASE, EVENTS, SETTINGS = "manifest.json", "brain.sqlite3", "historico.jsonl", "configuracao.json"
+  FILES, PACKAGES = "arquivos", "extensoes"
   # What systems drop by themselves in a folder somebody looked at. macOS also keeps a `._name` beside each `name` on a disk
   # not its own; one with no such neighbour is somebody's file.
   LITTER = /\A(?:\.DS_Store|Icon\r|desktop\.ini|Thumbs\.db)\z/i
@@ -60,6 +63,10 @@ class Backup::Copy
   def bytes = summary["bytes"]
   def files = summary["files"]
   def incomplete = summary["missing"].to_i
+  # The names of the packages in it; nil for one made before copies had them. And those Brain could not read when it made it.
+  def packages = packages_said["packages"]
+  def packages_left = packages_said["packages_left"].to_a
+
   # Every original its database names is in it, as Brain keeps it.
   def whole? = ok? && incomplete.zero?
   # Whether its list has this document, by its bytes: a row's checksum and size (Backup::Source#documents). A row with no
@@ -154,6 +161,8 @@ class Backup::Copy
   end
 
   private
+    def packages_said = @packages_said ||= manifest.to_h.slice("packages", "packages_left")
+
     def contents
       @contents ||= manifest.to_h.fetch("entries", []).select { it["md5"] }.flat_map { |entry| [ entry["md5"], entry["path"].delete_prefix("#{FILES}/") ].map { [ it, entry["size"] ] } }.to_set
     end
@@ -170,7 +179,8 @@ class Backup::Copy
     def summary
       @summary ||= begin
         stat = path.join(MANIFEST).lstat
-        key = [ "backup-copy", path.to_s, stat.mtime.to_f, stat.size, stat.ino ]
+        # With the formats this Brain reads: what another version of it made of the same list is not its answer.
+        key = [ "backup-copy", WITH_PACKAGES, path.to_s, stat.mtime.to_f, stat.size, stat.ino ]
         Rails.cache.read(key) || (in_the_cloud?(stat) ? { "state" => "cloud" } : summarize.tap { Rails.cache.write(key, it) })
       rescue SystemCallError
         { "state" => "broken" }
@@ -192,21 +202,40 @@ class Backup::Copy
     end
 
     def list?(list)
-      list.is_a?(Hash) && list["format"] == FORMAT && %w[ mark token ].all? { list[it].is_a?(String) } && WHYS.include?(list["why"]) &&
+      list.is_a?(Hash) && list["format"].in?([ FORMAT, WITH_PACKAGES ]) && %w[ mark token ].all? { list[it].is_a?(String) } && WHYS.include?(list["why"]) &&
         list["moment"].is_a?(String) && Time.iso8601(list["moment"]) && list["bytes"].is_a?(Integer) && list["rows"].is_a?(Hash) &&
-        list["events"].is_a?(Hash) && (list["core"] || []).then { it.is_a?(Array) && it.all?(Integer) } && %w[ missing changed entries ].all? { list[it].is_a?(Array) } && entries?(list["entries"])
+        list["events"].is_a?(Hash) && (list["core"] || []).then { it.is_a?(Array) && it.all?(Integer) } && %w[ missing changed entries ].all? { list[it].is_a?(Array) } && entries?(list["entries"]) && packages?(list)
     end
 
     def entries?(entries)
-      entries.all? { it.is_a?(Hash) && inside?(it["path"]) && it["size"].is_a?(Integer) && it["sha256"].to_s.match?(/\A\h{64}\z/) && (it["path"].exclude?("/") || (it["md5"].is_a?(String) && it["id"].is_a?(Integer))) } &&
+      entries.all? { it.is_a?(Hash) && inside?(it["path"]) && it["size"].is_a?(Integer) && it["sha256"].to_s.match?(/\A\h{64}\z/) && kind?(it) } &&
         entries.map { it["path"] }.then { |paths| paths.uniq.size == paths.size && [ DATABASE, EVENTS, SETTINGS ].all? { paths.include?(it) } }
     end
 
-    # One of the three files by name, or something under the files folder with no way out of it.
+    # A document has the row it is of, and a package's file is no document, nor larger than a whole package may be.
+    def kind?(entry)
+      case entry["path"].split("/").first
+      when FILES then entry["md5"].is_a?(String) && entry["id"].is_a?(Integer)
+      when PACKAGES then !entry.key?("md5") && !entry.key?("id") && entry["size"] <= Brain::Extensions::Declarative::Files::MAX_BYTES
+      else true
+      end
+    end
+
+    # The packages it names are those it has files of, and a copy of the first format has none.
+    def packages?(list)
+      there = list["entries"].filter_map { it["path"].split("/").then { |folder, name| name if folder == PACKAGES } }.uniq
+      named, left = list.values_at("packages", "packages_left").map { it.nil? ? [] : it }
+      left.is_a?(Array) && left.all?(String) && named.is_a?(Array) && named.all?(String) && named.sort == there.sort && there.any? == (list["format"] == WITH_PACKAGES)
+    end
+
+    # One of the three files by name, something under the files folder with no way out of it, or a file of a package's own layout,
+    # which is letters, digits and `_` alone: no case, accent or `..` to be read another way.
     def inside?(relative)
       return false unless relative.is_a?(String) && relative.valid_encoding? && relative.exclude?("\0")
 
       parts = relative.split("/", -1)
+      return Brain::Extensions::Declarative.name?(parts[1].to_s) && Brain::Extensions::Declarative::Files::LAYOUT.match?(parts.drop(2).join("/")) if parts.first == PACKAGES
+
       [ DATABASE, EVENTS, SETTINGS ].include?(relative) || (parts.first == FILES && parts.size > 1 && parts.none? { it.in?([ "", ".", ".." ]) })
     end
 

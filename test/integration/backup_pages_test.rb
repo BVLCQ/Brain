@@ -402,6 +402,23 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     size = ActiveSupport::NumberHelper.number_to_human_size(copies.sum(&:bytes), locale: :"pt-BR")
     assert_select "[data-backup-extra]", text: "As 4 cópias além do número ocupam #{size}. Cada uma sai no próximo backup depois que os documentos dela estiverem inteiros no Brain, ou agora, se você apagar a pasta dela."
 
+    packages = { "documents" => [], "versions" => [], "read" => true, "packages" => [ "pedidos_demo" ] }
+    run.update!(arguments: run.arguments.merge("spared" => held.merge(names.first => packages, names.second => packages.merge("read" => false, "packages" => %w[ agenda_demo pedidos_demo ]),
+      names.third => held[names.third].merge("packages" => [ "pedidos_demo" ]))))
+    get settings_backup_path
+    assert_select "#backup-copies", text: "Cópias guardadas (1 de 8, e mais 4 que ficam)"
+    assert_select "##{names.first} [data-backup-spared]", text: "Ficou além do número no último backup porque, das cópias conferidas, é a mais nova com o pacote da extensão “pedidos_demo”, que a cópia feita naquele dia não tem."
+    assert_select "##{names.second} [data-backup-spared]", text: /os pacotes de 2 extensões, .*: “agenda_demo” e “pedidos_demo”. O Brain não conseguiu conferir/
+    assert_select "##{names.third} [data-backup-spared]", text: /última versão guardada de “nota 0.md”.* é a mais nova com o pacote da extensão “pedidos_demo”/
+    assert_select "[data-backup-extra]", count: 2
+    assert_select "[data-backup-extra]", text: /\AAs 2 cópias além do número ocupam/
+    assert_select "[data-backup-extra]", text: /\AAs 2 cópias que ficaram por pacotes de extensões ocupam .* O Brain guarda no máximo 3 cópias conferidas por isso\.\z/
+    run.update!(arguments: run.arguments.merge("spared" => { names.first => { "last_call" => [ "pedidos_demo" ], "read" => true } }))
+    get settings_backup_path
+    assert_select "##{names.first} [data-backup-spared]", text: "Sai no próximo backup, e é a última cópia com o pacote da extensão “pedidos_demo”. O Brain guarda no máximo 3 cópias antigas por pacotes. Para não perder este, guarde a pasta desta cópia em outro lugar."
+    assert_select "[data-backup-extra]", 0
+    run.update!(arguments: run.arguments.merge("spared" => held))
+
     # What it says is of the last backup, so it stays true once he has put the documents back.
     assert_select "[data-backup-spared]", text: /não está inteiro|não estão inteiros/, count: 0
 

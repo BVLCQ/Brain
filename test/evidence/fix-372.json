@@ -1,0 +1,26 @@
+{
+  "name": "fix-372",
+  "description": "#372: a copy carries the declarative extensions' packages. What goes in, the gate that says which come, stay and are missing, and what came after the restore.",
+  "seed": "As P6-05c.json's scratch Brain as installed, with the demo and evidencia-fix-372 in its launch-code; then, in this order: the declarative packages pedidos_demo and agenda_demo (the tests' PackageFixtures sample) in <data>/extensions/, and solto_demo beside them with one file more, leia-me.txt; Brain started again; pedidos_demo turned on by the owner; a copy dated 2 days ago; the folder of pedidos_demo taken away, and Brain started again.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/session/new?code=evidencia-fix-372"},
+    {"goto": "/configuracoes/backup"},
+    {"wait_for": "[data-command=backup-restore]"},
+    {"expect_text": "os pacotes das extensões declarativas"},
+    {"screenshot": "fix-372-o-que-vai"},
+    {"click": "[data-backup-copies] li:first-child [data-command=backup-restore]"},
+    {"wait_for": "dialog#gate-dialog[open]"},
+    {"expect_text": "Vêm da cópia, desligadas, estas extensões declarativas"},
+    {"expect_text": "O pacote destas extensões já está neste computador"},
+    {"expect_text": "Esta cópia está sem o pacote destas extensões"},
+    {"screenshot": "fix-372-portao"},
+    {"click": "dialog#gate-dialog [data-command=gate-submit]"},
+    {"wait_for": "[data-restore=done]", "timeout": 180000},
+    {"wait_for": "[data-restore-packages=packages]", "timeout": 20000},
+    {"expect_text": "Vieram da cópia, desligadas, estas extensões"},
+    {"screenshot": "fix-372-restaurado"}
+  ]
+}

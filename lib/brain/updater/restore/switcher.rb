@@ -133,7 +133,7 @@ module Brain
           def switch
             step(:switch) do
               @durable.tree(@swap.staging_root)
-              @swap.open_kept!("until" => @left_at, "core" => @job.read.dig("plan", "core"))
+              @swap.open_kept!("until" => @left_at, **@job.read["plan"].slice("core", "packages"))
               @live = true
               @job.journal!("staged")
               @swap.exchange!("storage")

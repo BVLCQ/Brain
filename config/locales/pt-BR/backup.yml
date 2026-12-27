@@ -68,6 +68,12 @@ pt-BR:
         zero: "Nenhum registro no histórico."
         one: "1 registro do histórico."
         other: "%{count} registros do histórico."
+      packages:
+        one: "Com o pacote de 1 extensão declarativa."
+        other: "Com os pacotes de %{count} extensões declarativas."
+      packages_left:
+        one: "A cópia ficou sem o pacote da extensão %{names}: há na pasta dela algo que o Brain não aceita ler, como um atalho, um arquivo a mais ou grande demais. Extensões diz o quê."
+        other: "A cópia ficou sem os pacotes de %{count} extensões: %{names}. Há nas pastas delas algo que o Brain não aceita ler, como um atalho, um arquivo a mais ou grande demais. Extensões diz o quê."
       check: "A cópia abriu, e cada arquivo bateu com a lista."
       shelve: "Cópia guardada: %{size}."
       pruned:
@@ -76,6 +82,15 @@ pt-BR:
       spared:
         one: "Uma cópia antiga ficou além do número, por um documento que não estava inteiro no Brain. A tela Backup diz qual."
         other: "%{count} cópias antigas ficaram além do número, por documentos que não estavam inteiros no Brain. A tela Backup diz quais."
+      spared_packages:
+        one: "Uma cópia antiga ficou além do número, pelo pacote de uma extensão declarativa que a cópia nova não tem. A tela Backup diz qual."
+        other: "%{count} cópias antigas ficaram além do número, por pacotes de extensões declarativas que a cópia nova não tem. A tela Backup diz quais."
+      package_last:
+        one: "A última cópia com o pacote da extensão %{names} sai no próximo backup. A tela Backup diz qual é, e o que fazer para não perder o pacote."
+        other: "As últimas cópias com os pacotes de %{count} extensões saem no próximo backup: %{names}. A tela Backup diz quais são, e o que fazer para não perder os pacotes."
+      package_gone:
+        one: "Saiu a última cópia com o pacote da extensão %{names}, como o backup anterior avisou."
+        other: "Saíram as últimas cópias com os pacotes de %{count} extensões, como o backup anterior avisou: %{names}."
       older_stay:
         one: "Uma cópia antiga ficou, porque há nela algo que o Brain não pôs ou que mudou. Ela é sua: apague se quiser."
         other: "%{count} cópias antigas ficaram, porque há nelas algo que o Brain não pôs ou que mudou. Elas são suas: apague se quiser."
@@ -217,6 +232,18 @@ pt-BR:
         spared_unread:
           one: "Ficou além do número no último backup porque a lista dela diz ter %{names}, que não estava inteiro no Brain. O Brain não conseguiu conferir esta cópia."
           other: "Ficou além do número no último backup porque a lista dela diz ter %{count} documentos que não estavam inteiros no Brain: %{names}. O Brain não conseguiu conferir esta cópia."
+        spared_package:
+          one: "Ficou além do número no último backup porque, das cópias conferidas, é a mais nova com o pacote da extensão %{names}, que a cópia feita naquele dia não tem."
+          other: "Ficou além do número no último backup porque, das cópias conferidas, é a mais nova com os pacotes de %{count} extensões, que a cópia feita naquele dia não tem: %{names}."
+        spared_package_unread:
+          one: "Ficou além do número no último backup porque a lista dela diz ter o pacote da extensão %{names}, que a cópia feita naquele dia não tem. O Brain não conseguiu conferir esta cópia."
+          other: "Ficou além do número no último backup porque a lista dela diz ter os pacotes de %{count} extensões, que a cópia feita naquele dia não tem: %{names}. O Brain não conseguiu conferir esta cópia."
+        spared_last:
+          one: "Sai no próximo backup, e é a última cópia com o pacote da extensão %{names}. O Brain guarda no máximo %{most} cópias antigas por pacotes. Para não perder este, guarde a pasta desta cópia em outro lugar."
+          other: "Sai no próximo backup, e é a última cópia com os pacotes de %{count} extensões: %{names}. O Brain guarda no máximo %{most} cópias antigas por pacotes. Para não perder estes, guarde a pasta desta cópia em outro lugar."
+        extra_packages:
+          one: "A cópia que ficou pelo pacote de uma extensão ocupa %{size}. Ela sai no próximo backup depois que o pacote estiver de novo neste computador, ou que a extensão sair do Brain, ou agora, se você apagar a pasta dela. O Brain guarda no máximo %{most} cópias conferidas por isso."
+          other: "As %{count} cópias que ficaram por pacotes de extensões ocupam %{size}. Cada uma sai no próximo backup depois que o pacote estiver de novo neste computador, ou que a extensão sair do Brain, ou agora, se você apagar a pasta dela. O Brain guarda no máximo %{most} cópias conferidas por isso."
         extra:
           one: "A cópia além do número ocupa %{size}. Ela sai no próximo backup depois que os documentos dela estiverem inteiros no Brain, ou agora, se você apagar a pasta dela."
           other: "As %{count} cópias além do número ocupam %{size}. Cada uma sai no próximo backup depois que os documentos dela estiverem inteiros no Brain, ou agora, se você apagar a pasta dela."
@@ -225,6 +252,6 @@ pt-BR:
         empty: "Nenhuma cópia ainda."
         empty_next: "A primeira sai em %{at}, ou agora, se você pedir."
         empty_next_off: "Faça a primeira agora. Para ter uma toda semana, ligue o backup em Portas."
-        goes_in: "Cada cópia leva seus documentos, tarefas, decisões e todo o histórico, a configuração e as preferências, com uma lista para conferir arquivo por arquivo."
+        goes_in: "Cada cópia leva seus documentos, tarefas, decisões e todo o histórico, a configuração, as preferências e os pacotes das extensões declarativas, com uma lista para conferir arquivo por arquivo."
         stays_out: "As chaves que você colou (a do provedor de IA, por exemplo) vão trancadas, e o que as destranca não vai. Neste computador elas voltam a funcionar; em outro, você cola as chaves de novo. Também não vão os tokens dos seus agentes (só a marca que reconhece cada um), o código das extensões que você está criando e o índice da memória, que o Brain refaz."
         open_files: "O resto da cópia não é cifrado: quem abrir a pasta lê seus documentos."

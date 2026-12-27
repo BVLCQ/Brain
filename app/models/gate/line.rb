@@ -35,6 +35,12 @@ Gate::Line = Data.define(:parts, :nested) do
     new(parts: items.flat_map { [ between, *parts_of(it) ] }.drop(1))
   end
 
+  # "a, b e c", each a line of its own or somebody's word; nil for none.
+  def self.sentence(items)
+    *rest, last = items
+    rest.any? ? join([ join(rest), last ], I18n.t("support.array.last_word_connector")) : last
+  end
+
   # A door's exact payload: somebody's text from its first letter to its last, so it is read as it will go, line by line,
   # in a box of its own; only what nobody sees is written out. One that comes in lines keeps them as they are.
   def self.payload(text)

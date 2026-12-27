@@ -165,6 +165,7 @@ StandardError` does not catch.
 
 - Whoever can write in the data folder can change a package that is on, and its other files are read at the next start; its skill waits
   for the owner (item 10).
-- The backup does not carry the folder; a restored Brain says the package is gone.
+- The backup carries the packages, and a restore puts back those that are not there, judged again and off (#372,
+  [ADR-0025](0025-the-readings-of-the-backup.md) item 30). What a restore cannot put back, the restored Brain says is gone.
 - Until a package has a page (P7-01f), its records are read by its commands alone. While it is off or gone, they are in the database, in the
   backup and in the restore's count, and no screen shows them. A document's link (K-02) does not name one yet, and the search does not find one.
