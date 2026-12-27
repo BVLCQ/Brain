@@ -607,18 +607,18 @@ runs the three probes before the push.
 116. **A limit that ends before the work does.** A template's render was bounded, and what was built from its output
      was not: a table padded to its header's width, a short code replaced by a long title (P7-01e). Follow the output
      to the file, count what each step adds, and test each bound with the others out of the way.
-117. **What he removed, put back.** Auto-sync wrote again files he had deleted, because the database still called them
+117. **What the owner removed, put back.** Auto-sync wrote again files the owner had deleted, because the database still called them
      standing (P6-04). Work nobody watches looks in the folder first; a file missing from its place is a removal, not
      a file to write.
 118. **Whose thing outside Brain is it.** A calendar event Brain wrote was compared by the fields Brain wrote, so
-     guests or a recurrence he added were not seen, and removing it would have deleted his meeting. A copy he made
+     guests or a recurrence the owner added were not seen, and removing it would have deleted his meeting. A copy he made
      carried Brain's mark, and the untouched original was taken for the spare (P6-02c, P6-02e). Any change makes it
      his, a field not reported is unknown, and Brain deletes only what it recorded writing.
 119. **A fake that is stricter than the prompt.** The fake calendar compared the whole event while the prompt named
      four fields, so every test was green over the fault (P6-02c). A fake of an agent does only what the prompt asks
      of it.
 120. **An outside write asked for and never confirmed.** A run cut before the answer came back wrote the same event
-     again (P6-02c). Not confirmed is unknown: look, say so and ask him; never write it again alone.
+     again (P6-02c). Not confirmed is unknown: look, say so and ask the owner; never write it again alone.
 121. **A report that says all is well.** The import's "Tudo bate" compared some kinds, and left out others, unread
      values and marks not yet collected (P9-01). A sentence that says everything matches is built from a walk of every
      kind on both sides, and whatever was dropped, blanked or read differently is named.

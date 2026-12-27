@@ -121,7 +121,7 @@ class DoneAloneMobileTest < MobileSystemTestCase
   # client rects that end at or before the row card's right edge (P3-12b's phone test, by Range); a word may not
   # straddle two lines unless it only broke after one of its hyphens ("claude-code" may, a record's code may not —
   # the code is a no-wrap span in the row). Measured at 390 and again at 360, for wider phone fonts.
-  test "keeps every line and word of the row inside the card" do
+  test "keeps every line and word of the rows inside the card" do
     acting_as(:agent) do
       deliverables(:precos).mark("feito", signal: evidences(:pr_receitas), how: "o PR do cardápio foi mesclado",
         outcome: "cardápio fechado", win: "Cardápio do novo ponto no forno", prov: "observado", source: "SRC-0904")
@@ -129,10 +129,26 @@ class DoneAloneMobileTest < MobileSystemTestCase
     visit activity_done_alone_path
 
     at_phone_widths do |width|
-      check = page.evaluate_script(format(TextFit::TEXT_FIT_JS, "tbody tr".to_json, ".overflow-x-auto".to_json, ".overflow-x-auto".to_json))
-      assert_empty check["over"], "at #{width} px a line of the row runs past the card: #{check['over'].inspect}"
-      assert_empty check["split"], "at #{width} px a word of the row is split across lines: #{check['split'].inspect}"
+      check = page.evaluate_script(format(TextFit::TEXT_FIT_JS, "tbody".to_json, ".overflow-x-auto".to_json, ".overflow-x-auto".to_json))
+      assert_empty check["over"], "at #{width} px a line of a row runs past the card: #{check['over'].inspect}"
+      assert_empty check["split"], "at #{width} px a word of a row is split across lines: #{check['split'].inspect}"
     end
+  end
+
+  # A word longer than its column (a repository's, an agent's name) breaks inside it, never under Desfazer, and the button and
+  # what stands in its place after the undo stay whole in the card.
+  test "breaks a long repository and a long name in their own columns, and keeps Desfazer whole" do
+    merged = Evidence.create!(kind: "pr_merged", details: { "repository" => "receitas-demo", "pr" => "reformadacozinhaedobalcaodagaleria#7", "branch" => "main" })
+    Current.set(presence: "agent", actor_name: "assistentedapadariaedaconfeitaria") do
+      deliverables(:precos).mark("feito", signal: merged, how: "o PR do cardápio foi mesclado",
+        outcome: "cardápio fechado", win: "Cardápio do novo ponto no forno", prov: "observado", source: "SRC-0904")
+    end
+    visit activity_done_alone_path
+    assert_selector "tbody tr:last-child", text: "reformadacozinhaedobalcaodagaleria"
+
+    assert_rows_apart "tbody tr:last-child button"
+    within("tbody tr:last-child") { click_button "Desfazer" }
+    assert_rows_apart "tbody tr:last-child [data-undone]"
   end
 
   # A record's code stands at the end of its sentence, never beside it. The line is a link laid out as a box for its
@@ -149,6 +165,20 @@ class DoneAloneMobileTest < MobileSystemTestCase
       assert_code_at_the_end_of_its_sentence(width)
     end
   end
+
+  private
+    def assert_rows_apart(last)
+      assert_selector last
+      at_phone_widths do |width|
+        check = page.evaluate_script(format(TextFit::TEXT_FIT_JS, "tbody".to_json, ".overflow-x-auto".to_json, ".overflow-x-auto".to_json))
+        assert_empty check["over"], "at #{width} px a line of a row runs past the card"
+        assert_empty check["overlap"], "at #{width} px two texts of the rows meet"
+        spills = page.evaluate_script(%([...document.querySelectorAll("tbody td")].filter((cell) => [...cell.querySelectorAll("*")].some((part) => part.getBoundingClientRect().right > cell.getBoundingClientRect().right + 0.5)).map((cell) => cell.innerText)))
+        assert_empty spills, "at #{width} px what a cell holds stays in its column"
+        ends, card = page.evaluate_script(%([ document.querySelector(#{last.to_json}).getBoundingClientRect().right, document.querySelector(".overflow-x-auto").getBoundingClientRect().right ]))
+        assert_operator ends, :<=, card, "at #{width} px the last column stands whole in the card"
+      end
+    end
 end
 
 # Shared by the two classes above: the row's code is on its sentence's last line, with a space before it, or on the
