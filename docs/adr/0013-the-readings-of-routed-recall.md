@@ -43,6 +43,15 @@ asks every part to cite its source; inventing memory is the one error Brain may 
 6. **The dossier's excerpts are cut at the same threshold**, before they are matched to the documents the records tie
    to the subject, and the bank is asked by the subject's name. A name alone may score low on real `bge-m3`.
    *Fallback:* the linked-code filter alone, with no threshold.
+7. **Age only orders results about equally close to the question** (#367). Similarity says whether a document answers;
+   age says which of two that answer is still so. Brain 2 multiplied them, so with enough days any lead was gone, and of
+   P0-05's recorded answers "scheduling deliveries" cited an unrelated minute (a decision, which never decays) before the
+   supplier's note from its 16th day on. Brain 3 takes from the similarity at most 0.05 (`Memory::Ranking::AGE_WEIGHT`), by
+   the same half-life and classes: whatever their ages and classes, no result comes before one that is closer by more than
+   that. The size is read from all the recorded answers, not from that question: the right document leads the nearest wrong
+   one by 0.080, 0.089 and 0.091, and most wrong ones are about 0.01 apart. Three questions are few, so P5-10i's recordings
+   measure it again. A class read from a word ("decidimos") may still be wrong, and now costs at most the same 0.05.
+   *Fallback:* no age at all in the order (the date is on each result), or Brain 2's product.
 
 ## Consequences
 

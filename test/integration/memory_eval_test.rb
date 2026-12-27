@@ -25,8 +25,6 @@ class MemoryEvalTest < ActiveSupport::TestCase
 
   setup { extensions(:hindsight).update!(enabled: true) }
 
-  # It holds on the suite's day, 13 days after the recording. From the 16th day on, age puts a wrong document first for
-  # "scheduling deliveries" (#367).
   test "cites the right document first for every recorded question, and few wrong ones" do
     capture_recorded_documents
     score = MemoryEval.run(scored("recording"), unscored: gold("no_recording").size, why: "no recording") { ask_the_recording(it) }
@@ -34,6 +32,26 @@ class MemoryEvalTest < ActiveSupport::TestCase
     report "recorded answers", score
     assert_equal [], score.misses.map(&:to_s)
     assert_operator score.wrong, :<=, WRONG_CITATIONS, score.answers.map(&:to_s).join("\n")
+  end
+
+  # Age never puts a wrong document first (#367): not as all of them grow old together, nor when the right one alone is old.
+  test "cites the right document first whatever the age of the documents" do
+    capture_recorded_documents
+    today = Current.time
+
+    [ 16.days, 30.days, 45.days, 1.year, 5.years ].each do |later|
+      travel_to today + later
+      score = MemoryEval.run(scored("recording")) { ask_the_recording(it) }
+      assert_equal [], score.misses.map(&:to_s), "#{later.inspect} later"
+      assert_operator score.wrong, :<=, WRONG_CITATIONS, "#{later.inspect} later"
+    end
+
+    travel_to Original.minimum(:captured_at)
+    scored("recording").each do |question|
+      Original.where(code: question.expects).update_all(captured_at: 5.years.ago)
+      assert_equal [], MemoryEval.run([ question ]) { ask_the_recording(it) }.misses.map(&:to_s), "the right one is five years old, the others are of today"
+      Original.where(code: question.expects).update_all(captured_at: Time.current)
+    end
   end
 
   test "cites the right record first for every question about the records, and says Não consta for what does not exist" do

@@ -330,7 +330,10 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   - **Labels from the truth** (`Memory::Source`): a bank result's label, date and supersession come from the record
     its code names (an original's artifact, a decision, a win), not from the bank, whose date is when Brain sent it.
     `Memory::Ranking` ports `recall_rank` (selective decay with a 45-day half-life, contradictions without an LLM,
-    explicit supersession, where a decision another replaced is `supercedado`).
+    explicit supersession, where a decision another replaced is `supercedado`). **Age only orders results about equally
+    close to the question**: it takes at most 0.05 from a similarity, however old the fact, where Brain 2 multiplied the two
+    and 16 days were enough to put an unrelated decision before the document that answered (#367,
+    [ADR-0013](../adr/0013-the-readings-of-routed-recall.md) item 7).
   - **Deadlines.** 2 s for each provider leg, through `Brain::Extensions.deadline` (spec/11 §4): each wait of a call
     (connect, write, each read) is a socket timeout of at most the time left, and no call starts after it; a server
     dripping its answer can stretch one call past it. The legs run in sequence, so a question waits at most about 4 s

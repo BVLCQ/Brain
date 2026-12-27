@@ -14,7 +14,7 @@ module Memory::Ranking
     end
   end
 
-  # An item ranked: what the ranking learned of it, and its decayed score.
+  # An item ranked: what the ranking learned of it, and its score with its age counted.
   Ranked = Data.define(:item, :fact_class, :on, :prov, :grounded, :decay, :score, :status, :superseded_by, :conflict_key) do
     def superseded? = status == "supercedado"
   end
@@ -25,6 +25,13 @@ module Memory::Ranking
 
   # Brain 2's default half-life of a fact that decays, in days (`memory.recall_half_life_days`).
   HALF_LIFE = 45
+
+  # The most a result's age takes from its score, however old it is. Brain 2 multiplied the two, so any difference in how
+  # close two results are was gone with enough days, and an unrelated decision came before the document that answered (#367).
+  # Taken away instead, and bounded, age never puts a result before one that is closer to the question by more than this.
+  # It is under the least that a right document was ahead of the nearest wrong one in every recorded answer (0.080, 0.089 and
+  # 0.091), and over what mostly tells one wrong document from the next (about 0.01).
+  AGE_WEIGHT = 0.05
 
   PROVENANCES = %w[ doc observado declarado ].freeze
 
@@ -65,7 +72,7 @@ module Memory::Ranking
       mark = marks[index]
 
       Ranked.new(item:, fact_class:, on: anchor[:on], prov: anchor[:prov], grounded: anchor[:grounded], decay:,
-        score: (base_score(item) * decay).round(6), status: mark[:status], superseded_by: mark[:superseded_by], conflict_key: mark[:conflict_key])
+        score: (base_score(item) - AGE_WEIGHT * (1 - decay)).round(6), status: mark[:status], superseded_by: mark[:superseded_by], conflict_key: mark[:conflict_key])
     end
 
     ranked.each_with_index.sort_by { |result, index| [ result.grounded ? 0 : 1, result.superseded? ? 1 : 0, -result.score, index ] }.map(&:first)
@@ -101,7 +108,7 @@ module Memory::Ranking
     { on:, prov: provenance(item, code) || "sem-fonte", grounded: code.present? }
   end
 
-  # The multiplier of the score: halved every `half_life` days of the fact's age, for a class that decays.
+  # What the fact keeps of its freshness, from 1 to 0: halved every `half_life` days of its age, for a class that decays.
   def decay(fact_class, on, half_life: HALF_LIFE, today: Current.today)
     return 1.0 if PERENNIAL_CLASSES.include?(fact_class) || !half_life.to_f.positive? || on.nil?
 

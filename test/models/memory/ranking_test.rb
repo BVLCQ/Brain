@@ -8,7 +8,7 @@ class Memory::RankingTest < ActiveSupport::TestCase
 
   TODAY = Date.new(2026, 12, 14)
 
-  test "decays a state with age, and keeps a decision, an identity and a preference at full weight" do
+  test "takes a little from a state with age, and keeps a decision, an identity and a preference at full weight" do
     items = [
       Item.new(ref: "old-estado", text: "Forno em manutenção na unidade centro", code: "RAW/2026/08/notes/n1.md", on: ago(90), score: 0.90, fact_class: "estado"),
       Item.new(ref: "recent-estado", text: "Forno operando normalmente hoje", code: "RAW/2026/11/notes/n2.md", on: ago(5), score: 0.60, fact_class: "estado"),
@@ -21,12 +21,27 @@ class Memory::RankingTest < ActiveSupport::TestCase
     by_ref = ranked.index_by { it.item.ref }
 
     assert_in_delta 0.25, by_ref["old-estado"].decay, 1e-6
-    assert_in_delta 0.225, by_ref["old-estado"].score, 1e-6
-    assert_operator by_ref["recent-estado"].score, :>, by_ref["old-estado"].score
-    assert_operator ranked.index(by_ref["recent-estado"]), :<, ranked.index(by_ref["old-estado"])
+    assert_in_delta 0.90 - 0.75 * Memory::Ranking::AGE_WEIGHT, by_ref["old-estado"].score, 1e-6
+    assert_equal by_ref["old-estado"], ranked.first, "how close it is to the question comes before its age"
 
     %w[ old-decisao old-identidade old-preferencia ].each { assert_equal 1.0, by_ref[it].decay, it }
     assert_equal %w[ decisao identidade preferencia ], %w[ old-decisao old-identidade old-preferencia ].map { by_ref[it].fact_class }
+  end
+
+  # The bound holds for any age and any two classes (#367): Brain 2's product of the two had none.
+  test "orders by age only results about equally close to the question" do
+    weight = Memory::Ranking::AGE_WEIGHT
+    ages = [ 0, 1, 16, 45, 400, 4_000 ]
+    closer = 0.60
+
+    ages.product(ages, %w[ estado decisao ]).each do |age, other_age, other_class|
+      items = [ Item.new(ref: "closer", text: "a", code: "SRC-0001", on: ago(age), score: closer, fact_class: "estado"),
+        Item.new(ref: "other", text: "b", code: "SRC-0002", on: ago(other_age), score: closer - weight - 0.001, fact_class: other_class) ]
+      assert_equal "closer", Memory::Ranking.rank(items, today: TODAY).first.item.ref, "#{age} days against #{other_age}, #{other_class}"
+    end
+
+    old, new = [ ago(90), ago(5) ].map { |on| Item.new(ref: on.iso8601, text: "ata", code: "SRC-0001", on:, score: closer) }
+    assert_equal ago(5).iso8601, Memory::Ranking.rank([ old.with(score: closer + weight / 5), new ], today: TODAY).first.item.ref, "of two as close, the newer"
   end
 
   test "keeps every weight with a half-life of zero or less" do
