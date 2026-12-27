@@ -163,7 +163,7 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
 
     with_file_store(store) do
       assert_no_turbo_stream_broadcasts(Event::Broadcastable::STREAM) do
-        assert_raises(Brain::Error::NotFound) { import(folder) }
+        assert_raises(Brain::Extensions::Refused) { import(folder) }
       end
     end
 

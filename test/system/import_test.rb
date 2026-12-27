@@ -40,7 +40,7 @@ module ImportSteps
     def import_it
       run = Run.where(kind: Brain2::Import::KIND).sole
       until_refreshed { run.execute_now }
-      assert_selector "[data-import-verdict=match]", text: "Tudo bate"
+      assert_selector "[data-import-verdict=left]", text: "Os registros batem; 3 coisas"
     end
 end
 

@@ -1019,6 +1019,10 @@ pt-BR:
       import_part_unreadable: "Brain 2: este computador não deixa o Brain ler %{part}. Libere a leitura e tente de novo."
       import_part_broken: "Brain 2: não dá para ler %{part}: não é um arquivo, ou tem letras estragadas. Abra no Brain 2, conserte e tente de novo. Nada foi importado."
       import_folder_changed: "A pasta do Brain 2 mudou desde que você a conferiu. Confira de novo e importe com o Brain 2 parado."
+      import_event_unnamed: "Brain 2: o evento %{seq} (%{type}) não diz de qual registro é. Confira no Brain 2 e tente de novo. Nada foi importado."
+      import_value_unknown: "Brain 2: no registro “%{record}”, o campo “%{name}” tem um valor que este Brain não conhece ou não aceita. Corrija no Brain 2 e tente de novo. Nada foi importado."
+      import_question_repeated: "Brain 2: “%{other}” e “%{record}” são a mesma pergunta, e as duas estão abertas. Responda ou descarte uma delas no Brain 2 e tente de novo. Nada foi importado."
+      import_record_unfit: "Brain 2: o registro %{record} não cabe nas regras deste Brain. Nada foi importado."
       import_not_fresh: "Brain 2: a importação só entra num banco novo, e este já tem dados. O Brain 2 e o Brain 3 nunca dividem dados."
       import_check_inside_repository: "Brain 2: a conferência não grava dentro do repositório. Aponte %{variable} para uma pasta fora dele."
       outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
@@ -1201,6 +1205,14 @@ pt-BR:
         title: "Notas"
         none: "Sem notas."
         none_next: "As notas que você ou o agente deixarem nesta tarefa aparecem aqui."
+        # Who wrote a note (TaskNote#author); `import` is one Brain 2 kept without saying whose it was.
+        by:
+          owner: "você"
+          agent: "agente"
+          autosync: "Auto-sync"
+          system: "sistema"
+          extension: "extensão"
+          import: "não consta quem"
       history:
         title: "Linha do tempo"
         opened: "Aberta"
@@ -2185,6 +2197,7 @@ pt-BR:
         aceita: "Aceita em %{day}."
         rejeitada: "Rejeitada em %{day}. Motivo: %{reason}"
         obsoleta: "Obsoleta desde %{day}. Motivo: %{reason}"
+      accepted_words: "Palavras do aceite: “%{words}”."
       details: "Detalhes"
       fields:
         kind: "Tipo"
@@ -2439,6 +2452,7 @@ pt-BR:
       empty: "Nenhuma mudança no plano ainda."
       empty_next: "Cada mudança de estrutura aprovada fica registrada aqui, com o motivo e quem aprovou."
       reason: "motivo: %{reason}"
+      evidence: "evidência: %{evidence}"
       approved_in_session: "aprovado na sua sessão"
       approved_relayed: "repassado por %{actor}: “%{quote}”"
       approved_relayed_unnamed: "repassado: “%{quote}”"

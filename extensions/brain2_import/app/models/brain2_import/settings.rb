@@ -15,6 +15,9 @@ module Brain2Import
     # one of these, and anything else — `no`, `off`, `disabled`, a typo — turns it off (#247), as do numbers but 1.
     ENABLED_ON = %w[ true 1 sim yes on y ativa ativo ].freeze
 
+    # His name as the file says it, or nil when it does not.
+    attr_reader :owner_name
+
     attr_reader :owner, :shifts, :sources, :skipped_sources, :left
 
     # The two files' texts, each empty when the instance has none.
@@ -44,6 +47,7 @@ module Brain2Import
     def initialize(brain:, watch:)
       @left = left_of(brain, watch)
       @owner = OWNER.merge(brain["owner"].is_a?(Hash) ? brain["owner"].slice("id", "name").transform_values(&:to_s) : {})
+      @owner_name = brain["owner"]["name"].presence&.to_s if brain["owner"].is_a?(Hash)
       @shifts = shifts_of(WORK.merge(brain["work"].is_a?(Hash) ? brain["work"] : {}))
       @sources, @skipped_sources = sources_of(Array.wrap(watch["source"]))
     end

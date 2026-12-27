@@ -23,7 +23,7 @@ class Brain2::ImportTest < ActiveSupport::TestCase
     assert_equal [ 2, 2, 1, 3 ], [ Task.count, Person.count, Goal.count, Original.count ]
     assert Brain::Extensions.on?("processes")
     report = Brain2::Import.report
-    assert_predicate report, :match?
+    assert_equal [ "left", 3 ], [ report.verdict, report.warnings ], "a link, a field of a source and a message"
     assert_predicate report, :files_add_up?
     assert_equal [ 9, 9, 7, 3, 1 ], [ report.events_read, report.events_here, *report.files.values_at("found", "copied"), report.files["repeated"]["count"] ]
     assert_equal({ "hidden" => 1, "secrets" => 1, "symlink" => 1 }, report.files["left_out"].transform_values { it["count"] })
@@ -42,7 +42,7 @@ class Brain2::ImportTest < ActiveSupport::TestCase
     assert_not_predicate report, :match?
     assert_equal [ [ 2, 1 ], [ "RAW/2026/11/meetings/sumiu.md" ], [ "TASK-0003" ] ],
       [ report.records["artifacts"], report.files["missing"]["names"], report.adjusted["owner_unknown"]["names"] ]
-    assert_equal [ 2, 2 ], [ report.file_warnings, report.record_warnings ], report.adjusted.inspect
+    assert_equal [ "differs", 2, 3 ], [ report.verdict, report.file_warnings, report.record_warnings ], report.adjusted.inspect
   end
 
   test "says it matches only when all that was compared does, each on its own" do
@@ -50,10 +50,18 @@ class Brain2::ImportTest < ActiveSupport::TestCase
     whole = Run.find_by!(kind: Brain2::Import::KIND).arguments["report"]
     report = ->(**changed) { Brain2::Import::Report.new(whole.merge(changed.transform_keys(&:to_s)), at: Time.current) }
 
-    assert_predicate report[], :match?
+    assert_equal "left", report[].verdict
+    nothing_left = { files: whole["files"].merge("left_out" => whole["files"]["left_out"].slice("hidden", "secrets"), "found" => 6), adjusted: whole["adjusted"].except("source_fields_left", "history_message") }
+    assert_equal "match", report[**nothing_left].verdict
+    { "a text the agent wrote" => "processed", "a note" => "notes", "something hidden among his documents" => "hidden_his", "a file it may not read" => "unreadable", "one of the profile's" => "profile", "one nobody knows" => "other" }.each do |what, reason|
+      left_out = { "left_out" => nothing_left[:files]["left_out"].merge(reason => { "count" => 1, "names" => [ "x" ], "rest" => {} }), "found" => 7 }
+      assert_equal [ "left", 1 ], report[**nothing_left, files: nothing_left[:files].merge(left_out)].then { [ it.verdict, it.warnings ] }, what
+    end
+    ran = { "history_run" => { "count" => 9, "names" => [ "evento 1" ], "rest" => {} } }
+    assert_equal "match", report[**nothing_left, adjusted: ran].verdict, "what Brain 2 did by itself is named, and not counted"
     { "an event" => { events: { "action.opened" => [ 2, 1 ] } }, "a record" => { records: { "processes" => [ 1, 0 ] } }, "an open item" => { open: { "mine" => [ 2, 1 ] } },
       "a repeated code" => { conflicts: { "count" => 1, "names" => [ "TASK-0001" ], "rest" => {} } }, "a file nobody told apart" => { files: whole["files"].merge("found" => 9) } }.each do |what, changed|
-      assert_not_predicate report[**changed], :match?, what
+      assert_equal "differs", report[**changed].verdict, what
     end
   end
 
@@ -67,12 +75,76 @@ class Brain2::ImportTest < ActiveSupport::TestCase
   # A reason with no words would reach him as a key, or stop the page.
   test "has words for every reason a thing stays out or changes" do
     source = Rails.root.glob("{app/models/brain2,extensions/brain2_import/app/models/brain2_import}/**/*.rb").map(&:read).join
-    rules = source.scan(/(?:"rule" => |adjust\([^\n]*?, |leave\([^\n]*?, )"([a-z_]+)"/).flatten.uniq
-    reasons = Brain2Import::Folder::PLACES.values + %w[ symlink name hidden not_a_file unreadable too_large other derived ]
+    rules = source.scan(/(?:"rule" => |adjust\([^\n]*?, |leave\([^\n]*?, |rule: )"([a-z_]+)"/).flatten.uniq | Brain2Import::Ledger::HISTORY.values
+    reasons = Brain2Import::Folder::PLACES.values + %w[ symlink name hidden hidden_his not_a_file unreadable too_large other derived ]
 
     assert_equal I18n.t("imports.adjusted").keys.map(&:to_s).sort, rules.sort
     assert_empty reasons.uniq.reject { I18n.exists?("imports.found.left_out.#{it}") && I18n.exists?("brain2_import.report.skip_reasons.#{it}") }
     assert_empty Brain2::Tally.kinds.reject { I18n.exists?("imports.records.#{it}") || Brain::Extensions.registry.manifest(it) }
+  end
+
+  test "says each kind of event that is no record in the gate too, and counts those that are his" do
+    kinds = Brain2Import::Ledger::HISTORY.values
+
+    assert_equal Brain2Import::Ledger::TYPES.select { |_, to| to == "history" }.keys.map { it.split(".").first }.uniq.sort, Brain2Import::Ledger::HISTORY.keys.sort
+    assert_empty kinds.reject { I18n.exists?("imports.found.set_aside.#{it}.one") && I18n.exists?("imports.found.set_aside.#{it}.other") }
+    assert_empty %w[ marks_uncollected marks_unsure event_fields ].reject { I18n.exists?("imports.found.set_aside.#{it}") }
+    assert_empty Brain2::Import::Report::QUIET_RULES - kinds
+    assert_empty %w[ history_message history_share history_focus history_feedback history_doc ] & Brain2::Import::Report::QUIET_RULES
+  end
+
+  test "names a record that does not fit by its code or its path, never by its title" do
+    { "“TASK-0003”" => event(10, "action.opened", id: "TASK-0003", data: { "title" => "segredo-demo", "owner" => "voce", "list" => "talvez" }),
+      "PROCESSED/2026/11/forno.md" => event(10, "artifact.added", id: "PROCESSED/2026/11/forno.md",
+        data: { "title" => "segredo-demo", "kind" => "zebra", "raw" => "RAW/2026/11/meetings/orcamento-do-forno.md" }) }.each do |name, line|
+      ledger = @folder.join("vault/PROCESSED/_ledger/events.jsonl")
+      before = ledger.read
+      ledger.write(before + line.to_json + "\n")
+      run = import
+
+      assert_stopped run, name
+      assert_no_match "segredo-demo", run.steps.map(&:message).join
+      ledger.write(before)
+    end
+  end
+
+  # What was typed there may be a person's name, and an agent reads a run's messages.
+  test "names the record and the field that hold what this Brain does not know, never what is written in them" do
+    process = { "title" => "Fornada", "area" => "producao" }
+    ledger = @folder.join("vault/PROCESSED/_ledger/events.jsonl")
+    before = ledger.read
+    { [ "PROC-0009", "Executores" ] => [ "process.added", process.merge("executors" => [ "Segredo Demo" ]) ], [ "PROC-0009", "Dono" ] => [ "process.added", process.merge("owner" => "Segredo Demo") ],
+      [ "PROC-0009", "Área" ] => [ "process.added", process.merge("area" => "Segredo Demo") ], [ "OPP-0009", "Pessoas" ] => [ "opportunity.added", process.merge("people" => [ "Segredo Demo" ]) ],
+      [ "OPP-0009", "Área" ] => [ "opportunity.added", process.merge("area" => "Segredo Demo") ], [ "OPP-0009", "tipo" ] => [ "opportunity.added", process.merge("kind" => "Segredo Demo") ],
+      [ "TASK-0009", "lista" ] => [ "action.opened", { "title" => "Assar", "owner" => "voce", "list" => "Segredo Demo" } ],
+      [ "TASK-0009", "prioridade" ] => [ "action.opened", { "title" => "Assar", "owner" => "voce", "priority" => "Segredo Demo" } ],
+      [ "PROP-0009", "tipo" ] => [ "proposal.opened", { "summary" => "Assar", "kind" => "Segredo Demo" } ],
+      [ "PROCESSED/2026/11/forno.md", "tipo" ] => [ "artifact.added", { "title" => "Forno", "kind" => "Segredo Demo", "raw" => "RAW/2026/11/meetings/orcamento-do-forno.md" } ] }.each do |(code, field), (type, data)|
+      ledger.write([ before, event(10, "area.added", id: "producao", data: { "name" => "Produção" }).to_json, "\n", event(11, type, id: code, data:).to_json, "\n" ].join)
+      run = import
+
+      assert_stopped run, "“#{code}”"
+      message = run.steps.map(&:message).join
+      assert_includes message, "“#{field}”", code
+      assert_no_match(/segredo/i, message)
+    end
+  end
+
+  test "names a task whose status this Brain does not know, and two open questions that ask the same" do
+    ledger = @folder.join("vault/PROCESSED/_ledger/events.jsonl")
+    before = ledger.read
+    asked = ->(seq, id) { event(seq, "question.asked", id:, by: "agent", data: { "text" => "Segredo demo?" }) }
+    { [ event(10, "action.opened", id: "TASK-0009", data: { "title" => "Assar", "owner" => "voce" }), event(11, "action.updated", id: "TASK-0009", data: { "status" => "Segredo demo" }) ] => [ "“TASK-0009”", "“estado”" ],
+      [ asked[10, "ASK-0001"], asked[11, "ASK-0002"] ] => [ "“ASK-0002”", "“ASK-0001”" ] }.each do |lines, names|
+      ledger.write(before + lines.map(&:to_json).join("\n") + "\n")
+      run = import
+
+      names.each { assert_stopped run, it }
+      assert_no_match(/segredo/i, run.steps.map(&:message).join)
+    end
+
+    ledger.write(before + [ asked[10, "ASK-0001"], asked[11, "ASK-0002"], event(12, "question.dropped", id: "ASK-0002", data: { "reason" => "passou" }) ].map(&:to_json).join("\n") + "\n")
+    assert_predicate import, :succeeded?
   end
 
   test "is started by the owner in person alone" do

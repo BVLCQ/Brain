@@ -1,10 +1,10 @@
 <%# Importar do Brain 2 › Relatório de conferência, the owner's pick D of `imp-relatorio` ("Veredito primeiro"): one sentence says
-    whether it matches and what to look at; the tables are folded below. While it runs, or when it stopped, the live job is here. %>
+    whether it matches and what to look at; the tables are folded below. Until there is one, the live job is here. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 <%= render "configurations/imports/tabs", here: :report %>
 
-<% if @run && (@report.nil? || !@run.succeeded?) %>
+<% if @run && @report.nil? %>
   <% note = if @run.interrupted? then t(".interrupted")
      elsif @run.active? then t(".running")
      else t(".stopped")

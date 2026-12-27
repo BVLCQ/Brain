@@ -8,7 +8,7 @@
 class Brain2::Writer
   CODE = /\b(?:GOAL-\d+|PROJ-\d+(?:\.\d+)?|G\d+|P\d+(?:\.\d+)?)\b/
 
-  attr_reader :adjusted, :missing, :repeated
+  attr_reader :missing, :repeated
 
   # Called with each file's key before the file is written, by whoever has to find the files again after a crash
   # (Brain2::Import::Journal).
@@ -18,18 +18,20 @@ class Brain2::Writer
   def initialize(records, plan:, plan_log:, profile:, settings:, originals:, left: [])
     @fold = Brain2::Fold.new(records)
     @plan, @plan_log, @profile, @settings, @files = plan, plan_log, profile, settings, originals
-    @adjusted, @missing, @repeated = left + @fold.passed_over.map { { "record" => it, "rule" => "event_id_unread" } }, [], []
+    @left, @missing, @repeated = left + @fold.passed_over.map { { "record" => it, "rule" => "event_id_unread" } }, [], []
     @people, @originals, @artifacts, @tasks = {}, {}, {}, {}
   end
 
   def write
     self.class.forget
+    adjusted.concat(@left)
     write_people
     write_areas
     write_plan
     write_originals
     write_artifacts
     write_tasks
+    write_notes
     write_decisions
     write_wins
     write_proposals
@@ -67,8 +69,26 @@ class Brain2::Writer
 
     # The lines of PLANNING/log.md that no plan.changed event records, as `[ day, text ]`.
     def only_in_log(plan_log, plan_changes)
-      logged = plan_changes.map { [ it["date"]&.iso8601, it["diff"].to_s ] }
+      logged = plan_changes.filter_map { [ it["date"]&.iso8601, it["diff"].to_s ] if it["diff"].present? }
       plan_log.map { it.split(/\s*·\s*/, 2) }.reject { |day, text| logged.any? { |on, diff| on == day && text.to_s.include?(diff) } }
+    end
+
+    # What did not come as it was, each `{ "record", "rule" }`: this import's, an extension's importer's included.
+    def adjusted
+      ActiveSupport::IsolatedExecutionState[:brain2_adjusted] ||= []
+    end
+
+    def adjust(record, rule, **details)
+      adjusted << { "record" => record.to_s, "rule" => rule, **details.transform_keys(&:to_s) }
+      nil
+    end
+
+    # A value that does not read: nil, with its record and the field named.
+    def unread(record, field, rule: "value_unread")
+      field = I18n.t(field, scope: "imports.fields") if field.is_a?(Symbol)
+      named = { "record" => "#{record}: #{field}", "rule" => rule }
+      adjusted << named unless adjusted.include?(named)
+      nil
     end
 
     # A path in one Unicode form: a Mac may have written "pão" in two characters on the disk and in one in the ledger.
@@ -89,6 +109,7 @@ class Brain2::Writer
     def forget
       sources.clear
       uploaded.clear
+      adjusted.clear
     end
   end
 
@@ -98,9 +119,11 @@ class Brain2::Writer
         "missing" => missing, "repeated" => repeated }
     end
 
-    def adjust(record, rule, **details)
-      @adjusted << { "record" => record.to_s, "rule" => rule, **details.transform_keys(&:to_s) }
-      nil
+    delegate :adjusted, :adjust, :unread, to: :class
+
+    # `value` as the block reads it, or blank and named.
+    def read(record, field, value)
+      yield(value) || unread(record, field) if value.present?
     end
 
     # What a record cites, found; one Brain 2 does not have either is named and left out.
@@ -128,6 +151,7 @@ class Brain2::Writer
         pending.delete(person)
         @people[person["id"]] = Person.create!(slug: person["id"], name: person["name"], role: person["role"].presence,
           relation: person["relation"].presence, email: person["email"].presence, merged_into: @people.fetch(person["into"]))
+        adjust("#{person["id"]} → #{person["into"]}", "person_merged") if person["said"]
       end
     end
 
@@ -137,6 +161,7 @@ class Brain2::Writer
 
     def write_areas
       @fold.areas.each_value do |area|
+        unread(area["id"], :name) if area["name"].blank?
         Area.create!(slug: area["id"], name: area["name"].presence || area["id"], aliases: Area.clean_aliases(area["aliases"]),
           note: area["note"].presence)
       end
@@ -184,12 +209,19 @@ class Brain2::Writer
         sha256 = Digest::SHA256.file(file["file"]).hexdigest
         same = Original.find_by(sha256:)
         @repeated << file["path"] if same
+        name_guessed(file) unless same
         @originals[key(file["path"])] = same || capture(file, sha256)
         self.class.sources[key(file["path"])] = @originals[key(file["path"])].code
       end
     end
 
     def key(path) = self.class.path_key(path)
+
+    # What its place in RAW does not say in a way Brain reads.
+    def name_guessed(file)
+      adjust(file["path"], "original_day") unless file["captured_on"]
+      adjust(file["path"], "original_kind") if file["type"] && !Original::Classifiable::KINDS.include?(file["type"])
+    end
 
     # Filed as Brain 2 kept it (P-05): the RAW path's year, month and type folder make the key `<AAAA>/<MM>/<kind>/<name>`.
     def capture(file, sha256)
@@ -227,11 +259,13 @@ class Brain2::Writer
         next @missing << { "artifact" => artifact["id"], "raw" => artifact["raw"] } unless original
         next adjust(artifact["id"], "artifact_shares_original", original: original.code) if original.artifact
 
+        adjust(artifact["id"], "artifact_link") if artifact["link"].present?
         @artifacts[artifact["id"]] = write_artifact(artifact, original)
         self.class.sources[key(artifact["id"])] = original.code
       end
     end
 
+    # One that does not fit is refused by its path: a title is his.
     def write_artifact(artifact, original)
       deliverable = cited(artifact["id"], artifact["deliverable"]) { it if Deliverable.exists?(code: it) }.first
       projects = cited(artifact["id"], artifact["projects"]) { |project| (Codes.parse(project) || project).then { it if Project.exists?(code: it) } }
@@ -242,6 +276,10 @@ class Brain2::Writer
         deliverable_code: deliverable, prov: artifact["prov"].presence, source: original.code)
       cited(artifact["id"], artifact["people"]) { person(it) }.uniq.each { record.artifact_people.create!(person: it) }
       record
+    rescue ActiveRecord::RecordInvalid => invalid
+      name = Brain2::Import.unfit_field(invalid.record)
+      raise Brain::Extensions::Refused.new(:import_value_unknown, field: "ledger", record: artifact["id"], name:) if name
+      raise Brain::Extensions::Refused.new(:import_record_unfit, field: "ledger", record: artifact["id"])
     end
 
     def source_of(value)
@@ -257,15 +295,17 @@ class Brain2::Writer
       owner = person(action["owner"]) || Person.owner.tap { adjust(action["id"], "owner_unknown", owner: action["owner"]) }
       list = action["list"]
       list = "waiting".tap { adjust(action["id"], "mine_is_the_owner", owner: owner.slug) } if list == "mine" && !owner.owner?
-      suggested = action["due_suggested"] && action["due_reason"].present?
-      adjust(action["id"], "suggested_due_without_reason") if action["due_suggested"] && !suggested
+      unread(action["id"], :due) if @fold.due_unread.include?(action["id"])
+      suggested = action["due_suggested"] && action["due"].present? && action["due_reason"].present?
+      adjust(action["id"], "suggested_due_without_reason") if action["due_suggested"] && action["due"].present? && !suggested
       deliverable = cited(action["id"], action["deliverable"]) { Deliverable.find_by(code: it) }.first
       project = cited(action["id"], action["project"]) { Project.find_by(code: it) }.first
+      adjust("#{action["id"]} → #{project.code}", "task_project") if deliverable && project && project != deliverable.project
       project = deliverable.project if deliverable
 
       task = Task.create!(code: action["id"], title: action["title"], owner:, list:, status: action["status"], priority: action["priority"],
         due_on: action["due"], due_suggested: suggested, due_reason: (action["due_reason"] if suggested),
-        effort_minutes: (action["effort_min"].to_i if action["effort_min"].to_i.positive?), parked: action["parked"],
+        effort_minutes: read(action["id"], :effort, action["effort_min"]) { Brain2::Value.minutes(it) }, parked: action["parked"],
         drop_reason: (action["how"] if action["status"] == "descartada"), link: action["link"].presence, origin: action["origin"].presence,
         prov: action["prov"].presence, source: source_of(action["source"]), opened_on: action["opened"] || Current.today, project:, deliverable:)
       task.create_closure!(how: action["how"].presence || I18n.t("tasks.closure.default_how"), outcome: action["outcome"].presence,
@@ -274,10 +314,19 @@ class Brain2::Writer
       task
     end
 
+    # The day and the provenance of each stay with its event; the note has the time it was written, which is its place among the others.
+    def write_notes
+      @fold.notes.each do |note|
+        at = Brain2::Value.moment(note["date"], note["ts"])
+        @tasks.fetch(note["task"]).notes.create!(body: note["body"], author: note["author"], created_at: at, updated_at: at)
+      end
+    end
+
     # Brain 2 keeps `blocked_by` and `unblocks` as two lists; Brain keeps the one relation both read.
     def link_task(task, action)
       cites = ->(field) { cited(action["id"], action[field]) { @tasks[it] } }
-      cites["duplicate_of"].each { task.update!(duplicate_of: it) }
+      adjust(task.code, "refs_itself") if action.values_at("duplicate_of", "blocked_by", "unblocks", "not_dup").flatten.include?(task.code)
+      cites["duplicate_of"].excluding(task).each { task.update!(duplicate_of: it) }
       cites["blocked_by"].each { block(blocker: it, blocked: task) }
       cites["unblocks"].each { block(blocker: task, blocked: it) }
       cites["not_dup"].uniq.excluding(task).each do |other|
@@ -299,10 +348,11 @@ class Brain2::Writer
       end
 
       @fold.decisions.each_value do |decision|
-        next unless decision["superseded_on"]
+        cited(decision["id"], decision["supersedes"]) { decisions[it] }
+        next unless decision["superseded"]
 
         by = cited(decision["id"], decision["superseded_by"]) { decisions[it] }.first
-        decisions.fetch(decision["id"]).update!(superseded_by: by, superseded_on: decision["superseded_on"],
+        decisions.fetch(decision["id"]).update!(superseded_by: by, superseded_on: decision["superseded_on"] || Current.today,
           supersede_reason: decision["supersede_reason"].presence)
       end
     end
@@ -343,12 +393,21 @@ class Brain2::Writer
     def write_questions
       @fold.questions.each_value do |question|
         context = question["context"].map { Codes.parse(it.to_s) || it.to_s.strip }.compact_blank
+        dedupe_key = Question.dedupe_key_for(question["text"], context)
+        refuse_repeated(question, dedupe_key) if question["status"] == "aberta"
         Question.create!(code: question["id"], text: question["text"], kind: question["kind"], options: question["options"], context:,
           run: question["run"].presence, status: question["status"], answer: question["answer"].presence, free: question["free"],
-          how: question["how"].presence, drop_reason: question["reason"].presence, dedupe_key: Question.dedupe_key_for(question["text"], context),
+          how: question["how"].presence, drop_reason: question["reason"].presence, dedupe_key:,
           asked_on: question["asked"] || Current.today, answered_on: question["answered"], prov: question["prov"].presence,
           source: source_of(question["source"]))
       end
+    end
+
+    # Brain keeps one open question of each: his answer to one would leave the other waiting.
+    def refuse_repeated(question, dedupe_key)
+      twin = Question.pending.find_by(dedupe_key:) or return
+
+      raise Brain::Extensions::Refused.new(:import_question_repeated, field: "ledger", record: question["id"], other: twin.code)
     end
 
     def write_progress
@@ -356,7 +415,10 @@ class Brain2::Writer
         node = Goal.find_by(code: declared["node"]) || Project.find_by(code: declared["node"])
         next adjust(declared["node"], "progress_node_unknown") unless node
 
-        node.progress_declarations.create!(pct: Integer(declared["pct"], exception: false) || declared["pct"].to_i, note: declared["note"].presence,
+        pct = Brain2::Value.percent(declared["pct"])
+        next adjust(declared["node"], "progress_unread") unless pct
+
+        node.progress_declarations.create!(pct:, note: declared["note"].presence,
           declared_on: declared["date"] || Current.today)
       end
     end
@@ -365,6 +427,9 @@ class Brain2::Writer
     # plan code in its text; one that names none stays in history only.
     def write_plan_changes
       @fold.plan_changes.each do |change|
+        named = change["diff"].to_s.truncate(60)
+        adjust(named, "plan_change_approval") if change["by"] == "agent" && change["approval"].blank?
+        unread(named, :reason) if change["reason"].blank?
         plan_change(change["diff"].to_s, reason: change["reason"], evidence: change["evidence"], on: change["date"],
           relayed: change["by"] == "agent", quote: change["approval"])
       end
@@ -372,7 +437,8 @@ class Brain2::Writer
       self.class.only_in_log(@plan_log, @fold.plan_changes).each do |day, text|
         next adjust([ day, text ].compact.join(" · "), "plan_log_line") unless text.to_s.match?(CODE)
 
-        plan_change(text, reason: text, on: (Date.iso8601(day) rescue nil), relayed: false, quote: nil)
+        on = Brain2::Value.date(day) || unread("#{day} · #{text}".truncate(60), :date, rule: "date_unread")
+        plan_change(text, reason: text, on:, relayed: false, quote: nil)
       end
     end
 

@@ -33,7 +33,7 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     open_gate
 
     [ "Pasta: “padaria”.", "Versão do Brain 2: 2.63.4.", "9 eventos no histórico.", "1 objetivo no plano.", "4 documentos originais", "1 fonte configurada.", "serão ligadas, porque guardam dados seus: Processos",
-      "Fica de fora 1 atalho", "Fica de fora 1 item oculto", "Não vêm: chaves e senhas", "o Brain só lê a pasta" ].each { assert_includes shown, it }
+      "1 mensagem do Brain 2 fica só no histórico", "“MSG-0001”", "Fica de fora 1 atalho", "Fica de fora 1 item oculto", "Não vêm: chaves e senhas", "A importação não tem Desfazer", "só entra num Brain vazio", "o Brain só lê a pasta" ].each { assert_includes shown, it }
     assert_empty runs, "nothing before his yes"
     assert_not Brain::Extensions.on?("processes")
 
@@ -45,11 +45,15 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
 
     runs.sole.execute_now
     get "#{PAGE}/relatorio"
-    assert_select "[data-import-verdict=match]", text: /Tudo bate: 9 de 9 eventos.*2 avisos/m
+    assert_select "[data-import-verdict=left].alert-warning", text: /Os registros batem; 3 coisas ficaram de fora ou mudaram.*3 avisos/m
+    assert_not_includes response.body, "Tudo bate"
+    assert_select "[data-import-stays]", text: /A importação não tem Desfazer.*só entra num Brain vazio/m
+    assert_select "[data-import-verdict] [data-import-earlier]", text: /os que foram trocados antes, se houve, estão só no histórico/
+    assert_select "[data-import-earlier]", text: /declarado/, count: 0
     assert_select "#run_#{runs.sole.id}", 0
     assert_select "[data-import-part]", 6
     assert_select "[data-import-part=files]", text: /7 itens encontrados.*3 copiados.*1 igual a outro.*copia-da-ata\.md.*1 atalho.*atalho\.md/m
-    assert_select "[data-import-part=records]", text: /Fontes com campos que este Brain não usa.*slack-socios/m
+    assert_select "[data-import-part=records]", text: /Mensagens, os rascunhos também.*MSG-0001.*Fontes com campos que este Brain não usa.*slack-socios/m
     assert_select "[data-import-part=goals] a[href='/planejamento/GOAL-1']"
     assert_select "details[open]", 0
     assert_not_includes response.body, @folders.to_s, "the report names the folder, never its address"
@@ -75,7 +79,6 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     confirm
     runs.sole.execute_now
     get "#{PAGE}/relatorio"
-    assert_select "[data-import-verdict=match]", 0
     assert_select "[data-import-verdict=differs]", text: /Algo não bate.*existe só no Brain 2/m
     assert_select "[data-import-part=records][open] summary .badge", text: "diferente"
     assert_select "[data-import-part=records]", text: /PROJ-9 — <b>Loja<\/b>.*PROJ-9\.1 — Vitrine/m
@@ -84,6 +87,25 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-import-part=codes][open]", text: /TASK-0001/
     assert_not_includes response.body, "segredo-demo"
     assert_no_broken_text
+  end
+
+  test "tells him before his yes to let Brain 2 take in what he marked, and says all matches only when nothing is left" do
+    @folder.join("vault/FRESH").mkpath
+    @folder.join("vault/FRESH/todo.md").write("- [x] TASK-0001 Pedir orçamento do forno\n")
+    @folder.join("vault/FRESH/.render-state.json").write({ "todo" => { "TASK-0001" => false }, "records" => {} }.to_json)
+    open_gate
+    assert_match(/Você marcou 1 tarefa ou oportunidade.*abra o Brain 2 para ele guardar.*\n.*“TASK-0001”/, shown)
+
+    @folder.join("vault/FRESH/todo.md").delete
+    @folder.join("vault/RAW/2026/11/meetings/atalho.md").delete
+    @folder.join("config/watch.toml").delete
+    ledger = @folder.join("vault/PROCESSED/_ledger/events.jsonl")
+    ledger.write(ledger.readlines.grep_v(/message/).join)
+    open_gate
+    confirm
+    runs.sole.execute_now
+    get "#{PAGE}/relatorio"
+    assert_select "[data-import-verdict=match].alert-success", text: /Tudo bate: 8 de 8 eventos.*Nenhum aviso/m
   end
 
   test "names the first few of many in the gate, and says how many more the report has" do
@@ -109,6 +131,38 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     post PAGE, params: { brain2_folder: @folder.to_s, gate: { ticket: @used } }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal 1, runs.count
+  end
+
+  test "says beside the headline how many earlier declarations of progress are on no page" do
+    ledger = @folder.join("vault/PROCESSED/_ledger/events.jsonl")
+    [ [ "PROJ-1", 10 ], [ "PROJ-1", 30 ], [ "GOAL-1", 5 ], [ "PROJ-1", 40 ] ].each_with_index do |(id, pct), at|
+      ledger.open("a") { it.puts event(20 + at, "progress.declared", id:, data: { "pct" => pct, "note" => "medido #{pct}" }).to_json }
+    end
+    open_gate
+    confirm
+    runs.sole.execute_now
+
+    get "#{PAGE}/relatorio"
+    assert_select "[data-import-verdict] [data-import-earlier]", text: /2 avanços declarados antes dos que valem hoje/
+  end
+
+  # The report is there only once all of it is (one transaction): a job still closing, or cut right after, did bring it.
+  test "shows no job that says nothing came beside the report of what came" do
+    open_gate
+    confirm
+    runs.sole.execute_now
+    runs.sole.update_columns(status: "rodando")
+
+    get "#{PAGE}/relatorio"
+    assert_select "[data-import-verdict]"
+    assert_select "#run_#{runs.sole.id}", 0
+    assert_not_includes response.body, "Nada entrou"
+  end
+
+  test "says that there is no Desfazer among the first lines of the gate" do
+    open_gate
+
+    assert_equal I18n.t("imports.found.once"), gate_lines_shown.second
   end
 
   test "keeps what he typed when he cancels the gate, and says it nowhere else" do

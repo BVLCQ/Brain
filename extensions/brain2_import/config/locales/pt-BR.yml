@@ -6,6 +6,8 @@ pt-BR:
       lines:
         - "Quem já usa o Brain 2 traz de uma vez: tarefas, decisões, entregas, pessoas, objetivos, documentos e o histórico inteiro."
         - "O Brain mostra o que encontrou antes de trazer, e no fim conta o que chegou. O Brain 2 fica intacto."
+    event: "evento %{seq}"
+    no_type: "sem tipo"
     parts:
       vault: "a pasta de dados dele (vault)"
       ledger: "o histórico (livro-razão)"
@@ -48,6 +50,7 @@ pt-BR:
         symlink: "link simbólico"
         too_large: "grande demais"
         hidden: "item oculto"
+        hidden_his: "item oculto entre os documentos"
         unreadable: "sem permissão de leitura"
         not_a_file: "não é um arquivo"
         name: "nome ilegível"

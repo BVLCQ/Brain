@@ -36,6 +36,9 @@ pt-BR:
         hidden:
           one: "Fica de fora 1 item oculto, que o computador ou outro programa criou."
           other: "Ficam de fora %{count} itens ocultos, que o computador ou outros programas criaram."
+        hidden_his:
+          one: "Fica de fora 1 item oculto na pasta dos documentos ou do perfil, que pode ser seu."
+          other: "Ficam de fora %{count} itens ocultos na pasta dos documentos ou do perfil, que podem ser seus."
         unreadable:
           one: "Fica de fora 1 item que este computador não deixa o Brain ler."
           other: "Ficam de fora %{count} itens que este computador não deixa o Brain ler."
@@ -64,6 +67,10 @@ pt-BR:
           one: "Fica de fora 1 arquivo de chaves e senhas, que o Brain não abriu."
           other: "Ficam de fora %{count} arquivos de chaves e senhas, que o Brain não abriu."
       set_aside:
+        marks_uncollected:
+          one: "Você marcou 1 tarefa ou oportunidade nas telas do Brain 2 e ele ainda não guardou essa marca, que não vem. Cancele, abra o Brain 2 para ele guardar, e confira a pasta de novo."
+          other: "Você marcou %{count} tarefas ou oportunidades nas telas do Brain 2 e ele ainda não guardou essas marcas, que não vêm. Cancele, abra o Brain 2 para ele guardar, e confira a pasta de novo."
+        marks_unsure: "Não deu para saber se há marcas suas nas telas do Brain 2 que ele ainda não guardou, e essas não vêm. Se marcou algo nelas, anote, cancele, abra o Brain 2 e veja se a marca ficou, e confira a pasta de novo."
         project_outside_goal:
           one: "Fica de fora 1 projeto escrito fora de um objetivo."
           other: "Ficam de fora %{count} projetos escritos fora de um objetivo."
@@ -89,12 +96,52 @@ pt-BR:
         event_type_unknown:
           one: "Os eventos de 1 tipo que este Brain não conhece ficam guardados no histórico e não viram registros."
           other: "Os eventos de %{count} tipos que este Brain não conhece ficam guardados no histórico e não viram registros."
+        history_message:
+          one: "1 mensagem do Brain 2 fica só no histórico: este Brain não tem mensagens."
+          other: "%{count} mensagens do Brain 2 ficam só no histórico: este Brain não tem mensagens."
+        history_share:
+          one: "1 pedido de publicação fica só no histórico."
+          other: "%{count} pedidos de publicação ficam só no histórico."
+        history_focus:
+          one: "1 plano de foco fica só no histórico: o Brain monta o seu foco de novo."
+          other: "%{count} planos de foco ficam só no histórico: o Brain monta o seu foco de novo."
+        history_feedback:
+          one: "1 recado sobre o Brain 2 fica só no histórico."
+          other: "%{count} recados sobre o Brain 2 ficam só no histórico."
+        history_doc:
+          one: "O que o agente sugeriu ou fechou nos documentos de 1 processo ou oportunidade fica só no histórico."
+          other: "O que o agente sugeriu ou fechou nos documentos de %{count} processos ou oportunidades fica só no histórico."
+        history_deliverable:
+          one: "As mudanças de estado de 1 entregável ficam só no histórico: o estado de hoje vem do plano."
+          other: "As mudanças de estado de %{count} entregáveis ficam só no histórico: o estado de hoje vem do plano."
+        history_deliverable_evidence:
+          one: "O que foi escrito como evidência ao mudar o estado de 1 entregável fica só no histórico."
+          other: "O que foi escrito como evidência ao mudar o estado de %{count} entregáveis fica só no histórico."
+        promotion_approval:
+          one: "O seu sim escrito na promoção de 1 oportunidade fica só no histórico."
+          other: "O seu sim escrito na promoção de %{count} oportunidades fica só no histórico."
+        history_connector:
+          one: "O que o Brain 2 buscou em 1 fonte fica só no histórico."
+          other: "O que o Brain 2 buscou em %{count} fontes fica só no histórico."
+        history_run:
+          one: "1 rodada automática do Brain 2 fica só no histórico."
+          other: "%{count} rodadas automáticas do Brain 2 ficam só no histórico."
+        history_onboarding:
+          one: "O registro da configuração inicial do Brain 2 fica só no histórico."
+          other: "%{count} registros da configuração inicial do Brain 2 ficam só no histórico."
+        history_ids:
+          one: "O registro de uma troca de códigos do Brain 2 fica só no histórico."
+          other: "%{count} registros de trocas de códigos do Brain 2 ficam só no histórico."
+        event_fields:
+          one: "Fica de fora 1 campo de um evento que este Brain não conhece: nem o histórico o guarda."
+          other: "Ficam de fora %{count} campos de eventos que este Brain não conhece: nem o histórico os guarda."
       names: "%{names}"
       names_and_more:
         one: "%{names} e mais 1"
         other: "%{names} e mais %{count}"
       named: "O relatório dá o nome de cada coisa que fica de fora, e do que mais não couber nas regras deste Brain."
       never: "Não vêm: chaves e senhas, as telas que o Brain 2 montava e a memória dele. O Brain faz as próprias."
+      once: "A importação não tem Desfazer. E ela não se repete por cima: outra só entra num Brain vazio."
       intact: "O Brain 2 fica como está: o Brain só lê a pasta."
     refusals:
       folder_blank: "Escreva o endereço da pasta do Brain 2."
@@ -113,6 +160,8 @@ pt-BR:
     failures:
       disk: "O disco encheu ou não deixou gravar."
       record: "Um registro do Brain 2 não cabe nas regras deste Brain: “%{code}”."
+      record_field: "No registro “%{code}” do Brain 2, o campo “%{field}” tem um valor que não cabe nas regras deste Brain. Corrija no Brain 2 e tente de novo."
+      record_unnamed: "Um registro do Brain 2 não cabe nas regras deste Brain, e ele não tem código."
       unexpected: "A importação parou num erro que o Brain não esperava."
       nothing_kept: "Nada entrou neste Brain, e o Brain 2 não foi alterado."
     open:
@@ -139,8 +188,55 @@ pt-BR:
       sources: "Fontes"
       shifts: "Turnos de trabalho"
       profile: "Perfil"
+      aliases: "Outros nomes das pessoas"
+      cited: "Pessoas citadas nos registros"
+      blocks: "Tarefas que esperam outra"
+      duplicates: "Pares de tarefas que não são a mesma"
+      closures: "Como cada tarefa foi concluída"
+      notes: "Notas das tarefas"
+    # A field of a record whose value did not read.
+    fields:
+      due: "prazo"
+      effort: "esforço"
+      date: "data"
+      prov: "proveniência"
+      name: "nome"
+      list: "lista"
+      priority: "prioridade"
+      status: "estado"
+      kind: "tipo"
+      recurrence: "frequência"
+      title: "título"
+      text: "texto"
+      summary: "resumo"
+      reason: "motivo"
+      event: "evento %{seq}"
     # What Brain changed or left out because its rules differ from Brain 2's (Brain2::Writer#adjusted).
     adjusted:
+      marks_uncollected: "Marcas suas nas telas do Brain 2 que ele não tinha guardado: não vieram. Confira cada uma e marque de novo aqui."
+      marks_unsure: "Não deu para saber se havia marcas suas nas telas do Brain 2 que ele não tinha guardado: confira na pasta dele."
+      value_unread: "Não deu para entender o que estava escrito nestes campos: ficaram em branco, ou, onde não pode ficar em branco, com o que o próprio registro diz. O que estava escrito continua no histórico."
+      date_unread: "Não deu para entender estas datas: ficou o dia em que o Brain 2 registrou o evento; sem ele, ficou em branco ou, onde é preciso uma data, o dia desta importação."
+      progress_unread: "Avanços declarados sem um número de 0 a 100: estão só no histórico."
+      plan_change_approval: "Mudanças do plano feitas pelo agente sem o seu sim escrito: aparecem como suas."
+      refs_itself: "Tarefas que citavam a si mesmas: ficaram sem essa ligação."
+      task_project: "Tarefas com um projeto e um entregável de outro projeto: ficaram no projeto do entregável."
+      artifact_link: "Documentos com um endereço na internet anotado: o endereço está só no histórico."
+      original_day: "Documentos fora das pastas de ano e mês: ficaram com a data do arquivo."
+      original_kind: "Documentos numa pasta de tipo que este Brain não conhece: ficaram com o tipo que o nome do arquivo sugere."
+      event_fields: "Campos de eventos que este Brain não conhece: não vieram, nem para o histórico."
+      history_message: "Mensagens, os rascunhos também: estão só no histórico, porque este Brain não tem mensagens."
+      history_share: "Pedidos de publicação: estão só no histórico."
+      history_focus: "Planos de foco: estão só no histórico. O Brain monta o seu foco de novo."
+      history_feedback: "Recados sobre o próprio Brain 2: estão só no histórico."
+      history_doc: "Sugestões para documentos ligados, e o que foi feito com eles no Drive: estão só no histórico."
+      history_deliverable: "Mudanças de estado de entregáveis: estão só no histórico, e o estado de hoje veio do plano."
+      history_deliverable_evidence: "O que foi escrito como evidência ao mudar o estado de entregáveis: está só no histórico."
+      promotion_approval: "O seu sim escrito na promoção de oportunidades: está só no histórico."
+      history_connector: "O que o Brain 2 buscou nas fontes: está só no histórico."
+      history_run: "Rodadas automáticas do Brain 2: estão só no histórico."
+      history_onboarding: "A configuração inicial do Brain 2: está só no histórico."
+      history_ids: "Trocas de códigos feitas pelo Brain 2: estão só no histórico."
       plan_duplicate: "O plano repetia estes códigos: ficou o primeiro, e o que estava dentro do repetido ficou de fora."
       project_outside_goal: "Projetos escritos fora de um objetivo: ficaram de fora."
       deliverable_without_project: "Entregáveis escritos fora de um projeto: ficaram de fora."
@@ -153,6 +249,7 @@ pt-BR:
       config_left: "Ajustes da configuração que o Brain não traz: refaça aqui os que ainda quiser."
       work_unread: "O horário de trabalho não deu para entender por inteiro: confira os turnos na Rotina."
       deliverable_outside_project: "Entregáveis escritos dentro de outro projeto: ficaram de fora."
+      person_merged: "Pessoas unificadas no Brain 2: o motivo da unificação, e o papel e a relação que só o cadastro antigo tinha, estão só no histórico."
       owner_unknown: "O dono não estava entre as pessoas: nas tarefas ficou você, nos projetos ficou sem dono."
       artifact_shares_original: "Havia outro texto para o mesmo documento: ficou o primeiro."
       mine_is_the_owner: "Estavam na sua lista, mas com outra pessoa como dona: foram para a lista do que você aguarda de outros."
@@ -222,13 +319,21 @@ pt-BR:
         none: "Ainda não rodou"
         none_note: "O relatório aparece depois da importação. Comece pela parte Origem."
       report_body:
-        match: "Tudo bate: %{here} de %{read} eventos, e os mesmos registros nos dois Brains."
-        differs: "Algo não bate: chegaram %{here} de %{read} eventos. Abra as partes marcadas com “diferente”."
+        verdicts:
+          match: "Tudo bate: %{here} de %{read} eventos e todos os registros comparados."
+          left:
+            one: "Os registros batem; 1 coisa ficou de fora ou mudou."
+            other: "Os registros batem; %{count} coisas ficaram de fora ou mudaram."
+          differs: "Algo não bate: chegaram %{here} de %{read} eventos. Abra as partes marcadas com “diferente”."
         warnings:
           zero: "Nenhum aviso."
           one: "1 aviso: veja em Registros e em Arquivos."
           other: "%{count} avisos: veja em Registros e em Arquivos."
-        stays: "O que ficou de fora existe só no Brain 2: confira os nomes antes de guardar ou apagar a pasta dele."
+        stays: "O que ficou de fora existe só no Brain 2, ou só no histórico daqui: confira os nomes antes de guardar ou apagar a pasta dele. A importação não tem Desfazer, e outra só entra num Brain vazio."
+        earlier: "As páginas mostram o último texto de cada campo: os que foram trocados antes, se houve, estão só no histórico daqui."
+        earlier_progress:
+          one: "1 avanço declarado antes do que vale hoje também está só lá, com a nota dele."
+          other: "%{count} avanços declarados antes dos que valem hoje também estão só lá, com as notas deles."
         outside: "Além destes, o Brain não olhou nada que esteja na pasta do Brain 2 fora de vault e config, como cópias de segurança."
         source: "Pasta %{folder}, versão %{version}, importada em %{at}."
         source_unknown: "Pasta %{folder}, importada em %{at}."

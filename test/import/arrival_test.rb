@@ -11,7 +11,7 @@ class Brain2Import::ArrivalTest < ActiveSupport::TestCase
 
     assert_equal({ "name" => "padaria", "version" => "2.63.4", "newer" => false, "events" => 9, "goals" => 1, "projects" => 1,
       "files" => 4, "sources" => 1, "left_out" => { "secrets" => %w[ config/.env ], "hidden" => %w[ RAW/2026/11/meetings/.DS_Store ], "symlink" => %w[ RAW/2026/11/meetings/atalho.md ] },
-      "set_aside" => {}, "source_kinds" => [ %w[ slack-socios slack ] ], "extensions" => %w[ processes ] }, found.except("fingerprint", "bytes").merge("left_out" => found["left_out"].transform_values { it["names"] }))
+      "set_aside" => { "history_message" => { "count" => 1, "names" => %w[ MSG-0001 ] } }, "source_kinds" => [ %w[ slack-socios slack ] ], "extensions" => %w[ processes ] }, found.except("fingerprint", "bytes").merge("left_out" => found["left_out"].transform_values { it["names"] }))
     assert_operator found["bytes"], :>, 0
   end
 
@@ -192,7 +192,6 @@ class Brain2Import::ArrivalTest < ActiveSupport::TestCase
 
   private
     def bakery(name = "padaria") = write_bakery(File.join(@instances, name))
-    def look(folder) = Brain2Import::Arrival.look(folder.to_s)
 
     def bring(folder, fingerprint, meanwhile: nil)
       given = nil

@@ -51,6 +51,35 @@ module Brain
         JSON.parse(::Brain2::Tally.new(records.map { ImportRecord.from(it) }, plan:, plan_log:, settings:, left:).to_h.to_json, freeze: true)
       end
 
+      # What did not come as it was, each `{ "record", "rule" }`, once all of it is written: the Core's, the extensions' and the history's.
+      def adjusted
+        JSON.parse(::Brain2::Writer.adjusted.to_json, freeze: true)
+      end
+
+      # A number of Brain 2's `record` as an import entry writes it, a `:number`, a `:whole` one or `:minutes` (a duration, `2h` too).
+      # One that does not read is nil, and the report names it with its `field`, in the owner's words: a column would take `2h` for 2.
+      def number(value, as:, record:, field:)
+        raise ArgumentError, "unknown number: #{as}" unless as.in?(%i[ number whole minutes ])
+
+        ::Brain2::Value.public_send(as, value) || ::Brain2::Writer.unread(record, field) unless value.nil?
+      end
+
+      # Whether Brain 2 takes a value for a yes: `0` and an empty text are none.
+      def on?(value) = ::Brain2::Value.on?(value)
+
+      # What the block finds in this Brain for a `field` of Brain 2's `record`. A person or an area it does not find stops the import by
+      # the record and the field, in the owner's words, never by the name typed there: an agent reads a run's messages.
+      def known(record:, field:)
+        yield
+      rescue Brain::Error::NotFound, Brain::Error::Ambiguous
+        raise Refused.new(:import_value_unknown, field: "ledger", record: record.to_s, name: field)
+      end
+
+      # An event that names a record the ledger never created, as an import entry finds it: it stops the import, and is named.
+      def refuse_broken(record)
+        raise Refused.new(:import_event_broken, field: "ledger", seq: record.seq.to_s, type: record.type.to_s, id: record.id.to_s)
+      end
+
       # Takes back out of Active Storage the files an import copied, once its transaction has rolled back; after a commit,
       # forgets them.
       def discard_files

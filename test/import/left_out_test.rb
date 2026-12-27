@@ -58,9 +58,10 @@ class Brain2Import::LeftOutTest < ActiveSupport::TestCase
       - [ ] PROJ-1.1 Projeto executivo · prazo: amanhã · peso: muito · cor: azul · urgente
       - [ ] PROJ-1.2 Alvará · prazo: ? · peso: 2 · estado: em andamento
       - [ ] PROJ-1.3 Forno · estado: quase
+      - [ ] PROJ-1.4 Vitrine · feito: 2026-11-02
     MARKDOWN
 
-    assert_equal [ [ "GOAL-1: métrica", "PROJ-1: orçamento", "PROJ-1.1: prazo", "PROJ-1.1: peso", "PROJ-1.1: cor", "PROJ-1.1: urgente", "PROJ-1.3: estado", "GOAL-1: horizonte" ].sort ],
+    assert_equal [ [ "GOAL-1: métrica", "PROJ-1: orçamento", "PROJ-1.1: prazo", "PROJ-1.1: peso", "PROJ-1.1: cor", "PROJ-1.1: urgente", "PROJ-1.3: estado", "PROJ-1.4: feito", "GOAL-1: horizonte" ].sort ],
       named(bring(instance([ owner_added ], goals:)), "plan_fields").map(&:sort)
   end
 
@@ -83,6 +84,15 @@ class Brain2Import::LeftOutTest < ActiveSupport::TestCase
       named(result, "config_left", "work_unread", "source_incomplete", "source_kind_unknown")
     assert_equal [ 3, 1 ], result[:compared]["records"]["sources"]
     assert_no_match "segredo-demo", result.to_json
+  end
+
+  test "names his name in the configuration when the history has another" do
+    other = BRAIN_TOML.sub("Você (demo)", "Outro nome (demo)")
+
+    assert_equal [ "brain.toml: owner.name" ], look(instance([ owner_added ], brain_toml: other))["set_aside"]["config_left"]["names"]
+    [ instance([ owner_added ]), instance([ owner_added ], brain_toml: "[owner]\nid = \"voce\"\n"), instance([ event(1, "area.added", id: "producao", data: { "name" => "Produção" }) ], brain_toml: other) ].each do |folder|
+      assert_empty look(folder)["set_aside"]
+    end
   end
 
   test "names every file of the folder that does not come: the agent's texts, the notes, the profile's others and what nobody knows" do
@@ -164,6 +174,68 @@ class Brain2Import::LeftOutTest < ActiveSupport::TestCase
     assert_equal [ [ "PROCESSED/pao-d'agua.md" ], [ "forno.aceso" ] ], named(bring(folder), "event_id_unread", "event_type_unknown")
   end
 
+  test "names each kind of event that becomes no record, with its count, before his yes and after" do
+    folder = instance([ owner_added, event(2, "message.drafted", id: "MSG-0001", data: { "to" => "marina-demo", "text" => "segredo-demo" }), event(3, "message.sent", id: "MSG-0001"),
+      event(4, "message.drafted", id: "MSG-0002"), event(5, "focus.planned", id: "FOCUS-0001"), event(6, "run.completed", data: { "ok" => true }) ])
+
+    assert_equal({ "history_message" => { "count" => 2, "names" => %w[ MSG-0001 MSG-0002 ] }, "history_focus" => { "count" => 1, "names" => %w[ FOCUS-0001 ] },
+      "history_run" => { "count" => 1, "names" => [ "evento 6" ] } }, look(folder)["set_aside"])
+    assert_equal [ %w[ MSG-0001 MSG-0002 ], %w[ FOCUS-0001 ] ], named(bring(folder), "history_message", "history_focus")
+  end
+
+  test "names a field of an event that not even the history keeps" do
+    folder = instance([ owner_added, event(2, "action.opened", id: "TASK-0001", data: { "title" => "Assar", "owner" => "voce" }, "cor" => "segredo-demo") ])
+
+    assert_equal({ "count" => 1, "names" => [ "TASK-0001: cor" ] }, look(folder)["set_aside"]["event_fields"])
+    result = bring(folder)
+    assert_equal [ [ "TASK-0001: cor" ] ], named(result, "event_fields")
+    assert_no_match "segredo-demo", result.to_json
+  end
+
+  test "tells what the computer hid among his documents from what may be his" do
+    folder = instance([ owner_added ]) do |root|
+      root.join("vault/RAW/2026/11/.guardados").mkpath
+      root.join("vault/RAW/2026/11/.guardados/contrato.pdf").write("x")
+      [ "vault/RAW/2026/11/.DS_Store", "vault/RAW/2026/11/._ata.md", "vault/PROFILE/.sobre.md", "config/.state.json" ].each { |path| root.join(path).tap { it.dirname.mkpath }.write("x") }
+    end
+
+    assert_equal({ "hidden" => 3, "hidden_his" => 2 }, counted(folder, "left_out"))
+    assert_equal %w[ PROFILE/.sobre.md RAW/2026/11/.guardados ], look(folder)["left_out"]["hidden_his"]["names"]
+  end
+
+  test "refuses before his yes an event that makes a record and does not say which" do
+    [ event(2, "action.opened", data: { "title" => "segredo-demo", "owner" => "voce" }), event(2, "process.added", id: " ", data: { "title" => "segredo-demo" }) ].each do |line|
+      error = assert_raises(Brain::Extensions::Refused) { look(instance([ owner_added, line ])) }
+      assert_equal [ :import_event_unnamed, true, false ], [ error.reason, error.message.include?("evento 2 (#{line["type"]})"), error.message.include?("segredo-demo") ]
+    end
+    { {} => "evento ? (sem tipo)", { "seq" => 2, "id" => "x" } => "evento 2 (sem tipo)" }.each do |line, words|
+      assert_includes assert_raises(Brain::Extensions::Refused) { look(instance([ owner_added, line ])) }.message, words
+    end
+    assert_equal 3, look(instance([ owner_added, event(2, "plan.changed", data: { "diff" => "+ PROJ-1" }), event(3, "connector.pulled") ]))["events"]
+  end
+
+  test "says of a file in the place of a folder which part it is, and blames no disk" do
+    { "vault/PLANNING" => "o plano", "config" => "a configuração", "vault/PROFILE" => "o perfil", "vault/PROCESSED" => "o histórico" }.each do |path, words|
+      folder = instance([ owner_added ]) { |root| root.join(path).then { |at| FileUtils.rm_rf(at); at.write("x") } }
+
+      error = assert_raises(Brain::Extensions::Refused, path) { look(folder) }
+      assert_equal [ :import_part_broken, true ], [ error.reason, error.message.include?(words) ], path
+    end
+  end
+
+  test "names a task that cites itself, a decision that replaces none, and an address or a kind of document that does not come" do
+    folder = instance([ owner_added, event(2, "action.opened", id: "TASK-0001", data: { "title" => "Assar", "owner" => "voce", "blocked_by" => [ "TASK-0001" ] }),
+      event(3, "decision.made", id: "DEC-0002", data: { "title" => "Forno a gás", "decided_by" => %w[ voce ], "supersedes" => "DEC-0009" }),
+      event(4, "artifact.added", id: "PROCESSED/ata.md", data: { "title" => "Ata", "kind" => "reuniao", "raw" => "RAW/ata.md", "link" => "https://example.com/ata" }) ]) do |root|
+      root.join("vault/RAW/2026/11/receitas").mkpath
+      root.join("vault/RAW/ata.md").write("# Ata\n")
+      root.join("vault/RAW/2026/11/receitas/pao.md").write("# Pão\n")
+    end
+
+    assert_equal [ [ "TASK-0001" ], [ "DEC-0002 → DEC-0009" ], [ "PROCESSED/ata.md" ], [ "RAW/ata.md" ], [ "RAW/2026/11/receitas/pao.md" ] ],
+      named(bring(folder), "refs_itself", "refs_unknown", "artifact_link", "original_day", "original_kind")
+  end
+
   test "tells a folder whose file was written over in place from the one he saw" do
     folder = instance([ owner_added ]) { |root| root.join("vault/RAW").mkpath; root.join("vault/RAW/ata.md").write("# Ata\n") }
     file = folder.join("vault/RAW/ata.md")
@@ -174,16 +246,4 @@ class Brain2Import::LeftOutTest < ActiveSupport::TestCase
     assert_equal [ before.ino, before.size ], [ file.stat.ino, file.stat.size ]
     assert_not_equal seen, look(folder)["fingerprint"]
   end
-
-  private
-    def look(folder) = Brain2Import::Arrival.look(folder.to_s)
-    def counted(folder, what) = look(folder)[what].transform_values { it["count"] }
-
-    def bring(folder)
-      given = nil
-      acting_as(:owner) { Brain2Import::Arrival.bring(folder.to_s, fingerprint: look(folder)["fingerprint"]) { given = it } }
-      given
-    end
-
-    def named(result, *rules) = rules.map { |rule| result.dig(:core, "adjusted").select { it["rule"] == rule }.map { it["record"] } }
 end

@@ -10,7 +10,8 @@ class Brain2::Import::Found
   def to_h = { "folder" => folder, "found" => @found }
 
   def lines
-    [ say(:folder, name: @found["name"]), version, *counted(:events, :goals, :projects), say(:files, count: @found["files"], mb: (@found["bytes"] / 1.megabyte.to_f).ceil),
+    [ say(:folder, name: @found["name"]), say(:once), version, *counted(:events, :goals, :projects),
+      say(:files, count: @found["files"], mb: (@found["bytes"] / 1.megabyte.to_f).ceil),
       *counted(:sources), (say(:turns_on, extensions: titles) if titles.any?),
       *set_aside, *left_out, say(:named), say(:never), say(:intact) ].compact
   end

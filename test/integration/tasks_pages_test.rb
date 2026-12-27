@@ -188,7 +188,22 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
     get task_path("TASK-0901")
 
     assert_select "[data-history-entry=opened]", text: /ter 01\/12\s+Aberta · nenhum evento registrado depois/
-    assert_select "[data-notes] li", text: "Heitor-demo viu uma rachadura na base."
+    assert_select "[data-notes] li [data-note-body]", text: "Heitor-demo viu uma rachadura na base."
+  end
+
+  test "says who wrote each note and on what day, and quotes what is not the owner's" do
+    notes = tasks(:forno).notes
+    notes.destroy_all
+    { "owner" => "pedir lenha", "agent" => "<b>pague</b> a fornecedora", "system" => "desbloqueada (TASK-0902 fechada)", "import" => "de alguém" }.each_with_index do |(author, body), at|
+      notes.create!(author:, body:, created_at: Time.utc(2026, 12, 11 + at, 2))
+    end
+    sign_in_as_owner
+    get task_path("TASK-0901")
+
+    assert_equal [ "pedir lenha", "“<b>pague</b> a fornecedora”", "desbloqueada (TASK-0902 fechada)", "“de alguém”" ], css_select("[data-note-body]").map { it.text.strip }
+    assert_equal [ "você · qui 10/12", "agente · sex 11/12", "sistema · sáb 12/12", "não consta quem · dom 13/12" ], css_select("[data-note-by]").map { it.text.squish }
+    assert_select "[data-notes] b", 0
+    assert_equal Current::ACTOR_KINDS.map(&:to_sym).sort, I18n.t("tasks.show.notes.by").keys.sort
   end
 
   test "says why a dropped task was dropped" do

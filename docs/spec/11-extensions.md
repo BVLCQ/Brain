@@ -145,7 +145,9 @@ builder answers, and `panel`, what the Core's `exports/panel` partial draws on t
 machine's zone), `Brain::Extensions::Tasks` (`to_do`, what the owner can work on now, and `find`, tasks by code),
 `Brain::Extensions::Shifts.all` and `Brain::Extensions::Sources.latest_readings(kind)` (the newest snapshot of each source of a
 kind that is on, whoever took it), every one frozen. `brain2_import` alone also calls
-`Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)). Since P4-07 part B,
+`Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
+`source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),
+`known` (a person or an area that is not found stops the import by the record and the field) and `refuse_broken`. Since P4-07 part B,
 `Brain::Extensions.snapshot` keeps what an extension read from outside as an original (G-02), `git_repos` alone reaches
 the followed repositories through `Brain::Extensions::Repositories` (list them, ask whether a folder is forbidden, record
 a fetch) until `Repository` moves into it, and a door's extension lists the door's own sources through

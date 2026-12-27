@@ -5,6 +5,8 @@
 # It writes into this Brain, and only while it has no record of his: Brain 2's data is never mixed with what is here (C-08).
 class Brain2::Import
   KIND = "brain2_import"
+  # The fields whose values Brain has a list of, or needs: which one does not fit is said by its name (`imports.fields`), never by what it holds.
+  FIELDS = %w[ list priority status kind recurrence title name text summary ].freeze
   MODELS = -> { [ Person, Profile, Shift, Source, Area, Goal, Task, Decision, Win, Proposal, Question, Original ] }
 
   class << self
@@ -73,6 +75,11 @@ class Brain2::Import
       Journal.all.each { it.sweep unless it.held? }
     end
 
+    # Which field of a record does not fit, in his words, or nil.
+    def unfit_field(record)
+      record.errors.attribute_names.map(&:to_s).find { it.in?(FIELDS) }&.then { I18n.t(it, scope: "imports.fields") }
+    end
+
     def refuse(reason, **values)
       raise Brain::Error::Validation.new(I18n.t(reason, scope: "imports.refusals", **values), field: "folder")
     end
@@ -128,9 +135,18 @@ class Brain2::Import
     rescue Brain::DiskRefusal => error
       stop I18n.t("imports.failures.disk"), error
     rescue ActiveRecord::RecordInvalid => invalid
-      stop I18n.t("imports.failures.record", code: invalid.record.try(:code) || invalid.record.try(:slug) || invalid.record.try(:title)), invalid
+      stop unfit(invalid.record), invalid
     rescue StandardError => error
       stop I18n.t("imports.failures.unexpected"), error
+    end
+
+    # By its code, never by its title: a run's messages answer an agent too.
+    def unfit(record)
+      code = %i[ code slug key target_code node_code ].lazy.filter_map { record.try(it).presence }.first
+      field = self.class.unfit_field(record)
+      return I18n.t("imports.failures.record_unnamed") unless code
+
+      field ? I18n.t("imports.failures.record_field", code:, field:) : I18n.t("imports.failures.record", code:)
     end
 
     def stop(words, error = nil)

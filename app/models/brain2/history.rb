@@ -17,6 +17,7 @@ class Brain2::History
     @records.each do |record|
       envelope = record.to_h.transform_keys(&:to_s).slice(*ENVELOPE).reject { |_, value| value.nil? }
       eventable = eventable_of(record)
+      name_unread(record)
 
       Event.create!(action: "v2_#{record.type.to_s.tr(".", "_")}", eventable:, code: code_of(record), particulars: { "v2" => envelope },
         occurred_on: Brain2::Fold.day_of(envelope) || Current.today, prov: (record.prov if Event::PROVENANCES.include?(record.prov)),
@@ -26,6 +27,14 @@ class Brain2::History
   end
 
   private
+    # A day that does not read is the one Brain 2 recorded, or this one where a date is needed: an event's, and its record's with it.
+    def name_unread(record)
+      name = record.id.presence || I18n.t("imports.fields.event", seq: record.seq)
+
+      Brain2::Writer.unread(name, :date, rule: "date_unread") unless Brain2::Value.date(record.date.presence || record.ts)
+      Brain2::Writer.unread(name, :prov) unless record.prov.blank? || Event::PROVENANCES.include?(record.prov)
+    end
+
     def code_of(record)
       Codes.parse(record.id.to_s) if record.id.is_a?(String)
     end

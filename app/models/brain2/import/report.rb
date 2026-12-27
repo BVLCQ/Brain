@@ -6,6 +6,8 @@ class Brain2::Import::Report
 
   # What stays out and is nothing of his to go and look at: what the system or Brain 2 made, and the keys the page tells him of.
   QUIET = %w[ hidden derived secrets ].freeze
+  # The same of the events: what Brain 2 did by itself, and a deliverable's, whose state is the plan's. Named, and not counted.
+  QUIET_RULES = %w[ history_connector history_run history_onboarding history_ids history_deliverable ].freeze
 
   class << self
     # What the import counted (Brain2Import::Arrival) and what Brain holds now, as plain data.
@@ -16,6 +18,7 @@ class Brain2::Import::Report
       { "folder" => folder.to_s.scrub, "version" => result[:version], "events" => side_by_side(result[:events], numbers["events"]),
         **result[:compared].slice("records", "open"), "goals" => numbers["goals"], "codes" => numbers["codes"],
         "legacy_codes" => result[:legacy_codes], "conflicts" => listed(result[:conflicts]), "extensions" => result[:extensions].keys,
+        "earlier_progress" => numbers["earlier_progress"],
         "files" => { "found" => result[:files], "copied" => numbers["originals"], "repeated" => listed(core["repeated"]), "left_out" => left_out,
           "missing" => listed(core["missing"].map { it["raw"].presence || it["artifact"] }) },
         "adjusted" => core["adjusted"].group_by { it["rule"] }.transform_values { |records| listed(records.map { it["record"] }) } }
@@ -35,10 +38,20 @@ class Brain2::Import::Report
     @data, @at = data, at
   end
 
-  %w[ folder version events records open goals codes legacy_codes conflicts extensions files adjusted ].each { |key| define_method(key) { @data[key] } }
+  %w[ folder version events records open goals codes legacy_codes conflicts extensions files adjusted earlier_progress ].each { |key| define_method(key) { @data[key] } }
 
   def events_read = events.values.sum(&:first)
   def events_here = events.values.sum(&:last)
+
+  # `match` is all of it as it was; with anything left out or changed, `left` says that what was compared matches, and how much is not here.
+  def verdict
+    if !match? then "differs"
+    elsif warnings.positive? then "left"
+    else "match"
+    end
+  end
+
+  def warnings = file_warnings + record_warnings
 
   # Whether every event and record of Brain 2 is here, one for one, and every file was told apart.
   def match? = [ events, records, open ].all? { same?(it) } && conflicts["count"].zero? && files_add_up?
@@ -46,7 +59,7 @@ class Brain2::Import::Report
 
   # The files that stayed out or are gone, each a thing to look at in Brain 2.
   def file_warnings = files["left_out"].except(*QUIET).values.sum { it["count"] } + files["missing"]["count"]
-  def record_warnings = adjusted.values.sum { it["count"] }
+  def record_warnings = adjusted.except(*QUIET_RULES).values.sum { it["count"] }
 
   # Every file found is copied, the same as another, or left out for a reason.
   def files_add_up? = files["found"] == files["copied"] + files["repeated"]["count"] + files["left_out"].values.sum { it["count"] }

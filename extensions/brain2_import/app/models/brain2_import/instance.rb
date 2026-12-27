@@ -1,8 +1,8 @@
 module Brain2Import
   # A Brain 2 instance on disk (spec/09 §1), read and never written (Folder): the ledger, the plan and its log, the profile, the
   # RAW files and the config. Everything is read before anything is written, so a part that cannot be read stops the
-  # import before it starts. What Brain 2 derives (FRESH/, the dashboard, the search index) and its memory bank are not
-  # read, and neither is the file of its keys and passwords. What is read and becomes nothing is in `left`, by name.
+  # import before it starts. What Brain 2 derives (the dashboard, the search index) and its memory bank are not
+  # read (its screens in FRESH/ only for his own marks, Marks), and neither is the file of its keys and passwords. What is read and becomes nothing is in `left`, by name.
   class Instance
     MAX_FILE_BYTES = Folder::MAX_FILE_BYTES
 
@@ -15,7 +15,7 @@ module Brain2Import
       @folder = Folder.new(root)
       entries = folder.entries
       @fingerprint = folder.fingerprint(entries)
-      @ledger = folder.part(:ledger).then { it ? Ledger.read(it) : Ledger.new("") }
+      @ledger = folder.part(:ledger).then { it ? Ledger.read(it) : Ledger.new("") }.tap(&:refuse_unnamed)
       @goals = GoalsFile.new(folder.text(:plan))
       @settings = Settings.read(brain: folder.text(:brain), watch: folder.text(:watch))
       @profile = folder.profile
@@ -27,9 +27,10 @@ module Brain2Import
 
     def root = folder.root
 
-    # What the plan, its log, the config and the ledger say that no record of Brain takes, each `{ "record", "rule" }`, for the gate and the report.
+    # What Brain 2's screens, the plan, its log, the config and the ledger say that no record of Brain takes, each
+    # `{ "record", "rule" }`, for the gate and the report.
     def left
-      [ *goals.left, *@log_left, *settings.left, *ledger.unknown_types.map { { "record" => it, "rule" => "event_type_unknown" } } ]
+      @left ||= [ *Marks.new(folder, ledger).left, *goals.left, *@log_left, *settings.left, *owner_name_left, *ledger.left ]
     end
 
     def to_h
@@ -37,6 +38,12 @@ module Brain2Import
     end
 
     private
+      # The name he has in the history is the one that comes.
+      def owner_name_left
+        name = ledger.name_of_person(settings.owner["id"])
+        name && settings.owner_name && settings.owner_name != name ? [ { "record" => "brain.toml: owner.name", "rule" => "config_left" } ] : []
+      end
+
       # PLANNING/log.md: one change a line (`AAAA-MM-DD · …`), under its heading, and the lines that are none.
       def read_log(text)
         lines = text.split("\n").map(&:strip)

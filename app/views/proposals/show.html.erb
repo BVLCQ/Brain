@@ -13,6 +13,7 @@
     <p class="<%= class_names("alert alert-soft text-sm", @proposal.status == "aceita" ? "alert-success" : "alert-info") %>" data-settled>
       <%= t(@proposal.status, scope: "proposals.show.closed", day: @proposal.closed_on ? day_label(@proposal.closed_on) : t(".none"),
         reason: @proposal.reason.presence || t(".none")) %>
+      <% if @proposal.status == "aceita" && @proposal.reason.present? %><span class="wrap-anywhere" data-accepted-words><%= t(".accepted_words", words: @proposal.reason) %></span><% end %>
     </p>
   <% end %>
 

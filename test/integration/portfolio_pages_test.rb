@@ -200,7 +200,8 @@ class PortfolioPagesTest < ActionDispatch::IntegrationTest
     get "/portfolio/OPP-0093"
     assert_select "[data-reason]", text: "motivo: esperar a reforma acabar"
     history = css_select("[data-history] [data-history-entry]").map { it.text.squish }
-    assert_equal [ "importação registrou uma mudança", "importação mudou o estágio · Em espera", "importação reforçou com uma fonte · SRC-0001",
+    assert_equal [ "importação registrou uma mudança · um tipo que esta versão não conhece", "importação mudou o estágio · Em espera · esperar a reforma acabar",
+      "importação reforçou com uma fonte · SRC-0001",
       "importação deu o ICE · 4 · 3 · 2", "importação mudou · Problema, Pessoas", "importação registrou · Ideia" ].map { "20/11/2026 #{it} [declarado]" }, history
     assert_no_internal_names css_select("[data-history]").text
 

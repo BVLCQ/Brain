@@ -10,11 +10,12 @@ class Brain2::Fold
   LONG_PREFIXES = %w[ TASK DEC WIN PROP MSG PUB FOCUS PROC OPP ASK FB ].freeze
 
   attr_reader :people, :merged, :actions, :decisions, :deliveries, :artifacts, :proposals, :progress, :plan_changes, :questions, :areas,
-    :doc_links, :passed_over
+    :doc_links, :passed_over, :due_unread, :notes
 
   def initialize(records)
     @people, @merged, @actions, @decisions, @deliveries, @artifacts = {}, {}, {}, {}, {}, {}
     @proposals, @progress, @plan_changes, @questions, @areas, @doc_links = {}, [], [], {}, {}, {}
+    @due_unread, @notes = Set.new, []
 
     folded, passed = records.partition { foldable?(it) }
     folded.each { fold(it) }
@@ -43,12 +44,7 @@ class Brain2::Fold
 
   # The day an event happened: its `date`, or the day it was recorded.
   def self.day_of(record)
-    [ record["date"], record["ts"] ].each do |value|
-      return Date.iso8601(value.to_s[0, 10]) if value.to_s[0, 10].match?(/\A\d{4}-\d{2}-\d{2}\z/)
-    rescue Date::Error
-      next
-    end
-    nil
+    Brain2::Value.date(record["date"]) || Brain2::Value.date(record["ts"])
   end
 
   private
@@ -56,7 +52,7 @@ class Brain2::Fold
     def fold(record)
       apply(normalized(record.to_h.transform_keys(&:to_s)))
     rescue KeyError, TypeError, NoMethodError
-      raise Brain::Extensions::Refused.new(:import_event_broken, field: "ledger", seq: record.seq.to_s, type: record.type.to_s, id: record.id.to_s)
+      Brain::Extensions::CoreImport.refuse_broken(record)
     end
 
     def foldable?(record)
@@ -110,19 +106,19 @@ class Brain2::Fold
         %w[ name role relation email ].each { person[it] = data[it] if data[it].present? }
         person["demo"] = data["demo"].present? if data.key?("demo")
       when "person.merged"
-        merge_person(id, data["into"])
+        merge_person(id, data["into"], reason: data["reason"])
       end
     end
 
     # state._merge_person: the old record's names become the survivor's aliases, its empty fields fill the survivor's,
     # and every reference moves to the survivor.
-    def merge_person(old_id, into)
+    def merge_person(old_id, into, reason:)
       old, survivor = @people.delete(old_id), @people.fetch(into)
       [ old["id"], old["name"], old["email"], *old["aliases"] ].each do |name|
         survivor["aliases"] << name if name.present? && names_of(survivor).exclude?(name)
       end
       %w[ role relation email ].each { survivor[it] = old[it] if survivor[it].blank? && old[it].present? }
-      @merged[old_id] = old.merge("into" => into)
+      @merged[old_id] = old.merge("into" => into, "said" => reason.present? || %w[ role relation ].any? { old[it].present? && old[it] != survivor[it] })
 
       @actions.each_value do |action|
         action["owner"] = into if action["owner"] == old_id
@@ -142,9 +138,9 @@ class Brain2::Fold
 
     def apply_action(type, id, data, on, event)
       if type == "action.opened"
-        suggested = data["due_suggested"].present? && data["due"].present?
+        suggested = on?(data["due_suggested"]) && data["due"].present?
         @actions[id] = { "id" => id, "title" => data["title"], "owner" => data["owner"], "list" => data["list"] || "mine", "status" => "aberta",
-          "due" => date(data["due"]), "due_suggested" => suggested, "due_reason" => (data["due_suggested"].present? ? data["due_reason"].to_s : ""),
+          "due" => due(id, data["due"]), "due_suggested" => suggested, "due_reason" => (on?(data["due_suggested"]) ? data["due_reason"].to_s : ""),
           "effort_min" => data["effort_min"], "project" => data["project"], "deliverable" => data["deliverable"],
           "blocked_by" => Array(data["blocked_by"]).dup, "unblocks" => Array(data["unblocks"]).dup, "people" => Array(data["people"]).dup,
           "priority" => data["priority"] || "normal", "parked" => false, "link" => data["link"].to_s, "origin" => data["origin"].to_s,
@@ -153,6 +149,7 @@ class Brain2::Fold
       end
 
       action = @actions.fetch(id)
+      note(id, data["note"], on, event) if data["note"].present?
       case type
       when "action.updated" then update_action(action, data)
       when "action.closed" then action.merge!("status" => "fechada", "closed" => on, "how" => data["how"], "outcome" => data["outcome"].to_s)
@@ -162,18 +159,26 @@ class Brain2::Fold
       end
     end
 
+    # A task's notes are its history in Brain 2, each signed by who recorded it; here they are records of their own.
+    def note(id, body, on, event)
+      @notes << { "task" => id, "body" => body.to_s, "author" => event["by"].presence_in(%w[ owner agent system ]) || "import", "date" => on, "ts" => event["ts"] }
+    end
+
     def update_action(action, data)
       %w[ title owner list status priority link project deliverable ].each { action[it] = data[it] if data[it].present? }
       if data.key?("due")
-        action["due"] = date(data["due"])
-        action["due_suggested"] = data["due_suggested"].present? && action["due"].present?
+        action["due"] = due(action["id"], data["due"])
+        action["due_suggested"] = on?(data["due_suggested"]) && action["due"].present?
         action["due_reason"] = action["due_suggested"] ? data["due_reason"].to_s : ""
       end
-      action.merge!("due_suggested" => false, "due_reason" => "") if data["due_confirmed"].present?
-      action["parked"] = data["parked"].present? if data.key?("parked")
+      action.merge!("due_suggested" => false, "due_reason" => "") if on?(data["due_confirmed"])
+      action["parked"] = on?(data["parked"]) if data.key?("parked")
       Array(data["clear"]).each do |field|
         action[field == "due" ? "due" : field] = nil if field.in?(%w[ due effort_min project deliverable ])
-        action.merge!("due_suggested" => false, "due_reason" => "") if field == "due"
+        next unless field == "due"
+
+        action.merge!("due_suggested" => false, "due_reason" => "")
+        @due_unread.delete(action["id"])
       end
       action["effort_min"] = data["effort_min"] if data["effort_min"].present?
       action["blocked_by"] = Array(data["blocked_by"]).dup if data.key?("blocked_by")
@@ -186,14 +191,14 @@ class Brain2::Fold
       if type == "decision.made"
         @decisions[id] = { "id" => id, "title" => data["title"], "decided_by" => Array(data["decided_by"]).dup, "date" => on,
           "project" => data["project"], "context" => data["context"].to_s, "rationale" => data["rationale"].to_s,
-          "supersedes" => data["supersedes"], "superseded_by" => nil, "superseded_on" => nil, "supersede_reason" => nil,
+          "supersedes" => data["supersedes"], "superseded" => false, "superseded_by" => nil, "superseded_on" => nil, "supersede_reason" => nil,
           "source" => event["source"].to_s, "prov" => event["prov"].to_s }
         if (old = @decisions[data["supersedes"]])
-          old.merge!("superseded_by" => id, "superseded_on" => on)
+          old.merge!("superseded" => true, "superseded_by" => id, "superseded_on" => on)
         end
       else
         decision = @decisions.fetch(id)
-        decision.merge!("superseded_by" => data["by"] || decision["superseded_by"], "superseded_on" => on, "supersede_reason" => data["reason"])
+        decision.merge!("superseded" => true, "superseded_by" => data["by"] || decision["superseded_by"], "superseded_on" => on, "supersede_reason" => data["reason"])
       end
     end
 
@@ -227,7 +232,7 @@ class Brain2::Fold
       question = @questions.fetch(id)
       case type
       when "question.answered"
-        question.merge!("status" => "respondida", "answer" => data["answer"], "free" => data["free"].present? || question["options"].empty?,
+        question.merge!("status" => "respondida", "answer" => data["answer"], "free" => on?(data["free"]) || question["options"].empty?,
           "answered" => on)
       when "question.applied" then question.merge!("status" => "aplicada", "how" => data["how"])
       when "question.dropped" then question.merge!("status" => "descartada", "reason" => data["reason"])
@@ -255,15 +260,18 @@ class Brain2::Fold
         renamed = link && data.key?("renamed_from")
         @doc_links.delete(key)
         @doc_links[key] = { "target" => data["target"], "ref" => data["ref"], "kind" => data["kind"], "title" => data["title"].to_s,
-          "date" => renamed ? link["date"] : on, "watch" => data["watch"].present?, "closed" => link&.dig("closed").to_s }
+          "date" => renamed ? link["date"] : on, "watch" => on?(data["watch"]), "closed" => link&.dig("closed").to_s }
       when "doc.unlinked" then @doc_links.delete(key)
       when "doc.closed" then link&.merge!("closed" => data["action"], "title" => data["name"].presence || link["title"])
       end
     end
 
-    def date(value)
-      Date.iso8601(value.to_s[0, 10]) if value.present?
-    rescue Date::Error
-      nil
+    # The last due date said that does not read is blank, and named (`due_unread`).
+    def due(id, value)
+      day = Brain2::Value.date(value)
+      day.nil? && value.present? ? @due_unread << id : @due_unread.delete(id)
+      day
     end
+
+    def on?(value) = Brain2::Value.on?(value)
 end

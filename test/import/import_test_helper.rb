@@ -41,6 +41,18 @@ module ImportTestHelper
     write_brain2(File.join(@instances, name), lines, **files, &)
   end
 
+  def look(folder) = Brain2Import::Arrival.look(folder.to_s)
+  def counted(folder, what) = look(folder)[what].transform_values { it["count"] }
+
+  # Brings it as the page does, and answers what the report counts.
+  def bring(folder)
+    given = nil
+    acting_as(:owner) { Brain2Import::Arrival.bring(folder.to_s, fingerprint: look(folder)["fingerprint"]) { given = it } }
+    given
+  end
+
+  def named(result, *rules) = rules.map { |rule| result.dig(:core, "adjusted").select { it["rule"] == rule }.map { it["record"] } }
+
   def brain2_checkout
     dir = ENV["BRAIN2_DIR"] || File.expand_path("~/Github/oss/brain2")
     skip "Brain 2 checkout not present in this environment (verified in import.yml CI)" unless File.file?(File.join(dir, "brainlib/core.py"))

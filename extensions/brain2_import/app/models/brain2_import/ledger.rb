@@ -21,7 +21,7 @@ module Brain2Import
       "proposal.opened" => "core", "proposal.accepted" => "core", "proposal.rejected" => "core", "proposal.superseded" => "core",
       "progress.declared" => "core", "plan.changed" => "core",
       "onboarding.finished" => "history",
-      # Messages are history only: there is no messages feature (J-02).
+      # Messages, shares, focus plans, connectors' and agents' runs are history only: there is no messages feature (J-02).
       "message.drafted" => "history", "message.approved" => "history", "message.sent" => "history", "message.failed" => "history",
       "message.cancelled" => "history",
       "share.requested" => "history", "share.approved" => "history", "share.published" => "history", "share.cancelled" => "history",
@@ -38,8 +38,9 @@ module Brain2Import
       "process.added" => "processes", "process.updated" => "processes", "process.retired" => "processes",
       "opportunity.added" => "opportunities", "opportunity.updated" => "opportunities", "opportunity.status" => "opportunities",
       "opportunity.scored" => "opportunities", "opportunity.evidence" => "opportunities", "opportunity.promoted" => "opportunities",
-      "doc.linked" => "core", "doc.unlinked" => "core", "doc.suggested" => "core", "doc.synced" => "core",
-      "doc.close_approved" => "core", "doc.closed" => "core"
+      "doc.linked" => "core", "doc.unlinked" => "core",
+      # What the agent proposed for a document, and its closing in Drive. The links are written from the whole history (CoreImport.finish).
+      "doc.suggested" => "history", "doc.synced" => "history", "doc.close_approved" => "history", "doc.closed" => "history"
     }.freeze
 
     # The extensions whose import entries receive records, in the order they are written: processes before the
@@ -54,6 +55,17 @@ module Brain2Import
 
     # The verbs of the types that create a record (schema.TYPES `new`).
     CREATES = %w[ .added .opened .made .recorded .drafted .requested .planned .asked ].freeze
+
+    # The rule that names each kind of event that becomes no record, by the first word of its types.
+    HISTORY = { "deliverable" => "history_deliverable", "onboarding" => "history_onboarding", "message" => "history_message", "share" => "history_share",
+      "focus" => "history_focus", "connector" => "history_connector", "run" => "history_run", "feedback" => "history_feedback", "ids" => "history_ids",
+      "doc" => "history_doc" }.freeze
+
+    # What Brain 2 writes on an event (core.FIELD_ORDER). History keeps these alone (L-20), so any other is named.
+    FIELDS = %w[ seq ts type id date actor by prov source data ].freeze
+
+    # The types whose record is made or found by the event's own `id`.
+    NAMED = TYPES.reject { |type, to| to == "history" || type == "plan.changed" || type.start_with?("doc.") }.keys.to_set.freeze
 
     attr_reader :records
 
@@ -84,6 +96,23 @@ module Brain2Import
       records.map { it["type"].to_s }.uniq - TYPES.keys
     end
 
+    # What the events say that no record of Brain takes, each `{ "record", "rule" }`: his page says it before his yes.
+    def left
+      [ *only_in_history, *approvals_of_promotions, *unknown_types.map { { "record" => it, "rule" => "event_type_unknown" } }, *unknown_fields ]
+    end
+
+    # An event that makes or changes a record and does not say which, or that does not say what it is, stops the import before he is asked.
+    def refuse_unnamed
+      record = records.find { it["type"].blank? || (NAMED.include?(it["type"]) && it["id"].blank?) } or return
+
+      raise Brain::Extensions::Refused.new(:import_event_unnamed, field: "ledger", seq: (record["seq"] || "?").to_s, type: record["type"].presence || I18n.t("brain2_import.no_type"))
+    end
+
+    # A person's name as the history leaves it, or nil when it never added them.
+    def name_of_person(slug)
+      records.select { it["type"].in?(%w[ person.added person.updated ]) && it["id"] == slug && it["data"].is_a?(Hash) }.filter_map { it["data"]["name"].presence }.last
+    end
+
     # How many records name a record by a legacy code (`A-0146`, `G1`, `P3.2`): read as the current one (C-04).
     def legacy_codes
       records.count { it != normalized(it) }
@@ -96,6 +125,29 @@ module Brain2Import
     end
 
     private
+      def only_in_history
+        kept = records.select { TYPES[it["type"].to_s] == "history" }
+        [ *kept.map { { "record" => name_of(it), "rule" => HISTORY.fetch(it["type"].split(".").first) } },
+          *kept.select { evidence_of_deliverable?(it) }.map { { "record" => name_of(it), "rule" => "history_deliverable_evidence" } } ].uniq
+      end
+
+      # The state is the plan's, and the plan has no place for what was written beside it.
+      def evidence_of_deliverable?(record)
+        record["type"] == "deliverable.updated" && record["data"].is_a?(Hash) && record["data"]["evidence"].present?
+      end
+
+      # Brain 2 keeps his yes to a promotion with the plan's change, which the plan's history shows; one written here is on no page.
+      def approvals_of_promotions
+        records.select { it["type"] == "opportunity.promoted" && it["data"].is_a?(Hash) && it["data"]["approval"].present? }
+          .map { { "record" => name_of(it), "rule" => "promotion_approval" } }.uniq
+      end
+
+      def unknown_fields
+        records.flat_map { |record| (record.keys - FIELDS).map { { "record" => "#{name_of(record)}: #{it}", "rule" => "event_fields" } } }.uniq
+      end
+
+      def name_of(record) = code(record["id"]).presence&.to_s || I18n.t("brain2_import.event", seq: record["seq"])
+
       def normalized(record)
         data = record["data"].is_a?(Hash) ? record["data"].to_h { |key, value| [ key, REF_FIELDS.include?(key) ? code(value) : value ] } : record["data"]
         id = ID_TYPES.include?(record["type"].to_s.split(".").first) ? code(record["id"]) : record["id"]

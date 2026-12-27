@@ -9,9 +9,9 @@ class Brain2::Tally
   FILES = -> { [ Original ] }
 
   class << self
-    def kinds = MODELS.call.keys + importers.map(&:extension)
+    def kinds = MODELS.call.keys + Links::MODELS.call.keys + importers.map(&:extension)
 
-    def tables = [ *MODELS.call.values, *FILES.call, *importers.flat_map { models_of(it) } ].map(&:table_name)
+    def tables = [ *MODELS.call.values, *Links::MODELS.call.values.flatten, *FILES.call, *importers.flat_map { models_of(it) } ].map(&:table_name)
 
     def importers = Brain::Extensions.registry.entries(:import_entry)
 
@@ -29,7 +29,7 @@ class Brain2::Tally
 
   private
     def records
-      MODELS.call.to_h { |kind, model| [ kind, beside(read[kind], model) ] }.merge(of_extensions)
+      MODELS.call.to_h { |kind, model| [ kind, beside(read[kind], model) ] }.merge(Links.new(@fold).to_h, of_extensions)
     end
 
     # By their codes where they have one, so another record in its place is not taken for it.

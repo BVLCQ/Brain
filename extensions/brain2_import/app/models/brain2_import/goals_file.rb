@@ -96,7 +96,10 @@ module Brain2Import
         title, segments = segments_of(rest)
         return leave("#{code} — #{title}", "deliverable_without_project") unless project
 
-        unread_in(segments).each { leave("#{code}: #{it}", "plan_fields") }
+        unread = unread_in(segments)
+        # The day it was done says nothing of one whose box is not ticked.
+        unread |= [ "feito" ] if date(segments["feito"]) && box.downcase != "x"
+        unread.each { leave("#{code}: #{it}", "plan_fields") }
         project["deliverables"] << {
           "code" => code, "title" => title, "state" => state_of(box, segments), "due_on" => date(segments["prazo"]),
           "done_on" => date(segments["feito"]), "weight" => weight(segments["peso"])

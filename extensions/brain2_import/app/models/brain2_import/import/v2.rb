@@ -28,6 +28,7 @@ module Brain2Import
           core = Brain::Extensions::CoreImport.write(ledger.for("core"), **instance.to_h, by: BY)
           imported = extensions.to_h { |name, records| [ name, Brain::Extensions.import(name, records, by: BY) ] }
           Brain::Extensions::CoreImport.finish(ledger.records, by: BY)
+          core = core.merge("adjusted" => Brain::Extensions::CoreImport.adjusted)
           compared = Brain::Extensions::CoreImport.compare(ledger.records, **instance.to_h.except(:originals, :profile))
 
           @result = { core:, compared:, extensions: imported, skipped_files: instance.skipped_files, events: ledger.counts, legacy_codes: ledger.legacy_codes,

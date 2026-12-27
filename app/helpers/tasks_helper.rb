@@ -75,6 +75,8 @@ module TasksHelper
   # What an entry says beyond its line, in the owner's words: the note, the reason, how it closed, the new due date,
   # the blocker or the person. Each value is data and goes through Rails' escaping.
   def tasks_history_detail(event)
+    return tasks_brain2_detail(event.particulars.dig("v2", "data")) if event.action.in?(Brain2::History::ACTIONS)
+
     particulars = event.particulars
     due = particulars.dig("after", "due_on")
 
@@ -82,6 +84,21 @@ module TasksHelper
       (t("tasks.show.history.due", day: day_label(due.to_date)) if due.present?),
       (t("tasks.show.history.blocked_by", code: particulars["blocked_by"]) if particulars["blocked_by"].present?),
       (t("tasks.show.history.person", person: particulars["person"]) if particulars["person"].present?) ].compact_blank.first
+  end
+
+  # All that a Brain 2 event says in words (Brain2::History): its record keeps the last of each alone, and none of a reopening's.
+  def tasks_brain2_detail(data)
+    data.to_h.values_at("note", "reason", "how", "outcome", "due_reason", "due_none_reason").compact_blank.join(" · ").presence
+  end
+
+  # A note as it was written: the owner's and Brain's own as they are, anyone else's in quotes, so an agent's words are never taken for his.
+  def tasks_note_body(note)
+    note.author.in?(%w[ owner system ]) ? note.body : "“#{note.body}”"
+  end
+
+  # Who wrote a note, and on what day.
+  def tasks_note_by(note)
+    "#{t(note.author, scope: "tasks.show.notes.by")} · #{day_label(note.created_at.in_time_zone(Current.zone).to_date)}"
   end
 
   # When an entry happened: the day, with the time it was recorded when that was the same day (a fact recorded later

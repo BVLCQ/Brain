@@ -89,7 +89,8 @@ class Task::Decisions
       sides = [ before, after ].map { |side| BRAIN2_FIELDS.to_h { |theirs, ours| [ ours, side[theirs].presence ] } }
       sides.each { it["owner"] = standing(it["owner"]) }
 
-      [ *edit_words(*sides, BRAIN2_FIELDS.values), *(after["people"] - before["people"]).map { [ :involved, { "person" => standing(it) } ] },
+      note = event.particulars.dig("v2", "data", "note").presence
+      [ *edit_words(*sides, BRAIN2_FIELDS.values), *([ [ :noted, { "note" => note.to_s } ] ] if note), *(after["people"] - before["people"]).map { [ :involved, { "person" => standing(it) } ] },
         *(after["blocked_by"] - before["blocked_by"]).map { [ :blocked, { "blocked_by" => it } ] },
         *(before["blocked_by"] - after["blocked_by"]).map { [ :unblocked, { "blocked_by" => it } ] } ]
     end

@@ -148,9 +148,12 @@
         <section aria-labelledby="notes-title" data-notes>
           <h2 id="notes-title" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t(".notes.title") %></h2>
           <% if @page.notes.any? %>
-            <ul class="flex flex-col gap-1 text-sm">
+            <ul class="flex flex-col gap-2 text-sm">
               <% @page.notes.each do |note| %>
-                <li><%= note.body %></li>
+                <li>
+                  <span class="block wrap-anywhere" data-note-body><%= tasks_note_body(note) %></span>
+                  <span class="block whitespace-nowrap text-xs text-muted" data-note-by><%= tasks_note_by(note) %></span>
+                </li>
               <% end %>
             </ul>
           <% else %>

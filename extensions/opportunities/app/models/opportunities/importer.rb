@@ -2,10 +2,12 @@ module Opportunities
   # The import entry (spec/09, spec/11 §3): Brain 2's `opportunity.*` records, folded as state._apply_portfolio folds
   # them — stages, ICE (suggested only when an agent scored it), evidence, promotion — and written once as the
   # opportunities they ended as, under their Brain 2 codes (C-04). Their events stay Brain 2's, kept by the importer as
-  # `v2_opportunity_*` history; the status history and notes live there.
+  # `v2_opportunity_*` history; the status history, the notes and the reasons live
+  # there, and the opportunity's page reads them (Opportunity::Page#history).
   class Importer
     TEXTS = { "title" => :title, "area" => :area_slug, "process" => :process_code, "kind" => :kind, "problem" => :problem,
       "suggestion" => :suggestion, "gain" => :gain, "goal" => :goal_code, "project" => :project_code }.freeze
+    NUMBERS = { hours_saved: :number, impact: :whole, confidence: :whole, ease: :whole }.freeze
 
     def self.call(records)
       new.call(records)
@@ -13,7 +15,7 @@ module Opportunities
 
     def call(records)
       folded = records.each_with_object({}) { |record, opportunities| apply(opportunities, record) }
-      folded.each_value { Opportunity.create!(it) }
+      folded.each_value { Opportunity.create!(**it, **numbers(it)) }
     end
 
     private
@@ -24,7 +26,7 @@ module Opportunities
             prov: record.prov.presence, source: Brain::Extensions::CoreImport.source(record.source), people: [], evidence: [], evidence_count: 0 }
         end
 
-        opportunity = opportunities.fetch(record.id)
+        opportunity = opportunities.fetch(record.id) { Brain::Extensions::CoreImport.refuse_broken(record) }
         case record.type
         when "opportunity.added", "opportunity.updated" then revise(opportunity, record)
         when "opportunity.status" then opportunity[:status] = data["status"]
@@ -36,19 +38,30 @@ module Opportunities
         end
       end
 
+      # As they ended, each read once: one that does not read is blank, and named.
+      def numbers(opportunity)
+        NUMBERS.to_h do |column, as|
+          [ column, Brain::Extensions::CoreImport.number(opportunity[column], as:, record: opportunity[:code], field: I18n.t(column, scope: "opportunities.page.fields")) ]
+        end
+      end
+
       def revise(opportunity, record)
         data = record.data
         TEXTS.each { |field, column| opportunity[column] = data[field] if data[field].present? }
         opportunity[:hours_saved] = data["hours_saved"] unless data["hours_saved"].nil?
-        opportunity[:people] |= (Array(data["people"]) + Array(data["people_add"])).map { Brain::Extensions::People.resolve(it) }
-        opportunity[:area_slug] = Brain::Extensions::Areas.resolve(opportunity[:area_slug])
+        opportunity[:people] |= known(opportunity, :people) { (Array(data["people"]) + Array(data["people_add"])).map { Brain::Extensions::People.resolve(it) } }
+        opportunity[:area_slug] = known(opportunity, :area) { Brain::Extensions::Areas.resolve(opportunity[:area_slug]) }
         score(opportunity, record) if record.type == "opportunity.added" && data["impact"].present?
+      end
+
+      def known(opportunity, field, &)
+        Brain::Extensions::CoreImport.known(record: opportunity[:code], field: I18n.t(field, scope: "opportunities.page.fields"), &)
       end
 
       # state._score: the ICE an agent suggests stays a suggestion, with its reason, until the owner scores it.
       def score(opportunity, record)
         data = record.data
-        suggested = data["ice_suggested"].present? && record.by == "agent"
+        suggested = Brain::Extensions::CoreImport.on?(data["ice_suggested"]) && record.by == "agent"
         opportunity.merge!(impact: data["impact"], confidence: data["confidence"], ease: data["ease"], ice_suggested: suggested,
           ice_reason: (data["reason"].presence if suggested))
       end

@@ -1,10 +1,11 @@
 # What the import's check report counts in Brain (spec/09 §3), from what the import wrote: the Brain 2 events kept
 # as history, by type; the open items; each goal's progress and health as Brain computes them; the highest code of each
-# sequence; and the originals copied. Counts only, never content (A-07).
+# sequence; the originals copied; and the declarations of progress a later one took the place of. Counts only, never content (A-07).
 class Brain2::Numbers
   def to_h
     { "events" => events, "tasks" => tasks, "late_tasks" => Task.late.count, "open_proposals" => Proposal.pending.count,
-      "open_questions" => Question.pending.count, "goals" => goals, "codes" => codes, "originals" => Original.count }
+      "open_questions" => Question.pending.count, "goals" => goals, "codes" => codes, "originals" => Original.count,
+      "earlier_progress" => ProgressDeclaration.group(:node_type, :node_id).count.values.sum { it - 1 } }
   end
 
   private

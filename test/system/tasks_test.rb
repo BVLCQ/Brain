@@ -179,6 +179,19 @@ class TasksMobileTest < MobileSystemTestCase
     assert_no_axe_violations
   end
 
+  test "keeps who wrote a note and its day on one line at 360 px" do
+    tasks(:forno).notes.create!(author: "import", body: "farinha" * 12)
+    visit task_path("TASK-0901")
+    assert_selector "[data-note-by]", text: "não consta quem"
+
+    at_phone_widths([ [ 360, 800 ] ]) do
+      heights = page.evaluate_script("[...document.querySelectorAll('[data-note-by]')].map((by) => by.offsetHeight)")
+      assert_equal 2, heights.size
+      assert_operator heights.max, :<=, 20, "one line of small text"
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 360, "a long word stays in the card"
+    end
+  end
+
   # Issue #215: "TASK-" on one line and "0902" on the next. The chip is record_code's, so this holds on every page.
   test "keeps each code chip of the list on one line" do
     visit tasks_path(vista: "lista")

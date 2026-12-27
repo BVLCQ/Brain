@@ -81,8 +81,8 @@ module Opportunities
     def history
       events.reverse.map do |event|
         verb, particulars = verb_of(event), particulars_of(event)
-        Entry.new(on: event.occurred_on, verb:, detail: detail_of(verb, particulars), who: event.actor_kind, prov: event.prov,
-          source: event.source)
+        detail = [ detail_of(verb, particulars), *said_in_brain2(event) ].compact.join(" · ").presence
+        Entry.new(on: event.occurred_on, verb:, detail:, who: event.actor_kind, prov: event.prov, source: event.source)
       end
     end
 
@@ -108,6 +108,11 @@ module Opportunities
         else
           event.action.delete_prefix("opportunity_").presence_in(VERBS) || "other"
         end
+      end
+
+      # The note and the reason a Brain 2 event carries, which are written nowhere else.
+      def said_in_brain2(event)
+        event.particulars.dig("v2", "data").to_h.values_at("note", "reason").compact_blank if event.action.start_with?(V2)
       end
 
       # A Brain 2 event's data in the shape of Brain's own particulars, so one reading serves both.

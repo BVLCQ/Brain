@@ -24,6 +24,10 @@ module Brain2Import
     }.freeze
     FRESH = "vault/FRESH"
 
+    # What a computer hides among his documents by itself; anything else hidden there may be his.
+    SYSTEM = /\A(?:\.DS_Store|\.localized|\._.*|\.gitkeep|\.git|\.sync.*|\.Trash.*)\z/
+    HIS = %r{\Avault/(?:RAW|PROFILE)/}
+
     # What changes by itself, or by opening the folder to look at it, is no other state of it.
     RESTLESS = %w[ hidden secrets derived ].freeze
 
@@ -65,6 +69,21 @@ module Brain2Import
     def entries
       parts = [ *PARTS.values, *profile_files.map { File.join(PROFILE, it.basename) } ].to_set
       %w[ vault config ].flat_map { walk(root.join(it), parts) }.sort_by(&:path)
+    end
+
+    # The text of one of Brain 2's own screens: empty when there is none, nil when it does not read or leads outside.
+    def screen(path)
+      path = root.join(FRESH, path)
+      return "" unless path.exist? || path.symlink?
+
+      path.read(encoding: "UTF-8").then { it if it.valid_encoding? } if path.file? && path.realpath.to_s.start_with?("#{root}/")
+    rescue SystemCallError
+      nil
+    end
+
+    # The sheets in one of the folders of those screens.
+    def screens(folder)
+      root.join(FRESH, folder).glob("*.md").sort.map { it.relative_path_from(root.join(FRESH)).to_s }
     end
 
     # What tells this state of the folder from another: each part's path, kind, size, time and file number.
@@ -120,6 +139,8 @@ module Brain2Import
         refuse(:import_link_outside, name) if root.join(path).symlink?
       rescue Errno::ELOOP
         refuse(:import_link_outside, name)
+      rescue Errno::ENOTDIR
+        refuse(:import_part_broken, name)
       rescue Errno::EACCES, Errno::EPERM
         refuse(:import_part_unreadable, name)
       end
@@ -135,7 +156,7 @@ module Brain2Import
         if place == "secrets" then place
         elsif stat.symlink? then "symlink"
         elsif !readable.valid_encoding? then "name"
-        elsif File.basename(path).start_with?(".") then "hidden"
+        elsif File.basename(path).start_with?(".") then HIS.match?(readable) && !SYSTEM.match?(File.basename(readable)) ? "hidden_his" : "hidden"
         elsif !stat.file? && !stat.directory? then "not_a_file"
         elsif !open?(path) then "unreadable"
         elsif place == "derived" then place

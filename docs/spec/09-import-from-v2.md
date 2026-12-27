@@ -23,7 +23,11 @@ again before it writes and before it commits.
 
 - **Read only.** Nothing is written in his folder, not even a lock. Its five parts are followed through a link only while it stays
   inside; a link among the documents is left out. `config/.env` is never opened.
-- **Refused, in words:** a folder that is not a Brain 2 or has no history, a line that does not read (with its number), a part that
+- **His own marks first.** A box he ticked in `FRESH/todo.md`, or a `status` he changed on a sheet of `FRESH/records/`, that Brain 2 has
+  not taken into its history does not come. They are told apart by `FRESH/.render-state.json` and the ledger, and the gate names them and
+  says to open Brain 2 first; where they cannot be told apart, it says so.
+- **Refused, in words:** a folder that is not a Brain 2 or has no history, a line that does not read (with its number), an event that
+  makes a record and does not say which, a part that
   leads outside, cannot be read, is no file or has invalid text (named, never quoted), no room on the disk, and a Brain that already has a record of any kind (never a mix, C-08;
   P9-01c replaces it). A newer Brain 2 is said, and what this Brain does not know is kept as history.
 - **One at a time,** and never beside a backup, a restore, an update, a send to Drive or an Auto-sync round, both ways round.
@@ -46,7 +50,7 @@ again before it writes and before it commits.
 
 The following are **not** imported:
 
-- `FRESH/` views, the dashboard HTML and the `FRESH/_index` search index (all derived);
+- `FRESH/` views, the dashboard HTML and the `FRESH/_index` search index (all derived; his marks on them that Brain 2 has not taken in are named);
 - `vault/logs/`, lock files and the `*.example` files of `config/` (Brain 2's own);
 - service units and Brain 2's memory bank. The memory is rebuilt (H-02, [`05`](05-memory.md) §2).
 
@@ -57,8 +61,22 @@ commit; the inventory is [`reference/v2/v2-inventory/01-ledger-core.md`](../refe
 
 - Parse by splitting on `\n` only. Strings may contain U+2028, U+2029, U+0085 and U+000C.
 - Every one of the 67 event types has a mapping, listed in [`reference/v2/A-event-types.md`](../reference/v2/A-event-types.md).
-- **Unknown top-level keys are dropped. Unknown `data` keys are kept** in `particulars.v2`. This Brain 2 behaviour
-  is documented and pinned by a test (L-20).
+- **Unknown top-level keys are dropped**, and the gate and the report name each one. **Unknown `data` keys are kept** in
+  `particulars.v2`. This Brain 2 behaviour is documented and pinned by a test (L-20).
+- **A value that does not read is never another value** (`Brain2::Value`). It reads by Brain 2's own rules (`2h` is 120 minutes,
+  `util.parse_duration`), or the field stays blank and the report names the record and the field. Where a column needs a value: a date is
+  the day Brain 2 recorded the event (`ts`), or the day of the import when that does not read either; an area with no name has its slug; a
+  plan change with no reason has its own text; a progress that is no number from 0 to 100 is not declared at all.
+- **What was written beside a field is read on a page.** The note of an `action.*` event is a `TaskNote`, with its author (`by`), its day (the
+  time of the import when that does not read, never one to come) and its place among the others, and the task's page says both; its provenance stays with its event. A task's timeline and an opportunity's history show what each `v2_*` event
+  says in words (note, reason, how it closed, why it has no date), and a change of the plan its evidence. What has no page is named: why
+  two people were merged and what only the older record said, the evidence of a deliverable's state, and his yes written on a promotion. A
+  text replaced later and a declaration of progress that another followed are in the history alone, as in Brain 2, and the report says so
+  beside its headline, with how many declarations. `test/integration/import_words_test.rb` looks for each word on its page.
+- **What stops the import is named by its code and field**, never by what is written there: an unknown person, area, list, priority, status
+  or kind, and two open questions that ask the same. An agent reads a run's messages.
+- **A type of event that becomes no record** (`"history"` in `Brain2Import::Ledger::TYPES`) is named by its kind, with its count, in the
+  gate and in the report. A test takes each type out of a whole ledger and sees whether a record changes.
 - Legacy IDs (`A-0146`, `G1`, `P3`, `P3.2`, …) are translated. Each sequence is seeded at Brain 2's maximum plus
   one (C-04).
 - `message.*` (MSG) events are kept as history only. There is no messages feature (J-02).
@@ -75,17 +93,19 @@ can recognise:
 - goals with their progress and health, computed by Brain 3 beside Brain 2's own numbers when Brain 2's Python is
   available;
 - codes: highest per prefix, legacy forms found, conflicts (none expected);
-- records by kind: **every** kind an import writes, the extensions' too, what the folder holds against what is here. The Core counts
+- records by kind: **every** kind an import writes, the extensions' and the links between records too, what the folder holds against what is here. The Core counts
   both sides again from the ledger, the plan and the config (`Brain2::Tally`); an importer is never asked. Tests walk the registry's
   importers, the ledger's event types and the tables an import wrote, so a kind that is not compared fails;
 - what changed or stayed out, by its rule and by name: of the plan, the config, and what a record cites that Brain 2 does not have;
 - files: originals copied, skipped (too large, with the limit shown) and missing.
 
 The owner puts Brain 2 away on the strength of this report, so nothing of the folder is left out without the gate and the report
-naming it.
+naming it. The gate and the report also say that an import has no Desfazer and that another one needs an empty Brain.
 
 In the app the report is kept on the import's own run and stays readable while the extension is on. One sentence says whether it
-matches ("Tudo bate" only when every event, record, open item and file does, and no code was used twice); the tables are folded under
+matches. "Tudo bate" is said only when every event, record, link, open item and file does, no code was used twice, and nothing of his was
+left out or changed; with something, it is "Os registros batem; N coisas ficaram de fora ou mudaram", and not green. What Brain 2 did by
+itself (its runs, what it fetched, its screens) is named and not counted. The tables are folded under
 it, one that differs open and marked, and every list of what stayed out adds up to what was found: found = copied + the same as
 another + left out, each with its reason. Until P9-01d the goals' numbers are Brain 3's alone, and the page says so (Q-111).
 
