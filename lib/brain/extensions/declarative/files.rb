@@ -6,9 +6,9 @@ module Brain
       # never through a link; a file is opened with no link followed, and must be the one the walk saw; the folders are
       # looked at again once all is read, so none was swapped for a link meanwhile.
       class Files
-        # The whole layout: anything else in the folder refuses the package. The later parts of P7-01 add their files here.
+        # The whole layout: anything else in the folder refuses the package.
         FOLDERS = %w[ mcp mcp/prompts locales templates ].freeze
-        LAYOUT = %r{\A(?:extension\.yml|records\.yml|commands\.yml|locales/pt-BR\.yml|mcp/prompts/[a-z][a-z0-9]{0,39}\.md|templates/[a-z][a-z0-9_]{0,39}\.liquid)\z}
+        LAYOUT = %r{\A(?:extension\.yml|records\.yml|commands\.yml|screens\.yml|locales/pt-BR\.yml|mcp/prompts/[a-z][a-z0-9]{0,39}\.md|templates/[a-z][a-z0-9_]{0,39}\.liquid)\z}
         # What a file manager leaves in a folder somebody opened: never read, and no part of the package.
         LITTER = %w[ .DS_Store desktop.ini Thumbs.db ].freeze
 

@@ -1,0 +1,29 @@
+encomendas:
+  records:
+    encomenda:
+      name: Encomenda
+      fields:
+        cliente: Cliente
+        itens: Itens
+        retirada: Retirada
+        hora: Hora
+        valor: Valor (R$)
+        sinal: Sinal pago
+        observacao: Observação
+      states:
+        recebida: Recebida
+        producao: Em produção
+        pronta: Pronta
+        retirada_feita: Retirada
+      moves:
+        comecar: Começar produção
+        marcar_pronta: Marcar pronta
+        marcar_retirada: Marcar retirada
+      computed:
+        sem_sinal: Sem sinal
+        nao_retirada: Não retirada
+        retira_hoje: Retira hoje
+  templates:
+    resumo: Encomendas em aberto
+  routines:
+    conferir: Conferir as encomendas

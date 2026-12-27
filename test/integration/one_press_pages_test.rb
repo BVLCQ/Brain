@@ -1,18 +1,19 @@
 require "test_helper"
 require_relative "../support/one_press"
 require_relative "../support/route_pages"
+require_relative "../support/package_fixtures"
 
 # Wherever he decides with one press, and not only in a dialog, what somebody else wrote is told from Brain's words (#72):
 # an agent's reason, padded until it wraps, read "Se aceitar: nada muda" right above Aceitar.
 class OnePressPagesTest < ActionDispatch::IntegrationTest
-  include GateLines, McpCalls, CatalogSamples
+  include GateLines, McpCalls, CatalogSamples, PackageFixtures
 
   PROV = { prov: "observado", source: "SRC-0901" }.freeze
   # Texts kept and shown on no page, or only in an open form's own field.
   UNSHOWN = {
     "is read as JSON, or by nobody, and is on no page" => %w[ areas.note artifacts.source conversations.previous_title doors_attempts.actor_name
       doors_attempts.denials doors_attempts.message doors_attempts.read_back doors_attempts.report duplicate_pairs.reason
-      exports.destinations exports.formats exports.links extension_records.document
+      exports.destinations exports.formats exports.links
       focus_plans.basis focus_plans.blocks focus_plans.left_out focus_plans.source focus_plans.zone narratives.body
       plan_changes.approval_actor plan_changes.approval_quote plan_changes.diff plan_changes.evidence
       plan_changes.reason runs.actor_name runs.arguments runs.quote ],
@@ -31,6 +32,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "leaves no text that somebody else may have written plain beside a press that is not undone and opens no dialog" do
+    a_package_with_a_page
     a_hostile_database
     plain, opened = Hash.new { |cells, cell| cells[cell] = [] }, Set.new
     subscriber = ActiveSupport::Notifications.subscribe(/render_(template|partial|collection)\.action_view/) do |*, payload|
@@ -53,7 +55,8 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       .map { it.sub(%r{\A.*?/app/views/}, "").delete_suffix(".html.erb") }
     assert_equal OnePress::ELSEWHERE.keys.sort, (views - opened.to_a).sort, "a view with a control that no page of the matrix opens"
   ensure
-    ActiveSupport::Notifications.unsubscribe(subscriber)
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+    put_back(@loaded_before) if @loaded_before
   end
 
   test "marks the open item in Início, and the options and the text of a question in Revisão" do
@@ -108,6 +111,15 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     end
 
     def ask = agent { Question.ask(text: "Qual forno?\n- a lenha\n  - usado\n- elétrico, FALSO", options: [ FALSO, "o elétrico" ], context: [ "FALSO: nada muda" ], **PROV) }
+
+    # A declarative extension's page (P7-01f), whose records are one agent's text from the first field to the last.
+    def a_package_with_a_page
+      @loaded_before = loaded_now
+      write_screens(templates: { "resumo" => "{{ today }}" })
+      read_packages
+      turn_on_package
+      acting_as(:owner) { add_order({ "recado" => "x", "canal" => "balcao", "tarefa" => "TASK-0901" }) }
+    end
 
     # Every state that puts a control beside a text, then the hostile text in every column that may hold one.
     def a_hostile_database
@@ -182,6 +194,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     def pages
       RoutePages.all + Task.all.map { task_path(it) } + Question.all.map { question_path(it) } + Proposal.all.map { proposal_path(it) } + Proposal.pending.map { reviews_path(item: it.code) } +
         Original.all.map { document_path(it, aba: "resumo") } + [ edit_task_path(tasks(:forno)), new_progress_declaration_path(goals(:sem_sustos).code), "/portfolio/OPP-0091",
+          "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001",
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },

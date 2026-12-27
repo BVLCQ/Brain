@@ -63,6 +63,9 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
     "a filter of a template" => ->(text) { { templates: { "resumo" => "{{ today | default: 'a' | where: '#{text}' }}" } } },
     "a routine's name" => ->(text) { { manifest: { "routines" => [ { "name" => text, "in" => "auto_sync", "command" => "list" } ] } } },
     "a routine's command" => ->(text) { { routines: { "conferir" => text } } },
+    "a screen's name" => ->(text) { { screens: PackageFixtures::SCREENS.merge(text => {}), commands: { **PackageFixtures::COMMANDS, **PackageFixtures::PAY } } },
+    "a screen's key" => ->(text) { { screens: PackageFixtures::SCREENS.merge("board" => { "record" => "pedido", text => "x" }), commands: { **PackageFixtures::COMMANDS, **PackageFixtures::PAY } } },
+    "a screen's field" => ->(text) { { screens: PackageFixtures::SCREENS.merge("board" => { "record" => "pedido", "texts" => [ text ] }), commands: { **PackageFixtures::COMMANDS, **PackageFixtures::PAY } } },
     "a file's name" => ->(text) { { files: { "#{text.tr("\n", " ")}.md" => "x" } } }
   }.freeze
 
@@ -98,7 +101,7 @@ class DeclarativeQuotationTest < ActionDispatch::IntegrationTest
         said.any? { it.include?(ORDER) }
       end
     end
-    assert_equal [ "a text in a formula", "a type's name", "a field's name", "a move's name", "a computed value's name", "a formula", "a command's name", "a key of the manifest", "a key of the records", "a key of the commands", "a line of a template", "a filter of a template", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
+    assert_equal [ "a text in a formula", "a type's name", "a field's name", "a move's name", "a computed value's name", "a formula", "a command's name", "a key of the manifest", "a key of the records", "a key of the commands", "a line of a template", "a filter of a template", "a screen's key", "a file's name" ], shown.keys, "the refusals that repeat what they refuse"
 
     # The same places with a word that breaks nothing, in what an agent reads: there, and in its quotation.
     LINES.each do |place, write|

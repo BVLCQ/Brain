@@ -1,7 +1,8 @@
 # A form is the `input` of a command, rendered (E-15, L-06, spec/01 §5, spec/04): the fields come from the params a
 # command declares, in the order it declares them, with what only a page needs beside each param as extra keys of its
 # spec (`input:`, `source:`, `placeholder:` where the example follows the form's values, `asked:` where they decide whether the
-# field is there at all, and `cut: false` where the browser must not cut a text that is too long, since the refusal says it).
+# field is there at all, `takes:` where a record may keep a value the field does not take today, and `cut: false` where the
+# browser must not cut a text that is too long, since the refusal says it).
 # `input:` is `none` for a param no form shows (provenance), `hidden` for one the form carries
 # as it is (an extension's code), or the control's kind. The schema the JSON face judges ignores those keys, so a form and
 # an agent are held to the one set of params. The words (label, hint, placeholder, the choices of a list) are the locale's,
@@ -23,6 +24,10 @@ class Form::Definition
   ERROR_FIELDS = { "due_on" => "due", "effort_minutes" => "effort", "blocked_by" => "blocked" }.freeze
   # The event a domain refusal is named for (Refusable): `person_added: `, `task_opened: `.
   EVENT_PREFIX = /\A[a-z]+(?:_[a-z]+)+: /
+  # How much of a value no choice has is said in the list.
+  KEPT_MAX = 60
+  # What an input of one line takes out of a text, or shows nothing of.
+  LINE_BREAK = /[\n\r\u0085\u2028\u2029]/
 
   attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values, :aside, :now
 
@@ -51,6 +56,8 @@ class Form::Definition
 
   def name = declaration.name
   def scope = declaration.scope
+  # What the ids of its fields begin with. A package names its fields, and none may be the id of something else on the page.
+  def id_scope = scope || ("package-field" if Brain::Extensions.registry.packages.key?(declaration.owner))
   def title = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.title" : "forms.#{name}.title", **title_values)
   def submit = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.submit" : "forms.#{name}.submit")
 
@@ -71,7 +78,7 @@ class Form::Definition
 
   private
     def field(param, spec)
-      input = spec[:input] || default_input(spec)
+      input, kept = input_for(param, spec), kept?(param, spec)
       choices = choices_for(param, spec) if input == :select
       value = values[param]
       value = (value.nil? ? spec[:default] : value) unless changed_only
@@ -79,8 +86,8 @@ class Form::Definition
       value = nil unless asked
 
       Form::Field.new(name: param, input:, asked:, label: word(param, "label", param.humanize),
-        hint: word(param, "hint"), placeholder: spec[:placeholder] ? spec[:placeholder].call(values) : word(param, "placeholder"),
-        required: spec[:required] == true, max: (max_of(spec) unless spec[:cut] == false), min: spec.fetch(:min, 1), step: spec.fetch(:step, 1), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
+        hint: kept ? I18n.t("forms.kept.hint") : word(param, "hint"), placeholder: spec[:placeholder] ? spec[:placeholder].call(values) : word(param, "placeholder"),
+        required: spec[:required] == true, max: (max_of(spec) unless spec[:cut] == false || kept), min: spec.fetch(:min, 1), step: spec.fetch(:step, 1), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
         value: spec[:type] == :strings ? (input == :list ? Array(value).join(", ") : Array(value)) : value.to_s.presence,
         original: Array((originals[param] if asked)).then { spec[:type] == :strings ? (input == :list ? it.join(", ") : it) : it.first.to_s.presence }, selected: input == :combobox ? selected_of(spec, value) : [],
         error: @field_errors[param], preview: (Form::Preview.read(input == :due ? "due" : "effort", value) if input.in?(%i[ due effort ])))
@@ -92,6 +99,20 @@ class Form::Definition
       found = [ "forms.#{name}.fields.#{param}.#{key}", "forms.#{name.split(".").first}.fields.#{param}.#{key}" ].find { I18n.exists?(it) }
 
       found ? I18n.t(found) : fallback
+    end
+
+    # Whether the record keeps in it a value that the field does not take today (`takes:`). It is shown whole, for the control would lose
+    # it, or make it another, in a form he opened to change something else.
+    def kept?(param, spec)
+      changed_only && !spec[:takes].nil? && !originals[param].nil? && !spec[:takes].call(originals[param])
+    end
+
+    # The control of a param. Two values a record keeps need another: one the field does not take today, and a text of more than one line.
+    def input_for(param, spec)
+      input = spec[:input] || default_input(spec)
+      input = :text if kept?(param, spec) && input.in?(%i[ number money date ])
+
+      input == :text && changed_only && originals[param].to_s.match?(LINE_BREAK) ? :textarea : input
     end
 
     def default_input(spec)
@@ -114,7 +135,22 @@ class Form::Definition
     def choices_for(param, spec)
       offered = spec[:choices] || spec[:enum]
       offered = offered.respond_to?(:call) ? (offered.parameters.empty? ? offered.call : offered.call(values)) : offered
-      offered.map { |choice| choice.is_a?(Array) ? choice : [ word(param, "options.#{choice}", choice.to_s), choice.to_s ] }
+      offered = offered.map { |choice| choice.is_a?(Array) ? choice : [ word(param, "options.#{choice}", choice.to_s), choice.to_s ] }
+      kept_choice(param, spec, offered) + offered
+    end
+
+    # What the record has stands among the choices even when none of them is it, as nothing chosen does in a field that asks for one now:
+    # a list with no such choice would show, and send, the first of the others.
+    def kept_choice(param, spec, offered)
+      if kept?(param, spec) then [ [ kept_words(originals[param].to_s), originals[param].to_s ] ]
+      elsif changed_only && spec[:takes] && originals[param].nil? && offered.none? { it.second.blank? } then [ [ "", "" ] ]
+      else []
+      end
+    end
+
+    # Somebody else's words between Brain's, in an option, which takes no markup: marked as a gate's line marks them.
+    def kept_words(value)
+      I18n.t("forms.kept.option", value: Gate::Line.theirs(value.truncate(KEPT_MAX, omission: "…")).to_s)
     end
 
     def selected_of(spec, value)

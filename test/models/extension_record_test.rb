@@ -214,6 +214,38 @@ class ExtensionRecordTest < ActiveSupport::TestCase
     end
   end
 
+  test "judges what the writer reaches, and of the rest only what a record cannot be without" do
+    on { acting_as(:owner) { @record = add_order({ "canal" => "balcao", "paes" => 3 }) } }
+    write_records(records: records_with(schema_version: 2, fields: { "canal" => { "type" => "choice", "options" => %w[ mensagem ] }, "paes" => { "type" => "integer", "min" => 5, "required" => true } }))
+
+    on do
+      acting_as(:owner) do
+        assert_match "'paes'", assert_unwritten(Brain::Error::Validation) { change({ "cliente" => "Marina" }, taken: %w[ cliente ]) }.message
+        assert_match "'canal'", assert_unwritten(Brain::Error::Validation) { change({ "paes" => 6 }) }.message
+        assert_match "'canal'", assert_unwritten(Brain::Error::Validation) { change({ "canal" => "carta", "paes" => 6 }, taken: %w[ paes ]) }.message
+        change({ "paes" => 6 }, taken: %w[ paes ])
+        assert_equal({ "cliente" => "Heitor", "canal" => "balcao", "paes" => 6 }, @record.reload.document)
+      end
+    end
+  end
+
+  # A package that had such a field before the name was kept is left out, with the reason, and every value stays.
+  test "keeps a record whose package has a field named after a form's own, and has it back once the field has another name" do
+    on { acting_as(:owner) { @record = add_order } }
+    @record.update_columns(document: kept = { "cliente" => "Heitor", "elements" => "farinha, sal" })
+    write_records(records: records_with(fields: { "elements" => { "type" => "text" } }))
+    with_packages do |registry|
+      assert_match "elements", registry.broken.fetch("pedidos_demo").message
+      assert_equal [ kept, true ], fresh.reading.values_at("fields", "read_only")
+    end
+
+    write_records(records: records_with(schema_version: 2, fields: { "ingredientes" => { "type" => "text" } }))
+    on do
+      acting_as(:owner) { change({ "ingredientes" => "farinha, sal" }) }
+      assert_equal kept.merge("ingredientes" => "farinha, sal"), @record.reload.document
+    end
+  end
+
   test "reads and never changes a record a newer version wrote, until that one is back, and one whose package is gone" do
     write_records(records: records_with(schema_version: 3))
     on { acting_as(:owner) { @record = add_order({ "paes" => 3 }) } }

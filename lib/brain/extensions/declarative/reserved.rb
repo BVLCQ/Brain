@@ -14,7 +14,7 @@ module Brain
         # family of the Core's texts (`tasks`); an address of the Core's (`tarefas`), under which its commands would be.
         def name?(name)
           !@registry.manifest(name).nil? || native?(name) || Points::CORE_COMMAND_AREAS.include?(name) || Points::CORE_TOOL_AREAS.include?(name) ||
-            constants.include?(name.camelize) || I18n.exists?(name, I18n.default_locale) || Nav.core_path?("/#{name}")
+            constants.include?(name.camelize) || I18n.exists?(name, I18n.default_locale) || worded?(name) || Nav.core_path?("/#{name}")
         end
 
         # The title of an extension that came with Brain, or of a native one, by its letters and digits alone: a card with
@@ -33,6 +33,10 @@ module Brain
         def record?(name) = @registry.entries(:record_type).any? { it.key == name }
 
         private
+          # What the Core says in every form stands beside the forms of each package (`forms.now`), whose words would take its place. A
+          # package read before in this process left its own there, and its name with them.
+          def worded?(name) = I18n.exists?("forms.#{name}", I18n.default_locale) && !I18n.exists?("extension_packages.#{name}", I18n.default_locale)
+
           def native?(name) = File.symlink?(NativeExtensions.root.join(name)) || NativeExtensions.root.join(name).exist?
 
           def constants = @constants ||= ::Rails.autoloaders.main.all_expected_cpaths.values.to_set

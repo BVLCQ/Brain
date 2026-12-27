@@ -1,0 +1,12 @@
+<%# What the extension may do, from its manifest and never a second list (Extension::Permissions, R3). %>
+<section class="card card-border min-w-0 bg-base-100" aria-labelledby="package-permissions-title" data-permissions>
+  <div class="card-body gap-2 wrap-anywhere">
+    <h2 id="package-permissions-title" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <p class="text-xs text-muted"><%= t(".about") %></p>
+    <ul class="list-inside list-disc text-sm">
+      <% package_permissions.each do |line| %><li><%= line %></li><% end %>
+    </ul>
+    <p class="text-xs text-muted"><%= t(".kept") %></p>
+    <%= link_to t(".manage"), settings_extensions_path, class: "btn btn-ghost btn-sm w-fit h-auto max-w-full whitespace-normal" %>
+  </div>
+</section>

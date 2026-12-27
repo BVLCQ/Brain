@@ -1,0 +1,17 @@
+<%# The form of a package's command that registers a record, on the page itself (the owner's pick A): the same fields as in its dialog, where a
+    refused save comes back. Its title is the label of the first field, so `n` presses it and the owner types. %>
+<section class="card card-border min-w-0 bg-base-100" aria-labelledby="package-form-title" data-package-form>
+  <div class="card-body gap-3 wrap-anywhere">
+    <h2 id="package-form-title" class="text-lg font-semibold">
+      <%= label_tag form.fields.first.dom_id(form.id_scope), t(".title_html", label: package_word(label)), **hotkey_options("n") %>
+    </h2>
+    <%= form_with url: form.url, method: form.method, class: "flex flex-col gap-3" do |builder| %>
+      <div class="grid gap-x-3 gap-y-2 sm:grid-cols-2">
+        <% form.fields.each do |field| %>
+          <%= render "forms/field", form:, field:, builder: %>
+        <% end %>
+      </div>
+      <div><%= tag.button form.submit, type: "submit", class: "btn btn-primary btn-sm", data: { command: "package-create" } %></div>
+    <% end %>
+  </div>
+</section>

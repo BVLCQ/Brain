@@ -1,0 +1,29 @@
+<%# A card of the board: the record's code with what the package puts beside it, its title, its texts, its chips, and a button for each move
+    open to it now (ExtensionRecord#open_moves), which posts the move's own command. %>
+<article id="record-<%= card.code %>" class="card card-border card-sm bg-base-100 data-selected:border-primary" aria-labelledby="card-<%= card.code %>" data-card="<%= card.code %>"
+  data-navigable-list-target="item" data-drag-and-drop-target="item" draggable="<%= card.moves.any? %>" tabindex="-1">
+  <div class="card-body gap-1 p-3 wrap-anywhere">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="b-code"><%= card.code %></span>
+      <% if card.beside && !card.beside.value.nil? %><span class="text-xs text-muted"><%= package_value(card.beside) %></span><% end %>
+    </div>
+    <h3 id="card-<%= card.code %>" class="text-base font-semibold leading-snug">
+      <%= link_to "#{@page.entry.attributes[:path]}/#{card.code}", class: "link link-hover", draggable: false do %><%= theirs(card.title.truncate(DeclarativePagesHelper::CARD_TEXT, omission: "…")) %><% end %>
+    </h3>
+    <% card.texts.each do |shown| %>
+      <p class="text-sm"><%= package_value(shown) %></p>
+    <% end %>
+    <% if card.dropped? %>
+      <p class="text-xs text-muted"><%= package_word(card.state) %></p>
+    <% end %>
+    <%= render "extension_pages/declarative/chips", chips: card.chips %>
+    <% if card.moves.any? %>
+      <div class="flex flex-wrap gap-1" data-card-controls>
+        <% card.moves.each do |move| %>
+          <%= button_to move.command.path, params: move.params, class: "btn btn-ghost btn-xs h-auto min-h-6 max-w-full whitespace-normal wrap-anywhere",
+            form: { class: "contents" }, data: { command: "package-card-move", card_move: move.to, **(move.key ? row_hotkey_data(move.key) : {}) } do %><%= package_word(move.label) %><% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</article>

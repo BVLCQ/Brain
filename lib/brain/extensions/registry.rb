@@ -33,10 +33,17 @@ module Brain
         package.skills.each { register(:skill, extension: package.name, key: it.name, prompt: it) }
         package.types.each { register(:record_type, extension: package.name, key: it.name, model: "ExtensionRecord", table: "extension_records", prefix: it.prefix, declared: it) }
         points = Declarative::PackagePoints.new(self, package.manifest)
-        package.commands.each { it.register(points) }
+        package.commands.each { it.register(points, shown: package.screens&.commands.to_a.include?(it)) }
         package.templates.each { it.register(points) }
+        package.screens&.register(points)
         package.routines.each { |name, command| register_routine(points, package, name, command) }
         packages[package.name] = package
+      end
+
+      # An extension's title as a page says it: a package's in the quotation marks that say the word is not Brain's.
+      def shown_title(name)
+        title = manifest(name)&.title || name.to_s
+        packages.key?(name.to_s) ? "“#{title}”" : title
       end
 
       def leave_out(left)

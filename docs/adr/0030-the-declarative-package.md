@@ -84,6 +84,8 @@ StandardError` does not catch.
     the fields back with the version they had, asked of no schema. With the package or the type gone, the record reads with every field
     it has, can be taken back and brought back, and nothing else writes it. Since a write has to fit the whole, one of a type's
     `revise` commands takes every required field, or the package is left out: a field that came to be required would close the older records.
+    What a command does not take is judged too, but for an optional field it leaves as it was: its form has no control that would fix it, and
+    one value out of reach would refuse every edit. That value stays in the record, which takes today's version, until a command that takes it changes it.
     - *Fallback:* a migration declared by the package, run on the owner's yes.
 13. **A command is one of Brain's acts on one type**: `create`, `revise`, `show` or `list`, with the fields it takes. Its class, its gate, its
     undo and its sentence are Brain's, and the package's label is quoted in it, for a command's sentence is what an agent reads to
@@ -160,6 +162,35 @@ StandardError` does not catch.
     one catch-up serve them all. The command may need no param and has to read or be `autonomous`. No act of a package is autonomous today, so a routine reads, and says on its step how many
     records it saw. It is turned off where the others are: with its extension, or with the whole routine (Q-113).
     - *Fallback:* a switch of each routine on Rotina, once the owner picks how it looks.
+20. **A package says what goes where, and Brain draws it.** `screens.yml` places the package's own names in slots Brain has: a board with one value
+    beside the code, three texts, four chips and a date to order by; a record's fields and the yes it may mark; the two forms. There is no layout, no
+    colour, no icon and no text of its own beyond its labels. A page is a board and a record together, since a card opens its record. The kinds nothing draws yet are refused by name.
+    - *Fallback:* a board with no record's page, for a package that asks for one.
+21. **The page is bounded, and nothing is lost from sight.** Each column counts all of its records and draws 50 at most, 250 and 256 KB a column over the whole
+    board, so a package with many states draws fewer in each. A record whose state the package dropped is in a last column, with no move. The columns whose states no
+    move leaves put the newest first. A record written by a newer version is shown and has no control.
+    - *Fallback:* the 50 of Q-56 for every column, whatever the number of states.
+22. **Whatever the package or a record says is quoted, a label included.** The page's title, a column, a field, a button and an option are the author's words,
+    so they never read as Brain's own. An export's button, "Marcar" and "Registrar" are Brain's, around a quoted name. A page knows a column by its number, and a
+    field by its name, which the package's judge holds to small letters, digits and `_`, after a prefix of Brain's.
+    - *Fallback:* labels without the marks inside one frame that says whose the page is.
+23. **A control is its command, and a drag is its button.** No screen writes by itself: a card dropped on a column presses the card's own move to it, and with none it stays
+    where it was. So a gate, a voice, a refusal and an undo are one thing on the page, over JSON and over MCP. The moves take letters from a list of
+    Brain's, in the package's order, so a move has one letter on the card and on the record. A write made on the board lands on the board.
+    - *Fallback:* the package names a move's letter.
+    - A move is one press and has no form: one refused (another tab made it first, a yes that came late) leaves him where he pressed, with the reason in a
+      toast. A record's fields come back in the form, each refusal beside its field.
+    - An edit changes the fields he changed and no other. A value that today's field does not take (item 12) is shown as it is kept, in a plain box or as a choice "não é
+      mais oferecido", and the save is refused beside it until he changes it too: Brain never empties or replaces it on its own.
+      An optional field the form does not have is left as it is, and does not refuse the save.
+      *Fallback:* a save that leaves any such field as it is, which would need item 12 to judge only what changed.
+    - A field may not have a name the browser, Turbo or the morph reads of a form (`elements`, `attributes`, `closest`): the control would hide it, and the
+      page would stop answering. Such a package is left out with the reason, and its records stay, read only, with every value. A name nobody reads there (`title`, `name`) is free.
+      *Fallback:* the controls of a package's form under a prefix of their own, which would free every name.
+    - A package may not take a name under which the Core has words for its forms, its gates or an approval, read from the locale (`Reserved`).
+24. **The sample lives in the repository, and only a checkout's demo installs it.** `demo:reset` copies `samples/encomendas/` to the data folder in development and test, never
+    when `BRAIN_DATA_DIR` names one, which may be an installed Brain's, and writes its five orders by the package's commands.
+    - *Fallback:* a copy by hand, with the steps in the docs.
 
 ## Consequences
 
@@ -167,5 +198,5 @@ StandardError` does not catch.
   for the owner (item 10).
 - The backup carries the packages, and a restore puts back those that are not there, judged again and off (#372,
   [ADR-0025](0025-the-readings-of-the-backup.md) item 30). What a restore cannot put back, the restored Brain says is gone.
-- Until a package has a page (P7-01f), its records are read by its commands alone. While it is off or gone, they are in the database, in the
-  backup and in the restore's count, and no screen shows them. A document's link (K-02) does not name one yet, and the search does not find one.
+- A package with no screens is read by its commands alone. While a package is off or gone, its records are in the database, in the
+  backup and in the restore's count, and no screen shows them: its address says the area is off, with Ligar. A document's link (K-02) does not name one yet, and the search does not find one.

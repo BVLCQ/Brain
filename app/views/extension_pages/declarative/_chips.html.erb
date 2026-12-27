@@ -1,0 +1,5 @@
+<% if chips.any? %>
+  <p class="flex flex-wrap gap-1" data-chips>
+    <% chips.each do |chip| %><span class="badge badge-soft badge-sm h-auto max-w-full text-xs"><%= chip.is_a?(DeclarativePagesHelper::WORDS) ? theirs(chip) : package_word(chip) %></span><% end %>
+  </p>
+<% end %>

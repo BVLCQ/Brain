@@ -1,0 +1,21 @@
+encomenda:
+  prefix: ENC
+  schema_version: 1
+  title: itens
+  fields:
+    cliente: { type: text, required: true, max: 80 }
+    itens: { type: text, required: true, max: 120 }
+    retirada: { type: date, required: true }
+    hora: { type: text, max: 5 }
+    valor: { type: money }
+    sinal: { type: boolean }
+    observacao: { type: text, max: 300 }
+  states: [recebida, producao, pronta, retirada_feita]
+  moves:
+    comecar: { from: [recebida], to: producao }
+    marcar_pronta: { from: [producao], to: pronta }
+    marcar_retirada: { from: [pronta], to: retirada_feita }
+  computed:
+    sem_sinal: { type: boolean, formula: "AND(NOT(sinal), state != 'retirada_feita')" }
+    nao_retirada: { type: boolean, formula: "AND(retirada < TODAY(), state != 'retirada_feita')" }
+    retira_hoje: { type: boolean, formula: "AND(retirada = TODAY(), state != 'retirada_feita')" }

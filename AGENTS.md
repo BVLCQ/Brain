@@ -312,6 +312,7 @@ app/javascript/controllers/  hotkey · navigable_list · dialog · jump · keyca
 app/assets/tailwind/         application.css (entry) · themes.css (ONLY raw colours) · tokens.css · brain.css (b-*)
 app/mcp/                     MCP server, tool groups, prompts (skills)
 extensions/                  official extensions (Rails engines), one folder each (spec/11)
+samples/                     a declarative extension for the demo of a checkout alone (Q-53)
 app/jobs/                    shallow jobs (_later / _now)
 lib/nav.rb                   THE nav single source
 lib/brain/                   launcher, platform helpers, CLI client

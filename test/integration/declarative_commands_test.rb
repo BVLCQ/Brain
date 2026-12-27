@@ -59,10 +59,9 @@ class DeclarativeCommandsTest < ActionDispatch::IntegrationTest
       assert_no_difference([ -> { Approval.count }, -> { Event.count } ]) do
         assert_equal "gate_required", refused(:post, "devolver", { code: "PED-0001" }, :agent, sourced: false)
         assert_equal "gate_required", refused(:post, "entregar", { code: "PED-0001", reason: "Pago" }, :agent, sourced: false)
-        # With no screen yet, nobody is sent to one.
-        assert_match(/ainda não.* tela.*“ok”.*motivo/, response.parsed_body.dig("error", "message"))
+        # Who can do it, and how, is said to an agent.
+        assert_match(/é do dono.*“ok”.*motivo/, response.parsed_body.dig("error", "message"))
         assert_equal "gate_required", refused(:post, "entregar", { code: "PED-0001", reason: "Pago" }, nil)
-        assert_match(/ainda não.* tela.*“ok”.*motivo/, response.parsed_body.dig("error", "message"))
         assert_equal "forbidden_presence", refused(:post, "entregar", { code: "PED-0001", reason: "Pago" }, :unattended, sourced: false)
       end
       # His words are asked as any gate of the Core asks them: an "ok", and the reason.
@@ -71,6 +70,20 @@ class DeclarativeCommandsTest < ActionDispatch::IntegrationTest
       assert_not say.("ok")["ok"]
       assert_difference(-> { Approval.count }, 1) { assert_equal "retirado", say.("ok", reason: "Pago").dig("data", "state"), response.body }
       assert_equal [ "extension_record_settled", "Pago" ], Event.where(code: "PED-0001").order(:id).last.then { [ it.action, it.particulars["reason"] ] }
+    end
+  end
+
+  # The commands with a control on the package's page are the same commands: over JSON nothing of them changes, in any presence.
+  test "answers an agent the same with a page as with none, and says which commands have a control" do
+    write_screens
+    on do
+      call :post, "create", { cliente: "Heitor" }, :agent
+      assert_equal true, call(:post, "pagar", { code: "PED-0001", pago: true }, :relay).dig("fields", "pago")
+      %w[ create revise pagar move ].each { |name| assert_equal "forbidden_presence", refused(:post, name, { code: ("PED-0001" unless name == "create"), cliente: ("x" if name == "create"), pago: (true if name == "pagar") }.compact, :unattended), name }
+      assert_equal "producao", call(:post, "move", { code: "PED-0001" }, nil)["state"]
+      controls = Brain::Commands::Catalog.entries.select { it.owner == "pedidos_demo" }.to_h { [ it.name.delete_prefix("pedidos_demo."), it.ui == true ] }
+      assert_equal %w[ list show ], controls.reject { |_, shown| shown }.keys.sort
+      assert_match(/não têm um botão/, Brain::Commands::Catalog.find("pedidos_demo.list").ui)
     end
   end
 
@@ -166,7 +179,7 @@ class DeclarativeCommandsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # With no page there is nowhere to land after the act, so the form's face is refused before it (P7-01f brings the page).
+  # With no page there is nowhere to land after the act, so the form's face is refused before it.
   test "refuses the page's face before it writes, while the package has no page" do
     on do
       get dev_session_path

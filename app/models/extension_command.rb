@@ -62,19 +62,24 @@ class ExtensionCommand
   end
 
   # Whether the owner's page has a form for it (P3-11a): a write with a control (`ui: true`), whose GET at its address
-  # opens the form over the extension's page.
+  # opens the form over the extension's page. A move of a package has none: it is one press, and there is nothing to fill in.
   def form?
-    !declaration.read? && declaration.ui
+    !declaration.read? && declaration.ui && !press?
   end
+
+  def press? = of_package&.act == "move"
 
   # Whether it edits a record: its class answers the values its form opens with (`form_values`, ADR-0002's amendment).
   def edits?
-    with_class.respond_to?(:form_values)
+    of_package ? of_package.act == "revise" : with_class.respond_to?(:form_values)
   end
+
+  # The command as its package declares it; nil for an extension with code.
+  def of_package = Brain::Extensions::Declarative::Command.of(entry)
 
   # The record's values its edit form opens with, as the class answers them, or nothing.
   def form_values(params)
-    edits? ? with_class.form_values(params) : {}
+    edits? ? (of_package || with_class).form_values(params) : {}
   end
 
   # The extension's first registered page: where a form with no record opens over, and where a successful post lands.

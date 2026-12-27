@@ -31,16 +31,31 @@ pt-BR:
     routine: "“%{label}”, da extensão “%{extension}”"
     field: "o campo %{label}"
     state: "o estado"
+    # What a gate's dialog calls the code of the record it is about.
+    record: "Registro"
+    record_gone: "Este registro não consta mais. Nada mudou."
     reason_example: "combinado com o cliente"
-    no_page: "os registros de um pacote ainda não têm tela: um agente os grava e os lê"
-    no_gate_page: "%{action}: este comando pede a sua confirmação, e a extensão ainda não tem a tela onde você a daria. Por enquanto quem o faz é um agente, com o seu “ok” (quote) e o motivo (reason)."
+    no_page: "as telas deste pacote não têm um botão para este comando: um agente o usa"
+    # The form and the toast of a command of a package (Form::Definition): the package's labels, in Brain's sentences.
+    forms:
+      create:
+        title: "Registrar “%{label}”"
+        submit: "Registrar"
+        done: "%{code} registrado."
+      revise:
+        title: "Mudar %{code}"
+        submit: "Salvar"
+        done: "%{code} atualizado."
+        unchanged: "%{code} não mudou."
+      move:
+        done: "%{code} passou a “%{state}”."
     clear_unknown: "'clear' só leva campos que este comando muda: %{fields}"
     refusals:
       unattended: "O registro de uma extensão só muda com alguém presente. Nada foi gravado (%{code})."
       package_gone: "%{action}: o pacote de %{code} não está carregado. O registro fica como está, e só se lê."
       newer: "%{action}: %{code} foi gravado por uma versão mais nova do pacote (campos na versão %{version}, e a de agora é a %{known}). Ele só se lê até essa versão voltar."
       move_closed: "%{action}: %{code} está em “%{state}”, e nenhum passo daí leva aonde foi pedido. Nada mudou."
-      move_gate: "%{action}: este passo de %{code} é do dono, e ainda não tem tela. Quem o faz é um agente, com o “ok” dele (quote) e, se o passo pedir, o motivo (reason)."
+      move_gate: "%{action}: este passo de %{code} é do dono: ele o faz na tela da extensão, quando ela tem uma, ou um agente, com o “ok” dele (quote) e, se o passo pedir, o motivo (reason)."
       undo_gate: "%{action}: desfazer este passo de %{code} é do dono: ele o desfaz em Atividade, ou um agente, com as palavras dele (quote)."
       reason_required: "%{action}: diga o motivo deste passo"
       field_missing: "%{action}: falta o campo '%{name}'"
@@ -54,6 +69,42 @@ pt-BR:
       field_choice: "%{action}: o campo '%{name}' é um destes: %{options}"
       field_link: "%{action}: o campo '%{name}' é o código de um registro %{to}-"
       link_missing: "%{action}: o registro '%{value}', do campo '%{name}', não consta"
+  # The page of a package (P7-01f), drawn by the Core from what its files declare.
+  extension_pages:
+    declarative:
+      page:
+        local: "extensão local, não listada"
+        declarative: "feita só de arquivos de texto, sem código"
+      board:
+        other_states: "Outros estados"
+        none: "Nenhum."
+        more:
+          one: "e mais 1"
+          other: "e mais %{count}"
+        empty:
+          title: "Nada registrado ainda"
+          form: "O primeiro registro entra pelo formulário abaixo (n)."
+          agent: "Os registros desta extensão chegam pelo seu agente."
+      record:
+        back: "Voltar ao quadro"
+        edit: "Editar"
+        states: "Estados"
+        dropped_html: "Está em %{state}, um estado que o pacote não tem mais. Nenhum passo sai daí."
+        read_only: "Uma versão mais nova do pacote gravou este registro. Ele só se lê até essa versão voltar."
+        empty: "não consta"
+        gone: "(não consta mais)"
+        failed: "não deu para calcular"
+        mark_html: "Marcar %{label}"
+      form:
+        title_html: "Registrar %{label}"
+      permissions:
+        title: "O que ela pode fazer"
+        about: "O Brain escreve esta lista a partir do que o pacote declara."
+        kept: "Desligar a extensão guarda os registros."
+        manage: "Gerenciar em Extensões"
+      exports:
+        submit_html: "Exportar %{label}"
+        choose: "O que exportar"
   health:
     labels:
       package: "Extensão %{name}"
@@ -105,7 +156,7 @@ pt-BR:
     refusals:
       package_root: "A pasta de extensões não se deixa ler, ou não é uma pasta comum só sua: nenhum pacote foi lido."
       package_link: "O pacote tem um link (“%{file}”). Um pacote só tem arquivos próprios."
-      package_stray: "O pacote tem algo que não pode ter: “%{file}”. Ele traz só o manifesto, as skills, os registros, os comandos, os modelos e os textos deles."
+      package_stray: "O pacote tem algo que não pode ter: “%{file}”. Ele traz só o manifesto, as skills, os registros, os comandos, os modelos, as telas e os textos deles."
       package_foreign: "Outro usuário deste computador pode mudar “%{file}”. O pacote precisa ser só seu."
       package_too_many: "O pacote tem mais de %{limit} arquivos."
       package_too_big: "O pacote passa de %{limit} KB."
@@ -135,9 +186,11 @@ pt-BR:
       skills_owner: "A extensão %{extension} traz uma skill, um texto que o agente segue e que não é do Brain. Só você a liga, em Extensões, depois de ler. Nada foi ligado."
       skills_unshown: "A extensão %{extension} traz uma skill que você ainda não viu como ela está agora. Leia de novo em Extensões, que mostra o texto, e aceite ali. Nada mudou."
       package_reads: "O campo 'reads' do manifesto é inválido."
-      package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje pode trazer skills, registros, comandos e modelos."
-      package_parts_differ: "O arquivo “%{file}” não é o que o manifesto diz: ele lista os registros e os comandos que o pacote traz, e cada um está no seu arquivo."
+      package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje pode trazer skills, registros, comandos, modelos e telas."
+      package_parts_differ: "O arquivo “%{file}” não é o que o manifesto diz: ele lista os registros, os comandos e as telas que o pacote traz, e cada um está no seu arquivo."
+      package_screens: "As telas que o manifesto lista não formam uma página: ela tem o quadro (board) e o detalhe (detail), e pode ter o formulário (form)."
       package_part: "O arquivo “%{file}” tem um campo inválido, ou sem um que é obrigatório: “%{key}”."
+      package_field_of_form: "No arquivo “%{file}”, o campo “%{key}” tem um nome que o navegador já usa no formulário, e a página dele pararia de responder. Dê outro nome ao campo no pacote. Os registros que já existem continuam guardados."
       package_part_key: "O arquivo “%{file}” tem um campo que o Brain não conhece: “%{key}”."
       package_formula: "O arquivo “%{file}” tem uma fórmula que o Brain não lê, em “%{key}”. Ela para em “%{near}”."
       package_revise_short: "Os comandos que mudam “%{key}” deixam de fora um campo obrigatório. Um deles precisa levar todos, ou um registro antigo não teria como receber um que passe a ser exigido."

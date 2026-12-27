@@ -210,7 +210,7 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
             if (step.screenshot) {
               const fileName = `${side}-${viewportName}-${theme}-${step.screenshot}.png`;
               const filePath = path.join(outDir, fileName);
-              await page.screenshot({ path: filePath, fullPage: true });
+              await page.screenshot({ path: filePath, fullPage: true, animations: "disabled" });
               runRecord.files.push(fileName);
             }
           } finally {
@@ -252,7 +252,7 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
       } else if (step.screenshot) {
         const fileName = `${side}-${viewportName}-${theme}-${step.screenshot}.png`;
         const filePath = path.join(outDir, fileName);
-        await page.screenshot({ path: filePath, fullPage: true });
+        await page.screenshot({ path: filePath, fullPage: true, animations: "disabled" });
         runRecord.files.push(fileName);
       }
     }

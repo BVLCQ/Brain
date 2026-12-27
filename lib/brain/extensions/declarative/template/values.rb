@@ -6,6 +6,8 @@ module Brain
         # would refuse is no value, as in a formula. What the template prints is written here, and kept beside the text with only
         # its mark in it, so nothing a value says is read as a line or a cell of the template.
         class Values
+          include Typed
+
           # A code, which the document writes among its sources alone.
           class Code < String
             attr_reader :title
@@ -13,16 +15,6 @@ module Brain
             def initialize(code, title)
               super(code)
               @title = title.to_s
-            end
-          end
-
-          # An option or a state: compared by its name, printed by its label, sorted by its place in the package.
-          class Name < String
-            attr_reader :label, :place
-
-            def initialize(name, label, place)
-              super(name)
-              @label, @place = label, place
             end
           end
 
@@ -73,44 +65,16 @@ module Brain
                 "state" => (state(row.current_state, type) if type.moves), **type.computed.to_h { |name, computed| [ name, computed_value(computed.type, answers[name]) ] } }
             end
 
-            def field_value(field, kept, type)
-              value = field.operand(kept)
-
-              case field.type
-              when "money" then value && BigDecimal(kept)
-              when "choice" then value && Name.new(value, type.texts.dig("options", field.name, value), field.options.index(value))
-              else value
-              end
-            rescue Formula::Failed
-              nil
-            end
-
             def state(name, type)
               Name.new(name, type.state_label(name), type.moves.states.index(name) || type.moves.states.size)
-            end
-
-            def computed_value(type, answer)
-              case type
-              when "number" then answer&.to_r
-              when "money" then answer && BigDecimal(answer)
-              when "date" then answer && Date.iso8601(answer)
-              else answer
-              end
             end
 
             def told(value)
               case value
               when Code then (@codes[value.to_s] ||= value).to_s
-              when Name then value.label
-              when BigDecimal then number(Formula.decimal(value.to_r, 2))
-              when Numeric then number(Formula.decimal(value.to_r, Computed::PLACES).sub(/\.?0+\z/, ""))
-              when Date then value.strftime("%d/%m/%Y")
-              when true, false then I18n.t("extension_records.template.#{value}")
-              else value.to_s
+              else super
               end
             end
-
-            def number(text) = ActiveSupport::NumberHelper.number_to_delimited(text, delimiter: ".", separator: ",")
         end
       end
     end

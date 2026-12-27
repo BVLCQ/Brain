@@ -1,0 +1,50 @@
+<%# The board: a column for each state, scrolling sideways inside itself (E-21), over the form and what the extension may do. ←/→ walk the
+    columns, j/k the cards, ↵ opens one, and the selected card's moves take their letters (card_keys). A card dragged to a column presses
+    its own move to it (drag_and_drop), so a move has one way, with its gate and its Desfazer. %>
+<% creates = board.create unless @form %>
+<% if board.empty? %>
+  <section class="card card-border mb-4 max-w-2xl bg-base-100" aria-labelledby="package-empty-title" data-empty>
+    <div class="card-body gap-2">
+      <h2 id="package-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p data-next-step><%= board.create ? t(".empty.form") : t(".empty.agent") %></p>
+    </div>
+  </section>
+<% else %>
+  <div class="mb-4 overflow-x-auto pb-2" data-controller="board" data-board>
+    <div class="grid auto-cols-[minmax(14rem,1fr)] grid-flow-col gap-3" data-controller="navigable-list drag-and-drop card-keys"
+      data-navigable-list-supports-vertical-navigation-value="false"
+      data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column"
+      data-drag-and-drop-hover-class="outline-2 outline-primary"
+      data-action="dragstart->drag-and-drop#dragStart dragover->drag-and-drop#dragOver drop->drag-and-drop#drop dragend->drag-and-drop#dragEnd">
+      <% board.columns.each do |column| %>
+        <section id="column-<%= column.place %>" class="flex min-w-0 flex-col gap-2 rounded-box border border-base-300 bg-base-200 p-2" aria-labelledby="package-column-<%= column.place %>"
+          data-column="<%= column.place %>" data-navigable-list-target="item" data-drag-and-drop-target="container" tabindex="-1">
+          <h2 id="package-column-<%= column.place %>" class="flex gap-2 px-1 text-xs uppercase tracking-wider text-muted">
+            <span class="min-w-0 flex-1 wrap-anywhere"><%= column.label ? package_word(column.label) : t(".other_states") %></span>
+            <span data-column-count><%= column.count %></span>
+          </h2>
+          <div class="flex flex-col gap-2" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+            data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-actionable-items-value="true"
+            data-navigable-list-auto-select-value="false" data-navigable-list-selection-attribute-value="data-selected" data-drag-and-drop-cards>
+            <% if column.cards.any? %>
+              <%= render partial: "extension_pages/declarative/card", collection: column.cards %>
+            <% else %>
+              <p class="px-1 py-6 text-center text-xs text-muted"><%= t(".none") %></p>
+            <% end %>
+          </div>
+          <% if column.more.positive? %>
+            <p class="px-1 text-xs text-muted" data-column-more><%= t(".more", count: column.more) %></p>
+          <% end %>
+        </section>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<div class="grid items-start gap-4 md:grid-cols-2">
+  <% if creates %>
+    <%= render "extension_pages/declarative/form", form: package_form(creates), label: board.type.label %>
+  <% end %>
+  <%= render "extension_pages/declarative/permissions" %>
+  <%= render "extension_pages/declarative/exports" %>
+</div>

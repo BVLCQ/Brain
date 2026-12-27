@@ -3,7 +3,7 @@ module Brain
     module Declarative
       # One package, read whole and judged, or refused with the rule it breaks (spec/11 §7, ADR-0030): text files alone, a
       # manifest that says nothing Brain would not do, no name that is Brain's or another extension's, skills whose every
-      # character can be seen, and records, commands (P7-01c), templates and routines (P7-01e) that name only what Brain already
+      # character can be seen, and records, commands (P7-01c), templates and routines (P7-01e) and screens (P7-01f) that name only what Brain already
       # does. It registers nothing and writes nothing: the boot reads packages with it, and what validates or installs one asks the same judge.
       class Package
         MANIFEST = "extension.yml"
@@ -14,9 +14,8 @@ module Brain
         # [memory.recall]` would turn the real memory off).
         KEYS = %w[ name version requires_brain title summary category requires enhances requires_capability reads routines declarative ].freeze
         LATER = %w[ capabilities exports records doors egress outbound ].freeze
-        # What `declarative` lists, with the same two groups.
-        PARTS = %w[ skills records commands templates ].freeze
-        LATER_PARTS = %w[ screens ].freeze
+        # What `declarative` lists.
+        PARTS = %w[ skills records commands templates screens ].freeze
 
         SCOPE = /\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?\z/
         TITLE_MAX = 60
@@ -27,7 +26,8 @@ module Brain
         ALPHABETS = [ /\p{Latin}/, /\p{Greek}/, /\p{Cyrillic}/, /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/ ].freeze
 
         # `routines` are the commands Brain runs by itself in Auto-sync's round, by the routine's name; `texts` the package's words.
-        attr_reader :manifest, :skills, :types, :commands, :templates, :routines, :texts
+        # `screens` is nil for a package with no page.
+        attr_reader :manifest, :skills, :types, :commands, :templates, :screens, :routines, :texts
 
         class << self
           # `reserved` is what is taken already (Reserved).
@@ -51,12 +51,13 @@ module Brain
           texts_of_manifest(reserved)
           declared = document["declarative"]
           refuse :package_declarative unless declared.is_a?(Hash)
-          known_keys(declared, PARTS, LATER_PARTS)
+          known_keys(declared, PARTS)
           @skills = skills_of(declared, reserved)
           @types = types_of(declared, reserved)
           @commands = part(declared, "commands", Command::FILE, max: Command::MAX_COMMANDS).map { |command, spec| Command.new(command, spec, types:) }.freeze
           judge_revises
           @templates = templates_of(declared)
+          @screens = screens_of(declared)
           @routines = routines_of(document.fetch("routines", []))
           give_words
           freeze
@@ -71,7 +72,7 @@ module Brain
             refuse :package_name_taken, name: name if reserved.name?(name)
           end
 
-          def known_keys(document, known, later)
+          def known_keys(document, known, later = [])
             if (key = document.keys.find { known.exclude?(it) })
               refuse later.include?(key) ? :package_key_later : :package_key, key: Declarative.quote(key)
             end
@@ -136,6 +137,18 @@ module Brain
               source = @files.fetch(Template.file(template))
               Template.new(template, source, extension: name, types:, read_from: Digest::SHA256.hexdigest([ source, *@files.values_at(RecordType::FILE, Texts::FILE) ].to_json))
             end.freeze
+          end
+
+          # A page is a board and the detail of its records, and may have forms. A kind nothing draws yet is refused by its name.
+          def screens_of(declared)
+            names = declared.fetch("screens", [])
+            if names.is_a?(Array) && names.any?
+              (names & Screens::LATER).each { refuse :package_key_later, key: it }
+              refuse :package_screens unless (names - Screens::KINDS).empty? && (%w[ board detail ] - names).empty?
+            end
+
+            document = part(declared, "screens", Screens::FILE, max: Screens::KINDS.size)
+            Screens.new(document, types:, commands:) if document.any?
           end
 
           # The manifest's routines without the command each one calls, which the Manifest of an extension with code has no key for.

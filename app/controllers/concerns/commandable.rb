@@ -235,13 +235,14 @@ module Commandable
     end
 
     # A form carries text only: a field left empty that is not text (a number, a choice) is a field not sent, and a number
-    # is read as one before the schema judges it. An empty text stays, for an edit reads it as "clear this".
+    # is read as one before the schema judges it, an amount with its two places. An empty text stays, for an edit reads it as "clear this".
     def as_typed(declaration, given)
       given.to_h do |key, value|
         spec = declaration.params[key]
         typed = spec && (spec[:enum] || spec[:type].in?(%i[ integer number boolean date ])) ? value.presence : value
         typed = typed.split(",").map(&:strip).compact_blank if spec&.dig(:input) == :list && typed.is_a?(String)
         typed = typed.compact_blank if typed.is_a?(Array)
+        typed = Kernel.format("%.2f", BigDecimal(typed)) if spec&.dig(:input) == :money && typed.to_s.match?(/\A-?\d{1,12}(\.\d{1,2})?\z/)
 
         [ key, typed.nil? ? nil : coerced(spec&.dig(:type), typed) ]
       end.compact

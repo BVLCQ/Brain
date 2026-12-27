@@ -440,8 +440,7 @@ to R1 and R5 (§8).
 **The package** (P7-01b, [ADR-0030](../adr/0030-the-declarative-package.md)). A declarative extension is a folder of text
 files in the data folder, `extensions/<name>/`: `extension.yml` (§4) with one more key, `declarative`, which names what the
 package brings: its records (`records.yml`), its commands (`commands.yml`), its templates (`templates/<template>.liquid`), its
-skills (`mcp/prompts/<skill>.md`), and the words of all but the skills (`locales/pt-BR.yml`). Screens join the layout with the part of the runtime that
-runs them; until then a package that names one is refused.
+skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of all but the skills (`locales/pt-BR.yml`).
 
 - Any other file or folder, a link, a pipe, a file another user may change, a folder whose name is not the manifest's, more
   than 64 files, 1 MB in all or 64 KB in one (256 KB for the records and the words, 16 KB for a template) refuses the package. Each file is read once, with no link followed, and what was
@@ -466,8 +465,8 @@ runs them; until then a package that names one is refused.
   while nobody is there. A record is written by a command of its own extension alone.
 - **States** (P7-01d). A type may have `states` (2 to 20; a record starts in the first) and `moves` (up to 40, by name): `from`, `to` and a `gate`,
   `owner` or `reason`. A move with a gate is an owner act, and `reason` asks why; any other is a fact. Each is a
-  command, and no state changes by another way. A record's `moves` are the commands open to it now. Until a package has a
-  page, a move with a gate is made by an agent that relays the owner's “ok”, and the reason where it is asked. Its undo puts the state back and is the owner's when the move was, when
+  command, and no state changes by another way. A record's `moves` are the commands open to it now. A move with a gate is made by the owner on the package's
+  page, or by an agent that relays his “ok”, with the reason where it is asked; with no page, by that agent alone. Its undo puts the state back and is the owner's when the move was, when
   the way back has a gate, or when the package is gone. A record in a state the package dropped stays there, readable, and no move leaves it.
 - **Computed values** (P7-01d). A type may have up to 20 `computed`, by name: a `type` (`number`, `money`, `boolean`, `date`, `text`) and a
   `formula` over its fields and `state`. Brain works them out at each read (`computed`; `failed` says why one has no answer, `unfit` when the record keeps what today's field would refuse), and
@@ -495,6 +494,18 @@ runs them; until then a package that names one is refused.
 - **Routines** (P7-01e). `routines` of `extension.yml` lists each with `name`, `in: auto_sync` and `command`, one of the package's own that needs no param and that
   only reads or is `autonomous`; today that is a `list`. It is a step of the round ([`07`](07-agents-and-pipeline.md) §5), run as the extension with nobody there, and
   the step says how many records it saw. It goes with the extension's switch and with Auto-sync's (Q-113).
+- **Screens** (P7-01f). `declarative.screens` lists them and `screens.yml` says what goes where, by the names of the package's own fields, computed
+  values and commands. `board` and `detail` are required together, and `form` is optional; `list`, `timeline` and `matrix` are refused by name until they are built (Q-54).
+  - `board`: `record` (a type with states); `beside` (one value, beside the code), `texts` (up to 3, under the title), `chips` (up to 4 yes-or-no values or choices) and
+    `order` (a date). `detail`: `fields` (all, unless it says) and `marks` (up to 3 `revise` commands of one yes-or-no field). `form`: `create` and `edit`, a command each.
+  - The Core draws them at `/<extension>` and `/<extension>/<code>`, with a nav item under Mais. A column for each state shows up to 50 cards (fewer with more than
+    four states, or past 256 KB) and says how many are left (Q-56); the records in a state the package dropped are in a last column, "Outros estados", with no move.
+  - Every word of the package or of a record is in quotation marks, escaped, and never an address, an id, a class or a selector: a column is known by its number. What Brain works out is said plainly.
+  - Each control is a command of the package: a move is a button on the card and on the record while it is open, dragging a card presses that same
+    button, and a gate, a refusal and Desfazer are the Core's. A command the screens name nowhere is in the catalog with no control. A write from the board comes back to the board.
+  - An emptied field of the edit form goes as `clear`; a field left as it was is not sent, whatever it keeps: a text with line breaks is edited in a box of several lines, and a value today's
+    field does not take is shown whole, and refused beside it until he changes it. A move has no form: a refused one says why in a toast. The package's templates have their export panel on the board (Q-55).
+  - The sample is `samples/encomendas/`, which `demo:reset` puts in the data folder of a checkout, and no release carries (Q-53).
 - **Links** name the Core's `TASK`, `DEC`, `WIN`, `SRC`, `GOAL` and `PROJ`, the package's own records, and those of an extension it
   `requires`. The record has to be there when the link is written; `gone` says the links whose record went away since.
 - **Words**: a label for each type, field, option, state, move, computed value, template and routine, of up to 60 characters on one line, and no other key. No quotation

@@ -1,8 +1,11 @@
 require "test_helper"
+require "support/package_fixtures"
 
 # The bakery demo (P1-19, A-07). `reset` replaces the database it runs in, so each test builds it in a scratch database
 # of its own and puts the test database back afterwards.
 class DemoContentTest < ActiveSupport::TestCase
+  include PackageFixtures
+
   self.use_transactional_tests = false
 
   setup do
@@ -28,6 +31,35 @@ class DemoContentTest < ActiveSupport::TestCase
     assert_equal 1, Person.where(owner: true).count
     assert_equal [ 5, 3, 5, 13 ], [ Person.count, Goal.count, Project.count, Task.count ]
     assert_equal({ "TASK" => 13, "DEC" => 5, "SRC" => 5, "PROJ" => 5 }, IdSequence.where(prefix: %w[ TASK DEC SRC PROJ ]).to_h { [ it.prefix, it.last_number ] })
+  end
+
+  # In a folder of the test's own: a checkout's own data folder is the only one the sample goes to.
+  test "installs the sample extension with its orders, twice with the same result, and nowhere a data folder is named" do
+    with_sample do
+      2.times do
+        DemoContent.reset
+        assert_empty Brain::Extensions.registry.broken
+        assert_equal %w[ encomendas opportunities processes ], Extension.on.order(:name).pluck(:name)
+        assert_equal %w[ recebida producao recebida pronta retirada_feita ], ExtensionRecord.order(:code).pluck(:state)
+        assert_equal %w[ ENC-0001 ENC-0005 ], ExtensionRecord.order(:code).pluck(:code).values_at(0, -1)
+        assert_equal DemoContent::SAMPLE.glob("**/*").select(&:file?).map { it.relative_path_from(DemoContent::SAMPLE).to_s }.sort,
+          @packages.join("encomendas").glob("**/*").select(&:file?).map { it.relative_path_from(@packages.join("encomendas")).to_s }.sort
+      end
+      assert_equal [ [ "Pão de fermentação natural × 6", true, true ] ], ExtensionRecord.all.map(&:reading).filter_map { [ it["title"], *it["computed"].values_at("sem_sinal", "retira_hoje") ] if it["computed"]["sem_sinal"] }
+      assert_match "Bolo de fubá × 2", Export::Kind.find("encomendas_resumo").build.call.sections.to_s
+
+      FileUtils.rm_rf(@packages.join("encomendas"))
+      ENV["BRAIN_DATA_DIR"] = @packages.to_s
+      DemoContent.reset
+      assert_not @packages.join("encomendas").exist?
+      ENV.delete("BRAIN_DATA_DIR")
+      assert DemoContent.new.send(:sample?)
+      environment, Rails.env = Rails.env, "production"
+      assert_not DemoContent.new.send(:sample?), "never in an installed Brain, the preview's included, where the folder is his"
+    ensure
+      Rails.env = environment if environment
+      ENV.delete("BRAIN_DATA_DIR")
+    end
   end
 
   test "builds the plan, the tasks, the review items, the documents and the portfolio" do

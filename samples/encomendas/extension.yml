@@ -1,0 +1,14 @@
+# A sample of a declarative extension (docs/spec/11-extensions.md §7), on the bakery demo alone: `demo:reset` puts it in the data
+# folder, and no release carries it (Q-53).
+name: encomendas
+version: 1.0.0
+requires_brain: ">=3.0 <4"
+title: Encomendas
+summary: "Encomendas antecipadas do balcão: cliente, data de retirada, itens e sinal pago."
+declarative:
+  records: [encomenda]
+  commands: [create, revise, comecar, marcar_pronta, marcar_retirada, mark_paid, list, show]
+  templates: [resumo]
+  screens: [board, detail, form]
+routines:
+  - { name: conferir, in: auto_sync, command: list }

@@ -2178,8 +2178,8 @@ pt-BR:
       change_only: "%{action}: event, field e value só valem em mudar-decisao"
       change_decided_since: "%{action}: %{code}: o que você decidiu mudou depois desta proposta; ela não vale mais, e nada foi alterado"
       change_moves: "%{action}: %{code}: aceitar mexeria também %{fields}, e o seu sim é a uma coisa só; nada foi alterado — faça esta mudança você mesmo"
-      # A record of a package has no page yet (P7-01f): there is nowhere for him to do it.
-      change_moves_no_page: "%{action}: %{code}: aceitar mexeria também %{fields}, e o seu sim é a uma coisa só; nada foi alterado. Este registro ainda não tem tela: peça ao seu agente que faça a mudança, com as suas palavras"
+      # A record of a package with no page: there is nowhere for him to do it.
+      change_moves_no_page: "%{action}: %{code}: aceitar mexeria também %{fields}, e o seu sim é a uma coisa só; nada foi alterado. Este registro não tem tela: peça ao seu agente que faça a mudança, com as suas palavras"
       change_out_of_use: "%{action}: %{code}: o registro da mudança não se lê mais; rejeite esta proposta"
       owner_only: "%{action}: aprovação/gate é do dono, com a fala literal dele"
       not_open: "%{action}: proposta %{code} não está aberta (%{status})"
@@ -2603,6 +2603,10 @@ pt-BR:
     unreadable: "duração inválida: '%{value}' (ex.: 90m, 2h, 1h30, 1d)"
   forms:
     now: "Ver como está agora"
+    # A value a record keeps and its field does not take today (Form::Definition, `takes:`).
+    kept:
+      hint: "O valor gravado não serve mais para este campo. Troque-o para salvar."
+      option: "%{value} (não é mais oferecido)"
     errors:
       record_not_found: "Um dos registros citados não existe."
     combobox:

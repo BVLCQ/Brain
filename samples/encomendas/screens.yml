@@ -1,0 +1,12 @@
+board:
+  record: encomenda
+  beside: retirada
+  texts: [cliente, hora]
+  chips: [sinal, sem_sinal, nao_retirada, retira_hoje]
+  order: retirada
+detail:
+  fields: [cliente, itens, retirada, hora, valor, sinal, observacao]
+  marks: [mark_paid]
+form:
+  create: create
+  edit: revise

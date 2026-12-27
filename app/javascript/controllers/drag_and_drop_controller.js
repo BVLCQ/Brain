@@ -26,7 +26,7 @@ export default class extends Controller {
     event.preventDefault()
     this.#clearHover()
     const container = this.#containerContaining(event.target)
-    if (container && container !== this.sourceContainer) container.classList.add(...this.hoverClasses)
+    if (container && container !== this.sourceContainer && this.#takes(container)) container.classList.add(...this.hoverClasses)
   }
 
   drop(event) {
@@ -38,7 +38,9 @@ export default class extends Controller {
     this.#clearHover()
     if (!target || target === this.sourceContainer) return
 
-    if (item.dataset.open !== "true") {
+    if (!item.dataset.moveUrl) {
+      this.#press(item, this.#moveTo(target))
+    } else if (item.dataset.open !== "true") {
       this.#press(item, "[data-card-reopen]")
     } else if (target.dataset.column === "fechada") {
       this.#press(item, "[data-card-close]")
@@ -63,6 +65,16 @@ export default class extends Controller {
     this.#clearHover()
     this.dragItem = null
     this.sourceContainer = null
+  }
+
+  // A card with no address to post to moves by its own buttons alone, each naming the column it leads to (a package's board, P7-01f): a
+  // drop presses the one of that column, with its gate and its undo, and a column no button leads to takes nothing.
+  #takes(container) {
+    return this.dragItem.dataset.moveUrl || this.dragItem.querySelector(this.#moveTo(container))
+  }
+
+  #moveTo(container) {
+    return `[data-card-move="${container.dataset.column}"]`
   }
 
   #press(item, selector) {

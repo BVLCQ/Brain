@@ -145,6 +145,16 @@ class Brain::Extensions::Declarative::RecordsTest < ActiveSupport::TestCase
     [ *kept.uniq, "corpo_html", "Nome", "nome-dele", "9nome" ].each { |name| assert_refused(:package_part, write_records(records: records_with(fields: { name => { "type" => "text" } })), name) }
   end
 
+  test "refuses a field named after what a form is read by, in words, and names the field" do
+    %w[ elements attributes id children closest matches submit reset method ].each do |name|
+      records = records_with(fields: { name => { "type" => "text" } })
+      reason = name == "id" ? :package_part : :package_field_of_form
+      assert_refused(reason, write_records(records:), name)
+    end
+    # What a form has and nobody reads of it is a word like another.
+    assert write_records(records: records_with(fields: %w[ title name length style ].index_with { { "type" => "text" } }))
+  end
+
   # No list to remember: a column the table gets later is kept from that day.
   test "keeps the name of every column of the records' table, one that comes later included" do
     write_records(records: records_with(fields: { "peso" => { "type" => "text" } }))

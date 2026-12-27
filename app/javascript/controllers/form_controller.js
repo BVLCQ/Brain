@@ -60,9 +60,11 @@ export default class extends Controller {
     })
   }
 
+  // A box gives every line break back as one character, whatever the text had: that is no change of his.
   #changed(field) {
-    const now = [ ...field.querySelectorAll("[name]") ].map((control) => control.value).filter(Boolean)
-    const before = [].concat(JSON.parse(field.dataset.formOriginal || "null") ?? []).filter(Boolean)
+    const read = (values) => values.map((value) => value.replace(/\r\n?/g, "\n")).filter(Boolean)
+    const now = read([ ...field.querySelectorAll("[name]") ].map((control) => control.value))
+    const before = read([].concat(JSON.parse(field.dataset.formOriginal || "null") ?? []))
 
     return now.join("\u0000") !== before.join("\u0000")
   }

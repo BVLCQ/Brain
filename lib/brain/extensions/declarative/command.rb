@@ -21,15 +21,18 @@ module Brain
         PAGE = 50
         # And how much of the records a list answers at once: one record may have 40 fields of 10,000 characters.
         PAGE_BYTES = 256.kilobytes
-        CODE = { code: { type: :string, required: true, max: Field::LINK_MAX } }.freeze
+        CODE = { code: { type: :string, required: true, max: Field::LINK_MAX, input: :hidden } }.freeze
         REASON = { reason: { type: :string, max: 500 } }.freeze
 
         class << self
           # What the Core calls for the command running now, with nothing given when a routine runs it.
           def call(params = {})
             entry = Extensions.registry.command(::Current.command)
-            Extensions.registry.packages.fetch(entry.extension).commands.find { it.key == entry.key }.run(params)
+            of(entry).run(params)
           end
+
+          # The command of a package an entry of the registry is; nil for one of an extension with code.
+          def of(entry) = Extensions.registry.packages[entry.extension]&.commands&.find { it.key == entry.key }
         end
 
         attr_reader :name, :act, :type, :fields, :move
@@ -48,14 +51,17 @@ module Brain
         end
 
         def key = "#{type.extension}.#{name}"
+        def path = "/#{type.extension}/#{name}"
 
         # Whether Brain may run it with nobody there: it needs nothing said, and it only reads or is of the class that needs no yes.
         def alone? = ACTS.fetch(act)[:kind].in?(%w[ read autonomous ]) && params.none? { |_, param| param[:required] }
 
-        def register(points)
-          I18n.backend.store_translations(I18n.default_locale, extension_packages: { type.extension.to_sym => { commands: { name.to_sym => summary } } })
-          points.command(key, summary: "extension_packages.#{type.extension}.commands.#{name}", with: self.class.name, path: "/#{type.extension}/#{name}",
-            params:, example:, ui: "extension_records.no_page", **ACTS.fetch(act), **gate)
+        # `shown` says whether the package's screens have a control for it.
+        def register(points, shown: false)
+          I18n.backend.store_translations(I18n.default_locale, extension_packages: { type.extension.to_sym => { commands: { name.to_sym => summary } } },
+            forms: { type.extension.to_sym => { name.to_sym => { **words, fields: labels } } })
+          points.command(key, summary: "extension_packages.#{type.extension}.commands.#{name}", with: self.class.name, path:,
+            params:, example:, ui: shown || "extension_records.no_page", **ACTS.fetch(act), **gate)
         end
 
         def run(params)
@@ -69,6 +75,9 @@ module Brain
           else list(**params.slice("limit", "after").symbolize_keys)
           end
         end
+
+        # What the form of a change opens with: the record's values, by the fields this command takes.
+        def form_values(params) = record(params["code"]).then { { "code" => it.code, **it.fields.slice(*fields) } }
 
         private
           # A move with a gate is an owner act, and the Core asks for its reason as it does for its own commands' (Gateable).
@@ -90,7 +99,7 @@ module Brain
 
             case act
             when "create" then { **given.to_h { |name, param| [ name, param.merge(required: type.fields[name].required) ] }, **Commands::Declaration::PROVENANCE }
-            when "revise" then { **CODE, **given, clear: { type: :strings, max: Field::LINK_MAX, max_items: RecordType::MAX_FIELDS }, **Commands::Declaration::PROVENANCE }
+            when "revise" then { **CODE, **given, clear: { type: :strings, max: Field::LINK_MAX, max_items: RecordType::MAX_FIELDS, input: :none }, **Commands::Declaration::PROVENANCE }
             when "move" then { **CODE, **(move.his? ? {} : Commands::Declaration::PROVENANCE), **(move.reasoned? ? REASON : {}) }
             when "show" then CODE
             else { limit: { type: :integer, min: 1, max: PAGE }, after: CODE[:code].except(:required) }
@@ -109,12 +118,29 @@ module Brain
             I18n.t(act, scope: "extension_records.commands", label: type.label, extension: type.extension, **(move ? { move: type.texts.dig("moves", move.name), state: type.state_label(move.to) } : {}))
           end
 
+          # What the form and the toast say (Form::Definition): Brain's sentences, with the package's labels in quotation marks.
+          def words
+            return {} if act.in?(%w[ show list ])
+
+            I18n.t("extension_records.forms.#{act}", deep_interpolation: true, code: "%{code}", label: type.label, state: (type.state_label(move.to) if move))
+          end
+
+          # A field and an option are named by the package, so its form says them in quotation marks, as the page does.
+          def labels
+            code = { code: { label: I18n.t("extension_records.record") } }
+            fields.to_h do |name|
+              [ name.to_sym, { label: quoted(type.texts.dig("fields", name)), options: type.texts.dig("options", name)&.transform_values { quoted(it) } }.compact ]
+            end.merge(code)
+          end
+
+          def quoted(label) = ("“#{label}”" if label)
+
           def revise(params, provenance)
             clear = params.fetch("clear", [])
             raise Brain::Error::Usage.new(I18n.t("extension_records.clear_unknown", fields: fields.join(", ")), field: "clear") if (clear - fields).any?
 
             record = record(params["code"])
-            changed = record.revise({ **params.slice(*fields), **clear.index_with(nil) }, **provenance)
+            changed = record.revise({ **params.slice(*fields), **clear.index_with(nil) }, taken: fields, **provenance)
             { **record.reading, "changed" => changed }
           end
 
@@ -125,16 +151,10 @@ module Brain
           def list(limit: PAGE, after: nil)
             all = ::ExtensionRecord.of(type).order(:id)
             rest = after ? all.where(id: record(after).id.succ..) : all
-            shown = rest.where(id: fitting(rest.limit(limit))).to_a
+            shown = rest.limit(limit).within(PAGE_BYTES).to_a
             more = shown.any? && rest.where(id: shown.last.id.succ..).exists?
 
             { "records" => ::ExtensionRecord.readings(shown), "total" => all.count, "more" => more, "next" => (shown.last.code if more) }
-          end
-
-          # Measured in the database, so what is not answered is not read either.
-          def fitting(records)
-            bytes = 0
-            records.pluck(:id, Arel.sql("length(CAST(document AS BLOB))")).take_while.with_index { |(_, size), index| (bytes += size) <= PAGE_BYTES || index.zero? }.map(&:first)
           end
 
           def file = FILE

@@ -133,6 +133,10 @@ and the open decision, while in force, `s` (Substituir); the win the address nam
 opens over a form's dialog (Substituir's reason, Unificar's confirm) is the one on top, so it takes the keys: `a` there
 is Aceitar, never Apelidos behind it.
 
+A declarative extension's page (P7-01f) has the same keys whatever the package: `n` (the first field of the form that registers a record), `e`
+(Exportar) and `u` (Desfazer a exportação) on the board, `b` (Voltar ao quadro) and `e` (Editar) on a record, and `v` for a text that was cut. A move takes a letter of
+`m p o r s t w x z y h`, in the package's order: on the selected card, and on the record's page. A move past the eleventh is a Tab away. A package never names a key.
+
 Documentos' drop zone (P3-12c, the owner's pick B of `documentos`) has `o` (Copiar: the original stays) and `m` (Mover para o
 Brain), which choose what Enviar does; `c` is a live job's Continuar on the same page. The move's gate has the gate's own
 `a`. The page's own `n` is the quick note, a text note that enters the inbox as an original (P3-12b) — the keycap goes

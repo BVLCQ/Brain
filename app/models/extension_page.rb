@@ -49,12 +49,18 @@ class ExtensionPage
   # Whether one of the extension's records has the code the address names, read from its table by name without
   # running the extension, so the page can say so while it is off.
   def holds?(code)
-    (code = Codes.parse(code)).present? && record_tables.any? { it.holds?(code) }
+    (code = Codes.parse(code)).present? && record_types.select { shows?(it) }.any? { Extension::RecordTable.new(it).holds?(code) }
+  end
+
+  # Whether a record of the type has its page here: the page of a package is of one type, whatever others it brings (P7-01f).
+  def shows?(record_type)
+    screens = Brain::Extensions.registry.packages[extension]&.screens
+    screens.nil? || screens.type.name == record_type.key
   end
 
   # How many records the extension keeps, which wait for it while it is off (R14), counted the same way.
   def stored
-    record_tables.sum(&:count)
+    Extension::RecordTable.of(extension).sum(&:count)
   end
 
   def title
@@ -66,15 +72,16 @@ class ExtensionPage
   end
 
   # What the extension's `with` answers for the record's code, or for nil on the page itself; nil when a record's code
-  # names nothing, or when the page has no records.
+  # names nothing, or when the page has no records. A package has no class: its
+  # page is answered by its Screens.
   def model
     if (with = entry.attributes[:with])
-      with.constantize.call(id)
+      (with.is_a?(String) ? with.constantize : with).call(id)
     end
   end
 
   private
-    def record_tables
-      Extension::RecordTable.of(extension)
+    def record_types
+      Brain::Extensions.registry.entries(:record_type).select { it.extension == extension }
     end
 end

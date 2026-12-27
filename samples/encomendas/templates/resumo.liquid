@@ -1,0 +1,7 @@
+As encomendas que ainda não foram retiradas, no dia {{ today }}.
+
+## Em aberto
+
+| Encomenda | Cliente | Retirada | Etapa | Valor |
+{% for encomenda in records.encomenda %}{% if encomenda.state != "retirada_feita" %}| {{ encomenda.code }} | {{ encomenda.cliente }} | {{ encomenda.retirada }} | {{ encomenda.state }} | {{ encomenda.valor }} |
+{% endif %}{% endfor %}

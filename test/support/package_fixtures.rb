@@ -48,13 +48,21 @@ module PackageFixtures
     **{ "move" => "comecar", "terminar" => "terminar", "refazer" => "refazer", "devolver" => "devolver", "entregar" => "entregar" }
       .transform_values { { "act" => "move", "record" => "pedido", "move" => it } } }.freeze
 
+  # Their page: every part of a board, a detail and the two forms.
+  SCREENS = { "board" => { "record" => "pedido", "beside" => "entrega", "texts" => %w[ recado ], "chips" => %w[ pago canal atrasado ], "order" => "entrega" },
+    "detail" => { "fields" => %w[ cliente recado paes total falta pago entrega canal tarefa ], "marks" => %w[ pagar ] }, "form" => { "create" => "create", "edit" => "revise" } }.freeze
+  PAY = { "pagar" => { "act" => "revise", "record" => "pedido", "fields" => %w[ pago ] } }.freeze
+
+  # The sample with its page.
+  def write_screens(screens: SCREENS, commands: { **COMMANDS, **PAY }, **) = write_records(screens:, commands:, **)
+
   # A sound package with records, and no skill unless asked. `labels` are its texts, written from what it brings unless given.
   # `templates` are its templates by name, and `routines` the command each one calls.
-  def write_records(name = "pedidos_demo", records: RECORDS, commands: COMMANDS, templates: {}, routines: {}, labels: labels_of(name, records, templates:, routines:), manifest: {}, skill: nil, files: {})
-    declarative = { "skills" => [ skill ].compact, "records" => records.keys, "commands" => commands.keys, "templates" => templates.keys }.compact_blank
+  def write_records(name = "pedidos_demo", records: RECORDS, commands: COMMANDS, templates: {}, routines: {}, screens: {}, labels: labels_of(name, records, templates:, routines:), manifest: {}, skill: nil, files: {})
+    declarative = { "skills" => [ skill ].compact, "records" => records.keys, "commands" => commands.keys, "templates" => templates.keys, "screens" => screens.keys }.compact_blank
     manifest = { "routines" => routines.map { |routine, command| { "name" => routine, "in" => "auto_sync", "command" => command } }, **manifest } if routines.any?
     files = { **templates.transform_keys { "templates/#{it}.liquid" }, **files }
-    parts = { "records.yml" => records, "commands.yml" => commands, "locales/pt-BR.yml" => labels }.compact_blank.transform_values { it.deep_dup.to_yaml }
+    parts = { "records.yml" => records, "commands.yml" => commands, "screens.yml" => screens, "locales/pt-BR.yml" => labels }.compact_blank.transform_values { it.deep_dup.to_yaml }
 
     FileUtils.rm_rf(@packages.join(name))
     write_package(name, manifest: { "declarative" => declarative, **manifest }, skill:, files: { **parts, **files })
@@ -97,6 +105,17 @@ module PackageFixtures
     yield read_packages
   ensure
     put_back(before)
+  end
+
+  # The registry with the demo's sample able to load: a test-only engine has its name, and the words of that one are on the load path.
+  def with_sample
+    paths = I18n.load_path.dup
+    I18n.load_path.reject! { it.to_s.include?("/test/fixtures/files/extensions/") }
+    I18n.reload!
+    with_packages { yield it }
+  ensure
+    I18n.load_path.replace(paths)
+    I18n.reload!
   end
 
   # The registry and Auto-sync's round as this process has them. The round comes back as it was, never defined again: inside

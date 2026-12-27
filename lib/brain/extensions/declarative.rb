@@ -37,6 +37,20 @@ module Brain
           refuse :package_root
         end
 
+        # Puts the package of a folder among the installed ones, in the place of the one of its name, and reads it again at once.
+        def install(folder)
+          name, registry = File.basename(folder), Extensions.registry
+          root.mkpath
+          FileUtils.rm_rf(root.join(name))
+          FileUtils.cp_r(folder, root.join(name))
+          FileUtils.chmod_R("go-w", root.join(name))
+
+          registry.forget(name) if registry.packages.key?(name)
+          registry.broken.delete(name)
+          registry.add_package(Package.read(root.join(name), reserved: Reserved.new(registry)))
+          AutoSync.define
+        end
+
         # What a package says, as a refusal may repeat it, between “ ”: short, on one line, with nothing a reader cannot see and
         # nothing that closes the quotation.
         def quote(text) = one_line(text).gsub(MARKS, "").truncate(QUOTE_MAX, omission: "…")

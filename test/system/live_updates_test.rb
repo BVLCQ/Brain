@@ -1,9 +1,12 @@
 require "application_system_test_case"
+require "support/served_fields"
 
 # Live updates (E-13, spec/04 §7): a write from another session, here an agent's (its command runs the same model method
 # a CLI or MCP call will, P3), reaches the owner's open page without a reload. The page refreshes in place, morphed, so
 # its counts and cards follow, and the activity drawer gains the entry; what the owner opened on the page stays open.
 class LiveUpdatesTest < ApplicationSystemTestCase
+  include ServedFields
+
   AGENT = { presence: "agent", actor_name: "claude-code" }.freeze
   SOURCE = { prov: "observado", source: "SRC-0007" }.freeze
 
@@ -156,6 +159,127 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_selector "[data-testid=probe-list] li", text: "Encomendar farinha de centeio"
     assert_equal "", find_field("command_probe[title]").value, "the form the owner sent takes its fresh render"
     assert_equal "", find_field("command_probe[note]").value
+  end
+
+  # A list is judged whole, whichever of its options the morph is at (P7-01f). On three of the Core's forms, since none has the four kinds.
+  test "keeps a form half filled through a refresh, whatever its fields are, and gives a list he left alone its fresh choice" do
+    weekday = "[name='backup[weekday]']"
+    { settings_backup_path => { "[name='backup[folder]']" => "/Volumes/Forno", weekday => :other }, settings_agents_path => { "#access_token_name" => "Codex", "#access_token_write" => true },
+      question_path("ASK-0901") => { "#question-reply" => "meio escrito" } }.each do |path, fields|
+      visit path
+      execute_script("document.querySelectorAll('main details').forEach((it) => { it.open = true })")
+      mark_the_page
+      left = fields.to_h do |css, value|
+        control = find(css)
+        value == :other ? control.find("option:not([selected])", match: :first).select_option : control.set(value)
+        [ css, value == :other ? control.value : value ]
+      end
+      find("main h1").click
+      refresh_from_an_agent
+      left.each { |css, value| assert_equal value, page.evaluate_script("(it => it.type === 'checkbox' ? it.checked : it.value)(document.querySelector(arguments[0]))", css), css }
+      assert_same_page
+    end
+
+    # As if the page had been drawn before the day changed: with another day marked, and with none, where the first shows.
+    [ "list.options[list.options[0].value === arguments[1] ? 1 : 0].defaultSelected = true", "list.selectedIndex = 0" ].each do |drawn|
+      visit settings_backup_path
+      execute_script("document.querySelectorAll('main details').forEach((it) => { it.open = true })")
+      mark_the_page
+      saved = find(weekday).value
+      execute_script("const list = document.querySelector(arguments[0]); list.selectedOptions[0].defaultSelected = false; #{drawn}", weekday, saved)
+      assert_not_equal saved, find(weekday).value
+      refresh_from_an_agent
+      assert_equal saved, find(weekday).value, drawn
+      assert_same_page
+    end
+  end
+
+  # What he did not touch follows every change, not the first alone: saving another field would write an old one over it.
+  test "follows a setting saved twice elsewhere in a form he left alone, and saves over none of it" do
+    weekday, time = "[name='backup[weekday]']", "[name='backup[time]']"
+    visit settings_backup_path
+    open_every_part
+    mark_the_page
+    [ [ 5, "04:00" ], [ 2, "05:00" ], [ 6, "02:00" ], [ 1, "06:00" ] ].each do |day, hour|
+      until_refreshed { save_backup("weekday" => day, "time" => hour) }
+      assert_equal [ day.to_s, hour ], [ find(weekday).value, find(time).value ]
+    end
+
+    find("[name='backup[keep]']").find("option[value='12']").select_option
+    find("main h1").click
+    [ 7, 3 ].each { |day| until_refreshed { save_backup("weekday" => day) } }
+    assert_equal %w[ 3 12 ], [ find(weekday).value, find("[name='backup[keep]']").value ]
+    assert_same_page
+    find("[data-backup-form] button[data-command=backup-settings]").click
+    assert_selector "#toasts .alert"
+    assert_equal [ 3, "06:00", 12 ], Backup::Settings.current.then { [ it.weekday, it.time, it.keep ] }
+  end
+
+  # The page that refuses a save draws what he sent as if it were the server's: it is still his, and what he did not touch is not.
+  test "keeps what he sent and was refused through every change made elsewhere, and what he left alone follows" do
+    weekday, time, keep, folder = %w[ weekday time keep folder ].map { "[name='backup[#{it}]']" }
+    visit settings_backup_path
+    open_every_part
+    find(folder).set("Documentos/cópias")
+    find(weekday).find("option[value='4']").select_option
+    2.times do
+      find("[data-backup-form] button[data-command=backup-settings]").click
+      assert_selector "[data-backup-refusal]"
+      assert_page_settled
+      open_every_part
+      find("main h1").click
+      [ [ 5, "04:00", 4 ], [ 2, "05:00", 12 ], [ 4, "02:00", 8 ], [ 1, "06:00", 4 ] ].each do |day, hour, copies|
+        until_refreshed { save_backup("weekday" => day, "time" => hour, "keep" => copies) }
+        assert_equal [ "Documentos/cópias", "4", hour, copies.to_s ], [ folder, weekday, time, keep ].map { find(it).value }
+      end
+    end
+
+    find(folder).set("")
+    find("[data-backup-form] button[data-command=backup-settings]").click
+    assert_no_selector "[data-backup-refusal]"
+    assert_page_settled
+    open_every_part
+    find("main h1").click
+    [ 6, 3 ].each do |day|
+      until_refreshed { save_backup("weekday" => day) }
+      assert_equal day.to_s, find(weekday).value, "saved, it is his no more"
+    end
+  end
+
+  test "says a refusal over a form with a control that hides the form's own list of them" do
+    visit new_task_path
+    assert_selector "dialog[open] form"
+    execute_script("document.querySelector('dialog[open] form').insertAdjacentHTML('beforeend', '<input type=hidden name=elements disabled>')")
+    find("dialog[open] [data-form-field=title]").set("Trocar a borracha da porta")
+    find("dialog[open] [data-form-field=due]").set("nunca mais")
+    find("dialog[open] form [type=submit]").click
+    assert_selector "dialog[open] [data-field-error], dialog[open] [data-form-error]"
+  end
+
+  test "judges a list, a text and a tick as they stood before the refresh, in every order the server changes them" do
+    visit settings_backup_path
+    open_every_part
+    find("main h1").click
+    assert_a_list_is_his_or_the_servers "[name='backup[weekday]']"
+
+    # Typed in and put back as it was: his no more.
+    find("[name='backup[folder]']").then { |field| field.value.then { |before| field.set("/Volumes/Zero"); field.set(before) } }
+    find("main h1").click
+    %w[ /Volumes/Um /Volumes/Dois /Volumes/Um ].each do |folder|
+      refresh_with "[name='backup[folder]']", "it.setAttribute('value', args[0])", folder
+      assert_equal folder, find("[name='backup[folder]']").value
+    end
+
+    assert_a_group_is_his_or_the_servers
+
+    visit settings_agents_path
+    open_every_part
+    2.times { find("#access_token_write").click }
+    find("main h1").click
+    [ true, false, true, true, false ].each do |ticked|
+      refresh_with "#access_token_write", "it.toggleAttribute('checked', args[0])", ticked
+      assert_equal ticked, evaluate_script("document.querySelector('#access_token_write').checked")
+    end
   end
 
   test "keeps a toast the owner has not dismissed through a refresh" do
@@ -422,6 +546,16 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     end
 
     # A reload would wipe this; a morph keeps it.
+    def refresh_from_an_agent
+      until_refreshed { Current.set(**AGENT) { Question.ask(text: "A farinha do dia #{Question.count} chegou?", **SOURCE) } }
+    end
+
+    def open_every_part = execute_script("document.querySelectorAll('main details').forEach((it) => { it.open = true })")
+
+    def save_backup(changes)
+      Current.set(presence: "owner") { Preference.current.arrange_backup(Backup::Settings.current.state.merge(changes)) }
+    end
+
     def mark_the_page
       page.execute_script("window.livePage = 'the same page'")
     end

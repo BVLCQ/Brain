@@ -58,9 +58,9 @@ module TextFit
 
   # The page laid out at each width in turn. The width is set through the device metrics, since a window resize does not
   # change an emulated phone's layout, and the page is asked for it back.
-  # The override is undone when the measuring ends, in success and in failure alike, by giving back the viewport the
-  # test had: the browser keeps an override until the next visit, and what a test measures after this helper is its
-  # own screen, not the last width measured here.
+  # The override is undone when the measuring ends, in success and in failure alike: the browser keeps one for every test
+  # after this, and no resize of the window changes the page under it. A phone's own screen is an override too, so it is
+  # given back; a computer's window is let go.
   def at_phone_widths(widths = WIDTHS)
     own = page.evaluate_script("[window.innerWidth, window.innerHeight]")
     widths.each do |width, height|
@@ -69,7 +69,9 @@ module TextFit
       yield width
     end
   ensure
-    if own && page.driver.browser
+    if own && own[0] >= 500
+      page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    elsif own
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: own[0], height: own[1], deviceScaleFactor: 1, mobile: true)
     end
   end

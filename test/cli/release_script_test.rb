@@ -205,6 +205,7 @@ class ReleaseScriptTest < ActiveSupport::TestCase
 
     assert_empty included.reject { Release.packaged?(it) }, "left out of the tarball"
     assert_empty excluded.select { Release.packaged?(it) }, "shipped in the tarball"
+    assert_empty Rails.root.glob("samples/**/*").map { it.relative_path_from(Rails.root).to_s }.select { Release.packaged?(it) }, "a sample is for the demo of a checkout alone (Q-53)"
   end
 
   test "the audit refuses a staged tree that holds a file the tarball must never carry" do

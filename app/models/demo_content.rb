@@ -22,6 +22,8 @@ class DemoContent
   OWNER = { presence: "owner", actor_name: nil, quote: nil }.freeze
   ORIGINALS = Rails.root.join("db/demo/originals")
   EXTENSIONS = %w[ processes opportunities ].freeze
+  # The sample of a declarative extension (Q-53), in the repository alone: no release has the folder.
+  SAMPLE = Rails.root.join("samples/encomendas")
 
   class << self
     # The demo's hundreds of events keep quiet, and the open pages refresh once at the end (Event::Broadcastable).
@@ -91,6 +93,7 @@ class DemoContent
         create_outcomes
         create_review_items
         create_portfolio
+        create_orders if sample?
       end
     end
   end
@@ -444,6 +447,32 @@ class DemoContent
 
       DocLink.link target: cardapio.code, kind: "artefato", ref: "https://example.com/artefatos/cardapio-digital",
         title: "Protótipo do cardápio", occurred_on: day(-1)
+    end
+
+    # Only in a checkout's own data folder, never in one that is named to it: that could be an installed Brain's.
+    def sample?
+      Rails.env.local? && ENV["BRAIN_DATA_DIR"].blank? && SAMPLE.directory? && !Brain::Extensions::Declarative.root.nil?
+    end
+
+    # The orders of the counter (the owner's pick A of `encomendas`), each written by a command of the package and moved to its state.
+    def create_orders
+      Brain::Extensions::Declarative.install(SAMPLE)
+      Extension.turn_on("encomendas")
+
+      order "Bolo de fubá × 2", "Sônia-demo", day(2), "10:00", "96.00", sinal: true
+      order "Pão de fermentação natural × 6", "Caio-demo", today, "17:00", "108.00", moves: %w[ comecar ]
+      order "Torta de limão grande × 1", "Marina-demo", day(4), "15:00", "85.00", sinal: true
+      order "Cento de pão de queijo × 3", "Heitor-demo", day(-1), "09:00", "270.00", sinal: true, observacao: "Ligar antes de entregar.", moves: %w[ comecar marcar_pronta ]
+      order "Bolo de aniversário 2 kg", "Sônia-demo", day(-3), "14:00", "180.00", sinal: true, moves: %w[ comecar marcar_pronta marcar_retirada ]
+    end
+
+    def order(itens, cliente, retirada, hora, valor, moves: [], **fields)
+      made = run_sample("create", "itens" => itens, "cliente" => cliente, "retirada" => retirada.iso8601, "hora" => hora, "valor" => valor, **fields.stringify_keys)
+      moves.each { run_sample(it, made.slice("code")) }
+    end
+
+    def run_sample(command, params)
+      ExtensionCommand.new(Brain::Extensions.registry.command("encomendas.#{command}")).call(params)
     end
 
     def opportunity(title, area:, kind: "melhoria-de-processo", prov: nil, source: nil, occurred_on: nil, **fields)

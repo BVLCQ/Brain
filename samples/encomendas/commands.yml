@@ -1,0 +1,8 @@
+create: { act: create, record: encomenda }
+revise: { act: revise, record: encomenda }
+comecar: { act: move, record: encomenda, move: comecar }
+marcar_pronta: { act: move, record: encomenda, move: marcar_pronta }
+marcar_retirada: { act: move, record: encomenda, move: marcar_retirada }
+mark_paid: { act: revise, record: encomenda, fields: [sinal] }
+list: { act: list, record: encomenda }
+show: { act: show, record: encomenda }

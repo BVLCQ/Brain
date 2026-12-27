@@ -52,7 +52,7 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
   end
 
   test "refuses any file outside the layout: code, a template of another kind, another case, a folder of its own, a hidden file" do
-    [ "lib/pedidos.rb", "pedidos.rb", "app.js", "tema.css", "templates/resumo.html.erb", "templates/Resumo.liquid", "templates/sub/resumo.liquid", "records.yaml", "screens.yml", "locales/en.yml", "locales/pt-BR.yaml", "Gemfile", "mcp/prompts/Pedidos.md", "mcp/prompts/pedidos.MD",
+    [ "lib/pedidos.rb", "pedidos.rb", "app.js", "tema.css", "templates/resumo.html.erb", "templates/Resumo.liquid", "templates/sub/resumo.liquid", "records.yaml", "screens.yaml", "screens/board.yml", "locales/en.yml", "locales/pt-BR.yaml", "Gemfile", "mcp/prompts/Pedidos.md", "mcp/prompts/pedidos.MD",
       "mcp/prompts/pedidos.html", "mcp/outra.md", ".env", "leia me.md" ].each_with_index do |path, index|
       assert_refused(:package_stray, write_package("caso#{index}_demo", files: { path => "x" }), path)
     end
@@ -136,9 +136,9 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
     assert_refused(:package_key, write_package(manifest: { "permissions" => [ "all" ] }))
     { "capabilities" => [ "memory.recall" ], "exports" => {}, "records" => [ "pedido" ], "doors" => {}, "egress" => [ "forno-demo.example" ], "outbound" => [] }
       .each { |key, value| assert_refused(:package_key_later, write_package(manifest: { key => value }), key) }
-    assert_refused(:package_key_later, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], "screens" => "x.yml" } }))
+    assert_refused(:package_key_later, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], "screens" => %w[ board detail matrix ] } }))
     assert_refused(:package_key, write_package(manifest: { "declarative" => { "scripts" => [] } }))
-    %w[ records commands skills templates ].each { |key| assert_refused(:package_declarative, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
+    %w[ records commands skills templates screens ].each { |key| assert_refused(:package_declarative, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
     [ nil, [], "skills" ].each { |value| assert_refused(:package_declarative, write_package(manifest: { "declarative" => value }), value.inspect) }
   end
 
@@ -164,7 +164,15 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
     names = %w[ processes caderno_demo inbox overview shift harnesses tarefas exportacoes ]
     names.each { |name| assert_refused(:package_name_taken, write_package(name, skill: nil), name) }
 
+    # Wherever a text is found by the name of a command, whose first word would be the package's.
+    I18n.reload!
+    taken = %w[ forms gates.acts gates.whens gates.submits activities.approved ].flat_map { I18n.t(it).keys.map(&:to_s) }.uniq
+    assert_empty %w[ now kept errors combobox preview memory backup ] - taken
+    taken.each { |name| assert_refused(:package_name_taken, write_package(name, skill: nil), name) }
+
     with_packages { |registry| registry.add_package(read(write_package)); assert_refused(:package_name_taken, @packages.join("pedidos_demo")) }
+    write_screens
+    2.times { with_packages { |registry| assert registry.packages.key?("pedidos_demo"), "a package's own words do not take its name from it" } }
 
     [ "Processos", "PROCESSOS", "Procéssos ", "Pro-cessos", "P r o c e s s o s.", "𝐏𝐫𝐨𝐜𝐞𝐬𝐬𝐨𝐬", "｟Processos｠" ].each { |title| assert_refused(:package_title_taken, write_package(manifest: { "title" => title }), title) }
   end

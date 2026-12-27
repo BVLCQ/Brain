@@ -5,10 +5,10 @@
 <% if field.input == :hidden %>
   <%= hidden_field_tag field.param(form.scope), field.value, id: nil, data: { form_field: field.name } %>
 <% else %>
-<% id = field.dom_id(form.scope) %>
+<% id = field.dom_id(form.id_scope) %>
 <% described = [ ("#{id}_hint" if field.hint), ("#{id}_preview" if field.preview?), ("#{id}_error" if field.error) ].compact.join(" ").presence %>
 <% wide = field.input.in?(%i[ textarea ]) || field.name == "title" %>
-<fieldset class="fieldset min-w-0 <%= "sm:col-span-2" if wide %>" data-field="<%= field.name %>" data-form-original="<%= field.original.to_json %>"<%= " hidden disabled" unless field.asked %>>
+<fieldset class="fieldset min-w-0 wrap-anywhere <%= "sm:col-span-2" if wide %>" data-field="<%= field.name %>" data-form-original="<%= field.original.to_json %>"<%= " hidden disabled" unless field.asked %>>
   <%= label_tag id, class: "fieldset-legend" do %>
     <%= field.label %><% if field.required %> <span class="text-error" aria-hidden="true">*</span><% end %>
   <% end %>
@@ -37,6 +37,12 @@
     </p>
   <% when :number %>
     <%= number_field_tag field.param(form.scope), field.value, id:, min: field.min, step: field.step, class: "input w-full", required: field.required,
+      data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+  <% when :date %>
+    <%= date_field_tag field.param(form.scope), field.value, id:, class: "input w-full", required: field.required,
+      data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+  <% when :money %>
+    <%= number_field_tag field.param(form.scope), field.value, id:, step: "0.01", placeholder: field.placeholder, class: "input w-full", required: field.required,
       data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
   <% else %>
     <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off",

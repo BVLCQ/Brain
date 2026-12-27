@@ -10,11 +10,23 @@ import { Controller } from "@hotwired/stimulus"
 // - a toast (data-live-stay) may turn into the next one, but only the owner takes it away;
 // - nothing opened on the page (a <details>, a dialog, an expanded control) closes, and the item j/k selected stays on
 //   its record: every navigable row has an id, so the morph pairs it with its own fresh render, not its position;
-// - what he is typing, or has changed, in a field stays, unless the page is the answer to his own submit of its form.
+// - what he is typing, or has changed, in a field stays, unless the page is the answer to his own submit of its form. Whether he has
+//   is judged once, before the morph reaches the field: half way through, its marks are already the server's and its value is not
+//   yet, or two options of a list are marked, and a field he never touched would look like one he changed.
 const OPEN_STATE = [ "open", "aria-expanded", "aria-selected", "data-selected" ]
-const FIELD_STATE = [ "value", "checked", "selected" ]
+const FIELD_STATE = [ "value", "checked" ]
+
+// The controls of a form, asked of the browser and not of the form, where a control named `elements` hides them.
+const controlsOf = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements").get
 
 export default class extends Controller {
+  // The fields this morph leaves as he has them; of a list, what it showed and what was marked in it.
+  his = new WeakMap()
+  // What he sent in the fields he had changed, until a save takes it: a refusal draws it as if it were the server's.
+  sent = new WeakMap()
+  // The radios of the groups this morph has reached.
+  grouped = new Set()
+
   keep(event) {
     const { target, detail } = event
     if (!(target instanceof Element)) return
@@ -22,15 +34,36 @@ export default class extends Controller {
     if ((target.hasAttribute("data-live-keep") && !this.#answersSubmitIn(target)) || (target.hasAttribute("data-live-stay") && !detail.newElement) ||
       (target.hasAttribute("data-live-until-asked") && !this.sentForm && !this.followed)) {
       event.preventDefault()
+    } else if (target instanceof HTMLInputElement && target.type === "radio") {
+      this.#holdGroup(target)
+    } else if (this.#edited(target)) {
+      this.his.set(target, target instanceof HTMLSelectElement ? this.#read(target) : {})
+    } else {
+      this.his.delete(target)
     }
   }
 
   keepOpen(event) {
     const { target, detail: { attributeName } } = event
 
-    if (OPEN_STATE.includes(attributeName) || (FIELD_STATE.includes(attributeName) && this.#edited(target))) {
+    if (OPEN_STATE.includes(attributeName) || this.#keepsField(target, attributeName)) {
       event.preventDefault()
     }
+  }
+
+  // The morph pairs a list's options by their place, so when one comes or leaves, what he chose is on another: it is put back by its
+  // value. When it is his own choice that left, the list is the server's again.
+  settle({ target, detail: { newElement } }) {
+    const his = target instanceof HTMLSelectElement && this.his.get(target)
+    if (!his) return
+
+    const offers = (values) => [ ...target.options ].some((option) => values.includes(option.value))
+    const fresh = this.#read(newElement), left = his.shown.length > 0 && !offers(his.shown)
+    const marked = left || !offers(his.marked) ? fresh.marked : his.marked
+    const shown = left ? fresh.shown : his.shown
+
+    for (const option of target.options) option.defaultSelected = marked.includes(option.value)
+    for (const option of target.options) option.selected = shown.includes(option.value)
   }
 
   // The owner's own submit sends him back to the page, morphed, and the form he sent takes its fresh render: the page a
@@ -39,6 +72,9 @@ export default class extends Controller {
   // next alone. A refresh that lands while the save is still on its way is not the answer, and does not end it; a save
   // that got no page for an answer is over too (brain:unanswered, helpers/turbo_helpers.js).
   submitted({ target }) {
+    for (const field of controlsOf.call(target)) {
+      this.#changed(field) ? this.sent.set(field, this.#shown(field)) : this.sent.delete(field)
+    }
     this.sentForm = target
     this.answered = false
   }
@@ -47,7 +83,8 @@ export default class extends Controller {
     this.followed = true
   }
 
-  answer() {
+  answer({ target, detail: { success } }) {
+    if (success) for (const field of controlsOf.call(target)) this.sent.delete(field)
     if (this.sentForm) this.answered = true
   }
 
@@ -67,17 +104,77 @@ export default class extends Controller {
     return element.hasAttribute("data-live-fresh-on-submit") && Boolean(this.sentForm && element.contains(this.sentForm))
   }
 
-  #edited(control) {
-    const field = control instanceof HTMLOptionElement ? control.closest("select") : control
-    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) return false
-    if (this.sentForm && field.form === this.sentForm) return false
+  // A group of radios is one field in several elements, and the morph reaches them one at a time: it is judged at the first, for all.
+  // One that is his takes the server's render whole, and what he picked is put back by its value as soon as the morph, which does not
+  // pause, is over. When it is his own pick that left, the group is the server's again.
+  #holdGroup(radio) {
+    if (this.grouped.has(radio)) return
 
-    return field === document.activeElement || this.#changed(control)
+    const { form, name } = radio, group = this.#group(form, name, radio), his = group.some((it) => this.#edited(it))
+    const picked = group.find((it) => it.checked)?.value, marked = group.find((it) => it.defaultChecked)?.value
+    group.forEach((it) => this.grouped.add(it))
+
+    queueMicrotask(() => {
+      this.grouped.clear()
+      if (his) this.#putBack(this.#group(form, name, radio), picked, marked)
+    })
   }
 
-  #changed(control) {
-    if (control instanceof HTMLOptionElement) return control.selected !== control.defaultSelected
-    if (control.type === "checkbox" || control.type === "radio") return control.checked !== control.defaultChecked
-    return control.value !== control.defaultValue
+  #putBack(group, picked, marked) {
+    if (picked !== undefined && !group.some((it) => it.value === picked)) return
+
+    for (const it of group) it.defaultChecked = it.value === marked
+    for (const it of group) it.checked = it.value === picked
+  }
+
+  // One with no name is a group of its own.
+  #group(form, name, radio) {
+    if (!name) return [ radio ]
+    return [ ...document.querySelectorAll("input[type=radio]") ].filter((it) => it.name === name && it.form === form)
+  }
+
+  // An option's value is not his: only which one is chosen.
+  #keepsField(target, attributeName) {
+    if (target instanceof HTMLOptionElement) return attributeName === "selected" && this.his.has(target.closest("select"))
+    return FIELD_STATE.includes(attributeName) && this.his.has(target)
+  }
+
+  #edited(field) {
+    if (!this.#isField(field)) return false
+    if (this.sentForm && field.form === this.sentForm) return false
+
+    return field === document.activeElement || this.#changed(field)
+  }
+
+  #isField(element) {
+    return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement
+  }
+
+  #changed(field) {
+    if (!this.#isField(field)) return false
+    if (this.sent.get(field) === this.#shown(field)) return true
+    if (field instanceof HTMLSelectElement) return this.#chosen(field)
+    if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked
+    return field.value !== field.defaultValue
+  }
+
+  // With no option marked, a list of one choice opens at its first that can be chosen.
+  #chosen(select) {
+    const options = [ ...select.options ]
+    if (select.multiple) return options.some((option) => option.selected !== option.defaultSelected)
+
+    const marked = options.filter((option) => option.defaultSelected).at(-1)
+    return select.selectedOptions[0] !== (marked ?? options.find((option) => !option.matches(":disabled")))
+  }
+
+  // What a field has now, to be compared with what it had.
+  #shown(field) {
+    if (field instanceof HTMLSelectElement) return JSON.stringify(this.#read(field).shown)
+    return field.type === "checkbox" || field.type === "radio" ? field.checked : field.value
+  }
+
+  #read(select) {
+    const values = (state) => [ ...select.options ].filter((option) => option[state]).map((option) => option.value)
+    return { shown: values("selected"), marked: values("defaultSelected") }
   }
 }

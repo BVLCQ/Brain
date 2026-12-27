@@ -102,7 +102,7 @@ class JumpMenu
             Result.new(kind: :record, code:, title: record.try(:title).to_s, path:, reason: :exact_code)
           end
         elsif Extension::RecordTable.new(type).holds?(code)
-          Result.new(kind: :area_off, code:, title: Brain::Extensions.registry.manifest(type.extension).title || type.extension, path:, reason: :area_off)
+          Result.new(kind: :area_off, code:, title: Brain::Extensions.registry.shown_title(type.extension), path:, reason: :area_off)
         end
       end
     end
@@ -111,9 +111,9 @@ class JumpMenu
       Brain::Extensions.registry.record_type_with_prefix(sequence)
     end
 
-    # An extension's record lives at `<its page>/<code>` (spec/11 §3), on its first page.
+    # An extension's record lives at `<its page>/<code>` (spec/11 §3), on its first page, when that page is of its type.
     def record_path(type, code)
-      if (page = Brain::Extensions.registry.entries(:page).find { it.extension == type.extension })
+      if (page = Brain::Extensions.registry.entries(:page).find { it.extension == type.extension }) && ExtensionPage.new(page, nil).shows?(type)
         "#{page.attributes[:path]}/#{code}"
       end
     end

@@ -20,7 +20,7 @@ class ExtensionCommandsController < ApplicationController
       end
       format.html do
         @data = served.call(@checked_params.deep_dup)
-        redirect_to served.landing_path(@data), status: :see_other, notice: done_line
+        redirect_to landing_path, status: :see_other, notice: done_line
       end
     end
   end
@@ -53,8 +53,6 @@ class ExtensionCommandsController < ApplicationController
       raise ActionController::UnknownFormat if form_post? && served.first_page.nil?
 
       super
-      # Nor is there a page for the gate's dialog, so the owner is told who can do it today, and is sent to none.
-      raise Brain::Error::GateRequired, I18n.t("extension_records.no_gate_page", action: served.name) if Current.voice == "owner" && gated_command? && served.first_page.nil?
     end
 
     # An extension names its own params, and what is written in them may be the owner's text, so the log has none of their
@@ -62,6 +60,18 @@ class ExtensionCommandsController < ApplicationController
     def process_action(*)
       request.set_header("action_dispatch.parameter_filter", [ /./ ])
       super
+    end
+
+    # An act made on a package's board leaves him on it, where the card moved; any other lands on the record.
+    def landing_path
+      board = served.first_page.attributes[:path] if served.of_package
+      board && url_from(request.referer) && URI(request.referer).path == board ? board : served.landing_path(@data)
+    end
+
+    # A field of a package he emptied, which no text says, is one the command clears.
+    def as_typed(declaration, given)
+      emptied = given.select { |_, value| value.blank? }.keys & declaration.params.keys
+      served.edits? && served.of_package && emptied.any? ? super.except(*emptied).merge("clear" => emptied) : super
     end
 
     # The toast after the act: the extension's own line for it (the one for an edit that changed nothing when the
@@ -73,10 +83,22 @@ class ExtensionCommandsController < ApplicationController
     end
 
     # The owner's page answers a refusal as the same form back over its page (422), with what he typed and the refusal
-    # beside its field, in his words (Formable's way, pitfall 9); anything else is the command layer's answer.
+    # beside its field, in his words (Formable's way, pitfall 9). A press of a package's page has no form to come back with (a move
+    # that another tab made first), so it takes him back where he pressed, as Tarefas does; anything else is the command layer's answer.
     def render_error(error)
       if form_post? && served.form?
         show_form(form_definition(values: typed, error:), status: :unprocessable_entity)
+      elsif form_post? && served.of_package
+        redirect_back_or_to page_path, status: :see_other, alert: Form::Definition.owner_words(error.message)
+      else
+        super
+      end
+    end
+
+    # The record he pressed went away while its page was open.
+    def render_not_found(exception)
+      if form_post? && served&.on? && served.of_package
+        redirect_to served.first_page.attributes[:path], status: :see_other, alert: t("extension_records.record_gone")
       else
         super
       end

@@ -99,7 +99,7 @@ at each of those viewports, in the first theme.
 | `fill` | type into a field |
 | `expect_text` | assert visible text |
 | `expect_url` | assert the path |
-| `screenshot` | take a full-page screenshot, named after the step |
+| `screenshot` | take a full-page screenshot, named after the step; a transition on its way is shown at its end |
 | `wait_for` | wait for a selector or a live job's final state |
 
 - Output goes to `tmp/evidence/<name>/` as `{before|after}-{viewport}-{theme}-{shot}.png`, `flow-after-{viewport}.webm`

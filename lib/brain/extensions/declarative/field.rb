@@ -11,6 +11,12 @@ module Brain
         RESERVED = [ *%w[ quote gate reason prov source code clear limit after action controller format path ],
           *%w[ authenticity_token commit _method utf8 return_to ], *Cli::Arguments::OWN, *Cli::Arguments::SECRETS ].freeze
 
+        # A control's name hides what its form has by the same name, so a field named after what a form is read by, here, in Turbo or in the
+        # morph, would leave its page deaf. DeclarativePagesSystemTest asks the forms themselves what is read of them. What a form has and
+        # nobody reads (`title`, `name`, `length`) is a word like another.
+        OF_FORM = %w[ animate append attributes before blur children click closest contains dataset elements encoding enctype focus hidden id inert matches method
+          normalize prepend remove reset submit target ].freeze
+
         TEXT_MAX = 500
         INTEGER_MAX = 999_999_999_999
         MAX_OPTIONS = 40
@@ -38,6 +44,8 @@ module Brain
           @name = name
           refuse_at at if self.class.kept?(name, columns) || !declared.is_a?(Hash) || !TYPES.key?(declared["type"])
 
+          Declarative.refuse(:package_field_of_form, file:, key: place(at)) if OF_FORM.include?(name)
+
           @type = declared["type"]
           mapping(declared, at, known: [ "type", "required", *TYPES.fetch(type) ])
           @required = declared.fetch("required", false)
@@ -63,15 +71,24 @@ module Brain
           end
         end
 
-        # The same as a param of a command (Commands::Declaration).
-        def param
+        # The same as a param of a command (Commands::Declaration), with what its form draws (Form::Definition).
+        def param = { **typed, takes: method(:draws?) }
+
+        # Whether its control can show a value and give it back as it is. A record keeps what the field took when it was written, and a
+        # browser empties, or refuses, what the control of today's does not take; its calendar begins in the year 1.
+        def draws?(value) = takes?(value) && (type != "date" || value >= "0001")
+
+        def typed
           case type
           when "integer" then { type: :integer, min:, max: }
-          when "boolean", "date" then { type: type.to_sym }
-          when "choice" then { type: :string, enum: options }
+          when "money" then { type: :string, max:, input: :money }
+          when "date" then { type: :date, input: :date }
+          when "boolean" then { type: :boolean, input: :select, choices: [ *blank, *%w[ true false ].map { [ I18n.t("extension_records.template.#{it}"), it ] } ] }
+          when "choice" then { type: :string, enum: options, choices: [ *blank, *options ] }
           else { type: :string, max: }
           end
         end
+        private :typed
 
         # A value that fits, for the example the catalog shows.
         def sample
@@ -105,6 +122,9 @@ module Brain
         def bounds = { min:, max:, to:, options: options&.join(", ") }
 
         private
+          # A choice nobody has to make has none to begin with.
+          def blank = required ? [] : [ [ "", "" ] ]
+
           # The document's own judge, for this one value; a link's kind is asked beside it, as when it is written.
           def takes?(value)
             (!value.is_a?(String) || value.valid_encoding?) && @judge.valid?(value) && (type != "link" || ::Codes.split(value)&.first == to)

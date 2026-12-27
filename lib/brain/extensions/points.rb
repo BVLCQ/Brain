@@ -136,7 +136,7 @@ module Brain
         refuse :path_taken, field: "page", path: path.to_s if @registry.entries(:page).any? { it.attributes[:path] == path }
         refuse :path_taken, field: "page", path: path.to_s if @registry.entries(:command).any? { it.attributes[:path] == path && it.attributes[:verb] == "get" }
 
-        register :page, key.to_s, path:, title:, template:, with: with&.to_s
+        register :page, key.to_s, path:, title:, template:, with: with && builder(with)
       end
 
       # A tab on a Core record's page, named by the record's code prefix (`GOAL`). The Core links it after its own tabs
@@ -385,7 +385,7 @@ module Brain
           CONSTANT.match?(name.to_s) && name.to_s.start_with?("#{namespace}::")
         end
 
-        # What makes a kind's document: the class by its name, so a reload finds the new one.
+        # What makes a kind's document, or answers a page: the class by its name, so a reload finds the new one.
         def builder(build) = build.to_s
 
         def namespace

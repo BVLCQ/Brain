@@ -29,6 +29,14 @@ class ExtensionRecord < ApplicationRecord
   scope :of, ->(type) { where(extension: type.extension, record_type: type.name) }
 
   class << self
+    # The first of them, in their order, whose documents fit in `bytes`, one at least. Measured in the database, so what is not
+    # shown is not read either.
+    def within(bytes)
+      size = 0
+      fitting = pluck(:id, Arel.sql("length(CAST(document AS BLOB))")).take_while.with_index { |(_, own), index| (size += own) <= bytes || index.zero? }
+      where(id: fitting.map(&:first))
+    end
+
     # The code is Brain's to give, in the type's own sequence: numbers go on from there whoever has the prefix later (C-04).
     def add(type, values, prov: nil, source: nil, occurred_on: nil)
       document = type.tidy(values)
@@ -106,11 +114,12 @@ class ExtensionRecord < ApplicationRecord
 
   # Changes fields, `nil` empties one, and answers the names of those that changed. What is written is today's: the whole
   # document has to fit, and takes today's version; a field the package does not have any more stays where it is, unseen.
-  def revise(values, prov: nil, source: nil, occurred_on: nil)
+  # `taken` are the fields the writer reaches, all unless it says: an optional one it does not have is no reason to refuse it.
+  def revise(values, taken: nil, prov: nil, source: nil, occurred_on: nil)
     transaction do
       # As it stands now, not as the caller read it.
       lock!
-      after, changed = judged(values)
+      after, changed = judged(values, taken:)
       write(changed, after, type.schema_version, prov:, source:, occurred_on:) if changed.any?
       changed
     end
@@ -168,12 +177,15 @@ class ExtensionRecord < ApplicationRecord
     { **(document_before_last_save || document), "state" => saved_change_to_state? ? state_before_last_save : current_state }
   end
 
-  def change_problem(field, value)
-    field == "state" ? move_to(value) : judged({ field => value })
+  def change_problem(field, value, taken: nil)
+    field == "state" ? move_to(value) : judged({ field => value }, taken:)
     nil
   rescue Brain::Error::Validation => error
     error.message
   end
+
+  # Whether its package has a page that shows it.
+  def page? = type.present? && Brain::Extensions.registry.packages[extension].screens&.type == type
 
   # What names it, as its package says; nil when it is not there to say.
   def title = (document[type.title] if type)
@@ -220,11 +232,12 @@ class ExtensionRecord < ApplicationRecord
     end
 
     # The fields as a change would leave them, and the names of those it changes; refused when they do not fit today's.
-    def judged(values)
+    def judged(values, taken: nil)
       refuse_unwritable :revised
       after = type.tidy(fields.merge(values.stringify_keys))
       changed = (fields.keys | after.keys).reject { fields[it] == after[it] }
-      self.class.refuse_unfit(:revised, type, after, only: changed)
+      unreached = taken ? after.keys - taken - changed - type.required : []
+      self.class.refuse_unfit(:revised, type, after.except(*unreached), only: changed)
       [ after, changed ]
     end
 
