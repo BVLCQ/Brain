@@ -92,6 +92,9 @@ class SetupSystemTest < ApplicationSystemTestCase
     toast, step = page.evaluate_script(%([ document.querySelector("#toasts").getBoundingClientRect().right, document.querySelector("main").getBoundingClientRect().left ]))
     assert_operator toast, :<=, step
     assert_operator page.evaluate_script(%(document.querySelector("#toasts .alert span").getBoundingClientRect().width)), :>, 120, "its words have the column's width"
+  ensure
+    # The window is the next test's too.
+    page.driver.browser.manage.window.resize_to(*self.class::DESKTOP)
   end
 
   test "keeps the cards beside the questions together" do

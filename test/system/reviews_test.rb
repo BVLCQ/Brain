@@ -44,8 +44,15 @@ class ReviewsTest < ApplicationSystemTestCase
     end
 
     assert_current_path "/revisao/ASK-0901"
-    conversation, card = [ find("[data-conversation]"), find("[data-question-card]") ].map(&:rect)
-    assert_operator conversation.y + conversation.height, :<=, card.y, "the question sits under the conversation"
+    assert_selector "[data-conversation] ~ div [data-question-card]"
+    # The card holds to the foot of the window, over the conversation in a short one, so where both rest is read at the page's end.
+    ends, starts = page.evaluate_script(<<~JS)
+      (() => {
+        document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight
+        return [ document.querySelector("[data-conversation]").getBoundingClientRect().bottom, document.querySelector("[data-question-card]").getBoundingClientRect().top ]
+      })()
+    JS
+    assert_operator ends, :<=, starts, "the question sits under the conversation"
     within("[data-question-card] li[data-option=free]") { assert_text "Outra coisa" }
 
     find("[data-steps] summary", text: "Consultou 1 registro").click

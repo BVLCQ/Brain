@@ -172,6 +172,8 @@ class ExtensionsTest < ApplicationSystemTestCase
     press :escape
 
     assert_current_path "/"
+  ensure
+    page.driver.browser.manage.window.resize_to(*self.class::DESKTOP)
   end
 
   # Live updates (P2-14): an agent's write elsewhere refreshes the open page by morphing; the dialog the owner opened
