@@ -62,11 +62,11 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   test "shows a read token the reads only, read-only by its hints" do
     tools = mcp_tools(token: mcp_token(:read))
 
-    assert_equal %w[ brain_actions brain_commands brain_decisions brain_doors brain_forms brain_health brain_inbox brain_memory brain_overview brain_person brain_planning brain_probes brain_project
+    assert_equal %w[ brain_actions brain_commands brain_decisions brain_doors brain_forms brain_health brain_inbox brain_memory brain_overview brain_people brain_person brain_planning brain_probes brain_project
       brain_query brain_read brain_review brain_runs brain_search brain_settings brain_sources brain_timeline brain_wins ], tools.pluck("name")
     assert_equal({ "brain_commands" => %w[ describe list ], "brain_doors" => %w[ describe export_show ], "brain_forms" => %w[ describe preview ], "brain_health" => %w[ describe checks ],
       "brain_inbox" => %w[ describe extract_text list ],
-      "brain_memory" => %w[ describe conversations_list cost dossier model_show models_list recall reflect ], "brain_planning" => %w[ describe tree ], "brain_probes" => %w[ describe list ],
+      "brain_memory" => %w[ describe conversations_list cost dossier model_show models_list recall reflect ], "brain_people" => %w[ describe resolve ], "brain_planning" => %w[ describe tree ], "brain_probes" => %w[ describe list ],
       "brain_review" => %w[ describe queue ], "brain_runs" => %w[ describe show ],
       "brain_settings" => %w[ describe egress show ], "brain_sources" => %w[ describe list ] }, actions_of(tools).compact_blank)
     assert tools.all? { it.dig("annotations", "readOnlyHint") == true && it.dig("annotations", "destructiveHint") == false }

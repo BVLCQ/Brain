@@ -172,7 +172,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - `Person.resolve` (Brain 2's `people.resolve` behind the CLI's `_resolve_people`): "eu" is the owner; an exact
     slug wins; then an exact folded name, slug, alias or e-mail; then the people one of whose names has, for every
     word of the query, a word starting with it (a leading `@` and trailing dots dropped). One match resolves, none
-    raises `not_found`, several raise `ambiguous` with the candidates' slugs. `Person.candidates_for` lists them.
+    raises `not_found`, several raise `ambiguous` with the candidates' slugs (the first 20, and how many there are).
+    `Person.candidates_for` lists them.
+    An agent asks it with `people.resolve` ([spec/03](03-api-cli-mcp.md) §5).
   - Folding is Brain 2's `util.fold` (`Folding.fold`): compatibility decomposition, no accents, lowercase, every run
     of whitespace (U+0085, U+2028 and U+2029 included) collapsed.
   - Unlike Brain 2, a query with no words left (`...`) matches nobody, not everybody.

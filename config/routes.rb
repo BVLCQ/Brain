@@ -321,6 +321,8 @@ Rails.application.routes.draw do
       resource :merge, only: %i[ new create ], path: "unificacao", path_names: { new: "nova" }
     end
   end
+  # Who a name is, as an agent asks (`people.resolve`): two segments, so it takes no person's address.
+  resource :person_resolution, only: :show, path: "pessoas/nomes/resolucao", controller: "people/resolutions"
   resources :decisions, only: %i[ index show new create ], path: "decisoes", path_names: { new: "nova" }, constraints: { id: Codes.pattern("DEC") } do
     scope module: :decisions, constraints: { decision_id: Codes.pattern("DEC") } do
       resource :supersession, only: %i[ new create ], path: "substituicao", path_names: { new: "nova" }

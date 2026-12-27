@@ -270,6 +270,35 @@
         }
       },
       {
+        "name": "brain_people",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nresolve: Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "resolve"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
         "name": "brain_person",
         "description": "Pessoa por nome/alias/e-mail: papel, última interação, o que deve/devem, decisões que tomou.",
         "inputSchema": {
@@ -941,7 +970,7 @@
       },
       {
         "name": "brain_people",
-        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nmerge: Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nmerge: Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.\nresolve: Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -952,6 +981,7 @@
                 "add",
                 "alias",
                 "merge",
+                "resolve",
                 "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
@@ -1822,7 +1852,7 @@
       },
       {
         "name": "brain_people",
-        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nmerge: Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nmerge: Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.\nresolve: Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1833,6 +1863,7 @@
                 "add",
                 "alias",
                 "merge",
+                "resolve",
                 "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
@@ -2712,7 +2743,7 @@
       },
       {
         "name": "brain_people",
-        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nresolve: Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -2722,6 +2753,7 @@
                 "describe",
                 "add",
                 "alias",
+                "resolve",
                 "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."

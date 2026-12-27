@@ -7,6 +7,8 @@ module Person::Resolvable
   # "eu", in any letter case, is the owner in any person field (spec/02 §1).
   OWNER_WORD = "eu"
   TOKEN_SEPARATOR = /[^a-z0-9@._-]+/
+  # How many of the people who answer to a name its refusal lists: enough to choose from, and a bound on what is sent.
+  CANDIDATES_LISTED = 20
 
   class_methods do
     def resolve(text)
@@ -41,10 +43,17 @@ module Person::Resolvable
         when 0
           raise Brain::Error::NotFound, I18n.t("people.resolve.not_found", value: text)
         else
-          slugs = candidates.map(&:slug)
-          raise Brain::Error::Ambiguous.new(I18n.t("people.resolve.ambiguous", value: text, candidates: slugs.join(", ")),
-            candidates: slugs)
+          raise ambiguous(text, candidates)
         end
+      end
+
+      def ambiguous(text, candidates)
+        slugs = candidates.first(CANDIDATES_LISTED).map(&:slug)
+        words = { value: text, candidates: slugs.join(", ") }
+        return Brain::Error::Ambiguous.new(I18n.t("people.resolve.ambiguous", **words), candidates: slugs) if slugs.size == candidates.size
+
+        Brain::Error::Ambiguous.new(I18n.t("people.resolve.ambiguous_many", **words, total: candidates.size, shown: slugs.size),
+          candidates: slugs, candidates_total: candidates.size)
       end
 
       # A query of only dots or separators has no words, and matches nobody (Brain 2 matched everybody).

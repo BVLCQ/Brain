@@ -8,19 +8,9 @@ module DropAnswers
 
   included do
     rescue_from Brain::Error, ActiveRecord::RecordInvalid, with: :refuse_on_page
-    around_action :refuse_out_of_the_log
   end
 
   private
-    # A refusal names the path it refuses, and Rails writes the message of every error a `rescue_from` handles in the log,
-    # so these are answered before one gets there. The command layer refuses before any action runs, a call's params or its
-    # voice, and that is `rescue_from`'s.
-    def refuse_out_of_the_log
-      yield
-    rescue Brain::Error, ActiveRecord::RecordInvalid => error
-      refuse_on_page error
-    end
-
     def paths = params.dig(:document, :paths)
 
     def answer_drop(summary)

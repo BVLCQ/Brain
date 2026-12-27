@@ -468,6 +468,14 @@ Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, 
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `person_id` (o código do registro, no caminho), `into` (texto, obrigatório), `why` (texto)
 
+### `brain_people.resolve`
+
+Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `who` (texto, obrigatório)
+
 ### `brain_people.update`
 
 Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.

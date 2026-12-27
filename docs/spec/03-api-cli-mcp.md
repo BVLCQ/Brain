@@ -103,7 +103,7 @@ Error. HTTP status 4xx, and the CLI exit code follows `error.code`:
 | `code` | HTTP | Meaning | Extra fields | CLI exit |
 |---|---|---|---|---|
 | `usage` | 400 | malformed input, or a derived field sent as input | `field` | 1 |
-| `ambiguous` | 409 | several people or records match; ask the owner | `candidates` | 2 |
+| `ambiguous` | 409 | several people or records match; ask the owner | `candidates`, and `candidates_total` when not all are listed | 2 |
 | `duplicate_suspected` | 409 | a similar open task exists | `candidates`; resend with `not_duplicate_of` after judging | 2 |
 | `not_found` | 404 | "não consta" | — | 3 |
 | `validation` | 422 | the model refused, with Brain 2's PT-BR message | `field` | 4 |
@@ -320,6 +320,13 @@ tasks. Past that it lets go of what is over first (closed, done, cancelled) and 
 `goals_left_out` (their codes, 200 at most), a warning that says how to read the rest of what was cut (a goal at a time or
 `brain_project` for the plan, `brain_actions` for the tasks), and in every goal and project how many it has under it (`projects_total`,
 `deliverables_total`).
+
+`brain_people.resolve` (`people.resolve`, `GET /pessoas/nomes/resolucao.json`, `brain people resolve`; #319) says who a name, another
+name or an e-mail (`who`) is, by the resolver every person field uses ([spec/02](02-domain-model.md)). One match answers the
+person, several answer `ambiguous` with the candidates' slugs (the first 20, with `candidates_total` and how to narrow it when
+there are more), and none answers `not_found`, "Não consta". It never guesses and never adds anyone. Every presence reads it, it
+has no screen of its own, and the log keeps no `who`: the parameter is filtered, and a refusal, which quotes it, is logged by its
+class alone, as every command's is (`config/initializers/refusals_out_of_the_log.rb`).
 
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group
   is listed only while its extension is on. `brain_portfolio` is served by the `processes` and `opportunities`

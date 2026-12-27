@@ -3031,6 +3031,41 @@
       "ui": true
     },
     {
+      "name": "people.resolve",
+      "owner": "core",
+      "method": "GET",
+      "path": "/pessoas/nomes/resolucao",
+      "summary": "Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "maxLength": 320
+          }
+        },
+        "required": [
+          "who"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "who": "Mari-demo"
+      },
+      "ui": "é a consulta do agente antes de citar alguém: o dono acha as pessoas em Pessoas e em Ir para"
+    },
+    {
       "name": "people.update",
       "owner": "core",
       "method": "PATCH",

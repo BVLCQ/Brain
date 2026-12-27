@@ -1,6 +1,6 @@
 module Brain
   # Every refusal has one shape (F-06): a code, its HTTP status and the CLI's exit code (spec/03 §2), a PT-BR
-  # message, and the code's extra fields (`field`, `candidates`, `review_url`, `review_code`).
+  # message, and the code's extra fields (`field`, `candidates`, `candidates_total`, `review_url`, `review_code`).
   class Error < StandardError
     class_attribute :code, :status, :exit_code, instance_writer: false
 

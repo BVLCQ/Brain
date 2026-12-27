@@ -83,12 +83,13 @@ class Documents::DocLinksController < ApplicationController
       code && (Brain::Extensions.code(code) || code)
     end
 
-    # The link the unlink names: by the record's canonical code and any spelling that is certainly the document's.
+    # The link the unlink names: by the record's canonical code and any spelling that is certainly the document's. The log
+    # keeps this refusal's message, so it never quotes the document's address or name.
     def find_link(target = form_target, ref = params[:ref])
       code = Brain::Extensions.code(target.to_s)
-      raise ActiveRecord::RecordNotFound, "no link on #{target.inspect}" unless code && ref.present?
+      raise ActiveRecord::RecordNotFound, "no record or document to unlink" unless code && ref.present?
 
-      DocLink.standing(code, ref) || raise(ActiveRecord::RecordNotFound, "no link of #{ref.inspect} on #{code}")
+      DocLink.standing(code, ref) || raise(ActiveRecord::RecordNotFound, "no such link on #{code}")
     end
 
     # The record's page the form opens over and lands back on: the extension's first page holds its records at

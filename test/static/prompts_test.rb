@@ -35,8 +35,6 @@ class PromptsTest < ActiveSupport::TestCase
     # spec/03 §5 names these and no task row builds them yet (the P3-08 review, and P3-07 for dupes): a follow-up issue
     # takes them.
     "brain_tasks.dupes" => "follow-up",
-    # P3-10's row is add, edit, alias and merge; spec/03 §5 names `resolve` and no task row builds it (the P3-10 lane).
-    "brain_people.resolve" => "follow-up",
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
     "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11",
     "brain_doors.opportunity_folder_sync" => "P6-06"

@@ -70,6 +70,11 @@ pt-BR:
     resolve:
       not_found: "pessoa '%{value}' não encontrada — registre a pessoa primeiro"
       ambiguous: "'%{value}' é ambíguo: %{candidates} — pergunte ao dono"
+      ambiguous_many: "'%{value}' é ambíguo: %{total} pessoas respondem por ele, e estas são as primeiras %{shown}: %{candidates} — diga o nome inteiro ou o e-mail, ou pergunte ao dono"
+    resolutions:
+      show:
+        summary: "%{name} (%{slug})"
+        not_found: "Não consta: ninguém no Brain responde por “%{who}”. Não escolha outra pessoa: pergunte ao dono, ou ofereça cadastrar (people.add)."
     last_unknown: "não consta"
     due:
       late:
@@ -4068,6 +4073,8 @@ pt-BR:
         write: "o resumo é escrito pelo agente; o dono o lê no Início"
       proposals:
         propose: "quem propõe é o agente; o dono decide a proposta em Revisão"
+      people:
+        resolve: "é a consulta do agente antes de citar alguém: o dono acha as pessoas em Pessoas e em Ir para"
       settings:
         profile_propose: "quem propõe é o agente; o dono vê a proposta no Perfil e a aplica ou descarta lá"
         egress: "é a leitura do agente sobre o que saiu da máquina: o dono vê o registro em Configurações › Privacidade e o que saiu pelo conector em Conexões › Google"
@@ -4129,6 +4136,7 @@ pt-BR:
       forms:
         preview: "Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada."
       people:
+        resolve: "Diz quem é um nome, um apelido ou um e-mail (who): a pessoa, com o id curto dela. Se várias respondem por ele, vêm as candidatas e nenhuma é escolhida; se ninguém, «Não consta». Use antes de citar ou de cadastrar alguém."
         add: "Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados."
         update: "Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil."
         alias: "Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar."
