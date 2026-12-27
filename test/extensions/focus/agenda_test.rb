@@ -83,7 +83,47 @@ class Focus::AgendaTest < ActiveSupport::TestCase
     assert_equal "Reunião gpj.exe", read(events: [ event("Reunião\n\u202egpj.exe", 10) ]).busy(day, day + 1.day).sole.title
   end
 
+  test "does not take Brain's own event for busy while it stands as Brain wrote it, and takes one he moved, renamed or unmarked" do
+    plan_with day + 10.hours
+    from, to = day + 10.hours, day + 11.hours
+    description = "TASK-0901\n#{Brain::Extensions::Calendar.mark("FOCUS-0777", title: "Foco: Trocar a lâmpada", from:, to:)}"
+    agenda = read(events: [ event("Foco: Trocar a lâmpada", 10, description:), event("Foco: Trocar a lâmpada", 12, description:), event("Foco: Trocar tudo", 10, description:), event("Foco: Trocar a lâmpada", 10) ])
+
+    assert_equal [ [ "Foco: Trocar a lâmpada", 10 ], [ "Foco: Trocar tudo", 10 ], [ "Foco: Trocar a lâmpada", 12 ] ], agenda.busy(day, day + 1.day).map { [ it.title, it.starts_at.hour ] }.sort_by { [ it.last, it.first ] }
+    assert_empty agenda.under_way
+    assert_equal [ from ], Focus::Agenda.new(now: from + 5.minutes, readings: [ reading({ events: [ event("Foco: Trocar a lâmpada", 10, description:) ] }.to_json) ]).under_way.map(&:starts_at)
+  end
+
+  test "takes one he put something in for his, and busy" do
+    plan_with day + 10.hours
+    same = [ {}, { visibility: "private", reminders: { useDefault: true }, transparency: "opaque" } ]
+    his = [ { attendees: [ { email: "marina-demo@example.com" } ] }, { location: "Sala 2" }, { hangoutLink: "https://meet.example.com/forno" }, { recurringEventId: "forno1" }, { colorId: "5" },
+      { attachments: [ { title: "Receita" } ] }, { reminders: { useDefault: false } }, { visibility: "public" } ]
+
+    { same => 0, his => 1 }.each do |all, busy|
+      all.each { |fields| assert_equal busy, read(events: [ ours(**fields) ]).busy(day, day + 1.day).size, fields.inspect }
+    end
+  end
+
+  test "a mark in somebody's invitation frees nothing: it names a block a plan here has, or had before he moved it" do
+    assert_equal 1, read(events: [ ours ]).busy(day, day + 1.day).size, "no such plan"
+
+    plan = plan_with(day + 14.hours)
+    assert_equal 1, read(events: [ ours ]).busy(day, day + 1.day).size, "no such block"
+
+    acting_as(:owner) { plan.track_event(:rearranged, particulars: { before: { blocks: [ block(day + 10.hours) ], left_out: [] } }) }
+    assert_empty read(events: [ ours ]).busy(day, day + 1.day)
+  end
+
   private
+    # The plan the marks of this test name, with a block from this moment on.
+    def plan_with(from) = Focus::Plan.create!(code: "FOCUS-0777", status: "substituido", starts_on: day, ends_on: day + 6.days, zone: "America/Sao_Paulo", blocks: [ block(from) ])
+    def block(from) = Focus::Block.new(number: 1, task: "TASK-0901", starts_at: from, ends_at: from + 1.hour).dump
+
+    def ours(**fields)
+      event("Foco: Trocar a lâmpada", 10, description: "TASK-0901\n#{Brain::Extensions::Calendar.mark("FOCUS-0777", title: "Foco: Trocar a lâmpada", from: day + 10.hours, to: day + 11.hours)}", **fields)
+    end
+
     def zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     def day = zone.local(2026, 12, 14)
     def now = day + 8.hours

@@ -71,6 +71,14 @@ make a plan or throw one away, and what a change by hand may do. The options are
     - *Fallback:* a stopped run writes what is missing by itself, under the same yes.
 14. **An event whose time has come stays as it is**, there or not: the past of his calendar is not Brain's to write.
     - *Fallback:* a block that has begun is written too.
+15. **Brain's own events are not busy time**, as long as they stand as Brain wrote them (item 12): the next plan is worked out as if they
+    were not there, since it takes their place. The mark is not enough: anybody can write one in an invitation, so a plan here must have that
+    block, or have had it before he moved it. One with guests, a place or anything else he put in it is his, and busy. The block that is
+    going on is the exception, and no block begins over it. The same holds for the events of a file he imported, which carry the mark too.
+    - *Fallback:* only the events of the plan being replaced are left out.
+16. **The file is his to import.** It has the blocks still ahead, each with an id that stays when he moves the block. Brain asks no yes
+    for it, since nothing leaves by Brain, and it keeps no record of it.
+    - *Fallback:* the download is an event of the plan.
 
 21. **Brain takes out only what it recorded as it wrote it.** The id of an event comes from the turn that wrote it, read back as it was asked for and never
     read there before. One that only a look brought is never handed over to be deleted, whatever its mark says: the blocks of a file he

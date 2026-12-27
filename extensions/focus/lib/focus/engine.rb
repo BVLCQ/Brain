@@ -29,6 +29,8 @@ module Focus
         with: "Focus::MoveBlock", path: "/focus/move", params: BLOCK.merge(MOVE), example: SAMPLE.merge(day: "2026-12-15", start: "05:00", end: "06:30"), ui: true
       ext.command "focus.take_out", summary: "focus.commands.take_out", kind: "owner_act", inverse: "events.undo",
         with: "Focus::TakeOutBlock", path: "/focus/take_out", params: BLOCK, example: SAMPLE, ui: true
+      ext.command "focus.file", summary: "focus.commands.file", kind: "read", with: "Focus::ShowFile", path: "/focus/file",
+        params: { plan: { type: :string, max: 20 } }, example: { plan: "FOCUS-0001" }, ui: true
 
       ext.nav_item :foco, label: "focus.page.title", path: "/foco"
       ext.page :foco, path: "/foco", title: "focus.page.title", template: "focus/pages/week", with: "Focus::WeekPage"

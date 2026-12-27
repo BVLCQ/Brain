@@ -27,6 +27,10 @@ module Focus
     def changes = @changes ||= plan&.proposed? ? plan.changes(draft) : []
     def editable? = plan&.proposed? && plan.ends_on >= now.to_date
 
+    # The plan as a file for his calendar, while a block of it is ahead.
+    def file = @file ||= CalendarFile.new(plan, now:)
+    def file? = editable? && file.any?
+
     def grid
       @grid ||= begin
         hours = draft.hours(days)

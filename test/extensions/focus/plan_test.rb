@@ -264,7 +264,25 @@ class Focus::PlanTest < ActiveSupport::TestCase
     plan.reload
   end
 
+  test "plans over the events of the plan it takes the place of, and never begins over the block that is going on" do
+    first = make
+    entries = Focus::Entry.ahead(first, Current.time).map(&:to_h)
+    read_calendar(entries)
+    second = make
+    assert_equal shown(first), shown(second), "its own events are not in the way"
+
+    travel_to Current.zone.parse("2026-12-15 08:10")
+    assert_empty second.changes
+    tasks(:forno).update!(effort_minutes: 60)
+    assert_equal "08:45", shown(make).first.second, "the block of 08:00 goes on until 08:30"
+  end
+
   private
+    def read_calendar(entries)
+      events = entries.map { { summary: it["title"], description: it["description"], start: { dateTime: it["start"] }, end: { dateTime: it["end"] } } }
+      acting_as(:agent) { Original.snapshot(key: "gcal-semana", source: "gcal-semana", content: { events: }.to_json) }
+    end
+
     def move(plan, number, from, to, as: :owner)
       acting_as(as) { plan.move(number, seal: plan.digest, starts_at: Current.zone.parse(from), ends_at: Current.zone.parse(to)) }
     end

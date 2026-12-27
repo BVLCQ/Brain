@@ -4,6 +4,8 @@ pt-BR:
       focus:
         name: "Foco na agenda"
         does: "Cria os blocos de foco da semana na sua agenda e tira os que ela criou, pelo conector do seu agente. Cada vez com o seu sim."
+    entry:
+      title: "Foco: %{task}"
     page:
       title: "Foco"
       days: "de %{first} a %{last}"
@@ -23,7 +25,7 @@ pt-BR:
       total:
         one: "1 bloco, %{time} de foco."
         other: "%{count} blocos, %{time} de foco."
-      how: "O Brain calcula: suas tarefas com prazo e esforço, o prazo mais perto primeiro, dentro dos seus turnos e em volta do que está ocupado, com 10 minutos de folga e no máximo 3 horas por dia. O plano fica só aqui: nada vai para a sua agenda."
+      how: "O Brain calcula: suas tarefas com prazo e esforço, o prazo mais perto primeiro, dentro dos seus turnos e em volta do que está ocupado, com 10 minutos de folga e no máximo 3 horas por dia."
       drag: "Arraste um bloco para outro dia ou horário, ou puxe a borda de cima ou de baixo para mudar a duração."
       tap: "Toque num bloco e use Ajustar para mudar o dia ou o horário."
       legend: "Faixa ao fundo: seus turnos. Cinza: ocupado na sua agenda. Cheio: foco."
@@ -49,6 +51,11 @@ pt-BR:
         unread:
           one: "1 compromisso veio sem horário ou se repete sem dizer os dias, e o plano pode ter passado por cima dele."
           other: "%{count} compromissos vieram sem horário ou se repetem sem dizer os dias, e o plano pode ter passado por cima deles."
+      calendar:
+        title: "Na sua agenda"
+        file: "Baixar o arquivo da agenda"
+        file_what: "O arquivo (.ics) leva os blocos que ainda vêm. Ele é feito aqui, sem agente, e é você que o importa na agenda: Google, Apple ou Outlook."
+        file_undo: "O Brain não sabe se você importou e não desfaz nada lá. Para tirar os blocos, ou antes de importar um plano mudado, apague os antigos na própria agenda."
       changes:
         over: "Os dias deste plano já passaram."
         tasks: "Suas tarefas mudaram desde este plano."
@@ -81,6 +88,7 @@ pt-BR:
     commands:
       show: "Mostra o plano de foco: os blocos, o que não coube, a idade da agenda e o que mudou desde então."
       show_no_ui: "A página Foco já é o plano na tela."
+      file: "Dá o plano de foco como arquivo de agenda (.ics), para o dono importar: sem agente, e sem o Brain poder desfazer lá."
       plan: "Calcula o plano de foco da semana, dos turnos, da agenda lida e das tarefas."
       move: "Muda o dia, o horário ou a duração de um bloco do plano de foco."
       take_out: "Tira um bloco do plano de foco."

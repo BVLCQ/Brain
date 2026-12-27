@@ -27,6 +27,15 @@ module Focus
 
       def proposed = find_by(status: PROPOSED)
 
+      # The blocks the plans with these codes have, and those they had before he moved them, as `[ code, start, end ]` in seconds: what tells an
+      # event of Brain's from one that only says so.
+      def blocks_of(codes)
+        where(code: codes).includes(:events).flat_map do |plan|
+          before = plan.events.select { it.action == "focus_rearranged" }.flat_map { it.particulars["before"]["blocks"] }
+          (plan[:blocks] + before).map { [ plan.code, *it.values_at("starts_at", "ends_at").map { |at| Time.iso8601(at).to_i } ] }
+        end.to_set
+      end
+
       # Works the plan out now. The one that is proposed stays when nothing is different; else the new one takes its place.
       def make(draft = Draft.new)
         transaction do

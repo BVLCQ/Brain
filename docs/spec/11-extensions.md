@@ -145,7 +145,7 @@ builder answers, and `panel`, what the Core's `exports/panel` partial draws on t
 machine's zone), `Brain::Extensions::Tasks` (`to_do`, what the owner can work on now, and `find`, tasks by code),
 `Brain::Extensions::Shifts.all` and `Brain::Extensions::Sources.latest_readings(kind)` (the newest snapshot of each source of a
 kind that is on, whoever took it), every one frozen. Since P6-02c a door over his calendar is opened through
-`Brain::Extensions::Calendar`: `payload`, `mark`, `own?`, `unsure` and `seal` make and recognise its events, `lines` puts them in words
+`Brain::Extensions::Calendar`: `payload`, `mark`, `own?`, `touched?`, `unsure` and `seal` make and recognise its events, `lines` puts them in words
 for a page of its own (the gate's lines and destination the Core writes itself, from the payload the ticket binds), `trouble` is what keeps the door shut, `send_out` takes his yes and starts the Core's run from the extension's own `door`
 command, only with what that command's `plan` showed, and `turns` and `last` answer how it went. Any other plan may answer its `destination`, and
 each a `warning`, and a door's plan is read in words, never as JSON. `brain2_import` alone also calls

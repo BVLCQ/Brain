@@ -1,6 +1,6 @@
 <%# Foco (spec/06 §3, the owner's pick A of `foco`): the week on the left, the block he picked under it, and the plan beside
     them. He drags a block to another time and pulls its edges (week_grid_controller), and Ajustar opens the same change as a
-    form, which is the keyboard's and the phone's way. Nothing here writes a calendar: that is P6-02c's. %>
+    form, which is the keyboard's and the phone's way. %>
 <% plan = page.plan %>
 <% if page.shifts? && (plan.nil? || plan.proposed?) %>
   <% content_for :page_actions do %>
@@ -32,6 +32,9 @@
         <% end %>
       <% end %>
     </div>
-    <%= render "focus/pages/summary", page: %>
+    <div class="flex min-w-0 flex-col gap-4">
+      <% if page.file? %><%= render "focus/pages/calendar", page: %><% end %>
+      <%= render "focus/pages/summary", page: %>
+    </div>
   </div>
 <% end %>

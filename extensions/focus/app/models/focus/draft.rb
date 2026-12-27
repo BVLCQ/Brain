@@ -22,7 +22,7 @@ module Focus
     end
 
     def result
-      @result ||= Planner.new(tasks:, hours:, busy: busy.map { [ it.starts_at, it.ends_at ] }, done:, now:).call
+      @result ||= Planner.new(tasks:, hours:, busy: (busy + agenda.under_way).map { [ it.starts_at, it.ends_at ] }, done:, now:).call
     end
 
     # Today's focus that is behind him, by the plan of now: pairs of moments.

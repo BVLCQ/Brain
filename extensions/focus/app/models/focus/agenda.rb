@@ -1,12 +1,15 @@
 module Focus
   # What is busy, from the last snapshots of the owner's calendar, whoever took them (spec/06 §3). An agent's connector lists the
   # events as JSON, with a due word on what is free and none on what is busy (docs/reports/google-connector.md), so an event is
-  # busy unless it says `transparent` or `cancelled`, or he declined it. One that lasts the day takes the whole of it.
+  # busy unless it says `transparent` or `cancelled`, or he declined it. One that lasts the day takes the whole of it. Nor is an event of
+  # Brain's own that stands as Brain wrote it: the next plan takes its place. It is Brain's when its mark says so and a plan here has that
+  # block: anybody can write a mark in an invitation. One he moved, renamed or put something in is his, and busy.
   #
   # Nothing here is taken for free in silence: with no snapshot, or one that cannot be read, or events without a time or that
   # repeat without saying on which days, the page says so (`trouble`, `unread`), and it says when the calendar was read and the last day it knows of.
   class Agenda
-    Commitment = Data.define(:title, :starts_at, :ends_at)
+    Commitment = Data.define(:title, :starts_at, :ends_at, :ours)
+    Calendar = Brain::Extensions::Calendar
     KIND = "gcal"
     # A calendar read before this may have changed since.
     OLD = 1.day
@@ -19,7 +22,9 @@ module Focus
     def initialize(now:, readings: Brain::Extensions::Sources.latest_readings(KIND))
       @now, @readings, @unread = now, readings, 0
       @lists = readings.map { list_in(it.text.to_s) }
-      @events = @lists.compact.flatten(1).filter_map { event_of(it) }.sort_by { [ it.starts_at, it.ends_at ] }
+      found = @lists.compact.flatten(1).filter_map { event_of(it) }.sort_by { [ it.starts_at, it.ends_at ] }
+      blocks = Plan.blocks_of(found.filter_map(&:ours).uniq)
+      @ours, @events = found.partition { it.ours && blocks.include?([ it.ours, it.starts_at.to_i, it.ends_at.to_i ]) }
     end
 
     # When it was read; of two calendars, the older reading.
@@ -43,6 +48,9 @@ module Focus
     def busy(from, to)
       @events.select { it.starts_at < to && it.ends_at > from }
     end
+
+    # The block of Brain's that is going on: no new plan begins over it.
+    def under_way = @ours.select { it.starts_at <= @now && it.ends_at > @now }
 
     private
       # The events of a snapshot: the JSON it is, or the JSON inside it (an agent's header, a code fence). Nil when there is none: a text
@@ -70,8 +78,12 @@ module Focus
         placed = from && to && from < to
         @unread += 1 if !placed || repeats_unsaid?(fields)
 
-        Commitment.new(title: one_line(fields["summary"] || fields["title"]), starts_at: from, ends_at: to) if placed
+        title = fields["summary"] || fields["title"]
+        Commitment.new(title: one_line(title), starts_at: from, ends_at: to, ours: (marked(fields, title, from, to) unless Calendar.touched?(fields))) if placed
       end
+
+      # The code of the plan its mark names.
+      def marked(fields, title, from, to) = Calendar.own?(title:, description: fields["description"], from:, to:)
 
       def free?(fields)
         fields["status"] == "cancelled" || fields["transparency"] == "transparent" || fields["availability"].to_s.end_with?("FREE") || declined?(fields["attendees"])

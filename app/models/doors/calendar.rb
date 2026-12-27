@@ -32,6 +32,9 @@ module Doors::Calendar
   MORE = { "visibility" => ->(value) { value.to_s.casecmp?("private") }, "availability" => ->(value) { value.blank? || value.to_s.match?(/\A(availability_)?(busy|opaque)\z/i) },
     "location" => UNSET, "attendees" => UNSET, "recurrence" => UNSET, "meeting" => UNSET, "color" => UNSET, "attachments" => UNSET,
     "reminders" => ->(value) { value.blank? || (value.is_a?(Hash) && value.all? { |name, set| name.to_s.match?(/default/i) ? set == true : set.blank? }) } }.freeze
+  # The connector's own names for them, where they differ, in a list of his events that nobody asked by these names (a snapshot).
+  RAW = { "availability" => %w[ availability transparency ], "recurrence" => %w[ recurrence recurrenceData recurringEventId ],
+    "meeting" => %w[ conferenceData hangoutLink googleMeetUrl ], "color" => %w[ colorId ], "reminders" => %w[ reminders overrideReminders ] }.freeze
   # A line that says it is Brain's, which the agent counts, whole or not.
   MARKED = /^brain:/
   MARK = %r{^brain:([A-Z]+-\d{4,}) \d{8}T\d{6}Z/\d{8}T\d{6}Z [0-9a-f]{8}$}
@@ -61,6 +64,10 @@ module Doors::Calendar
 
     # Of `MORE`, what is there and is not as Brain writes it.
     def touched(event) = MORE.filter_map { |name, as_written| [ name, event[name] ] if event.key?(name) && !as_written.(event[name]) }
+
+    # Whether an event of a snapshot says that he touched something in it. What it does not say is no reason to think so: it was read for
+    # what is busy.
+    def touched_raw?(fields) = MORE.any? { |name, as_written| RAW.fetch(name, [ name ]).any? { fields.key?(it) && !as_written.(fields[it]) } }
 
     # Whether Brain can hand this over: something to do, each event whole, with its own mark, and one to take out with its id. A mark
     # goes in and comes out at once only when the one that comes out is a copy of the one that stays. All of it is within the days

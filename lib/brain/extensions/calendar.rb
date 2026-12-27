@@ -22,6 +22,8 @@ module Brain
 
         def mark(...) = ::Doors::Calendar.mark(...)
         def own?(...) = ::Doors::Calendar.own?(...)
+        # Whether an event of a snapshot, as his agent's connector writes it, has something he put in it: guests, a place, a repetition…
+        def touched?(fields) = ::Doors::Calendar.touched_raw?(fields)
         # The marks of the events an earlier send asked for, when nothing says whether they went in.
         def unsure(door) = ::Doors::Calendar::Sending.unsure(door)
         def seal(...) = ::Doors::Calendar.seal(...)

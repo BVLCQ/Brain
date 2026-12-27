@@ -56,6 +56,29 @@ class FocusPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-focus-agenda=old]", text: /lida em 14\/12, 12:00 e pode ter mudado/
   end
 
+  test "gives the plan as a file he imports, and says Brain cannot undo it there" do
+    get "/foco"
+    assert_select "[data-focus-calendar]", 0
+    plan
+    get "/foco"
+
+    link = css_select("a[data-command=focus-file]").sole
+    assert_equal "focus-0001.ics", link["download"]
+    kind, content = link["href"].split(",", 2)
+    assert_equal "data:text/calendar;charset=utf-8;base64", kind
+    assert_equal 3, Base64.strict_decode64(content).scan("BEGIN:VEVENT").size
+    assert_select "[data-focus-calendar]", text: /é você que o importa/
+    assert_select "[data-focus-file-undo]", text: /não sabe se você importou e não desfaz nada lá/
+
+    body, error = mcp_call("brain_focus", { action: "file", params: {} }, token: mcp_token(:read))
+    assert_not error
+    assert_equal [ "FOCUS-0001", "focus-0001.ics", 3 ], body["data"].values_at("plan", "name", "events")
+
+    travel 5.days
+    get "/foco"
+    assert_select "[data-focus-calendar]", 0
+  end
+
   test "asks for the shifts first when there are none" do
     Shift.delete_all
     get "/foco"

@@ -3234,7 +3234,7 @@
     },
     {
       "name": "focus",
-      "description": "Planeja blocos de foco nas tarefas do dono, mostra o plano e o que não coube. O plano fica no Brain: nada vai para a agenda. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
+      "description": "Planeja blocos de foco nas tarefas do dono, mostra o plano e o que não coube. Dá o plano como arquivo de agenda, que o próprio dono importa. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
     },
     {
       "name": "gmail",

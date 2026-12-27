@@ -123,7 +123,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   due date and an effort into the owner's **shifts** (B-14), around busy time. It works earliest deadline first, with
   a buffer between meetings and a daily cap. Busy time comes from the latest calendar snapshot the agent took (a
   `gcal` source). The plan shows as a week grid next to the current calendar. An event is busy unless it is
-  `transparent` or `cancelled`, or he declined it; a calendar that is missing, old or unreadable is said on the page and in the answer.
+  `transparent` or `cancelled`, or he declined it, or it is Brain's own, a block some plan here has or had, and stands as Brain wrote it (the next plan takes its place;
+  the block that is going on stays in the way); a calendar that is missing, old or unreadable is said on the page and in the answer.
   Built with P6-02b, with nothing leaving the machine ([ADR-0032](../adr/0032-the-readings-of-foco.md)).
 - **Change** (P-12). The owner drags a block, pulls its edges or uses Ajustar, inside his shifts and off what is busy.
   Each change gives the plan another digest and has its undo.
@@ -135,7 +136,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
       (P0-07).
     - Before deleting any event, the agent re-reads it, and Brain has compared it: one with no mark, or that he moved or
       edited, is never touched (ADR-0032 item 12).
-  - **ICS**: write an `.ics` file and offer it for download, with no agent and no API.
+  - **ICS** (P6-02d): the page's link downloads the blocks still ahead as an `.ics` file, and `focus.file` gives an agent the same, with
+    no agent run, no door and no API. He imports it himself: Brain does not know whether he did, cannot undo it there, and the page says so.
 - **Sync** (P-11, owner, 2026-12-15). Auto-sync removes, by itself, the future blocks of tasks that closed: only
   events with Brain's mark, never a block whose time has started or passed. Each removal shows in the activity
   drawer with an undo. This is the one unattended calendar write D-10 allows: the manifest declares it

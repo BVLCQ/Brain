@@ -1,0 +1,9 @@
+<%# The way to his calendar: the file, made with no agent. It says it is his to import, and what Brain cannot do there. %>
+<section class="card card-border bg-base-100" aria-labelledby="focus-calendar-title" data-focus-calendar>
+  <div class="card-body items-start gap-3 text-sm">
+    <h2 id="focus-calendar-title" class="text-lg font-semibold"><%= t("focus.page.calendar.title") %></h2>
+    <%= hotkey_link_to t("focus.page.calendar.file"), page.file.href, key: "b", class: "btn btn-sm h-auto min-h-8 py-1", download: page.file.name, data: { turbo: false, command: "focus-file" } %>
+    <p class="text-muted"><%= t("focus.page.calendar.file_what") %></p>
+    <p class="text-muted" data-focus-file-undo><%= t("focus.page.calendar.file_undo") %></p>
+  </div>
+</section>
