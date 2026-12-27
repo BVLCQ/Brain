@@ -15,10 +15,16 @@ module DemoFixtures
   def after_teardown
     super
   ensure
-    @started.each { |child| Process.kill("KILL", child.pid) if child.alive? }
+    @started.each { |child| kill_if_running(child) }
     demo_folders.each { |folder| folder.ask_to_close if folder.held? && folder.proven? }
     demo_folders.each { |folder| wait_until("#{folder.path.basename} let go") { !folder.held? } }
     FileUtils.rm_rf(@base)
+  end
+
+  # One the test already killed may end between the question and the signal: gone is what this wants.
+  def kill_if_running(child)
+    Process.kill("KILL", child.pid) if child.alive?
+  rescue Errno::ESRCH
   end
 
   def demo_folders = @base.glob("brain-demo-*").select { it.lstat.directory? }.map { Brain::Demo::Folder.new(it) }
