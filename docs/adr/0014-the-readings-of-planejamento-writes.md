@@ -26,7 +26,8 @@ The domain methods were P1's. The rulings, the prototype's pick F of `planejamen
    agent alone is refused with `gate_required`, and it records no `PlanChange`, since it shapes no tree. The catalog and
    `brain://contract` still read "um agente: pode, com o sim de quem decide" for an agent alone, here and on every
    structural `plan.*` command, as they do for other owner acts already on `main`: a known mismatch with the model's
-   `gate_required`, which #315 (item 2) tracks for every such command. *Fallback:* the structural gate on it too.
+   `gate_required`, which #315 (item 2) tracks for every such command. **Corrected since** (issue 315, 2026-12-27): they
+   read "só com a aprovação do dono", and a static test compares every such word with the model. *Fallback:* the structural gate on it too.
 5. **A node's status on the JSON face takes the four canonical values only** (`ativo`, `congelado`, `depois`,
    `finalizado`). Brain 2's older names stay readable by the model, for the importer, but not by the command's schema.
    *Fallback:* the schema accepts the older names and maps them.

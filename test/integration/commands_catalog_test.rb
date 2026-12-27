@@ -72,11 +72,13 @@ class CommandsCatalogTest < ActionDispatch::IntegrationTest
   end
 
   test "states who may call a command from the autonomy policy, the one place that rule lives" do
-    entry = ->(kind) { Brain::Commands::Declaration.build("x.y", controller_path: "x", action: :y, kind:, example: {}, ui: true, **(kind == "read" ? {} : { irreversible: true })) }
+    entry = ->(kind, **options) { Brain::Commands::Declaration.build("x.y", controller_path: "x", action: :y, kind:, example: {}, ui: true, **(kind == "read" ? {} : { irreversible: true }), **options) }
 
     assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "allowed", "unattended" => "allowed" }, entry.("read").presence)
     assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "hard_signal", "unattended" => "hard_signal" }, entry.("autonomous").presence)
-    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "verdict", "unattended" => "forbidden_presence" }, entry.("owner_act").presence)
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "gate_required", "unattended" => "forbidden_presence" }, entry.("owner_act").presence)
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "verdict", "unattended" => "forbidden_presence" }, entry.("owner_act", decided: true).presence)
+    %w[ read fact autonomous door ].each { |kind| assert_raises(ArgumentError, kind) { entry.(kind, decided: true) } }
     assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "gate_required", "unattended" => "forbidden_presence" }, entry.("door").presence)
   end
 end

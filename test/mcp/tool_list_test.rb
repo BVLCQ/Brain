@@ -128,7 +128,7 @@ class McpToolListTest < ActionDispatch::IntegrationTest
 
     assert_not access.(%w[ read write ]).sees?(door), "an agent's door is gate_required whatever it sends"
     assert access.(%w[ read write relay ]).sees?(door), "a relay's door goes through with the owner's words"
-    assert access.(%w[ read write ]).sees?(owner_act), "an agent's owner act waits on a decider's yes (verdict)"
+    assert access.(%w[ read write ]).sees?(owner_act), "an agent's owner act is shown, for him to ask the owner"
     assert_not access.(%w[ read write ], "unattended").sees?(owner_act), "an Auto-sync run never does an owner act"
     assert_not access.(%w[ write ]).sees?(Brain::Commands::Catalog.find("probes.list")), "write does not imply read"
     assert_not access.(%w[ read write relay ], "system").sees?(Brain::Commands::Catalog.find("probes.create"))

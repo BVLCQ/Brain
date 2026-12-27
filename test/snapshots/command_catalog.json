@@ -111,7 +111,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -161,7 +161,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -500,7 +500,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -542,7 +542,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -590,7 +590,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -1175,7 +1175,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -1201,7 +1201,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -1249,7 +1249,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -1487,7 +1487,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -1694,7 +1694,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -1872,7 +1872,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2188,7 +2188,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2214,7 +2214,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2336,7 +2336,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2445,7 +2445,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2484,7 +2484,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2510,7 +2510,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2570,7 +2570,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2675,7 +2675,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2701,7 +2701,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2742,7 +2742,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -2768,7 +2768,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3002,7 +3002,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3197,7 +3197,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3251,7 +3251,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3300,7 +3300,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3337,7 +3337,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3374,7 +3374,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3413,7 +3413,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3450,7 +3450,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3487,7 +3487,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3570,7 +3570,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3631,7 +3631,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -3896,7 +3896,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4025,7 +4025,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4058,7 +4058,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4333,7 +4333,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4381,7 +4381,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4414,7 +4414,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4486,7 +4486,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4520,14 +4520,14 @@
       "owner": "core",
       "method": "POST",
       "path": "/execucoes/:run_id/retomada",
-      "summary": "Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.",
+      "summary": "Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono retoma, na sessão dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4561,14 +4561,14 @@
       "owner": "core",
       "method": "POST",
       "path": "/execucoes/:run_id/nova-tentativa",
-      "summary": "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.",
+      "summary": "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono refaz, na sessão dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4768,7 +4768,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4794,7 +4794,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4829,7 +4829,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4864,7 +4864,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4899,7 +4899,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -4940,7 +4940,23 @@
       },
       "schema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
         "required": [],
         "additionalProperties": false
       },
@@ -4961,7 +4977,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5029,7 +5045,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5097,7 +5113,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5123,7 +5139,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5168,7 +5184,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5194,7 +5210,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5281,7 +5297,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5326,7 +5342,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5361,7 +5377,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5437,7 +5453,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5496,7 +5512,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5548,7 +5564,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5610,7 +5626,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5636,7 +5652,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {
@@ -5685,7 +5701,7 @@
       "presence": {
         "owner": "allowed",
         "relay": "allowed",
-        "agent": "verdict",
+        "agent": "gate_required",
         "unattended": "forbidden_presence"
       },
       "schema": {

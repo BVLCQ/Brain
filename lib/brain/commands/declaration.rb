@@ -23,11 +23,14 @@ module Brain
     # `agent_only` is the other way round: a command only an agent, Auto-sync or the system may call, which its class alone
     # would let the owner (a question's asking and its applied record, D-09: the model refuses him too).
     #
+    # `decided` is true for the owner act an agent alone may do with a decider's yes (G-08), as its model's verb declares
+    # (`acts … decided: true`). Any other owner act is refused to him whatever he brings, and the catalog says that.
+    #
     # `owner_word` answers, beside the command, which decision of the owner's an agent alone or an unattended run could take
     # back by it (D-11): `:guarded` when there is one and the model stops it, which a row of an owner_word*_test.rb
     # proves, or, in words, why it can take back nothing. A command that writes and that an agent may call has one
     # (owner_word_sweep_test.rb); an owner act's class answers for it.
-    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended, :agent_only, :owner_word)
+    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended, :agent_only, :decided, :owner_word)
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
@@ -51,13 +54,14 @@ module Brain
       }.freeze
 
       def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",
-        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false, agent_only: false, owner_word: nil)
+        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false, agent_only: false, decided: false, owner_word: nil)
         kind, gate = kind.to_s, gate.to_s
         raise ArgumentError, "#{name}: a name is <area>.<verb>" unless NAME.match?(name.to_s)
         raise ArgumentError, "#{name}: kind is one of #{KINDS.join(", ")}" unless KINDS.include?(kind)
         raise ArgumentError, "#{name}: gate is one of #{GATES.join(", ")}" unless GATES.include?(gate)
         raise ArgumentError, "#{name}: a read has no inverse and is never irreversible" if kind == "read" && (inverse || irreversible)
         raise ArgumentError, "#{name}: a command that writes declares its inverse, or why it is irreversible (R11, irreversible: true, the reason in the locale)" if kind != "read" && inverse.present? == (irreversible == true)
+        raise ArgumentError, "#{name}: a decider's yes backs an owner act alone" if decided && kind != "owner_act"
         raise ArgumentError, "#{name}: ui is true, or false and the reason there is no control is in the locale" unless ui == true || ui == false
         raise ArgumentError, "#{name}: the example is the params of a valid call" unless example.is_a?(Hash)
         raise ArgumentError, "#{name}: owner_word is :guarded, or why the command takes nothing of the owner's back" unless owner_word.nil? || owner_word == :guarded || owner_word.is_a?(String) && owner_word.present?
@@ -69,7 +73,7 @@ module Brain
         new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
           params:, scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
           summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s, attended: attended == true,
-          agent_only: agent_only == true, owner_word:)
+          agent_only: agent_only == true, decided: decided == true, owner_word:)
       end
 
       def self.normalize(name, params)
@@ -137,9 +141,22 @@ module Brain
       private :property
 
       # Who may call it, by the voices spec/03 §7 reads: `allowed`, an F-06 code (the refusal), or what a request can
-      # still add: `hard_signal` (an Evidence the model checks) or `verdict` (a decider's yes).
+      # still add: `hard_signal` (an Evidence the model checks) or `verdict` (a decider's yes, for the act that takes one).
+      # presence_words_test.rb holds every one of them to what the model answers.
       def presence
-        VOICES.to_h { [ it, read? ? "allowed" : (refused_voice(it) || Autonomy::Policy.cell(kind, it).to_s) ] }
+        VOICES.to_h { [ it, read? ? "allowed" : (refused_voice(it) || word_for(it)) ] }
+      end
+
+      def word_for(voice)
+        cell = Autonomy::Policy.cell(kind, voice)
+        cell == :verdict && !decided ? "gate_required" : cell.to_s
+      end
+      private :word_for
+
+      # Whether the command layer refuses the voice before anything is read, whatever the call brings (Commandable). A voice
+      # no caller of a command speaks with is refused.
+      def refused_outright?(voice)
+        VOICES.exclude?(voice) || !read? && (refused_voice(voice) || Autonomy::Policy.cell(kind, voice)).is_a?(String)
       end
 
       # The refusal this command adds to its class's for a voice, or nil.

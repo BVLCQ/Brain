@@ -16,10 +16,10 @@ module BrainMcp
     def relay? = scopes.include?("relay")
 
     # Read-only by default (F-03): a read needs `read` and a change `write`, never implied by one another. A write is shown
-    # unless the catalog's presence row refuses the token's voice outright (an Auto-sync run's owner act, an agent's door
-    # without `relay`); one that waits on evidence or a decider's yes is shown, and the model judges it.
+    # unless its class refuses the token's voice outright (an Auto-sync run's owner act, an agent's door without `relay`).
+    # An agent's owner act is shown, though the row says it waits on the owner: he learns there what to ask for.
     def sees?(entry)
-      scopes.include?(entry.declaration.required_scope) && !Brain::Error::CODES.key?(entry.presence.fetch(voice, "forbidden_presence"))
+      scopes.include?(entry.declaration.required_scope) && !entry.declaration.refused_outright?(voice)
     end
   end
 end

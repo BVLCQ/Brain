@@ -120,7 +120,7 @@ class CommandPresenceTest < ActionDispatch::IntegrationTest
     assert_equal %w[ batches.bake batches.discard batches.list ], listed.keys
     assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "allowed", "unattended" => "allowed" }, listed["batches.list"])
     assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "allowed", "unattended" => "allowed" }, listed["batches.bake"])
-    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "verdict", "unattended" => "forbidden_presence" }, listed["batches.discard"])
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "gate_required", "unattended" => "forbidden_presence" }, listed["batches.discard"])
 
     turn_off_test_extension
     assert_empty rows.(Brain::Commands::Catalog.entries)

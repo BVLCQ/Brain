@@ -536,7 +536,7 @@ declarative extension is `reports`.
 - Configurações › Extensões › Modo desenvolvedor, after a typed "ok". Off by default. Turning it on is the command
   `settings.developer_mode_on` behind the `typed_consent` gate (P3-04): Ligar (`m`) opens the gate's dialog, where the
   owner types "ok", or an agent relays his own "ok" as the quote. It runs `Preference#turn_on_developer_mode(typed:)`,
-  an owner act; anyone present turns it off (`settings.developer_mode_off`). P3-14 put the switch on Extensões; P8-06
+  an owner act; anyone present turns it off (`settings.developer_mode_off`), an agent with its `prov` and `source`. P3-14 put the switch on Extensões; P8-06
   moves it to its own screen, Modo desenvolvedor (one editor per fact), where Ligar (`m`) opens the same gate, and
   Extensões' card links there (`m`). The native extensions it lets run are on that screen too.
 - They load only from `<data>/extensions-dev/`. They are never installed from a URL, a zip or the store.

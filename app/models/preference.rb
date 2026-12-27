@@ -59,7 +59,8 @@ class Preference < ApplicationRecord
 
     transaction do
       update!(developer_mode: true)
-      track_event :developer_mode_enabled, prov:, source:
+      # In parentheses: a call that ended in `source:` would take the next line for its value.
+      track_event(:developer_mode_enabled, prov:, source:)
       Extension::Natives.developer_mode_on
     end
   end
@@ -68,7 +69,7 @@ class Preference < ApplicationRecord
   def turn_off_developer_mode(prov: nil, source: nil)
     transaction do
       update!(developer_mode: false)
-      track_event :developer_mode_disabled, prov:, source:
+      track_event(:developer_mode_disabled, prov:, source:)
       Extension::Natives.turn_off_all(prov:, source:)
     end
   end

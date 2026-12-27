@@ -5,7 +5,8 @@
 class Configurations::DeveloperModesController < Configurations::BaseController
   command "settings.developer_mode_on", on: :create, kind: :owner_act, gate: :typed_consent, inverse: "settings.developer_mode_off",
     ui: true, example: {}
-  command "settings.developer_mode_off", on: :destroy, kind: :fact, owner_word: "closes, the safe side (ADR-0003): only he turns it on", irreversible: true, ui: true, example: {}
+  command "settings.developer_mode_off", on: :destroy, kind: :fact, owner_word: "closes, the safe side (ADR-0003): only he turns it on", irreversible: true, ui: true,
+    params: Brain::Commands::Declaration::PROVENANCE, example: {}
 
   def show
     @developer_mode = Preference.current.developer_mode
@@ -25,11 +26,16 @@ class Configurations::DeveloperModesController < Configurations::BaseController
   end
 
   def destroy
-    Preference.current.turn_off_developer_mode
+    Preference.current.turn_off_developer_mode(**provenance)
     respond_with_summary t("configurations.developer_modes.destroy.turned_off")
   end
 
   private
+    # The owner's page never states a provenance (a browser cannot assert it); an agent's comes with its call.
+    def provenance
+      Current.presence == "owner" ? {} : params.permit(:prov, :source).to_h.symbolize_keys.compact_blank
+    end
+
     def respond_with_summary(summary)
       respond_to do |format|
         format.html { redirect_to settings_developer_mode_path, status: :see_other, notice: summary }

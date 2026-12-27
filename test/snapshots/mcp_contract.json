@@ -1282,7 +1282,7 @@
       },
       {
         "name": "brain_runs",
-        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
+        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono retoma, na sessão dele.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono refaz, na sessão dele.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -2191,7 +2191,7 @@
       },
       {
         "name": "brain_runs",
-        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
+        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono retoma, na sessão dele.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono refaz, na sessão dele.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {

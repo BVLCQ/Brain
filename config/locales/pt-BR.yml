@@ -4227,8 +4227,8 @@ pt-BR:
         update: "Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. Não tem Desfazer. É do dono: um agente só repassa a fala dele."
       runs:
         show: "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro."
-        retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo."
-        resume: "Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava."
+        retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono refaz, na sessão dele."
+        resume: "Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono retoma, na sessão dele."
         cancel: "Cancela um job antes do próximo passo; o passo que está rodando termina antes."
   mcp:
     instructions: >-
@@ -4361,7 +4361,7 @@ pt-BR:
       presence:
         allowed: "pode"
         hard_signal: "pode, com a evidência de um sinal forte"
-        verdict: "pode, com o sim de quem decide"
+        verdict: "pode, com o sim do decisor; sem decisor, vira proposta ao dono"
         gate_required: "só com a aprovação do dono"
         forbidden_presence: "não pode"
       params_label: "Parâmetros"

@@ -125,7 +125,7 @@ Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprova
 Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_doors.export`
@@ -133,7 +133,7 @@ Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu,
 Exporta um objetivo (kind “goal”, com o código dele em subject) ou o que uma extensão ligada traz (sem subject; um kind desconhecido é recusado com a lista dos que há agora) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Não recebe a pasta do computador: só o dono escolhe, a geral ou a de um objetivo. Sem drive, vai ao Drive se a última desse registro foi. Com drive (o link de uma pasta do Google Drive, só uma que o dono já deu para esse registro; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `kind` (texto, obrigatório), `subject` (texto), `local` (sim ou não), `drive` (texto)
 
 ### `brain_doors.export_drop`
@@ -141,7 +141,7 @@ Exporta um objetivo (kind “goal”, com o código dele em subject) ou o que um
 Tira uma exportação da espera pelo Drive. O que já está lá fica como está.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `export_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_doors.export_send`
@@ -197,7 +197,7 @@ Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de 
 Pede ao agente conectado para processar a caixa de entrada agora (Pedir ao agente agora), com as mesmas restrições da rodada do Auto-sync: só as ferramentas do Brain, sem terminal, sem bandeira de atalho. O dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_inbox.archive`
@@ -221,7 +221,7 @@ Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entre
 Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, copiando: cada arquivo fica onde está, e o mesmo conteúdo não é gravado de novo. Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que veio e o que não veio.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `paths` (lista, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_inbox.discard`
@@ -253,7 +253,7 @@ Lista os originais da caixa de entrada, os mais antigos primeiro: tipo, chegada,
 Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões, se o disco dele estiver ligado; num disco exFAT ou FAT (quase todo pendrive) o desfazer não o devolve, e o arquivo passa a existir só no Brain (one_way): diga isso ao dono antes, e que copiar (capture) o deixa no disco; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked), como um arquivo vazio de um disco exFAT ou FAT (empty). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `paths` (lista, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_inbox.note`
@@ -303,7 +303,7 @@ Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com
 Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15).
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho)
 
 ### `brain_memory.conversation_rename`
@@ -311,7 +311,7 @@ Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, 
 Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15).
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho), `title` (texto, obrigatório)
 
 ### `brain_memory.conversations_list`
@@ -343,7 +343,7 @@ Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as 
 Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele — a chave vai pelo stdin, nunca por flag. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `mode` (none | embed | full, obrigatório), `provider` (texto), `secret` (texto), `base_url` (texto), `model` (texto)
 
 ### `brain_memory.model_show`
@@ -367,7 +367,7 @@ Só no modo completo: lista os modelos mentais do Brain (um por objetivo e proje
 Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `ids` (lista)
 
 ### `brain_memory.models_sync`
@@ -375,7 +375,7 @@ Só no modo completo, com os modelos mentais ligados: pede ao servidor que escre
 Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_memory.provider_set`
@@ -383,7 +383,7 @@ Só no modo completo, com os modelos mentais ligados: cria os modelos do catálo
 Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `slot` (llm | embeddings | reranker | decider, obrigatório), `provider` (texto), `secret` (texto), `base_url` (texto), `model` (texto)
 
 ### `brain_memory.rebuild`
@@ -391,7 +391,7 @@ Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e 
 Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `digest` (texto, obrigatório)
 
 ### `brain_memory.recall`
@@ -415,7 +415,7 @@ Só no modo completo da memória: o LLM da memória responde à pergunta com o q
 Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequência de verificação, num job ao vivo. Reparar nunca instala. Um job de memória por vez.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_memory.slot_test`
@@ -423,7 +423,7 @@ Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequê
 Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o slot tem um (o decisor não passa por ele), e roda a prova que o slot realmente tem. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `slot` (llm | embeddings | reranker | decider, obrigatório)
 
 ### `brain_memory.sync`
@@ -431,7 +431,7 @@ Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o s
 Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_memory.update`
@@ -439,7 +439,7 @@ Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e a
 Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. Não tem Desfazer. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ## brain_people
@@ -465,7 +465,7 @@ Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pes
 Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `person_id` (o código do registro, no caminho), `into` (texto, obrigatório), `why` (texto)
 
 ### `brain_people.resolve`
@@ -499,7 +499,7 @@ Adiciona um entregável a um projeto: título, prazo e peso no progresso.
 Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `title` (texto, obrigatório), `horizon` (texto), `why` (texto), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.add_project`
@@ -507,7 +507,7 @@ Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele o
 Cria um projeto sob um objetivo, com um dono opcional. Mudança estrutural, com motivo.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `goal_id` (o código do registro, no caminho), `title` (texto, obrigatório), `owner` (texto), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.close_goal`
@@ -515,7 +515,7 @@ Cria um projeto sob um objetivo, com um dono opcional. Mudança estrutural, com 
 Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `goal_id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.close_project`
@@ -523,7 +523,7 @@ Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz v
 Fecha um projeto (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `project_id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.declare_progress`
@@ -531,7 +531,7 @@ Fecha um projeto (status finalizado). Mudança estrutural, com motivo; desfaz vo
 Declara o progresso de um objetivo ou projeto, de 0 a 100, com nota: fica ao lado do calculado, nunca no lugar dele. Só o dono, ou repassado.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `node_id` (o código do registro, no caminho), `pct` (inteiro, obrigatório), `note` (texto)
 
 ### `brain_planning.remove_goal`
@@ -539,7 +539,7 @@ Declara o progresso de um objetivo ou projeto, de 0 a 100, com nota: fica ao lad
 Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código não vai para outro, e desfazer traz de volta o objetivo e tudo o que saiu com ele.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.remove_project`
@@ -547,7 +547,7 @@ Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cit
 Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código não vai para outro, e desfazer traz de volta o projeto e os entregáveis que saíram com ele.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.retract_progress`
@@ -555,7 +555,7 @@ Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança 
 Retira o progresso declarado que vale hoje de um objetivo ou projeto; o anterior volta a valer.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `node_id` (o código do registro, no caminho)
 
 ### `brain_planning.revise_deliverable`
@@ -571,7 +571,7 @@ Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um 
 Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `horizon` (texto), `why` (texto), `status` (ativo | congelado | depois | finalizado), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.revise_project`
@@ -579,7 +579,7 @@ Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, 
 Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o que não muda não grava nada.
 
 - escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `owner` (texto), `status` (ativo | congelado | depois | finalizado), `reason` (texto), `evidence` (texto)
 
 ### `brain_planning.set_deliverable`
@@ -683,7 +683,7 @@ Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain most
 Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar, mudar o prazo). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `proposal_id` (o código do registro, no caminho), `how` (texto), `effort` (texto)
 
 ### `brain_review.propose`
@@ -699,7 +699,7 @@ Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir
 Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono.
 
 - escopo write · ato do dono · portão: com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `proposal_id` (o código do registro, no caminho), `reason` (texto)
 
 ### `brain_review.answer`
@@ -707,7 +707,7 @@ Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência no
 Responde uma pergunta do agente, com uma das opções ou com as palavras do dono (resposta livre). Só o dono responde; o Auto-sync nunca.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `question_id` (o código do registro, no caminho), `answer` (texto, obrigatório)
 
 ### `brain_review.applied`
@@ -747,7 +747,7 @@ Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o d
 Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `question_id` (o código do registro, no caminho), `answer` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_review.retract_answer`
@@ -755,7 +755,7 @@ Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplica
 Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo; a pergunta volta a esperar o dono.
 
 - escopo write · ato do dono · portão: com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `question_id` (o código do registro, no caminho), `reason` (texto)
 
 ### `brain_review.accept_batch`
@@ -763,7 +763,7 @@ Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo
 Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `codes` (lista)
 
 ### `brain_review.queue`
@@ -781,23 +781,23 @@ A fila da Revisão como o agente lê: o que espera o dono e as perguntas respond
 Cancela um job antes do próximo passo; o passo que está rodando termina antes.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `run_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte), `source` (texto)
 
 ### `brain_runs.resume`
 
-Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.
+Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono retoma, na sessão dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `run_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte), `source` (texto)
 
 ### `brain_runs.retry`
 
-Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.
+Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono refaz, na sessão dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `run_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte), `source` (texto)
 
 ### `brain_runs.show`
@@ -831,7 +831,7 @@ Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem
 Roda uma rodada do Auto-sync agora (Sincronizar agora), com os passos de sempre, como um job ao vivo. O dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_settings.auto_sync_time_add`
@@ -839,7 +839,7 @@ Roda uma rodada do Auto-sync agora (Sincronizar agora), com os passos de sempre,
 Acrescenta um horário para o Auto-sync rodar (HH:MM, no fuso da máquina), até 12. Só o dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `time` (texto, obrigatório)
 
 ### `brain_settings.auto_sync_time_remove`
@@ -847,7 +847,7 @@ Acrescenta um horário para o Auto-sync rodar (HH:MM, no fuso da máquina), até
 Tira um horário da lista do Auto-sync. Só o dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `time` (texto, obrigatório)
 
 ### `brain_settings.auto_sync_update`
@@ -855,7 +855,7 @@ Tira um horário da lista do Auto-sync. Só o dono presente, ou retransmitido co
 Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida quando a máquina dormiu (catch_up); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `enabled` (sim ou não), `catch_up` (sim ou não)
 
 ### `brain_settings.credential_set`
@@ -863,7 +863,7 @@ Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida 
 Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar. Se o servidor de memória já está nesta máquina e usa essa chave, ele é recriado com a nova num job ao vivo.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `slot` (o código do registro, no caminho), `secret` (texto, obrigatório)
 
 ### `brain_settings.developer_mode_off`
@@ -872,14 +872,14 @@ Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Q
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: nenhum
+- Parâmetros: `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_settings.developer_mode_on`
 
 Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.
 
 - escopo write · ato do dono · portão: o dono digita o ok
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_settings.door_off`
@@ -895,7 +895,7 @@ Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege
 Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato; só o backup, depois de ligado, roda sozinho toda semana.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `door` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_settings.egress`
@@ -911,7 +911,7 @@ Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nov
 Devolve a uma página a tecla que o Brain dá a ela.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `page` (o código do registro, no caminho)
 
 ### `brain_settings.number_key_set`
@@ -919,7 +919,7 @@ Devolve a uma página a tecla que o Brain dá a ela.
 Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `page` (o código do registro, no caminho), `number` (1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0)
 
 ### `brain_settings.profile_apply`
@@ -927,7 +927,7 @@ Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não ve
 Aplica a mudança proposta no perfil. Ato do dono.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_settings.profile_discard`
@@ -935,7 +935,7 @@ Aplica a mudança proposta no perfil. Ato do dono.
 Descarta a mudança proposta no perfil; o perfil fica como está. Ato do dono.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: nenhum
 
 ### `brain_settings.profile_propose`
@@ -951,7 +951,7 @@ Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil a
 Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose).
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `name` (texto), `role` (texto), `email` (texto), `about` (texto)
 
 ### `brain_settings.repository_add`
@@ -959,7 +959,7 @@ Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o no
 Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `path` (texto, obrigatório)
 
 ### `brain_settings.repository_remove`
@@ -967,7 +967,7 @@ Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a 
 Para de acompanhar um repositório.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho)
 
 ### `brain_settings.rule_withdraw`
@@ -983,7 +983,7 @@ Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como s
 Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `days` (seg-sex | seg-sab | todos | 1 | 2 | 3 | 4 | 5 | 6 | 7, obrigatório), `start_time` (texto, obrigatório), `end_time` (texto, obrigatório)
 
 ### `brain_settings.shift_remove`
@@ -991,7 +991,7 @@ Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, tod
 Tira um turno da rotina.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho)
 
 ### `brain_settings.show`
@@ -1007,7 +1007,7 @@ Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas
 Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), o que ler (target), numa linha das palavras do dono, janela (12h, 2d, 1w; no máximo 14 dias) e as ferramentas de leitura. Só o dono presente muda as fontes.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `kind` (texto, obrigatório), `target` (texto), `name` (texto, obrigatório), `window` (texto), `read_tools` (lista)
 
 ### `brain_settings.source_remove`
@@ -1015,7 +1015,7 @@ Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), o que ler (ta
 Tira uma fonte da lista: ela não é mais lida.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho)
 
 ### `brain_settings.source_update`
@@ -1023,7 +1023,7 @@ Tira uma fonte da lista: ela não é mais lida.
 Edita uma fonte: o que ler (target; em branco, volta a não dito), a janela, as ferramentas de leitura (a lista inteira) e se ela é lida (enabled).
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `id` (o código do registro, no caminho), `target` (texto), `window` (texto), `read_tools` (lista), `enabled` (sim ou não)
 
 ### `brain_settings.theme_set`
@@ -1031,7 +1031,7 @@ Edita uma fonte: o que ler (target; em branco, volta a não dito), a janela, as 
 Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro).
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `theme` (auto | brain | brain-dark, obrigatório)
 
 ## brain_sources
@@ -1075,7 +1075,7 @@ Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela dest
 Confirma o prazo que o agente sugeriu, dito em due (se já é outro, é recusado): deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `due` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.drop`
@@ -1083,7 +1083,7 @@ Confirma o prazo que o agente sugeriu, dito em due (se já é outro, é recusado
 Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele.
 
 - escopo write · ato do dono · portão: com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `reason` (texto), `duplicate_of` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.merge`
@@ -1091,7 +1091,7 @@ Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual
 Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono, e nunca une as que o dono disse que são duas.
 
 - escopo write · ato do dono · portão: confirmar
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim do decisor; sem decisor, vira proposta ao dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `into` (texto, obrigatório), `title` (texto), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.move`
@@ -1123,7 +1123,7 @@ Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 
 Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.reopen`
@@ -1131,7 +1131,7 @@ Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só 
 Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele.
 
 - escopo write · ato do dono · portão: com o motivo
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.unpark`
@@ -1139,7 +1139,7 @@ Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). S�
 Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele.
 
 - escopo write · ato do dono · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.update`

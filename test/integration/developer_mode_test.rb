@@ -119,4 +119,29 @@ class DeveloperModeTest < ActionDispatch::IntegrationTest
     get settings_extensions_path
     assert_select "article[data-extension=forno_painel]", count: 0
   end
+
+  test "takes no provenance from the owner's page" do
+    acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }
+
+    delete settings_developer_mode_path, params: { prov: "observado", source: "SRC-0001" }
+    assert_redirected_to settings_developer_mode_path
+    assert_equal [ "owner", *Eventable::DEFAULT_PROVENANCE["owner"] ],
+      Event.where(action: "preference_developer_mode_disabled").sole.then { [ it.presence, it.prov, it.source ] }
+  end
+
+  test "is turned off by an agent alone that says where its fact comes from, and by none that does not" do
+    acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }
+    token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read write ]) }.token
+    off = ->(**params) { delete settings_developer_mode_path(format: :json), params:, as: :json, headers: { "Authorization" => "Bearer #{token}" } }
+
+    off.call
+    assert_equal [ "validation", "prov" ], response.parsed_body["error"].values_at("code", "field")
+    assert Preference.current.reload.developer_mode
+
+    off.call(prov: "observado", source: "SRC-0001")
+    assert_response :success
+    assert_not Preference.current.reload.developer_mode
+    assert_equal [ [ "preference_developer_mode_enabled", "owner", *Eventable::DEFAULT_PROVENANCE["owner"] ], [ "preference_developer_mode_disabled", "agent", "observado", "SRC-0001" ] ],
+      Event.where("action LIKE 'preference_developer_mode_%'").order(:id).pluck(:action, :presence, :prov, :source)
+  end
 end

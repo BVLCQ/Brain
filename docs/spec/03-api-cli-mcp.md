@@ -32,7 +32,10 @@ One command layer with three faces (F-01). The design and its reasons are in
     `owner_act`, `door`, `approval`). **Who may call it is not declared: it is `Autonomy::Policy`'s row for the kind**,
     which the catalog shows as `presence`. The one narrowing a command may add is `attended: true`, for a command its
     class would let Auto-sync call and its model refuses to an unattended run (`questions.drop`, P3-08): the catalog
-    then shows `unattended` as `forbidden_presence`, and the command layer refuses it before anything is read;
+    then shows `unattended` as `forbidden_presence`, and the command layer refuses it before anything is read. An owner act
+    an agent alone may do with a decider's yes says `decided: true` (`actions.merge`, G-08), as its model's verb does; any
+    other owner act shows `agent` as `gate_required`, which is what the model answers (#315). That changes what is said, and
+    never who may. `test/static/presence_words_test.rb` calls every command as each voice and compares;
   - the gate kind (`none`, `confirm`, `exact_payload`, `structural`, `reason`, `typed_consent`), which the command layer
     asks for before the action runs ([`04`](04-ui.md) §5, P3-04): the owner's page answers it in the gate's dialog, with a
     one-time ticket under the body's `gate` key, beside the params and never judged by the schema; an agent relaying him
@@ -72,8 +75,9 @@ One command layer with three faces (F-01). The design and its reasons are in
   `summary`, `kind`, `gate`, `requires` (the token scope: `read` or `write`), `presence` (by voice, below), `schema`,
   `inverse`, `irreversible`, `example` and `ui`. It is the single source for the CLI, the MCP `describe` action and the
   agent skill. `presence` gives, for `owner`, `relay`, `agent` and `unattended`, one of: `allowed`; `hard_signal`
-  (allowed on an Evidence of a hard-signal kind, D-01); `verdict` (allowed with a decider's yes, G-08); or the F-06 code
-  that refuses it.
+  (allowed on an Evidence of a hard-signal kind, D-01); `verdict` (allowed with a decider's yes, G-08: `actions.merge` alone);
+  or the F-06 code that refuses it. An `allowed` command may still refuse an agent for what the call names (what the owner
+  decided, D-11; an opportunity's stage), and its summary says so.
 
 ## 2. JSON shapes
 
@@ -396,8 +400,9 @@ class alone, as every command's is (`config/initializers/refusals_out_of_the_log
     differences `test/import/allowed_differences.yml` lists with their reasons.
 - **Read-only by default.** A connection without the `write` scope sees read actions only. The tool list shows each
   token the actions it holds the scope for (`read` for a read, `write` for a change, never implied), minus those its
-  voice is refused outright by the catalog's `presence` row: an agent without `relay` sees no door or approval, an
-  Auto-sync run no owner act. A write that waits on evidence or a decider's yes is shown, and the model judges it.
+  voice is refused outright by the command's class: an agent without `relay` sees no door or approval, an Auto-sync run no
+  owner act. A write that waits on evidence or a decider's yes is shown, and the model judges it; so is an agent's owner act,
+  whose `presence` says it waits on the owner.
   `quote` is in the schema only for a `relay` token, on a group that writes. A group with nothing to show is not
   listed. A call to an action the token does not see is still dispatched, so the command layer refuses it exactly as
   the JSON face does (`forbidden_presence`, `gate_required`).
