@@ -70,7 +70,7 @@ class PlanningTest < ApplicationSystemTestCase
     assert_selector "[data-goal-wins]"
 
     click_link "Exportar"
-    assert_selector "[data-goal-export]", text: "nenhuma pasta escolhida"
+    assert_selector "[data-goal-export] [data-export-folder]", text: "a pasta geral das exportações"
 
     click_link "← Planejamento"
     assert_selector "h1", text: "Planejamento"
