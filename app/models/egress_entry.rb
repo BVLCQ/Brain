@@ -28,7 +28,9 @@ class EgressEntry < ApplicationRecord
   validates :payload_digest, presence: true, if: :door_run?
   validates :kind, inclusion: { in: Doors::Attempt::KINDS.keys }, if: :door_run?
   validates :presence, inclusion: { in: Current::PRESENCES }, if: :door_run?
-  validates :harness, :approval, presence: true, if: :door_run?
+  validates :harness, presence: true, if: :door_run?
+  # Only what Auto-sync does by itself has nobody's yes to that payload (P-11): his consent to the door was to it.
+  validates :approval, presence: true, if: -> { door_run? && presence != "unattended" }
   validate :purpose_is_on_the_list, :tools_are_a_list, :door_columns_are_a_door_runs_alone
 
   scope :local, -> { where(classification: "local") }

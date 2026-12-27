@@ -6,9 +6,9 @@
 # `update`. With no agent available every other step runs and the round says "agente indisponível".
 #
 # The routine never approves, sends, publishes or writes the calendar (D-10): its token is unattended, and the policy
-# refuses each of those to it; the one calendar write (step 4, P-11) comes with the `focus` extension. Steps whose owner is
-# not built yet (focus) are skipped and say so; the extension-owned ones (git_repos' fetch, the memory
-# provider's sync) are skipped while their extension is off.
+# refuses each of those to it. The one calendar write (step 4, P-11) is the action the `focus` extension's door declares, and he may
+# turn it off on Foco. The extension-owned steps (git_repos' fetch, focus's removal, the memory provider's sync) are skipped while
+# their extension is off.
 module AutoSync
   KIND = "auto_sync"
 
@@ -30,7 +30,7 @@ module AutoSync
         AutoSync.extension_routines.each do |extension, routine|
           step(AutoSync.step_key(extension, routine), idempotent: AutoSync.routine_idempotent?(extension, routine), owner: extension) { AutoSync::Steps.routine(extension, routine) }
         end
-        step(:focus, idempotent: true, owner: "focus") { AutoSync::Steps.focus }
+        step(:focus, idempotent: true, owner: "focus") { |run| AutoSync::Steps.focus(run) }
         step(:memory, idempotent: true, owner: "hindsight") { AutoSync::Steps.memory }
         step(:exports, idempotent: true) { AutoSync::Steps.exports }
         step(:backup, idempotent: true) { AutoSync::Steps.backup }

@@ -105,6 +105,39 @@ make a plan or throw one away, and what a change by hand may do. The options are
 22. **The page says "não sabe", not "nenhum", when a cut send asked for blocks and no look found any,** and names each block asked for, an older plan's too, until its time comes.
     - *Fallback:* only the last send's line says that it was cut.
 
+23. **A block is spared when it would begin while the agent may still be at work:** 30 minutes, the longest a session lasts. P-11 spares one that has
+    begun, and Brain cannot stop an agent halfway through a turn. That block stays in the calendar. The prompt of the turn that deletes asks for the hour again
+    too (ADR-0003 Amendment), but the agent has no clock of Brain's, so the 30 minutes are what holds.
+    - *Fallback:* only the hour at the start of the turn counts.
+24. **Brain takes out by itself only what item 21 lets it take out with his yes:** an event with the mark alone (P-11's words) is not enough. What he
+    changed, a copy, and a file's events stay.
+    - *Fallback:* any event exactly as Brain writes them comes out.
+25. **A block he put back is his choice, for good.** After Desfazer no later round takes it out, though its task is still closed, and also when he
+    reopens the task and closes it again. The plan's own send leaves it too.
+    - *Fallback:* closing the task again takes it out.
+26. **Desfazer is on each block.** The pick has one link for the card; each block is a removal of its own in the activity drawer, so the card shows the
+    same one there. One he put back by hand, in the calendar itself, is recorded once and not taken out again.
+    - *Fallback:* one Desfazer for all the blocks of the last round.
+27. **The switch is on by default, on Foco's card and nowhere else** (one editor per fact). It is kept with Auto-sync's settings, and Auto-sync itself off means no
+    round, so nothing leaves either. A door he had consented to before asks him again, since what it may do has grown.
+    - *Fallback:* off until he turns it on.
+28. **A plan's send and its file leave out the blocks of closed tasks,** or the next Pôr na agenda would write again what a round took out. The plan
+    itself does not change. While the switch and Auto-sync are on, a block of a closed task does not bring the plan to Revisão.
+    - *Fallback:* the plan is sent whole.
+29. **What nobody knows is said, and a removal is recorded only when a look, after the turn that deletes, does not find the event.** An agent may answer
+    before the calendar does, or say it took out what it did not, so its word about itself is not kept as true. One found gone after a round that was cut
+    may have been deleted by him meanwhile; its line says that Brain asked, did not see it leave, and later saw that it was gone. It has the same Desfazer.
+    **The next round looks for every block whose end nobody knows, whether or not it may come out still:** he may have reopened the task, or the block's
+    hour come, and it left all the same. That look deletes nothing. A calendar slow to forget is given a second look: a block the agent said it took out
+    and the last look still finds as Brain wrote it is recorded when the next look does not find it, with that same line, since he may have deleted it after the warning.
+    An event he restores unchanged while its end is open and its task is closed is taken out again, with a line and a Desfazer: Brain cannot tell it from one
+    that never left. The page promises a look only while a round can make it.
+    - *Fallback:* only what that very run confirmed is recorded.
+30. **Brain forgets a block only by an agent that knew it.** An agent that never read these events in a run of the door is not asked to take them out, and a
+    round's look that finds none of them, nor any other event the door knows, is taken for another account's calendar: the step warns and nothing is
+    forgotten. When it was he who deleted the last ones by hand, the warning comes back each round until their hour or his next send, whose look is believed. The card says meanwhile that the last look did not find them, and names Atualizar a agenda.
+    - *Fallback:* a look is always believed.
+
 ## Consequences
 
 - The public API reads the owner's tasks, his shifts and the last reading of a kind of source; it still writes none of them.

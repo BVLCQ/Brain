@@ -86,7 +86,8 @@ refused, saying that a send of this content is under way, and records and spends
 **A calendar's events** (P6-02c, `Doors::Calendar`) are the payload kind `calendar_events`: what to create and what to take out, each with
 its mark; one to create that Brain left there before has its id too, and is written again only when it is gone. One to take out is an event whose id
 Brain recorded when it was written (`written`, in the attempt's report): an id that only a look brought is refused. It takes turns under one yes.
-The first one always looks (`calendar_look` in the register): it has only the tools that read, and spends nothing. One that acts has only the
+The first one always looks (`calendar_look` in the register): it has only the tools that read, and spends nothing. The one with
+nobody present (§3 Sync, `calendar_removal`) only deletes, under no yes. One that acts has only the
 tools of what it does, and is handed only what the look found still to do, as much as one prompt holds; the last of them spends the yes. The answer's
 events are compared one by one with the payload, by their text and by all he can change in an event (guests, repetition, place, video call,
 colour, reminders, attachments, who sees it, whether it is busy); Brain keeps their ids, marks and digests, never a title, but for a marked event that the
@@ -156,12 +157,38 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
       edited, is never touched (ADR-0032 item 12).
   - **ICS** (P6-02d): the page's link downloads the blocks still ahead as an `.ics` file, and `focus.file` gives an agent the same, with
     no agent run, no door and no API. He imports it himself: Brain does not know whether he did, cannot undo it there, and the page says so.
-- **Sync** (P-11, owner, 2026-12-15). Auto-sync removes, by itself, the future blocks of tasks that closed: only
-  events with Brain's mark, never a block whose time has started or passed. Each removal shows in the activity
-  drawer with an undo. This is the one unattended calendar write D-10 allows: the manifest declares it
-  (`unattended: [remove_closed]`, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) Amendment), and it is a read
-  run then a delete run that re-checks the mark and that the start is still in the future. With no agent the step is
-  skipped and says so.
+- **Sync** (P-11, owner, 2026-12-15; P6-02f, `Doors::Calendar::Removal`). Auto-sync removes, by itself, the future blocks of tasks that
+  closed: done, dropped or merged (P-12). This is the one unattended calendar write D-10 allows: the manifest declares it
+  (`unattended: [remove_closed]`, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) Amendment), and the door's consent covers it.
+  - It is a run that looks, then runs that delete, then one that looks again, each with only the tools it needs. The one that deletes has
+    `get_event` and `delete_event` alone: it lists nothing, so it reads no invitation of anybody's. Only an event this Brain recorded as it wrote it, and
+    that the look read back as it was written, is taken out. What he changed stays, and so does a block that begins within the next 30 minutes, the
+    longest an agent works; the agent is asked to look at the hour again too.
+  - Before each turn that deletes, Brain asks again which tasks are closed, what the hour is, whether he left it on or cancelled the round, whether the
+    same agent is at the door and whether another job began: a task reopened meanwhile keeps its block.
+  - **The last look decides, not the agent that deletes.** Only a block that a look no longer finds is recorded as out, whatever the turn that
+    deletes said. One the agent said it took out and is still there, and a count of Brain's events that is not the one that should be, end the step
+    in a warning. When the last look says nothing, Brain does not know, and the next round finds out.
+  - **What nobody knows is followed from what was asked for, not from what is still to take out.** The next round looks for each such block, by its id, also
+    when its task was reopened or its hour came, and deletes none that is not listed any more. One the agent said it took out and the last look still found
+    as Brain wrote it gets a second look, which settles it: gone by then, its line says so and not that Auto-sync took it. The days whose events the agent
+    lists stay the same: from today to the last one a send reached.
+  - **An agent that never read those events is not asked**: another agent has another connector, maybe on another account. And when a look finds none of
+    the events it asked for and no other the door knows, Brain takes it for another account's calendar: it says so and forgets nothing.
+  - It never works beside a send, one that waits included, a restore, an import or an update. With the door shut, Foco off, the action turned off,
+    no agent, or no block to take out, no agent is asked for anything, and the step says why.
+  - Each block that left is an event of its plan (`focus_removed`), in the activity drawer with an undo of its own. Desfazer writes that very
+    block again, and that click is the approval (P-13): it is a send, refused once the block's hour came, and the block he put back is not taken out
+    again. An agent alone and a run with nobody present cannot undo it.
+  - What a round asks for is kept before the agent starts. A round that was cut says that it does not know, and the next one looks first, asks only
+    for what is still there, and records what left meanwhile as found gone.
+  - With Auto-sync itself off no round comes, so a plan whose old blocks are to leave waits in Revisão, as it does with the action off. A restore is
+    refused while a round is at it.
+  - The card Sincronização, on Foco's page, has the switch (the setting is Auto-sync's, and this is its one editor), how many blocks are to leave, those
+    that left and are still ahead, each with Desfazer, and those nobody knows about. Of these it says that the next round looks only while one can: the
+    action, Auto-sync and the door on, and an agent there that has read them. After a look that found none of the events Brain knows, it says that, and
+    not that the blocks are there.
+  - The blocks of a closed task leave the plan's own send and its file too, unless he put them back.
 - **Undo** (`focus.remove`, Tirar da agenda; P6-02e) deletes the blocks this plan put there that are still ahead and as Brain wrote them, with
   its own yes. The next `focus.apply` is its undo.
 

@@ -33,7 +33,7 @@ pt-BR:
           one: "Rotina de %{extension} concluída: 1 registro."
           other: "Rotina de %{extension} concluída: %{count} registros."
       focus:
-        not_built: "A extensão de foco ainda não faz parte desta versão: nada a tirar da agenda."
+        "off": "extensão %{extension} desligada: nada a tirar da agenda"
       memory:
         "off": "Memória desligada: nada a sincronizar."
         done: "%{sent} documentos enviados, %{confirmed} confirmados, %{forgotten} esquecidos; %{pending} seguem pendentes."
@@ -92,7 +92,7 @@ pt-BR:
   commands:
     summaries:
       settings:
-        auto_sync_update: "Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida quando a máquina dormiu (catch_up); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele."
+        auto_sync_update: "Liga ou desliga o Auto-sync (enabled), a recuperação de uma rodada perdida quando a máquina dormiu (catch_up), ou tirar da agenda os blocos de foco futuros de tarefas fechadas (remove_closed); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele."
         auto_sync_time_add: "Acrescenta um horário para o Auto-sync rodar (HH:MM, no fuso da máquina), até 12. Só o dono presente, ou retransmitido com as palavras dele."
         auto_sync_time_remove: "Tira um horário da lista do Auto-sync. Só o dono presente, ou retransmitido com as palavras dele."
         auto_sync_run: "Roda uma rodada do Auto-sync agora (Sincronizar agora), com os passos de sempre, como um job ao vivo. O dono presente, ou retransmitido com as palavras dele."
@@ -135,7 +135,7 @@ pt-BR:
           - "Guardar originais e criar propostas e perguntas para a Revisão"
           - "Fechar sozinho só o que tem sinal forte e pode ser desfeito (D-01), sempre com Desfazer"
           - "Sincronizar a memória, escrever o brief e checar atualização"
-          - "Tirar da agenda os blocos de foco futuros de tarefas fechadas, só os com a marca do Brain, com Desfazer (P-11)"
+          - "Tirar da agenda os blocos de foco futuros de tarefas fechadas, só os que o Brain pôs e você não mudou, com Desfazer; desliga no Foco (P-11)"
         never_items:
           - "Aprovar qualquer coisa ou responder uma pergunta (D-09)"
           - "Pôr ou mudar blocos na sua agenda, enviar mensagem ou publicar (D-10)"
@@ -148,6 +148,8 @@ pt-BR:
       enabled_off: "Auto-sync desligado: nada roda sozinho."
       catch_up_on: "Recupera uma rodada perdida uma vez, quando a máquina acorda."
       catch_up_off: "Rodadas perdidas não são recuperadas."
+      remove_closed_on: "O Auto-sync tira da agenda os blocos de foco futuros de tarefas fechadas."
+      remove_closed_off: "O Auto-sync não mexe mais na sua agenda."
       unchanged: "Nada mudou no Auto-sync."
     auto_sync_times:
       time_added: "Auto-sync também às %{time}."

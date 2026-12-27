@@ -63,6 +63,15 @@ class Autonomy::Policy
       end
     end
 
+    # The one thing an unattended run does through a door by itself (P-11, ADR-0003 Amendment): an action the door's manifest declares as
+    # such, which his consent to the door was to. The table stays as it is, so approving, or running a door in any other way, is
+    # refused to it; and nobody else runs a declared action by this.
+    def authorize_unattended(setting, action)
+      unless Current.voice == "unattended" && setting.unattended?(action)
+        raise Brain::Error::ForbiddenPresence, refusal_message("door", Current.voice, "#{setting.door}.#{action}")
+      end
+    end
+
     # What the owner decided, nobody else changes back (his ruling of 2026-12-22, D-11): an agent alone or an extension
     # gets `gate_required` and an unattended run `forbidden_presence`, in the same words, which say what to do instead.
     def refuse_over_owner(message, **details)

@@ -206,6 +206,46 @@ class FocusTest < ApplicationSystemTestCase
     end
   end
 
+  test "Sincronização turns off with s, says what a round took out by itself, and Desfazer puts a block back" do
+    open_the_calendar
+    planned
+    approve "p", "Pôr na agenda", text: "Entra em 14/12/2026"
+    run_the_send
+    assert_selector "[data-focus-sync=on]", text: "Nenhum bloco de tarefa fechada na sua agenda."
+    tasks = Focus::Plan.proposed.blocks.group_by(&:task)
+    count = tasks.values.first.size
+    acting_as(:owner) { Task.find_by!(code: tasks.keys.first).close }
+    visit "/foco"
+    assert_selector "[data-focus-sync-waiting]", text: "na próxima rodada do Auto-sync"
+
+    find("main h1").click
+    press "s"
+    assert_selector "#toasts", text: "O Auto-sync não mexe mais na sua agenda"
+    assert_selector "[data-focus-sync=off] [role=switch][aria-checked=false]"
+    assert_no_axe_violations
+    find("main h1").click
+    press "s"
+    assert_selector "[data-focus-sync=on]"
+
+    round
+    visit "/foco"
+    assert_selector("[data-focus-out=out]", count:)
+    %w[ dark light ].each do |scheme|
+      emulate_color_scheme(scheme)
+      visit "/foco"
+      assert_selector("[data-focus-out=out]", count:)
+      assert_no_axe_violations
+    end
+    within("[data-focus-sync-removed]") { click_button "Desfazer", match: :first }
+    assert_selector "#toasts", text: "O seu agente está fazendo isso agora"
+    assert_selector "[data-focus-out=returning]", text: "voltando para a agenda"
+    assert_no_axe_violations
+    run_the_send
+    visit "/foco"
+    assert_selector "[data-focus-out=back]", text: "voltou para a agenda"
+    assert_equal 3 - count + 1, events.size
+  end
+
   test "the plan waits in Revisão with every event, and opens on its page" do
     open_the_calendar
     planned
@@ -313,6 +353,31 @@ class FocusMobileTest < MobileSystemTestCase
       emulate_color_scheme(scheme)
       visit "/foco"
       assert_selector "[data-focus-strays] li", count: 5
+      assert_no_axe_violations
+      at_phone_widths { assert_fits }
+    end
+  end
+
+  test "Sincronização fits the screen at 390 and at 360 px with what left, what came back and what nobody knows" do
+    open_the_calendar
+    planned
+    click_button "Pôr na agenda"
+    within("dialog#gate-dialog[open]") { click_button "Pôr na agenda" }
+    assert_selector "[data-focus-sending]"
+    Run.where(kind: "calendar_send").last.execute_now
+    codes = Focus::Plan.proposed.blocks.map(&:task).uniq
+    acting_as(:owner) { Task.find_by!(code: codes.first).close }
+    round
+    acting_as(:owner) { Task.find_by!(code: codes.second).close }
+    self.dies = 0
+    assert_raises(Interrupt) { round }
+    self.dies = nil
+
+    %w[ dark light ].each do |scheme|
+      emulate_color_scheme(scheme)
+      visit "/foco"
+      assert_selector "[data-focus-out=out]"
+      assert_selector "[data-focus-sync-unknown] li"
       assert_no_axe_violations
       at_phone_widths { assert_fits }
     end

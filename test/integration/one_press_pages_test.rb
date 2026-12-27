@@ -207,7 +207,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     # nobody knows whether it went in.
     def a_plan_for_his_calendar
       from = Current.time.tomorrow.change(hour: 8)
-      block = { number: 1, task: "TASK-0906", starts_at: from.utc.iso8601, ends_at: (from + 45.minutes).utc.iso8601, moved: true }
+      block = { number: 1, task: "TASK-0901", starts_at: from.utc.iso8601, ends_at: (from + 45.minutes).utc.iso8601, moved: true }
       Focus::Plan.find_by!(code: "FOCUS-0901").update_columns(status: "proposto", starts_on: Current.today, ends_on: Current.today + 6, zone: from.time_zone.tzinfo.name, blocks: [ block ], left_out: [],
         basis: { tasks: {}, shifts: [], busy: [], agenda: "none", zone: from.time_zone.tzinfo.name })
     end

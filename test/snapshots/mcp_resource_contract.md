@@ -852,11 +852,11 @@ Tira um horário da lista do Auto-sync. Só o dono presente, ou retransmitido co
 
 ### `brain_settings.auto_sync_update`
 
-Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida quando a máquina dormiu (catch_up); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele.
+Liga ou desliga o Auto-sync (enabled), a recuperação de uma rodada perdida quando a máquina dormiu (catch_up), ou tirar da agenda os blocos de foco futuros de tarefas fechadas (remove_closed); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
-- Parâmetros: `enabled` (sim ou não), `catch_up` (sim ou não)
+- Parâmetros: `enabled` (sim ou não), `catch_up` (sim ou não), `remove_closed` (sim ou não)
 
 ### `brain_settings.credential_set`
 

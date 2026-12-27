@@ -176,6 +176,18 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal doors, Brain::Extensions::Manifest.parse(document, true).doors
   end
 
+  test "lets only the door a ruling names do something with nobody present, as P-11 does for the focus blocks, and only an official one" do
+    doors = ->(name, unattended) { { name => { "via" => "agent", "tools" => [ "calendar_create" ], "approval" => { "create" => "per_item_exact_payload" }, "unattended" => unattended } } }
+    focus = MINIMAL.merge("name" => "focus", "doors" => doors.("focus", [ "remove_closed" ]))
+    assert_equal focus["doors"], parse(focus, true).doors
+    assert_equal doors.("focus", []), parse(focus.merge("doors" => doors.("focus", [])), true).doors
+
+    [ [ focus, false ], [ focus.merge("name" => "batches"), true ], [ focus.merge("doors" => doors.("agenda", [ "remove_closed" ])), true ],
+      *[ [ "create" ], [ "remove_closed", "create" ], [ "remove_closed", "remove_closed" ], "remove_closed", { "remove_closed" => true }, nil, true ].map { [ focus.merge("doors" => doors.("focus", it)), true ] } ].each do |document, official|
+      assert_refused("doors") { parse(document, official) }
+    end
+  end
+
   test "files the extension in one of the closed categories" do
     Brain::Extensions::Manifest::CATEGORIES.each { |category| assert_equal category, parse(MINIMAL.merge("category" => category)).category }
   end

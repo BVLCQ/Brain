@@ -1,7 +1,7 @@
 # Google Calendar and an agent that does with it exactly what the prompts of Doors::Calendar ask (P6-02c): no connector is ever
 # called. `events` is what is there ({ id => { "title", "start", "end", "description" } }, and any of Doors::Calendar::MORE that somebody
 # set). It answers the fields the prompt names, and before it deletes it compares what the prompt says to compare: a prompt that
-# forgets one of them is a test that fails. `dies` stops the agent `:before` it does
+# forgets one of them is a test that fails. It looks at the hour then too, when the prompt says to. `dies` stops the agent `:before` it does
 # anything, or after so many writes (a creation or a deletion); `mute` answers what Brain cannot read, once the work is done; `bends`
 # changes its answer. `turns` are what each run was handed, with the operations it was allowed.
 module FakeCalendar
@@ -58,6 +58,15 @@ module FakeCalendar
     end
   end
 
+  # Auto-sync's step of Foco, as a round runs it: with the run in the journal, at work, and its lock held. Answers its words.
+  def round
+    run = Run.create!(kind: "auto_sync", status: "rodando", presence: "owner", actor_kind: "owner")
+    run.steps.create!(key: "focus", label: "Foco", position: 0, state: "rodando")
+    Run::Lock.hold(run) { acting_as(:system) { AutoSync::Steps.focus(run) } }
+  ensure
+    run&.update!(status: "concluido")
+  end
+
   private
     def answer_for(call)
       prompt = call.argv[2]
@@ -65,6 +74,7 @@ module FakeCalendar
       @answered = [ "id", *prompt[/Cada evento tem todos.*?\. /m].to_s.scan(/"(\w+)"/).flatten ].uniq
       @compared = prompt[/Só o apague.*?\. /m].to_s.then { |rule| COMPARED.filter_map { |field, word| field if rule.include?(word) } }
       @counted = prompt.include?('"marked": o número')
+      @spares_begun = prompt.include?("se o evento já tiver começado, não mexa nele")
       allowed = call.argv[call.argv.index("--allowedTools") + 1..].take_while { !it.start_with?("--") }.map { it.split("__").last }
       turns << { asked:, allowed: }
       raise Interrupt if dies == :before
@@ -90,7 +100,7 @@ module FakeCalendar
 
     def act_on(asked, allowed)
       done, seen, gone = 0, [], []
-      asked["create"].each do |event|
+      asked["create"].to_a.each do |event|
         raise Interrupt if dies == done
         raise "create_event is not allowed" unless allowed.include?("create_event")
 
@@ -101,7 +111,7 @@ module FakeCalendar
         raise Interrupt if dies == done
         raise "delete_event is not allowed" unless allowed.include?("delete_event")
 
-        if events[event["id"]].nil? || as_asked?(events[event["id"]], event)
+        if events[event["id"]].nil? || (as_asked?(events[event["id"]], event) && !(@spares_begun && Time.iso8601(event["start"]) <= Current.time))
           events.delete(event["id"])
           gone << event["id"]
           done += 1

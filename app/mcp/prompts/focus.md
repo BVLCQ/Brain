@@ -5,7 +5,9 @@ description: "Planeja blocos de foco nas tarefas do dono, mostra o plano e o que
 
 # focus — tempo protegido
 
-O plano fica no Brain. Nada entra na agenda, nem sai dela, sem o sim do dono àqueles eventos.
+O plano fica no Brain. Nada entra na agenda, nem sai dela, sem o sim do dono àqueles eventos. Uma coisa só o Brain faz sozinho, na
+rodada do Auto-sync: tira os blocos que ainda vêm de tarefas que fecharam (concluídas, descartadas ou unidas a outra). Você não pede isso
+nem o faz: reabrir a tarefa não põe o bloco de volta, e o Desfazer de cada um é do dono, no Foco ou em Atividade.
 
 O plano é da extensão Foco. Sem a ferramenta `brain_focus` na lista, ela está desligada: diga isso ao dono e pare.
 

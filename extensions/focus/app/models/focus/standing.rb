@@ -14,7 +14,15 @@ module Focus
     DOOR = "focus"
     Calendar = Brain::Extensions::Calendar
 
-    def self.mark(event) = event["description"].lines.last.strip
+    class << self
+      def mark(event) = event["description"].lines.last.strip
+      def task(event) = event["description"].lines.first.strip
+
+      # The code of the plan whose block it is, while it is as Brain wrote it.
+      def plan(event)
+        Calendar.own?(title: event["title"], description: event["description"], from: Time.iso8601(event["start"]), to: Time.iso8601(event["end"]))
+      end
+    end
 
     def initialize(now: Brain::Extensions.now)
       @now = now
@@ -26,8 +34,12 @@ module Focus
     # The event that is the block of this mark, one of Brain's own first: a second one is a copy.
     def holding(mark) = events.select { self.class.mark(it) == mark }.min_by { own?(it) ? 0 : 1 }
 
-    # When his agent last said how the calendar was, or nil.
-    def looked_at = turns.select(&:answered).last&.at&.in_time_zone(@now.time_zone)
+    # When his agent last said how the calendar was, or nil. A look that stopped short of the days another one reached, still ahead, is no such word.
+    def looked_at
+      said = turns.select(&:answered)
+      far = said.filter_map(&:to).max
+      said.reject { it.to && it.to < far }.last&.at&.in_time_zone(@now.time_zone)
+    end
 
     # The marks of the blocks he changed in his calendar.
     def his = read.second.values - read.first.values.map { self.class.mark(it) }
@@ -45,10 +57,21 @@ module Focus
     def doubtful = sends.flat_map { it["create"] }.index_by { self.class.mark(it) }.slice(*unsure).values.select { Time.iso8601(it["start"]) > @now }.sort_by { Time.iso8601(it["start"]) }
 
     # What Brain may take out of it.
-    def of(plan) = own.select { code_of(it) == plan.code }
+    def of(plan) = own.select { self.class.plan(it) == plan.code }
 
     # The codes of the plans that have something Brain may take out, the oldest first.
-    def plans = own.map { code_of(it) }.uniq.sort
+    def plans = own.map { self.class.plan(it) }.uniq.sort
+
+    # Of its own, the blocks of tasks that are closed (P-12), which Auto-sync takes out: but one he put back, by its undo or in the calendar
+    # itself, is there because he wants it.
+    def closed
+      @closed ||= begin
+        out, back = Plan.removals(since: @now).map { it.event["id"] }, Plan.put_back(since: @now)
+        events = own.reject { it["id"].in?(out) || self.class.mark(it).in?(back) }
+        tasks = Brain::Extensions::Tasks.find(events.map { self.class.task(it) })
+        events.select { tasks[self.class.task(it)]&.open == false }
+      end
+    end
 
     def any_send? = sends.any?
 
@@ -60,6 +83,9 @@ module Focus
 
       def sends = @sends ||= Plan.sends(since: @now)
 
+      # Whether the days that look listed go as far as the event, so that not finding it says something. One whose time nobody can read is not kept.
+      def reached?(turn, event) = turn.to.nil? || Named.new(event, @now.time_zone).from.then { it.nil? || it < turn.to }
+
       def own?(event) = event["id"].in?(recorded)
       def recorded = @recorded ||= Calendar.recorded(DOOR, turns.flat_map(&:events).pluck("id").uniq)
 
@@ -69,7 +95,7 @@ module Focus
           there, his, marked = {}, {}, {}
 
           turns.each do |turn|
-            marked.clear if turn.look && turn.answered
+            marked.delete_if { |_, event| reached?(turn, event) } if turn.look && turn.answered
             turn.gone.each { |id| [ there, his, marked ].each { it.delete(id) } }
             turn.events.each do |event|
               id, known = event["id"], written[event["seal"]]
@@ -80,14 +106,10 @@ module Focus
               end
             end
             # A send asks by its id for what it may have to take out. Of the others, those a look no longer finds are gone.
-            there.keep_if { |id, event| own?(event) || turn.events.any? { it["id"] == id } } if turn.look && turn.answered
+            there.keep_if { |id, event| own?(event) || turn.events.any? { it["id"] == id } || !reached?(turn, event) } if turn.look && turn.answered
           end
           [ there, his, marked ]
         end
-      end
-
-      def code_of(event)
-        Calendar.own?(title: event["title"], description: event["description"], from: Time.iso8601(event["start"]), to: Time.iso8601(event["end"]))
       end
   end
 end

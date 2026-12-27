@@ -239,7 +239,7 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
 
   # A Doc written on Drive, or an event in his calendar, would be known to the Brain that leaves alone, and the one that comes
   # would make another.
-  test "a restore waits for a send to Drive or to his calendar that is still at work, and goes ahead once it ends" do
+  test "a restore waits for a send to Drive or to his calendar that is still at work, and for a round that takes events out of it, and goes ahead once it ends" do
     copy = other_copy
     start = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }
 
@@ -249,6 +249,14 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
       assert_nil Backup::Restore.job.read
       acting_as(:owner) { sending.cancel }
     end
+
+    round = Run.create!(kind: "auto_sync", status: "rodando", presence: "owner", actor_kind: "owner")
+    round.steps.create!(key: "focus", label: "Foco", position: 0, state: "rodando")
+    calendar = Original::MoveLock.take(Doors::Calendar::Sending::LOCK)
+    Run::Lock.hold(round) { assert_equal "O Auto-sync está tirando da agenda blocos de tarefas fechadas: espere ele terminar para restaurar.", assert_raises(Brain::Error::Validation, &start).message }
+    assert_nil Backup::Restore.job.read
+    calendar.release
+
     start.call
     assert_equal 1, Event.where(action: "restore_started").count
   end

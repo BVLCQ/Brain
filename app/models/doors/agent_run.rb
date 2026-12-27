@@ -28,12 +28,7 @@ class Doors::AgentRun
     # approved that this turn does, with `more` when others follow: only the last one spends the yes. Each turn is handed the tools it needs and no other of the door's.
     # `lock` is the caller's own, an open file the agent holds too for as long as it lives (Harness::Session.run).
     def call(door, payload:, approval: nil, harness: nil, session: nil, retry_of: nil, look: false, rest: nil, more: false, lock: nil, prov: nil, source: nil)
-      # The register's row must outlive a run that dies (P6-01c): inside a caller's transaction it would roll back with it,
-      # and the database's write lock would be held for as long as the agent takes.
-      raise ArgumentError, "a door run never starts inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
-
-      setting = DoorSetting.find_by(door: door.to_s)
-      raise Brain::Error::NotFound, I18n.t("configurations.doors.refusals.unknown") unless setting&.extension
+      setting = setting_of(door)
 
       # Who runs a door (spec/06 §2 step 2, D-10): ADR-0003's door row, held here and never left to the caller — the
       # owner, or an agent relaying him; an agent alone is `gate_required`, nobody present and the system's own steps
@@ -44,50 +39,23 @@ class Doors::AgentRun
       Autonomy::Policy.authorize("door", action: ACTION)
       Approval.refuse_unless_literal(action: ACTION) if Current.voice == "relay"
 
-      # The consent is of the declaration in force (P6-01c, the P4-12 hand-off): a declaration that changed since the
-      # owner said yes voids it, and a null fingerprint is no consent — refused with Brain's words asking for consent
-      # again, before anything is read of the payload, started or written. A door neither consented nor on is closed.
-      tools = tools_of(setting)
+      start(setting, payload, kind: (Doors::Calendar::LOOK if look), harness:, session:, retry_of:, rest:, more:, lock:, prov:, source:) { |tools, payload| approval_for(setting, tools, payload, retry_of, approval) }
+    end
 
-      payload = payload.deep_stringify_keys if payload.is_a?(Hash)
-      unless Doors::Attempt.payload?(payload)
-        raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.payload_kind"), field: "payload")
-      end
-      refuse_unreadable_write(setting, tools, payload["kind"])
-      part = part_of(payload, rest, look)
-      kind = look ? Doors::Calendar::LOOK : payload["kind"]
-      handed_tools = Doors::Calendar.kind?(kind) ? Doors::Calendar.tools(tools, part, look:) : tools
+    # The one run that has no approval (P-11, ADR-0003 Amendment): Auto-sync's, of an action the door's manifest declares it does by itself, which
+    # only takes out of the calendar what Brain recorded as it wrote it (Doors::Calendar::Removal). All the rest of the rules are a run's. `wary` is
+    # the look's (Doors::Calendar.judge), and `by_id` are the ids of the events that are asked for on whatever day they are.
+    def unattended(door, action:, payload:, by_id: [], look: false, wary: false, rest: nil, more: false, lock: nil)
+      setting = setting_of(door)
+      Autonomy::Policy.authorize_unattended(setting, action)
+      raise ArgumentError, "a run with nobody present only takes out" unless payload["kind"] == Doors::Calendar::KIND && payload["create"] == []
 
-      # Before anything is held or started, and again under the claim.
-      approval_for(setting, tools, payload, retry_of, approval)
-      harness ||= agent_for_doors
-      refuse_another_agent(payload, harness)
-
-      # The run's claim (spec/06 §2, J-09): the check of its approval, and for a retry that nobody took the attempt up, and
-      # the run itself hold the payload's lock together (Run::Lock), so two presses racing cannot both pass the check and
-      # write twice. A press that finds it held is refused and never waits: the run under way may end having written with
-      # nothing to confirm it, and the owner sees that before he sends again (Approval#unsettled_run). The unique
-      # `retry_of_id` stands behind it still; the row and its event are written together when the agent has answered, as
-      # before. A withdrawal needs no claim: it stops what has not started, and a run under way ends as it would.
-      with_claim_on(setting, payload) do
-        approval = approval_for(setting, tools, payload, retry_of, approval)
-        # The run is declared in the egress register before the agent starts (P6-01c, ADR-0007), as every `Outbound`
-        # call's row goes before its request: what left (the payload's digest and kind, never its content), when,
-        # through which door, on which agent, with which tools, under which approval and whose yes. The prompt's size
-        # is the size of what was handed over. It is written once the session refuses nothing more, so a row with no
-        # attempt always means an agent that started and never answered. The attempt names the row.
-        prompt = prompt_for(part, kind:, retry_of:)
-        egress = nil
-        result = run_the_agent(harness, prompt, session:, tools: handed_tools, lock:) do
-          egress = EgressEntry.record_door_run(door: setting.door, kind:, payload_digest: approval.payload_digest,
-            harness:, tools: handed_tools, approval:, bytes_out: prompt.bytesize)
-        end
-        Doors::Attempt.read(result, door: setting, payload: part, kind:, approval:, harness:, tools: handed_tools, retry_of:, more:, prov:, source:, egress_entry: egress)
-      end
+      Doors::Calendar::Sending.refuse_unrecorded(setting.door, payload)
+      start(setting, payload, kind: look ? Doors::Calendar::LOOK : Doors::Calendar::REMOVAL, by_id:, wary:, rest:, more:, lock:, prov: "sistema") { nil }
     end
 
     # Whether the agent can be handed this payload whole: its prompt is within what Brain sends (Harness::Restriction).
-    def fits?(payload, look: false) = prompt_for(payload, kind: look ? Doors::Calendar::LOOK : payload["kind"], retry_of: nil).length <= Harness::Restriction::PROMPT_MAX
+    def fits?(payload, kind: payload["kind"]) = prompt_for(payload, kind:, retry_of: nil).length <= Harness::Restriction::PROMPT_MAX
 
     # What would refuse a run of this kind now, whatever its payload, for whoever asks for the owner's yes: he is not to give
     # it to a run that cannot start.
@@ -97,6 +65,60 @@ class Doors::AgentRun
     end
 
     private
+      def setting_of(door)
+        # The register's row must outlive a run that dies (P6-01c): inside a caller's transaction it would roll back with it,
+        # and the database's write lock would be held for as long as the agent takes.
+        raise ArgumentError, "a door run never starts inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
+
+        setting = DoorSetting.find_by(door: door.to_s)
+        setting&.extension ? setting : raise(Brain::Error::NotFound, I18n.t("configurations.doors.refusals.unknown"))
+      end
+
+      # The run itself, once whoever speaks may make it. The block answers the approval it goes under.
+      def start(setting, payload, kind: nil, by_id: [], harness: nil, session: nil, retry_of: nil, rest: nil, more: false, wary: false, lock: nil, prov: nil, source: nil)
+        # The consent is of the declaration in force (P6-01c, the P4-12 hand-off): a declaration that changed since the
+        # owner said yes voids it, and a null fingerprint is no consent — refused with Brain's words asking for consent
+        # again, before anything is read of the payload, started or written. A door neither consented nor on is closed.
+        tools = tools_of(setting)
+
+        payload = payload.deep_stringify_keys if payload.is_a?(Hash)
+        unless Doors::Attempt.payload?(payload, by_id:)
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.payload_kind"), field: "payload")
+        end
+        refuse_unreadable_write(setting, tools, payload["kind"])
+        digest = Approval.digest(payload)
+        part = part_of(payload, rest, look: kind == Doors::Calendar::LOOK)
+        kind ||= payload["kind"]
+        handed_tools = Doors::Calendar.kind?(kind) ? Doors::Calendar.tools(tools, part, kind:) : tools
+
+        # Before anything is held or started, and again under the claim.
+        yield(tools, payload)
+        harness ||= agent_for_doors
+        refuse_another_agent(payload, harness)
+
+        # The run's claim (spec/06 §2, J-09): the check of its approval, and for a retry that nobody took the attempt up, and
+        # the run itself hold the payload's lock together (Run::Lock), so two presses racing cannot both pass the check and
+        # write twice. A press that finds it held is refused and never waits: the run under way may end having written with
+        # nothing to confirm it, and the owner sees that before he sends again (Approval#unsettled_run). The unique
+        # `retry_of_id` stands behind it still; the row and its event are written together when the agent has answered, as
+        # before. A withdrawal needs no claim: it stops what has not started, and a run under way ends as it would.
+        with_claim_on(setting, payload) do
+          approval = yield(tools, payload)
+          # The run is declared in the egress register before the agent starts (P6-01c, ADR-0007), as every `Outbound`
+          # call's row goes before its request: what left (the payload's digest and kind, never its content), when,
+          # through which door, on which agent, with which tools, under which approval and whose yes. The prompt's size
+          # is the size of what was handed over. It is written once the session refuses nothing more, so a row with no
+          # attempt always means an agent that started and never answered. The attempt names the row.
+          prompt = prompt_for(part, kind:, retry_of:)
+          egress = nil
+          result = run_the_agent(harness, prompt, session:, tools: handed_tools, lock:) do
+            egress = EgressEntry.record_door_run(door: setting.door, kind:, payload_digest: digest,
+              harness:, tools: handed_tools, approval:, bytes_out: prompt.bytesize)
+          end
+          Doors::Attempt.read(result, door: setting, payload: part, kind:, approval:, harness:, tools: handed_tools, retry_of:, more:, wary:, prov:, source:, egress_entry: egress, payload_digest: digest)
+        end
+      end
+
       def tools_of(setting)
         raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_changed", door: setting.title), field: "door") if setting.consent_changed?
         raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_missing", door: setting.title), field: "door") if setting.consent_void?
@@ -191,7 +213,7 @@ class Doors::AgentRun
 
       # The part of the approved payload this turn is about: all of it, or what is left to do, which adds nothing to it but the id an event
       # was read under since.
-      def part_of(payload, rest, look)
+      def part_of(payload, rest, look:)
         return payload unless look || rest
         raise ArgumentError, "only a calendar's payload is looked at, or done in part" unless payload["kind"] == Doors::Calendar::KIND
         return payload unless rest
@@ -204,7 +226,7 @@ class Doors::AgentRun
       # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before
       # them, for a retry, what the failed attempt left.
       def prompt_for(payload, kind:, retry_of:)
-        payload = Doors::Calendar.handed(payload, look: kind == Doors::Calendar::LOOK) if Doors::Calendar.kind?(kind)
+        payload = Doors::Calendar.handed(payload, kind:) if Doors::Calendar.kind?(kind)
         instructions = I18n.t("doors.agent_run.prompts.#{kind}", payload: JSON.pretty_generate(payload), fields: I18n.t("doors.calendar.fields"))
         retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
       end

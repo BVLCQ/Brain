@@ -19,7 +19,7 @@ module Brain
       # Where a door runs (spec/06 §2): through the agent — which declares at least the tool it may use (ADR-0007:
       # the owner keeps the tool list for each door) — or on this machine, which carries none. `tools_from:` and the
       # fields of the actions a door runs land with the door runner that runs them (P6-01).
-      DOOR_FIELDS = %w[ via tools approval ].freeze
+      DOOR_FIELDS = %w[ via tools approval unattended ].freeze
       VIA = %w[ agent local ].freeze
       # A connector tool's name is the agent's own (ADR-0007 §4, P0-07 §2): the `google` doors declare
       # `mcp__claude_ai_Google_Calendar__create_event`, capitals included — a shape one of Brain's tools never has,
@@ -42,6 +42,10 @@ module Brain
       # door 6 approve the Drive folders' sync once, when the door is switched on. No other door may declare one, and no
       # manifest that does not come from `extensions/` (an `official` one) is granted one, whatever its name.
       STANDING_APPROVALS = { [ "opportunity_drive", "opportunity_drive" ] => { "sync" => "on_enable" } }.freeze
+
+      # What a ruling lets a door do with nobody present, by extension and door (D-10, ADR-0003 Amendment): P-11 alone, which takes the future
+      # focus blocks of closed tasks out of the owner's calendar. The list is closed, as the one above is, and for the same manifests.
+      UNATTENDED = { [ "focus", "focus" ] => %w[ remove_closed ] }.freeze
 
       FIELDS = %w[ name version requires_brain title summary category requires enhances requires_capability capabilities
         exports reads records doors routines egress outbound ].freeze
@@ -127,7 +131,8 @@ module Brain
         def doors?(value)
           value.is_a?(Hash) && value.all? do |door, fields|
             KEY.match?(door.to_s) && fields.is_a?(Hash) && approval?(door.to_s, fields["approval"]) &&
-              fields.keys.all? { |field| DOOR_FIELDS.include?(field.to_s) } && via?(fields) && tools?(fields)
+              fields.keys.all? { |field| DOOR_FIELDS.include?(field.to_s) } && via?(fields) && tools?(fields) &&
+              unattended?(door.to_s, fields.fetch("unattended", []))
           end
         end
 
@@ -158,6 +163,11 @@ module Brain
 
           approval.is_a?(Hash) && approval.any? &&
             approval.all? { |action, mode| KEY.match?(action.to_s) && [ APPROVAL, standing[action.to_s] ].compact.include?(mode) }
+        end
+
+        def unattended?(door, actions)
+          allowed = @official ? UNATTENDED.fetch([ @document["name"], door ], []) : []
+          actions.is_a?(Array) && (actions - allowed).empty? && actions.uniq.size == actions.size
         end
 
         # Each routine its name, and where it runs when it says: a name is declared once.

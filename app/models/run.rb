@@ -241,6 +241,14 @@ class Run < ApplicationRecord
 
   def asked = arguments["asked"].to_a
 
+  # Keeps what a round is about to ask the agent to take out of his calendar by itself (Doors::Calendar::Removal), before it asks:
+  # `after` is the last run of a door until then, so whoever reads this knows which ones could say what became of each event.
+  def record_asked_out(events, door:, after:)
+    update!(arguments: arguments.merge("asked_out" => asked_out + events.map { { "door" => door, "after" => after, "event" => it } }))
+  end
+
+  def asked_out = arguments["asked_out"].to_a
+
   def active?
     queued? || running?
   end

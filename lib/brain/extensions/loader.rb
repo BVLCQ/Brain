@@ -52,7 +52,8 @@ module Brain
         def register_doors(manifest)
           manifest.doors.each do |door, fields|
             @registry.register(:door, extension: manifest.name, key: door, via: fields.fetch("via", "agent"),
-              tools: fields.fetch("tools", []).freeze, approval: fields.fetch("approval", {}).freeze)
+              tools: fields.fetch("tools", []).freeze, approval: fields.fetch("approval", {}).freeze,
+              **{ unattended: fields["unattended"].presence&.freeze }.compact)
           end
         end
 

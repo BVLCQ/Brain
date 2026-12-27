@@ -37,6 +37,8 @@ module Focus
         with: "Focus::PutOnCalendar", path: "/focus/apply", params: SENT.merge(seal: BLOCK[:seal]), example: { code: SAMPLE[:plan], seal: SAMPLE[:seal] }, ui: true
       ext.command "focus.remove", summary: "focus.commands.remove", kind: "door", gate: "exact_payload", inverse: "focus.apply",
         with: "Focus::TakeOffCalendar", path: "/focus/remove", params: SENT, example: { code: SAMPLE[:plan] }, ui: true
+      ext.command "focus.remove_closed", summary: "focus.commands.remove_closed", kind: "fact", inverse: "events.undo"
+      ext.routine :remove_closed, with: "Focus::RemoveClosed", command: "focus.remove_closed"
       ext.review_item_kind :focus_plan, label: "focus.review.label", filter: "foco", items: "Focus::Waiting"
 
       ext.nav_item :foco, label: "focus.page.title", path: "/foco"

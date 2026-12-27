@@ -5,6 +5,8 @@ events:
 - focus_withdrawn
 - focus_sent
 - focus_cleared
+- focus_removed
+- focus_put_back
 records:
   plan:
   - code

@@ -49,7 +49,8 @@ module Focus
       end
     end
 
-    def sending? = Brain::Extensions::Calendar.at_work?
+    def sending? = @sending ||= Brain::Extensions::Calendar.at_work?
+    def sync = @sync ||= Sync.new(standing, now:, sending: sending?)
     def last_sending = (Brain::Extensions::Calendar.last(Standing::DOOR) if standing.any_send?)
 
     def grid

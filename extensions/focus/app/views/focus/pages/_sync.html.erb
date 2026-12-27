@@ -1,0 +1,39 @@
+<%# Sincronização (the owner's pick A of `foco`; P-11, P-13): what Auto-sync takes out of his calendar by itself, the switch that stops it, which is
+    edited only here, and each block that left, with its Desfazer: his click is the yes that writes that block again. %>
+<section class="card card-border bg-base-100" aria-labelledby="focus-sync-title" data-focus-sync="<%= sync.on? ? "on" : "off" %>">
+  <div class="card-body items-start gap-3 text-sm">
+    <h2 id="focus-sync-title" class="text-lg font-semibold"><%= t("focus.page.sync.title") %></h2>
+    <span class="flex items-center gap-2">
+      <%= hotkey_button_to settings_routine_auto_sync_path, { method: :patch, params: { auto_sync: { remove_closed: (!sync.on?).to_s }, return_to: Focus::WeekPage::PATH },
+        class: "toggle toggle-sm shrink-0", form: { class: "contents" }, role: "switch", aria: { checked: sync.on?, label: t("focus.page.sync.switch") } },
+        key: "s", data: { command: "focus-remove-closed" } do %><% end %>
+      <span aria-hidden="true"><%= t("focus.page.sync.switch") %></span>
+    </span>
+    <p data-focus-sync-waiting><%= t(sync.waiting_words, scope: "focus.page.sync", count: sync.waiting) %>
+      <% if sync.waiting_words == "waiting" && sync.waiting.positive? %><%= link_to t("focus.page.actions.routine"), Focus::WeekPage::ROUTINE, class: "link" %><% end %></p>
+    <% sync.unknown.each do |words, events| %>
+      <div data-focus-sync-unknown="<%= words %>">
+        <p><%= t(words, scope: "focus.page.sync", count: events.size) %></p>
+        <%= render "focus/pages/named", events: %>
+      </div>
+    <% end %>
+    <% if sync.removed.any? %>
+      <div class="w-full" data-focus-sync-removed>
+        <p><%= t("focus.page.sync.removed", count: sync.removed.size) %></p>
+        <ul class="mt-1 flex flex-col gap-1">
+          <% sync.removed.each do |out| %>
+            <li class="flex flex-wrap items-center gap-x-2 gap-y-1" data-focus-out="<%= out.state %>"><%= day_label(out.named.from) %>, <%= out.named.from.strftime("%H:%M") %>–<%= out.named.to.strftime("%H:%M") %> <%= record_code out.task, out.named.title %>
+              <% if out.state == "out" %>
+                <%= button_to t("focus.page.sync.undo"), event_undo_path(out.record), class: "btn btn-xs", form: { class: "contents" },
+                  aria: { label: t("focus.page.sync.undo_one", task: out.task, on: day_label(out.named.from)) }, data: { command: "undo-entry" } %>
+              <% else %>
+                <span class="text-muted"><%= t(out.state, scope: "focus.page.sync.states") %></span>
+              <% end %></li>
+          <% end %>
+        </ul>
+        <p class="mt-1 text-muted"><%= t("focus.page.sync.undo_what") %></p>
+      </div>
+    <% end %>
+    <p class="text-muted"><%= t("focus.page.sync.which") %></p>
+  </div>
+</section>

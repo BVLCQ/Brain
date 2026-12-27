@@ -32,11 +32,13 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # they are not in the catalog. The phase task that serves each one takes it off this list (P3-11a took the processes';
   # P3-11b took the opportunities' but `opportunities.rubric`, whose read is the `brain://rubric/ice` resource the
   # extension serves itself, P4-12), and the list only shrinks. The routine commands of P4-12's test extensions
-  # (`batches.count`, `encomendas.pack`) are the command the routine runs inside (R5): registered, never served.
+  # (`batches.count`, `encomendas.pack`), and Foco's (`focus.remove_closed`, P6-02f: what Auto-sync alone does, which nobody may ask for), are
+  # the command the routine runs inside (R5): registered, never served.
   # `git_repos.fetch` is the one the Core's
   # `sources.repos_fetch` serves it (ADR-0019 item 7), until P4-12 gives the extension a group of its own.
   NOT_YET_SERVED = %w[
     batches.count encomendas.pack
+    focus.remove_closed
     git_repos.fetch
     opportunities.rubric
   ].freeze

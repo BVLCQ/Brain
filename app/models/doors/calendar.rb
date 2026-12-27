@@ -13,7 +13,9 @@
 # by itself whether it is Brain's and whether it is as Brain wrote it (`own?`): the calendar holds no private field for the connector to set
 # (docs/reports/google-connector.md). Nothing without a mark is ever handed over.
 #
-# A turn looks (`LOOK`: it only reads) or acts (`KIND`: it creates what is asked and takes out what is as Brain left it). What
+# A turn looks (`LOOK`: it only reads) or acts (`KIND`: it creates what is asked and takes out what is as Brain left it). One with nobody
+# present (`REMOVAL`, Doors::Calendar::Removal) only takes out, and is given no tool that lists his calendar: what others wrote in an
+# invitation is not read by an agent that can delete. So it counts nothing, and the look after it does. What
 # comes back is kept as ids, marks and seals, never a title: whoever sent an event knows it by its seal. The one exception is a marked event that nobody approved here (`where`). What he touched in it is his,
 # whatever he touched, so the agent answers each thing of an event he can change (`MORE`). One it leaves out is not known, and never
 # taken for unchanged.
@@ -21,10 +23,11 @@
 # Brain takes out only what it recorded as it wrote it (`written`, in the report of the turn that wrote it): an id that only a look brought
 # is never handed over to be deleted, whatever mark it has. So what a look gets wrong costs, at most, events Brain made.
 module Doors::Calendar
-  KIND, LOOK = "calendar_events", "calendar_look"
+  KIND, LOOK, REMOVAL = "calendar_events", "calendar_look", "calendar_removal"
   LOOKS, CREATES, DELETES = %w[ list_events get_event ], %w[ list_events create_event get_event ], %w[ list_events get_event delete_event ]
+  REMOVES = %w[ get_event delete_event ].freeze
   # What each kind of turn needs in the door's list, by operation.
-  KINDS = { KIND => LOOKS | CREATES | DELETES, LOOK => LOOKS }.freeze
+  KINDS = { KIND => LOOKS | CREATES | DELETES, LOOK => LOOKS, REMOVAL => REMOVES }.freeze
 
   FIELDS = %w[ title start end description ].freeze
   # What else of an event he can change there and the connector reads back (docs/reports/google-connector.md), by the name the agent
@@ -75,8 +78,9 @@ module Doors::Calendar
 
     # Whether Brain can hand this over: something to do, each event whole, with its own mark, and one to take out with its id. A mark
     # goes in and comes out at once only when the one that comes out is a copy of the one that stays. All of it is within the days
-    # looked at and counted, or the look would not find it and it would be written twice.
-    def shaped?(payload)
+    # looked at and counted, or the look would not find it and it would be written twice. But for those `by_id`, which a round only looks for: a look
+    # asks for each by its id, wherever it is.
+    def shaped?(payload, by_id: [])
       create, delete = payload.values_at("create", "delete")
       return false unless [ create, delete ].all?(Array) && (create + delete).any? && %w[ calendar timeZone visibility from to ].all? { payload[it].is_a?(String) && payload[it].present? }
       return false unless (create + delete).all? { marked?(it) } && delete.all? { it.key?("id") }
@@ -87,7 +91,7 @@ module Doors::Calendar
       ids, days = ids(payload), Time.iso8601(payload["from"])..Time.iso8601(payload["to"])
       new, marks = create.reject { it.key?("id") }.map { mark_of(it) }, create.map { mark_of(it) }
 
-      ids.uniq == ids && ids.all? { it.to_s.match?(EVENT_ID) } && marks.uniq == marks && (new & delete.map { mark_of(it) }).empty? && (create + delete).all? { days.cover?(Time.iso8601(it["start"])) }
+      ids.uniq == ids && ids.all? { it.to_s.match?(EVENT_ID) } && marks.uniq == marks && (new & delete.map { mark_of(it) }).empty? && (create + delete.reject { it["id"].in?(by_id) }).all? { days.cover?(Time.iso8601(it["start"])) }
     rescue ArgumentError
       false
     end
@@ -96,17 +100,17 @@ module Doors::Calendar
     def ids(payload) = payload.values_at("create", "delete").flatten.filter_map { it["id"] if it.key?("id") }
 
     # The tools of the door's list this turn needs, and no other: one that only creates is not given the one that deletes.
-    def tools(listed, payload, look:)
-      needed = look ? LOOKS : [ *(CREATES if payload["create"].any?), *(DELETES if payload["delete"].any?) ]
+    def tools(listed, payload, kind: KIND)
+      needed = kind == KIND ? [ *(CREATES if payload["create"].any?), *(DELETES if payload["delete"].any?) ] : KINDS.fetch(kind)
       listed.select { it.to_s.split("__").last.in?(needed) }
     end
 
-    # What the agent is handed: to look, the days and the events to find; to act, the payload.
-    def handed(payload, look:)
-      if look
-        payload.slice("calendar", "timeZone", "from", "to").merge("ids" => ids(payload))
-      else
-        payload.except("agent").merge("create" => payload["create"].map { it.except("id", "unsure") })
+    # What the agent is handed: to look, the days and the events to find; to act, the payload; to take out alone, those events.
+    def handed(payload, kind: KIND)
+      case kind
+      when LOOK then payload.slice("calendar", "timeZone", "from", "to").merge("ids" => ids(payload))
+      when REMOVAL then payload.slice("calendar", "timeZone", "delete")
+      else payload.except("agent").merge("create" => payload["create"].map { it.except("id", "unsure") })
       end
     end
 
@@ -158,13 +162,18 @@ module Doors::Calendar
     def without(rest, turn) = rest.merge(%w[ create delete ].index_with { rest[it] - turn[it] })
 
     # The attempt's fields for an answer, `document` being nil when it cannot be read. `known` says which of some ids an earlier turn of
-    # the door read already: none of them is a new event.
-    def judge(document, payload, look:, known: ->(_ids) { [] })
+    # the door read already: none of them is a new event. A `wary` look, with nobody there to read what it found, does not believe that all is
+    # gone when it sees no event the door knows, of those it asked for or any other: that is what the calendar of another account looks like.
+    def judge(document, payload, kind: KIND, wary: false, known: ->(_ids) { [] })
+      look = kind == LOOK
       events, gone, marked = events_in(document&.dig("events"), payload), document && ids_in(document["gone"]), document&.dig("marked")
-      return failed(look ? :look_unreadable : :unreadable) unless events && gone && marked.is_a?(Integer) && (!look || document["status"] == "ok")
+      return failed(look ? :look_unreadable : :unreadable) unless events && gone && (kind == REMOVAL || marked.is_a?(Integer)) && (!look || document["status"] == "ok")
 
-      report = { "status" => document["status"], "marked" => marked, "events" => events, "gone" => gone - events.pluck("id") }
-      look ? looked(payload, report, document["events"].count { it["description"].to_s.match?(MARKED) }) : acted(payload, report, known)
+      report = { "status" => document["status"], "marked" => (marked unless kind == REMOVAL), "events" => events, "gone" => gone - events.pluck("id"), "to" => (payload["to"] if look) }.compact
+      return acted(payload, report, known) unless look
+
+      judged = looked(payload, report, document["events"].count { it["description"].to_s.match?(MARKED) })
+      wary && judged[:status] == "ok" && known.(events.pluck("id")).empty? ? failed(:nowhere, count: ids(payload).size, read_back: { "nowhere" => true }) : judged
     end
 
     def failed(reason, report: {}, read_back: {}, **values)

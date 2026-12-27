@@ -12,7 +12,7 @@ enhances: {}
 exports:
   records:
     plan: [code, status, starts_on, ends_on]
-  events: [focus_planned, focus_rearranged, focus_withdrawn, focus_sent, focus_cleared]
+  events: [focus_planned, focus_rearranged, focus_withdrawn, focus_sent, focus_cleared, focus_removed, focus_put_back]
 reads: [tasks.read, shifts.read, sources.read]
 records: [plan]
 doors:
@@ -26,5 +26,8 @@ doors:
     approval:
       apply: per_item_exact_payload
       remove: per_item_exact_payload
-routines: []
+    # The one thing a door does with nobody present (P-11): Auto-sync takes the future blocks of closed tasks out.
+    unattended: [remove_closed]
+routines:
+  - {name: remove_closed}
 egress: []

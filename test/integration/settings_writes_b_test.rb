@@ -239,7 +239,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     get settings_routine_path
     assert_select "#run_#{run.id} li.step[data-step=services][data-state=feito][data-content='✓'] [data-step-message]", text: "Memória desligada: nenhum serviço a ver."
     assert_select "#run_#{run.id} li.step[data-step=agent][data-state=pergunta][data-content='?'] a[href='/revisao?tipo=perguntas']", text: "Revisão"
-    assert_select "#run_#{run.id} li.step[data-step=focus][data-state=pulado][data-content='–'] [data-step-message]", text: "A extensão de foco ainda não faz parte desta versão: nada a tirar da agenda."
+    assert_select "#run_#{run.id} li.step[data-step=focus][data-state=pulado][data-content='–'] [data-step-message]", text: "extensão Foco desligada: nada a tirar da agenda"
     assert_select "#run_#{run.id} li.step[data-step=memory][data-state=aviso]", count: 0
     assert_select "#run_#{run.id} li.step[data-step=update][data-state=falhou][data-content='✗'] [data-step-message]", text: "Não foi possível checar a atualização agora."
     assert_select "#run_#{run.id} li.step[data-step=update] button[data-command=run-retry][aria-keyshortcuts=t]", text: "Tentar de novo"

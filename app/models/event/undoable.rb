@@ -136,7 +136,8 @@ module Event::Undoable
     # a later undo of something older than it, which takes the record back past it. An undo of the event itself is its
     # undo, and an undo of a later change counts through whether that change still holds, so neither is listed.
     #
-    # A change on the record's other side (`beside:`, Eventable.acts) writes over nothing of this one's.
+    # A change on the record's other side (`beside:`, Eventable.acts) writes over nothing of this one's, nor does an event that stands
+    # alone (`apart:`), over which nothing is written either.
     #
     # `ignoring` are events that go with these (what one request recorded, undone together): they are never listed.
     def later_changes(events, ignoring: [])
@@ -146,11 +147,12 @@ module Event::Undoable
       rows = scopes.any? ? scopes.reduce(:or).where.not(id: ignoring).pluck(:eventable_type, :eventable_id, :action, :id, :undoes_event_id) : []
       after = rows.group_by { |type, record, action| [ type, record, (action unless record) ] }
 
-      beside = events.map(&:eventable_type).uniq.index_with { |type| type.safe_constantize.try(:beside_actions).to_a }
+      beside, apart = %i[ beside_actions apart_actions ].map { |side| events.map(&:eventable_type).uniq.index_with { |type| type.safe_constantize.try(side).to_a } }
 
       events.to_h do |event|
         candidates = after.fetch([ event.eventable_type, event.eventable_id, (event.action unless event.eventable_id) ], [])
-        aside = beside[event.eventable_type]
+        aside, alone = beside[event.eventable_type], apart[event.eventable_type]
+        candidates = alone.include?(event.action) ? [] : candidates.reject { |_, _, action,| alone.include?(action) } if alone.any?
         candidates = candidates.select { |_, _, action,| aside.include?(action) == aside.include?(event.action) } if aside.any?
         [ event.id, candidates.filter_map { |*, id, undoes| id if id > event.id && (undoes.nil? || undoes < event.id) } ]
       end

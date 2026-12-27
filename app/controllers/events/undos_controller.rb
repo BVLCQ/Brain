@@ -38,6 +38,9 @@ class Events::UndosController < ApplicationController
   end
 
   helper_method def undone_line
+    # What goes out through a door is asked of his agent, and is not done yet.
+    return t("events.undos.create.on_its_way", what: @what) if @undone.any? { it.declared_act&.kind == "door" }
+
     said = @still_allowed ? t("events.undos.create.still_allowed", what: @what, agent: @still_allowed) : t("events.undos.create.done", what: @what)
     [ said, @aside_left ].compact.join(" ")
   end

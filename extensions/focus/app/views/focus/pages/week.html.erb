@@ -34,6 +34,7 @@
     </div>
     <div class="flex min-w-0 flex-col gap-4">
       <% if page.calendar? %><%= render "focus/pages/calendar", page: %><% end %>
+      <% if plan.nil? || plan.proposed? %><%= render "focus/pages/sync", sync: page.sync %><% end %>
       <%= render "focus/pages/summary", page: %>
     </div>
   </div>

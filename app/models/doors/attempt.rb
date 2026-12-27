@@ -23,7 +23,8 @@ class Doors::Attempt < ApplicationRecord
   # `create_if_gone`): a Google Doc created once and rewritten in place (J-09), its text (read_doc) with the content. The agent looks before it writes
   # (get_file_metadata says it is in the trash), and writes over no revision but the one expected.
   DRIVE_FILE, DRIVE_DOC = "drive_file", "drive_doc"
-  # `calendar_events` and `calendar_look` are the calendar's (Doors::Calendar): a turn that writes, and one that only looks.
+  # `calendar_events`, `calendar_look` and `calendar_removal` are the calendar's (Doors::Calendar): a turn that writes, one that only looks, and
+  # one with nobody present that only takes out.
   KINDS = { DRIVE_FILE => %w[ get_file_metadata download_file_content ],
     DRIVE_DOC => %w[ get_file_metadata read_doc update_doc create_file ] }.merge(Doors::Calendar::KINDS).freeze
   # What each kind's payload carries, as text, for its write to be one: refused before anything starts when missing.
@@ -47,8 +48,9 @@ class Doors::Attempt < ApplicationRecord
 
   acts :succeeded, :failed, as: :fact
 
-  # Every run today is approved item by item; a door under a standing approval (J-05, P6-06) relaxes this.
-  belongs_to :approval
+  # Every run is approved item by item, but the one Auto-sync does by itself (P-11, Doors::Calendar::Removal). A door under a standing
+  # approval (J-05, P6-06) relaxes this too.
+  belongs_to :approval, optional: true
   belongs_to :harness
   belongs_to :retry_of, class_name: "Doors::Attempt", optional: true
   # The run's declaration in the egress register (P6-01c), written before the agent started: the attempt names it.
@@ -62,13 +64,14 @@ class Doors::Attempt < ApplicationRecord
   validates :door, :kind, :payload_digest, :status, presence: true
   validates :status, inclusion: { in: STATUSES }
   validates :presence, inclusion: { in: Current::PRESENCES }
+  validates :approval, presence: true, unless: -> { presence == "unattended" }
   validate :tools_are_a_list, :report_is_a_mapping, :denials_are_a_list, :read_back_is_a_mapping
 
   class << self
     # Whether the runner knows how to hand this over: a kind he can approve, with what it carries.
-    def payload?(payload)
+    def payload?(payload, by_id: [])
       return false unless payload.is_a?(Hash)
-      return Doors::Calendar.shaped?(payload) if payload["kind"] == Doors::Calendar::KIND
+      return Doors::Calendar.shaped?(payload, by_id:) if payload["kind"] == Doors::Calendar::KIND
 
       REQUIRED.key?(payload["kind"]) && REQUIRED[payload["kind"]].all? { payload[it].is_a?(String) && payload[it].present? }
     end
@@ -77,11 +80,11 @@ class Doors::Attempt < ApplicationRecord
     # (the digest is the approval's), `tools` the list the agent ran under, `retry_of` the attempt this one takes
     # up. The answer is the agent's text: parsed tolerantly (prose and fences around the document are fine), judged
     # strictly (a `status`, and for a written file the id, the size and the text it read back), and never trusted:
-    # `ok` only when the agent exited cleanly and every compare matches. `kind` is the turn's, when it is not the payload's, and `more` says that other turns of the same yes follow it.
-    def read(result, door:, payload:, approval:, harness:, tools:, kind: payload.fetch("kind"), retry_of: nil, more: false, prov: nil, source: nil, egress_entry: nil)
-      new(door: door.door, kind:, payload_digest: approval.payload_digest, approval:, harness:, tools:, egress_entry:,
+    # `ok` only when the agent exited cleanly and every compare matches. `kind` is the turn's, when it is not the payload's, and `more` says that other turns of the same yes follow it. `wary` is a look's with nobody present (Doors::Calendar.judge).
+    def read(result, door:, payload:, approval:, harness:, tools:, kind: payload.fetch("kind"), retry_of: nil, more: false, wary: false, prov: nil, source: nil, egress_entry: nil, payload_digest: approval.payload_digest)
+      new(door: door.door, kind:, payload_digest:, approval:, harness:, tools:, egress_entry:,
         presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, session: result.session,
-        retry_of:, **judgement(result, payload, kind, door.door)).tap do |attempt|
+        retry_of:, **judgement(result, payload, kind, door.door, wary:)).tap do |attempt|
         attempt.read_back = attempt.read_back.merge("more" => true) if more
         attempt.transaction do
           attempt.save!
@@ -98,9 +101,9 @@ class Doors::Attempt < ApplicationRecord
     end
 
     # Of these events of his calendar (Doors::Calendar), by their ids: those some run of the door read there, and those one wrote as it was
-    # asked to, which alone are Brain's to take out.
-    def read_there(door, ids)
-      told("$.events").where(door:).where("json_extract(told.value, '$.id') IN (?)", ids).distinct.pluck(Arel.sql("json_extract(told.value, '$.id')"))
+    # asked to, which alone are Brain's to take out. `by` is the agent that read them, or any.
+    def read_there(door, ids, by: Harness.all)
+      told("$.events").where(door:, harness: by).where("json_extract(told.value, '$.id') IN (?)", ids).distinct.pluck(Arel.sql("json_extract(told.value, '$.id')"))
     end
 
     def written_there(door, ids) = told("$.written").where(door:).where("told.value IN (?)", ids).distinct.pluck(Arel.sql("told.value"))
@@ -110,9 +113,9 @@ class Doors::Attempt < ApplicationRecord
       def told(list) = from(sanitize_sql([ "doors_attempts, json_each(doors_attempts.report, ?) AS told", list ]))
 
       # The verdict on a result: Brain's words for a failure, the report as data, the denials as data, the compare.
-      def judgement(result, payload, kind, door)
+      def judgement(result, payload, kind, door, wary: false)
         denials = result.denials.map { { "tool" => it.tool, "detail" => it.detail }.compact }
-        return calendar_judgement(result, payload, door, look: kind == Doors::Calendar::LOOK).merge(denials:) if Doors::Calendar.kind?(kind)
+        return calendar_judgement(result, payload, door, kind:, wary:).merge(denials:) if Doors::Calendar.kind?(kind)
 
         unless result.ok
           return failed(I18n.t(result.timed_out ? "doors.agent_run.failures.timed_out" : "doors.agent_run.failures.exit", code: result.exit_code), denials:)
@@ -133,12 +136,12 @@ class Doors::Attempt < ApplicationRecord
         end
       end
 
-      def calendar_judgement(result, payload, door, look:)
+      def calendar_judgement(result, payload, door, kind:, wary:)
         if result.ok
           document = document_in(result.text)
-          Doors::Calendar.judge((document if document.is_a?(Hash) && STATUSES.include?(document["status"])), payload, look:, known: ->(ids) { read_there(door, ids) })
+          Doors::Calendar.judge((document if document.is_a?(Hash) && STATUSES.include?(document["status"])), payload, kind:, wary:, known: ->(ids) { read_there(door, ids) })
         else
-          reasons = look ? %i[ look_timed_out look_exit ] : %i[ timed_out exit ]
+          reasons = kind == Doors::Calendar::LOOK ? %i[ look_timed_out look_exit ] : %i[ timed_out exit ]
           Doors::Calendar.failed(result.timed_out ? reasons.first : reasons.last, code: result.exit_code)
         end
       end

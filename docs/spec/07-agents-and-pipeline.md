@@ -137,7 +137,7 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 | 1 | serviços | Hindsight up? Apply safe repairs (B-04); never install anything unattended |
 | 2 | repositórios | fetch the local repositories |
 | 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools, the read connectors allowed on Fontes and, when that door is on, the opportunity door's tools except the closing tool (J-05, J-08, [ADR-0007](../adr/0007-google-through-the-agents-connector.md)), with no shell and no file edits (F-08); prompt `update` |
-| 4 | foco | remove future focus blocks of closed tasks, only Brain's marked events, never past ones (P-11, the one exception to D-10) |
+| 4 | foco | remove future focus blocks of closed tasks, only Brain's marked events, never past ones (P-11, the one exception to D-10; [`06`](06-doors.md) §3); skipped, with the reason, while Foco, its door or this action is off, or no agent is there |
 | 5 | memória | sync the banks |
 | 6 | exportações | refresh goal exports in local folders (C-09), only those he made that still stand and whose goal changed (`Export::Refresh`); never Drive |
 | 7 | backup | starts the weekly copy when its hour passed with none made ([`06`](06-doors.md) §6); a look of its own asks the same every five minutes, so it does not wait for a round |
@@ -151,7 +151,8 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   them too, each a call to one of its own commands ([`11`](11-extensions.md) §7).
 - **Limits** (D-10). The run token cannot write owner events, approvals, publications, sends or calendar entries.
   The one calendar write is step 4's declared door action (`unattended: [remove_closed]` in the `focus` manifest,
-  P-11): a read run then a delete run, only Brain's marked events whose start is still in the future.
+  P-11): a read run, a delete run and a read run that says what became of it, only events Brain recorded as it wrote them, unchanged, whose start is still ahead. The round's own code
+  starts it (`Doors::Calendar::Removal`), never the agent of step 3, whose token stays refused.
   It cannot answer questions. A refused step becomes a question for later.
 - **The agent step reports what it read** (Brain 2 2.66.2). An agent that exits cleanly has not necessarily read
   anything (no connector, a failed write). The step fails when the run recorded no pull from any enabled source,

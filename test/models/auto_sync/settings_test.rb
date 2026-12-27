@@ -23,6 +23,18 @@ class AutoSync::SettingsTest < ActiveSupport::TestCase
     assert AutoSync::Settings.new({ "enabled" => true }).catch_up?, "catch-up stays on unless said off"
   end
 
+  test "takes the blocks of closed tasks out unless he said not to, and keeps that only once he did" do
+    assert AutoSync::Settings.new({}).remove_closed?
+    assert AutoSync::Settings.new({ "remove_closed" => nil }).remove_closed?
+    off = AutoSync::Settings.new({ "enabled" => true }).with(remove_closed: false)
+    assert_not off.remove_closed?
+    assert_equal({ "enabled" => true, "catch_up" => true, "times" => [], "remove_closed" => false }, off.state)
+    assert_not off.with(enabled: false, times: %w[ 07:40 ]).remove_closed?, "another change leaves it off"
+    assert_not off.with(remove_closed: true).state.key?("remove_closed"), "on, it reads as a row from before it existed"
+    assert AutoSync::Settings.valid?(off.state)
+    assert_not AutoSync::Settings.valid?({ "remove_closed" => "false" })
+  end
+
   test "changes some of the settings with `with`, leaving the rest" do
     settings = AutoSync::Settings.new({ "enabled" => true, "times" => [ "07:40" ] })
 

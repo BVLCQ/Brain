@@ -1,12 +1,12 @@
 module Brain
   module Extensions
     # The owner's calendar as an extension reaches it (J-01, spec/06 §3): only by its own door, run by the Core (Doors::Calendar), and
-    # only with his yes to those very events. Nothing here opens a door or gives a yes.
+    # only with his yes to those very events, but for the one thing Auto-sync does by itself (P-11). Nothing here opens a door or gives a yes.
     module Calendar
       # A run of the door, as far as it got: the payload's digest, whether the agent only looked, whether it answered and when, the
       # events it read back (`{ "id", "mark", "seal" }`, and of a marked one that is not in the payload its `"start"`, its `"end"` and its
-      # `"title"` while it is the one in the mark), and the ids of those that are gone.
-      Turn = Data.define(:digest, :look, :answered, :at, :events, :gone)
+      # `"title"` while it is the one in the mark), the ids of those that are gone, and where the days a look listed end (`to`): of a later one it says nothing.
+      Turn = Data.define(:digest, :look, :answered, :at, :events, :gone, :to)
       # The last send: its state (Run#state), what it ended with, in words, and its page. One this computer cut (`cut?`) ended with none:
       # nobody knows what got there until the agent looks again.
       Sending = Data.define(:state, :words, :path) do
@@ -46,8 +46,8 @@ module Brain
           refused.message
         end
 
-        # Whether a send is on its way: nothing that would change what was approved happens meanwhile.
-        def at_work? = ::Run.at_work(::Doors::Calendar::Sending::RUN).present?
+        # Whether a send is on its way, or a round is taking events out: nothing that would change what was approved happens meanwhile.
+        def at_work? = ::Run.at_work(::Doors::Calendar::Sending::RUN).present? || ::Doors::Calendar::Removal.at_work?
 
         # The last send of the door.
         def last(door)
@@ -78,11 +78,55 @@ module Brain
           run.id
         end
 
-        # What the door's runs of these payloads found and did, the oldest first.
+        # For the routine of a round of Auto-sync (P-11): takes out, with nobody present, what the door's manifest declares it does by itself
+        # (`action`), and answers how it ended, in words. `listed` answers the payload of what may come out now, with nothing in it for none, and is asked again
+        # before each turn; `told` is called after each run that could have said what became of an event (`asked_out`).
+        def take_out(door, action, listed:, told:)
+          setting, extension, command = setting_of(door), ::Current.acting_extension, ::Current.command
+          asking = ->(callback) { -> { ::Current.set(actor_kind: EXTENSION_ACTOR_KIND, actor_name: extension, command:, &callback) } }
+
+          ::Current.set(actor_kind: nil, actor_name: nil, command: nil) do
+            ::Doors::Calendar::Removal.new(::Current.run, setting, action, listed: asking.(listed), told: asking.(told)).take_out
+          end
+        end
+
+        # Each event the rounds asked to take out: its `event`, and its `state` (Doors::Calendar::Removal::Asked).
+        def asked_out(door) = ::Doors::Calendar::Removal.asked_out(door)
+
+        # The ids of those whose end nobody knows and that a round will look for: none while no round comes by itself to do that action, the
+        # door is shut, or the agent it has never read them.
+        def followed(door, action) = comes?(door, action) ? ::Doors::Calendar::Removal.within_reach(setting_of(door)) : []
+
+        # Whether the last look found in the calendar none of the events Brain knows, which may be another account's (Doors::Calendar.judge).
+        def lost?(door) = ::Doors::Calendar::Removal.lost?(door)
+
+        # Whether Auto-sync does that action of the door by itself: declared, and not turned off by him.
+        def unattended?(door, action) = setting_of(door).unattended?(action) && ::AutoSync::Settings.current.remove_closed?
+
+        # Whether rounds come by themselves, and do that one: with Auto-sync off, what it would do waits for him.
+        def comes?(door, action) = unattended?(door, action) && ::AutoSync::Settings.current.enabled?
+
+        # His undo of an event a round took out writes that very event again: the click is his yes to it (P-13). Only inside the undo
+        # of the record's event that keeps it as its `event`, so nothing else goes out this way.
+        def put_back(door, payload:, **provenance)
+          setting, taken = setting_of(door), ::Current.undoing&.particulars.to_h["event"]
+          unless taken && payload["create"] == [ taken.except("id") ] && payload["delete"].empty?
+            raise Refused.new(:door_unshown, field: "payload", extension: setting.extension, command: "events.undo")
+          end
+
+          words = ::Doors::Calendar::Removal.words(:begun) if ::Time.iso8601(taken["start"]) <= ::Current.time
+          words ||= trouble(door, payload)
+          ::Current.undoing.refuse_undo_with(:door, why: words) if words
+          ::Doors::Calendar::Sending.start(setting, payload:, **provenance).id
+        end
+
+        # What the door's runs of these payloads found and did, and what those of the rounds found, the oldest first. What a round's turn that
+        # deletes says of itself is no word on the calendar: the look after it is (Doors::Calendar::Removal).
         def turns(door, digests)
-          ::EgressEntry.door_runs.where(door:, payload_digest: digests).includes(:attempt).map do |run|
+          runs = ::EgressEntry.door_runs.where(door:)
+          runs.where(payload_digest: digests).or(runs.where(presence: "unattended")).where.not(kind: ::Doors::Calendar::REMOVAL).includes(:attempt).map do |run|
             report = run.attempt&.report.to_h
-            Turn.new(digest: run.payload_digest, look: run.kind == ::Doors::Calendar::LOOK, answered: report.key?("events"), at: run.attempt&.created_at, events: report["events"].to_a, gone: report["gone"].to_a)
+            Turn.new(digest: run.payload_digest, look: run.kind == ::Doors::Calendar::LOOK, answered: report.key?("events"), at: run.attempt&.created_at, events: report["events"].to_a, gone: report["gone"].to_a, to: report["to"]&.then { ::Time.iso8601(it) })
           end
         end
 

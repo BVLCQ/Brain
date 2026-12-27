@@ -130,10 +130,11 @@ class Preference < ApplicationRecord
     end
   end
 
-  # Turns Auto-sync on or off (`enabled`), or its catch-up after sleep on or off (`catch_up`); `nil` leaves one as it is.
+  # Turns Auto-sync on or off (`enabled`), its catch-up after sleep (`catch_up`), or what it takes out of his calendar by itself
+  # (`remove_closed`, P-11); `nil` leaves one as it is.
   # The owner's, in person or relayed. A change that changes nothing records nothing.
-  def change_auto_sync(enabled: nil, catch_up: nil, prov: nil, source: nil)
-    arrange_auto_sync(AutoSync::Settings.new(auto_sync).with(enabled:, catch_up:), prov:, source:)
+  def change_auto_sync(enabled: nil, catch_up: nil, remove_closed: nil, prov: nil, source: nil)
+    arrange_auto_sync(AutoSync::Settings.new(auto_sync).with(enabled:, catch_up:, remove_closed:), prov:, source:)
   end
 
   # Adds a time the routine runs ("HH:MM", the machine's zone), once, up to AutoSync::Settings::TIMES_MAX of them.

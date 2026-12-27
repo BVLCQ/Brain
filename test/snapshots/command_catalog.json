@@ -4857,7 +4857,7 @@
       "owner": "core",
       "method": "PATCH",
       "path": "/configuracoes/rotina/auto-sync",
-      "summary": "Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida quando a máquina dormiu (catch_up); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele.",
+      "summary": "Liga ou desliga o Auto-sync (enabled), a recuperação de uma rodada perdida quando a máquina dormiu (catch_up), ou tirar da agenda os blocos de foco futuros de tarefas fechadas (remove_closed); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
@@ -4874,6 +4874,9 @@
             "type": "boolean"
           },
           "catch_up": {
+            "type": "boolean"
+          },
+          "remove_closed": {
             "type": "boolean"
           }
         },

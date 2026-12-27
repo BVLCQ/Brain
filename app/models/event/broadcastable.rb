@@ -47,7 +47,7 @@ module Event::Broadcastable
     # gives back (E-11); and the approval a door ran under, which a run that ended well has spent (#374).
     def entries_changed_by_this
       earlier = eventable_id ? Event.where(eventable_type:, eventable_id:).where(id: ...id).order(id: :desc).limit(5).select(&:undo_declared?) : []
-      approval = eventable.approval.events.where(action: "approval_granted") if eventable_type == "Doors::Attempt"
+      approval = eventable.approval&.events&.where(action: "approval_granted") if eventable_type == "Doors::Attempt"
       [ undoes_event, *earlier, *approval ].compact.uniq
     end
 

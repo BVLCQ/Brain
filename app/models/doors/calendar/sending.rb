@@ -26,7 +26,7 @@ class Doors::Calendar::Sending
     # What a send may not work beside, in words, or nil: another one, a restore, an update, an import, or an agent that outlived its Brain.
     def busy(but: nil)
       reason = Run.at_work(RUN, but:) ? :at_work : Doors::Apart.trouble
-      reason ||= :left_working if Original::MoveLock.held?(LOCK)
+      reason ||= Doors::Calendar::Removal.at_work? ? :removing : :left_working if Original::MoveLock.held?(LOCK)
       words(reason) if reason
     end
 
@@ -49,8 +49,9 @@ class Doors::Calendar::Sending
 
     def words(key, **) = I18n.t(key, scope: "doors.calendar.sending", **)
 
-    # His yes to the payload, and the run it starts once this commits. `command` and `params` say whether it still stands.
-    def start(setting, payload:, command:, params:, prov: nil, source: nil)
+    # His yes to the payload, and the run it starts once this commits. `command` and `params` say whether it still stands; without a
+    # command (his undo of what a round took out), it does while the door is open.
+    def start(setting, payload:, command: nil, params: nil, prov: nil, source: nil)
       refuse_unready(setting, payload)
 
       ApplicationRecord.transaction do
@@ -78,7 +79,7 @@ class Doors::Calendar::Sending
       # Every turn does: the look at all of it, and the one of its longest event alone.
       def fits?(payload)
         longest = %w[ create delete ].filter_map { |list| payload[list].max_by { it.to_json.length }&.then { |event| payload.merge("create" => [], "delete" => [], list => [ event ]) } }
-        Doors::AgentRun.fits?(payload, look: true) && longest.all? { Doors::AgentRun.fits?(it) }
+        Doors::AgentRun.fits?(payload, kind: Doors::Calendar::LOOK) && longest.all? { Doors::AgentRun.fits?(it) }
       end
 
       def refuse(message) = raise(Brain::Error::Validation.new(message, field: "door"))
@@ -98,7 +99,7 @@ class Doors::Calendar::Sending
       act(look)
     end
   rescue Doors::Apart::Held
-    fail_with Run.at_work(RUN, but: @run) ? :at_work : :left_working
+    raise Run::Failure, self.class.busy(but: @run) || words(:at_work)
   rescue Original::MoveLock::Restoring
     fail_with :restoring
   rescue Brain::Error => refused
@@ -108,9 +109,9 @@ class Doors::Calendar::Sending
   private
     def refuse_what_changed
       fail_with :later if Approval.where(approvable: @approval.approvable, id: @approval.id.succ..).exists?
-      command = ExtensionCommand.served.find { it.name == @command } || fail_with(:extension_off)
+      command = ExtensionCommand.served.find { it.name == @command } || fail_with(:extension_off) if @command
       self.class.refuse_unrecorded(@door, @payload)
-      command.plan(@params)
+      command&.plan(@params)
     end
 
     def look = look_again.tap { raise Run::Failure, it.message unless it.ok? }

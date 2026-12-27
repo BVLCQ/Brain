@@ -69,16 +69,21 @@ class DoorSetting < ApplicationRecord
   # runs, the tools, the actions' approval modes — digested as an approval digests a payload, its shape
   # canonical: hash keys sorted (Approval.digest), and the tools as the set they are, sorted, for the allow-list the
   # restriction hands the agent has no order the owner consented to — a reorder is no change, a tool added or taken
-  # out is. The runner runs by this registration, so the hashed shape and the enforced shape cannot drift; a field the
-  # door runner takes over later (P6-02's `unattended:`) joins the registration and so the fingerprint with it.
+  # out is. The runner runs by this registration, so the hashed shape and the enforced shape cannot drift. What the door does with
+  # nobody present (`unattended:`, P-11) is in it only where one is declared, so the consent to every other door stands.
   #
   # Of the Core's, the backup alone declares (Backup.declaration): it runs with nobody asked, so the consent is to the folder
   # its copies go to.
   def declaration
     return Backup.declaration if door == Backup::KIND
 
-    entry&.attributes&.slice(:via, :tools, :approval)&.merge(extension: entry.extension, tools: Array(tools).sort)
+    entry&.attributes&.slice(:via, :tools, :approval)&.merge(extension: entry.extension, tools: Array(tools).sort,
+      **{ unattended: unattended.sort.presence }.compact)
   end
+
+  # The actions of the door Auto-sync runs by itself, as the manifest declares them (P-11), and whether one is.
+  def unattended = entry&.attributes&.fetch(:unattended, []).to_a
+  def unattended?(action) = unattended.include?(action.to_s)
 
   def fingerprint
     Approval.digest(declaration) if declaration

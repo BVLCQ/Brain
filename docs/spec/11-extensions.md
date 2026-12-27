@@ -109,7 +109,9 @@ door runner that runs them (P6-01); until then they refuse the manifest, which i
 runs that is
 not listed has no gate of its own and follows its ruling: an interactive-only one (the §4 example's `rename`, J-08) or
 one declared under `unattended:` ([`ADR-0003`](../adr/0003-autonomy-approvals-and-undo.md) Amendment, Foco's
-`remove_closed`, P-11). The one standing approval a ruling names is `opportunity_drive`'s `sync: on_enable` (J-05,
+`remove_closed`, P-11). `unattended:` is a list, and the parser accepts only what a ruling names, by extension and door, of an official
+extension (`Manifest::UNATTENDED`): today that one action. It is part of what the owner consents to on the door, so a manifest that adds one
+asks his consent again. The extension runs it in its routine by `Brain::Extensions::Calendar.take_out`, which only takes out. The one standing approval a ruling names is `opportunity_drive`'s `sync: on_enable` (J-05,
 [`06`](06-doors.md) door 6), allowed on that extension's door alone and only when the extension is official, loaded
 from `extensions/`: a manifest of that name from anywhere else is refused.
 `outbound` lists the `Outbound` purposes the extension calls ([`01`](01-architecture.md) §7); each must be on

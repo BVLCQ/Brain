@@ -344,6 +344,7 @@ pt-BR:
         not_undoable: "%{action}: não há como desfazer isto"
         irreversible: "%{action}: não se desfaz — %{why}"
         already_undone: "%{action}: já foi desfeito"
+        door: "%{action}: %{why} Nada foi desfeito"
         owner_only: "%{action}: o que o dono fez só ele desfaz, e nada foi desfeito: %{what}. Para mudar isso, pergunte a ele (questions.ask) e repasse a resposta (quote)"
         owner_event: "%{code} (evento %{event})"
         owner_event_alone: "o evento %{event}"
@@ -396,6 +397,7 @@ pt-BR:
     undos:
       create:
         done: "Desfeito: %{what}."
+        on_its_way: "Você pediu para desfazer: %{what}. O seu agente está fazendo isso agora, e Atividade diz como acabou."
         still_allowed: "Desfeito: %{what}. Mas o que você liberou para %{agent} sempre continua no arquivo: tire em Configurações › Agentes."
         not_returned:
           one: "Desfeito, mas 1 arquivo não voltou ao lugar: a cópia dele está no Brain, em %{codes}."
@@ -410,6 +412,7 @@ pt-BR:
         not_undoable: "Isto não tem como ser desfeito."
         irreversible: "Isto não se desfaz: %{why}."
         already_undone: "Isto já foi desfeito."
+        door: "%{why} Nada foi desfeito."
         superseded: "Isto mudou depois: desfaça primeiro o que veio depois."
         still_leaving: "O arquivo ainda está saindo do lugar. Nada mudou: espere um instante e desfaça de novo."
         coming_back: "Isto já está sendo desfeito: o arquivo está voltando ao lugar dele."
@@ -3964,11 +3967,13 @@ pt-BR:
       agent: "um agente"
       approved: "uma ação"
       blocked_by: "outra tarefa"
+      day: "um dia"
       from: "versão anterior"
       into: "outra pessoa"
       other: "outra tarefa"
       person: "alguém"
       rules: "o que havia"
+      task: "uma tarefa"
       to: "versão nova"
     # The same, for an action whose particular of that name means something else: a merge's `from` is a task.
     missing_in:
@@ -5557,6 +5562,7 @@ pt-BR:
           drive_doc: "um documento do Google"
           calendar_events: "eventos na agenda"
           calendar_look: "uma conferida na agenda"
+          calendar_removal: "blocos de tarefas fechadas, para tirar da agenda"
         approved_by:
           owner: "você"
           agent: "o agente, com o seu sim"

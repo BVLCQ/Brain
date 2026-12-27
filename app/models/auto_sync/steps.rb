@@ -1,9 +1,9 @@
 # The Core's steps of a round (spec/07 §5, steps 1, 2 and 4–9): each the app's own job, speaking as the system (Run::Kind
-# `voice: :system`), each ending with its result in words, or skipped, with the reason, while its owner is off or not built
-# yet. A step that raises fails in the journal and the round goes on (Run::Kind `isolated:`). The agent step is its own
-# (AutoSync::Agent).
+# `voice: :system`), each ending with its result in words, or skipped, with the reason, while its owner is off. A
+# step that raises fails in the journal and the round goes on (Run::Kind `isolated:`). The agent step is its own (AutoSync::Agent).
 module AutoSync::Steps
   REPOSITORIES = "git_repos"
+  FOCUS = "focus"
 
   class << self
     # 1. Serviços: Brain's watch over the services the extensions need (Services::Watch), which repairs what is safe alone
@@ -51,9 +51,14 @@ module AutoSync::Steps
       end
     end
 
-    # 4. Foco: the `focus` extension's (P6-02, the one calendar write of P-11), not built yet.
-    def focus
-      raise Run::Skipped, I18n.t("auto_sync.steps.focus.not_built")
+    # 4. Foco: the `focus` extension's one calendar write (P-11, Doors::Calendar::Removal), which takes the blocks still ahead of closed
+    #    tasks out. It speaks as what it is, a run with nobody present, and not as the system: the policy lets that voice do this alone.
+    def focus(run)
+      unless Brain::Extensions.on?(FOCUS)
+        raise Run::Skipped, I18n.t("auto_sync.steps.focus.off", extension: Brain::Extensions.registry.manifest(FOCUS)&.title || FOCUS)
+      end
+
+      Current.set(presence: "unattended", actor_kind: nil, run:) { Brain::Extensions.routine(FOCUS, :remove_closed) }
     end
 
     # 5. Memória: the sync of the banks (Memory::Sync) when a provider is set; skipped with memory off.

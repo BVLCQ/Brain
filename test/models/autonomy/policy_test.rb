@@ -100,6 +100,17 @@ class Autonomy::PolicyTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::ForbiddenPresence) { Current.set(presence: nil) { Autonomy::Policy.authorize("fact", action: "task_opened") } }
   end
 
+  test "lets nobody but a run with nobody present do a door's declared action by itself, and that run no other" do
+    setting = Struct.new(:door) { def unattended?(action) = action == :remove_closed }.new("focus")
+    assert_nil acting_as(:unattended) { Autonomy::Policy.authorize_unattended(setting, :remove_closed) }
+
+    error = assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Autonomy::Policy.authorize_unattended(setting, :create) } }
+    assert_match(/\Afocus\.create: /, error.message)
+    %i[ owner relay agent system ].each do |who|
+      assert_raises(Brain::Error::ForbiddenPresence, who.to_s) { acting_as(who) { Autonomy::Policy.authorize_unattended(setting, :remove_closed) } }
+    end
+  end
+
   test "lets an agent alone make an autonomous change on a hard signal, and only then" do
     acting_as(:agent) do
       assert_nil Autonomy::Policy.authorize("autonomous", action: "task_closed", evidence: "pr_merged")
