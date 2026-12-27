@@ -43,20 +43,30 @@ module TextFit
     })()
   JS
 
+  WIDTHS = { 390 => 844, 360 => 780 }.freeze
+
   # At each phone width: no line of the scope runs past the edge (the scope's own closest `edge`, the card it sits
-  # in), the card itself stays inside the window, no word splits, and no two text boxes of the scope intersect. The
-  # width is set through the device metrics, since a window resize does not change an emulated phone's layout.
-  # The override is undone when the measuring ends, in success and in failure alike, by giving back the viewport the
-  # test had: the browser keeps an override until the next visit, and what a test measures after this helper is its
-  # own screen, not the last width measured here.
-  def assert_text_fits(scope, edge, widths: { 390 => 844, 360 => 780 })
-    own = page.evaluate_script("[window.innerWidth, window.innerHeight]")
-    widths.each do |width, height|
-      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 1, mobile: true)
+  # in), the card itself stays inside the window, no word splits, and no two text boxes of the scope intersect.
+  def assert_text_fits(scope, edge, widths: WIDTHS)
+    at_phone_widths(widths) do |width|
       check = page.evaluate_script(format(TEXT_FIT_JS, scope.to_json, edge.to_json, edge.to_json))
       assert_empty check["over"], "at #{width} px a line runs past the edge: #{check['over'].inspect}"
       assert_empty check["split"], "at #{width} px a word is split across lines: #{check['split'].inspect}"
       assert_empty check["overlap"], "at #{width} px two text boxes intersect: #{check['overlap'].inspect}"
+    end
+  end
+
+  # The page laid out at each width in turn. The width is set through the device metrics, since a window resize does not
+  # change an emulated phone's layout, and the page is asked for it back.
+  # The override is undone when the measuring ends, in success and in failure alike, by giving back the viewport the
+  # test had: the browser keeps an override until the next visit, and what a test measures after this helper is its
+  # own screen, not the last width measured here.
+  def at_phone_widths(widths = WIDTHS)
+    own = page.evaluate_script("[window.innerWidth, window.innerHeight]")
+    widths.each do |width, height|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width:, height:, deviceScaleFactor: 1, mobile: true)
+      assert_equal width, page.evaluate_script("window.innerWidth"), "the page is laid out at the width asked for"
+      yield width
     end
   ensure
     if own && page.driver.browser

@@ -30,9 +30,9 @@
         <thead>
           <tr>
             <th scope="col" class="w-14 sm:w-auto"><%= t(".columns.time") %></th>
-            <th scope="col" class="w-40 sm:w-auto"><%= t(".columns.action") %></th>
+            <th scope="col" class="w-32 sm:w-auto"><%= t(".columns.action") %></th>
             <th scope="col"><%= t(".columns.evidence") %></th>
-            <th scope="col"><span class="sr-only"><%= t(".columns.undo") %></span></th>
+            <th scope="col" class="w-19 sm:w-auto"><span class="sr-only"><%= t(".columns.undo") %></span></th>
           </tr>
         </thead>
         <tbody>
@@ -43,11 +43,11 @@
               class: class_names("data-selected:outline-2 data-selected:-outline-offset-2 data-selected:outline-primary", "bg-base-200": event == @event),
               aria: { current: ("true" if event == @event) }, data: { navigable_list_target: (event == @event ? "item start" : "item"), done_alone: event.id } do %>
               <td class="w-14 whitespace-nowrap px-1.5 font-mono text-sm text-muted sm:w-auto sm:px-3"><%= activity_time(event) %></td>
-              <%# Wide enough that its words wrap whole ("Agente claude-code" / "fechou TASK-0901"); the evidence cell
-                  beside it takes the rest of the card, and its mark and source wrap under the text. The link is a box for
+              <%# On a phone the head's widths rule, at 360 px too: this column wide enough that its words wrap whole,
+                  Desfazer's as wide as its button, and the evidence with the rest of the card. The link is a box for
                   its touch height, and the sentence is one thing inside it: a code's no-wrap span laid beside it would
                   stand level with the sentence's middle on a phone, and glued to its last word on a wide screen. %>
-              <td class="w-40 px-1.5 sm:w-auto sm:min-w-48 sm:px-3">
+              <td class="w-32 px-1.5 sm:w-auto sm:min-w-48 sm:px-3">
                 <%= link_to activity_done_alone_path(evento: event.id),
                     class: class_names("link link-hover inline-flex min-h-6 items-center", "line-through text-muted": state == :undone, "font-medium": state != :undone),
                     data: { activity_line: true } do %>
@@ -63,7 +63,7 @@
                   <span class="text-xs text-muted"><%= activity_evidence_source(evidence) %></span>
                 </span>
               </td>
-              <td class="w-18 px-1.5 text-right sm:w-auto sm:px-3">
+              <td class="w-19 px-1.5 text-right sm:w-auto sm:px-3">
                 <% case state %>
                 <% when :undoable %>
                   <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs sm:btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>

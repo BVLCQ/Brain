@@ -128,8 +128,7 @@ class DoneAloneMobileTest < MobileSystemTestCase
     end
     visit activity_done_alone_path
 
-    { 390 => 844, 360 => 780 }.each do |width, height|
-      page.driver.browser.manage.window.resize_to(width, height)
+    at_phone_widths do |width|
       check = page.evaluate_script(format(TextFit::TEXT_FIT_JS, "tbody tr".to_json, ".overflow-x-auto".to_json, ".overflow-x-auto".to_json))
       assert_empty check["over"], "at #{width} px a line of the row runs past the card: #{check['over'].inspect}"
       assert_empty check["split"], "at #{width} px a word of the row is split across lines: #{check['split'].inspect}"
@@ -146,8 +145,7 @@ class DoneAloneMobileTest < MobileSystemTestCase
     end
     visit activity_done_alone_path
 
-    [ [ 390, 844 ], [ 360, 780 ] ].each do |width, height|
-      page.driver.browser.manage.window.resize_to(width, height)
+    at_phone_widths do |width|
       assert_code_at_the_end_of_its_sentence(width)
     end
   end
