@@ -329,6 +329,21 @@ class MemoryScreenMobileTest < MobileSystemTestCase
     assert_selector "h1", text: "Início"
   end
 
+  # Testar was past the right edge (#396): a slot's columns stand one under the other, with its actions beside its name.
+  test "keeps every control of the providers inside the screen, an open Trocar's too" do
+    MemorySetup.sole.update!(mode: "full", providers: MemorySetup.sole.providers.merge("llm" => "openai"), consents: { "llm" => "2026-12-14T10:00:00-03:00" })
+    visit settings_memory_path
+
+    assert_selector "tr[data-slot] button[data-command=memory-slot-test]", text: "Testar", minimum: 2
+    assert_controls_in_reach "section[aria-labelledby=memory-slots]"
+    assert_rows_fit "section[aria-labelledby=memory-slots]"
+    assert_no_axe_violations
+
+    all("[data-memory-slot-change] summary").last.click
+    assert_selector "form[data-memory-provider-form] button[data-command=memory-provider]"
+    assert_controls_in_reach "section[aria-labelledby=memory-slots]"
+  end
+
   test "stacks the tiles and keeps every control reachable" do
     visit settings_memory_path
 

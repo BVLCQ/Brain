@@ -58,6 +58,20 @@ class WinsMobileTest < MobileSystemTestCase
     assert_selector "h1", text: "Início"
   end
 
+  # The pager's last control was past the edge, and one scrolled to it inside the pager (#396).
+  test "keeps the week and both ways of the pager inside the screen" do
+    [ wins_path, wins_path(semana: "2026-W49"), wins_path(semana: "2026-W40") ].each do |path|
+      visit path
+      assert_selector "nav[aria-label=Semanas] [data-week]"
+      assert_controls_in_reach "nav[aria-label=Semanas]"
+      assert_text_fits "nav[aria-label=Semanas]", "main"
+      with_wide_letters { assert_text_fits "nav[aria-label=Semanas]", "main" }
+    end
+
+    click_link "‹ Anterior"
+    assert_current_path wins_path(semana: "2026-W39")
+  end
+
   test "stacks the week's wins over what else it brought, with nothing off the side" do
     visit wins_path
 

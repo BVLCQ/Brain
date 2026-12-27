@@ -91,6 +91,43 @@ module TextFit
     page.execute_script("document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== window.wideLetters)")
   end
 
+  # Every control of the scope stands whole inside the screen, and inside any box of its own that scrolls sideways, at each
+  # phone width, with this computer's letters and with the widest ones (#396).
+  def assert_controls_in_reach(scope)
+    at_phone_widths do |width|
+      assert_no_control_past scope, "at #{width} px"
+      with_wide_letters { assert_no_control_past scope, "at #{width} px, in wide letters" }
+    end
+  end
+
+  def assert_no_control_past(scope, where)
+    controls, past = page.evaluate_script(<<~JS, scope)
+      ((scope) => {
+        const controls = [ ...document.querySelectorAll(`${scope} :is(a, button, input:not([type=hidden]), select, summary)`) ].filter((control) => control.checkVisibility())
+        const past = controls.filter((control) => {
+          const { left, right } = control.getBoundingClientRect()
+          let from = 0, to = innerWidth
+          for (let box = control.parentElement; box; box = box.parentElement) {
+            if (getComputedStyle(box).overflowX === "visible") continue
+            const edges = box.getBoundingClientRect()
+            from = Math.max(from, edges.left)
+            to = Math.min(to, edges.right)
+          }
+          // A join lays its parts one pixel over each other.
+          return left < from - 1 || right > to + 1
+        })
+        return [ controls.length, past.map((control) => control.outerHTML.slice(0, 120)) ]
+      })(arguments[0])
+    JS
+    assert_operator controls, :>, 0, "#{scope} has controls"
+    assert_empty past, "#{scope}, #{where}"
+  end
+
+  # The strip fades at the side its `data-more` names.
+  def assert_shaded(strip)
+    assert_match(/linear-gradient/, find(strip).evaluate_script("getComputedStyle(this).maskImage"))
+  end
+
   # Every part of a table's rows (a word, a code, a button) stands inside the window, and none is cut in a box of its own,
   # with this computer's letters and with wider ones, as CI's Linux draws them.
   def assert_rows_fit(scope)

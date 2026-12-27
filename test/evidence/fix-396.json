@@ -1,0 +1,23 @@
+{
+  "name": "fix-396",
+  "description": "Issue 396: on a phone every control is inside the screen. Configurações' row of sections opens on the current one and fades at the side that has more; each provider of Memória has Testar and Trocar beside its name; Conquistas' pager fits; Tarefas' board stays a strip that fades at the side that has more. The desktop screens are as they were.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"owner\", actor_kind: \"owner\") { MemorySetup.current.configure(mode: \"embed\") }', then start the server. It changes nothing.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/aparencia"},
+    {"wait_for": "main h1"},
+    {"screenshot": "fix-396-secoes"},
+    {"goto": "/configuracoes/memoria"},
+    {"wait_for": "[data-command=memory-slot-test]"},
+    {"screenshot": "fix-396-memoria"},
+    {"goto": "/conquistas"},
+    {"wait_for": "[data-week]"},
+    {"screenshot": "fix-396-conquistas"},
+    {"goto": "/tarefas"},
+    {"wait_for": "[data-board]"},
+    {"screenshot": "fix-396-tarefas"}
+  ]
+}

@@ -40,7 +40,7 @@ export default class extends Controller {
   // Actions
 
   // A list starts on its first item, or on the one its page marks as the start: a filtered board's first column with
-  // cards (the board controller's start target), which the board has already scrolled to, or the item the page shows as
+  // cards (the strip controller's start target), which the board has already scrolled to, or the item the page shows as
   // picked (a start target of the list's own).
   reset() {
     this.#setCurrentFrom(this.#startItem ?? this.#visibleItems[0])
@@ -164,7 +164,7 @@ export default class extends Controller {
   }
 
   get #startItem() {
-    return this.#visibleItems.find((item) => item.matches("[data-board-target~=start]") || this.startTargets.includes(item))
+    return this.#visibleItems.find((item) => item.matches("[data-strip-target~=start]") || this.startTargets.includes(item))
   }
 
   get #visibleItems() {

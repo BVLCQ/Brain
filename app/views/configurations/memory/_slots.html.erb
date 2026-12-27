@@ -3,7 +3,8 @@
     before the owner applies, that the previous provider's key is cleared and nothing brings it back (H-06); when the
     slot can leave the machine, it says that choosing is the consent (P-10). The hosted decider keeps his typed
     consent (spec/05 §3: the model asks for it). Testar starts the slot's live job (Memory::SetupJobs). The per-row
-    controls stay mouse-only: one per row, so no one key (keyboard.md §5). The setup's step renders this same card, with
+    controls stay mouse-only: one per row, so no one key (keyboard.md §5). On a phone the columns stand one under the
+    other, with the actions beside the slot's name, so none is past the edge (issue 396). The setup's step renders this same card, with
     `return_to` to come back and no Testar (`testable`), since its install tests the whole. %>
 <% return_to = local_assigns[:return_to] %>
 <section class="card border border-base-300 bg-base-100" aria-labelledby="memory-slots">
@@ -11,8 +12,8 @@
     <h2 id="memory-slots" class="text-lg font-semibold"><%= t(".title") %></h2>
     <%# An open form gets its room under the table, which would otherwise cut what it says before his yes. %>
     <div class="overflow-x-auto has-[details[open]]:pb-80" tabindex="0" role="region" aria-label="<%= t(".scroll_region") %>">
-      <table class="table table-sm">
-        <thead>
+      <table class="table table-sm max-shell:block">
+        <thead class="max-shell:hidden">
           <tr>
             <th><%= t(".columns.slot") %></th>
             <th><%= t(".columns.provider") %></th>
@@ -22,26 +23,27 @@
             <th><span class="sr-only"><%= t(".columns.actions") %></span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody class="max-shell:block">
           <% slots.each do |slot| %>
             <% vendor = setup.vendor(slot) %>
             <% place = if setup.on_network?(slot) then :network elsif setup.leaves_machine?(slot) then :cloud else :local end %>
             <% providers = MemorySetup::Catalog.vendors(slot).map do |choice|
                  [ memory_provider_label(slot, choice.name, default: "#{choice.name} #{t(".suffix_cloud") unless choice.local}"), choice.name ]
                end %>
-            <tr data-slot="<%= slot %>">
+            <tr class="max-shell:grid max-shell:grid-cols-[minmax(0,1fr)_auto] max-shell:gap-x-3 max-shell:gap-y-1 max-shell:border-b max-shell:border-base-300 max-shell:py-3 max-shell:last:border-b-0 max-shell:*:border-0 max-shell:*:p-0" data-slot="<%= slot %>">
               <td class="font-medium"><%= t(slot, scope: "memory_setup.slots").upcase_first %></td>
               <% if setup.runs?(slot) %>
-                <td>
-                  <%= memory_provider_label(slot, setup.provider_of(slot)) %>
+                <td class="max-shell:order-1 max-shell:col-span-full">
+                  <span class="shell:hidden"><%= t(".columns.provider") %>:</span> <%= memory_provider_label(slot, setup.provider_of(slot)) %>
                   <% if place != :local %><span class="badge badge-sm badge-warning badge-soft"><%= t(".badges.#{place}") %></span><% end %>
                 </td>
-                <td class="font-mono text-xs"><%= setup.model_of(slot).presence || t(".none") %></td>
-                <td><%= t(".places.#{place}") %></td>
+                <td class="font-mono text-xs max-shell:order-1 max-shell:col-span-full max-shell:wrap-anywhere"><span class="font-sans text-sm shell:hidden"><%= t(".columns.model") %>:</span> <%= setup.model_of(slot).presence || t(".none") %></td>
+                <td class="max-shell:order-1 max-shell:col-span-full"><span class="shell:hidden"><%= t(".columns.place") %>:</span> <%= t(".places.#{place}") %></td>
               <% else %>
-                <td colspan="3" class="text-muted"><%= vendor ? t(".not_running") : t(".not_chosen") %></td>
+                <td colspan="3" class="text-muted max-shell:order-1 max-shell:col-span-full"><%= vendor ? t(".not_running") : t(".not_chosen") %></td>
               <% end %>
-              <td>
+              <td class="max-shell:order-1 max-shell:col-span-full">
+                <span class="shell:hidden"><%= t(".columns.key") %>:</span>
                 <% if vendor.nil? || vendor.key %>
                   <%= settings_secret(keys_set.include?(MemorySetup.credential_key(slot))) %>
                   <% if vendor&.key %>
@@ -92,6 +94,6 @@
         </tbody>
       </table>
     </div>
-    <p class="text-xs text-muted"><%= t(".keys_note") %> <%= t(".scroll_hint") %></p>
+    <p class="text-xs text-muted"><%= t(".keys_note") %> <span class="max-shell:hidden"><%= t(".scroll_hint") %></span></p>
   </div>
 </section>

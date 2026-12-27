@@ -98,6 +98,13 @@ class TasksTest < ApplicationSystemTestCase
     assert_selector "h1", text: "TASK-0902 · Encomendar o forno novo"
   end
 
+  test "leaves a board whose columns all fit without a shade" do
+    visit tasks_path
+
+    assert_selector "[data-board][data-more='']"
+    assert_equal "none", find("[data-board]").evaluate_script("getComputedStyle(this).maskImage")
+  end
+
   test "shows the same cards as a list, and the board again" do
     visit tasks_path
 
@@ -177,6 +184,37 @@ class TasksMobileTest < MobileSystemTestCase
     assert_operator fields.y + fields.height, :<=, origin.y
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     assert_no_axe_violations
+  end
+
+  # The owner's pick A of `tarefas` is a board that runs sideways on a phone (E-21): it stays one, and says there is more (#396).
+  test "shades the side of the board where there are more columns" do
+    visit tasks_path
+
+    at_phone_widths do
+      assert_selector "[data-board][data-more='right']"
+      assert_shaded "[data-board]"
+      find("[data-board]").execute_script("this.scrollTo({ left: 200, behavior: 'instant' })")
+      assert_selector "[data-board][data-more='left right']"
+      find("[data-board]").execute_script("this.scrollTo({ left: this.scrollWidth, behavior: 'instant' })")
+      assert_selector "[data-board][data-more='left']"
+      find("[data-board]").execute_script("this.scrollTo({ left: 0, behavior: 'instant' })")
+    end
+  end
+
+  # A live refresh morphs the page into the server's markup, which never says `data-more`.
+  test "keeps the board's shade through a refresh of the page" do
+    visit tasks_path
+
+    at_phone_widths([ [ 390, 844 ] ]) do
+      assert_selector "[data-board][data-more='right']"
+      find("[data-board]").execute_script("this.samePage = true")
+      tasks(:forno).update_columns(title: "Conferir o forno novo")
+      page.execute_script("Turbo.visit(location.href, { action: 'replace' })")
+
+      assert_text "Conferir o forno novo"
+      assert find("[data-board]").evaluate_script("this.samePage === true"), "the page was morphed, not replaced"
+      assert_selector "[data-board][data-more='right']"
+    end
   end
 
   test "keeps who wrote a note and its day on one line at 360 px" do

@@ -57,4 +57,41 @@ class SettingsTabsMobileSystemTest < MobileSystemTestCase
       assert_settings_targets_at_least_24
     end
   end
+
+  # The row of sections said nothing of where he was: on Aparência or Fontes it opened on its first ones, with the current
+  # one off to the right (#396).
+  test "opens the row of sections on the one he is in, and shows on which side there are more" do
+    sections = Nav.settings.values_at(0, -1) + Nav.settings.select { it.path.in?([ settings_appearance_path, settings_sources_path, settings_memory_path ]) }
+    assert_equal 5, sections.size
+    visit sections.first.path
+    assert_selector "[data-settings-strip][data-more=right]"
+    assert_shaded "[data-settings-strip]"
+    assert_no_axe_violations
+
+    at_phone_widths do
+      assert_opens_on sections
+      with_wide_letters { assert_opens_on sections.reverse }
+    end
+  end
+
+  private
+    # Each section, by its own tab: Turbo keeps the letters and the width from one page to the next.
+    def assert_opens_on(sections)
+      sections.each do |section|
+        name = I18n.t(section.label)
+        within("[data-settings-strip]") { click_link name, exact: true }
+        assert_current_path section.path
+        assert_selector "[data-settings-strip] a[aria-current=page]", text: name, exact_text: true
+        assert_page_settled
+        left, right, from, to = page.evaluate_script(<<~JS)
+          (() => {
+            const strip = document.querySelector("[data-settings-strip]"), more = strip.dataset.more.split(" ")
+            const tab = strip.querySelector("[aria-current=page]").getBoundingClientRect()
+            return [ tab.left, tab.right, more.includes("left") ? 32 : 0, innerWidth - (more.includes("right") ? 32 : 0) ]
+          })()
+        JS
+        assert left >= from - 1 && right <= to + 1, "#{name} stands clear of the shades: #{[ left, right, from, to ]}"
+        assert_equal 0, page.evaluate_script("window.scrollY")
+      end
+    end
 end

@@ -9,9 +9,10 @@
 
 <% if @week.any? %>
   <div class="mb-4 flex flex-wrap items-center gap-3">
-    <nav class="join max-w-full overflow-x-auto" aria-label="<%= t(".pager") %>">
+    <%# On a phone the week has its row, and the two ways to walk stand under it: side by side they were wider than it (issue 396). %>
+    <nav class="join max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:gap-1" aria-label="<%= t(".pager") %>">
       <%= link_to t(".previous"), wins_path(semana: @week.previous_key), class: "join-item btn btn-sm text-sm" %>
-      <span class="join-item btn btn-sm btn-active pointer-events-none text-sm" aria-current="page" data-week="<%= @week.key %>"><%= wins_week_label(@week) %></span>
+      <span class="join-item btn btn-sm btn-active pointer-events-none text-sm max-sm:order-first max-sm:col-span-2 max-sm:rounded-field" aria-current="page" data-week="<%= @week.key %>"><%= wins_week_label(@week) %></span>
       <% if @week.next_key %>
         <%= link_to t(".next"), wins_path(semana: @week.next_key), class: "join-item btn btn-sm text-sm" %>
       <% else %>

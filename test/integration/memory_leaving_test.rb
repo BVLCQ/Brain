@@ -75,7 +75,7 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
     get settings_memory_path
 
     assert_select "tr[data-slot=embeddings] .badge", text: "sua rede"
-    assert_select "tr[data-slot=embeddings] td", text: "em outro computador da sua rede"
+    assert_select "tr[data-slot=embeddings] td", text: /\AOnde roda: em outro computador da sua rede\z/
     assert_select "section[aria-labelledby=memory-egress] li", text: /para nas-demo\.local \(outro computador da sua rede\)\z/
   end
 
@@ -83,8 +83,8 @@ class MemoryLeavingTest < ActionDispatch::IntegrationTest
     MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
     get settings_memory_path
 
-    assert_select "tr[data-slot=decider] td", text: "nesta máquina (MLX)"
-    assert_select "tr[data-slot=embeddings] td", text: "nesta máquina (LM Studio)"
+    assert_select "tr[data-slot=decider] td", text: /\AProvedor: nesta máquina \(MLX\)\z/
+    assert_select "tr[data-slot=embeddings] td", text: /\AProvedor: nesta máquina \(LM Studio\)\z/
   end
 
   test "says on Privacidade and on Memória that nothing leaves while the extension is off, and what would" do

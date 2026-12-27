@@ -1,12 +1,13 @@
 <%# Configurações (spec/04 §4): its own menu beside each section, from Nav.settings. On a computer the menu is a column
-    on the left; below it, a row of tabs that scrolls sideways (the owner's prototype, common to every section). %>
+    on the left; below it, a row of tabs that scrolls sideways (the owner's prototype, common to every section). The row
+    opens on the section he is in, with a shade at the side that has more (the strip controller, issue 396). %>
 <% content_for :content do %>
   <div class="flex flex-col gap-4 lg:flex-row lg:gap-6">
     <nav aria-label="<%= t(".menu") %>" class="shrink-0 lg:w-56">
-      <div class="-mx-4 overflow-x-auto px-4 lg:hidden">
+      <div class="b-more-x -mx-4 overflow-x-auto px-4 lg:hidden" data-controller="strip" data-action="scroll->strip#mark" data-settings-strip>
         <div class="tabs tabs-border tabs-sm w-max flex-nowrap">
           <% @settings.each do |setting| %>
-            <%= settings_tab_link t(setting.label), setting.path, active: setting == @setting, classes: "whitespace-nowrap" %>
+            <%= settings_tab_link t(setting.label), setting.path, active: setting == @setting, classes: "whitespace-nowrap", data: ({ strip_target: "start" } if setting == @setting) %>
           <% end %>
         </div>
       </div>
