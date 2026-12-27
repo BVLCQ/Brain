@@ -667,3 +667,19 @@ runs the three probes before the push.
      in Liberation Mono, far wider than a Mac's. A button stood past its column and a table's headings past the phone,
      red only after a full run, and then again in the button's other state (PR #416). Measure a phone's width inside
      `with_wide_letters` too, in every state a cell can have.
+140. **A chosen list of related tests, in place of the ones that count everything.** Four failures of PR #417 came
+     from tests that no changed word names: the one-press matrix, the locale's reasons of irreversible events, and two
+     files that read a clock time without `MachineZone`. Before a PR with a new view, event or time, run
+     `test/models`, `test/integration`, `test/helpers` and `test/controllers` whole, with `TZ=UTC`.
+141. **Whose a secret is, read from another file.** The import read a key in `.env` and its provider in `brain.toml`,
+     though `.env` itself said whose it was, so one vendor's key could go to another (P9-02). When the file that holds
+     the secret also names its owner, compare the two, and refuse when they disagree.
+142. **"Not chosen" tested as "equal to the default".** He changed the copies' day and went back to the default, and
+     the import wrote over it (P9-02). A choice that returned to the default is still a choice: test whether it was
+     saved.
+143. **What a killed run left, taken for the user's.** A temporary file stayed after a kill, and the uninstall kept
+     the folder because of it (P4-13f). What a cut run may leave has a name of its own form, and the next run sweeps
+     it under the lock.
+144. **A live refresh tested with one change.** In the middle of a morph the outgoing and the incoming option are both
+     marked, so a guard that read the last marked one was right once and wrong the second time (P7-01f). Test two
+     changes in a row, in both directions.
