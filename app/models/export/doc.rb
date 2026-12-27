@@ -8,6 +8,8 @@ class Export::Doc
   # when it holds another text, and that export (`export_id`); and the last run, when nothing confirms what it did (`unsure`),
   # with the export it took (`unsure_id`).
   attr_reader :id, :revision, :md, :export_id, :unsure, :unsure_id
+  # When a run last read it back.
+  attr_reader :stood_at
 
   def initialize(kind, subject_code)
     @exports = Export.where(kind:, subject_code:)
@@ -54,7 +56,7 @@ class Export::Doc
     end
 
     def stand(id, attempt, md: nil, export_id: nil, edited: false, damaged: false)
-      @id, @text, @md, @export_id = id, attempt.found_text, md, export_id
+      @id, @text, @md, @export_id, @stood_at = id, attempt.found_text, md, export_id, attempt.created_at
       @revision = (attempt.report.dig("file", "revision") if @text)
       @gone, @edited, @damaged, @unsure = false, edited, damaged, nil
     end

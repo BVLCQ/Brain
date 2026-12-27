@@ -96,6 +96,13 @@ class Backup::Restore
       end
     end
 
+    # The date, in words, of the oldest copy a restore since `moment` put in place, or nil when none did. What went out after it,
+    # to somewhere Brain does not see, is there and is not on record here.
+    def came_back_from(since:)
+      dates = Event.where(action: "restore_applied", created_at: since..).order(:id).filter_map { it.particulars["at"] }
+      dates.min_by { |at| Time.strptime(at, "%d/%m/%Y %H:%M") rescue Time.at(0) }
+    end
+
     # The copies no backup takes away, by name: those newer ones, and, of a restore under way or not told yet, the one it comes
     # from and the ones newer than that, which no event says yet.
     def held_copies

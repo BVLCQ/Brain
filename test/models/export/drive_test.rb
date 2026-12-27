@@ -84,6 +84,60 @@ class Export::DriveTest < ActiveSupport::TestCase
     assert_equal "concluido", send_it(second).status
   end
 
+  test "after a restore, says before the yes that a Doc this Brain does not know may be there, until it knows the Doc" do
+    export = to_drive("Um")
+    assert_empty fresh(export).warnings
+    came_back "05/12/2026 03:00"
+    came_back "02/12/2026 03:00"
+    came_back "09/12/2026 03:00"
+    said = "Este Brain voltou de uma cópia de 02/12/2026 03:00. Se você já enviou esta exportação depois dela, há um documento na pasta que o Brain não conhece. Este envio cria outro: olhe a pasta antes."
+    assert_equal said, fresh(export).warnings.sole.to_s
+    assert_equal said, fresh(to_drive("Dois")).warnings.sole.to_s, "one made since, of a goal that was there before"
+    assert_equal [ said ], ReviewQueue.new.items.select { it.kind == "export" }.flat_map(&:notes).map(&:to_s)
+
+    self.dies = :before
+    second = to_drive("Três")
+    assert_raises(Interrupt) { send_it(second) }
+    self.dies = nil
+    assert_match "cópia de 02/12/2026", fresh(second).warnings.map(&:to_s).join, "a send that nothing confirms told nothing"
+
+    send_it(third = to_drive("Quatro"))
+    assert_equal [], fresh(to_drive("Cinco")).warnings.map(&:to_s), fresh(third).last_words
+  end
+
+  test "says it too when the Doc it knew is gone, and not of a Doc that is still the same, nor of a goal newer than the restore" do
+    goals(:sem_sustos).update_columns(created_at: 1.month.ago)
+    send_it(to_drive("Um"))
+    came_back "02/12/2026 03:00"
+    second = to_drive("Dois")
+    assert_empty fresh(second).warnings, "it is written where it is, at the revision Brain knew"
+    doc[:trashed] = true
+    send_it(second)
+    assert_match "cópia de 02/12/2026", fresh(second).warnings.map(&:to_s).join
+
+    doc[:trashed] = false
+    send_it(second)
+    doc[:trashed] = true
+    send_it(third = to_drive("Três"))
+    assert_match "lixeira", fresh(third).warnings.map(&:to_s).join
+    assert_no_match(/cópia de/, fresh(third).warnings.map(&:to_s).join, "Brain wrote the Doc since")
+  end
+
+  test "says nothing of it for a goal made after the restore" do
+    came_back "02/12/2026 03:00"
+    goals(:sem_sustos).update_columns(created_at: 1.minute.from_now)
+    assert_empty fresh(to_drive("Um")).warnings
+  end
+
+  test "a copy whose date was not written down is said as it is, and a restore that did not go live says nothing" do
+    export = to_drive
+    Event.create!(action: "restore_rolled_back", eventable_type: "Backup::Restore", presence: "system", actor_kind: "system", occurred_on: Current.today, particulars: { "at" => "01/12/2026 03:00" })
+    assert_empty fresh(export).warnings
+    came_back "05/12/2026 03:00"
+    came_back I18n.t("restores.undated")
+    assert_match "voltou de uma cópia de uma data que não ficou anotada. Se", fresh(export).warnings.sole.to_s
+  end
+
   test "makes no second Doc in silence when the first is in the trash, and goes back to it when he restores it" do
     send_it(to_drive("Um"))
     id = docs.keys.sole
@@ -384,6 +438,11 @@ class Export::DriveTest < ActiveSupport::TestCase
   end
 
   private
+    # What the first start after a restore writes in the database that came (Backup::Restore::Outcome).
+    def came_back(at)
+      Event.create!(action: "restore_applied", eventable_type: "Backup::Restore", presence: "system", actor_kind: "system", occurred_on: Current.today, particulars: { "at" => at })
+    end
+
     # Whether a restore that opened now would wait: it looks for these locks (Brain::Updater::Restore::Moves).
     def held_against_a_restore? = Original::MoveLock.take(Export::Drive::LOCK).then { it&.release; it.nil? }
 end

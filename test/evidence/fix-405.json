@@ -1,0 +1,19 @@
+{
+  "name": "fix-405",
+  "description": "Issue 405: in a Brain that came back from an older copy, the first send of an export says before the yes that the folder may have a Doc this Brain does not know.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset and before its server starts: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\", consent: [\"docs\"]); Harness.of(\"claude-code\").update!(mcp_registered: true); Export.write(kind: \"goal\", subject: \"GOAL-1\", drive: \"https://drive.google.com/drive/folders/1PastaDaPadaria_demo\") }; Event.create!(action: \"restore_applied\", eventable_type: \"Backup::Restore\", presence: \"system\", actor_kind: \"system\", occurred_on: Current.today, particulars: { \"at\" => \"02/12/2026 03:00\" })'. Before a second run, stop the server and delete the checkout's storage/exports. The restore is its event alone, no copy is put back; the agent is marked as connected in the demo's row alone, the Drive folder is made up, and nothing is sent.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/revisao?tipo=exportacoes"},
+    {"expect_text": "Este Brain voltou de uma cópia de 02/12/2026 03:00."},
+    {"expect_text": "há um documento na pasta que o Brain não conhece"},
+    {"screenshot": "fix-405-revisao"}
+  ]
+}

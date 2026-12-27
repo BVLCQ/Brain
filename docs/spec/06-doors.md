@@ -222,6 +222,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - **What a send may not work beside** (`Export::Drive.busy`): another send, an update, and a restore until it is told, which
     waits for a send too. The Brain a restore brings would not know the Doc, and would make another. A copy, an Auto-sync, the
     memory's work and connecting an agent are no obstacle.
+  - **After a restore, a send that would make a new Doc says so first** (ADR-0029 item 32): the copy's date, and that the folder may
+    have a Doc this Brain does not know.
   - **The page says a text is on Drive only while no send since is unconfirmed.** An export made again, even with the same text, is a
     new look at the Doc: that is how he puts back one he changed or trashed there.
   - **What the door or the agent lacks is said before his yes** (`Doors::AgentRun.refuse_unready`): consent, tools, a connected agent.

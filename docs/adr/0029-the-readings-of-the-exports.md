@@ -162,6 +162,12 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
     a send of that goal is under way, the refresh waits for the next round. Every version it replaces is kept (item 12), at about
     219 KB each ([Q-115](../plan/QUESTIONS.md)).
     - *Fallback:* a request that waits keeps its goal out of the round.
+32. **After a restore, a first send says what this Brain may not know.** The Brain that came back is of a copy, and what was sent after that
+    copy has no row in it. So while a send would make a new Doc, and no run read one back since the restore, the gate and Revisão say the
+    copy's date and that a Doc may be in the folder already. With several restores the date is the oldest copy's. A goal made after the restore
+    is not warned about. Brain neither looks for that Doc nor takes one over: the door has no tool that searches a folder, and the
+    title alone does not say whose a Doc is.
+    - *Fallback:* the door's list gains a search tool, his consent is asked again, and a Doc of that title is offered to him.
 
 ## Consequences
 
