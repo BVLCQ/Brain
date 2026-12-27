@@ -21,7 +21,11 @@ class Export < ApplicationRecord
 
   brain2_words none: "Brain 2 kept what it shared in its own files, and none was imported"
 
+  # The two that make one: his, and Auto-sync's, which only writes again what he had exported (Export::Refresh).
+  MADE = %w[ export_exported export_refreshed ].freeze
+
   acts :exported, :redone, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { take_back(event, prov:, source:) }
+  acts :refreshed, as: :autonomous, undo: ->(event, prov: nil, source: nil, **) { take_back(event, prov:, source:) }
   acts :undone, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { put_again(event, prov:, source:) }
   # The files could not go to their place after the export was recorded.
   acts :failed, as: :fact
@@ -34,35 +38,51 @@ class Export < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
 
   scope :in_force, -> { where(status: [ WAITING, DONE ]) }
+  # Those he asked for, and not Auto-sync's.
+  scope :his, -> { where("json_extract(destinations, '$.local.refreshed') IS NULL") }
   # Those whose files Brain was moving when it was last heard of: under way, or cut.
   scope :moving, -> { where("json_extract(destinations, '$.local.moving')") }
 
   class << self
-    # Writes an export and answers it. `local` is whether it goes to the folder; without it, where this kind last went.
-    # `drive` is the link of the Drive folder it is to go to as well, and "" for none; without it, as this kind last did. The
-    # files come first either way: Drive gets what they say, once he approves it (Export::Drive).
+    # Writes an export and answers it. `local` is whether it goes to the folder, the one place Drive's text comes from. `drive`
+    # is the link of the Drive folder it is to go to as well, and "" for none; without it, as this record's last did. The files
+    # come first either way: Drive gets what they say, once he approves it (Export::Drive).
     def write(kind:, subject: nil, local: nil, drive: nil, prov: nil, source: nil)
       Autonomy::Policy.authorize("owner_act", action: "export_exported")
-      raise "an export commits its own row before it moves a file" if connection.current_transaction.joinable?
 
-      kind, defaults = Kind.find(kind), Defaults.current
+      kind = Kind.find(kind)
       code = kind.subject_code(subject)
-      raise Refused.new(:no_destination) unless local.nil? ? defaults.local?(kind.key) : local
-      drive = drive.nil? ? defaults.drive(kind.key) : Drive.folder_in(drive)
+      raise Refused.new(:no_destination) if local == false
 
-      folder = Folder.at(defaults.folder)
-      versions = versions_of(kind.key, code, folder)
-      Writer.hold(versions, folder:, name: file_name(kind.key, code)) do |writer|
-        # Before the files: a record that changes in between is a change to tell, and never one that goes unsaid.
-        basis = kind.basis
-        writer.write(kind.files(code)) { |digests, replaced| record(kind, code, folder, versions.standing, digests, replaced, basis:, drive:, prov:, source:) }
-      end
+      export_as(:exported, kind, code, drive: drive.nil? ? last_asked(kind.key, code) : folder_given(kind.key, code, drive), prov:, source:)
     end
 
-    # The exports that share the same files.
-    def versions_of(kind, subject_code, folder)
-      where(kind:, subject_code:).where("json_extract(destinations, '$.local.folder') IS ?", folder_mark(folder))
+    # Writes again the export that stands in this record's folder, when the record says something else by now, and answers it;
+    # nil when there is nothing to do. One he undid stays undone until the record changes again. A request to send it to Drive
+    # goes on with the new text, and waits for his yes as before. A file he took out of the folder stays out, and with none left
+    # there nothing is written: he is told so once.
+    def refresh(kind:, subject:)
+      Autonomy::Policy.authorize("autonomous", action: "export_refreshed")
+
+      kind = Kind.find(kind)
+      versions = Place.of(kind, subject).versions
+      newest = versions.where.not(status: FAILED).order(:id).last
+      return unless versions.standing && newest.drive.changed?
+
+      drive = of(kind.key, subject).standing.drive
+      raise Refused.new(:drive_at_work, field: "drive") if drive.at_work?
+      export_as(:refreshed, kind, subject, drive: (drive.folder if drive.waiting?), again: true)
+    rescue Refused => refused
+      raise if refused.reason != :files_gone || versions.standing.note_gone
     end
+
+    def of(kind, subject_code) = where(kind:, subject_code:)
+
+    # The Drive folder the last export he asked for of this record was to go to; nil when that one stayed here.
+    def last_asked(kind, code) = of(kind, code).his.order(:id).last&.drive&.folder
+
+    # The last one he gave for it, remembered though the exports since stayed here (J-03).
+    def last_folder(kind, code) = of(kind, code).his.where("json_extract(destinations, '$.drive.folder') IS NOT NULL").order(:id).last&.drive&.folder
 
     def standing = in_force.order(:id).last
 
@@ -76,20 +96,46 @@ class Export < ApplicationRecord
     end
 
     private
-      def record(kind, code, folder, previous, digests, replaced, basis:, drive:, prov:, source:)
-        transaction do
-          formats = digests.transform_values { { "sha256" => it } }
-          export = create!(kind: kind.key, subject_code: code, status: WAITING, previous:, formats:, payload_digest: Digest::SHA256.hexdigest(formats.sort.to_json),
-            destinations: { LOCAL => { "folder" => folder_mark(folder), "replaced" => replaced, "moving" => true },
-              DRIVE => ({ "folder" => drive, "asked" => true } if drive) }.compact)
-          export.track_event :exported, prov:, source:,
-            particulars: { kind: kind.key, named: (kind.title if kind.extension), basis:, subject: code, folder: folder.stored, replaced: (previous&.code if replaced.any?), drive: }.compact
-          Preference.current.remember_export(kind.key, drive:)
-          export
+      # `again` writes only over the files that are still in their places.
+      def export_as(verb, kind, code, drive:, again: false, prov: nil, source: nil)
+        raise "an export commits its own row before it moves a file" if connection.current_transaction.joinable?
+
+        place = Place.of(kind, code)
+        place.refuse_another_records
+        versions = place.versions
+        # Before the files: a record that changes in between is a change to tell, and never one that goes unsaid.
+        basis = kind.basis
+        files = kind.files(code)
+        Writer.hold(versions, folder: place.folder, name: place.name) do |writer|
+          writer.write(files, again:) do |digests, replaced|
+            transaction do
+              previous = versions.standing
+              export = create!(kind: place.kind, subject_code: place.code, status: WAITING, previous:, **contents(files, digests),
+                destinations: { LOCAL => { "folder" => place.mark, "name" => (place.name if place.own?), "refreshed" => (again || nil),
+                  "replaced" => replaced, "moving" => true }.compact, DRIVE => ({ "folder" => drive, "asked" => true } if drive) }.compact)
+              export.track_event verb, prov:, source:,
+                particulars: { kind: place.kind, named: (kind.title if kind.extension), basis:, subject: place.code, folder: place.folder.stored, replaced: (previous&.code if replaced.any?), drive: }.compact
+              export
+            end
+          end
         end
       end
 
-      def folder_mark(folder) = folder.stored&.then { Digest::SHA256.hexdigest(it) }
+      # Which files it is, by their digests. One left out has its own too, so what the record says can still be compared with it.
+      def contents(files, digests)
+        formats = files.to_h { |extension, text| [ extension, { "sha256" => digests[extension] || Digest::SHA256.hexdigest(text), "left_out" => (true unless digests.key?(extension)) }.compact ] }
+        { formats:, payload_digest: Digest::SHA256.hexdigest(formats.sort.to_json) }
+      end
+
+      # An agent that relays him sends to a folder he gave for this same record, and to no other: a new one is his to give, at the
+      # screen.
+      def folder_given(kind, code, link)
+        folder = Drive.folder_in(link)
+        if folder && Current.voice != "owner" && of(kind, code).where("json_extract(destinations, '$.drive.folder') = ?", folder).none?
+          raise Brain::Error::ForbiddenPresence, I18n.t("exports.refusals.drive_in_person")
+        end
+        folder
+      end
   end
 
   def drive = @drive ||= Drive.new(self)
@@ -101,7 +147,7 @@ class Export < ApplicationRecord
 
   # The text of one of its files as it was written, or nil when no file of it is there any more.
   def kept_text(extension)
-    Shelf.new(folder, self.class.file_name(kind, subject_code), {}).read(extension, digests[extension])
+    Shelf.new(folder, place.name, {}).read(extension, digests[extension]) if digests.key?(extension)
   rescue *Writer::ERRORS => error
     raise Refused.new(Backup::Trouble.of(error, folder:, disk: nil))
   end
@@ -129,7 +175,10 @@ class Export < ApplicationRecord
       why: Gate::Line.say("exports.review.why"), effect: nil, prov: nil, source: nil, occurred_on: exported_on, batch_acceptable: false, door: true, record: self)
   end
 
-  def digests = formats.transform_values { it["sha256"] }
+  # Of the files it wrote.
+  def digests = formats.reject { |_, file| file["left_out"] }.transform_values { it["sha256"] }
+  # Of its Markdown, though that file was left out.
+  def text_digest = formats.dig("md", "sha256")
 
   def waiting? = status == WAITING
   def failed? = status == FAILED
@@ -142,8 +191,10 @@ class Export < ApplicationRecord
     status.in?([ WAITING, DONE ]) ? digests : previous&.digests.to_h.slice(*replaced)
   end
 
+  # Where its files went, which a change of folder since does not move.
+  def place = @place ||= Place.new(kind:, code: subject_code, folder:, own: destinations.dig(LOCAL, "name").present?)
   def folder = @folder ||= Folder.at(exported.particulars["folder"])
-  def file_name(extension) = "#{self.class.file_name(kind, subject_code)}.#{extension}"
+  def file_name(extension) = "#{place.name}.#{extension}"
 
   def move! = update!(destinations: destinations.deep_merge(LOCAL => { "moving" => true }))
   def moved! = update!(destinations: destinations.deep_merge(LOCAL => { "moving" => false, "waits" => nil }), status: waiting? ? DONE : status)
@@ -156,6 +207,11 @@ class Export < ApplicationRecord
         track_event :failed
       end
     end
+  end
+
+  # Its files are not in the folder any more: whether that is news, so Auto-sync says it once and not every round.
+  def note_gone
+    with_lock { update!(destinations: destinations.deep_merge(LOCAL => { "gone" => true })) unless destinations.dig(LOCAL, "gone") }
   end
 
   # Before the undo's transaction (Event#prepare_undo): the lock, whether it can be done, and the change on record.
@@ -186,7 +242,7 @@ class Export < ApplicationRecord
   end
 
   private
-    def exported = @exported ||= events.find_by!(action: "export_exported")
+    def exported = @exported ||= events.find_by!(action: MADE)
 
     def review_title
       kind = Gate::Line.id(kind_title)
@@ -203,8 +259,8 @@ class Export < ApplicationRecord
       end
     end
 
-    def versions = self.class.versions_of(kind, subject_code, folder)
-    def writer = Writer.new(versions, folder:, name: self.class.file_name(kind, subject_code))
+    def versions = place.versions
+    def writer = Writer.new(versions, folder:, name: place.name)
 
     # An undo takes back the version that stands. A redo puts one over the version it had replaced, and over no other.
     def refuse_out_of_turn

@@ -35,7 +35,8 @@ class PlanNode::UndoTest < ActiveSupport::TestCase
   end
 
   test "keeps every field, odd ones too: an owner, a status, a weight, a state, a title in any script" do
-    goal = acting_as(:owner) { Goal.add(title: "Feira “de rua” <b>&", horizon: nil, export_folder: "feira/2027") }
+    goal = acting_as(:owner) { Goal.add(title: "Feira “de rua” <b>&", horizon: nil) }
+    goal.update_columns(export_folder: "/demo/feira/2027")
     acting_as(:owner) do
       project = goal.add_project(title: "Größe 手작り", owner: "marina-demo").tap { it.revise(status: "congelado") }
       project.add_deliverable(title: "a" * 300, weight: 1000)

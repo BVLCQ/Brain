@@ -2374,7 +2374,6 @@ pt-BR:
         status: "status"
         horizon: "horizonte"
         why: "por quê"
-        export_folder: "pasta da exportação"
         owner: "dono"
     preview:
       goal_added: "novo objetivo: %{title}"
@@ -2552,10 +2551,17 @@ pt-BR:
         empty_next: "Quando uma tarefa ou um entregável deste objetivo fechar com resultado, a conquista aparece aqui."
       export:
         title: "Exportar goal"
-        body: "Um arquivo em Markdown e uma página HTML interativa, que abre sem rede e nos dois temas, para quem não usa o Brain. Uma nova exportação substitui a anterior."
-        folder: "Pasta"
-        no_folder: "nenhuma pasta escolhida"
-        later: "Exportar e escolher a pasta ainda não estão disponíveis nesta versão."
+        body: "Escreve %{files} para quem não usa o Brain: um texto em Markdown e uma página interativa, que abre sem rede e nos dois temas."
+        folder: "Pasta local"
+        general: "a pasta geral das exportações"
+        synced: "Parece uma pasta do %{service}: o que é gravado nela pode sair deste computador."
+        other: "Outra pasta, só para este objetivo"
+        placeholder: "/…/pasta"
+        hint: "Escreva o endereço inteiro de uma pasta que já existe. O que já foi exportado fica onde está. O Auto-sync atualiza só a pasta local."
+        change: "Trocar"
+        use_general: "Usar a pasta geral"
+        submit: "Exportar agora"
+        about: "Uma nova exportação substitui a anterior, que fica guardada para o Desfazer. O Brain só troca arquivos que ele mesmo gravou."
   deliverables:
     refusals:
       title_invalid: "%{action}: título: use uma linha só, não vazia"

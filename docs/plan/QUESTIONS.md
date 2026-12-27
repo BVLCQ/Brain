@@ -52,7 +52,8 @@ blocks no row: it decides whether you still type a source's short name. Q-105 ca
 decides whether he can change how much focus Brain plans in a day. Q-110 came up making Memória say what leaves (#407), is the
 owner's, and blocks no row: it decides what the mode without an LLM is called. Q-114 came up in the same work, is the owner's, and
 blocks no row: it decides whether turning memory off stops its server. Q-113 came up building the routines of the extensions made of
-files (P7-01e), is the owner's, and blocks no row: it decides whether each routine has a switch of its own on Rotina.
+files (P7-01e), is the owner's, and blocks no row: it decides whether each routine has a switch of its own on Rotina. Q-115 came up
+building the goals' export folders (P6-04), is the owner's, and blocks no row: it decides how many old versions stay.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1315,3 +1316,18 @@ received and not finished can still go there. Today the pages say exactly that, 
 
 **Recommendation: B.** **Default until the owner answers: A, with the words that say so, built with #407.** If B: one job that stops
 Brain's own container, started by "nenhuma" and by turning the extension off, and the words change with it.
+
+### Q-115 How many old versions of a goal's export does Auto-sync keep? (2026-12-27)
+
+When a goal you exported changes, Auto-sync writes its files again. The version it replaces goes to `.previous/`, in the same folder,
+so that Desfazer can bring it back. Each is about 219 KB, and Brain deletes none of them. A goal that changes every day adds about
+80 MB in a year.
+
+| Option | Trade-off |
+|---|---|
+| **A** All of them, as for the exports you make yourself | every Desfazer works, however old; the folder grows, and you empty it when you like ← **recommended** |
+| B Auto-sync's own versions go after 30 days; yours stay | the folder stops growing; Brain deletes files in your folder by itself, and an old Desfazer says the version is gone |
+| C Auto-sync refreshes each goal at most once a day | at most one version a day; the file may be some hours behind the goal |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P6-04.** If B: a small row of its own. If C: a line in
+`Export::Refresh`.

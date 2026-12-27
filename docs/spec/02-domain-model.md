@@ -617,7 +617,8 @@ What the owner said of the pair comes first, before the decider is asked and aga
 
 ### Planning (K-01)
 
-- `Goal` (`GOAL-#`) has: title, status, horizon (`horizon_on`), why, and an export folder (C-09).
+- `Goal` (`GOAL-#`) has: title, status, horizon (`horizon_on`), why, and an export folder (C-09), which `change_export_folder`
+  (`goal_export_folder_changed`) sets: the owner's in person, with no gate, and shaping no plan.
 - `Project` (`PROJ-#`) has: goal, title, status and owner (a person, optional).
 - `Deliverable` (`PROJ-#.#`, numbered in its project's sequence) has: title, due date, weight (a whole number from 1,
   backed by a check constraint), state and done date. The states are Brain 2's: `nao-iniciado`, `em-andamento`,
@@ -686,9 +687,9 @@ What the owner said of the pair comes first, before the decider is asked and aga
 
   | Method | Event | Who | Inverse |
   |---|---|---|---|
-  | `Goal.add` (title, horizon, why, export folder, reason, evidence) | `goal_added` + `PlanChange` | the gate | `remove` |
+  | `Goal.add` (title, horizon, why, reason, evidence) | `goal_added` + `PlanChange` | the gate | `remove` |
   | `goal.add_project` (title, owner, reason, evidence) | `project_added` + `PlanChange` | the gate | `remove` |
-  | `revise` (goal: title, status, horizon, why, export folder; project: title, status, owner) | `goal_revised` / `project_revised`, the before and after of what changed, + `PlanChange`; nothing changed records nothing | the gate | `revise` back to the `before` |
+  | `revise` (goal: title, status, horizon, why; project: title, status, owner) | `goal_revised` / `project_revised`, the before and after of what changed, + `PlanChange`; nothing changed records nothing | the gate | `revise` back to the `before` |
   | `remove` (reason, evidence) | `goal_removed` / `project_removed`, with what it was and all that was inside it (`inside`, and its codes in `removed`), + `PlanChange` | the gate | putting it back with all of it, each on its own row and code: one `goal_added` / `project_added` that names them (`restored`) |
   | `declare_progress(pct, note:)` | `goal_progress_declared` / `project_progress_declared`, with the computed value beside it | the gate | `retract_progress` |
   | `retract_progress` | `…_progress_retracted`, with what was declared | the gate | `declare_progress` |
@@ -793,8 +794,8 @@ by their codes (spec/11 §5.4).
   owner moved it), `left_out` (task, minutes and `no_room`, `later` or `taken_out`), `basis` (the tasks, shifts, busy time
   and zone it was worked out from), `digest` (of the blocks) and the plan it replaced. One is `proposto` at a time. Its events
   are `focus_planned`, `focus_rearranged` (the owner's hand) and `focus_withdrawn`, each with its undo. A block has no row.
-- `Export` (`PUB-`): kind, formats (each file's digest), destinations, payload digest, status (`aguardando`, `feito`, `falhou`,
-  `desfeito`), links, and the replaced earlier version (kept for undo). Its events are `export_exported`, `export_undone`,
+- `Export` (`PUB-`): kind, formats (each file's digest, and `left_out` for one he had taken away when Auto-sync refreshed the other), destinations, payload digest, status (`aguardando`, `feito`, `falhou`,
+  `desfeito`), links, and the replaced earlier version (kept for undo). Its events are `export_exported`, `export_refreshed` (Auto-sync's, P6-04), `export_undone`,
   `export_redone`, `export_failed`, and of its way to Drive `export_drive_asked`, `export_drive_dropped` and `export_drive_approved`
   (these three stand beside the others: neither side stops the other's undo). `destinations.drive` holds only the folder and
   whether he asked; what is on the Doc is read from its runs (`Export::Doc`). The folder's address is in the first, and in the command's JSON answer, and no screen shows it.

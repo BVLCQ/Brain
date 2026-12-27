@@ -34,6 +34,9 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     end
   end
 
+  # The folder he chose for the record alone (C-09), or nil.
+  def own_folder(code) = (Goal.find_by(code:)&.export_folder.presence if key == "goal")
+
   # { "md" => …, "html" => … }. An extension's builder answers a document (Brain::Extensions::Exports), or its two texts whole.
   def files(code)
     made = made(code)

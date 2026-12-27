@@ -2,7 +2,7 @@
 # view opens short (the numbers, why, health and the plan's history), and the projects with their deliverables and own
 # files (L-05), the decisions and wins, and the export each sit in a tab of their own (`?aba=`); the tabs extensions that
 # are on register on a goal follow (spec/11 §3, P2-12; a Core tab's name is never taken). Goal::Page materialises every
-# part here, so the page asks no query of its own. Exporting is P6-04's.
+# part here, so the page asks no query of its own. Exporting is `doors.export`'s, and its folder Goals::ExportFoldersController's.
 #
 # The writes (P3-09, D-04): Novo objetivo (o, over Planejamento), Editar (e, over the goal's page) and Remover (x, only
 # while nothing refers to it) go behind the structural gate, which shows the diff and asks a reason (StructuralChange).
@@ -13,7 +13,7 @@ class GoalsController < ApplicationController
 
   TABS = %w[ visao projetos registros exportar ].freeze
 
-  # What the owner and an agent give a goal. The folder its export goes to is chosen with the export (P6-04).
+  # What the owner and an agent give a goal. The folder its export goes to is his in person (Goals::ExportFoldersController).
   FIELDS = {
     title: { type: :string, required: true, max: 300 },
     horizon: { type: :string, input: :due, max: 100 },

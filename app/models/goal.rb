@@ -3,22 +3,21 @@
 # Adding, revising, closing (`finalizado`) and removing one are structural: behind the gate (PlanNode).
 class Goal < ApplicationRecord
   include Codeable, Eventable, Refusable
-  include PlanNode
+  include PlanNode, Exportable
 
   self.code_prefix = "GOAL"
 
-  EDITABLE = %i[ title status horizon why export_folder ].freeze
+  EDITABLE = %i[ title status horizon why ].freeze
 
   has_many :projects, dependent: :destroy
 
   class << self
     # Brain 2's `plan add-goal`. Without a reason, the why stands for it.
-    def add(title:, horizon: nil, why: nil, export_folder: nil, reason: nil, evidence: nil)
+    def add(title:, horizon: nil, why: nil, reason: nil, evidence: nil)
       PlanChange.gate("goal_added")
 
       transaction do
-        goal = create!(title: planned_title(:added, title), horizon_on: DueDate.parse(horizon), why: why.to_s.strip.presence,
-          export_folder: export_folder.to_s.strip.presence)
+        goal = create!(title: planned_title(:added, title), horizon_on: DueDate.parse(horizon), why: why.to_s.strip.presence)
         goal.record_structure :added, diff: I18n.t("planning.diff.goal_added", code: goal.code, title: goal.title),
           reason: reason.presence || goal.why || I18n.t("planning.reasons.goal_added"), evidence:, particulars: { after: goal.state.compact }
         goal
@@ -42,9 +41,12 @@ class Goal < ApplicationRecord
       end
     end
 
-    # The goal as its removal kept it, with its projects (PlanNode::Restorable.put_back).
+    # The goal as its removal kept it, with its projects (PlanNode::Restorable.put_back). Its folder comes back unless another
+    # goal has it by now (Goal::Exportable).
     def create_kept(kept)
-      create!(**kept.slice("id", "code", "title", "status", "why", "export_folder"), horizon_on: kept["horizon"]).tap do |goal|
+      folder = kept["export_folder"]
+      create!(**kept.slice("id", "code", "title", "status", "why"), horizon_on: kept["horizon"],
+        export_folder: (folder unless folder && with_export_folder(folder))).tap do |goal|
         Array(kept["projects"]).each { Project.create_kept(it, goal:) }
       end
     end
@@ -96,7 +98,7 @@ class Goal < ApplicationRecord
     Goal::Report.new(self).document
   end
 
-  # What the events record as before and after.
+  # What the events record as before and after. The folder is in it for a removal's undo (Goal.create_kept).
   def state
     { title:, status:, horizon: horizon_on&.iso8601, why:, export_folder: }
   end
@@ -112,6 +114,5 @@ class Goal < ApplicationRecord
       self.status = revised_status(changes[:status]) if changes.key?(:status)
       self.horizon_on = DueDate.parse(changes[:horizon]) if changes.key?(:horizon)
       self.why = changes[:why].to_s.strip.presence if changes.key?(:why)
-      self.export_folder = changes[:export_folder].to_s.strip.presence if changes.key?(:export_folder)
     end
 end

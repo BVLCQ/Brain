@@ -1,15 +1,36 @@
-<%# Exportar: what the goal's export writes and the folder it goes to, by its name only (L-07). Exporting itself, and
-    choosing the folder, arrive with P6-04. %>
-<section class="card card-border max-w-2xl bg-base-100" aria-labelledby="goal-export-title" data-goal-export>
-  <div class="card-body gap-3">
+<%# Exportar (P6-04, C-09; the owner's pick b of `goal`): the names it writes, the folder it goes to with Trocar, and the export
+    itself (exports/_form). The folder is said by its name only, and its field starts empty (L-07): what is in it is what he types,
+    or what he typed and was refused. %>
+<% panel = Export::Panel.of_goal(goal) %>
+<% folder = panel.place.folder %>
+<section class="card card-border max-w-2xl bg-base-100" aria-labelledby="goal-export-title" data-goal-export data-export-panel="<%= panel.kind.key %>">
+  <div class="card-body gap-4">
     <h2 id="goal-export-title" class="text-lg font-semibold"><%= t("planning.goal.export.title") %></h2>
-    <p class="text-sm"><%= t("planning.goal.export.body") %></p>
-    <div class="flex flex-col gap-1">
+    <p class="text-sm wrap-anywhere"><%= t("planning.goal.export.body", files: panel.file_names.to_sentence) %></p>
+    <div class="flex min-w-0 flex-col gap-2">
       <p class="text-xs uppercase tracking-wider text-muted"><%= t("planning.goal.export.folder") %></p>
-      <p class="text-sm" data-export-folder>
-        <%= goal.export_folder.present? ? File.basename(goal.export_folder) : t("planning.goal.export.no_folder") %>
-      </p>
+      <p class="text-sm wrap-anywhere" data-export-folder><%= panel.place.own? ? theirs(folder.path.basename.to_s.scrub) : t("planning.goal.export.general") %></p>
+      <% if (service = folder.synced) %>
+        <p class="text-xs text-warning" data-export-synced><%= t("planning.goal.export.synced", service:) %></p>
+      <% end %>
+      <%= form_with url: goal_export_folder_path(goal.code), method: :patch, scope: :goal, id: "goal_export_folder", class: "flex min-w-0 flex-col gap-1",
+            data: { live_until_asked: folder_refusal.present? || nil } do |form| %>
+        <%= form.label :export_folder, t("planning.goal.export.other"), for: "goal_export_folder_path", class: "label text-sm" %>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= form.text_field :export_folder, value: folder_typed, id: "goal_export_folder_path", class: "input input-sm min-w-0 flex-1 basis-56", required: true,
+                maxlength: LocalFolder::MAX_LENGTH, autocomplete: "off", spellcheck: false, placeholder: t("planning.goal.export.placeholder"),
+                aria: { describedby: token_list("goal-export-folder-hint", "goal-export-folder-refused": folder_refusal), invalid: folder_refusal.present? || nil } %>
+          <%= tag.button t("planning.goal.export.change"), type: "submit", **hotkey_options("t", class: "btn btn-sm", data: { command: "goal-export-folder" }) %>
+        </div>
+        <% if folder_refusal %><p id="goal-export-folder-refused" role="alert" class="text-sm text-error"><%= folder_refusal %></p><% end %>
+        <p id="goal-export-folder-hint" class="text-xs text-muted"><%= t("planning.goal.export.hint") %></p>
+      <% end %>
+      <% if panel.place.own? %>
+        <div><%= hotkey_button_to t("planning.goal.export.use_general"), goal_export_folder_path(goal.code), method: :patch, params: { goal: { export_folder: "" } },
+              key: "b", class: "btn btn-ghost btn-sm h-auto max-w-full whitespace-normal", form: { class: "contents" }, data: { command: "goal-export-general" } %></div>
+      <% end %>
     </div>
-    <p class="text-xs text-muted"><%= t("planning.goal.export.later") %></p>
+    <%= render "exports/form", panel:, submit: t("planning.goal.export.submit"), key: "r" %>
+    <p class="text-xs text-muted"><%= t("planning.goal.export.about") %></p>
   </div>
 </section>

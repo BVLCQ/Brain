@@ -5,7 +5,7 @@ require "test_helper"
 class ExportTest < ActiveSupport::TestCase
   include DiskFixtures, ExportFixtures, UndoVoice
 
-  test "writes both formats in Brain's own folder, records them by their digests, and remembers where they went" do
+  test "writes both formats in Brain's own folder, and records them by their digests" do
     export = export("O forno novo")
 
     assert_match "# O forno novo", place.read
@@ -13,7 +13,6 @@ class ExportTest < ActiveSupport::TestCase
     assert_equal [ "PUB-0001", "goal", GOAL, "feito", nil ], [ export.code, export.kind, export.subject_code, export.status, export.previous ]
     EXTENSIONS.each { assert_equal Digest::SHA256.file(place(it)).hexdigest, export.digests[it] }
     assert_equal({ "kind" => "goal", "subject" => GOAL }, exported(export).particulars)
-    assert_equal({ "goal" => { "local" => true } }, Export::Defaults.current.kinds)
     assert_empty kept
     assert_equal 0o600, place.stat.mode & 0o777
   end

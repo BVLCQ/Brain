@@ -1,36 +1,22 @@
-# What the exports remember (J-03), in `preferences.export_defaults["exports"]`: the folder the owner chose, or none for
-# Brain's own, and where each kind last went. This reads it; Preference writes it.
+# The exports' general folder, in `preferences.export_defaults["exports"]`: the one the owner chose, or none for Brain's own.
+# This reads it; Preference writes it. Where each record last went is read from its own exports (Export.last_asked). `kinds` is
+# where that was kept before, for a kind and not for a record: it is let stand, and nothing reads it.
 class Export::Defaults
   KEY = "exports"
   KEYS = %w[ folder kinds ].freeze
 
-  attr_reader :folder, :kinds
+  attr_reader :folder
 
   def initialize(bag)
     bag = {} unless bag.is_a?(Hash)
-    @folder, @kinds = bag["folder"].presence, bag["kinds"].is_a?(Hash) ? bag["kinds"] : {}
+    @bag, @folder = bag, bag["folder"].presence
   end
 
   def self.current
     new(Preference.current.export_defaults.then { it[KEY] if it.is_a?(Hash) })
   end
 
-  # A kind never exported goes to the folder: the only destination that asks nobody.
-  def local?(kind) = kinds.dig(kind, "local") != false
-
-  # The id of the Drive folder a kind is to go to as it last did; nil when it did not go to Drive.
-  def drive(kind) = (drive_folder(kind) if kinds.dig(kind, "asked") != false)
-
-  # The last folder it went to there, remembered though the exports since stayed here (J-03).
-  def drive_folder(kind) = kinds.dig(kind, "drive")
-
-  # The kinds with one that went to the folder, and to this one of Drive, or to none.
-  def gone(kind, drive:)
-    folder = drive || drive_folder(kind)
-    kinds.merge(kind => { "local" => true, "drive" => folder, "asked" => (false if folder && drive.nil?) }.compact)
-  end
-
-  def with(folder: @folder, kinds: @kinds) = { "folder" => folder, "kinds" => kinds }.compact
+  def with(folder:) = @bag.merge("folder" => folder).compact
 
   def self.valid?(bag)
     bag.nil? || (bag.is_a?(Hash) && (bag.keys - KEYS).empty? &&

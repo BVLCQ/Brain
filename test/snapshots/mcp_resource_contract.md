@@ -130,7 +130,7 @@ Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu,
 
 ### `brain_doors.export`
 
-Exporta um objetivo (kind “goal”, com o código dele em subject) ou o que uma extensão ligada traz (sem subject; um kind desconhecido é recusado com a lista dos que há agora) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Sem local, vai para onde esse tipo foi da última vez. Não recebe a pasta do computador: só o dono escolhe. Com drive (o link de uma pasta do Google Drive; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele.
+Exporta um objetivo (kind “goal”, com o código dele em subject) ou o que uma extensão ligada traz (sem subject; um kind desconhecido é recusado com a lista dos que há agora) em Markdown e em página HTML para a pasta de exportação do dono, no lugar da versão anterior, que fica guardada para o Desfazer. Não recebe a pasta do computador: só o dono escolhe, a geral ou a de um objetivo. Sem drive, vai ao Drive se a última desse registro foi. Com drive (o link de uma pasta do Google Drive, só uma que o dono já deu para esse registro; vazio para nenhuma), pede também o envio ao Drive, que espera o sim do dono: nada sai por este comando. O dono presente, ou retransmitido com as palavras dele.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode

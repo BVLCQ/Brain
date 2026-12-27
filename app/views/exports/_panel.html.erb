@@ -1,51 +1,9 @@
-<%# Exportar, beside what is exported (Export::Panel, the owner's pick a of `mapa`): where it goes, Drive's link only while its
-    switch is on, and the export that stands with its Desfazer. The folder always gets it, since Drive is sent what it holds,
-    and no address of it is shown (L-07). A link refused stays in its field with the reason, until he sends or asks again. `submit` is the page's own words for the button. %>
-<% refused = flash[:export_link] %>
-<% asked = panel.drive_asked?(refused) %>
+<%# Exportar, beside what is exported (Export::Panel, the owner's pick a of `mapa`), as a card of its own. `submit` is the page's own
+    words for the button. %>
 <section class="card card-border bg-base-100" aria-labelledby="export-panel-title" data-export-panel="<%= panel.kind.key %>">
   <div class="card-body gap-3">
     <h2 id="export-panel-title" class="text-lg font-semibold"><%= t("exports.panel.title") %></h2>
-    <%= form_with url: exports_path, scope: :export, id: "export_panel", class: "flex min-w-0 flex-col gap-3",
-          data: { live_until_asked: refused.present? || nil, controller: "switched-field", action: "turbo:render@document->switched-field#sync" } do |form| %>
-      <%= form.hidden_field :kind, value: panel.kind.key, id: nil %>
-      <%= form.hidden_field :local, value: true, id: nil %>
-      <%= form.hidden_field :drive, value: "", id: nil %>
-      <fieldset class="fieldset min-w-0">
-        <legend class="fieldset-legend"><%= t("exports.panel.destination") %></legend>
-        <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" class="toggle toggle-sm shrink-0" checked disabled aria-describedby="export-local-note" data-destination="local">
-          <span class="min-w-0"><%= t("exports.panel.local") %></span>
-        </label>
-        <p id="export-local-note" class="text-xs text-muted"><%= t("exports.panel.local_note") %></p>
-        <label class="flex items-center gap-2 text-sm">
-          <%= tag.input type: "checkbox", class: "toggle toggle-sm shrink-0", checked: asked, disabled: !panel.drive_open?,
-                data: { destination: "drive", switched_field_target: "switch", action: "switched-field#sync" } %>
-          <span class="min-w-0"><%= t("exports.panel.drive") %></span>
-        </label>
-        <% unless panel.drive_open? %>
-          <p class="text-xs text-muted" data-drive-closed><%= t("exports.panel.drive_closed") %> <%= link_to t("exports.panel.open_doors"), settings_doors_path(porta: Export::Drive::DOOR), class: "link" %></p>
-        <% end %>
-      </fieldset>
-      <%= tag.fieldset class: "fieldset min-w-0", hidden: !asked, disabled: !asked, data: { switched_field_target: "field" } do %>
-        <%= form.label :drive, t("exports.panel.link"), for: "export_panel_drive", class: "label text-sm" %>
-        <%= form.url_field :drive, value: refused || panel.drive_link, id: "export_panel_drive", class: "input input-sm w-full", required: true, maxlength: 500,
-              pattern: "https://drive\\.google\\.com/.+", autocomplete: "off", aria: { describedby: token_list("export-link-hint", "export-link-refused": refused), invalid: refused.present? || nil } %>
-        <p id="export-link-hint" class="text-xs text-muted"><%= t("exports.panel.link_hint") %></p>
-        <% if refused %><p id="export-link-refused" role="alert" class="text-sm text-error"><%= t("exports.refusals.drive_link") %></p><% end %>
-      <% end %>
-      <div><%= tag.button submit, type: "submit", **hotkey_options("e", class: "btn btn-primary btn-sm h-auto max-w-full whitespace-normal", data: { command: "export" }) %></div>
-    <% end %>
-    <% if (export = panel.last) %>
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted" data-export-last>
-        <span class="min-w-0 wrap-anywhere"><%= t("exports.panel.last") %> <%= export.digests.keys.map { export.file_name(it) }.to_sentence %> ·
-          <%= export.exported_on.strftime("%d/%m/%Y") %> · <%= [ t("exports.panel.places.local"), export.drive.told("exports.panel.places") ].compact_blank.to_sentence %></span>
-        <%= record_code(export.code) %>
-        <% if (event = panel.undoable) %>
-          <%= hotkey_button_to t("exports.panel.undo"), event_undo_path(event), key: "u", class: "btn btn-xs", form: { class: "contents" }, data: { command: "export-undo" } %>
-        <% end %>
-      </div>
-    <% end %>
+    <%= render "exports/form", panel:, submit:, key: "e" %>
     <p class="text-xs text-muted"><%= t("exports.panel.about") %></p>
   </div>
 </section>

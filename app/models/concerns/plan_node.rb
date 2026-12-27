@@ -10,13 +10,13 @@ module PlanNode
   # Brain 2's older names, read on input and never stored (planning.STATUS_ALIAS).
   STATUS_ALIASES = { "fechado" => "finalizado", "fechada" => "finalizado", "ativa" => "ativo", "congelada" => "congelado" }.freeze
   # Shaping the tree is not history: as Brain 2's `plan remove` ignores `plan.changed`, these never keep a node.
-  STRUCTURAL_ACTIONS = %w[ goal_added goal_revised goal_removed project_added project_revised project_removed
+  STRUCTURAL_ACTIONS = %w[ goal_added goal_revised goal_removed goal_export_folder_changed project_added project_revised project_removed
     deliverable_added deliverable_revised ].freeze
   # Nor is the owner's approval of a change (the gate's, P3-04, which names the event it approves, and so the node's code):
   # what it approves is history, or shaping the tree, on its own.
   APPROVAL_ACTIONS = %w[ approval_granted approval_withdrawn ].freeze
   # The fields of a node that hold a text somebody wrote; the others hold a word of Brain's, a date or a slug.
-  TEXTS = %i[ title why export_folder ].freeze
+  TEXTS = %i[ title why ].freeze
   # The events that name one of the codes, as their own or as a value or a key of their particulars. One pass over the events
   # however many codes there are: a tree has up to 200, and this runs while the undo holds the write lock.
   CITING = <<~SQL.squish.freeze
@@ -188,7 +188,7 @@ module PlanNode
       status.in?(STATUSES) ? status : refuse_plan(:revised, :status_invalid, field: :status, value:, statuses: STATUSES.join(", "))
     end
 
-    # A field's value in a diff: a title, a why and a folder are text he or an agent wrote; the others, Brain's own words.
+    # A field's value in a diff: a title and a why are text he or an agent wrote; the others, Brain's own words.
     def shown(field, value)
       if value.blank? then Gate::Line.say("planning.empty")
       elsif field.to_sym == :horizon then Gate::Line.join([ Date.iso8601(value) ])

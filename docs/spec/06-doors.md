@@ -149,7 +149,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - The local folder (default `<data>/exports`, changeable).
   - Optionally, a **Google Drive folder**, given by its link and written with the agent's Drive tools.
 
-  The choice is remembered for each export kind (J-03). The local folder is chosen by the owner in person, and it is none of
+  The choice is remembered for each export kind (J-03), and for each goal; an agent names no new folder, of the computer or of Drive. The local folder is chosen by the owner in person, and it is none of
   Brain's own, the system's or a repository's; one a cloud service syncs is accepted, and named.
 - **Replace.** A new export of the same kind and subject replaces the older file at each destination. The replaced
   version is kept (locally in `.previous/`, on Drive as a file revision), so Desfazer can restore it.
@@ -194,10 +194,15 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 
 ## 5. Goal export (C-09)
 
-- Every goal can have an **export folder**: a local folder, or a Drive folder (by link) written through the agent.
+- Every goal can have an **export folder**: a local folder, chosen by the owner in person on its Exportar tab, and a Drive folder
+  (by link) written through the agent, remembered for that goal. With none chosen it uses the general folder of §4
+  ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) items 26 to 29).
 - "Exportar goal" writes `brain-goal.md` and `brain-goal.html` there, replacing the earlier ones (with undo, as in
-  §4). The goal page offers the action.
-- Auto-sync refreshes the files of goals that changed, in local folders only, because Drive writes need the owner.
+  §4); in the general folder, which goals share, the names have the code. Two goals never share a folder of their own. On Drive goes
+  the Markdown alone, as a Doc; the page goes to a local folder, one that Google Drive for desktop keeps included.
+- A change of folder moves nothing: what was exported stays, with its undo.
+- Auto-sync refreshes the files of goals that changed, in local folders only, because Drive writes need the owner. It refreshes only
+  what he exported and is still in its folder, never putting back a file he took away, says which it did and which it could not, and each has its undo (items 30 and 31).
 
 ## 6. Backup and restore (C-11, J-04)
 

@@ -39,6 +39,7 @@ Rails.application.routes.draw do
 
   scope "planejamento/:goal_id", module: :goals, as: :goal, constraints: { goal_id: Codes.pattern("GOAL") } do
     resource :closure, only: :create, path: "fechamento"
+    resource :export_folder, only: :update, path: "pasta-de-exportacao"
   end
   scope "planejamento/:project_id", module: :projects, as: :project, constraints: { project_id: Codes.pattern("PROJ", deliverable: false) } do
     resource :closure, only: :create, path: "fechamento"

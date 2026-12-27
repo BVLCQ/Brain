@@ -164,7 +164,7 @@ How to change it:
 | P6-03c | 6 | Exports, part c: the local destination — the `Export` record and its event, `Export::Folder`, `Export::Writer` (stage, replace, `.previous/`, undo), `Export::Defaults`, the command `doors.export` (local) | code | — | P6-03a P6-03b | J-03 |
 | P6-03d | 6 | Exports, part d: Drive through the agent — the `exact_payload` gate on `doors.export`, the Markdown as a Doc created once and rewritten in place (J-09), the read-back, the retry, the record page, the review item. **Not to be taken for working before the hand check of its [checklist](checklists/P6-03.md):** a real send probably cannot see his claude.ai connectors, since a door run starts with `--strict-mcp-config` (Q-70) | code | — | P6-03c | J-03, J-09 |
 | P6-03e | 6 | Exports, part e: the opportunity map kind (`opportunities` registers `export_kind :map`) and its panel on the map page | UI | Sim — mapa a | P6-03c | K-05 |
-| P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03a P6-03b P6-03c P6-03d | C-09 |
+| P6-04 | 6 | Goal export folders ([checklist](checklists/P6-04.md)) | UI | Sim — planejamento F, goal B | P6-03a P6-03b P6-03c P6-03d | C-09 |
 | P6-05a | 6 | Backup and restore, part a: the copy, weekly and on demand | UI | Sim — cfg-backup B | P6-01a | C-11, J-04, N-12 |
 | P6-05b | 6 | Backup and restore, part b: the restore's engine, the switch and its way back, reached from nowhere yet | code | — | P6-05a | C-11 |
 | P6-05c | 6 | Backup and restore, part c: the restore itself, with its gate, its page and the way back | UI | Sim — cfg-backup B | P6-05b | C-11, J-04, N-12 |

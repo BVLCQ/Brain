@@ -2,7 +2,7 @@
 
 **Status:** accepted (interpretation of J-03, J-09, E-18, K-05, spec/06 §2 and §4, and the owner's pick A of `mapa`,
 P6-03). The owner may overrule any item; each names its fallback. Items 1, 2 and 10 are built with P6-03b; 3, 5, 8 and 11 to
-15 with P6-03c; 4, 6, 7 and 16 to 21 with P6-03d; item 9 is P6-04's.
+15 with P6-03c; 4, 6, 7 and 16 to 21 with P6-03d; 9 and 26 to 31 with P6-04.
 
 ## Context
 
@@ -46,8 +46,8 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
    follow the old file into `.previous/`, and show the old version. His files' safety comes first, so the steps stay; part c's
    hand check settles it on a real Drive folder before P6-04 relies on such a folder.
    - *Fallback:* such a folder is refused.
-9. **Auto-sync's exports step stays P6-04's**, which refreshes local folders. P6-03 refuses every unattended export.
-   - *Fallback:* P6-03 builds the refresh for every kind.
+9. **Auto-sync's exports step came with P6-04** (items 30 and 31). `doors.export` still refuses every unattended run.
+   - *Fallback:* the step refreshes every kind.
 10. **What an export leaves out.** Its reader has no Brain, so:
     - a code is written in the sources only. In a text, the code of one of the sources gives way to its title; any other
       becomes "um registro interno" and is not named, since it may be a task he only watches;
@@ -72,7 +72,7 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
     are and that they add up; he may empty the folder, which an undo then says.
     - *Fallback:* keep the last few.
 13. **The names say the kind and the code** (`brain-goal-1.md`, `.html`): several goals share the folder, and a title changes.
-    C-09's folder of one goal, with its own names, is P6-04's.
+    In a folder of one goal the names are C-09's (item 26).
     - *Fallback:* the title in the name.
 14. **A disk with no hard links (exFAT, FAT, some network drives) is refused as the exports' folder**, as a move's undo refuses
     one: a link is the only way in that cannot write over a file that takes the name meanwhile. So is a folder inside a repository.
@@ -132,6 +132,36 @@ options of each choice are in the task's checklist ([`P6-03`](../plan/checklists
 25. **An export of an extension that is off keeps its name and its text,** and may still go to Drive or be undone. Whether its record
     changed since is not known then, and nothing is said of it.
     - *Fallback:* its key in place of its name, and "o registro mudou" as a caution.
+
+26. **A goal has a folder of its own, or uses the general one** (P6-04, C-09). In its own the files are `brain-goal.md` and
+    `brain-goal.html`, as the pick draws them; in the general one, which every goal shares, they keep the code (`brain-goal-1.md`),
+    so nothing he already exported changes its name or its place. The folder is `goals.export_folder`, judged as the general one is, his
+    in person, with its undo, and with no gate: it changes where files go, and nothing of the plan.
+    - *Fallback:* a subfolder for each goal inside the general one, with C-09's names there too.
+27. **One folder, one goal.** A folder another goal uses is refused by that goal's code, since both would write the same names. Where the
+    files of a goal that has left still stand, the export is refused by its code too, and nothing moves. A removed goal put back
+    after another took its folder uses the general one.
+    - *Fallback:* both in one folder, with the code in the names.
+28. **A change of folder moves nothing.** The export of before stays in the old folder with its own undo and redo, and the next one
+    starts afresh in the new folder. The page says that the last one is "na pasta de antes".
+    - *Fallback:* the files move with the folder.
+29. **Where an export went is remembered for each record, and read from its own exports** (`Export.last_asked`), with no copy in the
+    preferences. A goal never asks for Drive because another did. An agent that relays him may name only a Drive folder he already gave
+    for that record, of any kind: a new one is his to give, on the screen. This narrows item 16.
+    - *Fallback:* remembered for each kind, as J-03 says it, with any folder in a relay's words.
+30. **Auto-sync writes again only what stands** (`export_refreshed`, an autonomous change of the system's, with its undo): a goal he
+    exported, where its next export would go, when its text is another by now. It makes none for a goal never exported, one whose
+    export he undid, or one whose folder he changed and did not export to yet. A refresh he undid stays undone until the goal
+    changes again. A file of his, or a folder that is away, is left as it is, and the round says so by the goal's code. What stands
+    is read in the folder, not only in the database. A file he took away is not put back: of the two, the one left is refreshed alone;
+    with neither there (an empty folder where a disk was looks the same) nothing is written, and the round says so once for that
+    export. His own Exportar writes both again, and files that come back with their disk are refreshed as before.
+    - *Fallback:* a goal with a folder is exported by the first round, with no Exportar of his.
+31. **A refresh never sends to Drive.** What waited for his yes still waits, with the new text; what was sent asks for nothing more. With the
+    Markdown taken away it waits held, as there is nothing to send. While
+    a send of that goal is under way, the refresh waits for the next round. Every version it replaces is kept (item 12), at about
+    219 KB each ([Q-115](../plan/QUESTIONS.md)).
+    - *Fallback:* a request that waits keeps its goal out of the round.
 
 ## Consequences
 

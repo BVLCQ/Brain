@@ -64,14 +64,13 @@ class GoalTest < ActiveSupport::TestCase
     assert_equal({ "title" => "Primeiro ponto sem sustos", "status" => "ativo", "horizon" => "2027-03-31" }, goal.events.sole.particulars["before"])
   end
 
-  test "revises the why and the export folder, and clears them" do
+  test "revises the why, and clears it" do
     goal = goals(:produtores)
-    acting_as(:owner) { goal.revise(why: "pão com farinha da região", export_folder: "Planejamento/Produtores") }
-    acting_as(:owner) { goal.revise(why: "", export_folder: " ") }
+    acting_as(:owner) { goal.revise(why: "pão com farinha da região") }
+    acting_as(:owner) { goal.revise(why: " ") }
 
-    assert_equal [ nil, nil ], [ goal.why, goal.export_folder ]
-    assert_equal [ "GOAL-92 editado · por quê: — → pão com farinha da região; pasta da exportação: — → Planejamento/Produtores",
-      "GOAL-92 editado · por quê: pão com farinha da região → —; pasta da exportação: Planejamento/Produtores → —" ],
+    assert_nil goal.why
+    assert_equal [ "GOAL-92 editado · por quê: — → pão com farinha da região", "GOAL-92 editado · por quê: pão com farinha da região → —" ],
       PlanChange.chronologically.pluck(:diff)
   end
 

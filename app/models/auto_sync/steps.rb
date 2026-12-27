@@ -66,9 +66,9 @@ module AutoSync::Steps
       I18n.t("auto_sync.steps.memory.done", sent: report.sent, confirmed: report.confirmed, forgotten: report.forgotten, pending: report.pending)
     end
 
-    # 6. Exportações (C-09): not built yet (P6-03).
+    # 6. Exportações (C-09): the goals' exports on this computer, written again when their goal changed (Export::Refresh).
     def exports
-      raise Run::Skipped, I18n.t("auto_sync.steps.exports.not_built")
+      Export::Refresh.run.message || raise(Run::Skipped, I18n.t("auto_sync.steps.exports.none"))
     end
 
     # 7. Backup (C-11): the weekly copy's own look, asked now (Backup::Schedule): it starts the copy's job when the owner's

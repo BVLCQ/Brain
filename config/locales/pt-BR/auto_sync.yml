@@ -37,7 +37,11 @@ pt-BR:
         "off": "Memória desligada: nada a sincronizar."
         done: "%{sent} documentos enviados, %{confirmed} confirmados, %{forgotten} esquecidos; %{pending} seguem pendentes."
       exports:
-        not_built: "As exportações de objetivos ainda não fazem parte desta versão: nada a atualizar."
+        none: "Nenhum objetivo exportado: nada a atualizar."
+        same: "Nada a atualizar nos objetivos exportados."
+        done: "Atualizadas: %{codes}."
+        left: "Não atualizadas: %{goals}"
+        failed: "a exportação falhou ao ser montada"
       backup:
         "off": "O backup semanal está desligado em Portas: nada a copiar."
         waiting: "O backup semanal está ligado, mas espera a sua autorização em Portas: nada copiado."

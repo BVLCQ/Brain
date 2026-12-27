@@ -214,13 +214,6 @@ class Preference < ApplicationRecord
     end
   end
 
-  # Where a kind went, remembered in the export's own transaction and told by its event (ADR-0029 item 3).
-  def remember_export(kind, drive:)
-    before = Export::Defaults.current
-    kinds = before.gone(kind, drive:)
-    write_exports(before.with(kinds:)) if before.kinds != kinds
-  end
-
   # The computer changes last, so a refusal of the system records nothing. A Brain that no login opens (a checkout, a
   # preview, a second data folder) has no such switch. Asked for what the file and the system both already say, it does and
   # records nothing; when only one of them says it, it asks the system again.

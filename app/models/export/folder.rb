@@ -6,6 +6,8 @@ class Export::Folder < LocalFolder
   NAME, PROBE = "exports", ".brain-export"
   # What a cloud service keeps in macOS's Library is his own folder, and not a setting (ADR-0029 item 8).
   IN_THE_CLOUD = %r{/Library/(?:Mobile Documents|CloudStorage)/[^/]}
+  # Where Brain keeps the versions before and its drafts, inside any folder of his, however a disk spells the name.
+  KEPT = %w[ .previous .entrada ].freeze
   NO_LINKS = [ Errno::ENOTSUP, Errno::EOPNOTSUPP, Errno::ENOSYS, Errno::EPERM, Errno::EMLINK ].freeze
 
   class << self
@@ -18,6 +20,7 @@ class Export::Folder < LocalFolder
   def prepare
     unless default?
       refuse :folder_systems if Repository.forbidden_reason(path).in?(%i[ root home private ]) && !to_s.match?(IN_THE_CLOUD)
+      refuse :folder_brains if to_s.scrub.downcase.split("/").intersect?(KEPT)
       refuse :folder_repository if path.ascend.any? { it.join(".git").exist? }
     end
     super

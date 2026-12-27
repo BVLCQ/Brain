@@ -221,11 +221,11 @@ class PlanningPagesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get goal_path("GOAL-91", aba: "exportar")
 
-    assert_select "[data-export-folder]", text: "primeiro-ponto"
+    assert_select "[data-export-folder]", text: "“primeiro-ponto”"
     assert_not_includes response.body, "/demo/Objetivos"
 
     get goal_path("GOAL-92", aba: "exportar")
-    assert_select "[data-export-folder]", text: "nenhuma pasta escolhida"
+    assert_select "[data-export-folder]", text: "a pasta geral das exportações"
   end
 
   test "answers not found for a goal Brain does not hold, and opens Visão for an unknown tab" do

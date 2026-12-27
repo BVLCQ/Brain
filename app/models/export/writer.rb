@@ -21,7 +21,7 @@ class Export::Writer
     writer&.discard
   end
 
-  # `versions` are the exports of one kind, record and folder (Export.versions_of).
+  # `versions` are the exports of one kind, record and folder (Export::Place#versions).
   def initialize(versions, folder:, name:)
     @versions, @folder, @name, @made = versions, folder, name, {}
   end
@@ -41,9 +41,13 @@ class Export::Writer
   end
 
   # A new version in the places of the one that stands. The block commits the row that knows the new files, given their digests
-  # and the extensions it replaces.
-  def write(files)
+  # and the extensions it replaces. `again` writes only those: a file he took away is not put back, and none left is refused.
+  def write(files, again: false)
     replaced = worded { shelf.in_place }
+    if again
+      raise Export::Refused.new(:files_gone) if replaced.empty?
+      files = files.slice(*replaced)
+    end
     digests = worded { shelf.keep(files, @made) }
     export = yield digests, replaced
     commit

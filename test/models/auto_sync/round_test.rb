@@ -98,7 +98,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     assert_equal %w[ feito pulado aviso pulado pulado pulado pulado feito feito ], run.steps.map(&:state)
     assert_equal [ "agente indisponível: nenhum agente conectado em Agentes", "Memória desligada: nenhum serviço a ver.",
       "extensão Repositórios git desligada: nada a buscar", "A extensão de foco ainda não faz parte desta versão: nada a tirar da agenda.",
-      "Memória desligada: nada a sincronizar.", "As exportações de objetivos ainda não fazem parte desta versão: nada a atualizar.",
+      "Memória desligada: nada a sincronizar.", "Nenhum objetivo exportado: nada a atualizar.",
       "O backup semanal está desligado em Portas: nada a copiar.", "Brief do dia escrito.", "Brain na versão mais nova." ],
       %w[ agent services repositories focus memory exports backup brief update ].map { |key| run.steps.find { it.key == key }.message }
     assert_empty run.events.where(action: "run_step_failed")
@@ -108,9 +108,12 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     assert_equal [ "Sem novidades desde a última sincronização.", Current.today ], [ brief.body, brief.written_on ]
     assert_equal [ "system", "sistema" ], brief.events.sole.then { [ it.presence, it.prov ] }
 
+    acting_as(:owner) { Export.write(kind: "goal", subject: "GOAL-91") }
+    goals(:sem_sustos).update_columns(title: "Título novo")
     again = acting_as(:owner) { AutoSync.start_now }
     assert_no_difference(-> { Narrative.where(kind: "brief").count }) { again.execute_now }
     assert_equal "Já há um brief hoje.", again.reload.steps.find { it.key == "brief" }.message
+    assert_equal [ "feito", "Atualizadas: GOAL-91." ], again.steps.find { it.key == "exports" }.then { [ it.state, it.message ] }
   end
 
   test "names in the warning the connected agent Brain cannot restrict, with its reason, and the round goes on" do

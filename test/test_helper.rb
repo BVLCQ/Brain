@@ -42,6 +42,7 @@ require_relative "support/export_documents"
 require_relative "support/export_fixtures"
 require_relative "support/fake_docs"
 require_relative "support/map_export_fixtures"
+require_relative "support/goal_folder_fixtures"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or

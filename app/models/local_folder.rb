@@ -99,6 +99,11 @@ class LocalFolder
 
   def to_s = path.to_s
 
+  # The same folder of the disk, however each address is spelled; by the address when one of them is not there now.
+  def same?(other)
+    path == other.path || File.identical?(path, other.path)
+  end
+
   # Judges the folder as it is now, making the default one when it is missing, and answers it; raises why it cannot take a
   # file.
   def prepare

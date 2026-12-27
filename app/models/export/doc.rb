@@ -22,7 +22,7 @@ class Export::Doc
   def damaged? = @damaged == true
 
   # Whether it holds an export newer than this one: the newer was undone, and this one goes back.
-  def holds_newer?(export) = md.present? && md != export.digests["md"] && export_id > export.id
+  def holds_newer?(export) = md.present? && md != export.text_digest && export_id > export.id
 
   private
     # Every run of these exports, with the export each one took and its text's digest: his yes says both, by the payload's.

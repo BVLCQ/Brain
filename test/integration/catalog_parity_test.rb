@@ -60,6 +60,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Instalar a memória, which may make the system ask for his password on his screen (it has `memory.mode_set` and its kin).
   # Whether Brain opens at login, and the wizard's check of the computer, are his at the screen as well (P8-04f, ADR-0031): the
   # first changes the computer, and both speak of one that an agent elsewhere cannot see.
+  # So is the folder a goal's exports go to (P6-04): an agent names no folder of his computer.
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
@@ -69,7 +70,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     documents/rereadings#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create
     setup/demos#create setup/demos#destroy setup/demo_entries#create
-    setup/memories#create setup/memory_installs#create
+    setup/memories#create setup/memory_installs#create goals/export_folders#update
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

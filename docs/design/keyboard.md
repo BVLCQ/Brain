@@ -124,7 +124,8 @@ Planejamento (P3-09) keeps `n` for Novo entregável on a project's branch (P3-03
 which the owner's pick F shows with `n`, takes `o`: one key, one control per page. The chosen project's writes are
 Novo projeto `p`, Editar projeto `r`, Declarar progresso `g`, Fechar `f` and Remover `x`; the chosen deliverable's are
 Marcar feito or Reabrir `d`, Editar `e` and Estado `s`. A goal's page has Editar `e` (its pick), Declarar progresso
-`g`, Fechar `f`, Remover `x`, and Novo projeto `p` on its Projetos tab.
+`g`, Fechar `f`, Remover `x`, and Novo projeto `p` on its Projetos tab. Its Exportar tab (P6-04) adds Exportar agora `r`, Trocar (the
+folder) `t`, Usar a pasta geral `b` and Desfazer `u`.
 
 The records' writes (P3-10) take Brain 2's TUI keys where it had them (Pessoas: `e` editar, `a` alias): a person's card
 has `e` (Editar), `a` (Apelidos) and `u` (Unificar com…; the owner's own card only `a`); Decisões has `n` (Nova decisão)

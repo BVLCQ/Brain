@@ -56,6 +56,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "new_project_deliverable" => { project_id: "PROJ-91" },
     "project_deliverables" => { project_id: "PROJ-91" },
     "edit_goal" => { id: "GOAL-91" }, "goal_closure" => { goal_id: "GOAL-91" },
+    "goal_export_folder" => { goal_id: "GOAL-91" },
     "goal_projects" => { goal_id: "GOAL-91" }, "new_goal_project" => { goal_id: "GOAL-91" },
     "plan_project" => { id: "PROJ-91" }, "edit_plan_project" => { id: "PROJ-91" }, "project_closure" => { project_id: "PROJ-91" },
     "deliverable" => { id: "PROJ-91.1" }, "edit_deliverable" => { id: "PROJ-91.1" },

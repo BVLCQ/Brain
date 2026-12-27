@@ -54,6 +54,7 @@ class ExportsTest < ActionDispatch::IntegrationTest
 
   test "takes a relay from what waits to his yes and the link, and an agent alone or unattended nowhere" do
     open_the_drive
+    to_drive("Um")
     asked, failed = mcp_call "brain_doors", { action: "export", params: { kind: "goal", subject: GOAL, drive: FakeDocs::LINK }, quote: "exporta e manda pro drive" }, token: mcp_token(:relay)
     assert_not failed, asked.inspect
     assert_equal "espera", asked.dig("data", "drive")
