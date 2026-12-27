@@ -147,8 +147,10 @@ class DoneAloneMobileTest < MobileSystemTestCase
     assert_selector "tbody tr:last-child", text: "reformadacozinhaedobalcaodagaleria"
 
     assert_rows_apart "tbody tr:last-child button"
+    with_wide_letters { assert_rows_apart "tbody tr:last-child button" }
     within("tbody tr:last-child") { click_button "Desfazer" }
     assert_rows_apart "tbody tr:last-child [data-undone]"
+    with_wide_letters { assert_rows_apart "tbody tr:last-child [data-undone]" }
   end
 
   # A record's code stands at the end of its sentence, never beside it. The line is a link laid out as a box for its

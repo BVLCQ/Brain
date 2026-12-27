@@ -23,7 +23,7 @@
 <% end %>
 <%= render layout: "configurations/imports/fold", locals: { key: "goals", title: t("configurations.imports.report_body.goals") } do %>
   <table class="table table-sm">
-    <thead><tr><th scope="col"><%= t("configurations.imports.report_body.goal") %></th><th scope="col"><%= t("configurations.imports.report_body.progress") %></th><th scope="col"><%= t("configurations.imports.report_body.health") %></th></tr></thead>
+    <thead class="whitespace-normal"><tr><th scope="col"><%= t("configurations.imports.report_body.goal") %></th><th scope="col"><%= t("configurations.imports.report_body.progress") %></th><th scope="col"><%= t("configurations.imports.report_body.health") %></th></tr></thead>
     <tbody>
       <% report.goals.each do |goal| %>
         <tr><td><%= link_to goal["code"], goal_path(goal["code"]), class: "b-code" %></td><td><%= goal["progress"] ? "#{goal["progress"]}%" : "–" %></td><td><%= t(goal["health"], scope: "planning.health.levels") %></td></tr>
@@ -48,7 +48,7 @@
 <% end %>
 <%= render layout: "configurations/imports/fold", locals: { key: "codes", title: t("configurations.imports.report_body.codes"), differs: report.conflicts["count"].positive? } do %>
   <table class="table table-sm">
-    <thead><tr><th scope="col"><%= t("configurations.imports.report_body.prefix") %></th><th scope="col"><%= t("configurations.imports.report_body.last") %></th></tr></thead>
+    <thead class="whitespace-normal"><tr><th scope="col"><%= t("configurations.imports.report_body.prefix") %></th><th scope="col"><%= t("configurations.imports.report_body.last") %></th></tr></thead>
     <tbody><% report.codes.each do |prefix, last| %><tr><td class="font-mono text-xs"><%= prefix %></td><td><%= last %></td></tr><% end %></tbody>
   </table>
   <p class="text-xs text-muted"><%= t("configurations.imports.report_body.codes_note", legacy: report.legacy_codes) %></p>

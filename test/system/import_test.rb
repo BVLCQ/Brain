@@ -112,10 +112,10 @@ class ImportOnAPhoneTest < MobileSystemTestCase
   end
 
   private
-    # Also with wider letters, as other systems' fonts have (test/system/setup_test.rb).
+    # Also with wider letters, as other systems' fonts have, and with more room between them (test/system/setup_test.rb).
     def assert_fits
       assert_page_settled
-      wide, window = page.evaluate_script(<<~JS)
+      wide, window = with_wide_letters { page.evaluate_script(<<~JS) }
         (() => {
           const letters = new CSSStyleSheet(), page = document.documentElement
           letters.replaceSync("* { letter-spacing: 0.12em !important; transition: none !important }")

@@ -63,12 +63,12 @@
                   <span class="text-xs text-muted wrap-anywhere"><%= activity_evidence_source(evidence) %></span>
                 </span>
               </td>
-              <td class="w-19 px-1.5 text-right sm:w-auto sm:px-3">
+              <td class="w-19 px-1 text-right sm:w-auto sm:px-3">
                 <% case state %>
                 <% when :undoable %>
-                  <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs sm:btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
+                  <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs max-sm:px-1 sm:btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
                 <% when :undone %>
-                  <span class="badge badge-sm badge-ghost" data-undone><%= t(".undone") %></span>
+                  <span class="badge badge-sm badge-ghost max-sm:px-1" data-undone><%= t(".undone") %></span>
                 <% when :irreversible %>
                   <span class="text-xs text-muted" data-irreversible><%= t(".irreversible", why: event.irreversible_reason) %></span>
                 <% end %>

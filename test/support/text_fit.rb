@@ -74,6 +74,21 @@ module TextFit
     end
   end
 
+  # The page's words, while the block measures, in the widest letters a computer may draw them in: one with no interface font,
+  # as CI's image, falls to Liberation Mono. Courier New, on every Mac, is as wide to the pixel.
+  WIDE_LETTERS = %(body { font-family: "Liberation Mono", "Courier New", monospace !important })
+
+  def with_wide_letters
+    page.execute_script(<<~JS, WIDE_LETTERS)
+      window.wideLetters = new CSSStyleSheet()
+      wideLetters.replaceSync(arguments[0])
+      document.adoptedStyleSheets.push(wideLetters)
+    JS
+    yield
+  ensure
+    page.execute_script("document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== window.wideLetters)")
+  end
+
   # Every part of a table's rows (a word, a code, a button) stands inside the window, and none is cut in a box of its own,
   # with this computer's letters and with wider ones, as CI's Linux draws them.
   def assert_rows_fit(scope)

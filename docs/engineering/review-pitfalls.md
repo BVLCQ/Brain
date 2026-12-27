@@ -660,3 +660,10 @@ runs the three probes before the push.
      is refused (P6-03d). Empty it by hand between two captures.
 137. **Two test processes on one checkout.** They share `storage/test.sqlite3`, and one fails with a locked database
      (P9-01). To run two parts at once, give each its own worktree at the same commit.
+138. **A measure that looks at the first match.** A phone test measured `tbody tr`, which is one row, and the hard row
+     was the second: a word past its column was never seen (PR #415). It also asked for 360 px and was laid out at 390.
+     Ask the page what was measured, and put the hard case where the measure looks.
+139. **A width that is right with this computer's letters.** CI's image has no interface font and draws the page's words
+     in Liberation Mono, far wider than a Mac's. A button stood past its column and a table's headings past the phone,
+     red only after a full run, and then again in the button's other state (PR #416). Measure a phone's width inside
+     `with_wide_letters` too, in every state a cell can have.
