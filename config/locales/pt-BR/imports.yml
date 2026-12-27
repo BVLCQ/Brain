@@ -84,8 +84,18 @@ pt-BR:
           one: "Fica de fora 1 detalhe do plano que o Brain não entende."
           other: "Ficam de fora %{count} detalhes do plano que o Brain não entende."
         config_left:
-          one: "Fica de fora 1 ajuste da configuração do Brain 2: você o refaz aqui."
-          other: "Ficam de fora %{count} ajustes da configuração do Brain 2: você os refaz aqui."
+          one: "Fica de fora 1 ajuste da configuração do Brain 2: você o refaz aqui, se ainda quiser."
+          other: "Ficam de fora %{count} ajustes da configuração do Brain 2: você os refaz aqui, se ainda quiser."
+        config_memory:
+          one: "Fica de fora 1 ajuste da memória do Brain 2: a daqui você escolhe em Memória."
+          other: "Ficam de fora %{count} ajustes da memória do Brain 2: a daqui você escolhe em Memória."
+        config_doors:
+          one: "Fica de fora 1 ajuste das portas do Brain 2 (foco, exportações, backup, oportunidades). A importação não abre nenhuma porta: você liga cada uma em Portas."
+          other: "Ficam de fora %{count} ajustes das portas do Brain 2 (foco, exportações, backup, oportunidades). A importação não abre nenhuma porta: você liga cada uma em Portas."
+        config_gone:
+          one: "Fica de fora 1 ajuste de algo que este Brain não tem ou lê do computador."
+          other: "Ficam de fora %{count} ajustes de coisas que este Brain não tem ou lê do computador."
+        auto_sync_off: "O horário da rodada diária vem para a Rotina. A importação não liga o Auto-sync: quem liga é você."
         work_unread: "Seu horário de trabalho não deu para entender por inteiro: confira os turnos aqui."
         source_incomplete:
           one: "Fica de fora 1 fonte sem o nome ou o tipo."
@@ -140,7 +150,7 @@ pt-BR:
         one: "%{names} e mais 1"
         other: "%{names} e mais %{count}"
       named: "O relatório dá o nome de cada coisa que fica de fora, e do que mais não couber nas regras deste Brain."
-      never: "Não vêm: chaves e senhas, as telas que o Brain 2 montava e a memória dele. O Brain faz as próprias."
+      never: "Não vêm: chaves e senhas, as telas que o Brain 2 montava e a memória dele. O Brain faz as próprias. As chaves você pode trazer depois, nesta mesma página."
       once: "A importação não tem Desfazer. E ela não se repete por cima: outra só entra num Brain vazio."
       intact: "O Brain 2 fica como está: o Brain só lê a pasta."
     refusals:
@@ -247,6 +257,11 @@ pt-BR:
       event_type_unknown: "Eventos de tipos que este Brain não conhece: estão só no histórico."
       refs_unknown: "Citavam um registro ou uma pessoa que não existe no Brain 2: ficaram sem essa ligação."
       config_left: "Ajustes da configuração que o Brain não traz: refaça aqui os que ainda quiser."
+      config_kept: "Ajustes que você já tinha escolhido neste Brain: ficaram os daqui."
+      config_memory: "Ajustes da memória: não vieram. Escolha os daqui em Memória."
+      config_doors: "Ajustes das portas: não vieram, e a importação não abriu nenhuma. Ligue cada uma em Portas."
+      config_gone: "Ajustes de coisas que este Brain não tem ou lê do computador: ficaram de fora."
+      auto_sync_off: "O horário da rodada diária veio, e a importação não ligou o Auto-sync. Para ele rodar sozinho, ligue-o na Rotina."
       work_unread: "O horário de trabalho não deu para entender por inteiro: confira os turnos na Rotina."
       deliverable_outside_project: "Entregáveis escritos dentro de outro projeto: ficaram de fora."
       person_merged: "Pessoas unificadas no Brain 2: o motivo da unificação, e o papel e a relação que só o cadastro antigo tinha, estão só no histórico."
@@ -262,10 +277,53 @@ pt-BR:
       source_window: "Fontes com um período que este Brain não entende: ficaram com um dia."
       source_fields_left: "Fontes com campos que este Brain não usa: vieram sem eles."
       source_switched_off: "Fontes desligadas, porque sem um filtro que ficou de fora o agente leria mais do que você queria. Confira em Fontes."
+    # The keys of Brain 2 (P9-02): their names, what becomes of each, and never a value.
+    keys:
+      act: "Guardar neste Brain, criptografadas, as chaves do Brain 2 marcadas com “Entra”"
+      when: "O Brain leu só os nomes. Os valores ele lê com o seu sim, e não os mostra nunca."
+      changed: "As chaves ou os provedores deste Brain mudaram enquanto você decidia. Nada foi guardado: veja as chaves de novo."
+      in_person: "As chaves do Brain 2 só o dono traz, na tela dele."
+      done:
+        one: "Chave de %{slots} guardada, criptografada."
+        other: "Chaves de %{slots} guardadas, criptografadas."
+      folder: "Pasta: %{name}."
+      once: "Não tem Desfazer: o Brain não mostra nem devolve uma chave guardada. Para trocar uma, escreva a nova em Memória; mudar o provedor apaga a dele."
+      becomes:
+        joins: "Entra %{key}: a chave de %{slot}, de %{provider}, que já é o provedor escolhido aqui."
+        chosen: "Entra %{key}: a chave de %{slot}. %{provider} passa a ser o provedor escolhido. Nada sai agora; se você ligar um modo da memória que o use, vai para %{hosts} %{what}."
+        chosen_here: "Entra %{key}: a chave de %{slot}. %{provider}, que fica neste computador, passa a ser o provedor escolhido."
+        taken: "Não entra %{key}: já há uma chave de %{slot} aqui, e fica a daqui. Para trocar, escreva a nova em Memória."
+        elsewhere: "Não entra %{key}: aqui %{slot} usa outro provedor, e o Brain não troca por você. Se quiser %{provider}, escolha-o em Memória e volte aqui."
+        refused: "Não entra %{key}: o endereço ou o modelo que o Brain 2 usava para %{slot} não serve aqui. Escolha o provedor em Memória e escreva a chave lá."
+        not_offered: "Não entra %{key}: este Brain não oferece para %{slot} o provedor que o Brain 2 usava."
+      others:
+        google:
+          one: "Não entra 1 nome do Google: este Brain não guarda acesso ao Google, quem acessa é o seu agente."
+          other: "Não entram %{count} nomes do Google: este Brain não guarda acesso ao Google, quem acessa é o seu agente."
+        idle:
+          one: "Não entra 1 chave de um provedor que o Brain 2 não estava usando."
+          other: "Não entram %{count} chaves de provedores que o Brain 2 não estava usando."
+        settings:
+          one: "Não entra 1 ajuste que não é chave: escolha em Memória."
+          other: "Não entram %{count} ajustes que não são chaves: escolha em Memória."
+        gone:
+          one: "Não entra 1 chave que este Brain não usa."
+          other: "Não entram %{count} chaves que este Brain não usa."
+        unknown:
+          one: "Não entra 1 nome que o Brain não conhece: ele não sabe o que essa chave abre."
+          other: "Não entram %{count} nomes que o Brain não conhece: ele não sabe o que essas chaves abrem."
+      hidden:
+        one: "1 linha tem um nome que pode ser uma chave: o Brain não o mostra."
+        other: "%{count} linhas têm nomes que podem ser chaves: o Brain não os mostra."
+      unread:
+        one: "1 linha do arquivo não deu para entender: confira no Brain 2."
+        other: "%{count} linhas do arquivo não deu para entender: confira no Brain 2."
+      intact: "O arquivo do Brain 2 (config/.env) fica como está, com todas as chaves sem criptografia. Quando não precisar mais dele, apague-o."
   gates:
     submits:
       brain2:
         import: "Importar"
+        keys: "Guardar as chaves"
   runs:
     kinds:
       brain2_import:
@@ -302,14 +360,21 @@ pt-BR:
             to: "Originais, copiados para cá, com o título e o resumo que o agente fez de cada um"
           settings:
             from: "Perfil e configuração"
-            to: "Seu perfil, seus turnos e suas fontes"
-        secrets: "Chaves e senhas não vêm: o Brain não abre o arquivo delas. Você as escreve de novo aqui."
+            to: "Seu perfil, seus turnos, suas fontes, o horário da rodada e os dias de backup. Nada é ligado sozinho"
+        secrets: "Chaves e senhas não vêm: a importação não abre o arquivo delas. Depois dela, você traz as chaves da memória nesta mesma página, ou as escreve de novo."
+        secrets_below: "Chaves e senhas não vêm com a importação. As da memória você traz logo abaixo."
         extensions: "Extensões que serão ligadas"
         already_on: "%{title} · já ligada"
         comes_on: "%{title} · será ligada se houver dados dela"
         extensions_note: "Elas guardam dados importados, por isso são ligadas junto."
         submit: "Conferir e importar"
         submit_note: "Primeiro o Brain mostra o que encontrou, e só importa com o seu sim."
+      keys:
+        title: "Chaves do Brain 2"
+        purpose: "O Brain lê os nomes das chaves que estão na pasta do Brain 2 e diz o que acontece com cada uma. Os valores nunca aparecem."
+        none: "Nenhuma chave entra. O que o Brain encontrou:"
+        submit: "Ver as chaves"
+        submit_note: "Nada é guardado sem o seu sim. Se preferir, escreva cada chave de novo em Memória."
       report:
         title: "Relatório de conferência"
         purpose: "O que havia no Brain 2 e o que chegou aqui. Nunca sai deste computador."

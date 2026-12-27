@@ -22,7 +22,7 @@ fingerprint of the folder (each part's path, size, times and file number), so an
 again before it writes and before it commits.
 
 - **Read only.** Nothing is written in his folder, not even a lock. Its five parts are followed through a link only while it stays
-  inside; a link among the documents is left out. `config/.env` is never opened.
+  inside; a link among the documents is left out. An import never opens `config/.env`.
 - **His own marks first.** A box he ticked in `FRESH/todo.md`, or a `status` he changed on a sheet of `FRESH/records/`, that Brain 2 has
   not taken into its history does not come. They are told apart by `FRESH/.render-state.json` and the ledger, and the gate names them and
   says to open Brain 2 first; where they cannot be told apart, it says so.
@@ -45,8 +45,31 @@ again before it writes and before it commits.
 | Artifacts | `vault/PROCESSED/<year>/<month>/*.md` | `Artifact` records linked to their originals (through `artifact.added.raw`); an artifact with no day of its own takes its original's capture day. **The text of the file does not come:** the ledger has its title and summary alone, and Brain 3's artifact has no body. It is the agent's own writing and no rendering (Brain 2's `AGENTS.md`), so the gate and the report name each one |
 | Notes and narratives | `vault/FRESH/notes/` | **not imported**: no event names them. The gate counts them and the report names each one |
 | Anything else in `vault/` and `config/` | | **not imported**, and named: `vault/reports/`, a loose file, another file under `config/`. Outside those two folders the import looks at nothing, and the report says so |
-| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14; a lunch break splits the day in two), sources → `Source` (`enabled` is read as Brain 2's `watch.is_enabled`: a TOML boolean as it is; a string is on only when it says so, so `no`/`off`/`disabled`/`false` and anything unknown are `false`; no `enabled` is on; a window Brain cannot read becomes `1d`, and the report says so; the fields that say what is read become one line, `target`, and the report names each field that did not come; the source comes switched off when one of them may have narrowed what is read, ADR-0019 item 34), memory setup, doors. Every other setting is left out and named, never its value |
-| Secrets | `config/.env` | **not read by default**. The import lists the secret *names* it found, and the owner re-enters them, or lets Brain import them encrypted with one explicit click. The values are never shown or logged. |
+| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14; a lunch break splits the day in two), sources → `Source` (`enabled` is read as Brain 2's `watch.is_enabled`: a TOML boolean as it is; a string is on only when it says so, so `no`/`off`/`disabled`/`false` and anything unknown are `false`; no `enabled` is on; a window Brain cannot read becomes `1d`, and the report says so; the fields that say what is read become one line, `target`, and the report names each field that did not come; the source comes switched off when one of them may have narrowed what is read, ADR-0019 item 34). The hour of the daily run is a time of Auto-sync's, the day and the number of the copies are Backup's, and the folder of the opportunities waits in its door for P6-06: each only where he has chosen nothing here, and **none of them turns anything on**. A door, and the memory's mode and providers, never come. Every other key is left out and named (`brain.toml: memory.engine`), never its value, with what he can do about it ([checklist](../plan/checklists/P9-02.md)) |
+| Secrets | `config/.env` | **not by the import**. Its names are listed, and the keys of the memory stored encrypted, when he asks for it on the import's page (below) |
+
+**The keys (P9-02).** Once this Brain has something in it, the import's page has a part for the keys of Brain 2, before or after an
+import and without importing anything again. One press reads `config/.env` and opens a gate that says of each name whether it comes and
+why not; his yes stores the ones that come where Memória keeps them (`MemorySetup#configure`). With none to bring there is no gate, and the page
+lists the names.
+
+- **It is the owner's in person**, and no command: an agent, a relay and an unattended run can neither read the names nor bring a key.
+- **Only names leave the reader** (`Brain2Import::Keys`): the memory's variables that Brain 2 wrote, and words in capitals joined by `_` that
+  end in `_KEY`, `_TOKEN`, `_SECRET`, `_ID`, `_URL` or `_PROVIDER`. Any other name may be a value, so it is counted and not shown; so is a line
+  that does not parse. When the last line of a name does not parse, the name has no value, never the one before; a blank value is no key. A value is
+  read inside the act, and is in no page, log, event, run, flash or message.
+- **What comes** is a key of the LLM, the embeddings or the reranker whose provider in Brain 2 (`[memory]`) is the slot's here; or one of a
+  slot that today's mode does not run and whose provider he has not chosen, and then the provider comes with it, as his choice (P-10): the gate says what would
+  leave, and to where, once he turns on a mode that uses it. An address of his own follows Memória's rule.
+- **A key comes only when his two files say the same provider.** The reader compares `HINDSIGHT_API_*_PROVIDER` and `*_BASE_URL` of
+  `config/.env` with the wire and the hosts of the provider `brain.toml` names, and answers yes or no, never what they say. Where they
+  differ, or one of those lines does not read, the key does not come: it would go to another vendor.
+- **What does not** is named with why: a slot that has a key here (never written over), a provider that would start sending, one `brain.toml`
+  does not name, one this Brain does not offer, an address of his own that does not come (the LLM's), Google's (ADR-0007), what this Brain has no
+  use for, and what it does not know. The hosted decider's never comes, since it takes his typed "ok".
+- **His yes binds** the names, what becomes of each, and the state of the file and of `brain.toml`; any change asks again. There is no
+  Desfazer, and the gate says so: Brain never gives a stored key back.
+- **His file stays as it is**, and the gate says that the keys in it are still in the clear.
 
 The following are **not** imported:
 

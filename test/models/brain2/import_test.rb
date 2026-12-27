@@ -74,11 +74,13 @@ class Brain2::ImportTest < ActiveSupport::TestCase
 
   # A reason with no words would reach him as a key, or stop the page.
   test "has words for every reason a thing stays out or changes" do
+    settings = Brain2Import::Settings::TABLES.values.uniq + %w[ auto_sync_off ]
     source = Rails.root.glob("{app/models/brain2,extensions/brain2_import/app/models/brain2_import}/**/*.rb").map(&:read).join
-    rules = source.scan(/(?:"rule" => |adjust\([^\n]*?, |leave\([^\n]*?, |rule: )"([a-z_]+)"/).flatten.uniq | Brain2Import::Ledger::HISTORY.values
+    rules = source.scan(/(?:"rule" => |adjust\([^\n]*?, |leave\([^\n]*?, |rule: )"([a-z_]+)"/).flatten.uniq | Brain2Import::Ledger::HISTORY.values | settings
     reasons = Brain2Import::Folder::PLACES.values + %w[ symlink name hidden hidden_his not_a_file unreadable too_large other derived ]
 
     assert_equal I18n.t("imports.adjusted").keys.map(&:to_s).sort, rules.sort
+    assert_empty settings.reject { I18n.exists?("imports.found.set_aside.#{it}") }
     assert_empty reasons.uniq.reject { I18n.exists?("imports.found.left_out.#{it}") && I18n.exists?("brain2_import.report.skip_reasons.#{it}") }
     assert_empty Brain2::Tally.kinds.reject { I18n.exists?("imports.records.#{it}") || Brain::Extensions.registry.manifest(it) }
   end

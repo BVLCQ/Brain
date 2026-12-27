@@ -458,6 +458,42 @@ class Brain2::Writer
       turn_on_readers
       Array(@settings["sources"]).each { write_source(it) }
       Array(@settings["skipped_sources"]).each { adjust(it["key"], "source_incomplete") }
+      write_routine
+      write_backup
+      write_opportunity_folder
+    end
+
+    # The hour of Brain 2's daily run is a time of Auto-sync's, which stays off until he turns it on (P9-02). What he chose here before
+    # stays, of this and of the next two: what was saved, even when it is what a new Brain has.
+    def write_routine
+      time, mine = @settings.dig("routine", "time"), AutoSync::Settings.current
+      return unless time
+      return Preference.current.add_auto_sync_time(time) if Preference.current.auto_sync.empty?
+
+      adjusted.reject! { it["rule"] == "auto_sync_off" }
+      adjust("brain.toml: runner.schedule", "config_kept") unless mine.times == [ time ]
+    end
+
+    # The day and the number of the copies, where Backup offers them. The backup's door is his to open.
+    def write_backup
+      read, mine = @settings["backup"].to_h, Backup::Settings.current
+      offered = read.select { |key, value| mine.state.merge(key => value).then { Backup::Settings.valid?(it) } }
+      (read.keys - offered.keys).each { adjust("brain.toml: backup.#{it}", "config_left") }
+
+      if Preference.current.export_defaults.key?(Backup::Settings::KEY)
+        offered.each { |key, value| adjust("brain.toml: backup.#{key}", "config_kept") unless mine.state[key] == value }
+      else Preference.current.arrange_backup(mine.state.merge(offered))
+      end
+    end
+
+    # The folder of the opportunities in Drive waits in its door, which stays closed (P6-06 asks him to open it).
+    def write_opportunity_folder
+      folder = @settings["opportunity_folder"] or return
+      door = DoorSetting.of(%w[ opportunity_drive ]).sole
+
+      if door.persisted? then adjust("brain.toml: oppdrive.root", "config_kept") unless door.destinations == [ folder ]
+      else door.update!(destinations: [ folder ])
+      end
     end
 
     # The extensions that read what he had in Brain 2 come on with it (N-09, spec/09).

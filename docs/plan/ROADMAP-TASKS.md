@@ -215,7 +215,7 @@ How to change it:
 | P9-01b | 9 | Import in the app: the ways in, the gate, the live job into a Brain with no records, the report ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01a P8-04a | C-07, C-08, O-04 |
 | P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |
 | P9-01d | 9 | Import in the app: Brain 2's own numbers for the goals in the report (Q-111, [checklist](checklists/P9-01.md)) | UI | Sim — imp-relatorio D | P9-01b | C-07 |
-| P9-02 | 9 | Settings and secrets | code | — | P9-01b | B-12, M-05 |
+| P9-02 | 9 | Settings and secrets ([checklist](checklists/P9-02.md)) | code | — | P9-01b | B-12, M-05 |
 | P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P7-07 | B-10, C-07, H-02, N-08 |
 | P9-04 | 9 | OWNER: user 1 | owner | — | P9-03 | A-06 |
 | P9-05 | 9 | Report | docs | — | P9-04 | — |

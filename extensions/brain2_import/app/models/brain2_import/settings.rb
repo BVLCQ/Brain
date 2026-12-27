@@ -1,8 +1,10 @@
 module Brain2Import
   # Brain 2's config, mapped to Brain's settings (spec/09 §1): `config/brain.toml` names the owner and the work hours,
   # which become shifts (B-14: several a day, no lunch, so a lunch break splits the day in two); `config/watch.toml`
-  # lists the sources, which become Source rows. Brain 2's defaults (config.DEFAULTS) fill what the file leaves out. Every
-  # other thing the two say is in `left` by its name, never its value.
+  # lists the sources, which become Source rows. The hour of the daily run, the day and the number of the copies and the
+  # folder of the opportunities come too (P9-02), and none of them turns anything on. Brain 2's defaults (config.DEFAULTS)
+  # fill what the file leaves out of the owner and the work hours. Every other thing the two say is in `left` by its name,
+  # never its value, with what he can do about it.
   class Settings
     BRAIN = "config/brain.toml"
     WATCH = "config/watch.toml"
@@ -10,6 +12,13 @@ module Brain2Import
     OWNER = { "id" => "eu", "name" => "Dono do cérebro" }.freeze
     WORK = { "days" => [ 1, 2, 3, 4, 5 ], "start" => "09:00", "end" => "18:00", "lunch" => "12:00-13:00" }.freeze
     TIME = /\A(?:[01][0-9]|2[0-3]):[0-5][0-9]\z/
+
+    # Why the keys of a table stay behind; of any other table, `config_left`.
+    TABLES = { "memory" => "config_memory", "focus" => "config_doors", "publish" => "config_doors", "oppdrive" => "config_doors",
+      **%w[ timezone vacations outbound feedback tui open ].index_with { "config_gone" } }.freeze
+    # Brain 2's own words for no daily run.
+    NO_SCHEDULE = %w[ off nao-agendar ].freeze
+    MEMORY = %w[ llm_provider embeddings_provider embeddings_model embeddings_base_url reranker_provider reranker_model reranker_base_url ].freeze
 
     # watch.is_enabled: a source with no `enabled` is on; a TOML boolean is what it says; a string is on only when it is
     # one of these, and anything else — `no`, `off`, `disabled`, a typo — turns it off (#247), as do numbers but 1.
@@ -19,6 +28,9 @@ module Brain2Import
     attr_reader :owner_name
 
     attr_reader :owner, :shifts, :sources, :skipped_sources, :left
+
+    # Which provider, model and address each part of the memory had, for the keys (Keys): the import does not bring them.
+    attr_reader :memory
 
     # The two files' texts, each empty when the instance has none.
     def self.read(brain:, watch:)
@@ -45,6 +57,9 @@ module Brain2Import
     end
 
     def initialize(brain:, watch:)
+      @brain = brain
+      @routine, @backup, @opportunity_folder = routine_of(table("runner")), backup_of(table("backup")), folder_of(table("oppdrive"))
+      @memory = table("memory").slice(*MEMORY).select { |_, value| value.is_a?(String) && value.present? }
       @left = left_of(brain, watch)
       @owner = OWNER.merge(brain["owner"].is_a?(Hash) ? brain["owner"].slice("id", "name").transform_values(&:to_s) : {})
       @owner_name = brain["owner"]["name"].presence&.to_s if brain["owner"].is_a?(Hash)
@@ -53,19 +68,42 @@ module Brain2Import
     end
 
     def to_h
-      JSON.parse({ owner:, shifts:, sources:, skipped_sources: }.to_json, freeze: true)
+      JSON.parse({ owner:, shifts:, sources:, skipped_sources:, routine: @routine, backup: @backup, opportunity_folder: @opportunity_folder }.to_json, freeze: true)
     end
 
     private
-      def left_of(brain, watch)
-        named = { "brain.toml" => brain.except("owner", "work").keys + others_in(brain, "owner", OWNER) + others_in(brain, "work", WORK), "watch.toml" => watch.except("source").keys }
-        named.flat_map { |file, keys| keys.map { { "record" => "#{file}: #{it}", "rule" => "config_left" } } }
+      def table(name) = @brain[name].is_a?(Hash) ? @brain[name] : {}
+
+      def routine_of(runner) = { "time" => runner["schedule"] }.select { |_, time| time.is_a?(String) && TIME.match?(time) }
+
+      # As the file says them: whether Backup offers such a day or number is the Core's to say.
+      def backup_of(backup) = backup.slice("weekday", "keep")
+
+      # The address or the id of one folder of Drive, on one line.
+      def folder_of(oppdrive)
+        oppdrive["root"].then { it.strip if it.is_a?(String) && it.present? && it.bytesize <= 2_000 && !it.match?(/[[:cntrl:]\u2028\u2029]/) }
       end
 
-      def others_in(brain, table, known)
-        return [] unless brain.key?(table)
+      def left_of(brain, watch)
+        keys_in(brain).map { |table, key| { "record" => "brain.toml: #{[ table, key ].compact.join(".")}", "rule" => rule_of(table, key) } } +
+          watch.except("source").keys.map { { "record" => "watch.toml: #{it}", "rule" => "config_left" } }
+      end
 
-        brain[table].is_a?(Hash) ? brain[table].except(*known.keys).keys.map { "#{table}.#{it}" } : [ table ]
+      # Every key he has there, table by table, but for what comes and what is as Brain already has it.
+      def keys_in(brain)
+        came = { "owner" => OWNER.keys, "work" => WORK.keys, "runner" => (%w[ schedule ] if no_schedule?), "backup" => @backup.keys + off("backup"),
+          "oppdrive" => off("oppdrive") + [ ("root" if @opportunity_folder || table("oppdrive")["root"] == "") ] }
+        brain.flat_map { |table, held| held.is_a?(Hash) ? (held.keys - Array(came[table])).map { [ table, it ] } : [ [ table, nil ] ] }
+      end
+
+      def off(door) = table(door)["enabled"] == false ? %w[ enabled ] : []
+      def no_schedule? = table("runner")["schedule"].to_s.strip.in?([ "", *NO_SCHEDULE ])
+
+      def rule_of(table, key)
+        if [ table, key ] == %w[ runner schedule ] && @routine.any? then "auto_sync_off"
+        elsif [ table, key ] == %w[ backup enabled ] then "config_doors"
+        else TABLES.fetch(table, "config_left")
+        end
       end
 
       def work_unread(field = nil)

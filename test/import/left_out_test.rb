@@ -78,10 +78,10 @@ class Brain2Import::LeftOutTest < ActiveSupport::TestCase
     watch_toml = WATCH_TOML + "[[source]]\nkind = \"slack\"\n[[source]]\nkey = \"forno\"\nkind = \"termometro\"\n[ajustes]\na = \"segredo-demo\"\n"
     folder = instance([ owner_added ], brain_toml:, watch_toml:)
 
-    assert_equal({ "config_left" => 4, "work_unread" => 1, "source_incomplete" => 1 }, counted(folder, "set_aside"))
+    assert_equal({ "config_left" => 2, "config_doors" => 1, "config_gone" => 1, "work_unread" => 1, "source_incomplete" => 1 }, counted(folder, "set_aside"))
     result = bring(folder)
-    assert_equal [ [ "brain.toml: focus", "brain.toml: vacations", "brain.toml: owner.cor", "watch.toml: ajustes" ], [ "brain.toml: work" ], [ "slack" ], [ "forno" ] ],
-      named(result, "config_left", "work_unread", "source_incomplete", "source_kind_unknown")
+    assert_equal [ [ "brain.toml: owner.cor", "watch.toml: ajustes" ], [ "brain.toml: focus.block_min" ], [ "brain.toml: vacations" ], [ "brain.toml: work" ], [ "slack" ], [ "forno" ] ],
+      named(result, "config_left", "config_doors", "config_gone", "work_unread", "source_incomplete", "source_kind_unknown")
     assert_equal [ 3, 1 ], result[:compared]["records"]["sources"]
     assert_no_match "segredo-demo", result.to_json
   end
