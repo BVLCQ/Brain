@@ -31,8 +31,8 @@ module Connections::Kinds
 
   def probe(run)
     connection = run.arguments["connection"]
-    # The one that can answer with no tool at all, whichever was connected first. The run keeps it, to say who answered.
-    harness = Harness::AgentStep.agent(tools: Harness::Restriction::NO_TOOLS)
+    # The one that would run a door, whichever was connected first. The run keeps it, to say who answered.
+    harness = Doors::AgentRun.agent
     raise Run::Failure, Harness::AgentStep.unavailable_reason(tools: Harness::Restriction::NO_TOOLS).upcase_first unless harness
 
     run.record_harness(harness)

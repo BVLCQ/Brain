@@ -68,10 +68,11 @@ class Connections::Probe < ApplicationRecord
 
     # The verdict on a door's tools: `nil` when no ok probe of this connection stands, or the tools the last ok
     # probe did not find — the reason the door cannot run (spec/06 §2: a door whose tools the connector lacks stays
-    # off, and Conexões gives the reason). A failed or absent probe leaves the state unknown, and refuses nothing.
+    # off, and Conexões gives the reason). A failed or absent probe leaves the state unknown, and refuses nothing; so does one that
+    # another agent answered.
     def missing_tools(tools, connection)
       probe = latest(connection)
-      return unless probe&.ok?
+      return unless probe&.ok? && probe.of_the_doors_agent?
 
       named = probe.tool_names
       tools.filter_map { |tool| tool unless named.include?(tool.to_s) }.presence
@@ -158,17 +159,21 @@ class Connections::Probe < ApplicationRecord
     Run.where(kind: "connection_probe", created_at: ..created_at).order(:id).last&.harness
   end
 
+  # Whether what it says is of the agent that would run a door now (Doors::AgentRun.agent): each has a connector of its own.
+  def of_the_doors_agent? = harness.present? && harness == Doors::AgentRun.agent
+
   # The tools' full names, as the agent reports them: what a door's declared list is matched against.
   def tool_names
     tools.pluck("name")
   end
 
   # A door's availability on Conexões (spec/06 §2: each door shows available or unavailable, with the reason):
-  # `unprobed` while no probe stands, `failed` with the probe's own message while the last one failed, `available`
+  # `unprobed` while no probe stands, `nobody` with no agent to run it, `other` when it was not that one who answered, `failed` with the probe's own message while the last one failed, `available`
   # when the probe lists every tool the door declares, or `unavailable` with the tools it no longer finds. The run
   # guard is `missing_tools`, which only a successful probe informs.
   def availability_of(door_setting)
     return [ :unprobed, nil ] unless persisted?
+    return [ Doors::AgentRun.agent ? :other : :nobody, nil ] unless of_the_doors_agent?
     return [ :failed, message ] unless ok?
 
     missing = (door_setting.tools || []).filter_map { |tool| tool unless tool_names.include?(tool.to_s) }.presence

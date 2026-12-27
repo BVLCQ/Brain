@@ -47,7 +47,7 @@ class ExtensionDoorTest < ActionDispatch::IntegrationTest
     open_gate
     assert_match "Entra em 15/12/2026, das 08:00 às 08:30", response.body
     assert_match @bread["title"], response.body
-    assert_match "a sua agenda principal do Google, pelo seu agente", response.body
+    assert_match "a sua agenda principal do Google, pelo agente Claude Code", response.body
     assert_no_match "&quot;kind&quot;", response.body
     assert_empty Run.where(kind: "calendar_send")
 
@@ -63,7 +63,7 @@ class ExtensionDoorTest < ActionDispatch::IntegrationTest
     open_gate
     assert_match "Entra em 15/12/2026, das 08:00 às 08:30", response.body
     assert_no_match Probe.says, response.body
-    assert_match "a sua agenda principal do Google, pelo seu agente", response.body
+    assert_match "a sua agenda principal do Google, pelo agente Claude Code", response.body
   end
 
   test "asks again when what would leave changed after he read it" do

@@ -18,7 +18,7 @@
     {"screenshot": "P6-02e-foco"},
     {"click": "[data-command=focus-apply]"},
     {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
-    {"expect_text": "a sua agenda principal do Google, pelo seu agente"},
+    {"expect_text": "a sua agenda principal do Google, pelo agente Claude Code"},
     {"expect_text": "Entra em"},
     {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
     {"screenshot": "P6-02e-sim"},

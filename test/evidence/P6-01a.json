@@ -7,13 +7,13 @@
     { "goto": "/dev/session" },
     { "goto": "/configuracoes/conexoes" },
     { "expect_text": "Google, pelo seu agente" },
-    { "expect_text": "disponível" },
+    { "expect_text": "Nenhum agente conectado pode usar as portas agora" },
     { "expect_text": "As ferramentas do Google na última sondagem" },
     { "expect_text": "As portas do Google" },
     { "screenshot": "p6-01a-conexoes-sondado" },
     { "click": "role=button[name='Sondar de novo']" },
     { "wait_for": "[data-run-state=falhou]", "timeout": 30000 },
-    { "expect_text": "Nenhum agente conectado em Agentes: a sondagem não corre." },
+    { "expect_text": "Nenhum agente conectado em Agentes" },
     { "screenshot": "p6-01a-sondagem-falhou" }
   ]
 }

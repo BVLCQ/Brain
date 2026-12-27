@@ -112,6 +112,7 @@ pt-BR:
         same: "o mesmo documento de antes no Google Drive (%{id}), no lugar do texto dele"
         back_or_new: "o mesmo documento de antes no Google Drive (%{id}), se ele voltou; se não, um documento novo na pasta %{folder}"
         after: "%{where}, depois do envio %{run}, que ninguém confirmou"
+        by: "%{where}, pelo agente %{agent}"
       warnings:
         unsure: "O último envio começou e nada confirma o que ele fez: pode já haver um documento, ou um texto pela metade. Abra o Drive e confira antes; se um documento novo já estiver lá, apague-o antes, porque enviar pode criar outro."
         unsure_same: "O último envio começou e nada confirma o que ele fez: o documento pode ter outro texto, ou um pela metade. Este envio olha antes e só escreve se ele estiver como o Brain o conhecia."

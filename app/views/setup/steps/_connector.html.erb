@@ -30,6 +30,9 @@
               <li data-finding="<%= kind.key %>" data-found="<%= found %>"><%= kind.label %>: <span class="<%= found ? "text-success" : "text-warning" %>"><%= t(found ? "found" : "missing", scope: "setup.connector") %></span></li>
             <% end %>
           </ul>
+          <% if (others = connector.others).any? %>
+            <p class="text-sm text-muted" data-connector-only><%= t("setup.connector.only", agent: said[:agent], others: others.to_sentence) %></p>
+          <% end %>
         <% end %>
       <% elsif !run && !unavailable %>
         <p class="text-sm text-muted" data-connector-answer="none"><%= t("setup.connector.unasked") %></p>

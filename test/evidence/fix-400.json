@@ -1,0 +1,22 @@
+{
+  "name": "fix-400",
+  "description": "Issue 400: with two agents connected, a check that another one answered offers no door and refuses none, and says who answered and who runs the doors; and the gate of a send names the agent that will do it.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before its server starts: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\", consent: %w[calendar drive docs]); Extension.turn_on(\"focus\", consent: [\"focus\"]); %w[claude-code hermes].each { |slug| Harness.of(slug).update!(mcp_registered: true) }; Focus::Plan.make }; Run.create!(kind: \"connection_probe\", status: \"concluido\", presence: \"owner\", actor_kind: \"owner\", arguments: { \"connection\" => \"google\", \"harness\" => Harness.of(\"hermes\").id }); Connections::Probe.create!(connection: \"google\", status: \"ok\", tools: DoorSetting.of(%w[calendar drive docs focus]).flat_map(&:tools).uniq.map { |name| { \"name\" => name, \"inputs\" => [] } })'. The two agents are marked as connected in the demo's rows alone, the check is one that Hermes answered, and nothing is sent: the capture opens the gate and never says yes. A check of the agent that runs the doors is in door_agent_test, with the fake agent.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/conexoes"},
+    {"expect_text": "A última sondagem foi respondida pelo Hermes, e quem usa as portas agora é o Claude Code."},
+    {"screenshot": "fix-400-conexoes"},
+    {"goto": "/foco"},
+    {"click": "[data-command=focus-apply]"},
+    {"expect_text": "a sua agenda principal do Google, pelo agente Claude Code"},
+    {"screenshot": "fix-400-portao"}
+  ]
+}

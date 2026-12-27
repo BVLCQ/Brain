@@ -11,6 +11,8 @@
   <% point, state = "warning", t(".state.off") %>
 <% elsif @probe.nil? %>
   <% point, state = "warning", t(".state.unprobed") %>
+<% elsif !@probe.of_the_doors_agent? %>
+  <% point, state = "warning", t(".state.unprobed") %>
 <% elsif !@probe.ok? %>
   <% point, state = "warning", t(".state.failed") %>
 <% elsif @doors.any? { |door| @probe.availability_of(door).first == :unavailable } %>
@@ -18,7 +20,7 @@
 <% else %>
   <% point, state = "success", t(".state.ok") %>
 <% end %>
-<% badge_of = { available: "badge-success", unavailable: "badge-warning", unprobed: "badge-ghost", failed: "badge-warning" } %>
+<% badge_of = { available: "badge-success", unavailable: "badge-warning", unprobed: "badge-ghost", other: "badge-ghost", nobody: "badge-warning", failed: "badge-warning" } %>
 
 <div class="flex flex-col gap-4 md:flex-row md:items-start">
   <nav aria-label="<%= t(".connections") %>" class="shrink-0 md:w-72">
@@ -64,9 +66,15 @@
                 <p class="text-sm"><%= door.purpose %></p>
                 <% reason =
                   if door_state == :available
-                    t(".reason.available", probed_on: settings_time(@probe.created_at))
+                    t(".reason.available", probed_on: settings_time(@probe.created_at), agent: @runner.name)
                   elsif door_state == :unavailable
                     t(".reason.missing", tools: detail)
+                  elsif door_state == :nobody
+                    t(".reason.nobody")
+                  elsif door_state == :other && @probed
+                    t(".reason.other", answered: @probed.name, agent: @runner.name)
+                  elsif door_state == :other
+                    t(".reason.unknown", agent: @runner.name)
                   elsif door_state == :failed
                     gate_line(Gate::Line.say("configurations.connections.show.reason.failed", message: detail))
                   else
@@ -84,7 +92,7 @@
                 <%# What the inputs say this connector cannot do (P0-07), in plain words — detected from the probe's
                     stored inputs, never from the connector's or the agent's name. %>
                 <% note = { "calendar" => "private_event_mark", "drive" => "replace_file_content", "docs" => "replace_file_content" }[door.door] %>
-                <% if note && @probe&.ok? && !@probe.capability?(note) %>
+                <% if note && @probe&.ok? && @probe.of_the_doors_agent? && !@probe.capability?(note) %>
                   <p class="text-xs text-warning"><%= t(".note.#{note}") %></p>
                 <% end %>
               </li>

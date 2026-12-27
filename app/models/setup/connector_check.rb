@@ -24,6 +24,9 @@ class Setup::ConnectorCheck
     @answered_by ||= answer&.harness
   end
 
+  # The other agents connected: each reads by a connector of its own, and that answer says nothing of it.
+  def others = Harness.connected.where.not(id: answered_by).order(:name).pluck(:name)
+
   # Of these kinds, the ones the connector answers for, each with whether every tool that reads it was in the answer. None once
   # the agent that answered is not connected: what it has says nothing of another's.
   def findings(kinds)
@@ -35,6 +38,6 @@ class Setup::ConnectorCheck
 
   private
     def agent
-      @agent ||= answered_by || Harness::AgentStep.agent(tools: Harness::Restriction::NO_TOOLS)
+      @agent ||= answered_by || Doors::AgentRun.agent
     end
 end

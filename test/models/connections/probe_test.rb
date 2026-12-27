@@ -8,6 +8,7 @@ require "test_helper"
 # not with the code — the bound here read 2.41 s and 3.55 s under a parallel lane and failed three full gates,
 # apps/brain #39); a real budget belongs in test/performance/, not in the suite.
 class Connections::ProbeTest < ActiveSupport::TestCase
+  include ProbedConnector
   test "reads the document whole out of the prose and fences around it, skipping what is no tool" do
     answer = %(Claro! Aqui está:\n\n```json\n{"tools": [ {"name": "mcp__claude_ai_Google_Drive__create_file",
       "inputs": ["title", "textContent"]}, {"name": "mcp__claude_ai_Google_Calendar__create_event", "inputs": []},
@@ -118,15 +119,13 @@ class Connections::ProbeTest < ActiveSupport::TestCase
     tools = setting.tools
     assert_not_empty tools, "the drive door declares its tools"
 
-    ok = Connections::Probe.create!(connection: "google", status: "ok",
-      tools: tools.map { |name| { "name" => name, "inputs" => [] } })
+    ok = probed(tools)
     assert_equal [ :available, nil ], ok.availability_of(setting)
 
-    falhou = Connections::Probe.create!(connection: "google", status: "falhou", tools: [], message: "a resposta não veio")
+    falhou = probed([], status: "falhou", message: "a resposta não veio")
     assert_equal [ :failed, "a resposta não veio" ], falhou.availability_of(setting)
 
-    fewer = Connections::Probe.create!(connection: "google", status: "ok",
-      tools: tools.first(2).map { |name| { "name" => name, "inputs" => [] } })
+    fewer = probed(tools.first(2))
     state, missing = fewer.availability_of(setting)
     assert_equal :unavailable, state
     assert_equal tools.drop(2).join(", "), missing
@@ -137,16 +136,15 @@ class Connections::ProbeTest < ActiveSupport::TestCase
   test "the door runner's guard names the tools a successful probe no longer finds, and refuses nothing without one" do
     setting = DoorSetting.new(door: "drive")
     tools = setting.tools
-    missing = Connections::Probe.create!(connection: "google", status: "ok",
-      tools: tools.first(1).map { |name| { "name" => name, "inputs" => [] } })
+    missing = probed(tools.first(1))
 
     assert_equal tools.drop(1), Connections::Probe.missing_tools(tools, "google")
     assert_nil Connections::Probe.missing_tools(tools, "encomendas"), "a connection never probed judges nothing"
 
-    Connections::Probe.create!(connection: "google", status: "falhou", tools: [])
+    probed([], status: "falhou")
     assert_nil Connections::Probe.missing_tools(tools, "google"), "the newest probe failed: its connection's state is unknown, and it judges nothing"
 
-    Connections::Probe.create!(connection: "google", status: "ok", tools: tools.map { |name| { "name" => name, "inputs" => [] } })
+    probed(tools)
     assert_nil Connections::Probe.missing_tools(tools, "google")
   end
 

@@ -80,7 +80,8 @@ pt-BR:
         looked: "O agente pode conferir a agenda de %{from} a %{to}, para não repetir evento."
         knows: "O Brain não vê a sua agenda: ele sabe dela só o que o seu agente conta."
         destination:
-          primary: "a sua agenda principal do Google, pelo seu agente (fuso %{zone})"
+          primary: "a sua agenda principal do Google, pelo agente %{agent} (fuso %{zone})"
+          primary_nobody: "a sua agenda principal do Google, pelo seu agente (fuso %{zone})"
       sending:
         at_work: "Um envio à agenda está em andamento. Espere ele terminar e veja como acabou."
         left_working: "O Brain parou, e o agente do envio anterior ainda está com a sua agenda. Espere uns minutos e tente de novo; se passar de meia hora, reinicie o computador."

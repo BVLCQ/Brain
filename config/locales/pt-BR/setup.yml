@@ -300,6 +300,7 @@ pt-BR:
       answered: "Em %{on}, o %{agent} disse o que o conector do Google dele tem:"
       found: "ferramentas encontradas"
       missing: "faltam ferramentas"
+      only: "Isto é só do %{agent}. O que o conector de outro agente seu tem (%{others}) o Brain não sabe: confira nele."
       gone: "Em %{on}, o %{agent} respondeu, mas não está conectado agora: conecte-o de novo para ver aqui o que ele tem."
       someone: "agente"
       nothing: "Em %{on}, o %{agent} respondeu que não vê ferramenta nenhuma do Google. Confira no próprio agente se a conta está conectada. Você pode listar mesmo assim."

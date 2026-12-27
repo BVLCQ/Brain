@@ -6,7 +6,7 @@ require "application_system_test_case"
 # audit holds on the unprobed and the probed screens. The home is a fake one (FakeHarnessMachine); the browser is the
 # owner's. The phone's reading is the evidence capture's (390×844), not this file's.
 class ConnectionsSystemTest < ApplicationSystemTestCase
-  include ActiveJob::TestHelper
+  include ActiveJob::TestHelper, ProbedConnector
 
   ANSWER = lambda do |_call|
     document = { "type" => "result", "subtype" => "success", "session_id" => "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d",
@@ -71,8 +71,7 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
 
   test "says a door's tools vanished since the probe, and teaches what to do" do
     tools = DoorSetting.find_by!(door: "calendar").tools
-    Connections::Probe.create!(connection: "google", status: "ok",
-      tools: tools.first(2).map { |name| { "name" => name, "inputs" => [] } })
+    probed(tools.first(2))
 
     visit settings_connections_path
 

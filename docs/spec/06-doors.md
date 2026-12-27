@@ -55,7 +55,10 @@ Every door has the following:
    The run reaches no Brain, which reads what was done from the answer: its config names no server, no token is minted for it,
    and the hooks are off, so Brain's own adds nothing of his memory. What his own agent settings add (his `CLAUDE.md`,
    the tools they already allow) is not closed off here (Q-70). An agent that cannot be held
-   to the door's tools alone (Hermes, whose toolset is Brain's whole) runs no door. A door that one day records through a
+   to the door's tools alone (Hermes, whose toolset is Brain's whole) runs no door. One rule says who runs them
+   (`Doors::AgentRun.agent`: the first connected agent that can be held so), Sondar asks that same agent, and an answer of
+   another one offers and refuses nothing. The gate names the agent, and his yes is to that one: when another would run it, the
+   run is refused before it starts and he is asked again. A door that one day records through a
    tool of Brain's (§7's closing tool, P6-06) needs a token good for that tool alone.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
 4. Where the tools allow it, the agent reads the result back, in the same run, and Brain compares it with the

@@ -156,7 +156,7 @@ class Setup::SourceChoicesPageTest < ActionDispatch::IntegrationTest
     assert_select "#run_#{run.id} [data-command=run-retry]"
     assert_select "button[data-command=connection-probe]:not([disabled])", text: "Sondar de novo"
 
-    Connections::Probe.create!(connection: "google", status: "ok", tools: Source::Kind.find("gmail").tools_for("claude-code").map { { "name" => it, "inputs" => [] } })
+    probed(Source::Kind.find("gmail").tools_for("claude-code"))
     get PATH
     assert_select "[data-finding=gmail][data-found=true]"
     assert_select "[data-finding=gcal][data-found=false]", text: /faltam ferramentas/

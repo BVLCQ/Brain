@@ -16,7 +16,7 @@ module FakeDocs
   def open_the_drive
     @harness_machine.install_program("claude-code")
     connect_agent
-    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) }
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ docs ]) } unless Brain::Extensions.on?("google")
     @harness_machine.answer = ->(call) { answered(writing(JSON.parse(call.argv[2][/^\{.*\z/m]))) }
   end
 

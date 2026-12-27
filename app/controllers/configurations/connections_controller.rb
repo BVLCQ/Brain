@@ -12,6 +12,7 @@ class Configurations::ConnectionsController < Configurations::BaseController
     @probed = @probe&.harness
     @probe_active = Connections::Probe.probe_active?
     @google_on = Brain::Extensions.on?(Connections::Probe::CONNECTION)
+    @runner = Doors::AgentRun.agent
     @agent_names = Harness.connected.order(:name).pluck(:name)
     @doors = @google_on ? DoorSetting.of(extension_doors) : DoorSetting.none
     # The last probe's job stays on the screen, done or failed (E-12): its card is the screen's memory of the run,

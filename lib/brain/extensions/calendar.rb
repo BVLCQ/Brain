@@ -17,10 +17,10 @@ module Brain
         # The events as the door hands them over. `create` and `delete` are `{ "title", "start", "end", "description" }`, each with its
         # `mark` in the description, and one to delete with its `"id"`. One of `create` that a
         # run said is there has its `"id"` too: it is written again only when the look finds it gone. One whose mark is among `unsure` has
-        # `"unsure" => true`, and he reads that before his yes. `from` and `to` are the days looked at.
+        # `"unsure" => true`, and he reads that before his yes. `from` and `to` are the days looked at. It names the agent that would run it now.
         def payload(create:, delete:, from:, to:)
-          { "kind" => ::Doors::Calendar::KIND, "calendar" => "primary", "timeZone" => ::Current.zone.tzinfo.identifier, "visibility" => "private",
-            "from" => from.iso8601, "to" => to.iso8601, "create" => create, "delete" => delete }
+          { "kind" => ::Doors::Calendar::KIND, "agent" => ::Doors::AgentRun.agent&.slug, "calendar" => "primary", "timeZone" => ::Current.zone.tzinfo.identifier, "visibility" => "private",
+            "from" => from.iso8601, "to" => to.iso8601, "create" => create, "delete" => delete }.compact
         end
 
         def mark(...) = ::Doors::Calendar.mark(...)

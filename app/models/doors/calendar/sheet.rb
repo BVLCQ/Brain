@@ -12,7 +12,12 @@ class Doors::Calendar::Sheet
       say("settings.#{@payload["visibility"]}"), say("looked", from: day(@payload["from"]), to: day(@payload["to"])), say("knows") ]
   end
 
-  def destination = I18n.t(@payload["calendar"], scope: "doors.calendar.sheet.destination", zone: @payload["timeZone"])
+  def destination
+    agent = Harness.find_by(slug: @payload["agent"])&.name
+    return I18n.t("doors.calendar.sheet.destination.primary_nobody", zone: @payload["timeZone"]) unless agent
+
+    I18n.t(@payload["calendar"], scope: "doors.calendar.sheet.destination", zone: @payload["timeZone"], agent:)
+  end
 
   private
     def line(act, event, **more)

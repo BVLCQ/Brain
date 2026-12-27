@@ -122,10 +122,20 @@ class FakeHarnessMachine
   def remove = FileUtils.rm_rf(root)
 end
 
+# A finished check of the connector: the agent `by` answered with these tools, as its run records it.
+module ProbedConnector
+  def probed(tools, by: Doors::AgentRun.agent, status: "ok", message: nil)
+    tools = tools.map { it.is_a?(Hash) ? it : { "name" => it, "inputs" => [] } }
+    Run.create!(kind: "connection_probe", status: "concluido", presence: "owner", actor_kind: "owner", arguments: { "connection" => "google", "harness" => by&.id }.compact)
+    Connections::Probe.create!(connection: "google", status:, tools:, message:)
+  end
+end
+
 # An agent connected for real in the test's home: Conectar's live job, run to its end, with the skills its page offers. The fixtures' Claude Code holds
 # Conectar's flags alone, with nothing of Brain's on disk, so Saúde reads it as drifted (Harness::Drifting) until a test
 # that wants Saúde in order connects it.
 module ConnectedAgent
+  include ProbedConnector
   include ActiveJob::TestHelper
 
   URL = "http://127.0.0.1:3000".freeze

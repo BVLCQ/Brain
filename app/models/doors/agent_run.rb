@@ -5,13 +5,17 @@
 # immutable row per run (Doors::Attempt.read), `ok` only when the agent exited cleanly and the read-back compared with
 # the payload (P0-07 rule 1). The run reaches no Brain: no server, no token, no hook of his (Harness::Restriction). The door is open only with the owner's consent and its extension on (O-07); a door whose
 # declaration registered no tools is refused before anything starts, and so is a door of an extension that is off, one
-# whose last ok probe lacks a declared tool (P6-01a), and one whose tools cannot read its write back. The first
-# connected agent that Brain can hold to a door's tools alone runs it (Harness::Agent#toolless?).
+# whose last ok probe lacks a declared tool (P6-01a), and one whose tools cannot read its write back. Which agent runs it
+# is `agent`'s to say.
 class Doors::AgentRun
   # What the autonomy policy's refusal names: the run of an attempt, as its events do (`attempt_succeeded`).
   ACTION = "attempt_run"
 
   class << self
+    # The agent that runs the doors: the first connected one Brain can hold to a door's tools alone, or nil. The check of the
+    # connector (Connections::Kinds) asks this same one, and its answer says nothing of another's (#400).
+    def agent = Harness::AgentStep.agent(tools: Harness::Restriction::NO_TOOLS)
+
     # Runs the approved `payload` through `door`'s agent with exactly the door's declared tools, and answers the
     # attempt it stores. `payload` is the exact content the owner approved (a mapping with a `kind` Doors::Attempt
     # knows): `Approval.verify` refuses a run without the owner's yes on it, or with one for another content, and the
@@ -57,6 +61,7 @@ class Doors::AgentRun
       # Before anything is held or started, and again under the claim.
       approval_for(setting, tools, payload, retry_of, approval)
       harness ||= agent_for_doors
+      refuse_another_agent(payload, harness)
 
       # The run's claim (spec/06 §2, J-09): the check of its approval, and for a retry that nobody took the attempt up, and
       # the run itself hold the payload's lock together (Run::Lock), so two presses racing cannot both pass the check and
@@ -110,9 +115,15 @@ class Doors::AgentRun
       end
 
       def agent_for_doors
-        connected = Harness.order(:id).to_a.select(&:connected?)
-        connected.find { it.agent.toolless? } ||
-          raise(Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.#{connected.any? ? "no_door_agent" : "no_agent"}"), field: "door"))
+        agent || raise(Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.#{Harness.connected.any? ? "no_door_agent" : "no_agent"}"), field: "door"))
+      end
+
+      # A payload that names its agent was approved for that one's account: another has a connector of its own.
+      def refuse_another_agent(payload, harness)
+        if (named = payload["agent"]) && named != harness.slug
+          approved = Harness.find_by(slug: named)&.name || named
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.another_agent", approved:, agent: harness.name), field: "door")
+        end
       end
 
       # The approval this run starts under, or the refusal: a retry's own reasons come before the approval's.

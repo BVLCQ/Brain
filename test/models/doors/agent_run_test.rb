@@ -405,12 +405,12 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     acting_as(:owner) { Extension.turn_on("google") }
 
     approve(PAYLOAD)
-    Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => @drive.tools.first, "inputs" => [] } ])
+    probed(@drive.tools.first(1))
     error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD) } }
     assert_equal "Drive: o conector não tem mais #{@drive.tools.drop(1).join(", ")}. Sonde de novo em Conexões › Google: nada foi iniciado.", error.message
 
     harnesses(:claude_code).update!(mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false)
-    Connections::Probe.create!(connection: "google", status: "ok", tools: @drive.tools.map { |name| { "name" => name, "inputs" => [] } })
+    probed(@drive.tools)
     error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD) } }
     assert_equal "Nenhum agente conectado: conecte o Claude Code em Configurações › Agentes. Nada foi iniciado.", error.message
     assert_empty agent_calls, "nothing started"

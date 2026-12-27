@@ -4,6 +4,8 @@
 #   { "kind" => KIND, "calendar" => "primary", "timeZone" => "America/Sao_Paulo", "visibility" => "private",
 #     "from" => …, "to" => …, "create" => [ { "title", "start", "end", "description" } ], "delete" => [ the same, and its "id" ] }
 #
+# It names the "agent" he read in the gate, by its slug: another would write in the account of another connector, and is refused (Doors::AgentRun).
+#
 # One of `create` has an "id" too when Brain knows where it left it: it stays, and is written again only if it is gone. One has `"unsure"`
 # when an earlier send asked for it and nothing says whether it went in: he reads that before his yes.
 #
@@ -104,7 +106,7 @@ module Doors::Calendar
       if look
         payload.slice("calendar", "timeZone", "from", "to").merge("ids" => ids(payload))
       else
-        payload.merge("create" => payload["create"].map { it.except("id", "unsure") })
+        payload.except("agent").merge("create" => payload["create"].map { it.except("id", "unsure") })
       end
     end
 

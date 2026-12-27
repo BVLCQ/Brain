@@ -101,3 +101,17 @@ On Claude Code's connector (the only agent here with one: Hermes and Cursor have
 
 Detection (§5) therefore reads the tool inputs, not the connector's name: "replace content" needs a content input on
 `update_file`, and "private mark" needs `extendedProperties` on the calendar tools.
+
+## Amendment (#400, interpretation, 2026-12-27)
+
+With two agents connected, each has a connector and an account of its own. The interpretation, which the owner can overrule:
+
+1. **One rule says which agent runs the doors**: the first connected one that Brain can hold to a door's tools alone
+   (`Doors::AgentRun.agent`). Sondar asks that one.
+2. **An answer is of the agent that gave it.** One of another agent (it was the first then, or it is not connected now) neither
+   offers a door nor refuses it, and Conexões says whose it is and to check again.
+3. **The gate names the agent, and the yes is to it.** The payload has the agent (the calendar), or the destination he approved
+   does (Drive), so another one never runs under that yes: he is asked again.
+4. **Reading his sources is not a door's run.** The agent he talks to reads them, whichever it is, so the setup says whose
+   connectors the check saw.
+   - *Fallback:* he picks the doors' agent on Agentes, a choice of his own that this rule then reads.

@@ -98,10 +98,12 @@ class Export::Drive
   # The same as a page draws it; nil while nothing can leave.
   def document = (Gate::Document.of(shown, destination:) unless trouble)
 
-  # Where it goes, and after which run that nothing confirms: a yes given before that run ended is not a yes to this.
+  # Where it goes, by which agent, whose account it is, and after which run that nothing confirms: a yes given before that run ended,
+  # or to another agent, is not a yes to this.
   def destination
     where = I18n.t(doc.id ? (doc.gone? ? :back_or_new : :same) : :new, scope: "exports.drive.destination", id: doc.id, folder:)
-    doc.unsure ? I18n.t("exports.drive.destination.after", where:, run: doc.unsure.id) : where
+    where = I18n.t("exports.drive.destination.after", where:, run: doc.unsure.id) if doc.unsure
+    agent ? I18n.t("exports.drive.destination.by", where:, agent: agent.name) : where
   end
 
   # What an agent shows him and sends back with his words, so they are a yes to this and to nothing newer.
@@ -172,7 +174,7 @@ class Export::Drive
     refuse_unready
     raise Run::Failure, I18n.t("exports.drive.moved", code: @export.code) if digest != self.digest
 
-    attempt = apart_from_a_restore { Doors::AgentRun.call(DOOR, payload:, approval:) }
+    attempt = apart_from_a_restore { Doors::AgentRun.call(DOOR, payload:, approval:, harness: agent) }
     attempt.ok? ? I18n.t("exports.drive.sent") : raise(Run::Failure, attempt.message)
   rescue Brain::Error => refused
     raise Run::Failure, refused.message
@@ -180,6 +182,7 @@ class Export::Drive
 
   private
     def door = DoorSetting.find_by(door: DOOR)
+    def agent = @agent ||= Doors::AgentRun.agent
 
     def content
       text = @export.kept_text("md") || refuse(:drive_file_gone)

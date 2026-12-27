@@ -17,7 +17,7 @@ class Doors::Calendar::SendingTest < ActiveSupport::TestCase
     assert_equal [ "concluido", "O seu agente diz que a agenda está como você aprovou." ], [ run.status, run.steps.sole.message ]
     assert_equal [ @bread, @rye ], events.values
     assert_equal [ %w[ list_events get_event ], %w[ list_events get_event create_event ] ], turns.pluck(:allowed)
-    assert_equal turns.last[:asked], payload(create: [ @bread, @rye ])
+    assert_equal turns.last[:asked], payload(create: [ @bread, @rye ]).except("agent"), "which agent it is, he read; it is not told so"
     assert_no_match(/skip-permissions|bypass/, @harness_machine.calls.last.argv.join(" "))
     assert_equal Approval.digest(payload(create: [ @bread, @rye ])), EgressEntry.door_runs.pluck(:payload_digest).uniq.sole
     assert_not Approval.active.exists?(approvable_type: "DoorSetting")

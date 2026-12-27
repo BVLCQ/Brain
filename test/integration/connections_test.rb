@@ -5,7 +5,7 @@ require "test_helper"
 # Sondar as a live job, the extension-off alert. The screen's structure is asserted as DOM; the agent's answer is
 # escaped, never html_safe; unicode line separators in a tool's name come out whole.
 class ConnectionsTest < ActionDispatch::IntegrationTest
-  include QueryCounting
+  include QueryCounting, ProbedConnector
 
   # A tool name carrying the separators ERB must keep whole, as data (U+2028, U+2029, U+0085).
   SEPARED_NAME = "mcp__claude_ai_Google_Docs__update_doc x y z".freeze
@@ -175,7 +175,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "shows each door's availability with its reason, and the probed tools with their inputs, after a probe" do
-    Connections::Probe.create!(connection: "google", status: "ok", tools: [
+    probed([
       { "name" => "mcp__claude_ai_Google_Calendar__create_event", "inputs" => %w[ summary startTime ] },
       { "name" => "mcp__claude_ai_Google_Calendar__get_event", "inputs" => %w[ eventId ] },
       { "name" => "mcp__claude_ai_Google_Calendar__update_event", "inputs" => [] },
@@ -206,7 +206,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "escapes what the agent answered, whole, never as markup" do
-    Connections::Probe.create!(connection: "google", status: "ok", tools: [
+    probed([
       { "name" => "<b>mcp__claude_ai_Google_Docs__update_doc</b>", "inputs" => [ "<img src=x onerror=alert(1)>" ] }
     ])
 
@@ -218,7 +218,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
   end
 
   test "says the last probe failed, with Brain's words, and the doors stay without a verdict" do
-    Connections::Probe.create!(connection: "google", status: "falhou", tools: [],
+    probed([], status: "falhou",
       message: "A resposta do agente não trouxe a lista de ferramentas como um documento JSON. Tente de novo.")
 
     get settings_connections_path

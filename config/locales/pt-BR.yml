@@ -4843,6 +4843,7 @@ pt-BR:
           volta e responda como pedido abaixo.
       refusals:
         payload_kind: "A porta corre com um conteúdo na forma que o Brain conhece (um arquivo do Drive, com título e conteúdo): nada foi iniciado."
+        another_agent: "O seu sim foi para o %{approved}, e quem usa esta porta agora é o %{agent}. Veja de novo e aprove. Nada foi iniciado."
         no_read_back_tools: "%{door}: sem %{tools} na lista de ferramentas, o agente não lê a escrita de volta e o Brain não confirma o que o Drive guardou. Nada foi iniciado."
         retry_changed: "A nova tentativa usa exatamente o conteúdo que a tentativa anterior aprovou: este é outro. Mostre o novo ao dono e aprove de novo."
         retry_succeeded: "A nova tentativa é de uma tentativa que falhou: esta deu certo, e o Brain não escreve de novo o que o Drive já guardou."
@@ -5512,12 +5513,17 @@ pt-BR:
           available: "disponível"
           unavailable: "indisponível"
           unprobed: "ainda não sondado"
+          other: "ainda não sondado"
+          nobody: "indisponível"
           failed: "sondagem falhou"
         reason:
           unprobed: "Sonde as ferramentas para o Brain saber o que o conector tem."
           failed: "A última sondagem falhou: %{message}"
           missing: "O conector não tem mais: %{tools}. Se o seu agente ganhou o conector, sonde de novo."
-          available: "As ferramentas da porta estão no conector, pela sondagem de %{probed_on}."
+          available: "As ferramentas da porta estão no conector do agente %{agent}, que é quem usa esta porta, pela sondagem de %{probed_on}."
+          other: "A última sondagem foi respondida pelo %{answered}, e quem usa as portas agora é o %{agent}. Sonde de novo para saber o que o conector dele tem."
+          unknown: "O Brain não sabe qual agente respondeu à última sondagem, e quem usa as portas agora é o %{agent}. Sonde de novo."
+          nobody: "Nenhum agente conectado pode usar as portas agora: conecte o Claude Code em Agentes."
         note:
           replace_file_content: "Este conector não reescreve o conteúdo de um arquivo no lugar: a exportação em Markdown vai como Doc, reescrita pelas ferramentas de Docs, e a HTML por uma pasta do Drive para desktop."
           private_event_mark: "Este conector não grava propriedade privada num evento: a marca do Brain vai na descrição (brain:FOCUS-####)."
