@@ -52,7 +52,8 @@
   expects: [ SRC-0008 ]
   answered_by: no_recording
 
-# The records: a code, a legacy code, the words of state (PT and ES), a title, the exact words, and what does not exist.
+# The records: a code, a legacy code, the words of state (PT and ES), a title, the exact words, a due date asked by the thing
+# or by its person (#368), and what does not exist or cannot be told.
 - question: como está a TASK-0901?
   expects: [ TASK-0901 ]
   answered_by: records
@@ -92,7 +93,54 @@
 - question: quando vence o orçamento do Caio-demo?
   expects: [ TASK-0903 ]
   answered_by: records
-  gap: the record leg lists a person's overdue tasks only, and TASK-0903 is due in two days, so it answers anyone's overdue task
+- question: ¿cuándo vence el orçamento de Caio-demo?
+  expects: [ TASK-0903 ]
+  answered_by: records
+- question: quais os prazos do Caio-demo?
+  expects: [ TASK-0903 ]
+  answered_by: records
+- question: qual o prazo para receber o orçamento do forno novo?
+  expects: [ TASK-0903 ]
+  answered_by: records
+- question: quando vence o cardápio de Natal?
+  expects: [ TASK-0908, PROJ-92 ]
+  answered_by: records
+- question: quando vence o aluguel do Caio-demo?
+  expects: []
+  answered_by: records
+- question: quando vence o aluguel da loja?
+  expects: []
+  answered_by: records
+- question: quando vence a TASK-9999?
+  expects: []
+  answered_by: records
+- question: o que está atrasado com o Caio-demo?
+  expects: []
+  answered_by: records
+- question: o que está atrasado com o Chef-demo?
+  expects: []
+  answered_by: records
+- question: qual o status da TASK-9999?
+  expects: []
+  answered_by: records
+- question: o orçamento do Caio-demo vence quando?
+  expects: [ TASK-0903 ]
+  answered_by: records
+- question: quando vencem as minhas tarefas?
+  expects: [ TASK-0908, TASK-0901 ]
+  answered_by: records
+- question: quando vence o forno instalado?
+  expects: [ PROJ-91.3 ]
+  answered_by: records
+- question: o aluguel está atrasado?
+  expects: []
+  answered_by: records
+- question: quais as pendências do Fulano?
+  expects: []
+  answered_by: records
+- question: quando vence o IR?
+  expects: []
+  answered_by: records
 - question: como andam os acordos com produtores?
   expects: [ PROJ-93 ]
   answered_by: records

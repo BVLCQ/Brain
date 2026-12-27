@@ -29,13 +29,16 @@ class ConversationTurn < ApplicationRecord
     reflection? ? reflection_state != "answered" : parts.empty?
   end
 
+  # The records were not looked at (Memory::Recall): nothing found is no "Não consta".
+  def unread? = leg_state("record") == "unread"
+
   # What the JSON face's summary says of this answer (spec/03): a recall's parts, or a reflection's state, each in the
   # words the panel shows with it.
   def summary
     if reflection?
       I18n.t("memory.reflection.#{reflection_state == "answered" ? "summary" : reflection_state}")
     elsif none?
-      I18n.t("memory.recall.none")
+      I18n.t(unread? ? "memory.recall.unread" : "memory.recall.none")
     else
       I18n.t("memory.recall.summary", count: parts.size)
     end

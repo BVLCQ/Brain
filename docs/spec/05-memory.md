@@ -310,10 +310,24 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   `recall_rank.py` behaviour (P5-05):
   - **The record leg** (`Memory::Question`, `Memory::RecordLeg`): a question is about the records when it names a code
     that exists (current or legacy; a bare one-letter code only in a short question or with the words of state), uses
-    the words of state and time (PT and ES), names a person by any of their names (a name two people share names
-    neither), or carries a project's or goal's title. It answers up to 3 lines: the records named, then the people's
-    overdue tasks, then, naming no record, anyone's; each line cites its code with its record's provenance, and a
-    task's line names its owner. Any other question gets nothing from this leg.
+    the words of state and time (PT and ES), names a person by any of their names, whole or by a first name (one two people
+    share is asked of the banks as neither), or carries a project's or goal's title. It answers up to 3 lines, each citing
+    its code with its record's provenance; a task's line names its owner. Any other question gets nothing from this leg.
+    - **The rule** (K-04, #368). A question of state asks for a list or of one thing, by how it is made. **A list** ("o que…", "quais…",
+      "tem algo…", "pendências") is anyone's, unless it names a thing on purpose, by a preposition ("na reforma") or as something a title
+      of Brain's has ("quais contas"). **Of one thing** ("o aluguel está atrasado?"), it needs a record that has it. With a thing or a
+      person named, only a record that has it is cited: every word said of the thing in its title, and of whoever is named (its owner,
+      or named in its title). "Meu", "minha", "eu" and "para mim" are the owner; a name two people share is both, each on the line of
+      their own; a person Brain does not know is a thing like any other. Else this leg gives nothing, and with nothing in the banks the
+      answer is "Não consta". A slip of one letter is read as meant. Who or what the question leaves out ("tirando…", "que não é meu") is
+      left out, a "não" whose sense is not certain names nobody and nothing, and where he works ("na padaria") narrows nothing (ADR-0013 item 8).
+    - **Asked when something is due**, in any order ("quando vence…", "… vence quando?", "vence amanhã?", "até quando…", "qual o
+      prazo de…", "quando … entrega…"): the open tasks and deliverables with a date, late or not, the soonest first; then the
+      projects and goals, a goal with its horizon.
+    - **Asked what is late:** what is ("o que está atrasado…"), or the thing with its date ("o aluguel está atrasado?"). **What is
+      done:** closed ones too. **Any other state:** the open ones, with a date or not. The general list is the tasks by their
+      dates for a question of a date, the last ones done for one of what is done, else the overdue ones.
+    - **A question that names a person and asks no state** gets that person's overdue tasks.
   - **Routing.** A question about a record the record leg answered, naming no person and not asking for the exact
     words, is not sent to the banks; neither is one under 12 characters naming nobody. A question naming people asks
     each bank twice: as typed, and with their other names.
@@ -341,7 +355,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     covers a cold embedding model within the ~2 s Brain 2's hook took. The recall hook (§5) passes shorter ones. A leg
     out of time is reported and skipped.
   - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `held` (§3: the server would send the question to a provider the owner no longer chooses), `unavailable` (failed or out
-    of time) or `skipped` (not asked).
+    of time) or `skipped` (not asked). The record leg may be `unread`: the question took longer to read than `Regexp.timeout` allows. The
+    other legs still answer, and with nothing in them the answer says that the records could not be read, never "Não consta" (#368).
 - **Commands** (spec/03 `brain_memory`): `memory.recall` (`GET /memoria/recordar?question=`) and `memory.dossier`
   (`GET /memoria/dossie?ref=`), reads for every presence. A token's read writes nothing, except the egress register's
   row for each call to the memory server, which `Outbound` writes even inside a read. They have a JSON face only: any

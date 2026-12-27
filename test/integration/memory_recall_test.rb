@@ -30,6 +30,44 @@ class MemoryRecallTest < ActionDispatch::IntegrationTest
     assert_match(/\ANão consta/, response.parsed_body["summary"])
   end
 
+  test "says that the records could not be read, on every face, when a question takes too long to read" do
+    fold = Folding.method(:fold)
+    Folding.define_singleton_method(:fold) { |text| text.to_s.include?("ZZZ") ? raise(Regexp::TimeoutError, "regexp match timeout") : fold.call(text) }
+    asked = "o que está atrasado ZZZ?"
+    get dev_session_path
+
+    get memory_recall_path(format: :json), params: { question: asked }
+    assert_response :success
+    assert_equal [ true, "unread", false ], [ response.parsed_body.dig("data", "none"), response.parsed_body.dig("data", "legs", "record"), response.parsed_body.dig("data", "route", "record") ]
+    assert_equal I18n.t("memory.recall.unread"), response.parsed_body["summary"]
+
+    get settings_memory_recall_test_path(format: :json), params: { pergunta: asked }
+    assert_match I18n.t("memory.recall.unread"), response.parsed_body["summary"]
+    get settings_memory_recall_test_path, params: { pergunta: asked }
+    assert_select "[data-recall-unread]", /#{I18n.t("conversations.answer.unread")}/
+    assert_select "[data-recall-none]", 0
+
+    post conversations_path, params: { question: asked }
+    follow_redirect!
+    assert_select "[data-answer=unread]", /#{I18n.t("conversations.answer.unread")}/
+    assert_no_match(/Não consta\./, css_select("[data-answer]").text)
+    assert_equal I18n.t("memory.recall.unread"), ConversationTurn.last.summary
+  ensure
+    Folding.define_singleton_method(:fold, fold)
+  end
+
+  test "asks the banks all the same when the records could not be read" do
+    memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
+    fold = Folding.method(:fold)
+    Folding.define_singleton_method(:fold) { |text| text.to_s.include?("ZZZ") ? raise(Regexp::TimeoutError, "regexp match timeout") : fold.call(text) }
+
+    recall = Memory::Router.new.recall("forno a lenha conferido às 5h ZZZ?")
+    assert_equal [ "unread", "answered" ], recall.legs.values_at("record", "memory")
+    assert_includes recall.parts.map(&:code), "SRC-0901"
+  ensure
+    Folding.define_singleton_method(:fold, fold)
+  end
+
   test "reaches the memory server for an agent's read through MCP, and lists the call though the read writes nothing else" do
     memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
     token = mcp_token(:read)

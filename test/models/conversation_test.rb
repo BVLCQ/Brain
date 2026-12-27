@@ -19,7 +19,7 @@ class ConversationTest < ActiveSupport::TestCase
     end
   end
 
-  QUESTION = "o que está atrasado com a marina-demo?"
+  QUESTION = "quais os prazos do caio-demo?"
 
   test "starts a conversation with the first question, titled by it, and continues it with the next" do
     conversation = acting_as(:owner) { Conversation.ask(QUESTION) }.conversation
@@ -27,7 +27,7 @@ class ConversationTest < ActiveSupport::TestCase
     assert_equal [ QUESTION, "owner", nil ], [ conversation.title, conversation.presence, conversation.agent_mark ]
     turn = conversation.turns.sole
     assert_equal [ 1, QUESTION ], [ turn.position, turn.question ]
-    assert_equal "TASK-0908", turn.parts.first["code"]
+    assert_equal "TASK-0903", turn.parts.first["code"]
     assert_equal "answered", turn.leg_state("record")
 
     follow_up = acting_as(:owner) { Conversation.ask("e a DEC-0902?", conversation:) }
@@ -55,7 +55,7 @@ class ConversationTest < ActiveSupport::TestCase
     assert_equal 4, events.size
     events.each do |event|
       dump = [ event.particulars, event.quote, event.source, event.code ].to_json
-      [ QUESTION, "forno a lenha", "Atrasos", "marina-demo", "TASK-0908", "pode registrar" ].each { assert_not_includes dump, it, event.action }
+      [ QUESTION, "forno a lenha", "Atrasos", "marina-demo", "caio-demo", "TASK-0903", "pode registrar" ].each { assert_not_includes dump, it, event.action }
       assert_nil event.quote, event.action
     end
     assert_equal "relay", acting_as(:relay) { Current.voice }

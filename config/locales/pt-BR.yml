@@ -517,7 +517,8 @@ pt-BR:
       due: " · vence %{on}"
       overdue: "%{title} · atrasada (vence %{on}) · dono %{owner}"
       decision: "%{title} · %{status} · %{on}"
-      plan_node: "%{title} · %{status} · %{progress}"
+      plan_node: "%{title} · %{status}%{horizon} · %{progress}"
+      horizon: " · horizonte %{on}"
       progress: "progresso %{pct}%"
       no_progress: "sem progresso calculado"
       deliverable: "%{title} · %{state}%{due}"
@@ -526,6 +527,7 @@ pt-BR:
       question: "%{text} · %{status}"
     recall:
       none: "Não consta: nenhum registro, documento ou memória com fonte responde a isso."
+      unread: "Não consegui ler os registros com esta pergunta, então não sei se consta. Escreva a pergunta de outro jeito."
       summary:
         one: "1 parte com fonte"
         other: "%{count} partes com fonte"
@@ -641,6 +643,8 @@ pt-BR:
     answer:
       none: "Não consta."
       none_detail: "Nenhum registro, documento ou memória com fonte responde isso. O Brain não completa com suposição."
+      unread: "Não consegui ler os registros com esta pergunta."
+      unread_detail: "O Brain ainda não sabe se consta. Escreva a pergunta de outro jeito."
       as_of: "em %{on}"
       legs:
         record: "Registros"
@@ -671,6 +675,7 @@ pt-BR:
         "off": "Memória desligada: esta perna não roda."
         unavailable: "Fora do ar agora: a resposta veio das outras pernas."
         skipped: "Não consultada: os registros respondem a esta pergunta."
+        unread: "Não consegui ler os registros com esta pergunta. Escreva de outro jeito."
         held: "Não consultada: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
     sessions:
       intro: "Suas conversas com o Brain ficam guardadas aqui. Abra uma para continuar de onde parou."

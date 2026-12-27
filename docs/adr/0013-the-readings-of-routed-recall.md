@@ -52,6 +52,40 @@ asks every part to cite its source; inventing memory is the one error Brain may 
    one by 0.080, 0.089 and 0.091, and most wrong ones are about 0.01 apart. Three questions are few, so P5-10i's recordings
    measure it again. A class read from a word ("decidimos") may still be wrong, and now costs at most the same 0.05.
    *Fallback:* no age at all in the order (the date is on each result), or Brain 2's product.
+8. **A question that names somebody or something is never answered with somebody else's task** (#368). Brain 2 filled the
+   lines left with anyone's overdue tasks, each naming its owner; to "quando vence o orçamento do Caio-demo?" that was one
+   unrelated task and never his own, which was not late yet. K-04 has an answer for having none. So:
+   - **How a question is made says whether it asks for a list or of one thing**, not which words it has: no list of everyday words
+     ends. "O que", "quais", "quem", "algo" or "tem…", and the plurals ("pendências", "tarefas", "prazos"), ask for a list.
+   - **A list is anyone's** ("me passa o que está atrasado", "o que falta entregar?"), unless it names a thing on purpose: by a
+     preposition ("na reforma", "do aluguel"), or by "quais" or an article when a title of Brain's has that word ("quais contas").
+     Any other word is said in passing: it brings the records that have it to the front ("o que falta pagar?") and never empties the list.
+   - **A question of one thing** ("o aluguel está atrasado?", "quando vence o IR?") needs a record that has it.
+   - **With a thing or a person, only a record that has it is cited:** its title has **every** word said of the thing, whatever its
+     length ("IR", "NF 42"), its plural or its act ("pagamento" is of "pagar"), and it is of the person, by its owner or by its title.
+     **Else "Não consta".** Somebody unknown ("Fulano") is a thing no record has, and is never read as anyone; in a list too, when the name
+     has its capital and comes after an article or a preposition ("o que o Fulano tem pendente?"). In small letters after an article, or with
+     nothing before it ("fulano tem algo atrasado?"), it cannot be told from any other word said in passing, and the list is anyone's.
+   - **What is left out is left out.** Who or what follows "fora", "tirando", "menos", "exceto", "além de" or "sem ser", and whoever or
+     whatever a "não" denies ("que não é meu", "que não seja o gás", "mas não o gás"), is taken from the list. A "não" of the state or of
+     something not done yet keeps who is named ("o que a Marina-demo não terminou?"). After any other "não" ("não depende da Marina-demo",
+     "não quero saber do gás") the list is anyone's: what may be unwanted is never the whole answer.
+   - **Where he works narrows nothing:** "na padaria", "no escritório", or the name his role gives it ("sócio-padeiro na Forno & Farinha"), are read as "na empresa". So is the
+     name of one of his areas or of a page of Brain's ("no financeiro"), unless a title has the word, and then it names that. A place that
+     goes on to another word ("na loja do centro") is a thing. Of one thing, the place only tells two alike apart ("o aluguel da loja").
+   - A slip of one letter in the words that ask ("atrazado") is read as meant. In the thing itself none is ("contratto"), since "contato" is
+     no slip of "contrato": it is a thing no record has.
+   - "Meu", "minha", "eu" and "para mim" are the owner, unless somebody else is named.
+   - A person is found by a whole name of any length, by a first name, or by another word of the name written with its capital. A word in
+     small letters that a title has as a common word is the thing ("quando vence a luz?"). One that two people share names both, each on the line
+     of their own task, and the banks are asked by neither's names.
+   - The state asked decides what may answer: for a date, what is open with one, late or not; for "o que está atrasado…", what is
+     late; for "o aluguel está atrasado?", that one with its date; for what is done, closed ones too. A deliverable, a
+     project and a goal count as a task does.
+
+   A thing said in other words ("o imposto" of the task "Enviar o IR") is missed, which is said, where half a match would cite another
+   thing. A project is still named by most of its words when its state is asked, as people name one.
+   *Fallback:* anyone's overdue tasks after the person's, as before.
 
 ## Consequences
 

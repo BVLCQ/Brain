@@ -154,13 +154,13 @@ class Memory::HookTest < ActiveSupport::TestCase
 
     recall = nil
     assert_error_reported(Brain::Extensions::MemoryProvider::Unavailable) do
-      recall = Memory::Hook.recall("o que está atrasado com a Mari-demo?")
+      recall = Memory::Hook.recall("quais os prazos do Caio-demo?")
     end
     assert_equal [ "answered", "unavailable", "unavailable" ], recall.legs.values_at("record", "memory", "knowledge")
 
     frame = Memory::Hook.frame(recall)
 
-    assert_includes frame, "- [declarado] TASK-0908:"
+    assert_includes frame, "- [observado] TASK-0903:"
     assert_not_includes frame, "unavailable"
     assert_not_includes frame, "127.0.0.1"
     assert_not_includes frame, "Unavailable"

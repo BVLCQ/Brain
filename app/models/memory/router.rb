@@ -67,9 +67,8 @@ class Memory::Router
   end
 
   def recall(text, limit: LIMIT)
-    question = Memory::Question.new(text)
-    parts = Memory::RecordLeg.new(question).parts(limit: [ RECORD_LIMIT, limit ].min)
-    legs = { "record" => parts.any? ? "answered" : "empty" }
+    question, parts, state = record_leg(text, limit: [ RECORD_LIMIT, limit ].min)
+    legs = { "record" => state }
 
     caps = provider_caps(question, parts, limit)
     provider = Memory.provider(registry: @registry)
@@ -82,6 +81,16 @@ class Memory::Router
   end
 
   private
+    # What he typed is his, of any shape: one that takes too long to read leaves this leg `unread`, and never fails the answer.
+    def record_leg(text, limit:)
+      question = Memory::Question.new(text)
+      parts = Memory::RecordLeg.new(question).parts(limit:)
+      [ question, parts, parts.any? ? "answered" : "empty" ]
+    rescue Regexp::TimeoutError => error
+      Rails.error.report(error, handled: true, context: { leg: "record" })
+      [ Memory::Question::Unread.new(text), [], "unread" ]
+    end
+
     # The banks are not asked about a record the record leg answered, unless the question names a person or asks for
     # the exact words, nor for a short question naming nobody.
     def provider_caps(question, parts, limit)

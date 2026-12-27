@@ -7,7 +7,7 @@ require "test_helper"
 class RecallHookTest < ActionDispatch::IntegrationTest
   include MachineZone, McpCalls
 
-  PROMPT = "o que está atrasado com a Mari-demo?".freeze
+  PROMPT = "o que está atrasado com voce?".freeze
 
   setup do
     @harness = harnesses(:claude_code)
@@ -16,7 +16,7 @@ class RecallHookTest < ActionDispatch::IntegrationTest
   test "answers a connected agent's hook the context of its prompt, framed as untrusted data" do
     token = issue_hook_token
 
-    post recall_hook_path, params: envelope(PROMPT), headers: hook_headers(token.token)
+    post recall_hook_path, params: envelope("o que está atrasado?"), headers: hook_headers(token.token)
 
     assert_response :success
     assert_equal "text/plain", response.media_type

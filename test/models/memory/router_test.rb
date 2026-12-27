@@ -89,8 +89,8 @@ class Memory::RouterTest < ActiveSupport::TestCase
     install_provider(enabled: true) { raise Brain::Extensions::MemoryProvider::Unavailable, "fora do ar" }
 
     recall = nil
-    assert_error_reported(Brain::Extensions::MemoryProvider::Unavailable) { recall = Memory::Router.new.recall("o que está atrasado com a Mari-demo?") }
-    assert_equal "TASK-0908", recall.parts.first.code
+    assert_error_reported(Brain::Extensions::MemoryProvider::Unavailable) { recall = Memory::Router.new.recall("quais os prazos do Caio-demo?") }
+    assert_equal "TASK-0903", recall.parts.first.code
     assert_equal [ "answered", "unavailable", "unavailable" ], recall.legs.values_at("record", "memory", "knowledge")
   end
 
@@ -166,9 +166,9 @@ class Memory::RouterTest < ActiveSupport::TestCase
       (1..5).map { recollection(bank, code: "SRC-090#{it}", excerpt: "#{bank} #{it}", score: 0.9) }
     end
 
-    parts = Memory::Router.new.recall("o que está atrasado com a Mari-demo?").parts
+    parts = Memory::Router.new.recall("quais os prazos do Caio-demo?").parts
     assert_equal [ "record", "memory", "memory", "memory", "knowledge" ], parts.map(&:leg)
-    assert_equal "TASK-0908", parts.first.code
+    assert_equal "TASK-0903", parts.first.code
   end
 
   test "asks the banks the question and the question with the person's other names" do

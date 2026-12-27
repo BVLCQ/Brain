@@ -45,7 +45,7 @@ class RecallHookScriptTest < ActiveSupport::TestCase
       assert_equal 0o700, File.stat(@script).mode & 0o777
       assert_equal [], harness.reload.drift, "what Conectar wrote reads back as Conectar left it"
 
-      out, err, status = run_hook(envelope("o que está atrasado com a Mari-demo?"))
+      out, err, status = run_hook(envelope("o que está atrasado com voce?"))
 
       assert status.success?, "stderr: #{err}"
       assert_empty err
@@ -65,7 +65,7 @@ class RecallHookScriptTest < ActiveSupport::TestCase
 
     # The port is closed now: Brain is down.
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    out, err, status = run_hook(envelope("o que está atrasado com a Mari-demo?"))
+    out, err, status = run_hook(envelope("o que está atrasado com voce?"))
 
     assert status.success?
     assert_empty out + err, "the hook never errors into the prompt"

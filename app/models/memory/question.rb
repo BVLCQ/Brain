@@ -5,13 +5,36 @@
 #
 #   Memory::Question.new("o que está atrasado com a Mari-demo?").record?   # => true, people: [marina-demo]
 class Memory::Question
-  # The words of state and time, in Portuguese and Spanish: the question is a sum over the records, not a text.
+  # The words of state and time, in Portuguese and Spanish, without accents, as they are looked for: the question is a sum over the
+  # records, not a text.
   STATE_WORDS = Regexp.new("\\b(?:" + [
-    "atrasad\\p{Word}*", "prazo\\p{Word}*", "venc\\p{Word}*", "pendente\\p{Word}*", "pendências?", "quem deve", "deve ao? mim",
-    "bloquead\\p{Word}*", "status", "quando (?:vence|entrega|fica pronto)", "o que falta", "falta fazer", "em aberto", "abertas?",
-    "fechad\\p{Word}*", "concluíd\\p{Word}*", "progresso", "andamento",
+    "atras\\p{L}+", "estour(?:ad[oa]s?|ou|aram)", "prazo\\p{Word}*", "venc\\p{Word}*", "pendente\\p{Word}*", "pendencias?", "quem deve", "deve ao? mim",
+    "bloquead\\p{Word}*", "status", "quando (?:vence|entrega|fica pronto)", "que faltam?", "falta fazer", "tem (?:para|pra) (?:entregar|fazer|terminar|resolver)", "em aberto", "abertas?",
+    "fechad\\p{Word}*", "concluid\\p{Word}*", "progresso", "andamento",
     "vencid\\p{Word}*", "plazo\\p{Word}*", "pendiente\\p{Word}*", "abiert\\p{Word}*", "cerrad\\p{Word}*", "progreso"
   ].join("|") + ")\\b", Regexp::IGNORECASE)
+
+  # The question asks when something is due, in any order of its words ("quando vence…", "… vence quando?", "vence amanhã?",
+  # "qual o prazo de…", "até quando…", "quando o Caio-demo entrega…"), in Portuguese and Spanish, and not what is late already.
+  DUE = /\b(?:vence(?:[mnr]|ra|rao|ndo)?|vencimi?entos?|prazos?|plazos?|(?:ate|hasta)\s+[qc]uando|data\s+(?:de\s+entrega|limite|final)|qual\s+(?:e\s+)?a\s+data)\b/
+  WHEN = /\b(?:quando|qdo|cuando|que\s+(?:dia|data|fecha))\b/
+  DELIVERED = /\b(?:entrega[mnr]?|(?:fica|queda)[mn]?\s+(?:pront|list)[oa]s?)\b/
+  LATE = /\b(?:atras\p{L}+|estour(?:ad[oa]s?|ou|aram)|vencid[oa]s?|venceu|venceram|vencio|vencieron|perdi|perdemos|pass\p{Word}+\s+do\s+prazo)\b/
+  DONE = /\b(?:fechad|concluid|cerrad)[oa]s?\b/
+
+  # The question asks for a list and not of one thing, by how it is made: it says "o que", "quais", "quem" or "algo", opens with
+  # "que…" or "tem…", or speaks of tasks, matters and dates as many.
+  LIST = Regexp.union(/\b(?:[dn]?o\s?que|oq|quais|quem|algo|alg(?:o|um|uma|uns|umas|uem)|tudo|nada|cuales|quien(?:es)?|lo\s+que)\b/,
+    /\A\W*(?:(?:em|de|com)\s+)?que\s+(?!dia\b|data\b|fecha\b|horas?\b)/, /\A\W*(?:tem|ha|existem?|sobrou|hay)\b/,
+    /\b(?:pendencias|tarefas|prazos|coisas|itens|vencimentos|compromissos|afazeres|demandas|tareas|plazos)\b/,
+    /\b(?:os|as)\s+(?:mais\s+)?(?:atrasad|vencid|pendente|abert)/)
+
+  # The owner speaking of what is his: "as minhas tarefas", "o que eu tenho pendente", "para mim".
+  # "Vê pra mim quando…", before anything is asked, is only who is to be told.
+  # "Na minha empresa" and "o meu time" are not whose a thing is.
+  OWN = /\b(?:(?:meus?|minhas?)(?!\s+(?:empresa|equipe|time|pessoal|setor|area|#{Workplace::WORDS.join("|")})\b)|eu|(?:para|pra)\s+mim|comigo|mis?|yo|conmigo)\b/
+
+  TO_ME = /\b(?:para|pra)\s+mim\b/
 
   # The literal signal: the question asks for the exact words, so the memory leg gives fewer, closer excerpts.
   LITERAL = Regexp.new("\\b(?:" + [
@@ -43,6 +66,10 @@ class Memory::Question
 
   WORD = /[\p{Word}-]{#{NAME_WORD},}/
 
+  # A word of state, of a date or of being late.
+  def self.state_word?(folded) = [ STATE_WORDS, LATE, DUE, DONE ].any? { it.match?(folded) }
+
+  # `people` are those it names beyond doubt; the banks are asked with their other names.
   attr_reader :text, :codes, :people, :why
 
   def initialize(text)
@@ -57,8 +84,50 @@ class Memory::Question
   end
 
   def state?
-    STATE_WORDS.match?(text)
+    STATE_WORDS.match?(folded) || due?
   end
+
+  # What it asks of the records: which are late, whether one is, when one is due, which are done, or how the open ones are.
+  def asks
+    if LATE.match?(folded) then list? || subject.empty? ? :which_late : :late
+    elsif due? then :due
+    elsif DONE.match?(folded) then :done
+    else :open
+    end
+  end
+
+  def due?
+    !LATE.match?(folded) && (DUE.match?(folded) || (WHEN.match?(folded) && DELIVERED.match?(folded)))
+  end
+
+  def list? = LIST.match?(folded)
+
+  # It asks about nobody and nothing, so what it asks for is anyone's. A person Brain does not know, and a code that names no
+  # record, are things it asks about.
+  def general?
+    codes.empty? && !whose? && subject.empty?
+  end
+
+  # It says whose the thing is: a person it names, a name two people share, or the owner himself.
+  def whose? = named.any? || own?
+
+  # What it asks about, without the people it names.
+  def subject
+    @subject ||= Subject.new(words, named: names.places, held:, list: list?, left_out: left_out.places)
+  end
+
+  # Whether a record of this title and owner is of all that the question asks about: the thing, and whoever it is of. One with
+  # no owner, as a deliverable, is the owner's.
+  def about?(title, owner = nil)
+    subject.in?(title) && of?(title, owner) && !leaves_out?(title, owner)
+  end
+
+  # Whether it says to leave out what has this title and owner. Of one thing, "o gás não é meu" only says something of it.
+  def leaves_out?(title, owner = nil)
+    left_out.items.any? { (list? || !it.denied) && it.of?(title, owner || self.owner) }
+  end
+
+  def leaves_out_any? = left_out.items.any?
 
   def literal?
     LITERAL.match?(text)
@@ -102,14 +171,14 @@ class Memory::Question
       end
     end
 
-    # The people the question names by any of their names (one that names two people names neither: Brain never
-    # guesses), and the projects and goals whose title it carries: the whole title, or two of its words, or one long one.
+    # The people the question names, and the projects and goals whose title it carries: the whole title, or two of its words, or
+    # one long one.
     def scan_people_and_titles
-      words = text.scan(WORD).uniq
-      folded = words.map { Folding.fold(it) }
+      asked = asked_text
+      said = asked.scan(WORD).uniq.map { Folding.fold(it) }
 
-      @people = folded.filter_map { person_named(it) }.uniq
-      titled = plan_nodes.select { strongly_named?(it, folded) }
+      @people = names.people - left_out.people
+      titled = plan_nodes.select { strongly_named?(it, said, Folding.fold(asked)) }
       if titled.any?
         @codes |= titled.map(&:code)
         @why = :title
@@ -117,27 +186,55 @@ class Memory::Question
       @why ||= :person if @people.any?
     end
 
-    def person_named(word)
-      matches = people_by_name[word]
-      matches.first if matches&.one?
+    # Without what it leaves out and where he works, which name no project or goal of the list he asks for.
+    def asked_text
+      aside = left_out.places | (state? ? subject.workplace : [])
+      aside.empty? ? text : (words.each_index.to_a - aside.to_a).map { words[it] }.join(" ")
     end
 
-    # Every name a person answers to, folded, with the people it names; a merged person counts as whoever absorbed them.
-    def people_by_name
-      @people_by_name ||= Person.includes(:aliases).to_a.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |person, names|
-        person.names.each { |name| names[Folding.fold(name)] |= [ person.survivor ] }
+    # As he meant to write it, the slips of a letter put right, and the same without case and accents, where the words of state are
+    # looked for.
+    def meant = @meant ||= Spelling.right(text, held:)
+    def folded = @folded ||= Folding.fold(meant)
+
+    def words = @words ||= Words.new(meant.gsub(Subject::PUT_ASIDE, "tirando \\1").gsub(Subject::WITH_HIM, "comigo").gsub(Subject::ASIDE, " , "))
+
+    def held = @held ||= Held.new
+
+    def names = @names ||= Names.new(words, held:)
+
+    def left_out = @left_out ||= LeftOut.new(words, references: names.references, list: list?)
+
+    # Those it asks for, without those it leaves out or names in doubt.
+    def named = names.references.reject { left_out.include?(it) }
+
+    # With somebody else named, "meu" says whose the thing is no more: "quando o Caio-demo entrega o meu orçamento?".
+    def own? = named.empty? && !left_out.owner? && OWN.match?(told_to_him? ? folded.sub(TO_ME, " ") : folded)
+
+    def told_to_him?
+      before = folded[TO_ME] && $~.pre_match
+      before.present? && [ LIST, WHEN, STATE_WORDS, DUE ].none? { it.match?(before) }
+    end
+
+    def of?(title, owner)
+      if own?
+        owner.nil? || owner.owner?
+      else
+        named.empty? || named.any? { it.in?(title, owner || self.owner) }
       end
     end
+
+    def owner = @owner ||= Person.find_by(owner: true)
 
     def plan_nodes
       Goal.order(:id).to_a + Project.order(:id).to_a
     end
 
-    def strongly_named?(node, folded)
+    def strongly_named?(node, said, asked)
       title = Folding.fold(node.title)
       return false if title.size < TITLE_MIN
 
-      in_title = folded.select { it.size >= TITLE_WORD && title.include?(it) }
-      Folding.fold(text).include?(title) || in_title.size >= 2 || in_title.any? { it.size >= STRONG_WORD }
+      in_title = said.select { it.size >= TITLE_WORD && title.include?(it) }
+      asked.include?(title) || in_title.size >= 2 || in_title.any? { it.size >= STRONG_WORD }
     end
 end
