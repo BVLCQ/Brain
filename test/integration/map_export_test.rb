@@ -135,6 +135,7 @@ class MapExportTest < ActionDispatch::IntegrationTest
     field = css_select("fieldset:not([hidden]) input[type=url][aria-invalid=true]").sole
     assert_equal typed, field["value"]
     assert_select "##{field["aria-describedby"].split.last}[role=alert]", text: /Isso não é o link de uma pasta/
+    assert_match "Isso não é o link de uma pasta", css_select("#toasts .alert").sole.text, "the reason is the only toast, and not the link he typed"
     get PAGE
     assert_select "input[type=url][aria-invalid]", count: 0
   end

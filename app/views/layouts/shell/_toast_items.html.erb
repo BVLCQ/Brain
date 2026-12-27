@@ -1,6 +1,7 @@
 <% flash.each do |kind, message| %>
-  <%# What the toast's Desfazer takes back, and the id of a drop's report, which Documentos shows (P3-12). %>
-  <% next if kind.to_s.in?(%w[ undo drop_report ]) %>
+  <%# Only what is said to him. The flash also carries what a page needs to be drawn again (the toast's Desfazer, a drop's report, a link
+      a form refused), and none of that is a sentence. %>
+  <% next unless kind.to_s.in?(%w[ notice alert ]) %>
   <% next unless message.is_a?(String) %>
   <div class="<%= kind.to_s == "alert" ? "alert alert-error" : "alert" %>" data-controller="toast" data-live-stay>
     <span class="min-w-0 wrap-anywhere"><%= message %></span>
