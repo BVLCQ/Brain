@@ -13,7 +13,7 @@ machine or Claude account: the driver reads them from here and does not depend o
   (its row in [`ROADMAP-TASKS.md`](../../plan/ROADMAP-TASKS.md)), or the issue number for a bug, and the PR, branch
   and worktree.
 - This folder is the source of truth. Change a rule here, in a PR, and the next subagent gets it. The owner's
-  rulings in [`decisions.md`](../../product/decisions.md) (A-16 … A-19) win every conflict with a brief.
+  rulings in [`decisions.md`](../../product/decisions.md) (A-16 … A-20) win every conflict with a brief.
 - The driver's own rules (lane order, agent cap, models) are in [`workflow.md`](../workflow.md) §1.
 - `fj` is the platform's Forgejo client (`scripts/fj` in the build-nuvem-app skill). The briefs name it so; they
   carry no machine-specific path.

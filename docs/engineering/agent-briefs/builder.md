@@ -27,15 +27,13 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   lines or 30 files** is cut, or its row is split into rows `<id>a`, `<id>b`…, before the lane starts.
 - **Count again when the commit is made.** A plan's estimate is not a measurement: a lane that planned 1,200 can
   commit 1,700 while its report says it fit (#185). Say the measured number.
-- **Reviews**: at most 3 full reviews per piece of work, counted across replacement PRs. After the 2nd rejection the
-  whole class is fixed with one matrix test, or the work is split, never case by case. From the 3rd review on, only
-  these block: the owner's data lost or exposed; an action that cannot be undone; a feature that fails in normal use;
-  red CI. Everything else becomes an issue.
+- **One review, one fix** (the owner, 2026-12-28, A-20). There is no second review to catch what the fix missed: a fixer
+  answers every blocker and CI's red in one round and one push, and says why for any finding that does not hold.
 
 ## Build
 - Test first for every rule and invariant the item touches; cover every presence (owner, agent, agent relaying the
   owner, unattended) where it applies, boundaries (empty, max, invalid, unicode incl. U+2028/U+2029/U+0085).
-- Tests never depend on the machine: CI runs in UTC. Run time-sensitive tests with `TZ=UTC` too. A test that proves
+- Tests never depend on the machine: CI runs in `Etc/GMT+3`, in a container. A test that proves
   one thing happens before another starts them at a shared moment (a handshake), never at a process's birth: what is
   true on a fast Mac loses to a busy runner (#184).
 - **A question or an ADR takes one more than the true highest on `main` as it is after your last rebase**
@@ -55,24 +53,16 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   checklist `docs/plan/checklists/<id>.md` linked from the task's row).
 
 ## Gates
-- **The gate list** (A-19), all green before you return:
-  - the test files you changed;
-  - **the tests of every method you changed, found by its name across `test/`**: a Core method's callers are tested
-    elsewhere (an extension's `test/extensions/<name>`, a command's integration test), which is where CI's first red
-    sits (#181);
-  - **with any new page, route or write, the three sweeps**: `test/integration/live_updates_test.rb` (ids unique on
-    every owner page), `test/integration/owner_guard_test.rb` (the owner's bare GET of every owner page succeeds),
-    `test/integration/catalog_parity_test.rb` (every write is a command, or listed with its reason). They live outside
-    your changed files, so no gate includes them by accident (#185);
-  - with any new or changed command, `test/mcp`;
-  - `test/static`;
-  - the system file of a page you changed, once, `PARALLEL_WORKERS=1`, after `bin/rails tailwindcss:build`;
-  - the changed files again under `TZ=UTC`.
-  Save their output in your lane folder. Do not run `bin/ci` or the whole suite: the full suite runs once, in Forgejo
-  CI, after the push. The pre-push hook (data gate, docs coupling, RuboCop on changed files) runs as it is.
+- **Run the test files you wrote or changed, and nothing else** (A-20). Not the area, `test/static`, the sweeps, a second
+  zone, `ci-here` or `bin/ci`, and never in a queue behind another lane. Forgejo CI runs everything, once, on the PR, and
+  its red is an ordinary fix. A system file you changed needs `bin/rails tailwindcss:build` first. The pre-push hook (data
+  gate, docs coupling, RuboCop on changed files) runs as it is.
+- **Name in the PR body what CI must prove for you**: with a new page, route or write, the three sweeps
+  (`live_updates_test`, `owner_guard_test`, `catalog_parity_test`); with a new command, `test/mcp`. Read them as you
+  write, since they are where CI's first red sits (#181, #185).
 - **Pre-review (A-16)** before pushing the final head: review your own diff (`git diff origin/main...HEAD`) as a
   hostile reviewer against `review-pitfalls.md` and the task's Done-when (its phase-file section or row). Write
-  findings as `file:line · harm · fix`, fix the blockers, re-run the area's tests and `test/static`.
+  findings as `file:line · harm · fix`, fix the blockers, and run the test files that changed. Once: it is a reading, not a round.
 - **See each guarding test fail once** (#322): for each new test that guards a rule, break the rule once (flip the
   condition, reorder the stub, add a neighbour row), see the test go red by name, then put it back. The PR's
   Verification section names, per such test, what was broken and the failure it gave. **One mutant per new rule: no
@@ -113,7 +103,7 @@ taken · Reference apps cited. Add the Jira card key if
 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
 ## Return (your final message)
-Branch, head sha (pushed), the area tests' and `test/static` results (last lines), the PR body path, evidence files,
+Branch, head sha (pushed), the results of the test files you ran (last lines), the PR body path, evidence files,
 and anything left undone or doubtful. Keep it short.
 
 ## PR body keywords

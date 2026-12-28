@@ -178,46 +178,50 @@ class CiHardeningTest < ActiveSupport::TestCase
     end
   end
 
-  test "CI names its jobs for the platform's merge check and runs the whole gate in each" do
+  test "CI names its jobs for the platform's merge check and runs the whole gate once" do
     doc = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml"))
 
     pull = "github.event_name == 'pull_request'"
     main = "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'"
-    assert_equal({ "gmt3" => pull, "test" => "always() && #{pull}", "gmt3-main" => main, "test-main" => "always() && #{main}" }, doc["jobs"].transform_values { it["if"] })
+    assert_equal({ "suite" => pull, "system" => pull, "test" => "always() && #{pull}", "test-main" => main }, doc["jobs"].transform_values { it["if"] })
     # A run of main the runner cut at its 60 minutes is started again by hand, on main alone and never for a PR's check.
     assert_equal %w[pull_request push workflow_dispatch], triggers(doc).keys
     assert_equal %w[main], triggers(doc).dig("push", "branches")
-    doc["jobs"].each do |name, job|
-      assert_equal "ci", job["runs-on"]
-      assert_includes job["steps"].map { |s| s["uses"] }, "./.forgejo/actions/#{name.start_with?("gmt3") ? "suite-gmt3" : "bin-ci"}"
-    end
+    assert_equal %w[ci], doc["jobs"].values.map { it["runs-on"] }.uniq
+
+    used = doc["jobs"].transform_values { |job| job["steps"].filter_map { it["uses"]&.then { |uses| uses[%r{\A\./\.forgejo/actions/(.+)\z}, 1] } } }
+    assert_equal({ "suite" => %w[bin-ci], "system" => %w[system-tests], "test" => [], "test-main" => %w[bin-ci system-tests] }, used)
   end
 
-  # A step that is skipped, or red and forgiven, leaves its job green.
-  test "no step of the gate can be switched off or forgiven" do
+  # A step that is skipped, or red and forgiven, leaves its job green. Main's two gates alone may be, and only by the word
+  # of script/ci-tested that this very commit passed them (A-20).
+  test "no step of the gate can be switched off or forgiven, but main's on a commit already tested" do
     ci = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml"))
     jobs = ci["jobs"].values
-    actions = %w[bin-ci suite-gmt3].map { YAML.safe_load_file(ACTIONS_DIR.join(it, "action.yml"))["runs"] }
+    actions = %w[bin-ci system-tests].map { YAML.safe_load_file(ACTIONS_DIR.join(it, "action.yml"))["runs"] }
+    conditional = (jobs + actions).flat_map { it["steps"] }.select { it.key?("if") }
 
     assert_empty [ ci, *jobs ].select { it.key?("continue-on-error") || it.key?("defaults") }
-    assert_empty (jobs + actions).flat_map { it["steps"] }.select { it.key?("if") || it.key?("continue-on-error") }
+    assert_empty (jobs + actions).flat_map { it["steps"] }.select { it.key?("continue-on-error") }
+    assert_equal ci["jobs"]["test-main"]["steps"].last(2), conditional
+    assert_equal [ "steps.tested.outputs.tested != 'true'" ], conditional.map { it["if"] }.uniq
+    assert_equal 'script/ci-tested | tee -a "$GITHUB_OUTPUT"', ci["jobs"]["test-main"]["steps"].find { it["id"] == "tested" }["run"]
     assert_equal [ nil ], jobs.flat_map { it["steps"] }.map { it["shell"] }.uniq
     assert_equal %w[bash], actions.flat_map { it["steps"] }.map { it["shell"] }.uniq
   end
 
   # Forgejo gives a skipped job a green status, and the merge check reads `test` alone: it runs whatever became of the
-  # job before it, and its first step is red unless that one succeeded (failed, cut at 60 minutes, canceled, skipped).
-  test "CI's gate is red when the suite's second zone did not succeed" do
-    jobs = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml"))["jobs"]
+  # two before it, and is red unless both succeeded (failed, cut at 60 minutes, canceled, skipped).
+  test "CI's verdict is red when the suite or the system tests did not succeed" do
+    test = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml")).dig("jobs", "test")
+    verdict = test["steps"].sole
 
-    { "test" => "gmt3", "test-main" => "gmt3-main" }.each do |gate, before|
-      first = jobs[gate]["steps"].first
-      assert_equal before, jobs[gate]["needs"]
-      assert_equal "${{ needs.#{before}.result }}", first.dig("env", "RESULT")
-      assert_nil first["if"]
-      %w[success failure cancelled skipped].push("").each do |result|
-        assert_equal result == "success", system({ "RESULT" => result }, "bash", "-e", "-c", first["run"], out: File::NULL), "#{gate} after #{before}: #{result.inspect}"
-      end
+    assert_equal %w[suite system], test["needs"]
+    assert_equal({ "SUITE" => "${{ needs.suite.result }}", "SYSTEM" => "${{ needs.system.result }}" }, verdict["env"])
+    results = %w[success failure cancelled skipped].push("")
+    results.product(results) do |suite, system|
+      green = system({ "SUITE" => suite, "SYSTEM" => system }, "bash", "-e", "-c", verdict["run"], out: File::NULL)
+      assert_equal [ suite, system ] == %w[success success], green, [ suite, system ].inspect
     end
   end
 

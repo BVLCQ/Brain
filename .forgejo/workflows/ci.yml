@@ -1,10 +1,13 @@
-# CI on Brain's own Forgejo runner (A-12, ADR-0009 §5): every gate a PR must pass, in the job container.
+# CI on Brain's own Forgejo runner (A-12, A-20, ADR-0009 §5): every gate a PR must pass, once, in the job container.
 #
-# Two jobs, one after the other: the suite in Etc/GMT+3 (`gmt3`), then all the rest (`test`). The runner cuts any job
-# at 60 minutes, and the whole gate no longer fitted in one. `test` is still the one status that stands for all of it:
-# it runs whatever became of `gmt3`, and its first step fails unless `gmt3` succeeded. It must never be skipped, since
-# Forgejo gives a skipped job a green status. It is named for the platform's merge check (ADR-0009 §10): `test` on a
-# PR, `test-main` on main. Branch protection requires `CI / test (pull_request)`, next to the data gate and the reviewer.
+# On a PR, two jobs side by side, then the verdict: `suite` (every step of bin/ci but the browser's) and `system` (the
+# system tests, in four processes). `test` is the one status that stands for both: it runs whatever became of them, and
+# is red unless both succeeded. It must never be skipped, since Forgejo gives a skipped job a green status. It is named
+# for the platform's merge check (ADR-0009 §10): `test` on a PR, `test-main` on main. Branch protection requires
+# `CI / test (pull_request)`, next to the data gate and the reviewer.
+#
+# On main nothing is tested again: `test-main`, which the deployer waits for, finds that this very commit passed as a
+# PR's head (script/ci-tested) and is green in seconds. A commit that CI never saw as it is, or any doubt, runs it all.
 #
 # The steps are the composite actions', together equal to config/ci.rb (test/static/ci_parity_test.rb). The owner-data gate
 # is data-gate.yml: it needs the private term list, and this workflow holds no secret but the image pull.
@@ -14,7 +17,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch: # main's check again, on the same commit: a run the runner cut (60 minutes, whatever is below) is not a red test
+  workflow_dispatch: # main's check again, on the same commit: a run the runner cut (60 minutes, whatever is below) is not a red test; it runs everything
 
 # Brain's own group, so a run of this workflow never waits behind another workflow's job.
 concurrency:
@@ -25,7 +28,7 @@ permissions:
   contents: read
 
 jobs:
-  gmt3:
+  suite:
     if: github.event_name == 'pull_request'
     runs-on: ci
     timeout-minutes: 60 # the runner's own limit, whatever is written here
@@ -36,40 +39,6 @@ jobs:
         password: ${{ secrets.REGISTRY_TOKEN }}
       options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
     steps:
-      - name: Runner facts
-        run: |
-          ruby --version
-          chromium --version
-          nproc
-
-      - name: Checkout
-        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
-          persist-credentials: false
-
-      - name: The suite in Etc/GMT+3
-        uses: ./.forgejo/actions/suite-gmt3 # zizmor: ignore[self-repository] Forgejo has no `$/` form
-
-  test:
-    needs: gmt3
-    if: always() && github.event_name == 'pull_request'
-    runs-on: ci
-    timeout-minutes: 60 # the runner's own limit, whatever is written here
-    container:
-      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
-      credentials:
-        username: ${{ vars.REGISTRY_USER }}
-        password: ${{ secrets.REGISTRY_TOKEN }}
-      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
-    steps:
-      - name: The suite in Etc/GMT+3 passed
-        env:
-          RESULT: ${{ needs.gmt3.result }}
-        run: |
-          echo "gmt3: $RESULT"
-          [ "$RESULT" = success ]
-
       - name: Runner facts
         run: |
           ruby --version
@@ -100,7 +69,53 @@ jobs:
       - name: bin/ci
         uses: ./.forgejo/actions/bin-ci # zizmor: ignore[self-repository] Forgejo has no `$/` form
 
-  gmt3-main:
+  system:
+    if: github.event_name == 'pull_request'
+    runs-on: ci
+    timeout-minutes: 60 # the runner's own limit, whatever is written here
+    container:
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
+    steps:
+      - name: Runner facts
+        run: |
+          ruby --version
+          chromium --version
+          nproc
+
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
+          persist-credentials: false
+
+      - name: The system tests
+        uses: ./.forgejo/actions/system-tests # zizmor: ignore[self-repository] Forgejo has no `$/` form
+
+  test:
+    needs: [suite, system]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ci
+    timeout-minutes: 60 # the runner's own limit, whatever is written here
+    container:
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
+    steps:
+      - name: The suite and the system tests passed
+        env:
+          SUITE: ${{ needs.suite.result }}
+          SYSTEM: ${{ needs.system.result }}
+        run: |
+          echo "suite: $SUITE, system: $SYSTEM"
+          [ "$SUITE" = success ] && [ "$SYSTEM" = success ]
+
+  test-main:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ci
     timeout-minutes: 60 # the runner's own limit, whatever is written here
@@ -123,39 +138,17 @@ jobs:
           github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
           persist-credentials: false
 
-      - name: The suite in Etc/GMT+3
-        uses: ./.forgejo/actions/suite-gmt3 # zizmor: ignore[self-repository] Forgejo has no `$/` form
-
-  test-main:
-    needs: gmt3-main
-    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    runs-on: ci
-    timeout-minutes: 60 # the runner's own limit, whatever is written here
-    container:
-      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
-      credentials:
-        username: ${{ vars.REGISTRY_USER }}
-        password: ${{ secrets.REGISTRY_TOKEN }}
-      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
-    steps:
-      - name: The suite in Etc/GMT+3 passed
+      - name: Whether this commit passed the whole gate as a PR's head
+        id: tested
         env:
-          RESULT: ${{ needs.gmt3-main.result }}
-        run: |
-          echo "gmt3-main: $RESULT"
-          [ "$RESULT" = success ]
-
-      - name: Runner facts
-        run: |
-          ruby --version
-          chromium --version
-          nproc
-
-      - name: Checkout
-        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
-          persist-credentials: false
+          FORGEJO_URL: ${{ vars.CONTAINER_FORGEJO_URL }}
+          GIT_TOKEN: ${{ github.token }}
+        run: script/ci-tested | tee -a "$GITHUB_OUTPUT"
 
       - name: bin/ci
+        if: steps.tested.outputs.tested != 'true'
         uses: ./.forgejo/actions/bin-ci # zizmor: ignore[self-repository] Forgejo has no `$/` form
+
+      - name: The system tests
+        if: steps.tested.outputs.tested != 'true'
+        uses: ./.forgejo/actions/system-tests # zizmor: ignore[self-repository] Forgejo has no `$/` form

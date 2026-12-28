@@ -100,7 +100,7 @@ Brain differs from the platform's other apps in four ways:
      held.
 5. **CI is split by what the runner can do** (A-12):
    - **Forgejo, on every PR.** Brain's runner runs every PR gate: the `bin/ci` steps, including the system tests
-     (serial, headless Chromium inside the job container), the data gate, import parity, and a clean install in an
+     (headless Chromium inside the job container, in four processes since A-20), the data gate, import parity, and a clean install in an
      Ubuntu arm64 container.
    - **GitHub Actions, after the merge.** On the mirror, GitHub Actions runs only post-merge and scheduled jobs: the
      macOS tests on each push to `main` and the macOS clean install (B-06), the release matrix on version tags (macOS arm64, Linux x86_64, Linux arm64, per
@@ -188,6 +188,11 @@ Brain differs from the platform's other apps in four ways:
       *Amended 2026-12-28:* the gate is two jobs, one after the other, because at 60 minutes the runner cut two PRs with
       no unit test red: `gmt3` runs the suite in its second zone, then `test` runs all the rest and is red unless `gmt3`
       succeeded. The names the platform reads, and what each stands for, are the same, and no test runs less.
+      *Amended 2026-12-28 (A-20):* everything runs once, on the PR. `suite` and `system` run side by side and `test` is
+      red unless both succeeded; the suite runs in one zone, `Etc/GMT+3`. On `main`, `test-main` runs no test when the
+      pushed commit is the very one that carries a green `CI / test (pull_request)`: `script/ci-tested` asks Forgejo for
+      that commit's own status, and any doubt runs the whole gate. A status can be posted by whoever may write to the
+      repository, which is what branch protection already trusts to merge.
     - **The lane's push gate.** `bin/lane` looks up a Postgres Keychain item and stops without it. A `sqlite` entry
       skips that lookup.
     - **The builder's prompt,** in a Rails variant: the framework's checks are static tests, the UI variations are

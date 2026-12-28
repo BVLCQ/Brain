@@ -16,7 +16,7 @@ CI.run do
 
   step "Tests: Rails", "bin/rails test"
   step "Tests: Extension matrix", "script/extension-matrix"
-  step "Tests: System", "PARALLEL_WORKERS=1 bin/rails test:system"
+  step "Tests: System", "PARALLEL_WORKERS=4 bin/rails test:system"
   step "Tests: Seeds", "env RAILS_ENV=test bin/rails db:seed:replant"
 
   if success?

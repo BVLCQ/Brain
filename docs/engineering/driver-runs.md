@@ -31,11 +31,11 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
 - **The handoff.** A driver that stops mid-work may leave `~/.cache/brain/handoff.md`, listing its lanes, their
   worktrees and what each was doing. The next run resumes them from their local state, and deletes the note once every
   lane in it is resumed or done.
-- **Gates.** A lane runs the tests of the area it changed plus `bin/rails test test/static`, then pushes. The full
-  suite runs once, in Forgejo CI (A-19).
+- **Gates.** A lane runs the test files it wrote or changed, then pushes. Forgejo CI runs everything, once, on the
+  PR (A-20).
 - **Merging and rebasing.** Merge only through `fj merge`, after confirming mergeability in a separate step. Rebase
-  conflicts are resolved one block at a time. A rebase the driver resolved itself is pushed only after
-  `bin/rails test test/static` plus the touched area's tests.
+  conflicts are resolved one block at a time. A rebase the driver resolved itself is pushed after the
+  test files a conflict touched.
 - **Approvals.** A command that needs the owner's approval waits in the session until the owner answers it; it does
   not fail the run. The owner can open any run from the app's sidebar. A wait longer than about 2 hours ends the run
   with `STATUS: bloqueado: aguardando aprovação`, after the handoff note is written and the lock removed.
@@ -88,7 +88,7 @@ Invoke the skill `/<plugin>:build-nuvem-app` with the argument `brain`, and foll
 - `docs/plan/ROADMAP-TASKS.md`: the work list. A plan task is a row, done when main has a commit with its `Task:` trailer; Forgejo issues are for bugs and exact changes the owner describes (A-14, amended).
 - `docs/engineering/workflow.md` §1: the driver rules. They cover order by unblocking, folding follow-ups, the lane caps (3 by day, 5 between 22:00 and 08:00), the ~5-Opus-agent cap counting reviewers and fixers, models per lane type, migration PRs outside the 4-PR cap, the lane gates, and the two PR hazards.
 - `docs/engineering/agent-briefs/`: builder.md, reviewer.md and evidence.md. Hand the matching brief to every subagent.
-- `docs/product/decisions.md`: the rulings, A-16 to A-19 included. They win every conflict.
+- `docs/product/decisions.md`: the rulings, A-16 to A-20 included. They win every conflict.
 - `docs/engineering/review-pitfalls.md`.
 
 ## 3. Bound the run
@@ -99,11 +99,12 @@ Invoke the skill `/<plugin>:build-nuvem-app` with the argument `brain`, and foll
 
 ## 4. Gates, merging and rebasing
 
-- A lane runs the tests of the area it changed plus `bin/rails test test/static`, then pushes. It never runs `bin/ci`: the full suite runs in Forgejo CI.
+- A lane runs the test files it wrote or changed, then pushes (A-20). Forgejo CI runs everything else, once, on the PR. No brief of yours asks a lane for more.
 - Run tests with `export PATH="$HOME/.local/share/mise/shims:$PATH" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8` first.
 - Merge only through the skill's `fj merge`, and only after confirming in a separate step that the PR is mergeable. Never chain a merge and a PR opening in one command.
 - Resolve rebase conflicts one block at a time, never with one replacement over a whole file.
-- Before pushing a rebase you did yourself, run `bin/rails test test/static` plus the touched area's tests.
+- Before pushing a rebase you did yourself, run the test files a conflict touched, if any.
+- One review and one fix per PR (A-20): the review starts with CI, one push answers both, and the fixed head merges on green CI.
 
 ## 5. Safety, always
 

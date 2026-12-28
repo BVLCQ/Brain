@@ -1,7 +1,7 @@
 # Testing
 
 Tests are the spec with teeth. Every owner ruling that can be checked by a machine has a test that fails when the
-ruling is broken (M-02). Offline tests run on every push. Live browser evidence ([`live-testing.md`](live-testing.md))
+ruling is broken (M-02). Offline tests run once, in CI, on every PR (A-20). Live browser evidence ([`live-testing.md`](live-testing.md))
 goes with every PR that changes what a person sees or does, reduced for this phase by A-17 (captured once, after the
 review approves).
 
@@ -20,8 +20,9 @@ review approves).
   cassette, only loopback goes for real, and every test starts from that rule again. Brain never
   calls Google: door tests use a fake agent runner ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)).
 - **Deterministic time.** Use `travel_to`, and never read the clock directly in code: use `Current.time` and
-  `Current.today`, which follow the machine's zone (B-14). The suite runs in **two zones**, `UTC` and `Etc/GMT+3`, to
-  catch day-boundary bugs. Any test that dates things in the machine's zone includes `MachineZone`, which pins
+  `Current.today`, which follow the machine's zone (B-14). The suite runs once, in `Etc/GMT+3`, the
+  owner's offset (A-20), where a day read from the server's clock and one read from the machine's differ every evening;
+  in UTC they never do, and the bug hides. GitHub's macOS job runs it in UTC too, after the merge. Any test that dates things in the machine's zone includes `MachineZone`, which pins
   `ENV["TZ"]` to the fixtures' zone, `America/Sao_Paulo`, and resets `Current`. That covers the dated page tests
   (every system test, and the integration page tests), and also tests that never render a page, such as the import's
   (`test/import/import_v2_test.rb`). A request reads the machine's zone afresh, so `Current.zone` set in the test never
@@ -57,7 +58,7 @@ review approves).
 | `test/controllers/`, `test/integration/` | HTML and JSON on every action; the envelope; every error code; presence × gate; Turbo responses | `post_json`, `assert_ok`, `assert_error :gate_required` helpers |
 | `test/cli/` | `bin/brain` as a subprocess against the app booted in-process on a random port: output shapes, exit codes, `--md`, `commands --json`, `--help --agent` | the CLI uses only the standard library, and so do its tests |
 | `test/mcp/` | `/mcp` JSON-RPC: initialize, `tools/list`, `describe`, dispatch to the same actions, read tools equal to Brain 2's outputs on the demo | snapshots in `test/mcp/snapshots/` |
-| `test/system/` | the UI in headless Chrome: flows, keys equal clicks, Shift keycaps without layout shift, live updates, both themes, axe-core | serial (`PARALLEL_WORKERS=1`) |
+| `test/system/` | the UI in headless Chrome: flows, keys equal clicks, Shift keycaps without layout shift, live updates, both themes, axe-core | four processes in CI (`PARALLEL_WORKERS=4`, A-20), each with its own database, server and browser |
 | `test/import/` | Brain 2 → Brain 3 parity against the oracle ([`../spec/09-import-from-v2.md`](../spec/09-import-from-v2.md) §5) | needs Python 3 and a pinned Brain 2 checkout; its own CI job |
 | `test/privacy/` | outbound: zero non-loopback requests per door state, memory mode and extension state (over every page, command and job, `ExtensionsOffTest`); the egress register; secrets never readable back | WebMock, plus the `Outbound` purpose policy |
 | `test/static/` | invariants as code checks (§5) | fast; run first |
@@ -227,9 +228,9 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
   - Job images are pulled by their full registry name, from the repository variable `CI_IMAGE`, with credentials.
     The image carries Ruby, Debian's headless Chromium and its driver, `gitleaks`, `actionlint` and `zizmor`, so the
     job runs as uid 1000 with no download.
-  - Dependent jobs carry `if: always() && !failure()` plus their event and ref conditions. `ci.yml`'s `test` and
-    `test-main` are the exception, and must stay so: `!failure()` would skip them when the job before failed, and a
-    skipped job is green. They carry `always()` alone, and their first step is red unless that job succeeded.
+  - Dependent jobs carry `if: always() && !failure()` plus their event and ref conditions. `ci.yml`'s `test` is the
+    exception, and must stay so: `!failure()` would skip it when a job before failed, and a skipped job is green. It
+    carries `always()` alone, and is red unless both jobs succeeded.
   - Only trusted runs on `main` mount shared caches.
 - **`zizmor` runs offline** (`bin/ci`, in the job container, which has no token for GitHub's API). Its online audits,
   which compare an action's pinned SHA with the repository's history and flag known-vulnerable versions, are not run
@@ -242,7 +243,7 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 
 | Runs on | Workflow | Trigger | Jobs |
 |---|---|---|---|
-| Forgejo | `ci.yml` | every PR and every push to `main`; `main` again by hand | two jobs, one after the other. `gmt3` (`gmt3-main` on `main`) runs the unit suite in `Etc/GMT+3` (`.forgejo/actions/suite-gmt3`). `test` on a PR and `test-main` on `main` (the names the platform's merge check reads; ADR-0009 §10) run `.forgejo/actions/bin-ci`: the steps of `config/ci.rb` in order (docs, RuboCop, the audits, `actionlint`, `zizmor`, the unit suite in `UTC`, the extension matrix, the serial system tests in headless Chromium, the seeds). `test` stands for the whole gate: it always runs, and its first step is red unless `gmt3` succeeded, because Forgejo gives a skipped job a green status. `test/static/ci_parity_test.rb` keeps the two actions equal to `bin/ci`. The runner cuts any job at 60 minutes: a run of `main` cut with no test red is started again by hand on `main`'s tip, and never merged over. A run by hand posts no commit status, so the old `CI / test-main (push)` stays red on that commit: read the run itself |
+| Forgejo | `ci.yml` | every PR and every push to `main`; `main` again by hand | on a PR, two jobs side by side: `suite` runs `.forgejo/actions/bin-ci` (the steps of `config/ci.rb` in order: docs, RuboCop, the audits, `actionlint`, `zizmor`, the unit suite in `Etc/GMT+3`, the extension matrix, the seeds) and `system` runs `.forgejo/actions/system-tests` (the system tests in headless Chromium, in four processes). `test`, the name the merge check reads (ADR-0009 §10), stands for both: it always runs and is red unless both succeeded, because Forgejo gives a skipped job a green status. On `main`, `test-main`, which the deployer waits for, asks `script/ci-tested` whether this very commit passed `CI / test (pull_request)`: if so it is green in seconds, else it runs both actions (A-20). `test/static/ci_parity_test.rb` keeps the two actions equal to `bin/ci`. The runner cuts any job at 60 minutes: a run of `main` cut with no test red is started again by hand on `main`'s tip, and never merged over. A run by hand runs everything and posts no commit status, so the old `CI / test-main (push)` stays red on that commit: read the run itself |
 | Forgejo | `data-gate.yml` | every PR, from `main`'s copy; every push to `main` | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
 | Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-02) |

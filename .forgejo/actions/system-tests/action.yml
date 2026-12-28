@@ -1,0 +1,20 @@
+# The browser's half of config/ci.rb (A-20): the system tests in four processes, each with a database, a server and a
+# Chromium of its own. The rest is bin-ci. test/static/ci_parity_test.rb keeps the two together equal to config/ci.rb.
+name: system-tests
+description: The system tests, in four processes, on the job container's Chromium.
+
+runs:
+  using: composite
+  steps:
+    - name: Bundle
+      shell: bash
+      run: bundle install --jobs 4
+
+    - name: "Tests: System"
+      shell: bash
+      env:
+        PARALLEL_WORKERS: "4"
+      run: |
+        bin/rails db:test:prepare
+        bin/rails tailwindcss:build
+        bin/rails test:system

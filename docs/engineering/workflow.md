@@ -23,18 +23,18 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    - A task with a migration or a data-model change is a scope of its own.
    - Split a scope that would take hours into two or three sub-scopes.
    - At most four PRs are in flight (A-16, amended 2026-12-22). Migration-only PRs do not count toward that cap (A-18).
-   - **Lane gates** (A-19): a lane runs the tests of the area it changed plus `bin/rails test test/static`, then
-     pushes. It never runs `bin/ci`: the full suite runs once, in Forgejo CI. A-16's two machine-wide `bin/ci` slots
-     are retired, since a local `bin/ci` uses every core and concurrent gates slowed each other from about 15 minutes
-     to 70–90.
+   - **Lane gates** (A-20): a lane runs the test files it wrote or changed, then pushes. No area, no `test/static`, no
+     sweep, no second zone, no `bin/ci`: Forgejo CI runs everything, once, on the PR. A long run in a lane slows the CI
+     that shares its machine: the same suite took 6 minutes on a quiet Mac and 22 on a busy one.
    - **Size, and the GO** (the owner, 2026-12-23, #117): a lane returns its plan with a line count and builds only
      after the driver's GO. A plan past about 1,500 added lines or 30 files is cut, or its row is split into rows
      `<id>a`, `<id>b`…, before the lane starts. The first lane of a split writes the rows into the work list and the
      phase file and creates the checklist; a lane that would rewrite those rows waits for that PR to merge.
-   - **Reviews** (#117): at most 3 full reviews per piece of work, counted across replacement PRs; after the 2nd
-     rejection the whole class is fixed with one matrix test, or the work is split; from the 3rd review on, only the
-     owner's data lost or exposed, an action that cannot be undone, a feature that fails in normal use, and red CI
-     block. A reviewer reads CI's result and never runs the suites again ([`agent-briefs/reviewer.md`](agent-briefs/reviewer.md)).
+   - **One review, one fix** (A-20, in place of #117's three): plan, build, review, fix, deploy. The review names every
+     blocker the first time. One fix round answers the review and CI together, in one push, and the head merges on green
+     CI. There is no second review: the driver reads the fix's diff against the blockers. One that is still there and
+     would lose or expose the owner's data, or cannot be undone, sends the task back to the work list; the rest becomes
+     an issue. A reviewer reads CI's result and runs no tests ([`agent-briefs/reviewer.md`](agent-briefs/reviewer.md)).
    - **[`review-pitfalls.md`](review-pitfalls.md) is the driver's to edit** (the owner, 2026-12-23, #117): a builder,
      a fixer or a reviewer who finds a new class of bug writes it in the PR body under `## New pitfalls`, with no
      entry number. The driver adds the entries of the merged PRs in one docs PR, numbers them there, and opens it
@@ -93,7 +93,7 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    - **Flaky tests first** (A-18): a lane fixing a flake that hits other lanes' gates goes ahead of new feature lanes.
      Open `from-github` red-run issues are release blockers and take that same flakes-first slot (#324).
    - **Driver rebases and merges** (A-18): the driver may push a rebase it resolved itself after
-     `bin/rails test test/static` plus the touched area's tests (`LANG=en_US.UTF-8`; the runner exports it, never prefix it); Forgejo CI runs the full suite.
+     running the test files a conflict touched; Forgejo CI runs everything (A-20).
      Conflicts are resolved one block at a time, never with one replacement over a whole file. It confirms a PR is
      mergeable in its own step before `fj merge`, and never chains a merge and a PR opening in one command.
 3. **Settle the options.** Every task carries a table in its checklist (`docs/plan/checklists/<ID>.md`), or cites
@@ -126,7 +126,6 @@ git worktree add .worktrees/p2-07-review-queue -b p2-07-review-queue origin/main
 cd .worktrees/p2-07-review-queue
 bin/setup                       # bundle, db:prepare, demo data, hooks
 bin/rails tailwindcss:build     # app/assets/builds is per checkout
-bin/rails test test/static      # plus the area's tests: green before you start (A-19)
 ```
 
 - One scope is one branch and one worktree. Name the branch after its first task and theme (`p2-07-review-queue`).
@@ -295,11 +294,10 @@ open a new PR, and close the old one with its reason. Never force-push.
 
 ## 5. Before opening the PR
 
-1. **Run the area's tests** (A-19): the tests of the area you changed plus `bin/rails test test/static`, then push.
-   The pre-push hook runs the data gate, the docs coupling and RuboCop on changed files (§3). The whole gate runs
-   once, in Forgejo CI. A developer may run `bin/ci` by hand; a lane does not. `bin/ci` runs these steps
-   (`config/ci.rb`). The composite actions the Forgejo jobs run hold the same steps, which `test/static/ci_parity_test.rb`
-   keeps equal, with the Rails suite run in `Etc/GMT+3`, in a job of its own, and then in `UTC` with the rest:
+1. **Run the test files you wrote or changed** (A-20), then push. The pre-push hook runs the data gate, the docs coupling
+   and RuboCop on changed files (§3). Everything else runs once, in Forgejo CI. A developer may run `bin/ci` by hand; a
+   lane does not. `bin/ci` runs these steps (`config/ci.rb`). The composite actions the Forgejo jobs run hold the same
+   steps, which `test/static/ci_parity_test.rb` keeps equal, with the Rails suite run in `Etc/GMT+3`:
    - `bin/setup --skip-server`;
    - `script/check_agents_docs`;
    - `bin/rubocop`;
@@ -311,7 +309,7 @@ open a new PR, and close the old one with its reason. Never force-push.
    - `actionlint` and `zizmor --offline` over `.github/workflows` and `.forgejo/workflows`;
    - `bin/rails test`;
    - `script/extension-matrix` (P4-14);
-   - `PARALLEL_WORKERS=1 bin/rails test:system`;
+   - `PARALLEL_WORKERS=4 bin/rails test:system`;
    - `RAILS_ENV=test bin/rails db:seed:replant` (the demo seeds still load).
 2. **Review your own diff**, as a reviewer would. Findings are `file:line`, the harm and the minimal fix. Fix the
    blockers and review again. Walk [`review-pitfalls.md`](review-pitfalls.md) first: it lists the bugs reviews keep
@@ -361,14 +359,13 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
    Ubuntu install when install files change, and the data gate ([`testing.md`](testing.md) §8).
    - Never push a new head while CI is still running on the previous one. The push cancels the running jobs, and a
      cancelled run reads as a failure on a head that was passing. Read the run's end, then push.
-2. **The Hermes reviewer** wakes on every new head. A head that already has a verdict is not reviewed again.
+2. **The Hermes reviewer** reads the PR once (A-20), while CI runs on the same head.
    - It posts one comment, with a verdict per task (`APPROVE | APPROVE WITH NITS | REJECT`) and findings as `file:line`,
      the scenario that breaks and the fix.
    - It posts one commit status on the head.
-   - A task that touches presence, approvals, secrets, `Outbound`, the data gate or a migration gets a second
-     reviewer. Both must pass on the same commit.
-3. **The fixer**, a different child, applies the clear, low-risk findings, each with its test, in at most two rounds:
-   new head, new CI, new review. Answer in the thread, with the reason, any finding that does not hold.
+3. **The fixer**, a different child, applies the findings that hold, with CI's red if there is one, in **one round and one
+   push**. Answer in the thread, with the reason, any finding that does not hold. The driver reads the fix's diff against
+   the blockers and records the review as passed on the new head; there is no second review (A-20).
 4. **The merge check** merges, as a rebase merge, when every condition of the ruling holds. You never merge by hand, but for
    the repair of a red `main` (Q-122, below).
 5. **Stops.** Each stop adds `needs-owner`, a PR comment with options and a recommendation, and a message on the
@@ -380,8 +377,8 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
    - **A red `main`:** nothing merges but its repair (Q-122). Make one fix-forward attempt as a new PR, cut from `main`'s tip, with
      the repair and nothing else and the red run in its body. Reviewed and with its own checks green, you merge it by hand and
      tell the owner ([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §3). Then report.
-   - **A conflict:** rebase on `main`, re-run the gates, push. The new head gets a fresh review. After any merge,
-     rebase the other open PRs.
+   - **A conflict:** rebase on `main`, re-run the gates, push. The review carries over. After any merge,
+     rebase the other open PRs, so that the commit CI tests is the one that lands: `main` does not test it again.
 6. **The owner's controls.**
    - The `hold` label pauses a PR, and only he lifts it.
    - His comment on a PR wakes the builder, which answers and reworks.
@@ -390,7 +387,7 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 
 ## 8. After the merge
 
-- On `main`, the tests run again. Then the platform's host deployer gates the range with Brain's `script/data-gate`
+- On `main`, `test-main` confirms that the commit already passed as the PR's head (A-20). Then the platform's host deployer gates the range with Brain's `script/data-gate`
   and pushes `main` (and any new `v*` tag) to GitHub (Q-24 B), where the post-merge jobs run (testing.md §8). A red
   GitHub job comes back as a Forgejo issue.
 - The platform deploys the preview. Judge it by the release SHA `/release` prints. A failed deploy leaves the old

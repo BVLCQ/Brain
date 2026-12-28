@@ -71,7 +71,7 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   - one: `bin/rails test test/path/to_test.rb:LINE`
   - system: `bin/rails test:system`
 - The whole gate, as CI runs it: `bin/ci` (steps in `config/ci.rb`). A developer may run it by hand; a build lane
-  does not, since Forgejo CI runs it on every push (A-19)
+  does not, since Forgejo CI runs it on every PR (A-20)
 - Lint with auto-fix: `bin/rubocop -A`
 - Security: `bin/brakeman --no-pager` · `bin/bundler-audit` · `bin/importmap audit` · `bin/gitleaks-audit`
 - Owner-data gate: `script/data-gate` (on the diff) · `script/data-gate --all` (on the tree)
@@ -115,9 +115,8 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
 
 The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md).
 
-- **Run the tests before and after the work.** Run the tests of the area you change plus `bin/rails test test/static`:
-  first to confirm the tree is green before you start, then to confirm you broke nothing. The full suite runs once,
-  in Forgejo CI (A-19).
+- **Run the test files you write or change, and nothing else** (A-20). Forgejo CI runs everything, once, on the PR: no
+  area, no `test/static`, no second time zone in the lane. A red in CI is read and fixed like any other finding.
 - **Plan first.** Read the ruling in `decisions.md`, the spec section, and the plan task (`docs/plan/phases/`). Then
   write the plan: the business flow, files to touch, migrations, and test strategy.
 - **Reference apps first.** For any non-trivial feature, search the reference apps for the comparable pattern before
@@ -151,16 +150,16 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   - a UI task builds the version the owner picked for its screen in the clickable prototype
     ([`docs/prototipo/`](docs/prototipo/README.md), P-01); until that screen has a pick, the task waits and you work on
     tasks that do not;
-  - at most four PRs are in flight (A-16, amended 2026-12-22); migration-only PRs do not count toward that cap (A-18); a lane runs its
-    area's tests and `test/static` before pushing, and only Forgejo's CI runs the whole suite (A-19);
+  - at most four PRs are in flight (A-16, amended 2026-12-22); migration-only PRs do not count toward that cap (A-18); a lane runs
+    the test files it wrote or changed before pushing, and Forgejo's CI runs everything else, once (A-20);
   - at most about five Opus agents at once in total, counting lanes, reviewers and fixers (A-17), and a task too big
     for one reviewable PR is split before its lane starts;
   - before opening its PR, a lane runs a pre-review of its own diff against
     [`docs/engineering/review-pitfalls.md`](docs/engineering/review-pitfalls.md);
   - you own git, and your children never commit or push.
 - **Pull requests and merging (M-04).** Every change ships as a PR with its testing evidence attached.
-  1. The Hermes reviewer reviews each new head, and its fixer applies the clear findings. Answer the rest in the
-     thread.
+  1. **One review, one fix** (A-20). The review and CI read the same head at the same time; one fix round answers both,
+     in one push. The fixed head has no second review.
   2. The merge check merges once the reviewer, CI and the data gate are green on the current head, no owner comment
      is unanswered, there is no `hold` label, and `main` is green.
   3. Never merge by hand. The one exception is the PR that only repairs a red `main` (Q-122, ADR-0009 §3).
@@ -181,8 +180,8 @@ Offline tests and live browser testing are both mandatory, and the PR carries th
 
 - Minitest with fixtures, Rails built-ins only. Prefer existing fixtures over creating records in code.
 - Test names start with a verb, never "should": `test "closes the task with evidence"`.
-- System tests assert DOM structure (selectors, visible content), never just a 200. They run serially
-  (`PARALLEL_WORKERS=1`, as Fizzy does). The rest of the suite is parallel.
+- System tests assert DOM structure (selectors, visible content), never just a 200. CI runs them
+  in four processes (A-20), so a test never counts on another's page, file or window.
 - Cover the paths: conditions, boundaries (empty, max, invalid, unicode including U+2028, U+2029 and U+0085), exceptions, and **every presence**: owner,
   agent, agent relaying the owner, and unattended.
 - No real network: WebMock is always on, and VCR cassettes stand in for providers. Google doors use a fake agent

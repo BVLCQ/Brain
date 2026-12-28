@@ -149,7 +149,7 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
   - the reference-map rows it implements are marked;
   - the PR body has every section of workflow.md §6.
 - **Merge rule (M-04).**
-  - The Hermes reviewer reviews each new head, and its fixer applies clear findings. You answer the rest. The merge
+  - One review and one fix round per PR (A-20). You answer the findings that do not hold. The merge
     check merges once the reviewer, CI and the data gate are green on the head, no owner comment is unanswered, there
     is no `hold`, and `main` is green. **You never merge by hand.**
   - The owner's approval is not needed. Never force-push, and never skip hooks.
@@ -259,9 +259,8 @@ on any screen; no owner data anywhere.
 The build runs as **one standing Hermes goal per phase, in phase order: 0, 1, 2 … 10** (N-13). This section holds every
 phase's goal; it is the only copy. Each block is **one message**, pasted into a Hermes session opened in the
 repository's root (see the Hermes docs, "Persistent Goals"). Its first line sets the goal; the `verify:`,
-`constraints:`, `boundaries:` and `stop when:` lines are the completion contract. Once the goal starts, send
-`/goal gate add bin/rails test test/static` as a separate message: a lane's gate is its area's tests plus `test/static`,
-and the full suite is Forgejo CI's (A-19).
+`constraints:`, `boundaries:` and `stop when:` lines are the completion contract. It takes no
+`/goal gate`: a lane runs the test files it wrote or changed, and everything else is Forgejo CI's (A-20).
 
 - **Once, before the first goal:** `hermes config set goals.max_turns 300`. The default of 20 continuation turns is too
   few for a phase. When a goal pauses at the budget, `/goal resume` continues.

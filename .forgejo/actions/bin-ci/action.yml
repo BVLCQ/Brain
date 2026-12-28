@@ -1,13 +1,14 @@
-# The steps of config/ci.rb (bin/ci), one for one, for the job container. Both CI jobs (`test` on a PR,
-# `test-main` on main) run exactly this, so a red step is red in the same place everywhere. The suite's second zone is
-# suite-gmt3's, in the job before.
+# The steps of config/ci.rb (bin/ci), one for one, for the job container, but the browser's: those are system-tests',
+# in a job beside this one on a PR (`suite` and `system`), and after this one on main when it has to run (`test-main`).
+# A red step is red in the same place everywhere. The suite runs once, in Etc/GMT+3, the owner's offset (A-20): a day
+# taken from the server's clock and one taken from the machine's differ there every evening, and never do in UTC.
 #
 # Left out on purpose:
 #   Setup            git hooks and a dev database are not the job's business; db:test:prepare below does the schema.
 #   Owner-data gate  it needs the private term list, so it is its own workflow (data-gate.yml, main's copy).
-# test/static/ci_parity_test.rb keeps this list equal to config/ci.rb.
+# test/static/ci_parity_test.rb keeps this list and system-tests' together equal to config/ci.rb.
 name: bin-ci
-description: The bin/ci steps, in order, on the job container's Ruby.
+description: The bin/ci steps but the browser's, in order, on the job container's Ruby.
 
 runs:
   using: composite
@@ -48,23 +49,15 @@ runs:
       shell: bash
       run: zizmor --offline .github/workflows/*.yml .forgejo/workflows/*.yml .forgejo/actions/*/action.yml
 
-    - name: "Tests: Rails (UTC)"
+    - name: "Tests: Rails (Etc/GMT+3)"
       shell: bash
       env:
-        TZ: UTC
+        TZ: Etc/GMT+3
       run: bin/rails db:test:prepare test
 
     - name: "Tests: Extension matrix"
       shell: bash
       run: script/extension-matrix
-
-    - name: "Tests: System"
-      shell: bash
-      env:
-        PARALLEL_WORKERS: "1"
-      run: |
-        bin/rails tailwindcss:build
-        bin/rails test:system
 
     - name: "Tests: Seeds"
       shell: bash
