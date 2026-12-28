@@ -22,4 +22,18 @@ class TextFitMobileTest < MobileSystemTestCase
     at_phone_widths(360 => 780) { }
     assert_equal self.class::MOBILE, page.evaluate_script("[ innerWidth, innerHeight ]")
   end
+
+  # The measure itself: a check that finds nothing in any page would hold every one of them.
+  test "finds a word split across lines, and lets one break at its hyphen" do
+    visit dev_session_path
+    put = ->(word) { execute_script("document.querySelector('main').innerHTML = `<p id='probe' style='width: 4rem; overflow-wrap: anywhere'>${arguments[0]}</p>`", word) }
+
+    put.call("segunda-feira")
+    assert_text_fits "#probe", "main", widths: { 360 => 780 }
+
+    put.call("Desenvolvimento")
+    error = assert_raises(Minitest::Assertion) { assert_text_fits "#probe", "main", widths: { 360 => 780 } }
+    assert_match "a word is split across lines", error.message
+    assert_match "Desenvolvimento", error.message
+  end
 end
