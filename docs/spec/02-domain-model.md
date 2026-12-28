@@ -880,8 +880,8 @@ by their codes (spec/11 §5.4).
 
   `track_event` asks it for every declared verb, after the presence and provenance checks, so a refusal records
   nothing. The system keeps the steps P1-04 gave it (a cascade's drop or reopen). Turning an extension on stays open
-  to every present voice (spec/11 §5.6), and removing one is an owner act (D-04). The relayed-approvals allow-list
-  of Configurações › Agentes and the `relay` token scope are checked where the token is read (the command layer).
+  to every present voice (spec/11 §5.6), and removing one is an owner act (D-04). The limits of what an agent
+  brings in his name (D-14, not built yet: P4-16) and the `relay` token scope are checked where the token is read (the command layer).
 - **"O que o agente fez sozinho"** (D-03) is `Event.done_alone(on: Current.today)`: the events of an agent alone or an
   unattended run that carry an `evidence_id`, recorded that day in the machine's zone, in order, undone or not
   (`Event#undone?`).

@@ -152,8 +152,8 @@ directly.
 19. **What was not built from pick C.**
     - The Auto-sync badge and its "Usar no Auto-sync" belong to P4-11.
     - "Aprovações retransmitidas" is ADR-0003's allow-list of the classes an agent may relay (Consequences, item 4).
-      No plan task builds it, and the owner is asked which should
-      ([Q-37](../plan/QUESTIONS.md)).
+      P4-16 builds it, after the owner's pick in the prototype (D-14, his answer to
+      [Q-37](../plan/QUESTIONS.md)).
 
     *Fallback:* none; each arrives with its own task.
 20. **An agent's harness row is created by Conectar or by its config folder, with no event of its own.** Agentes lists

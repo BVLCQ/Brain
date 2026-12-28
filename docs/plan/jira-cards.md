@@ -117,8 +117,10 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P4-11 | Auto-sync | roda restrito e também sem agente; recusas testadas |
 | P4-12 | Pontos de extensão de agentes e serviços | rotina, porta e ferramentas só com a extensão ligada |
 | P4-13 | Extensões de fontes: Slack, Jira, Granola e Google | cada fonte testada ligada e desligada |
+| P4-13g | (DONO) Leitura do Auto-sync pelos conectores, com você olhando | a rodada lê e uma ferramenta de escrita é recusada; depois, liga |
 | P4-14 | Matriz de extensões no CI | verde em macOS, Linux e Windows |
 | P4-15 | Ponta a ponta com um agente real e relatório | caixa de entrada do demo processada via MCP/CLI |
+| P4-16 | Limites do que um agente traz em seu nome | cada chave desligada recusa o repasse; a tela escolhida no protótipo |
 
 ## Fase 5 — Memória
 
@@ -171,7 +173,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P7-02 | Relatórios como primeira extensão declarativa | semana, recap e relatórios iguais ao Brain 2 |
 | P7-03 | Regras rígidas aplicadas | uma extensão maliciosa recusada por regra |
 | P7-04 | Kit para agentes criarem extensões | agente cria uma extensão só com o kit |
-| P7-05 | (DONO) Repositório do catálogo | entrada válida entra sozinha; removida desliga |
+| P7-05 | Repositório do catálogo | entrada válida entra sozinha; removida desliga |
 | P7-06 | Loja de extensões | instala no commit fixado, mostrando o que a extensão faz |
 | P7-07 | Ponta a ponta e relatório | agente cria, publica e instala uma extensão nos três sistemas |
 

@@ -69,7 +69,7 @@ continues with the tasks that do not wait for him meanwhile.
 | Phase 8 | installs on the second, clean machine as a newcomer (user 2) | P8-09 |
 | Phase 9 | imports his real instance, uses it, and switches (user 1) | P9-04 |
 | Phases 3 and 7 | picks the letter for the Extensões screens | P3-14, P7-06 |
-| Phase 7 | creates `BVLCQ/brain-extensions` (public) and allows its merge workflow | P7-05 |
+| Phase 7 | nothing: on 2026-12-28 he told the build driver to create `BVLCQ/brain-extensions` (public) and its merge workflow (N-04) | P7-05 |
 | Phase 10 | retires Brain 2 locally; closes Brain 2 issues that Brain 3 resolved | P10-05 |
 | Any time | answers open entries in [`QUESTIONS.md`](QUESTIONS.md); overrules any ADR marked *interpretation* | — |
 

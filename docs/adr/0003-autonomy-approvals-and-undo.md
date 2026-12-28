@@ -1,6 +1,6 @@
 # 0003 — Autonomy, approvals and undo
 
-**Status:** accepted (interpretation of D-01 to D-10, G-08, I-06 and L-01); the owner accepted it on 2026-12-15 (P-04). Amended by P-11 (owner, 2026-12-15): one declared unattended door action. See "Amendment" below.
+**Status:** accepted (interpretation of D-01 to D-10, G-08, I-06 and L-01); the owner accepted it on 2026-12-15 (P-04). Amended by P-11 (owner, 2026-12-15): one declared unattended door action. See "Amendment" below. Amended by D-12 and D-14 (owner, 2026-12-28): the last section.
 
 ## Context
 
@@ -25,7 +25,7 @@ in the prompt.
 |---|---|---|---|
 | **1. Fact** (inside Brain, additive) | open a task from a transcript, record a decision, add an artifact, ask a question, suggest a due date or an ICE score | owner, agent, Auto-sync | `by: agent`, `prov: observado` or `doc`, `source` required |
 | **2. Autonomous change** (inside Brain, reversible, hard signal) | close a task whose tracker card moved to Done; mark a deliverable done when its PR merged; merge two duplicates the decision model judged equal (G-08) | agent, Auto-sync, **only** with an `Evidence` row of a hard-signal kind | event with `evidence_id`; listed in "O que o agente fez sozinho" with one-click undo (D-03) |
-| **3. Owner act** (inside Brain, judgement or structure) | close a task without a hard signal; drop or reopen with a reason; create, change or close a goal or project; accept a proposal; answer a question; apply a profile change; delete | the owner in the UI; or the CLI or an agent **relaying** the owner in an interactive session, with the owner's words as `quote` | `approved_via: ui \| cli \| mcp`; `quote` when relayed; **refused** for an Auto-sync token |
+| **3. Owner act** (inside Brain, judgement or structure) | close a task without a hard signal; drop or reopen (with no reason needed for a task, D-12); create, change or close a goal or project; accept a proposal; answer a question; apply a profile change; delete | the owner in the UI; or the CLI or an agent **relaying** the owner in an interactive session, with the owner's words as `quote` | `approved_via: ui \| cli \| mcp`; `quote` when relayed; **refused** for an Auto-sync token |
 | **4. Door** (leaves the machine) | calendar write, export to Drive, one-pager sync | as class 3, with the exact payload shown and hashed; **refused** for Auto-sync, except door 6 (approved once, J-05) and the one declared unattended action, `focus`'s `remove_closed` (P-11, Amendment below) | approval bound to a payload digest; undo = a compensating action (delete or re-create the event, trash or restore the file) |
 
 Hard signals (D-01, G-07) are these:
@@ -49,8 +49,8 @@ compensation cannot restore, for example a reader who already saw a published fi
   1. Auto-sync tokens can never approve.
   2. Relayed approvals record the quote and show up in the activity drawer and the daily list.
   3. Every action can be undone.
-  4. A setting under Configurações › Agentes (on by default) restricts relayed approvals to an allow-list of command
-     classes.
+  4. A setting under Configurações › Agentes, on by default, restricts what an agent may bring in the owner's name: a
+     switch for each thing, in a section of its own (D-14). It is not built yet: P4-16, after his pick in the prototype.
 - The policy lives in one place (`Autonomy::Policy` or the model concern that owns it) and is tested as a table:
   command class × presence × evidence kind gives allowed or refused.
 
@@ -105,7 +105,7 @@ item expanded in full with its gate inline"). The interpretation, which the owne
    form asked "mesclar em": the newer task (the higher number) leaves, and the older one stays with what only the
    newer had. If overruled: Unir opens the dialog with the choice of which task stays (the JSON face already takes
    `into`).
-5. **Discarding a question and keeping a pair are facts.** D-09 rules who answers, not who discards: `questions.drop`
+5. *(Since D-12, keeping a pair asks no reason.)* **Discarding a question and keeping a pair are facts.** D-09 rules who answers, not who discards: `questions.drop`
    is a fact anyone present may do, an agent alone included, never Auto-sync (Brain 2's `ask drop` needed someone
    present; the declaration says `attended`, so the catalog and Auto-sync's tool list leave it out). `actions.not_dup`
    is a fact anyone may do, Auto-sync included, as Brain 2's `action not-dup` was. If overruled: either becomes an
@@ -221,7 +221,7 @@ Items 3 and 5 of part 1 left gated acts that bound less than they wrote. The int
    of records those tokens read already.
 7. **What "liberar sempre" grants is said wherever he can grant it** (PR #136's review): the dialog, the option on the page
    and in Revisão, and the queue. When the agent cannot be resumed the option opens the gate instead of acting at once. How
-   wide the rule is stays his to say (Q-41).
+   wide the rule is was his to say: the whole program (D-13).
 8. **Taking an answer back takes its rule back only when nothing else granted it**: another standing answer of his, or a
    rule the agent had before any answer.
 
@@ -386,3 +386,16 @@ What the owner approves he must be able to read. The interpretation, which he ca
 A fix of Saúde's is an owner act. The search's is a fact: it writes only what Brain made from the records and changes
 nothing anybody wrote, so whoever is there may run it, and the daily job does. If overruled: the job only counts, and he
 presses the fix.
+
+## Amendment (D-12, D-13 and D-14, the owner's rulings of 2026-12-28)
+
+1. **No act on a task needs a reason (D-12).** `actions.reopen`, `actions.drop` and `actions.not_dup` lose the `reason` gate and act at one
+   press, as `processes.reinstate` does. Who may do each does not change: reopening and dropping stay owner acts, so an agent alone is
+   refused `gate_required`, a relay brings the owner's words and an unattended run is refused. With no gate they record no approval
+   and list no settled proposal: the toast and Desfazer are what he has there. *Interpretation, which he can overrule:* the rule
+   covers every presence, "Manter as duas" included, and the reason stays an optional field for an agent or the CLI. Merging keeps
+   its `confirm` gate, which decides more than a reason. *Also an interpretation:* the gate asked a relay's quote to be the literal
+   `ok` or `aprovo`, and with no gate any words of his that the agent quotes will do, as for closing or editing a task. If
+   overruled: the three acts ask for the literal yes again, from a relay alone. Decisions, documents, proposals and questions keep their reasons.
+2. **"Liberar sempre" covers the whole program (D-13)**, as built.
+3. **What an agent may bring in his name gets its limit (D-14)**: Consequences, item 4, built by P4-16.

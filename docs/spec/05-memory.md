@@ -257,7 +257,7 @@ The **failure causes** each have a plain message and an action:
   - A server created before Brain kept this, or with the state file lost, is one Brain does not know: the words say so, never
     that nothing leaves, and Reparar settles it (`settings_unknown`). Its documents are not held.
   - With memory in `none` or its extension off, the server still runs and may send what it had queued; the words say that. Brain
-    does not stop it (Q-114).
+    does not stop it (H-09).
 - **Another Brain's documents answer nothing** (P9-01c; `Memory.of_another?`). After an import into a Brain that had records, or the way back
   from one, the server has what the other Brain handed it, under codes that are other records here. Each such document is marked
   (`Memory::Document.of_another`), and until the sync replaced or forgot the last one, recall, the dossier's excerpts, reflect and the mental

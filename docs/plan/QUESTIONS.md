@@ -23,11 +23,11 @@ Q-31 are technical, so the builder closed them on the default that P5-02 already
 Q-32 decide what can leave the machine, so they were put to the owner in plain words that day; the owner confirmed
 both (A) on 2026-12-15, in the prototype's "Minhas escolhas" (P-03). Q-33 came up building its banks and sync (P5-03)
 and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. Q-35 came
-up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what a number on Início means. Q-36 (does the
+up in the review of Tarefas (P2-06, PR #210) and was answered on 2026-12-28 (under "Answered"). Q-36 (does the
 icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Q-37 came up building Configurações ›
-Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit. Q-40 came up building the
+Agentes (P4-08c), and was answered on 2026-12-28 (under "Answered"). Q-40 came up building the
 backup (P6-05a) and was answered on 2026-12-23 (under "Answered"). Q-41 came up in the review of the gates (#102, PR
-#136), and is the owner's: it decides how much an agent may do after one yes. Q-44 came up building the extension
+#136), and was answered on 2026-12-28 (under "Answered"), as Q-38 was. Q-44 came up building the extension
 matrix in CI (P4-14) and is the owner's: it decides which machine runs the matrix under WSL2, since neither pipeline
 has a Windows runner. Q-46 came up building the local decider's stop (P5-10c) and is the owner's: it decides
 whether Saúde offers the move back to the decider's own port before he asks. Q-50 to Q-52 came up planning the exports
@@ -39,8 +39,7 @@ how many cards a board's column shows.
 Q-57 to Q-68 came up planning the setup wizard
 ([`plans/P8-04.md`](plans/P8-04.md) §13, its W1 to W12) and are the owner's; none blocks a row.
 Q-70 came up planning the source extensions (P4-13, split
-into six rows by P4-13a) and is the owner's: it decides how far the restriction of an Auto-sync round may open so that it
-reads his connectors. **P4-13e waits for it.** Q-93 came up building the three
+into six rows by P4-13a) and was answered on 2026-12-28 (under "Answered"), so P4-13e no longer waits. Q-93 came up building the three
 extensions of P4-13c, is the owner's, and blocks no row: it decides whether the upgrade turns them on for sources he already
 has. Q-73 to Q-75 came up building the declarative package (P7-01b) and are the
 owner's: they decide whether an extension's skill goes to an agent's folder, what happens when the files of one that
@@ -50,31 +49,18 @@ is the owner's, and takes the place of Q-67. Q-99 came up in the polish of the s
 decides whether the plan's step says "Goal" or "Objetivo". Q-103 came up building what a source reads (P4-13d), is the owner's, and
 blocks no row: it decides whether you still type a source's short name. Q-105 came up building Foco (P6-02b), is the owner's, and blocks no row: it
 decides whether he can change how much focus Brain plans in a day. Q-110 came up making Memória say what leaves (#407), is the
-owner's, and blocks no row: it decides what the mode without an LLM is called. Q-114 came up in the same work, is the owner's, and
-blocks no row: it decides whether turning memory off stops its server. Q-113 came up building the routines of the extensions made of
+owner's, and blocks no row: it decides what the mode without an LLM is called. Q-114 came up in the same work
+and was answered on 2026-12-28 (under "Answered"). Q-113 came up building the routines of the extensions made of
 files (P7-01e), is the owner's, and blocks no row: it decides whether each routine has a switch of its own on Rotina. Q-115 came up
 building the goals' export folders (P6-04), is the owner's, and blocks no row: it decides how many old versions stay. Q-111 came up
-building the import in the app (P9-01), is the owner's, and blocks P9-01d alone: it decides whether Brain runs Brain 2's program to
-compare the goals. Q-121 came up building the sources' skills (P4-13f), is the owner's, and blocks no row: it decides whether
+building the import in the app (P9-01) and was answered on 2026-12-28 (under "Answered"), so P9-01d no longer waits.
+Q-121 came up building the sources' skills (P4-13f), is the owner's, and blocks no row: it decides whether
 turning an extension on also writes its skill in the folder of an agent already connected. Q-122 (may the repair of a red
 `main` merge into it) was answered on 2026-12-28 (under "Answered").
-
-### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
-
-An agent tries a command, Brain stops it and asks you. When you answer "liberar sempre", Brain writes a rule, and the rule
-is wider than what the agent tried: for `git status --short` it is `Bash(git:*)`, which allows every `git` command, `git
-push` included. Until now no screen said so. The dialog, the option and the queue say it now, in words; how wide the rule
-is has not changed. A tool of a server (`mcp__github__get_issue`) is already only that tool.
-
-| Option | Trade-off |
-|---|---|
-| **A** For a program with subcommands, the program and its first word: `Bash(git status:*)`, as `./program word` already does | your yes covers what you read; the agent asks again for `git log` ← **recommended** |
-| **B** The whole program, as today: `Bash(git:*)` | fewer questions; one yes to `git status` also allows `git push` |
-| **C** Only the exact command: `Bash(git status --short)` | the least it can be; almost every new command asks |
-
-**Default until the owner answers:** B, as today, now said in the dialog. The rules already granted stay as they are under
-any answer. Each one is listed on the agent's page in Agentes, where Tirar takes it back, always; Desconectar takes them all
-(#138). "Desfazer a resposta" takes one back until the agent applies your answer.
+On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
+Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
+Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
+Q-61, Q-63, Q-64 and Q-68) keep their defaults.
 
 ### Q-44 Which machine runs the extension matrix under WSL2? (2026-12-24)
 
@@ -92,43 +78,7 @@ secret — and the runner itself is ready; the question is only where it execute
 **Default until the owner answers:** C — the runner and the hook are ready and nothing platform-bound was added; the
 matrix is green on macOS and Linux today, and the PR's scope table says Windows waits, without rounding it up.
 
-### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
-
-ADR-0003 class 3 names dropping **or reopening with a reason** as the gated, undoable owner act, and mandates that its
-inverse be declared. The Core's inverse of a reasoned drop, `actions.reopen`, is an owner act behind the `reason` gate.
-The P3-11a checklist mapped Trazer de volta (`o`) to Tarefas' Reabrir, and the review of PR #38 read `reinstate` as the
-same class of act — yet it shipped gate-less (`opportunities` question aside, this is the `processes` extension's
-command), because the Core's owner acts that change nothing but presence (`actions.park`,
-`settings.profile_update`) also declare no gate, and the autonomy boundary holds either way: an agent alone gets
-`gate_required`, a relay needs the owner's words, and the reason stays in the history only when he gave one.
-
-| Option | Trade-off |
-|---|---|
-| **A** `gate: :reason`, like `actions.reopen`: the dialog asks the motivo and keeps it in the event | matches ADR-0003's "reopen with a reason" and the checklist's mapping of `o`; one dialog more on a rare act ← **recommended** |
-| **B** Gate-less as shipped: the owner's click is his yes, no motivo asked | one step less; the return is recorded without his words, as park and profile_update are |
-
-**Default until the owner answers:** B, as shipped in P3-11a. The question's reading is ADR-0003 class 3 and the
-P3-11a checklist's open point 5 (`o` mapped to Reabrir); the autonomy boundary that holds meanwhile — an agent alone is
-refused `gate_required` and a relay must carry the owner's words — is tested in
-`test/integration/processes_writes_test.rb`.
-
-### Q-37 Which task builds "Aprovações retransmitidas"? (2026-12-18)
-
-ADR-0003 (Consequences, item 4) promises a setting under Configurações › Agentes, on by default, that limits relayed
-approvals to an allow-list of command classes. It is one of the mitigations of a prompt injection that persuades an
-agent to relay a fake "ok". The owner's pick C of `cfg-agentes` draws it as a card below the list. No plan task builds
-it: P4-01 built the relay scope and the quote, and P4-08 builds connecting agents. Until one does, every class the policy
-lets a relay reach is open to it, and each relayed act still keeps its quote and its undo.
-
-| Option | Trade-off |
-|---|---|
-| **A** A task of its own in Phase 4, after P4-08d: the allow-list in `Autonomy::Policy`, on by default, and the card on Agentes | the promised mitigation, soon, apart from connecting agents ← **recommended** |
-| **B** A fifth part of P4-08 (P4-08e) | lands with the screen it sits on; P4-08 grows past its split plan |
-| **C** With Auto-sync (P4-11), which hardens what agents may do | one task about agents' limits; later than A |
-| **D** Drop it: the quote, the drawer and undo are enough | nothing to build; ADR-0003 loses one of its four mitigations |
-
-**Default until the owner answers:** the card is left out of Agentes, and relayed approvals answer to the policy as
-they do now.
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-33 Where does memory sync live? (2026-12-15)
 
@@ -143,22 +93,6 @@ may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync mu
 | **D** The Core calls `Hindsight::Client` directly | the smallest change; the Core names a vendor, against N-02 |
 
 **Default until the owner answers:** A. Work continues on the default.
-
-### Q-35 Does Início's "Minhas abertas" count parked tasks? (2026-12-16)
-
-Início's number "Minhas abertas" counts the owner's open tasks with the parked ones (Depois) included, as Brain 2's
-Início does (`Cockpit#numbers`). It links to Tarefas filtered by Abertas (`?filtro=abertas`), whose KPI card counts and
-shows them without the parked ones, as Brain 2's Tarefas strip does (`Task::Board#hit?`). With a task in Depois, the
-number on Início is higher than the cards it opens. The other two numbers (Atrasadas, Me devem) match their filters.
-
-| Option | Trade-off |
-|---|---|
-| **A** Keep both counts as Brain 2 has them | nothing changes; the number and the page it opens can disagree by the tasks in Depois |
-| **B** Início's number leaves parked tasks out, like the Abertas card | the number always equals what it opens; Início no longer counts what Brain 2's Início counts ← **recommended** |
-| **C** The Abertas filter keeps parked tasks, and its card counts them | they agree; the Abertas card counts what Brain 2's strip does not, and the filter shows the Depois column |
-| **D** Início's number opens Tarefas with no filter | no count changes; the number lands on everything, not on what it counts |
-
-**Default until the owner answers:** A, as built (P2-05 and P2-06): neither count changes.
 
 ## Interpretations waiting for the owner's nod
 
@@ -187,6 +121,172 @@ They stand as accepted ADRs; a ruling still wins over any of them.
 on-demand copy is dropped), so there was nothing left to nod to.
 
 ## Answered
+
+### Q-35 Does Início's "Minhas abertas" count parked tasks? (2026-12-16)
+
+Início's number "Minhas abertas" counts the owner's open tasks with the parked ones (Depois) included, as Brain 2's
+Início does (`Cockpit#numbers`). It links to Tarefas filtered by Abertas (`?filtro=abertas`), whose KPI card counts and
+shows them without the parked ones, as Brain 2's Tarefas strip does (`Task::Board#hit?`). With a task in Depois, the
+number on Início is higher than the cards it opens. The other two numbers (Atrasadas, Me devem) match their filters.
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep both counts as Brain 2 has them | nothing changes; the number and the page it opens can disagree by the tasks in Depois |
+| **B** Início's number leaves parked tasks out, like the Abertas card | the number always equals what it opens; Início no longer counts what Brain 2's Início counts ← **recommended** |
+| **C** The Abertas filter keeps parked tasks, and its card counts them | they agree; the Abertas card counts what Brain 2's strip does not, and the filter shows the Depois column |
+| **D** Início's number opens Tarefas with no filter | no count changes; the number lands on everything, not on what it counts |
+
+**Default until the owner answers:** A, as built (P2-05 and P2-06): neither count changes.
+
+**Answer: B (owner, 2026-12-28):** "B", to "Não conta, e os dois números batem." E-20 is amended. The number leaves the parked tasks out on
+Início, in the JSON and in `brain_overview`.
+
+### Q-37 Which task builds "Aprovações retransmitidas"? (2026-12-18)
+
+ADR-0003 (Consequences, item 4) promises a setting under Configurações › Agentes, on by default, that limits relayed
+approvals to an allow-list of command classes. It is one of the mitigations of a prompt injection that persuades an
+agent to relay a fake "ok". The owner's pick C of `cfg-agentes` draws it as a card below the list. No plan task builds
+it: P4-01 built the relay scope and the quote, and P4-08 builds connecting agents. Until one does, every class the policy
+lets a relay reach is open to it, and each relayed act still keeps its quote and its undo.
+
+| Option | Trade-off |
+|---|---|
+| **A** A task of its own in Phase 4, after P4-08d: the allow-list in `Autonomy::Policy`, on by default, and the card on Agentes | the promised mitigation, soon, apart from connecting agents ← **recommended** |
+| **B** A fifth part of P4-08 (P4-08e) | lands with the screen it sits on; P4-08 grows past its split plan |
+| **C** With Auto-sync (P4-11), which hardens what agents may do | one task about agents' limits; later than A |
+| **D** Drop it: the quote, the drawer and undo are enough | nothing to build; ADR-0003 loses one of its four mitigations |
+
+**Default until the owner answers:** the card is left out of Agentes, and relayed approvals answer to the policy as
+they do now.
+
+**Answer: A (owner, 2026-12-28):** "A - Toggle para tudo que ele precisa, uma sessão exclusiva com todas as opções. Me dê 5 opções no
+protótipo". Ruling D-14. The task is P4-16: a switch for everything an agent may bring in his name, in a section of its own, on from the
+start. It is built after he picks one of five versions of that screen in the prototype. Until then relayed approvals answer to the
+policy as they do now.
+
+### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
+
+ADR-0003 class 3 names dropping **or reopening with a reason** as the gated, undoable owner act, and mandates that its
+inverse be declared. The Core's inverse of a reasoned drop, `actions.reopen`, is an owner act behind the `reason` gate.
+The P3-11a checklist mapped Trazer de volta (`o`) to Tarefas' Reabrir, and the review of PR #38 read `reinstate` as the
+same class of act — yet it shipped gate-less (`opportunities` question aside, this is the `processes` extension's
+command), because the Core's owner acts that change nothing but presence (`actions.park`,
+`settings.profile_update`) also declare no gate, and the autonomy boundary holds either way: an agent alone gets
+`gate_required`, a relay needs the owner's words, and the reason stays in the history only when he gave one.
+
+| Option | Trade-off |
+|---|---|
+| **A** `gate: :reason`, like `actions.reopen`: the dialog asks the motivo and keeps it in the event | matches ADR-0003's "reopen with a reason" and the checklist's mapping of `o`; one dialog more on a rare act ← **recommended** |
+| **B** Gate-less as shipped: the owner's click is his yes, no motivo asked | one step less; the return is recorded without his words, as park and profile_update are |
+
+**Default until the owner answers:** B, as shipped in P3-11a. The question's reading is ADR-0003 class 3 and the
+P3-11a checklist's open point 5 (`o` mapped to Reabrir); the autonomy boundary that holds meanwhile — an agent alone is
+refused `gate_required` and a relay must carry the owner's words — is tested in
+`test/integration/processes_writes_test.rb`.
+
+**Answer: B, and wider (owner, 2026-12-28):** "B - Tarefa também não devem precisar de motivo". Ruling D-12. Bringing a process back stays with no
+reason, and no act on a task requires one any more: Reabrir, Descartar and "Manter as duas" act at one press, with Desfazer. A reason
+an agent or the CLI gives is kept and shown. Decisions, documents, proposals and questions keep theirs: he spoke of tasks.
+
+### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
+
+An agent tries a command, Brain stops it and asks you. When you answer "liberar sempre", Brain writes a rule, and the rule
+is wider than what the agent tried: for `git status --short` it is `Bash(git:*)`, which allows every `git` command, `git
+push` included. Until now no screen said so. The dialog, the option and the queue say it now, in words; how wide the rule
+is has not changed. A tool of a server (`mcp__github__get_issue`) is already only that tool.
+
+| Option | Trade-off |
+|---|---|
+| **A** For a program with subcommands, the program and its first word: `Bash(git status:*)`, as `./program word` already does | your yes covers what you read; the agent asks again for `git log` ← **recommended** |
+| **B** The whole program, as today: `Bash(git:*)` | fewer questions; one yes to `git status` also allows `git push` |
+| **C** Only the exact command: `Bash(git status --short)` | the least it can be; almost every new command asks |
+
+**Default until the owner answers:** B, as today, now said in the dialog. The rules already granted stay as they are under
+any answer. Each one is listed on the agent's page in Agentes, where Tirar takes it back, always; Desconectar takes them all
+(#138). "Desfazer a resposta" takes one back until the agent applies your answer.
+
+**Answer: B (owner, 2026-12-28):** "B", to "Vale para o programa todo, como hoje." Ruling D-13. Nothing changes in what was built.
+
+### Q-70 May an Auto-sync round open its restriction to read your connectors? (2026-12-25)
+
+You ruled that a round's agent has Brain's tools **and** the read connectors allowed on Fontes, with no shell (F-08). Today
+it has Brain's tools alone. Brain starts Claude Code with `--strict-mcp-config`, and Claude Code's own help (2.1.345) says
+that this flag uses only the servers Brain names, "ignoring all other MCP configurations". Your Slack, Jira, Granola and
+Google connectors live in your claude.ai account, not in Brain's file, so a round most likely cannot see them. Naming
+their tools would not be enough: the flag itself would have to go, and that flag is part of what protects you.
+
+**The risk of taking it off.** The agent would load every server you have, not only the ones a round needs.
+
+- `dontAsk` refuses each tool that is not allowed, but your own Claude Code settings may already allow one that writes,
+  such as sending a Slack message. That permission, given for when you are present, could then count in a run where nobody
+  is.
+- What a round reads (messages, cards, transcripts) is written by other people, and a text can try to steer the agent. A
+  writing tool within reach is what would turn such a text into an act.
+
+**What is unproven.** None of this was run live: the lane that planned it may not use your connectors.
+
+- That the flag hides the claude.ai connectors is read from the help and from one outside measurement. P0-07 saw the
+  connectors work in a restricted run whose recorded flags do not include this one
+  ([`../reports/google-connector.md`](../reports/google-connector.md) §7).
+- That `--setting-sources ""` keeps your own permissions out, and still loads the connectors, is a guess.
+- The names of the Slack, Jira, Granola and Gmail tools come from documents, not from a run.
+
+**A possible bug on `main`, unverified.** The door runs (`app/models/doors/agent_run.rb`) and the connection check of
+Conexões (`app/models/connections/kinds.rb`) start the agent with the same flag. If it hides the connectors, they may not
+see your Google connector either. It was not tried live, and P4-13 does not change it. Whatever you answer here decides
+that repair too. It now has a user: sending an export to Drive (P6-03d) is built and tested with a false agent only, and a real
+send probably fails for this reason, saying that nothing confirms what it did. Nobody should take it for working before the hand
+check in [`checklists/P6-03.md`](checklists/P6-03.md).
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep today's restriction. A round reads no connector; your agent reads the sources when you are with it | nothing opens. P4-13e waits. A round names the Slack, Jira, Gmail and Calendar sources it did not read, and its agent step fails when it read none of them; **it never says a Drive or Granola source went unread**, and with only those on Fontes the step passes, saying there was no source to read ← **recommended** |
+| B Take the flag off only in runs that need a connector, keep your settings out of them (`--setting-sources ""`), and refuse the known writing tools by name | rounds read your sources; it rests on the two unproven points, so one run with you watching comes first; a new writing tool is not on the list of refused ones |
+| C Take the flag off, but in a Claude Code folder of Brain's own, where you sign in once and allow nothing | your permissions and other servers are not there at all; one more sign-in for you, and the claude.ai connectors still come whole, the writing tools included, held by `dontAsk` alone |
+| D Keep the flag, and name each connector's server in Brain's own file | the strictest that reads; each server needs a sign-in of its own from the agent, outside your claude.ai account, and none was tried; for Google it goes against ADR-0007 |
+
+**Recommendation: A.** Opening what an unattended agent can reach is yours to decide, and what B, C and D stand on has not
+been seen working. **Default until the owner answers: A.** The restriction stays exactly as it is, and P4-13e is not built:
+its row's Forma is `owner`, which the work list holds, and becomes `code` in the PR that records the answer. The other parts
+of P4-13 do not wait.
+
+**Answer: B (owner, 2026-12-28):** "B", to "Sim, bloqueando as ferramentas de escrita conhecidas. Antes, precisa de um teste com você olhando,
+porque a proteção ainda não foi provada." F-08 is amended. P4-13e is built on B with the fake agent, and no round reads by a connector
+until P4-13g, a run with him watching, has shown both unproven points. It decides the repair of the door runs and of the connection check too.
+
+### Q-111 May Brain run Brain 2's program to compare the goals? (2026-12-26)
+
+The check report shows each goal with its progress and health as Brain 3 works them out. Brain 2 works them out in its own way when it
+runs and does not write them in its history, so showing its numbers beside means running its program, which is in the folder you point
+to. The rest of the report needs nothing of the kind.
+
+| Option | Trade-off |
+|---|---|
+| **A** Run it on a temporary copy of the plan and the history, never on your folder, and only after your yes | the two numbers side by side, which is what tells you to trust the switch; it runs a program from that folder, and needs Python ← **recommended** |
+| **B** Show only what Brain 2 last wrote in its own pages, with its date | runs nothing; the numbers may be days old and differ for that reason alone |
+| **C** Never: Brain 3's numbers alone | the simplest; you compare by eye with Brain 2 open beside |
+
+**Default until the owner answers:** C is what P9-01b ships, and the report says so in words. P9-01d is built on A.
+
+**Answer: A (owner, 2026-12-28):** "A - Já tem o meu Sim. Depois que a importação bater, pode apagar a cópia temporária." C-07 is amended. His yes
+stands, so P9-01d asks for none again. The temporary copy is deleted once the import matches.
+
+### Q-114 Should turning memory off also stop its server? (2026-12-26)
+
+When you choose "nenhuma", or turn the memory extension off, Brain stops using the memory server, and the server goes on running
+in the background, as it always did. If it was created to use a provider outside (OpenAI's vectors, say), what it had
+received and not finished can still go there. Today the pages say exactly that, and nothing stops it.
+
+| Option | Trade-off |
+|---|---|
+| A leave it running, and say so (today) | coming back is instant; it uses the computer's memory for nothing, and what it had queued can still leave |
+| **B** stop it, keeping its data | nothing more leaves and the computer gets its memory back; turning memory on has to start it again first ← **recommended** |
+| C ask each time: "parar também o servidor?" | you decide with the case in front of you; one more question on a button that has none |
+
+**Recommendation: B.** **Default until the owner answers: A, with the words that say so, built with #407.** If B: one job that stops
+Brain's own container, started by "nenhuma" and by turning the extension off, and the words change with it.
+
+**Answer: A (owner, 2026-12-28):** "A", to "Continua rodando." Ruling H-09. Nothing changes in what was built, and the pages go on saying it.
 
 ### Q-122 When `main` is red, may its repair merge? (2026-12-28)
 
@@ -861,6 +961,8 @@ server for a few minutes and has no Desfazer (Q-48).
 **Recommendation: A.** **Default until the owner answers: A, built in P5-10h** (the command's birth; the refusal for
 "nothing to update" comes before the dialog, from the starter).
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-48 After a successful update, does Brain offer a way back? (2026-12-25)
 
 The previous image stays on the machine and the archives stay until the next update. Going back means restoring the
@@ -875,6 +977,8 @@ banks as they were at the update — losing what was written to the memory since
 **Recommendation: A.** A failed update restores by itself inside its own run; a successful one is not undone.
 **Default until the owner answers: A, built in P5-10g** (the job keeps the archives and says where they are; the
 command's `irreversible:` reason is P5-10h's).
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-49 When an update fails and the previous image does not come up either, what may Brain do? (2026-12-25)
 
@@ -934,6 +1038,8 @@ Doc rewritten in place (J-09), so the undo has to write the previous version bac
 
 **Recommendation: A.** **Default until the owner answers: A, built in P6-03d**, behind the `exact_payload` gate again
 (spec/06 §2).
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-53 Where does an installed declarative extension live, and does the sample ship? (2026-12-25)
 
@@ -1020,6 +1126,8 @@ The step asks who the owner is and when he works.
 
 **Default until the owner answers: A, built by P8-04a.** If not A: a small change in the step and its tests.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-60 What reminds the owner of a setup he left unfinished? (2026-12-25)
 
 "Sair e continuar depois" goes to Início, and nothing sends him back by force. The app's icon is no reminder: with a tab of
@@ -1055,6 +1163,8 @@ N-09 checks the extensions; nothing says what they read.
 
 **Default until the owner answers: A, built by P8-04d.** If not A: P8-04d only.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-63 What happens to an extension he unchecks that is already on? (2026-12-25)
 
 He may come back to "O que você quer usar" later.
@@ -1088,6 +1198,8 @@ The step A máquina lets him turn the start at login off.
 
 **Default until the owner answers: A, built by P8-04j.** If not A: P8-04j only. C cannot be told from a reload.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-66 How is the plan's tree approved? (2026-12-25)
 
 The tree of goals, projects and deliverables is a structural gate.
@@ -1098,6 +1210,8 @@ The tree of goals, projects and deliverables is a structural gate.
 - D Each becomes a proposal in Revisão
 
 **Default until the owner answers: A, built by P8-04h.** If not A: P8-04h only.
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-67 Where does the agent's draft of the plan wait? (2026-12-25)
 
@@ -1123,49 +1237,6 @@ When the memory install fails, he can copy a report to ask for help.
 
 **Default until the owner answers: A, built by P8-04e.** If not A: P8-04e only. D could carry his own text.
 
-### Q-70 May an Auto-sync round open its restriction to read your connectors? (2026-12-25, blocks P4-13e)
-
-You ruled that a round's agent has Brain's tools **and** the read connectors allowed on Fontes, with no shell (F-08). Today
-it has Brain's tools alone. Brain starts Claude Code with `--strict-mcp-config`, and Claude Code's own help (2.1.345) says
-that this flag uses only the servers Brain names, "ignoring all other MCP configurations". Your Slack, Jira, Granola and
-Google connectors live in your claude.ai account, not in Brain's file, so a round most likely cannot see them. Naming
-their tools would not be enough: the flag itself would have to go, and that flag is part of what protects you.
-
-**The risk of taking it off.** The agent would load every server you have, not only the ones a round needs.
-
-- `dontAsk` refuses each tool that is not allowed, but your own Claude Code settings may already allow one that writes,
-  such as sending a Slack message. That permission, given for when you are present, could then count in a run where nobody
-  is.
-- What a round reads (messages, cards, transcripts) is written by other people, and a text can try to steer the agent. A
-  writing tool within reach is what would turn such a text into an act.
-
-**What is unproven.** None of this was run live: the lane that planned it may not use your connectors.
-
-- That the flag hides the claude.ai connectors is read from the help and from one outside measurement. P0-07 saw the
-  connectors work in a restricted run whose recorded flags do not include this one
-  ([`../reports/google-connector.md`](../reports/google-connector.md) §7).
-- That `--setting-sources ""` keeps your own permissions out, and still loads the connectors, is a guess.
-- The names of the Slack, Jira, Granola and Gmail tools come from documents, not from a run.
-
-**A possible bug on `main`, unverified.** The door runs (`app/models/doors/agent_run.rb`) and the connection check of
-Conexões (`app/models/connections/kinds.rb`) start the agent with the same flag. If it hides the connectors, they may not
-see your Google connector either. It was not tried live, and P4-13 does not change it. Whatever you answer here decides
-that repair too. It now has a user: sending an export to Drive (P6-03d) is built and tested with a false agent only, and a real
-send probably fails for this reason, saying that nothing confirms what it did. Nobody should take it for working before the hand
-check in [`checklists/P6-03.md`](checklists/P6-03.md).
-
-| Option | Trade-off |
-|---|---|
-| **A** Keep today's restriction. A round reads no connector; your agent reads the sources when you are with it | nothing opens. P4-13e waits. A round names the Slack, Jira, Gmail and Calendar sources it did not read, and its agent step fails when it read none of them; **it never says a Drive or Granola source went unread**, and with only those on Fontes the step passes, saying there was no source to read ← **recommended** |
-| B Take the flag off only in runs that need a connector, keep your settings out of them (`--setting-sources ""`), and refuse the known writing tools by name | rounds read your sources; it rests on the two unproven points, so one run with you watching comes first; a new writing tool is not on the list of refused ones |
-| C Take the flag off, but in a Claude Code folder of Brain's own, where you sign in once and allow nothing | your permissions and other servers are not there at all; one more sign-in for you, and the claude.ai connectors still come whole, the writing tools included, held by `dontAsk` alone |
-| D Keep the flag, and name each connector's server in Brain's own file | the strictest that reads; each server needs a sign-in of its own from the agent, outside your claude.ai account, and none was tried; for Google it goes against ADR-0007 |
-
-**Recommendation: A.** Opening what an unattended agent can reach is yours to decide, and what B, C and D stand on has not
-been seen working. **Default until the owner answers: A.** The restriction stays exactly as it is, and P4-13e is not built:
-its row's Forma is `owner`, which the work list holds, and becomes `code` in the PR that records the answer. The other parts
-of P4-13 do not wait.
-
 ### Q-73 Does an extension's skill go to the agent's folder? (2026-12-25)
 
 A skill is a text your agent follows. One that comes in an extension was written by somebody else, or by an agent. Brain
@@ -1178,6 +1249,8 @@ by itself.
 | B Only served when the agent asks | nothing of an extension in the agent's folder; an agent that does not read prompts never sees it |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P7-01b.**
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-74 The files of an extension that is on changed. What happens to it? (2026-12-25)
 
@@ -1194,6 +1267,8 @@ files are not the same.
 today, a skill that came later included. What P7-06 installs over an extension that is on goes by the same rule. A change is
 read at the next start, and what an agent already has in its folder stays as it was until you press Conectar again.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-75 Who turns on a package that brings a skill? (2026-12-25)
 
 A skill in a package is a text by somebody else that your agent will follow. You ruled that you may approve on the page, in the
@@ -1209,6 +1284,8 @@ would relay your yes is the one that will follow the text, and what you say yes 
 **Recommendation: A.** **Default until the owner answers: A, built in P7-01b.** An extension that brings no skill is turned on
 as before.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-78 On Windows, does Brain start with Windows, or with WSL? (2026-12-25)
 
 "Iniciar o Brain com o sistema" registers Brain in the Linux that WSL2 runs. Windows does not open WSL2 by itself when you log
@@ -1222,6 +1299,8 @@ in: Brain starts when something opens it, the Brain 3 icon included.
 **Recommendation: A.** **Default until the owner answers: A, built in P8-04f.** If B: a row of its own, after P8-08 has a
 Windows machine to try it on.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-91 Where does the agent's draft of the plan wait, now that an artifact would go to memory? (2026-12-26, replaces Q-67)
 
 He describes his goals or uploads a file, and the agent drafts the tree. Q-67 recommended keeping the draft as the artifact of what he
@@ -1234,6 +1313,8 @@ document has only one, so Pedir de novo would have nowhere to go.
 - D Only on the page: closing the window loses it
 
 **Default until the owner answers: A, built by P8-04i.** If B or D: P8-04i's `Setup::PlanDraft` only. If C: a migration row first.
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-93 Do Slack, Jira and Granola come on by themselves for the sources you already have? (2026-12-26)
 
@@ -1251,6 +1332,8 @@ Importing from Brain 2 is another case: it turns on the extensions of the source
 
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13c.** If B or C: a small row of its own.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-99 In Goals e projetos, does the setup say "Goal" or "Objetivo"? (2026-12-26)
 
 The legend of the plan's step is your text, "Goal · objetivo grande → Projeto · como chegar lá → Entregável · o que sai pronto". The
@@ -1264,6 +1347,8 @@ fields right under it say "Objetivo", as the rest of Brain does, so the same thi
 
 **Recommendation: A.** **Default until the owner answers: A, what is on `main`.** If B or C: a change of words in
 `config/locales/pt-BR/setup.yml` and the tests that quote them.
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-103 Do you still type a source's short name? (2026-12-26)
 
@@ -1279,6 +1364,8 @@ A source now says what to read in your words ("o canal dos sócios"), and Fontes
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13d.** If B or C: a small change to Nova fonte and to the
 setup's step; the sources you have keep their names.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-105 Do you want to change how much focus Brain plans in a day? (2026-12-26)
 
 Foco works your week out with Brain 2's numbers: at most 3 hours of focus a day, blocks of 30 minutes to 2 hours, and 10 minutes
@@ -1292,6 +1379,8 @@ free beside each commitment. You can move or resize any block, but the next Reca
 | D A number for each shift | the night shift can have less focus than the morning; the most to fill in |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P6-02b.** If B: a small row of its own.
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-110 What is the memory mode without an LLM called, now that part of it can run outside? (2026-12-26)
 
@@ -1308,6 +1397,8 @@ the name was not true. The card now says what leaves and to where, in every mode
 **Recommendation: A.** **Default until the owner answers: A, built with #407.** If B or C: one word in `config/locales/pt-BR.yml`
 (B also asks what leaves) and the tests that quote it.
 
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
 ### Q-113 Does each extension's routine have a switch of its own on Rotina? (2026-12-26)
 
 An extension may add a step to Auto-sync: a check it does by itself on each round. Today a step stops when you turn its extension
@@ -1321,20 +1412,7 @@ off, or when you turn Auto-sync off. There is no way to keep the extension and s
 **Recommendation: A**, since a step of these extensions can only read today, so it costs you nothing to leave it on. **Default until the owner answers: A, built in P7-01e.** If B:
 a new control on Rotina, drawn in the prototype first, for the steps of every extension.
 
-### Q-114 Should turning memory off also stop its server? (2026-12-26)
-
-When you choose "nenhuma", or turn the memory extension off, Brain stops using the memory server, and the server goes on running
-in the background, as it always did. If it was created to use a provider outside (OpenAI's vectors, say), what it had
-received and not finished can still go there. Today the pages say exactly that, and nothing stops it.
-
-| Option | Trade-off |
-|---|---|
-| A leave it running, and say so (today) | coming back is instant; it uses the computer's memory for nothing, and what it had queued can still leave |
-| **B** stop it, keeping its data | nothing more leaves and the computer gets its memory back; turning memory on has to start it again first ← **recommended** |
-| C ask each time: "parar também o servidor?" | you decide with the case in front of you; one more question on a button that has none |
-
-**Recommendation: B.** **Default until the owner answers: A, with the words that say so, built with #407.** If B: one job that stops
-Brain's own container, started by "nenhuma" and by turning the extension off, and the words change with it.
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-115 How many old versions of a goal's export does Auto-sync keep? (2026-12-27)
 
@@ -1351,19 +1429,7 @@ so that Desfazer can bring it back. Each is about 219 KB, and Brain deletes none
 **Recommendation: A.** **Default until the owner answers: A, built in P6-04.** If B: a small row of its own. If C: a line in
 `Export::Refresh`.
 
-### Q-111 May Brain run Brain 2's program to compare the goals? (2026-12-26)
-
-The check report shows each goal with its progress and health as Brain 3 works them out. Brain 2 works them out in its own way when it
-runs and does not write them in its history, so showing its numbers beside means running its program, which is in the folder you point
-to. The rest of the report needs nothing of the kind.
-
-| Option | Trade-off |
-|---|---|
-| **A** Run it on a temporary copy of the plan and the history, never on your folder, and only after your yes | the two numbers side by side, which is what tells you to trust the switch; it runs a program from that folder, and needs Python ← **recommended** |
-| **B** Show only what Brain 2 last wrote in its own pages, with its date | runs nothing; the numbers may be days old and differ for that reason alone |
-| **C** Never: Brain 3's numbers alone | the simplest; you compare by eye with Brain 2 open beside |
-
-**Default until the owner answers:** C is what P9-01b ships, and the report says so in words. P9-01d is built on A.
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
 
 ### Q-121 When you turn on an extension, does its skill go by itself to the agents already connected? (2026-12-27)
 
@@ -1379,3 +1445,5 @@ before the one that turns the extensions on, so that copy is usually missing at 
 | C As A, and Saúde warns while one is missing | harder to miss; one more warning for something that still works through the prompts |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13f.** If B or C: a small row of its own.
+
+**Shown to the owner on 2026-12-28 with what was built; he changed nothing.**

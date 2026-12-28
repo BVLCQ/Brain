@@ -129,10 +129,12 @@ How to change it:
 | P4-13b | 4 | Source extensions, part b: the source-kind contract, `google`'s four kinds and `git_repos`' `github` ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a | G-03, G-07, N-02 |
 | P4-13c | 4 | Source extensions, part c: `slack`, `jira` and `granola`, and the Core's own list of kinds gone ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C, sozinho A | P4-13b | G-03, G-07, N-02 |
 | P4-13d | 4 | Source extensions, part d: what a source reads — on Fontes, in the setup, in the agent's list and in the import ([checklist](checklists/P4-13.md)) | UI | Sim — cfg-fontes C | P4-13a P4-13c | G-03 |
-| P4-13e | 4 | Source extensions, part e: the read tools of the round's agent. **Waits for the owner's answer to Q-70** ([QUESTIONS](QUESTIONS.md)): Forma is `owner` until then, and `code` once he answers ([checklist](checklists/P4-13.md)) | owner | — | P4-13c | F-08, G-03, L-11 |
+| P4-13e | 4 | Source extensions, part e: the read tools of the round's agent, on Q-70's answer B: the known writing tools refused by name; built with the fake agent and off, until P4-13g ([checklist](checklists/P4-13.md)) | code | — | P4-13c | F-08, G-03, L-11 |
 | P4-13f | 4 | Source extensions, part f: each source's skill, and `brain skill install` by what is on ([checklist](checklists/P4-13.md)) | code | — | P4-13d | F-07, G-07, N-02 |
+| P4-13g | 4 | OWNER: one round reading by his connectors with him watching, which shows the two unproven points of Q-70, and then turning it on ([checklist](checklists/P4-13.md)) | owner | — | P4-13e | F-08, D-10 |
 | P4-14 | 4 | The extension matrix in CI ([checklist](checklists/P4-14.md)) | code | — | P3-02 P1-07 P4-12 | N-07, N-10 |
-| P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-04a P4-04b P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-12 P4-13a P4-13b P4-13c P4-13d P4-13e P4-13f P4-14 P4-07b P4-08d P4-09b P4-11b | G-01 |
+| P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-04a P4-04b P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-12 P4-13a P4-13b P4-13c P4-13d P4-13e P4-13f P4-14 P4-07b P4-08d P4-09b P4-11b P4-16 | G-01 |
+| P4-16 | 4 | Limites do que um agente traz em seu nome: a switch for each thing, in a section of its own, on from the start. **Waits for the owner's pick** of the prototype's new screen (five versions, P-01): Forma is `owner` until then, and `UI` once he picks | owner | — | P4-08d | D-14, D-06, P-01 |
 | P5-01 | 5 | The runtime contract | code | — | P3-06 P0-05 P1-05 | B-04, B-10, H-03 |
 | P5-02 | 5 | Client | code | — | P1-16 | J-07 |
 | P5-03 | 5 | Banks, routing and sync | code | — | P5-02 | H-01, H-02, H-04 |
@@ -223,7 +225,7 @@ How to change it:
 | P9-01a | 9 | Import in the app: the folder read and never written, what is in it, and an import bound to what was seen ([checklist](checklists/P9-01.md)) | code | — | P1-20 | C-07, C-08, N-02 |
 | P9-01b | 9 | Import in the app: the ways in, the gate, the live job into a Brain with no records, the report ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01a P8-04a | C-07, C-08, O-04 |
 | P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |
-| P9-01d | 9 | Import in the app: Brain 2's own numbers for the goals in the report (Q-111, [checklist](checklists/P9-01.md)) | UI | Sim — imp-relatorio D | P9-01b | C-07 |
+| P9-01d | 9 | Import in the app: Brain 2's own numbers for the goals in the report (Q-111 A: on a temporary copy, deleted once the import matches; his yes is given, [checklist](checklists/P9-01.md)) | UI | Sim — imp-relatorio D | P9-01b | C-07 |
 | P9-02 | 9 | Settings and secrets ([checklist](checklists/P9-02.md)) | code | — | P9-01b | B-12, M-05 |
 | P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P7-07 | B-10, C-07, H-02, N-08 |
 | P9-04 | 9 | OWNER: user 1 | owner | — | P9-03 | A-06 |
