@@ -4,10 +4,10 @@ require "open3"
 require "socket"
 
 # script/ci-tested lets `test-main` skip a gate, so it says true for one answer alone: this commit's own `CI / test
-# (pull_request)` and the two jobs behind it, each green because it ran (A-20). Every doubt is false, and none is red.
+# (pull_request)`, green because it ran (A-20). Every doubt is false, and none is red.
 class CiTestedTest < ActiveSupport::TestCase
   SHA = "a" * 40
-  CONTEXTS = [ "CI / suite (pull_request)", "CI / system (pull_request)", "CI / test (pull_request)" ].freeze
+  CONTEXT = "CI / test (pull_request)"
 
   test "is true for the commit that passed as a pull request's head" do
     assert_equal "tested=true\n", ask(statuses("success"))
@@ -17,13 +17,8 @@ class CiTestedTest < ActiveSupport::TestCase
     %w[pending failure error warning skipped].each { |state| assert_equal "tested=false\n", ask(statuses(state)), state }
   end
 
-  test "is false when any one of the three jobs is red, missing or was skipped" do
-    CONTEXTS.each_index do |at|
-      assert_equal "tested=false\n", ask(changed(at) { it.merge(status: "failure", description: "Failing after 9m") }), CONTEXTS[at]
-      assert_equal "tested=false\n", ask(changed(at) { it.merge(description: "Has been skipped") }), CONTEXTS[at]
-      assert_equal "tested=false\n", ask(changed(at) { it.except(:description) }), CONTEXTS[at]
-      assert_equal "tested=false\n", ask(changed(at) { it.merge(context: "another") }), CONTEXTS[at]
-    end
+  test "is false when the job was skipped, which Forgejo shows as a success" do
+    [ "Has been skipped", "", nil ].each { |said| assert_equal "tested=false\n", ask(described(said)), said.inspect }
   end
 
   test "is false when no pull request tested the commit, whatever else is green on it" do
@@ -52,11 +47,9 @@ class CiTestedTest < ActiveSupport::TestCase
   end
 
   private
-    def statuses(state) = { sha: SHA, statuses: CONTEXTS.map { { context: it, status: state, description: "Successful in 9m1s" } } }
+    def statuses(state) = { sha: SHA, statuses: [ { context: CONTEXT, status: state, description: "Successful in 9m1s" } ] }
 
-    def changed(at, &change)
-      statuses("success").tap { |answer| answer[:statuses][at] = change.call(answer[:statuses][at]) }
-    end
+    def described(said) = statuses("success").tap { it[:statuses].first[:description] = said }
 
     def ask(answer, code: "200 OK", **env)
       body = answer.is_a?(String) ? answer : answer.to_json

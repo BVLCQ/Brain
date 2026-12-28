@@ -6,8 +6,8 @@
 #   script/ci-tested      prints `tested=true` or `tested=false`, and why on stderr
 #
 # A rebase merge of a PR that is level with `main` lands the very commit CI tested, so `test-main` would only repeat
-# it. The proof is the commit's own statuses, same SHA and same files: `CI / test (pull_request)` and the two jobs it
-# stands for, each green because it ran. Forgejo gives a skipped job a green status too, and only its description says
+# it. The proof is the commit's own latest `CI / test (pull_request)` status, same SHA and same files, green because the
+# job ran. Forgejo gives a skipped job a green status too, and only its description says
 # so ("Has been skipped"), so a skipped one is no proof. Anything else (a
 # commit no PR tested, a run started by hand, an answer that is missing, slow or malformed) is `false`: the whole gate
 # runs. It never exits red for a doubt, and never says true for one.
@@ -18,7 +18,7 @@ require "json"
 require "net/http"
 require "uri"
 
-CONTEXTS = %w[suite system test].map { "CI / #{it} (pull_request)" }.freeze
+CONTEXT = "CI / test (pull_request)"
 
 def answer(tested, why)
   warn "ci-tested: #{why}"
@@ -38,12 +38,10 @@ begin
 
   body = JSON.parse(response.body)
   answer false, "the answer is about another commit" unless body["sha"] == sha
-  CONTEXTS.each do |context|
-    status, *others = Array(body["statuses"]).select { it["context"] == context }
-    answer false, "no single `#{context}` on #{sha[0, 8]}" if status.nil? || others.any?
-    answer false, "`#{context}` is #{status["status"]} on #{sha[0, 8]}" unless status["status"] == "success"
-    answer false, "`#{context}` did not run on #{sha[0, 8]}" unless status["description"].to_s.start_with?("Successful")
-  end
+  status, *others = Array(body["statuses"]).select { it["context"] == CONTEXT }
+  answer false, "no single `#{CONTEXT}` on #{sha[0, 8]}" if status.nil? || others.any?
+  answer false, "`#{CONTEXT}` is #{status["status"]} on #{sha[0, 8]}" unless status["status"] == "success"
+  answer false, "`#{CONTEXT}` did not run on #{sha[0, 8]}" unless status["description"].to_s.start_with?("Successful")
 
   answer true, "#{sha[0, 8]} passed the whole gate on its PR: the same commit is not tested twice"
 rescue StandardError => error

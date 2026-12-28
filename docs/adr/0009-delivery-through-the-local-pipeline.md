@@ -191,11 +191,12 @@ Brain differs from the platform's other apps in four ways:
       *Amended 2026-12-28:* the gate is two jobs, one after the other, because at 60 minutes the runner cut two PRs with
       no unit test red: `gmt3` runs the suite in its second zone, then `test` runs all the rest and is red unless `gmt3`
       succeeded. The names the platform reads, and what each stands for, are the same, and no test runs less.
-      *Amended 2026-12-28 (A-20):* everything runs once, on the PR. `suite` and `system` run side by side and `test` is
-      red unless both succeeded; the suite runs in one zone, `Etc/GMT+3`. On `main`, `test-main` runs no test when the
-      pushed commit is the very one that carries a green `CI / test (pull_request)`: `script/ci-tested` asks Forgejo for
-      that commit's own statuses (`test`, `suite` and `system`, each green because it ran, not skipped), and any doubt
-      runs the whole gate. A status can be posted by whoever may write to the
+      *Amended 2026-12-28 (A-20):* everything runs once, on the PR, in one job, `test`: the suite in one zone,
+      `Etc/GMT+3`, then the system tests in four processes, which run also after a red. The first layout had `suite` and
+      `system` side by side and `test` as their verdict; the verdict waited 25 minutes for a slot of the runner. On
+      `main`, `test-main` runs no test when the pushed commit is the very one that carries a green `CI / test
+      (pull_request)`: `script/ci-tested` asks Forgejo for that commit's own status, green because the job ran and was
+      not skipped, and any doubt runs the whole gate. A status can be posted by whoever may write to the
       repository, which is what branch protection already trusts to merge.
     - **The lane's push gate.** `bin/lane` looks up a Postgres Keychain item and stops without it. A `sqlite` entry
       skips that lookup.

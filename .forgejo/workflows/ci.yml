@@ -1,10 +1,10 @@
 # CI on Brain's own Forgejo runner (A-12, A-20, ADR-0009 §5): every gate a PR must pass, once, in the job container.
 #
-# On a PR, two jobs side by side, then the verdict: `suite` (every step of bin/ci but the browser's) and `system` (the
-# system tests, in four processes). `test` is the one status that stands for both: it runs whatever became of them, and
-# is red unless both succeeded. It must never be skipped, since Forgejo gives a skipped job a green status. It is named
-# for the platform's merge check (ADR-0009 §10): `test` on a PR, `test-main` on main. Branch protection requires
-# `CI / test (pull_request)`, next to the data gate and the reviewer.
+# On a PR, one job, `test`: every step of bin/ci but the browser's, then the system tests in four processes, which run
+# also when the first part is red, so that one run tells everything there is to fix. One job and one slot of the runner:
+# two jobs and a verdict took three turns in its queue, and the verdict, one second long, waited 25 minutes for its own.
+# It is named for the platform's merge check (ADR-0009 §10): `test` on a PR, `test-main` on main. Branch protection
+# requires `CI / test (pull_request)`, next to the data gate and the reviewer.
 #
 # On main nothing is tested again: `test-main`, which the deployer waits for, finds that this very commit passed as a
 # PR's head (script/ci-tested) and is green in seconds. A commit that CI never saw as it is, or any doubt, runs it all.
@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 jobs:
-  suite:
+  test:
     if: github.event_name == 'pull_request'
     runs-on: ci
     timeout-minutes: 60 # the runner's own limit, whatever is written here
@@ -69,51 +69,10 @@ jobs:
       - name: bin/ci
         uses: ./.forgejo/actions/bin-ci # zizmor: ignore[self-repository] Forgejo has no `$/` form
 
-  system:
-    if: github.event_name == 'pull_request'
-    runs-on: ci
-    timeout-minutes: 60 # the runner's own limit, whatever is written here
-    container:
-      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
-      credentials:
-        username: ${{ vars.REGISTRY_USER }}
-        password: ${{ secrets.REGISTRY_TOKEN }}
-      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
-    steps:
-      - name: Runner facts
-        run: |
-          ruby --version
-          chromium --version
-          nproc
-
-      - name: Checkout
-        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
-          persist-credentials: false
-
+      # Never forgiven and never off: it runs whether the step before was green or red, and the job is red if either was.
       - name: The system tests
+        if: success() || failure()
         uses: ./.forgejo/actions/system-tests # zizmor: ignore[self-repository] Forgejo has no `$/` form
-
-  test:
-    needs: [suite, system]
-    if: always() && github.event_name == 'pull_request'
-    runs-on: ci
-    timeout-minutes: 60 # the runner's own limit, whatever is written here
-    container:
-      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
-      credentials:
-        username: ${{ vars.REGISTRY_USER }}
-        password: ${{ secrets.REGISTRY_TOKEN }}
-      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
-    steps:
-      - name: The suite and the system tests passed
-        env:
-          SUITE: ${{ needs.suite.result }}
-          SYSTEM: ${{ needs.system.result }}
-        run: |
-          echo "suite: $SUITE, system: $SYSTEM"
-          [ "$SUITE" = success ] && [ "$SYSTEM" = success ]
 
   test-main:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
