@@ -20,9 +20,10 @@ class Counts
     keys.to_h { |key| [ key, public_send(key) ] }
   end
 
-  # Brain 2's `mine_open`: open, the owner's and on his list. In Brain a task on `mine` is always the owner's
-  # (Task::Listable), parked ones included, as Brain 2 counts them.
-  def mine_open = mine.size
+  # Open, on the owner's list and not put off (Q-35, B): what Tarefas shows under Abertas (Task::Board#hit?), so the number
+  # is what it opens. Brain 2's `mine_open` counted the parked ones too; `mine_no_due`,
+  # `mine_no_effort` and `mine_blocked` still count them, as it did.
+  def mine_open = mine.count { |task| !task.parked? }
 
   def mine_overdue = mine.count(&:late?)
 

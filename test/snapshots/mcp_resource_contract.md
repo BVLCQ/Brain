@@ -12,7 +12,7 @@ As ferramentas de leitura mantêm as saídas do Brain 2. Cada uma recebe só os 
 
 ### `brain_overview`
 
-Panorama: goals com progresso e saúde, contagens, agenda de 7 dias, o que aguarda o dono.
+Panorama: goals com progresso e saúde, contagens, agenda de 7 dias, o que aguarda o dono. Nas contagens, mine_open deixa de fora as tarefas em Depois; mine_no_due, mine_no_effort e mine_blocked as contam.
 
 - escopo read · leitura
 - Parâmetros: nenhum

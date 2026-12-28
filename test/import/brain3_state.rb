@@ -195,6 +195,7 @@ class Brain3State
     end
 
     def view_model
-      { "counts" => Cockpit.new.numbers.transform_keys(&:to_s) }
+      # Brain 2's `mine_open` has the parked ones, which Início leaves out (counts-mine-open, Q-35): what was imported is told by its count.
+      { "counts" => Cockpit.new.numbers.merge(mine_open: Task.active.mine.count).transform_keys(&:to_s) }
     end
 end

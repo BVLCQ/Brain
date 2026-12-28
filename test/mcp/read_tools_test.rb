@@ -19,7 +19,7 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_equal %w[ today counts goals agenda_7d proposals focus ], body.keys
     assert_equal "2026-12-14", body["today"]
     assert_equal Counts::KEYS.map(&:to_s), body["counts"].keys
-    assert_equal({ "mine_open" => 4, "mine_overdue" => 1, "waiting_open" => 1, "outbox_pending" => 0, "feedback_pending" => 0 }, body["counts"].slice("mine_open", "mine_overdue", "waiting_open", "outbox_pending", "feedback_pending"))
+    assert_equal({ "mine_open" => 3, "mine_overdue" => 1, "waiting_open" => 1, "outbox_pending" => 0, "feedback_pending" => 0 }, body["counts"].slice("mine_open", "mine_overdue", "waiting_open", "outbox_pending", "feedback_pending"))
     assert_equal %w[ GOAL-91 GOAL-92 GOAL-93 ], body["goals"].map { it["id"] }
     goal = body["goals"].first
     assert_equal %w[ id title status progress health_label declared projects ], goal.keys

@@ -4283,7 +4283,7 @@ pt-BR:
       nothing: "não consta"
       not_found: "%{record} %{id} não consta"
       ambiguous: "'%{value}' é ambíguo: %{candidates} — leia pelo código"
-      brain_overview: "Panorama: goals com progresso e saúde, contagens, agenda de 7 dias, o que aguarda o dono."
+      brain_overview: "Panorama: goals com progresso e saúde, contagens, agenda de 7 dias, o que aguarda o dono. Nas contagens, mine_open deixa de fora as tarefas em Depois; mine_no_due, mine_no_effort e mine_blocked as contam."
       brain_search: "Busca sem LLM em ações, decisões, pessoas, projetos, entregas e artefatos."
       brain_project: "Página de um projeto (PROJ-#): entregáveis, decisões (quem/quando/fonte), ações, linha do tempo, pessoas."
       brain_person: "Pessoa por nome/alias/e-mail: papel, última interação, o que deve/devem, decisões que tomou."

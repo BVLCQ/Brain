@@ -140,12 +140,15 @@ class HomePageTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "[data-numbers] a.stat", count: 3
-    { mine_open: [ "abertas", "4" ], mine_overdue: [ "atrasadas", "1" ], waiting_open: [ "outros", "1" ] }.each do |key, (filter, value)|
+    { mine_open: [ "abertas", "3" ], mine_overdue: [ "atrasadas", "1" ], waiting_open: [ "outros", "1" ] }.each do |key, (filter, value)|
       assert_select "a.stat[data-number=?][href=?]", key.to_s, "/tarefas?filtro=#{filter}" do
         assert_select ".stat-value", text: value
       end
     end
     assert_select "a[data-number=mine_overdue] .stat-value.text-error"
+
+    get tasks_path(filtro: "abertas")
+    assert_select "[data-column] [data-card]", count: 3
   end
 
   test "lists today and the next seven days, the late with how late" do

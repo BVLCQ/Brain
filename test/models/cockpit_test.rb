@@ -5,15 +5,27 @@ class CockpitTest < ActiveSupport::TestCase
   include TaskTestHelper, QueryCounting
 
   test "shows three numbers: the owner's open tasks, the late ones and what others owe" do
-    assert_equal({ mine_open: 4, mine_overdue: 1, waiting_open: 1 }, Cockpit.new.numbers)
+    assert_equal({ mine_open: 3, mine_overdue: 1, waiting_open: 1 }, Cockpit.new.numbers)
     assert_equal [ "Minhas abertas", "Atrasadas", "Me devem" ], Cockpit::NUMBERS.map { Cockpit.new.number_label(it) }
   end
 
-  # Brain 2 counts a parked task among the open ones, and never as late.
-  test "counts a parked task as open and never as late" do
-    acting_as(:owner) { tasks(:cardapio).park }
+  # Q-35, B: a number is what it opens, whatever is put off.
+  test "gives each number as the filter of Tarefas it opens counts and shows it, with tasks parked and with none" do
+    parked = -> { acting_as(:owner) { tasks(:cardapio).park } }
+    none = -> { acting_as(:owner) { Task.parked.each(&:unpark) } }
 
-    assert_equal({ mine_open: 4, mine_overdue: 0, waiting_open: 1 }, Cockpit.new.numbers)
+    { -> { } => 3, parked => 2, none => 4 }.each do |change, open|
+      instance_exec(&change)
+      numbers = Cockpit.new.numbers
+      shown = numbers.to_h do |key, _|
+        board = Task::Board.new(filter: HomeHelper::NUMBER_FILTERS.fetch(key))
+        cards = key == :waiting_open ? board.waiting : board.columns.flat_map(&:cards)
+        assert_equal cards.size, board.kpis.fetch(board.filter), key.to_s
+        [ key, cards.size ]
+      end
+
+      assert_equal [ open, shown ], [ numbers[:mine_open], numbers ]
+    end
   end
 
   test "takes the review queue's top five, the first one expanded" do

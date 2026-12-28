@@ -1,0 +1,85 @@
+{
+  "name": "owner-answers-mobile",
+  "description": "The owner's answers to Q-38 and Q-35 on the bakery demo: Início's Minhas abertas is the number of cards it opens (a task waits in Depois), and Descartar and Reabrir act at one press, with no dialog and with Desfazer, which this scenario presses so that each run finds the same state.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/"
+    },
+    {
+      "wait_for": "a[data-number=mine_open] .stat-value:text-is('5')"
+    },
+    {
+      "screenshot": "owner-answers-inicio-celular"
+    },
+    {
+      "click": "a[data-number=mine_open]"
+    },
+    {
+      "wait_for": "main h1:has-text('Tarefas')"
+    },
+    {
+      "expect_url": "/tarefas"
+    },
+    {
+      "wait_for": "[data-card=TASK-0011]"
+    },
+    {
+      "screenshot": "owner-answers-abertas-celular"
+    },
+    {
+      "goto": "/tarefas/TASK-0011"
+    },
+    {
+      "wait_for": "main form[action$='/descarte'] button"
+    },
+    {
+      "click": "main form[action$='/descarte'] button"
+    },
+    {
+      "wait_for": "#toasts:has-text('Tarefa TASK-0011 descartada.')"
+    },
+    {
+      "wait_for": "[data-dropped]:has-text('Descartada.')"
+    },
+    {
+      "screenshot": "owner-answers-descartada-celular"
+    },
+    {
+      "click": "#toasts button:has-text('Desfazer')"
+    },
+    {
+      "wait_for": "main form[action$='/descarte'] button"
+    },
+    {
+      "goto": "/tarefas/TASK-0010"
+    },
+    {
+      "wait_for": "main form[action$='/reabertura'] button"
+    },
+    {
+      "click": "main form[action$='/reabertura'] button"
+    },
+    {
+      "wait_for": "#toasts:has-text('Tarefa TASK-0010 reaberta.')"
+    },
+    {
+      "screenshot": "owner-answers-reaberta-celular"
+    },
+    {
+      "click": "#toasts button:has-text('Desfazer')"
+    },
+    {
+      "wait_for": "main form[action$='/reabertura'] button"
+    }
+  ]
+}

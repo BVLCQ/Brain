@@ -24,6 +24,12 @@
   brain3: The review queue's top five (E-09), in its order (proposals, questions, duplicate pairs).
   reason: One queue with one item anatomy (E-09); focus plans, drafts and the nudges join as their models and extensions land.
 
+- id: counts-mine-open
+  query: Counts#mine_open
+  brain2: model.counts gives the owner's open tasks with the parked ones, while the strip of Tarefas leaves them out.
+  brain3: Without the parked ones, on Início, in the JSON and in brain_overview.
+  reason: The owner's answer to Q-35 (B); the number is what it opens.
+
 - id: cockpit-recent-wins-window
   query: Cockpit#recent_wins
   brain2: Conquistas recentes shows the 7 newest wins and deliverables done, however old.
@@ -231,9 +237,9 @@
 - id: read-tools-overview
   query: BrainMcp::ReadTools.brain_overview
   brain2: counts tells the messages and feedback drafts that wait; each open proposal carries text_sha, the hash its feedback gate bound an approval to; focus is the live focus plan.
-  brain3: Those two counts are zero, since Brain has no outbox (J-02) and no feedback (P-07); text_sha is not kept; focus is null, as no focus plan is built (agenda-focus).
+  brain3: Those two counts are zero, since Brain has no outbox (J-02) and no feedback (P-07); text_sha is not kept; focus is null, as no focus plan is built (agenda-focus). mine_open leaves the parked tasks out (counts-mine-open).
   reason: Surfaces the owner dropped; a count of zero is a fact; nothing in Brain issues a proposal to GitHub; the focus plan is the focus extension's (N-02).
-  keys: { section: brain_overview, missing: [ text_sha ], values: [ outbox_pending, feedback_pending, focus ] }
+  keys: { section: brain_overview, missing: [ text_sha ], values: [ outbox_pending, feedback_pending, focus, mine_open ] }
 
 - id: read-tools-search
   query: BrainMcp::ReadTools.brain_search
