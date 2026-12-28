@@ -388,21 +388,16 @@ class HisYesOnPackageTest < ActionDispatch::IntegrationTest
     assert_equal 3, order.document["paes"]
   end
 
-  # The next write puts a text that became a link in the code's own form, so his yes to one field would move two.
-  test "offers no change that would respell another field, and refuses one that came to, to his agent" do
+  # A text that became a link stays as it was written, not in the code's own form, until its own field is changed (P7-02).
+  test "moves by his yes to one field that field alone, though another would be spelled in another way today" do
     acting_as(:owner) { change_order(recado: "a-0901"); change_order(paes: 3) }
-    proposal = proposed(:agent, asked: -> { ORDER.(paes: 2) })
     write_records(records: records_with(schema_version: 2, fields: { "recado" => { "type" => "link", "to" => "TASK" } }))
     read_packages
 
-    call :agent, *ORDER.(paes: 2)
-    assert_equal [ "gate_required", nil ], response.parsed_body["error"].values_at("code", "propose")
-    assert_match "questions.ask", response.parsed_body.dig("error", "message")
-
-    refused = nil
-    assert_equal(0, wrote { refused = assert_raises(Brain::Error::Validation) { accept(proposal) }.message })
-    assert_match(/mexeria também o campo “Recado”.*peça ao seu agente/, refused)
-    assert_no_match(/você mesmo/, refused)
+    proposal = proposed(:agent, asked: -> { ORDER.(paes: 2) })
+    assert_equal(1, wrote { accept(proposal) })
+    assert_equal [ 2, "a-0901" ], order.document.values_at("paes", "recado")
+    assert_equal [ %w[ paes ] ] * 2, order.events.order(:id).last.particulars.values_at("before", "after").map(&:keys)
   end
 
   test "refuses to propose a value the field does not take, before he reads it" do

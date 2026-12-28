@@ -14,7 +14,8 @@ class Extension::SwitchableTest < ActiveSupport::TestCase
     GRAPH.each do |name, fields|
       @registry.add(Brain::Extensions::Manifest.parse({ "name" => name, "requires_brain" => ">=3.0 <4" }.merge(fields)))
     end
-    @registry.packages["recall_lite"] = @registry.manifest("recall_lite") # the graph's one declarative extension, loaded
+    # The graph's one declarative extension, loaded.
+    @registry.packages["recall_lite"] = Struct.new(:manifest).new(@registry.manifest("recall_lite"))
   end
 
   teardown do
