@@ -85,4 +85,5 @@ window.ESCOLHAS = {
   "celular": "a",
   // A borda dos campos (Q-149), em 2026-12-31.
   "campos": "b"
+  // Espera a escolha do dono: "cfg-limites" (Q-37, pedida em 2026-12-28). Até lá, mostra a recomendada (A).
 };

@@ -97,6 +97,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `cfg-saude` (configuracoes-1.js) | #113 P8-07 |
 | `cfg-rotina` (configuracoes-1.js) | #75 P4-11 |
 | `cfg-agentes` (configuracoes-1.js) | #72 P4-08 |
+| `cfg-limites` (limites.js) — **waits for the owner's pick** | [Q-37](../plan/QUESTIONS.md); its task is written once he picks |
 | `cfg-memoria` (configuracoes-1.js) | #89 P5-10, #88 P5-09, #83 P5-04 |
 | `cfg-fontes`, `cfg-repos` (configuracoes-1.js) | #71 P4-07 |
 | `cfg-conexoes` (configuracoes-2.js) | #91 P6-01 |
@@ -163,6 +164,51 @@ The contrast under each name is measured in the browser, on a real field at rest
 (`base-100`, `base-200`, `neutral`, `base-300`). Under the mouse the edge is `muted`, new in B, since daisyUI has none. In focus (the text's colour
 and an outline), refused (`error`) and disabled it stays as it is. Switches do not change: theirs already passes. In the app a refused field of a
 command's form (`forms/_field`) has only the red words, and so it is drawn in `tarefa`.
+
+## Waiting for a pick: `cfg-limites`, Limites dos agentes
+
+Asked by the owner on 2026-12-28 (Q-37): "Toggle para tudo que ele precisa, uma sessão exclusiva com todas as opções. Me dê
+5 opções no protótipo". When he says yes in a conversation, the agent brings that yes to Brain with his words; this section
+of Configurações has a switch for each thing it may bring. Off, the agent is told no and he does it in Brain.
+
+| Version | Best for | Costs | Rule |
+|---|---|---|---|
+| **A · Por assunto** (recommended) | finding any switch by the screen names he knows; a whole subject opens, closes and turns on or off | one click to open a subject | one for all agents |
+| B · Pelo risco, com um nível | settling it with one choice, and seeing what a mistaken yes would do | tasks and goals are spread over the risks | one for all agents |
+| C · Agente ao lado de agente | trusting one agent more than another, switch by switch | three times the switches; on a phone, one agent at a time | one per agent, over a general one |
+| D · Dois lados | seeing at a glance what the agent brings and what is his alone; a line changes side with its switch | the longest page, and a line leaves its place | one for all agents |
+| E · Pelo que aconteceu | adjusting with use, from what was brought and what was refused | the whole list comes last; little to see on the first day | one for all agents |
+
+**Why A.** It is the only one where every switch is found by a name he already uses, on one page, with no wall of them; the last
+refusal is on top with Permitir. C's per-agent rule can be added to A later without moving anything.
+
+**The list** is `ATOS` in `telas/limites.js`: 52 switches. Each one's `cat` names the commands it covers, from
+`test/snapshots/command_catalog.json` and the extensions' `engine.rb` (the snapshot has the Core's alone). Every owner act, door
+and autonomous change is under a switch or in `SO_VOCE`. `:dele` marks a fact an agent does alone, except over what the owner
+decided (`owner_word`, D-11): only that part needs his yes, so only that part answers to the switch.
+
+**What it starts with.** A switch starts on when the act stays in Brain, touches one thing at a time and is put right with a
+click: 27, the things he says yes to every day. The other 25 start off, because a yes he never gave would cost most there:
+
+- the plan: creating, changing, closing, removing or promoting into it (5);
+- one yes for many records: a batch, two people into one, going back on what he decided (3);
+- how Brain works or protects itself: profile, Auto-sync's times, sources, repositories, developer mode, opening a door, turning the
+  weekly backup off (7);
+- what does not come back, or spends: deleting a conversation, the memory's keys, rebuild, update and rewritten pages, resuming an
+  agent (6);
+- what acts outside Brain: calendar, Drive documents and folders, moving his files (4).
+
+**What the switch never changes.** A door asks one yes per send, on the exact content, on or off: the switch only says whether that
+yes may come through the conversation. Auto-sync never brings a yes (D-10). What only he does in person (`SO_VOCE`, this page
+included) has no switch, since one there would lie. An act a new version or extension brings starts off.
+
+**In every version:** search (it also finds what has no switch), a mixed state for a group, "Mudadas por você" (in E, its own block) with
+Voltar for each and Voltar ao começo for all, the last refusals with Permitir, and Desfazer (⌘Z). `j`/`k` walk the switches, Space turns
+one, `/` searches, `p` presses Permitir and `r` Voltar ao começo. In the prototype Tab goes to Minhas escolhas unless a switch has the
+focus; with `?solo=1` it is the browser's own.
+
+**Changed with it:** the card "Aprovações retransmitidas" of `cfg-agentes`, drawn in its pick C and never built, is now one line with a
+link here, since a fact has one editor.
 
 ## Pick log
 

@@ -118,7 +118,7 @@
 
   // ---------- o submenu comum das 16 seções ----------
   var SECOES = [["cfg-visao", "Visão geral"], ["cfg-saude", "Saúde"], ["cfg-perfil", "Perfil"], ["cfg-rotina", "Rotina e Auto-sync"],
-    ["cfg-agentes", "Agentes"], ["cfg-memoria", "Memória", "hindsight"], ["cfg-fontes", "Fontes"], ["cfg-repos", "Repositórios", "git_repos"],
+    ["cfg-agentes", "Agentes"], ["cfg-limites", "Limites dos agentes"], ["cfg-memoria", "Memória", "hindsight"], ["cfg-fontes", "Fontes"], ["cfg-repos", "Repositórios", "git_repos"],
     ["cfg-conexoes", "Conexões"], ["cfg-portas", "Portas"], ["celular", "Celular"], ["cfg-privacidade", "Privacidade"], ["cfg-backup", "Backup e restaurar"],
     ["cfg-atualizacao", "Atualização e Novidades"], ["cfg-aparencia", "Aparência"], ["cfg-instancia", "Instância"]];
   // O mesmo markup de configuracoes-1.js: menu-sm numa coluna w-56 (lg+) e abas roláveis no celular.

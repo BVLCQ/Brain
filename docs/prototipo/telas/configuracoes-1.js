@@ -3,18 +3,13 @@
 // Regras: B-12 (configuração é tela), U9 (todo passo do wizard alcançável), B-07 (saúde que conserta), B-04 (memória à
 // prova de erro), B-14 (turnos, fuso da máquina), C-10 (perfil curado), O-01 (Áreas só se editam aqui), D-09/D-10
 // (Auto-sync pergunta, nunca aprova nem escreve na agenda), F-03/F-08/F-09/U4 (agentes: detectar destaca, você conecta;
-// escrita opt-in), ADR-0003 (lista de retransmissão ligada por padrão), E-12 (job ao vivo nunca trava a tela), G-03/G-04/
+// escrita opt-in), Q-37 (o que um agente pode trazer: limites.js), E-12 (job ao vivo nunca trava a tela), G-03/G-04/
 // G-07 (Fontes e Repositórios, só fetch), H-01..H-07, Q-03 (embeddings no LM Studio), Q-28/Q-29 (servidor de memória só
 // em 127.0.0.1), N-06 (garantias suspensas), R15 (kill switch), Q-01 (o Brain nunca entra no Google).
 (function () {
   var e = Proto.esc;
 
   // ---------- dados próprios (c1 = a instância de demonstração; c1_novo = instalação nova, "primeira vez") ----------
-  var RETRANS = [
-    { id: "aceitar", nome: "Aceitar uma proposta", ok: true }, { id: "responder", nome: "Responder uma pergunta (ASK)", ok: true },
-    { id: "concluir", nome: "Concluir uma tarefa sem sinal forte", ok: true }, { id: "reabrir", nome: "Descartar ou reabrir com motivo", ok: true },
-    { id: "objetivo", nome: "Criar, mudar ou fechar objetivo e projeto", ok: false }, { id: "perfil", nome: "Aplicar uma mudança no perfil", ok: false },
-    { id: "apagar", nome: "Apagar um registro", ok: false }];
   var SLOTS_LOCAIS = [
     { id: "llm", nome: "LLM", provedor: "", modelo: "", onde: "", chave: false },
     { id: "emb", nome: "Embeddings", provedor: "LM Studio", modelo: "bge-m3", onde: "local", chave: false },
@@ -49,7 +44,6 @@
         { id: "codex", nome: "Codex", detectado: false, versao: "", estado: "desconectado", testado: "", escopos: { leitura: true, retransmissao: true, escrita: false }, autosync: false, restringivel: true, pasta: "", tentativas: 0 },
         { id: "hermes", nome: "Hermes", detectado: false, versao: "", estado: "desconectado", testado: "", escopos: { leitura: true, retransmissao: true, escrita: false }, autosync: false, restringivel: true, pasta: "", tentativas: 0 }],
       outro: null,
-      retrans: { restrita: true, classes: RETRANS },
       memoria: { modo: "embed", instalada: true, servidor: { versao: "Hindsight 1.3.0", runtime: "OrbStack", estado: "no ar", porta: "127.0.0.1:8890" },
         slots: SLOTS_LOCAIS, consentimento: null, custo: { mes: 0, chamadas: 0 }, teste: null,
         bancos: [{ id: "brain", nome: "memória", desc: "conversas: reuniões, Slack, e-mails e notas; extrai fatos", docs: 412, sync: "há 2 h", pendentes: 0 },
@@ -89,7 +83,6 @@
         { id: "codex", nome: "Codex", detectado: false, versao: "", estado: "desconectado", testado: "", escopos: { leitura: true, retransmissao: true, escrita: false }, autosync: false, restringivel: true, pasta: "", tentativas: 0 },
         { id: "hermes", nome: "Hermes", detectado: false, versao: "", estado: "desconectado", testado: "", escopos: { leitura: true, retransmissao: true, escrita: false }, autosync: false, restringivel: true, pasta: "", tentativas: 0 }],
       outro: null,
-      retrans: { restrita: true, classes: RETRANS },
       memoria: { modo: "nenhum", instalada: false, servidor: { versao: "Hindsight 1.3.0", runtime: "OrbStack", estado: "não instalado", porta: "127.0.0.1:8890" },
         slots: SLOTS_LOCAIS, consentimento: null, custo: { mes: 0, chamadas: 0 }, teste: null,
         bancos: [{ id: "brain", nome: "memória", desc: "conversas: reuniões, Slack, e-mails e notas; extrai fatos", docs: 0, sync: "nunca", pendentes: 0 },
@@ -132,7 +125,7 @@
 
   // ---------- o submenu comum às 16 seções (igual em configuracoes-2.js; Sugestões saiu por decisão do dono) ----------
   var SECOES = [["Visão geral", "cfg-visao"], ["Saúde", "cfg-saude"], ["Perfil", "cfg-perfil"], ["Rotina e Auto-sync", "cfg-rotina"],
-    ["Agentes", "cfg-agentes"], ["Memória", "cfg-memoria", "hindsight"], ["Fontes", "cfg-fontes"], ["Repositórios", "cfg-repos", "git_repos"],
+    ["Agentes", "cfg-agentes"], ["Limites dos agentes", "cfg-limites"], ["Memória", "cfg-memoria", "hindsight"], ["Fontes", "cfg-fontes"], ["Repositórios", "cfg-repos", "git_repos"],
     ["Conexões", "cfg-conexoes"], ["Portas", "cfg-portas"], ["Celular", "celular"], ["Privacidade", "cfg-privacidade"], ["Backup e restaurar", "cfg-backup"],
     ["Atualização e Novidades", "cfg-atualizacao"], ["Aparência", "cfg-aparencia"], ["Instância", "cfg-instancia"],
     null, ["Extensões", "ext-instaladas"]];
@@ -151,6 +144,7 @@
     return B.moldura(c, "cfg-visao", '<div class="flex flex-col lg:flex-row gap-4 lg:gap-6">' + submenu(ativo) +
       '<div class="flex-1 min-w-0 flex flex-col gap-4">' + html + "</div></div>", { largura: "max-w-7xl" });
   }
+  B.cfg = cfg;   // limites.js desenha a página dele com a mesma moldura
   function avisoNovo(c, passo) {
     return novo(c.estado) ? '<div role="alert" class="alert alert-info alert-soft"><span>Instalação nova: esta seção começa vazia. A configuração guiada passa por aqui.</span><a class="btn btn-sm" data-ir="#/' + e(passo || "wz-inicio") + '">Configuração guiada</a></div>' : "";
   }
@@ -265,6 +259,7 @@
       { id: "cfg-perfil", t: "Perfil", g: "Você e o Brain", nivel: r.perfil.nome ? "ok" : "falta", linha: r.perfil.nome ? r.perfil.nome + " · " + r.perfil.papel + " · " + plural(areasDe(s).length, "área", "áreas") : "vazio: o agente usa o perfil para entender você", passo: "wz-sobre" },
       { id: "cfg-rotina", t: "Rotina e Auto-sync", g: "Você e o Brain", nivel: r.turnos.length && r.autosync.horarios.length ? (r.autosync.ligado ? "ok" : "off") : "falta", linha: r.turnos.length ? plural(r.turnos.length, "turno", "turnos") + " · Auto-sync " + (r.autosync.ligado ? (r.autosync.horarios.join(" e ") || "sem horário") : "desligado") : "sem turnos: o Auto-sync ainda não tem horário", passo: "wz-voce" },
       { id: "cfg-agentes", t: "Agentes", g: "O que o Brain usa", nivel: ag.length ? "ok" : "falta", linha: ag.length ? ag.map(function (a) { return a.nome; }).join(", ") + " · " + esc(ag[0]) : "nenhum agente conectado", passo: "wz-agente" },
+      { id: "cfg-limites", t: "Limites dos agentes", g: "O que o Brain usa", nivel: "ok", linha: window.Limites.resumo(s) },
       { id: "cfg-memoria", t: "Memória", g: "O que o Brain usa", ext: "hindsight", nivel: !B.ligada("hindsight") ? "off" : m.instalada ? (m.modo === "nenhum" ? "off" : "ok") : "falta", linha: !B.ligada("hindsight") ? "nenhum provedor · a recuperação usa só os registros" : m.instalada ? "modo " + m.modo + " · servidor " + m.servidor.estado + " nesta máquina · " + (m.bancos[0].docs + m.bancos[1].docs) + " documentos" : "não instalada: a configuração guiada instala", passo: "wz-memoria" },
       { id: "cfg-fontes", t: "Fontes", g: "O que o Brain usa", nivel: !r.fontes.length ? "falta" : fAviso ? "aviso" : "ok", linha: r.fontes.length ? plural(r.fontes.length, "fonte", "fontes") + (fAviso ? " · " + fAviso + " com aviso" : " · todas em dia") + " · só o que está lá é lido" : "nenhuma fonte: o agente não lê nada ainda", passo: "wz-conectores" },
       { id: "cfg-repos", t: "Repositórios", g: "O que o Brain usa", ext: "git_repos", nivel: !B.ligada("git_repos") ? "off" : rErro ? "aviso" : r.repos.length ? "ok" : "falta", linha: !B.ligada("git_repos") ? "extensão desligada · o passo 2 do Auto-sync é pulado" : r.repos.length ? plural(r.repos.length, "repositório", "repositórios") + (rErro ? " · " + rErro + " com erro" : "") + " · só fetch" : "nenhum repositório acompanhado" },
@@ -785,14 +780,9 @@
   function hookNota() {
     return '<p class="text-xs text-muted">O hook de recall vem do contrato de memória (Core) e usa o provedor ativo' + (B.ligada("hindsight") ? " (Hindsight)." : "; sem Hindsight, ele responde só com os registros.") + " O token nunca vai para um arquivo que o agente sincroniza na nuvem.</p>";
   }
+  // O que um agente pode trazer com o "ok" do dono se escolhe numa página só, Limites dos agentes (limites.js, Q-37).
   function retransHtml(s) {
-    var t = R(s).retrans;
-    return '<p class="text-sm text-muted">Quando um agente retransmite um “ok” seu, ele só pode aprovar o que está marcado aqui. Protege contra texto lido que tente se passar por você (ADR-0003).</p>' +
-      chave("Restringir aprovações retransmitidas a esta lista", t.restrita, "c1_retrans_restrita") +
-      (t.restrita ? "" : '<div role="alert" class="alert alert-warning alert-soft text-sm"><span>Lista desligada: qualquer aprovação pode chegar por um agente. Cada uma ainda guarda a frase que você disse e pode ser desfeita.</span></div>') +
-      '<ul class="grid sm:grid-cols-2 gap-x-4' + (t.restrita ? "" : " opacity-50") + '">' + t.classes.map(function (k) {
-        return '<li><label class="label cursor-pointer gap-2 py-1"><input type="checkbox" class="checkbox checkbox-sm" data-acao="c1_retrans_classe" data-id="' + e(k.id) + '"' + (k.ok ? " checked" : "") + (t.restrita ? "" : " disabled") + '><span class="text-sm">' + e(k.nome) + "</span></label></li>";
-      }).join("") + '<li><label class="label whitespace-normal items-start gap-2 py-1"><input type="checkbox" class="checkbox checkbox-sm" disabled><span class="text-sm text-muted">Qualquer aprovação pelo Auto-sync (nunca: fixo)</span></label></li></ul>';
+    return '<p class="text-sm text-muted">Quando você diz sim numa conversa, o agente traz esse sim para o Brain. ' + e(window.Limites.resumo(s)) + '.</p><div><a class="btn btn-sm" href="#/cfg-limites" data-ir="#/cfg-limites">Abrir Limites dos agentes</a></div>';
   }
   function outroHtml(s) {
     var o = R(s).outro;
@@ -846,13 +836,6 @@
   Proto.acao("c1_agente_pasta", function (estado, d) { var a = agente(estado, d.id); if (!a) return {}; a.pasta = String(d.pasta || "").trim(); return { aviso: a.pasta ? "Pasta de config salva: " + a.pasta : "Usando a conta padrão do " + a.nome }; });
   Proto.acao("c1_agente_outro", function (estado, d) { var n = String(d.nome || "").trim(); if (!n) return { aviso: "Diga o nome do agente", tipo: "erro" }; R(estado).outro = { nome: n }; return { aviso: "Dados para conectar o " + n + " abaixo" }; });
   Proto.acao("c1_copiar", function (estado, d) { return { aviso: "Copiado: " + (d.oQue || "pronto") }; });
-  Proto.acao("c1_retrans_restrita", function (estado) { var t = R(estado).retrans; t.restrita = !t.restrita; return t.restrita ? { aviso: "Aprovações retransmitidas só nas classes marcadas" } : { aviso: "Lista desligada: qualquer aprovação pode chegar por um agente", tipo: "erro" }; });
-  Proto.acao("c1_retrans_classe", function (estado, d) {
-    var t = R(estado).retrans; if (!t.restrita) return {};
-    var k = t.classes.find(function (x) { return x.id === d.id; }); if (!k) return {}; k.ok = !k.ok;
-    return { aviso: (k.ok ? "Pode chegar por agente: " : "Só por você na tela: ") + k.nome };
-  });
-
   Proto.tela("cfg-agentes", {
     titulo: "Configurações · Agentes",
     recomendada: "c",
@@ -867,7 +850,7 @@
               '</td><td><div class="flex gap-1">' + botoesAgente(a, "btn-xs") + "</div></td></tr>";
           }).join("") + "</tbody></table></div>" + r.agentes.map(jobAgente).join("") +
           r.agentes.filter(function (a) { return a.estado === "conectado"; }).map(function (a) { return cartao(titulo2("Escopos de " + a.nome) + escoposHtml(a) + pastaForm(a)); }).join("") +
-          cartao(titulo2("Aprovações retransmitidas") + retransHtml(s)) + cartao(outroHtml(s) + hookNota()));
+          cartao(titulo2("O que eles podem trazer por você") + retransHtml(s)) + cartao(outroHtml(s) + hookNota()));
       } },
       b: { nome: "Um cartão por agente", porque: "Cada agente com o estado, os botões e as chaves dele no mesmo cartão: o que é de quem fica junto.", render: function (c) {
         var s = c.estado, r = R(s);
@@ -875,7 +858,7 @@
           var st = situacao(a);
           return '<article class="card card-sm bg-base-100 border ' + (a.detectado && a.estado !== "conectado" ? "border-primary/50" : "border-base-300") + (a.detectado ? "" : " opacity-70") + '"><div class="card-body gap-2"><div class="flex items-center gap-2">' + ponto(st.nivel) + '<h2 class="font-semibold flex-1">' + e(a.nome) + "</h2>" + autosyncAgente(a) + "</div>" +
             '<p class="text-sm text-muted">' + e(st.t) + "</p>" + escoposHtml(a) + '<div class="flex flex-wrap gap-2">' + botoesAgente(a) + "</div>" + jobAgente(a) + pastaForm(a) + "</div></article>";
-        }).join("") + '<article class="card card-sm bg-base-100 border border-dashed border-base-300"><div class="card-body gap-2">' + outroHtml(s) + "</div></article></div>" + hookNota() + cartao(titulo2("Aprovações retransmitidas") + retransHtml(s)));
+        }).join("") + '<article class="card card-sm bg-base-100 border border-dashed border-base-300"><div class="card-body gap-2">' + outroHtml(s) + "</div></article></div>" + hookNota() + cartao(titulo2("O que eles podem trazer por você") + retransHtml(s)));
       } },
       c: { nome: "Lista e detalhe", porque: "Você mexe em um agente por vez: a lista mostra todos com o estado e o detalhe à direita traz o que dá para fazer com o escolhido.", render: function (c) {
         var s = c.estado, r = R(s), sel = agente(s, c.query.agente) || r.agentes.find(function (a) { return a.estado === "conectado"; }) || r.agentes.find(function (a) { return a.detectado; }) || r.agentes[0];
@@ -888,7 +871,7 @@
           cartao('<div class="flex flex-wrap items-center gap-2">' + ponto(st.nivel) + '<h2 class="text-lg font-semibold flex-1">' + e(sel.nome) + "</h2>" + autosyncAgente(sel) + '</div><p class="text-sm text-muted">' + e(st.t) + "</p>" +
             (!sel.detectado ? '<p class="text-sm">O Brain não encontrou o ' + e(sel.nome) + " nesta máquina. Depois de instalar, ele aparece aqui sozinho.</p>" : "") +
             '<div class="flex flex-wrap gap-2">' + botoesAgente(sel) + "</div>" + jobAgente(sel) + rotulo("Escopos") + escoposHtml(sel) + pastaForm(sel) + hookNota());
-        return cfg(c, "cfg-agentes", cabAgentes() + avisoNovo(c, "wz-agente") + '<div class="grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 items-start">' + lista + det + "</div>" + cartao(titulo2("Aprovações retransmitidas") + retransHtml(s)));
+        return cfg(c, "cfg-agentes", cabAgentes() + avisoNovo(c, "wz-agente") + '<div class="grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 items-start">' + lista + det + "</div>" + cartao(titulo2("O que eles podem trazer por você") + retransHtml(s)));
       } },
       d: { nome: "Por situação, permissões agrupadas", porque: "Conectados, encontrados e não instalados em blocos separados; todas as chaves de permissão juntas num lugar só.", render: function (c) {
         var s = c.estado, r = R(s);
@@ -901,7 +884,7 @@
         }).join("");
         var con = r.agentes.filter(function (a) { return a.estado === "conectado"; });
         var perm = (con.length ? con.map(function (a) { return '<div class="flex flex-col gap-1">' + rotulo("Escopos · " + a.nome) + escoposHtml(a) + pastaForm(a) + "</div>"; }).join("") : semFonte("Conecte um agente para escolher os escopos dele.")) +
-          '<div class="flex flex-col gap-1 border-t border-line-soft pt-3">' + rotulo("Aprovações retransmitidas") + retransHtml(s) + "</div>";
+          '<div class="flex flex-col gap-1 border-t border-line-soft pt-3">' + rotulo("O que eles podem trazer por você") + retransHtml(s) + "</div>";
         return cfg(c, "cfg-agentes", cabAgentes() + avisoNovo(c, "wz-agente") + cartao(grupos + '<div class="border-t border-line-soft pt-3">' + outroHtml(s) + "</div>") + cartao(titulo2("Permissões") + perm + hookNota()));
       } },
       e: { nome: "A conexão em passos", porque: "Conectar é o momento que mais importa: os cinco passos aparecem grandes, cada um com ✓ ou o erro e o conserto; o resto fica numa faixa abaixo.", render: function (c) {
@@ -917,7 +900,7 @@
         }).join("") + "</div>";
         return cfg(c, "cfg-agentes", cabAgentes() + avisoNovo(c, "wz-agente") + faixa + cartao(titulo2((feito ? "" : "Conectar ") + sel.nome, autosyncAgente(sel)) + '<p class="text-sm text-muted">' + e(situacao(sel).t) + "</p>" + passos +
           '<div class="flex flex-wrap gap-2">' + botoesAgente(sel) + "</div>" + escoposHtml(sel) + pastaForm(sel) + hookNota()) +
-          '<div class="grid xl:grid-cols-2 gap-4 items-start">' + cartao(titulo2("Aprovações retransmitidas") + retransHtml(s)) + cartao(outroHtml(s)) + "</div>");
+          '<div class="grid xl:grid-cols-2 gap-4 items-start">' + cartao(titulo2("O que eles podem trazer por você") + retransHtml(s)) + cartao(outroHtml(s)) + "</div>");
       } }
     }
   });
