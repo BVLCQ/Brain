@@ -11,6 +11,7 @@ class Shell
   # Each part is read on its own: a table SQLite cannot read leaves its part out, never the page, or Saúde could not open to
   # say it (issue #112).
   def initialize(path:)
+    @seen = readable(nil) { Event.last_heard }
     @preference = readable(Preference.new) { Preference.current }
     @entries = readable(Nav::CORE) { Nav.entries(owner_keys: @preference.number_keys) }
     @current = Nav.current(path, entries: @entries)
@@ -19,6 +20,16 @@ class Shell
     @first_run = false
     @owner = readable(nil) { Person.find_by(owner: true).tap { @first_run = it.nil? } } # nil before the owner's record exists; the foot leads to the setup
     @statuses = [ readable(nil) { memory_status }, readable(nil) { agent_status } ].compact
+  end
+
+  # The last event the page was drawn with (Event.last_heard), which it asks after (OwnerPagesChannel): the last there was before
+  # anything of it was read, so what is committed while it is drawn counts as not seen. What this same request recorded is on
+  # the page it draws, unless another's event came between: the newest is read first, so one that comes as this looks is not seen.
+  def seen
+    own = Current.recorded_event_ids
+    return @seen if own.empty?
+
+    readable(@seen) { Event.last_heard.then { |newest| Event.last_heard(except: own) == @seen ? newest : @seen } }
   end
 
   # Whether Brain has not met its owner yet: his table was read, and he is not in it (Setup.first_run?).

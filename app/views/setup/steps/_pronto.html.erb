@@ -3,7 +3,7 @@
     "Guardei" (P-20). While a job of a step is at work the page follows it, as its own card does. %>
 <% @summary.following.each do |run| %>
   <div hidden data-following="<%= run.code %>" data-controller="live-job" data-live-job-following-value="true"
-    data-action="visibilitychange@document->live-job#shown turbo:before-morph-attribute@document->live-job#keepConnected turbo:visit@document->live-job#visited turbo:load@document->live-job#loaded">
+    data-action="visibilitychange@document->live-job#shown turbo:visit@document->live-job#visited turbo:load@document->live-job#loaded">
     <%= turbo_stream_from run %>
   </div>
 <% end %>

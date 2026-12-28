@@ -17,10 +17,22 @@ class LiveUpdatesTest < ActionDispatch::IntegrationTest
       get path
 
       assert_response :success, path
-      assert_select "turbo-cable-stream-source[channel='Turbo::StreamsChannel'][signed-stream-name=?]", STREAM, { count: 1 }, path
+      assert_select "turbo-cable-stream-source[channel='OwnerPagesChannel'][signed-stream-name=?]", STREAM, { count: 1 }, path
       assert_select "meta[name='turbo-refresh-method'][content='morph']", { count: 1 }, path
       assert_select "meta[name='turbo-refresh-scroll'][content='preserve']", { count: 1 }, path
       assert_select "#activity[data-live-keep] turbo-frame#activity_entries", { count: RoutePages.shell?(path) ? 1 : 0 }, path
+    end
+  end
+
+  # A page is behind only when something was committed after it was asked for: one behind itself would be drawn again for ever.
+  test "every page of the owner says the last event it was drawn with, and is not behind as it opens" do
+    turn_on_portfolio
+    get dev_session_path
+
+    owner_pages.each do |path|
+      get path
+
+      assert_select "body[data-controller~=live][data-live-seen-value=?]", Event.last_heard, { count: 1 }, path
     end
   end
 

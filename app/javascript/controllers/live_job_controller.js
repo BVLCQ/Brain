@@ -7,8 +7,9 @@ import { formSubmissionUnderWay } from "helpers/turbo_helpers"
 // card would stay on a step that already ended. So while the run is unfinished, the card asks for the page again,
 // morphed in place, when its stream confirms (the first time too) or the tab is shown again. Turbo also drops a refresh
 // that lands while a visit is under way (Session#refresh), and that visit may have fetched the page before the step
-// ended; so a message heard after a visit started asks for the page again once that visit loads. It never polls, and it
-// never locks the screen: the owner may leave at any time.
+// ended; so a message heard after a visit started asks for the page again once that visit loads. A step that ends is none
+// of the events the whole page catches up with (live_controller), which keeps this stream's `connected` through a morph.
+// It never polls, and it never locks the screen: the owner may leave at any time.
 export default class extends Controller {
   static values = { following: Boolean }
 
@@ -43,12 +44,6 @@ export default class extends Controller {
 
   shown() {
     if (document.visibilityState === "visible") this.#refresh()
-  }
-
-  // A morph takes the page's markup as the server sent it, which never says `connected`: it would take the attribute
-  // off a stream that is still subscribed, and the card would take that for a drop. Only the socket says it.
-  keepConnected(event) {
-    if (event.target.localName === "turbo-cable-stream-source" && event.detail.attributeName === "connected") event.preventDefault()
   }
 
   // Private

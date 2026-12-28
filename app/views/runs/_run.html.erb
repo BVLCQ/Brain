@@ -16,7 +16,7 @@
 <% owners = run.definition&.steps&.any?(&:owner) %>
 <%= tag.section id: dom_id(run), class: "card border border-base-300 bg-base-100", aria: { labelledby: dom_id(run, :heading) },
   data: { controller: "live-job", live_job_following_value: !run.finished?,
-    action: "visibilitychange@document->live-job#shown turbo:before-morph-attribute@document->live-job#keepConnected " \
+    action: "visibilitychange@document->live-job#shown " \
       "turbo:visit@document->live-job#visited turbo:load@document->live-job#loaded" } do %>
   <%= turbo_stream_from run %>
 

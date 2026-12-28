@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { pageUnderWay } from "helpers/turbo_helpers"
 
 // Live updates (E-13): a committed change refreshes the open page, which Turbo morphs into its fresh render (as it does
 // when an action sends the owner back to the page he was on). What the owner opened on it stays as he left it:
@@ -13,6 +14,12 @@ import { Controller } from "@hotwired/stimulus"
 // - what he is typing, or has changed, in a field stays, unless the page is the answer to his own submit of its form. Whether he has
 //   is judged once, before the morph reaches the field: half way through, its marks are already the server's and its value is not
 //   yet, or two options of a list are marked, and a field he never touched would look like one he changed.
+//
+// And the page catches up with what it missed. A broadcast sent before its stream confirms, while the socket is down or while the
+// tab sleeps never reaches it, and Turbo drops a refresh that lands while a visit or his submit is under way. So the page, which
+// carries the last event it was drawn with, names it on the socket once the stream confirms, a page is drawn, his submit is over
+// or the tab is shown, and is told to refresh if there is a newer one (OwnerPagesChannel). That refresh is like any other: it is
+// gathered with the ones that arrive beside it, and never drawn over his submit. It never polls.
 const OPEN_STATE = [ "open", "aria-expanded", "aria-selected", "data-selected" ]
 const FIELD_STATE = [ "value", "checked" ]
 
@@ -20,12 +27,27 @@ const FIELD_STATE = [ "value", "checked" ]
 const controlsOf = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements").get
 
 export default class extends Controller {
+  static values = { seen: String }
+
   // The fields this morph leaves as he has them; of a list, what it showed and what was marked in it.
   his = new WeakMap()
   // What he sent in the fields he had changed, until a save takes it: a refusal draws it as if it were the server's.
   sent = new WeakMap()
   // The radios of the groups this morph has reached.
   grouped = new Set()
+
+  connect() {
+    this.confirmed = new MutationObserver((changes) => { if (changes.some(({ target }) => target === this.#stream)) this.#catchUp() })
+    this.confirmed.observe(this.element, { subtree: true, attributes: true, attributeFilter: [ "connected" ] })
+  }
+
+  disconnect() {
+    this.confirmed.disconnect()
+  }
+
+  shown() {
+    if (document.visibilityState === "visible") this.#catchUp()
+  }
 
   keep(event) {
     const { target, detail } = event
@@ -46,7 +68,7 @@ export default class extends Controller {
   keepOpen(event) {
     const { target, detail: { attributeName } } = event
 
-    if (OPEN_STATE.includes(attributeName) || this.#keepsField(target, attributeName)) {
+    if (OPEN_STATE.includes(attributeName) || this.#keepsField(target, attributeName) || this.#saysTheSocket(target, attributeName)) {
       event.preventDefault()
     }
   }
@@ -86,6 +108,7 @@ export default class extends Controller {
   answer({ target, detail: { success } }) {
     if (success) for (const field of controlsOf.call(target)) this.sent.delete(field)
     if (this.sentForm) this.answered = true
+    this.#catchUp()
   }
 
   rendered() {
@@ -96,9 +119,28 @@ export default class extends Controller {
     this.sentForm = null
     this.answered = false
     this.followed = false
+    this.#catchUp()
   }
 
   // Private
+
+  get #stream() {
+    return document.getElementById("owner_pages")
+  }
+
+  // Asked once whatever called it is over, since Turbo forgets a visit only after `turbo:load`. A page or an answer still on its
+  // way asks when it is here, and a stream not yet confirmed when it is.
+  #catchUp() {
+    queueMicrotask(() => {
+      const stream = this.#stream
+      if (this.element.isConnected && stream?.hasAttribute("connected") && !pageUnderWay()) stream.subscription?.perform("catch_up", { seen: this.seenValue })
+    })
+  }
+
+  // The server's markup never says a stream is `connected`: a morph would take the mark off one that still is. Only the socket says it.
+  #saysTheSocket(target, attributeName) {
+    return attributeName === "connected" && target.localName === "turbo-cable-stream-source"
+  }
 
   #answersSubmitIn(element) {
     return element.hasAttribute("data-live-fresh-on-submit") && Boolean(this.sentForm && element.contains(this.sentForm))

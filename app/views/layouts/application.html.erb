@@ -11,13 +11,14 @@
   </head>
 
   <%# The keys (keyboard.md): Shift shows each control's key, ⌘K opens the jump menu and ? the keys of this page. %>
-  <body class="bg-base-200 text-base text-base-content" data-controller="shell-menu activity jump cheatsheet keycaps live"
+  <body class="bg-base-200 text-base text-base-content" data-controller="shell-menu activity jump cheatsheet keycaps live" data-live-seen-value="<%= @shell&.seen %>"
     data-action="keydown.esc@document->activity#closeOnEscape keydown.esc@document->shell-menu#closeOnEscape
       keydown@document->keycaps#show keyup@document->keycaps#hide blur@window->keycaps#hide
       turbo:before-morph-element@document->live#keep turbo:before-morph-attribute@document->live#keepOpen
       turbo:morph-element@document->live#settle
       turbo:click@document->live#follow turbo:submit-start@document->live#submitted turbo:submit-end@document->live#answer
-      turbo:render@document->live#rendered turbo:load@document->live#loaded brain:unanswered@document->live#loaded">
+      turbo:render@document->live#rendered turbo:load@document->live#loaded brain:unanswered@document->live#loaded
+      visibilitychange@document->live#shown">
     <div class="drawer shell:drawer-open">
       <input id="shell-menu" type="checkbox" class="drawer-toggle" tabindex="-1" aria-hidden="true"
         data-shell-menu-target="checkbox" data-action="shell-menu#sync" data-live-keep>
@@ -54,8 +55,9 @@
       <%= render "layouts/shell/ask" %>
       <%= render "layouts/shell/cheatsheet" %>
 
-      <%# The owner's stream: the socket opens on his session only (ApplicationCable::Connection). %>
-      <%= turbo_stream_from Event::Broadcastable::STREAM %>
+      <%# The owner's stream: the socket opens on his session only (ApplicationCable::Connection). A page asks on it
+          what it missed (OwnerPagesChannel). %>
+      <%= turbo_stream_from Event::Broadcastable::STREAM, channel: OwnerPagesChannel, id: "owner_pages" %>
     <% end %>
 
     <%# Shift's keycaps, drawn here over the page so no control moves (b-keycap). %>

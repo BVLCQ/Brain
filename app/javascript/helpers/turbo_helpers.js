@@ -11,6 +11,11 @@ export function formSubmissionUnderWay() {
   return Boolean(submission) && (submission === answering || [ "requesting", "waiting", "receiving" ].includes(submission.state))
 }
 
+// Whether a visit or his own submit is on its way: a refresh is left out meanwhile.
+export function pageUnderWay() {
+  return Boolean(Turbo.session?.navigator?.currentVisit) || formSubmissionUnderWay()
+}
+
 // The answer is on the page once Turbo draws it (a refusal) or starts the visit that will (a redirect). When none will be
 // drawn (Brain did not answer, or the page came empty or cut), the submit ends here, and `brain:unanswered` says so: the
 // form stays as he left it (live_controller), and the next refresh is not taken for its answer. A stream (a gate's dialog)
@@ -60,8 +65,8 @@ export function keepFocusWhereHeMoves() {
 // way (Session#refresh), and a visit that starts stops the form submission on its way (Navigator#startVisit), so a
 // refresh another writer sent while the owner's press or save travelled would lose it: the press never reaches the
 // server. His submit's answer is fetched after that change anyway, so while it is on its way a refresh is left out.
-// (That holds for an answer Turbo turns into a visit, HTML or a redirect; a 204 or turbo_stream answer leaves the page
-// as it was until the next broadcast; see issue 292.) Turbo debounces the refresh and calls `debouncedRefresh` once the wait
+// (That holds for an answer Turbo turns into a visit, HTML or a redirect; after a 204 or turbo_stream answer the page asks
+// what it missed, live_controller.) Turbo debounces the refresh and calls `debouncedRefresh` once the wait
 // ends, which is where this asks. If a Turbo upgrade renames it, this hooks nothing and refreshes work as Turbo's own:
 // the two "keeps the owner's Tentar de novo" system tests then go red.
 export function keepSubmissionsFromRefreshes() {

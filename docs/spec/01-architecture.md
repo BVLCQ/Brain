@@ -278,9 +278,11 @@ and the usage fold do:
     above does not reach it: the connection is its own guard. Its `Origin` answers to the foreign-`Origin` rule at
     the top of this section, which runs first, and then to Action Cable's own check, left on as a second layer: it
     accepts only the page's own origin, scheme included, which the app's own pages have (http on the installed app's
-    loopback; https on the preview, whose proxy ends TLS and `assume_ssl` restores it). There is no
-    channel of Brain's own: Turbo's streams are named and signed by the server, never taken from a param, and the
-    signed name is printed only in the owner's pages, never on a JSON or agent face.
+    loopback; https on the preview, whose proxy ends TLS and `assume_ssl` restores it). Every channel is
+    Turbo's or keeps its rule: a stream is named and signed by the server, never taken from a param, and the
+    signed name is printed only in the owner's pages, never on a JSON or agent face. Brain's one channel
+    (`OwnerPagesChannel`) takes from the page the last event it was drawn with, and only compares it: its answer is a
+    refresh, or nothing ([`04`](04-ui.md) §7).
   - **What the socket keeps.** A Solid Cable message is rendered owner HTML (a drawer entry, with the event's
     particulars) in `production_cable.sqlite3`, beside the primary database in the data directory. Pages read it
     within a poll (0.1 s). Solid Cable trims the messages older than a minute (`message_retention: 1.minute`) as

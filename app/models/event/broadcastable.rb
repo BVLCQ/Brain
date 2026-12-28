@@ -15,6 +15,8 @@
 # A live job's steps keep quiet too (QUIET): each step's journal is machinery, which the run's page follows on the run's
 # own stream (Run, live_job), and the drawer tells only that a job started, stopped on an error, was retried, resumed,
 # canceled or ended (spec/04 §6).
+# A page that could not hear one of these, or whose refresh Turbo dropped, asks what it missed (OwnerPagesChannel), against
+# `last_heard`.
 # The stream is the owner's alone: only his session opens the socket (ApplicationCable::Connection).
 module Event::Broadcastable
   extend ActiveSupport::Concern
@@ -31,6 +33,13 @@ module Event::Broadcastable
   end
 
   class_methods do
+    # The last event the open pages follow, those of a bulk write that kept quiet too: what a page was drawn with, to be
+    # compared and never read. Its moment goes with its id, since a restore brings a database whose ids start over from
+    # an older one. `except` leaves some out, by id.
+    def last_heard(except: [])
+      audible.where.not(id: except).order(id: :desc).pick(:id, :created_at)&.then { |id, at| "#{id}-#{at.strftime("%s%6N")}" }.to_s
+    end
+
     # One refresh for the open pages after a write that kept quiet: an import, the demo.
     def broadcast_refresh
       Turbo::StreamsChannel.broadcast_refresh_to(STREAM) unless suppressed_turbo_broadcasts?

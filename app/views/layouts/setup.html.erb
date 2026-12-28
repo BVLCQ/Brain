@@ -8,12 +8,13 @@
     <%= render "layouts/head" %>
   </head>
 
-  <body class="flex min-h-dvh flex-col bg-base-200 text-base text-base-content" data-controller="cheatsheet keycaps live"
+  <body class="flex min-h-dvh flex-col bg-base-200 text-base text-base-content" data-controller="cheatsheet keycaps live" data-live-seen-value="<%= @shell&.seen %>"
     data-action="keydown@document->keycaps#show keyup@document->keycaps#hide blur@window->keycaps#hide
       turbo:before-morph-element@document->live#keep turbo:before-morph-attribute@document->live#keepOpen
       turbo:morph-element@document->live#settle
       turbo:click@document->live#follow turbo:submit-start@document->live#submitted turbo:submit-end@document->live#answer
-      turbo:render@document->live#rendered turbo:load@document->live#loaded brain:unanswered@document->live#loaded">
+      turbo:render@document->live#rendered turbo:load@document->live#loaded brain:unanswered@document->live#loaded
+      visibilitychange@document->live#shown">
     <%= render "layouts/demo_band" if Demo.inside? %>
     <header class="flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3">
       <span class="size-6 rounded-field bg-base-content" aria-hidden="true"></span>
@@ -40,7 +41,7 @@
         on a phone, which has no such column, at the end of the page, with room of its own, so nothing stays under it. %>
     <%= render "layouts/shell/toasts", place: "sticky bottom-2 flex max-h-[50dvh] flex-col gap-2 overflow-y-auto px-4 has-[.alert]:pb-2 lg:*:grid-flow-row lg:*:grid-cols-1 lg:*:justify-items-start lg:*:text-left lg:fixed lg:bottom-6 lg:left-[max(1.5rem,calc(50%-34.5rem))] lg:w-52 lg:px-0" %>
     <%= render "layouts/shell/cheatsheet" %>
-    <%= turbo_stream_from Event::Broadcastable::STREAM %>
+    <%= turbo_stream_from Event::Broadcastable::STREAM, channel: OwnerPagesChannel, id: "owner_pages" %>
     <div aria-hidden="true" data-keycaps-target="layer" hidden></div>
     <template data-keycaps-target="keycap"><kbd class="kbd kbd-sm b-keycap"></kbd></template>
   </body>
