@@ -1,7 +1,7 @@
 {
   "name": "P7-03b-native",
-  "description": "A native extension's own network, in words that promise only what goes through Brain: its row on Modo desenvolvedor, the dialog, and the gate; then Privacidade, with a call that did not leave and what may be behind it. Nothing is typed, so both viewports find the same state.",
-  "seed": "On the head server's checkout, with its server stopped, after bin/rails demo:reset: umask 022; mkdir -p storage/extensions-dev/caderno/lib/caderno; printf '%s\\n' 'name: caderno' 'version: 1.0.0' 'requires_brain: \">=3.0 <4\"' 'title: Caderno do forno' 'egress: [api.forno-demo.example, fotos.forno-demo.example]' 'credential: api.forno-demo.example' > storage/extensions-dev/caderno/extension.yml; printf '%s\\n' 'module Caderno' '  class Engine < ::Rails::Engine' '    def self.register_points(ext) = nil' '  end' 'end' > storage/extensions-dev/caderno/lib/caderno/engine.rb; bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Preference.current.turn_on_developer_mode(typed: \"ok\") }; Extension.create!(name: \"caderno\", kind: \"native_local\", version: \"1.0.0\", enabled: true); Brain::NativeExtensions.state.update { it[\"on\"] = [ \"caderno\" ] }; begin; Outbound.request(\"extension.caderno\", \"https://api.forno-demo.example/\", payload_class: \"none\"); rescue Outbound::Refused; end'; then start the server. Nothing is sent: the one call is refused before any name is asked. After the capture: rm -r storage/extensions-dev storage/extensions-dev.json storage/extensions-dev.lock, and bin/rails demo:reset.",
+  "description": "A native extension's own network, in words that promise only what goes through Brain: its row on Modo desenvolvedor, the dialog, and the gate; the row and the dialog of one that is off, whose yes and key stand; then Privacidade, with a call that did not leave and what may be behind it. Nothing is typed, so both viewports find the same state.",
+  "seed": "On the head server's checkout, with its server stopped, after bin/rails demo:reset: umask 022; for n in \"caderno:Caderno:Caderno do forno\" \"receitas:Receitas:Livro de receitas\"; do IFS=: read -r name module title <<< \"$n\"; d=storage/extensions-dev/$name; mkdir -p $d/lib/$name; printf '%s\\n' \"name: $name\" 'version: 1.0.0' 'requires_brain: \">=3.0 <4\"' \"title: $title\" 'egress: [api.forno-demo.example, fotos.forno-demo.example]' 'credential: api.forno-demo.example' > $d/extension.yml; printf '%s\\n' \"module $module\" '  class Engine < ::Rails::Engine' '    def self.register_points(ext) = nil' '  end' 'end' > $d/lib/$name/engine.rb; done; bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Preference.current.turn_on_developer_mode(typed: \"ok\") }; Extension.create!(name: \"caderno\", kind: \"native_local\", version: \"1.0.0\", enabled: true); Brain::NativeExtensions.state.update { it[\"on\"] = [ \"caderno\" ] }; Brain::Extensions.registry.add(Brain::Extensions::Manifest.load(Rails.root.join(\"storage/extensions-dev/receitas/extension.yml\"))); off = Extension.create!(name: \"receitas\", kind: \"native_local\", version: \"1.0.0\", enabled: false); Current.set(presence: \"owner\", via: \"ui\") { off.allow_network; off.give_key(\"exemplo\") }; begin; Outbound.request(\"extension.caderno\", \"https://api.forno-demo.example/\", payload_class: \"none\"); rescue Outbound::Refused; end'; then start the server. Nothing is sent: the one call is refused before any name is asked. After the capture: rm -r storage/extensions-dev storage/extensions-dev.json storage/extensions-dev.lock, and bin/rails demo:reset.",
   "viewports": ["desktop", "mobile"],
   "themes": ["light"],
   "steps": [
@@ -18,6 +18,12 @@
     {"wait_for": "dialog#gate-dialog[open]"},
     {"expect_text": "Permitir que o Brain conecte esta extensão nativa à internet"},
     {"screenshot": "p7-03b-nativa-sim"},
+    {"goto": "/configuracoes/extensoes/modo-desenvolvedor"},
+    {"wait_for": "[data-native=receitas] [data-extension-network=kept]"},
+    {"click": "[data-native=receitas] [data-command=extension-network-open]"},
+    {"wait_for": "dialog#extension-network[open]"},
+    {"expect_text": "o seu sim continua valendo"},
+    {"screenshot": "p7-03b-nativa-desligada"},
     {"goto": "/configuracoes/privacidade"},
     {"expect_text": "rede da extensão Caderno do forno"},
     {"expect_text": "“Não saiu” quer dizer que nada foi enviado."},

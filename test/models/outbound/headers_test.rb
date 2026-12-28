@@ -5,7 +5,7 @@ class Outbound::HeadersTest < ActiveSupport::TestCase
   SAID = "outra.example"
   URL = "http://127.0.0.1:8890/a"
 
-  CLOSED = %w[ Host HOST host hOsT Forwarded X-Forwarded-Host X_Forwarded_Host x-forwarded-for X-Forwarded-Proto X-Forwarded-Server X-Host X-HTTP-Host-Override X-Original-Host X-Original-URL X-Rewrite-URL X-Real-IP
+  CLOSED = %w[ Host HOST host hOsT HTTP-Host Original-Host Host-Override Forwarded Forwarded-Host forwarded_host Forwarded-For X-Forwarded x_forwarded X-Forwarded-Host X_Forwarded_Host x-forwarded-for X-Forwarded-Proto X-Forwarded-Server X-Host X-HTTP-Host-Override X-Original-Host X-Original-URL X-Rewrite-URL X-Real-IP
     Via Alt-Used Proxy-Authorization Proxy_Authorization Proxy-Connection Connection Keep-Alive Upgrade TE Trailer Transfer-Encoding transfer_encoding Content-Length Expect HTTP2-Settings ].freeze
 
   test "refuses a host, a proxy and what the connection writes, in any case and spelling, says the name alone, and sends and lists nothing" do

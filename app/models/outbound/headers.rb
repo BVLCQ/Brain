@@ -6,7 +6,7 @@ module Outbound::Headers
   NAME = /\A[!#$%&'*+.^_`|~0-9a-z-]+\z/i
 
   CLOSED = Regexp.union(
-    /\A(?:host|forwarded|via|alt-used|x-(?:.+-)?host(?:-override)?|x-(?:forwarded|original|rewrite|real)-.+)\z/,
+    /\A(?:(?:.+-)?host(?:-override)?|(?:x-)?forwarded(?:-.+)?|via|alt-used|x-(?:original|rewrite|real)-.+)\z/,
     /\Aproxy-.+\z/,
     /\A(?:connection|keep-alive|upgrade|te|trailer|transfer-encoding|content-length|expect|http2-settings)\z/
   )

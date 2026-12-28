@@ -15,12 +15,12 @@ class Configurations::Extensions::NetworksController < Configurations::BaseContr
 
   def create
     @extension.allow_network
-    back_with "opened", title:
+    back_with "opened", title: network_title
   end
 
   def destroy
     @extension.close_network
-    back_with "closed", title:
+    back_with "closed", title: network_title
   end
 
   private
@@ -28,7 +28,8 @@ class Configurations::Extensions::NetworksController < Configurations::BaseContr
 
     def set_extension
       @extension = Extension.find_by!(name: params[:extension_name])
-      raise ActiveRecord::RecordNotFound unless @extension.network
+      raise ActiveRecord::RecordNotFound unless @extension.network_state
+      @extension.refuse_unloaded if action_name == "create"
     end
 
     def gate_words = @extension.native? ? { act: network_words("act"), when_text: network_words("when") } : {}
@@ -37,10 +38,9 @@ class Configurations::Extensions::NetworksController < Configurations::BaseContr
     # The hosts one a line, by the names he judges; then the key's, and what stays his.
     def gate_preview
       network = @extension.network
-      [ Gate::Line.say("configurations.extensions.networks.asks", title: Gate::Line.theirs(title)), *network[:hosts].map { Gate::Line.id(it).under },
+      [ Gate::Line.say("configurations.extensions.networks.asks", title: Gate::Line.theirs(network_title)), *network[:hosts].map { Gate::Line.id(it).under },
         (say(:key, host: Gate::Line.id(network[:credential])) if network[:credential]), say(:sends), say(:takes_back) ].compact
     end
 
     def say(key, **values) = Gate::Line.say("configurations.extensions.networks.#{@extension.native? ? "native" : "package"}.gate.#{key}", **values)
-    def title = @extension.manifest.title.presence || @extension.name
 end

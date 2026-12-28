@@ -11,13 +11,14 @@ class Configurations::Extensions::CredentialsController < Configurations::BaseCo
   end
 
   def destroy
+    host = @extension.key_hosts.to_sentence
     @extension.take_key
-    back_with "key_gone", host: @extension.key_host
+    back_with "key_gone", host:
   end
 
   private
     def set_extension
       @extension = Extension.find_by!(name: params[:extension_name])
-      raise ActiveRecord::RecordNotFound unless @extension.key_host
+      raise ActiveRecord::RecordNotFound if @extension.key_hosts.none?
     end
 end

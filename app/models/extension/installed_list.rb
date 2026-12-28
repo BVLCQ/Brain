@@ -62,7 +62,7 @@ class Extension::InstalledList
         dependents: links(@manifests.values.select { it.requires.key?(name) }.map(&:name)),
         doors: doors.select { it.extension == name }, errors: errors_of(name, manifest, row), doubts: doubts_of(name), waiting: waiting[name].to_i,
         immediate: @on.include?(name) ? Extension::Deactivation.new(name, queue:).immediate? : Extension::Activation.new(name).immediate?,
-        skills: (Extension::Permissions.new([ manifest ]).skills if manifest), network: (row.network_state if row && manifest))
+        skills: (Extension::Permissions.new([ manifest ]).skills if manifest), network: row&.network_state)
     end
 
     def title_of(name)

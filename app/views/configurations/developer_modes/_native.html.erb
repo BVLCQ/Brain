@@ -19,7 +19,7 @@
       <%= t(".api", version: native.version || "?", range: native.requires_brain || "?") %>
       <% if native.running %> · <%= t(".running") %><% elsif native.on %> · <%= t(".next_start") %><% end %>
     </p>
-    <% if native.hosts.any? %>
+    <% if native.hosts.any? || native.network %>
       <div class="flex flex-wrap items-center gap-2 text-xs" data-extension-network="<%= native.network %>">
         <span class="min-w-0 flex-1"><span class="text-muted"><%= t(".network") %></span>
           <% if native.network %><%= t(native.network, scope: "configurations.extensions.card.networks") %><% else %><%= t(".network_later") %><% end %>

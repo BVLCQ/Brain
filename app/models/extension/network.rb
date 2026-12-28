@@ -36,13 +36,32 @@ module Extension::Network
 
   def network_fingerprint = network && Approval.digest(network)
   def network_allowed? = network_fingerprint.present? && network_fingerprint == network_yes
-  # Where his yes stands; nil with no host asked for. `changed`: it was to another declaration than today's.
-  def network_state = (network_allowed? ? "allowed" : network_yes ? "changed" : "asked" if network)
+
+  # Where his yes stands; nil with no host asked for. `changed`: it was to another declaration than today's. With no manifest to read
+  # (a native that is off, a package left out of this start) nothing opens, and what he gave still stands: `kept`, his yes, which
+  # holds again once the same declaration is back; `key_left`, the key alone.
+  def network_state
+    if network then network_allowed? ? "allowed" : network_yes ? "changed" : "asked"
+    elsif manifest.nil? then last_said.first == YES ? "kept" : ("key_left" if own_keys.exists?)
+    end
+  end
+
+  # The hosts it declares, or those of the yes that is kept.
+  def network_hosts
+    return network[:hosts] if network
+
+    action, particulars = last_said
+    action == YES && particulars.is_a?(Hash) ? Array(particulars["hosts"]).grep(String) : []
+  end
+
+  # What is given needs the declaration there to be read; what is taken back does not.
+  def refuse_unloaded = (refuse_network :network_not_loaded unless manifest)
 
   # Only he, in his own session, once he typed it (the gate's), and not by an agent with his words: a skill of the package may be
   # what asks the agent.
   def allow_network
     refuse_others
+    refuse_unloaded
     refuse_network :network_undeclared unless network
 
     unless network_allowed?
@@ -61,6 +80,7 @@ module Extension::Network
   # Kept for the declared host alone, once he said yes to it. A refusal never says what he pasted.
   def give_key(secret)
     refuse_others
+    refuse_unloaded
     refuse_network :credential_undeclared unless key_host
     refuse_network :credential_closed unless network_allowed?
     secret = secret.to_s.strip
@@ -76,7 +96,9 @@ module Extension::Network
   def take_key(prov: nil, source: nil) = forget(own_keys, prov:, source:)
 
   def key_host = manifest&.credential
-  def key? = key_host.present? && own_keys.exists?(key: key_name)
+  def key? = manifest ? key_host.present? && own_keys.exists?(key: key_name) : own_keys.exists?
+  # The host its key is for, as declared, or as kept while there is no declaration to read.
+  def key_hosts = manifest ? [ key_host ].compact : own_keys.order(:key).pluck(:key).map { it.delete_prefix(key_prefix) }
   # Read by Brain::Extensions.request alone, on its way into the header.
   def key_value = (Credential.find_by(key: key_name)&.value if key_host)
 

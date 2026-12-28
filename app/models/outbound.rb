@@ -72,9 +72,10 @@ module Outbound
     # response comes back with its body unread. With `limit:` the bytes are counted as they arrive and the read stops with
     # TooLarge once they pass it (`into:` is then needed to read the body from). With `deadline:` (a monotonic clock
     # reading) the streamed read stops with Overdue once the clock passes it. `timeout:` is the most seconds the call may
-    # wait to connect, and then for each read or write. Never inside a transaction: a rollback would take the call's row
+    # wait to connect, and then for each read or write. `bearer:` (a callable) is the key the call carries, read once every
+    # question is answered, so one taken back while a name was asked does not go. Never inside a transaction: a rollback would take the call's row
     # back from the register (H-06), and a write would hold SQLite's one lock for as long as the host takes to answer.
-    def request(purpose, url, payload_class:, method: :get, body: nil, headers: {}, into: nil, limit: nil, deadline: nil, timeout: READ_TIMEOUT)
+    def request(purpose, url, payload_class:, method: :get, body: nil, headers: {}, into: nil, limit: nil, deadline: nil, timeout: READ_TIMEOUT, bearer: nil)
       purpose, uri, verb = purpose.to_s, URI(url), METHODS[method]
       raise ArgumentError, "unknown Outbound purpose: #{purpose.inspect}" unless purpose?(purpose)
       raise ArgumentError, "unknown Outbound method: #{method.inspect}" unless verb
@@ -89,6 +90,7 @@ module Outbound
       refusal, address, lost = locate(destination, timeout) if refusal.nil? && EXTENSION_PURPOSE.match?(purpose)
       # The name may have taken seconds to answer, and he may have closed the network or turned the extension off meanwhile.
       refusal = judge(purpose, destination) if address
+      headers = Headers.plain(headers.merge("Authorization" => "Bearer #{ActiveRecord::Base.uncached(&bearer)}")) if bearer && refusal.nil? && lost.nil?
       record(purpose, destination, payload_class:, body:, allowed: refusal.nil? && lost.nil?)
       raise lost if lost
 

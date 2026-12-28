@@ -246,7 +246,7 @@ StandardError` does not catch.
     - *Fallback:* the hosts in the turn-on dialog, with one typed yes for both.
 32. **A public name that leads to a private network is refused, whatever else it leads to** (P7-03b). The name is asked once, after every other question, and the connection goes to the address judged, so a
     second answer changes nothing. No proxy of the environment is used, for it would ask the name again. A computer whose VPN or DNS filter answers every name with an address of its own has these calls refused, and the
-    refusal says so. The other questions are asked again after the name has answered. The request's headers name no other host either, whoever calls and for whatever purpose (`Outbound::Headers`).
+    refusal says so. The other questions are asked again after the name has answered. The key is read after them. The request's headers name no other host either, whoever calls and for whatever purpose (`Outbound::Headers`).
     - *Fallback:* judge the address the connection has once it is open.
 33. **One key, for one host** (P7-03b; R8). `credential` names the host; the key's name in the database has the extension and the host, so for another host there is no key, before any cleaning. It is deleted when he
     gives his next yes, at the next start, or with the extension. A package that cannot be read has said nothing, and its key waits. It goes as `Authorization: Bearer`, over whatever the caller put there.
@@ -255,6 +255,7 @@ StandardError` does not catch.
     - *Fallback:* take the declared hosts in a skill once his yes is in force.
 35. **A native's network is asked and kept the same way, and said in words of its own** (P7-03b; N-05). Its code runs inside Brain, so his yes rules only what goes through Brain: it may connect by itself, and read its
     key. The dialog, the gate he types in and what each act answers say so, and it is reached from Modo desenvolvedor, whose own gate says it too. A sentence true of a package is never shown for a native.
+    Off, its manifest is not loaded, but what he gave it stands: its row says so, and he closes the network and deletes the key from there. So for a package left out of this start. Closing has no undo: only a new typed yes opens.
     - *Fallback:* take no `egress` from a native, which then connects by itself alone, with nothing listed.
 
 ## Consequences

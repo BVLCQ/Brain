@@ -208,6 +208,92 @@ class ExtensionNetworkTest < ActionDispatch::IntegrationTest
     [ "translation missing", "%{" ].each { |broken| assert(pages.none? { it.downcase.include?(broken) }, broken) }
   end
 
+  # Off, its code is not loaded and its manifest with it: what he gave it stands all the same, so he sees it and takes it back.
+  test "says of a native that is off that his yes and its key stand, and takes both back there; on again it asks" do
+    a_native
+    native = Extension.find_by!(name: "caderno")
+    in_person { native.allow_network; native.give_key(KEY) }
+    delete settings_native_extension_path("caderno")
+    assert_nil Brain::Extensions.registry.manifest("caderno")
+
+    get settings_developer_mode_path
+    assert_select "li[data-native=caderno][data-state=off]" do
+      assert_select "[data-extension-network=kept]", text: /o seu sim continua valendo.*#{Regexp.escape(API)} · #{Regexp.escape(PHOTOS)}/m
+      assert_select "a[href=?]", settings_extension_network_path("caderno"), text: "Ver a rede"
+    end
+    assert_no_match(/depois de ligada/, response.body)
+    get settings_extension_network_path("caderno")
+    assert_select "dialog#extension-network" do
+      assert_select "h2", text: "Rede de “Caderno do forno”"
+      assert_select "[data-extension-network=kept]", text: /continua valendo.*o Brain a conecta sem perguntar de novo.*pode se conectar sozinho/m
+      HOSTS.each { |host| assert_select "li", text: host }
+      assert_select "[data-extension-key=set]"
+      assert_select "input[type=password], [data-command=extension-network]", count: 0
+      assert_select "[data-command=extension-network-close]"
+      assert_select "[data-command=extension-key-forget]"
+    end
+    assert_no_broken_text
+
+    # Neither is given while it is off.
+    [ -> { post settings_extension_network_path("caderno") }, -> { patch settings_extension_credential_path("caderno"), params: { credential: { secret: "outra" } } } ].each do |give|
+      assert_no_difference(-> { Event.count }) { give.call }
+      assert_response :see_other
+      assert_match(/não está carregada agora/, flash[:alert])
+    end
+    assert_equal KEY, Credential.sole.value
+
+    delete settings_extension_network_path("caderno")
+    assert_redirected_to settings_extension_network_path("caderno")
+    follow_redirect!
+    assert_select "[data-extension-network=key_left]", text: /ainda guarda a chave/
+    assert_select "[data-command=extension-network-close]", count: 0
+    assert_raises(Brain::Error, "closing has no undo that opens") { in_person { native.events.where(action: "extension_egress_closed").last.undo } }
+    delete settings_extension_credential_path("caderno")
+    assert_equal 0, Credential.count
+    assert_redirected_to settings_developer_mode_path, "nothing is left to show"
+    follow_redirect!
+    assert_select "#toasts", text: /Chave de #{Regexp.escape(API)} apagada/
+    assert_select "li[data-native=caderno]", text: /o seu sim é dado depois de ligada/
+    get settings_extension_network_path("caderno")
+    assert_redirected_to settings_path
+
+    a_native
+    assert_equal "asked", native.reload.network_state
+  end
+
+  test "his yes to a native that was off holds for the same declaration alone, once its code is back" do
+    a_native
+    native = Extension.find_by!(name: "caderno")
+    in_person { native.allow_network }
+    { HOSTS => "allowed", [ API ] => "changed" }.each do |hosts, state|
+      Brain::Extensions.registry.forget("caderno")
+      assert_equal [ "kept", HOSTS ], [ native.network_state, native.network_hosts ]
+      a_native(hosts:)
+      assert_equal [ state, hosts ], [ native.network_state, native.network_hosts ]
+    end
+  end
+
+  test "takes both back of a package that is off, and of one left out of this start" do
+    turn_on_package
+    off = -> { acting_as(:owner) { extension.turn_off } }
+    gone = -> { FileUtils.rm_rf(@packages.join("pedidos_demo")); read_packages }
+    { off => "allowed", gone => "kept" }.each do |leave, state|
+      allow
+      in_person { extension.give_key(KEY) }
+      leave.call
+      get settings_extensions_path
+      assert_select "article[data-extension=pedidos_demo] [data-extension-network=#{state}] a[href=?]", settings_extension_network_path("pedidos_demo")
+      get settings_extension_network_path("pedidos_demo")
+      assert_select "dialog [data-extension-network=#{state}]"
+      delete settings_extension_credential_path("pedidos_demo")
+      assert_equal 0, Credential.count, state
+      delete settings_extension_network_path("pedidos_demo")
+      follow_redirect!
+      assert_select "#toasts", text: /Rede de .* fechada/
+      assert_not_includes %w[ allowed kept ], extension.network_state
+    end
+  end
+
   private
     # A native local extension whose code is loaded, with hosts of its own.
     def a_native(hosts: HOSTS)

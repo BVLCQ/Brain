@@ -106,6 +106,24 @@ class Brain::Extensions::OwnNetworkTest < ActiveSupport::TestCase
     end
   end
 
+  test "takes the key as it is once the name has answered: one deleted meanwhile goes nowhere, and one changed goes as it is now" do
+    allow
+    in_person { extension.give_key(KEY) }
+    elsewhere = ->(sql) { ActiveRecord::Base.connection.raw_connection.execute(sql) }
+    other = Credential.create!(key: "extension.outra_demo.#{API}", value: "chave-demo-nova-0002") # secret-scan: allow
+
+    while_the_name_answers(-> { elsewhere.call("UPDATE credentials SET value = (SELECT value FROM credentials WHERE id = #{other.id}) WHERE key LIKE 'extension.pedidos%'") }) do
+      ApplicationRecord.cache { ask(URL, secret: "own") }
+    end
+    assert_requested :get, URL, headers: { "Authorization" => "Bearer chave-demo-nova-0002" }, times: 1
+
+    while_the_name_answers(-> { elsewhere.call("DELETE FROM credentials WHERE key LIKE 'extension.pedidos%'") }) do
+      assert_equal :credential_missing, assert_raises(Brain::Extensions::Refused) { ApplicationRecord.cache { ask(URL, secret: "own") } }.reason
+    end
+    assert_requested @sent, times: 1
+    assert_equal 1, EgressEntry.count, "what did not leave for want of a key is an error to the extension, and no call"
+  end
+
   test "names no other host in its headers, with its key or with none" do
     allow
     in_person { extension.give_key(KEY) }

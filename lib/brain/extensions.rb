@@ -288,9 +288,13 @@ module Brain
         refuse_undeclared_purpose(manifest, purpose)
         refuse_off(manifest)
         refuse_in_command(manifest)
-        headers = headers.to_a.reject { |name, _| name.to_s.casecmp?("authorization") } + authorization(manifest, purpose, url, secret).to_a if secret
+        if secret
+          headers = headers.to_a.reject { |name, _| name.to_s.casecmp?("authorization") }
+          # Asked before anything is, so a call with no key asks no name; and read again on its way out (Outbound's `bearer`).
+          bearer = -> { key_for(manifest, purpose, url, secret) }.tap(&:call)
+        end
 
-        ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout), into:, limit:)
+        ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout), into:, limit:, bearer:)
       end
 
       # How a `request` fails when the host does not answer as it should, for the caller to rescue.
@@ -330,9 +334,9 @@ module Brain
           JSON.parse(fields.index_with { record.public_send(it) }.to_json, freeze: true)
         end
 
-        # The slot's key, or the extension's own for its own host, as a bearer header, replacing any `Authorization` the extension set.
-        def authorization(manifest, purpose, url, slot)
-          return { "Authorization" => "Bearer #{own_key(manifest, url)}" } if purpose.to_s == manifest.own_purpose && slot.to_s == ::Extension::Network::SECRET
+        # The slot's key, or the extension's own for its own host, which goes as a bearer header over any `Authorization` the extension set.
+        def key_for(manifest, purpose, url, slot)
+          return own_key(manifest, url) if purpose.to_s == manifest.own_purpose && slot.to_s == ::Extension::Network::SECRET
 
           unless ::Outbound::Policy::MEMORY_SLOTS[purpose.to_s] == slot.to_s
             raise Refused.new(:secret_foreign, field: "secret", extension: manifest.name, purpose: purpose.to_s, slot: slot.to_s)
@@ -341,7 +345,7 @@ module Brain
           key = local_decider?(slot) ? local_decider_key(manifest, url, slot) : owner_key(manifest, url, slot)
           raise Refused.new(:secret_missing, field: "secret", extension: manifest.name, slot: slot.to_s) if key.blank?
 
-          { "Authorization" => "Bearer #{key}" }
+          key
         end
 
         # The extension's own key, only over `https`, on its own port, to the host its manifest names for it (R8).
