@@ -683,3 +683,9 @@ runs the three probes before the push.
 144. **A live refresh tested with one change.** In the middle of a morph the outgoing and the incoming option are both
      marked, so a guard that read the last marked one was right once and wrong the second time (P7-01f). Test two
      changes in a row, in both directions.
+145. **A field whose name hides the form's own.** An `<input name="elements">` replaces `form.elements`, so a refused
+     save said nothing (P7-01f). Where a package names the fields, read the form through the prototype's getter and
+     refuse the names the page's code reads.
+146. **A run that said nothing, taken for a green one.** The copy of the tree used for CI's image kept files a commit
+     had moved, Brain refused to start, and the exit code was a `grep`'s (PR #419). A script that runs tests ends red
+     when no count of tests came out, and lays the tree anew.
