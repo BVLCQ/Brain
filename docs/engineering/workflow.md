@@ -411,7 +411,7 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
   - a tag `v<version>` that already exists on Forgejo or on GitHub;
   - a `main` that is not green: Forgejo's combined status for main's SHA must be `success`, GitHub's CI macOS run for
     that SHA must have finished green, and Install must be green on that SHA, or on main's last completed run when
-    no push to that SHA touched an install file.
+    no push to that SHA touched an install file. No Install run of main, older or newer, may still be going.
 
   Then it tags main's SHA (an annotated `v<version>`) with the owner's git, pushes the tag to Forgejo, and waits, up
   to 15 minutes, until the mirror shows the tag on GitHub. After a timeout the tag stays on Forgejo, and

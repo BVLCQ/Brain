@@ -61,11 +61,13 @@ class EvidenceToolchainTest < ActiveSupport::TestCase
     end
   end
 
-  test "capture exits non-zero on missing scenario or failed assertion" do
+  test "capture exits non-zero on a missing scenario" do
     _out, _err, status = Open3.capture3(CAPTURE, "/nonexistent/scenario.json", "--head", "http://127.0.0.1:1")
     refute status.success?, "capture must exit non-zero on missing scenario"
+  end
 
-    return unless playwright_installed?
+  test "capture exits non-zero on a failed assertion" do
+    needs_playwright
 
     port = serve
     Dir.mktmpdir do |dir|
@@ -94,7 +96,7 @@ class EvidenceToolchainTest < ActiveSupport::TestCase
 
   # The launcher's link makes whoever opens it the owner (spec/01 §8), and what capture writes is published (P8-08).
   test "capture signs in by the launcher's link, once, and writes its code nowhere, not even when it does not open" do
-    return unless playwright_installed?
+    needs_playwright
 
     port = serve("/session/new?code=#{CODE}" => "/configuracao/inicio")
     closed = TCPServer.new("127.0.0.1", 0).then { |server| server.addr[1].tap { server.close } }
@@ -124,6 +126,10 @@ class EvidenceToolchainTest < ActiveSupport::TestCase
 
   private
     CODE = "aB3" * 14 + "x"
+
+    def needs_playwright
+      skip "Playwright is not installed here: script/evidence/setup" unless playwright_installed?
+    end
 
     def playwright_installed?
       browsers = ENV.fetch("PLAYWRIGHT_BROWSERS_PATH", File.expand_path("~/.local/share/brain-evidence/browsers"))

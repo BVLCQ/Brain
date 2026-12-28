@@ -5,7 +5,10 @@
 #
 # The installer takes a release; each job installs one made from the commit under test with the pinned mise's precompiled
 # Ruby (the ABI rule), so it never waits on a published release (P8-02). The install then runs with no compiler, into the
-# standard folders, and registers Brain as the system's login service.
+# standard folders, and registers Brain as the system's login service, which the second install checks is running.
+#
+# On macOS "no compiler" is a rule, not an absence: Apple's own is part of the runner's image, in /usr/bin, so CC and CXX
+# point nowhere and the PATH has only the system's folders. Node is checked to be out of that PATH.
 #
 # Then a browser goes through the setup as a newcomer does (P8-08, script/evidence/install-wizard): the installer runs
 # again, which checks and repairs, and the link it hands the browser opens the wizard. The log, the pictures and the
@@ -22,6 +25,9 @@ on:
       - lib/brain/**
       - lib/tasks/install.rake
       - config/**
+      # The words of the pages, but for the setup's own.
+      - "!config/locales/**"
+      - config/locales/pt-BR/setup*.yml
       - app/controllers/setup/**
       - app/views/setup/**
       - script/evidence/**
@@ -74,6 +80,10 @@ jobs:
           CXX: /nonexistent
         run: |
           set -euo pipefail
+          if env PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/sh -c "command -v node"; then
+            echo "node is within the install's reach: it would not be a clean one"
+            exit 1
+          fi
           # script/install waits for /up itself and exits non-zero when the app is not healthy.
           env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist" sh script/install
 

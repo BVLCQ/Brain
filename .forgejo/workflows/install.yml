@@ -1,5 +1,6 @@
 # Clean install on Forgejo (A-12, B-06, ADR-0009 §5): `script/install` in a clean Ubuntu arm64 container as a plain
-# user, which must leave Brain answering `/up`. The macOS clean install is GitHub's (.github/workflows/install.yml), after the merge.
+# user, which must leave Brain answering `/up`. It runs on the PR alone: `main` is what the PR proved. The macOS and Windows
+# clean installs are GitHub's (.github/workflows/install.yml), after the merge.
 #
 # The installer takes a release; this job makes one from the commit under test, so a PR is checked against its own
 # code and no published release is needed (P8-02). As root, with the pinned mise's precompiled Ruby (the ABI rule,
@@ -11,7 +12,7 @@
 # Then a browser goes through the setup as a newcomer does (P8-08, script/evidence/install-wizard): the installer runs
 # again, which checks and repairs, and the link it hands the browser opens the wizard. Playwright and its Node come after
 # the first install, so nothing of them helped it. The log, the pictures and the video are the run's artifact, checked
-# first for the sign-in code and the instance's key. The job never needs the owner's data: `BRAIN_DATA_DIR` is a
+# first for the sign-in code, a session and the instance's key. The job never needs the owner's data: `BRAIN_DATA_DIR` is a
 # scratch folder and memory is off.
 name: Install
 
@@ -23,19 +24,9 @@ on:
       - lib/brain/**
       - lib/tasks/install.rake
       - config/**
-      - app/controllers/setup/**
-      - app/views/setup/**
-      - script/evidence/**
-      - test/evidence/install-wizard.json
-      - .forgejo/workflows/install.yml
-  push:
-    branches: [main]
-    paths:
-      - script/install
-      - script/release
-      - lib/brain/**
-      - lib/tasks/install.rake
-      - config/**
+      # The words of the pages, but for the setup's own: most PRs change some, and none of them changes an install.
+      - "!config/locales/**"
+      - config/locales/pt-BR/setup*.yml
       - app/controllers/setup/**
       - app/views/setup/**
       - script/evidence/**
@@ -43,8 +34,8 @@ on:
       - .forgejo/workflows/install.yml
 
 concurrency:
-  group: brain-install-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: brain-install-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

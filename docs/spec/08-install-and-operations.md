@@ -751,10 +751,12 @@ CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
   - the release workflow, which builds the per-platform artifacts on a version tag, smokes each one with no
     compiler, and publishes them; a dispatch builds and smokes without publishing.
 
-Each **clean-install job** runs `script/install` to a healthy `/up`, with no compiler and no Node within its reach. It then
-installs again, which must keep the key and the port, and the link the installer hands the browser goes through the whole
-setup. It uploads the install log, a picture of each step and the video, once none of them holds a sign-in code or the
-instance's key.
+Each **clean-install job** runs `script/install` to a healthy `/up`, with no Node within its reach. On Ubuntu and under WSL2
+there is no compiler either; a Mac runner has Apple's in `/usr/bin`, which cannot go, so there `CC` and `CXX` point nowhere. It
+then installs again, which must keep the key and the port, and the link the installer hands the browser goes through the
+whole setup. On macOS and under WSL2, Brain must then be running as the system's login service. The job uploads the install
+log, a picture of each step and the video, once no sign-in code, session or instance's key is found in them. That check reads
+text: what a picture or the video shows is not searched. The browser has no address bar, so no address can be seen there.
 
 ## 9. Operations
 

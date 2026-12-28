@@ -57,6 +57,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     assert_equal "1", install.dig("env", "BRAIN_INSTALL_NO_OPEN")
     assert_includes install["run"], 'BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist"'
     assert_includes install["run"], "env PATH=/usr/bin:/bin:/usr/sbin:/sbin"
+    assert_operator install["run"].index('"command -v node"'), :<, install["run"].index("sh script/install")
   end
 
   test "Windows installs in a WSL2 Ubuntu of its own, from a release built elsewhere, never on WSL 1" do
@@ -125,10 +126,15 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     assert_empty Setup::CORE.map(&:path) - reached
   end
 
-  test "both run when the installer, the release script or what an install is made of changes" do
-    [ ".forgejo/workflows/install.yml", ".github/workflows/install.yml" ].each do |path|
+  # Forgejo's runs on the PR alone: `main` is what the PR proved.
+  test "each runs when the installer, the release script or what an install is made of changes, not for a page's words" do
+    { ".forgejo/workflows/install.yml" => %w[pull_request], ".github/workflows/install.yml" => %w[push schedule workflow_dispatch] }.each do |path, events|
       doc = YAML.safe_load_file(Rails.root.join(path))
-      paths = (doc[true] || doc["on"]).dig("push", "paths")
+      triggers = doc[true] || doc["on"]
+      paths = triggers.dig(events.first, "paths")
+
+      assert_equal events, triggers.keys, path
+      assert_equal [ "config/**", "!config/locales/**", "config/locales/pt-BR/setup*.yml" ], paths.grep(/config/), "the last pattern that matches decides"
 
       %w[script/install script/release lib/brain/** lib/tasks/install.rake config/** app/controllers/setup/** app/views/setup/**
          script/evidence/** test/evidence/install-wizard.json].each { assert_includes paths, it, path }

@@ -157,7 +157,8 @@ The same runner drives the **setup wizard** after a clean install:
   stand-in for the system's opener takes the link, which opens `test/evidence/install-wizard.json` (Boas-vindas, then each
   step to Início). An installed Brain has no `/dev/session`, so the link is the only way in, as it is for a person.
   - The jobs upload the log, the pictures and the video. On the mirror anyone can read them, so
-    `install-wizard logs` first looks in every file for a sign-in code or the instance's key, and keeps nothing if one is there.
+    `install-wizard logs` first looks in every file for a sign-in code, a session or the instance's key, however it is written
+    (`script/evidence/leaks`), and keeps nothing if one is there. It cannot read what a picture or the video shows.
   - It installs for real, into the standard folders, so it refuses to run outside CI.
 - **For a human acceptance run** on a second machine (user 2, A-06), the owner installs exactly as a newcomer would.
   The video and step timings go into `docs/reports/install-<platform>-<date>.md`, with demo data only.

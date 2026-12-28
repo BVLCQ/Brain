@@ -375,6 +375,7 @@ module Release
         raise Error, "main (#{short}) is not green on Forgejo: its combined status is #{state}." unless state == "success"
 
         GITHUB_GATES.each do |file, name|
+          check_none_running(file, name) if file == "install.yml"
           runs = github.get("/repos/#{MIRROR}/actions/workflows/#{file}/runs", "head_sha" => sha, "per_page" => "1")["workflow_runs"]
           if runs.empty? && file == "install.yml"
             # Install runs only when a push touches what an install is made of: judge main's last completed run.
@@ -388,6 +389,13 @@ module Release
             raise Error, "#{name} on GitHub is #{runs.first['conclusion']} for #{short}."
           end
         end
+      end
+
+      # A run of main's still going may turn red what the last finished one, or this SHA's own, says.
+      def check_none_running(file, name)
+        runs = github.get("/repos/#{MIRROR}/actions/workflows/#{file}/runs", "branch" => "main", "per_page" => "20")["workflow_runs"]
+        running = runs.find { it["status"] != "completed" } or return
+        raise Error, "#{name} on GitHub is still running for main (#{running['head_sha'].to_s[0, 7]}): wait for it."
       end
 
       def wait_for(sha)

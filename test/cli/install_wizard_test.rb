@@ -8,17 +8,20 @@ require "socket"
 class InstallWizardTest < ActiveSupport::TestCase
   RUNNER = Rails.root.join("script/evidence/install-wizard")
   KEY = [ *"0".."9", *"a".."f" ].join * 2
+  CODE = "aB3" * 14 + "x"
 
   setup do
     @dir = Pathname(Dir.mktmpdir("install-wizard-"))
     @root, @home, @bin = %w[check home bin].map { @dir.join(it).tap(&:mkpath) }
     @data = @home.join("data")
     @root.join("script/evidence").mkpath
-    FileUtils.cp(RUNNER, @root.join("script/evidence"))
+    FileUtils.cp([ RUNNER, RUNNER.dirname.join("leaks") ], @root.join("script/evidence"))
     %w[Library/Logs/Brain .local/state/brain data/log data/tmp].each { @home.join(it).mkpath }
     @data.join("master.key").write("#{KEY}\n")
-    # Whatever the launcher might ask of this computer's service manager answers no.
-    %w[launchctl systemctl].each { program(@bin.join(it), "exit 1") }
+    # Whatever the launcher might ask of this computer's service manager answers no; the runner's one question, yes.
+    program(@bin.join("launchctl"), %([ "$*" = "print gui/$(id -u)/app.brain3.prova" ] && echo "state = running"))
+    program(@bin.join("systemctl"), %([ "$*" = "--user is-active app.brain3.prova.service" ] && echo active))
+    say_in_the_install_log "serviço de login: #{RUBY_PLATFORM.include?("darwin") ? "launchd app.brain3.prova" : "nenhum"}"
   end
 
   teardown do
@@ -52,7 +55,7 @@ class InstallWizardTest < ActiveSupport::TestCase
 
   test "is red when the installer opens no browser, changes the key or the port, or leaves the code good" do
     { "exit 0" => "handed the browser no link", "exit 1" => nil,
-      %(echo outra >"$BRAIN_DATA_DIR/master.key") => "changed the master key",
+      %(echo #{"9f" * 16} >"$BRAIN_DATA_DIR/master.key") => "changed the master key",
       %(echo 8799 >"$BRAIN_DATA_DIR/port") => "changed the port" }.each do |ending, message|
       serve
       install_that ending
@@ -70,8 +73,55 @@ class InstallWizardTest < ActiveSupport::TestCase
     assert_includes out, "the one-time code is still good"
   end
 
+  test "is red when Brain is not the running login service of a Mac or of WSL2" do
+    { "Darwin" => [ "launchd", "app.brain3.prova", "launchctl" ], "Linux" => [ "systemd", "app.brain3.prova.service", "systemctl" ] }.each do |system, (manager, service, tool)|
+      program(@bin.join("uname"), %([ "$1" = -r ] && echo 6.6-microsoft-standard-WSL2 || echo #{system}))
+      install_that "exit 0"
+
+      say_in_the_install_log "serviço de login: nenhum; Brain iniciado sem serviço"
+      out, status = wizard("run")
+      assert_not status.success?
+      assert_includes out, "the installer registered no login service with #{manager}"
+
+      say_in_the_install_log "serviço de login: #{manager} #{service}"
+      assert_includes wizard("run").first, "Brain runs as the login service: #{manager} #{service}"
+
+      program(@bin.join(tool), "echo failed; exit 3")
+      out, status = wizard("run")
+      assert_not status.success?
+      assert_includes out, "#{manager} does not run #{service}"
+    end
+  end
+
+  test "says nothing of a run whose own words hold the code or the key" do
+    install_that "echo 'a chave: #{KEY}'; exit 0"
+    out, status = wizard("run")
+
+    assert_not status.success?
+    assert_not_includes out, KEY
+    assert_match(/nothing is kept: .*run\.log/, out)
+    assert_empty @root.glob("tmp/install-check/**/*")
+  end
+
+  test "looks for the code the browser used, and forgets it afterwards" do
+    install_that "exec #{RbConfig.ruby} #{Rails.root.join("bin/brain")} open --no-update-check --no-focus"
+    assert wizard("run").last.success?
+    code = @root.join("tmp/install-code").read.strip
+    assert_equal @dir.join("seen").read[/code=(\w+)/, 1], code
+    assert_equal 0o600, @root.join("tmp/install-code").stat.mode & 0o777
+
+    @data.join("log/brain.log").write("x #{code[0, 20]}\n  #{code[20..]} y\n")
+    out, status = wizard("logs")
+    assert_not status.success?, "half of it on each line"
+    assert_match(/nothing is kept: .*brain\.log/, out)
+
+    @data.join("log/brain.log").write("nada\n")
+    assert wizard("logs").last.success?
+    assert_not @root.join("tmp/install-code").exist?
+  end
+
   test "keeps nothing of the logs when a sign-in code or the instance's key is in them" do
-    code = "aB3" * 14 + "x"
+    code = CODE
     { "Started GET \"/session/new?code=#{code}\"" => false, "opened #{code} for him" => false, "the key is #{KEY}" => false,
       "Started GET \"/session/new?code=[FILTERED]\" commit=#{"a1" * 20} sha256=#{"b2" * 32}" => true }.each do |line, kept|
       %w[Library/Logs/Brain .local/state/brain].each { @home.join(it, "install-1.log").write("instalado\n") }
@@ -79,14 +129,45 @@ class InstallWizardTest < ActiveSupport::TestCase
       out, status = wizard("logs")
 
       assert_equal kept, status.success?, "#{line}: #{out}"
-      assert_equal (kept ? %w[brain.log install-1.log] : []), @root.glob("tmp/**/*").select(&:file?).map { it.basename.to_s }.sort, line
+      assert_equal (kept ? %w[brain.log install-0.log install-1.log] : []), @root.glob("tmp/**/*").select(&:file?).map { it.basename.to_s }.sort, line
       assert_equal kept, out.include?(line), line
       assert_not_includes out, code
       assert_not_includes out, KEY
     end
   end
 
+  test "finds a secret however it is written, and nothing in what a clean run says" do
+    keys = %w[key code].zip([ KEY, CODE ]).map { |name, secret| @dir.join(name).tap { it.write("#{secret}\n") } }
+    session = "#{"Zm9y" * 30}--#{"Zm9y" * 4}--#{"Zm9y" * 5}Zg=="
+    said = @dir.join("said.log")
+
+    { "percent" => "to=/session/new%3Fcode%3D#{CODE}", "percent, twice" => "%253Fcode%253D#{CODE}", "json" => "new?code\\u003d#{CODE}", "colour" => "code=\e[32m#{CODE}\e[0m",
+      "colour inside" => CODE.dup.insert(9, "\e[1m"), "json colour" => CODE.dup.insert(9, "\\u001b[1m"), "upper case" => CODE.upcase, "key, upper case" => KEY.upcase,
+      "wrapped" => CODE.scan(/.{1,16}/).join("\n"), "key, wrapped" => KEY.scan(/.{1,16}/).join("\r\n    "), "base64" => Base64.strict_encode64("code #{CODE} fim"),
+      "base64, wrapped" => Base64.encode64("https://exemplo.test/?a=1&c=#{CODE}"), "key, base64" => Base64.strict_encode64("a#{KEY}"), "key's bytes" => Base64.urlsafe_encode64([ KEY ].pack("H*")),
+      "cookie" => "Set-Cookie: _brain_session=#{CGI.escape(session)}; path=/", "cookie in json" => %({"name":"_brain_session","value":"#{session}"}), "cookie, no name" => session
+    }.each do |form, text|
+      said.binwrite("antes\n#{text}\ndepois\n")
+      out, status = Open3.capture2e(RUNNER.dirname.join("leaks").to_s, *keys.map(&:to_s), "--", said.to_s)
+
+      assert_equal [ 3, "#{said}\n" ], [ status.exitstatus, out ], form
+    end
+
+    said.write(<<~LOG)
+      Started GET "/session/new?code=[FILTERED]" and code=[one-time code]
+      {"channel":"Turbo::StreamsChannel","signed_stream_name":"Im93bmVyX3BhZ2VzIg==--#{"4f" * 32}"}
+      commit=#{"a1" * 20} sha256=#{"b2" * 32} integrity=sha256-#{"Zm9y" * 10}Zm8=
+      a sessão fica em _brain_session, 100% local
+    LOG
+    assert_equal [ "", 0 ], Open3.capture2e(RUNNER.dirname.join("leaks").to_s, *keys.map(&:to_s), "--", said.to_s).then { |out, status| [ out, status.exitstatus ] }
+    assert_not_includes [ 0, 3 ], Open3.capture2e(RUNNER.dirname.join("leaks").to_s, "--", @dir.join("nowhere").to_s).last.exitstatus, "what cannot be read is not clean"
+  end
+
   private
+    def say_in_the_install_log(line)
+      %w[Library/Logs/Brain .local/state/brain].each { @home.join(it, "install-0.log").write("#{line}\n") }
+    end
+
     def wizard(command)
       env = { "CI" => "true", "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @dir.join("app").to_s,
               "XDG_STATE_HOME" => nil, "BRAIN_OPEN_CODE_WAIT" => "20", "PATH" => "#{@bin}:/usr/bin:/bin:/usr/sbin:/sbin" }

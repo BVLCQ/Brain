@@ -1,0 +1,88 @@
+#!/usr/bin/perl
+# leaks SECRETS... -- FOLDER_OR_FILE...: names the files that hold a secret, and never what it found. install-wizard asks it
+# about everything a clean-install job prints or uploads (P8-08). SECRETS are files of one secret each; one that is not
+# there is passed over. Ends with 0 when there is nothing, 3 when there is something, anything else when it could not look.
+#
+# It looks for the secrets given (the instance's key, the code the browser used) in any case, across line breaks, in
+# base64, and through ANSI colours, percent and \u escapes; and for what looks like any sign-in code or any session
+# cookie of Brain's. A picture or a video is searched as bytes: text drawn in one is not seen.
+#
+# Perl, because every Ubuntu and every Mac has one before Brain is installed, and this also runs when the install failed.
+use strict;
+use warnings;
+
+my (@secrets, @places);
+my $to = \@secrets;
+for (@ARGV) { if ($_ eq "--") { $to = \@places } else { push @$to, $_ } }
+die "usage: leaks SECRETS... -- FOLDER_OR_FILE...\n" unless @places;
+
+sub slurp {
+  my ($path) = @_;
+  open(my $file, "<:raw", $path) or die "leaks: $path: $!\n";
+  local $/;
+  my $text = <$file>;
+  return defined $text ? $text : "";
+}
+
+# The part of a text's base64 that does not depend on what stands beside it, for each of its three alignments.
+sub base64_cores {
+  my ($text) = @_;
+  return map {
+    my $before = $_;
+    my $bits = unpack("B*", ("\0" x $before) . $text);
+    my @sixes = grep { length == 6 } unpack("(A6)*", $bits);
+    splice(@sixes, 0, (0, 2, 3)[$before]);
+    join "", map { ("A" .. "Z", "a" .. "z", 0 .. 9, "+", "/")[oct "0b$_"] } @sixes;
+  } 0 .. 2;
+}
+
+sub needles {
+  my ($secret) = @_;
+  $secret =~ s/\s+//g;
+  return () if $secret eq "";
+  die "leaks: a secret too short to look for\n" if length $secret < 16;
+  my @raw = $secret =~ /\A(?:[0-9a-f]{2})+\z/i ? base64_cores(pack "H*", $secret) : ();
+  return map { lc } $secret, base64_cores($secret), base64_cores("$secret\n"), @raw;
+}
+
+sub plain {
+  my ($text) = @_;
+  for (1 .. 3) {
+    $text =~ s/\e\[[0-9;:?]*[ -\/]*[\@-~]//g;
+    $text =~ s/%([0-9a-f]{2})/chr hex $1/gie;
+    $text =~ s/\\u\{?00([0-9a-f]{2})\}?/chr hex $1/gie;
+    $text =~ s/\\x([0-9a-f]{2})/chr hex $1/gie;
+    $text =~ s/&amp;/&/gi;
+  }
+  return $text;
+}
+
+my $NAME = qr/_brain(?:_demo)?_session/;
+my @SHAPES = (
+  qr/[?&]code=[a-z0-9]/i,                                          # a sign-in address
+  qr/(?<![a-z0-9])[a-z0-9]{43}(?![a-z0-9=])/i,                     # a code alone (Brain::Launcher::Handoff)
+  qr/$NAME["']?\s*(?:[=:]|=>|,\s*["']?value["']?\s*:)\s*["']?[^\s"';\[]{20}/i,
+  qr/[a-z0-9+\/=]{20,}--[a-z0-9+\/]{16}--[a-z0-9+\/]{22}==/i,      # a cookie Rails encrypted, with no name beside it
+);
+
+sub leaks {
+  my ($path, @needles) = @_;
+  my $text = plain(slurp($path));
+  return 1 if grep { $text =~ $_ } @SHAPES;
+  (my $joined = lc $text) =~ s/\s+//g;
+  $joined =~ tr{-_}{+/};
+  return scalar grep { index($joined, $_) >= 0 } @needles;
+}
+
+sub files {
+  my ($path) = @_;
+  return () if -l $path;
+  return $path unless -d $path;
+  opendir(my $folder, $path) or die "leaks: $path: $!\n";
+  return map { files("$path/$_") } sort grep { !/\A\.\.?\z/ } readdir $folder;
+}
+
+my @needles = map { needles(slurp($_)) } grep { -e } @secrets;
+my @found = grep { leaks($_, @needles) } map { files($_) } @places;
+print "$_\n" for @found;
+exit(@found ? 3 : 0);

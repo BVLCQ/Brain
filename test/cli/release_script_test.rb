@@ -49,6 +49,7 @@ class ReleaseScriptTest < ActiveSupport::TestCase
     stub_forgejo_status("success")
     stub_github_runs("ci-macos.yml", [ workflow_run("success") ])
     stub_github_runs("install.yml", [ workflow_run("success") ])
+    stub_main_installs([ workflow_run("success") ])
   end
 
   test "accepts only 3.MINOR.PATCH in ASCII digits, refused in one line before touching a remote" do
@@ -136,6 +137,18 @@ class ReleaseScriptTest < ActiveSupport::TestCase
 
     assert_equal 1, call_release([ VERSION ], git: FakeGit.new)
     assert_match(/Install on GitHub is failure for main's last run/, @err.string)
+  end
+
+  test "refuses while any Install run of main is still going, green as its own SHA's may be" do
+    %w[queued in_progress].each do |status|
+      stub_main_installs([ workflow_run("success"), workflow_run(nil, status:).merge("head_sha" => "b" * 40), workflow_run("success") ])
+      git = FakeGit.new
+      @err = StringIO.new
+
+      assert_equal 1, call_release([ VERSION ], git:), status
+      assert_match(/Install on GitHub is still running for main \(bbbbbbb\): wait for it/, @err.string)
+      refute git.tagged?
+    end
   end
 
   test "tags main's green SHA on Forgejo and waits until the mirror shows the tag" do
@@ -335,6 +348,12 @@ class ReleaseScriptTest < ActiveSupport::TestCase
     def stub_github_runs(file, runs)
       stub_request(:get, "#{Release::GITHUB_API}/repos/#{Release::MIRROR}/actions/workflows/#{file}/runs")
         .with(query: { "head_sha" => SHA, "per_page" => "1" })
+        .to_return(json({ "workflow_runs" => runs }))
+    end
+
+    def stub_main_installs(runs)
+      stub_request(:get, "#{Release::GITHUB_API}/repos/#{Release::MIRROR}/actions/workflows/install.yml/runs")
+        .with(query: { "branch" => "main", "per_page" => "20" })
         .to_return(json({ "workflow_runs" => runs }))
     end
 
