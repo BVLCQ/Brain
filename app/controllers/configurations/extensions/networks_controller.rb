@@ -24,7 +24,10 @@ class Configurations::Extensions::NetworksController < Configurations::BaseContr
   end
 
   private
-    def declared_command = (GATE if action_name == "create")
+    # A page's own write and no command, so a token's meets the form's check first, as on every page of his (spec/01 §8).
+    def gate_declaration = (GATE if action_name == "create")
+    def gate_reason = nil
+    def carried_params = {}
 
     def set_extension
       @extension = Extension.find_by!(name: params[:extension_name])
