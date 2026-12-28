@@ -730,9 +730,9 @@ Built by P7-04 ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030
   (P-19): the page fills Brain's column and there is no width to set. `ExtensionsGuideTest` builds its example and holds its lists to the
   readers', so whoever changes a reader changes the guide.
 - **`brain extensions new <name> [--in <folder>]`** writes the skeleton (`lib/brain/extension_skeleton/`): a list, a detail and a form of
-  one type of record, sound as it is. It writes over nothing.
+  one type of record, sound as it is when the name is free, which `validate` tells. It writes over nothing.
 - **`brain extensions validate <folder>`** says the first problem, with its file and place, or what the package is: name, version, digest,
-  page, commands, what it asks for, what it needs that does not ship with Brain. It is the reader of every start (§7), then the catalog's
+  page, commands, what it asks for, what it needs that does not ship with Brain. What another installed extension has already, only the Brain that receives it tells. It is the reader of every start (§7), then the catalog's
   own rules (§9). Nothing of the folder runs, and no Brain has to be running.
 - **`brain extensions preview <folder>`** validates and opens the demo of [`08`](08-install-and-operations.md) §4 with the package on, on
   a free loopback port. It answers with a link that signs in once, and another each time one is used, and stays until it is ended; the

@@ -4,7 +4,7 @@ require "support/demo_fixtures"
 require "open3"
 
 # The agent kit's three subcommands (N-03, spec/11 §10, P7-04), by the real CLI in a process of its own: with no Brain running, and never
-# reading or writing the folder that stands for the owner's data.
+# reading or writing the folder that stands for the owner's data. What a preview does when its demo fails is asked of a stand-in for the release.
 class ExtensionKitTest < ActiveSupport::TestCase
   include PackageFixtures
   include DemoFixtures
@@ -33,15 +33,34 @@ class ExtensionKitTest < ActiveSupport::TestCase
   end
 
   test "refuses a name no extension may have before it writes anything" do
-    [ "Forno", "a", "../fora", "forno-demo", "forno/demo", "1forno", "x" * 41, "forno\nx" ].each { assert_equal [ "usage", 1 ], refusal("extensions", "new", it, "--in", @packages.to_s), it }
+    [ "Forno", "a", "../fora", "forno-demo", "forno/demo", "1forno", "x" * 41, "forno\nx", "pagina_html", "forné" ].each { assert_equal [ "usage", 1 ], refusal("extensions", "new", it, "--in", @packages.to_s), it }
     assert_empty @packages.children
     assert_equal Brain::Extensions::Manifest::NAME, Brain::Cli::ExtensionKit::NAME
   end
 
+  test "simulates nothing: each of the three is refused with --dry-run, and nothing is written" do
+    folder = write_package
+    { "new" => "massa_madre", "validate" => folder.to_s, "preview" => folder.to_s }.each do |verb, target|
+      assert_equal [ "usage", 1 ], refusal("extensions", verb, target, "--dry-run", chdir: @packages.to_s), verb
+    end
+    assert_equal [ folder ], @packages.children
+  end
+
+  test "works in a folder with an accent, whatever the terminal's locale" do
+    shelf = @packages.join("Pães da manhã").tap(&:mkdir)
+    { "--in" => [ "extensions", "new", "massa_madre", "--in", shelf.to_s ], "here" => [ "extensions", "new", "broa" ] }.each do |how, words|
+      out, _, status = run_cli(*words, chdir: shelf.to_s, "LC_ALL" => "C")
+      assert_predicate status, :success?, how
+      assert_equal shelf.join(words[2]).to_s, JSON.parse(out).dig("data", "folder"), how
+    end
+    out, = run_cli("extensions", "validate", "massa_madre", chdir: shelf.to_s, "LC_ALL" => "C")
+    assert_equal "massa_madre", JSON.parse(out).dig("data", "name")
+  end
+
   test "gives a skeleton of any name a sound package, whose page has no width, colour or place of its own" do
     kit = Brain::Cli::ExtensionKit.new
-    registry = Brain::Extensions::Registry.new.tap { Brain::Extensions::Loader.new(it).load(Rails.root.join(Brain::Extensions::OFFICIAL)) }
-    %w[ massa_madre ab x9 e2e_3 ].push("z" * 40).each do |name|
+    %w[ massa_madre ab x9 e2e_3 no on yes true false null ].push("z" * 40).each do |name|
+      registry = Brain::Extensions::Registry.new.tap { Brain::Extensions::Loader.new(it).load(Rails.root.join(Brain::Extensions::OFFICIAL)) }
       folder = kit.new_package(name, inside: @packages.to_s)
 
       assert_nil Brain::Extensions::Declarative::Check.new(folder, registry:).call.refusal, name
@@ -61,17 +80,38 @@ class ExtensionKitTest < ActiveSupport::TestCase
     assert_equal [ "not_found", 3 ], refusal("extensions", "validate", @packages.join("nada").to_s)
   end
 
+  test "judges with a key of its own for the once, and never the one Rails would leave in a file of the release" do
+    release = stand_in(check: <<~RUBY)
+      require "json"
+      File.write(ARGV[1], JSON.generate(ok: true, package: ENV.to_h))
+    RUBY
+    told = Array.new(2) { Brain::Cli::ExtensionKit.new(release:).validate(@packages.to_s) }
+
+    assert_equal 2, told.map { it.fetch("SECRET_KEY_BASE") }.grep(/\A\h{128}\z/).uniq.size
+assert(told.none? { it.key?("SECRET_KEY_BASE_DUMMY") })
+  end
+
+  test "says that a preview never opened, whatever way it ended, with the end of its log" do
+    error = assert_raises(Brain::Cli::Failure) { preview_of('puts "um", "\e[31mdisco cheio\e[0m"') }
+    assert_equal "unexpected", error.code
+    assert_equal "A prévia não abriu: parou em começar.\num\ndisco cheio", error.message
+
+    error = assert_raises(Brain::Cli::Failure) { preview_of('say(state: "failed", step: "database"); exit 1') }
+    assert_match(/parou em database/, error.message)
+  end
+
+  test "offers no link to a preview that is closing, nor to one whose data went meanwhile" do
+    assert_equal 1, preview_of('ready; used; File.unlink(File.join(FOLDER, "open")); File.unlink(CODE); sleep 1').size
+    assert_equal 1, preview_of('ready; used; FileUtils.rm_r(File.join(FOLDER, "data")); $stdin.read').size
+  end
+
   test "says how it is used when it is asked for less, or for what it has not" do
     [ %w[ extensions ], %w[ extensions new ], %w[ extensions apagar x ], %w[ extensions validate --in ] ].each { assert_equal 1, run_cli(*it).last.exitstatus, it.join(" ") }
     assert_includes run_cli("--help").first, "extensions preview PASTA"
   end
 
   test "opens a package in a throwaway Brain that goes with the command, however it ends" do
-    folder = write_screens
-    WebMock.disable!
-    out, input = IO.pipe
-    child = Process.spawn(cli_env, RbConfig.ruby, "-e", PREVIEW, @base.to_s, folder.to_s, out: input, err: File::NULL, close_others: true)
-    input.close
+    out, child = open_preview
     first = Timeout.timeout(300) { JSON.parse(out.gets) }
     demo = demo_folders.sole
 
@@ -84,26 +124,86 @@ class ExtensionKitTest < ActiveSupport::TestCase
     assert_equal "401", get(first["page"]).code, "only the link signs in"
     assert_not_equal first["link"], Timeout.timeout(30) { JSON.parse(out.gets) }["link"], "one was used, so there is another"
     assert_equal [ @owner.join("diario") ], @owner.children
-    assert_empty Dir.glob(File.join(Dir.tmpdir, "brain-extension-*")).select { File.stat(it).uid == Process.uid && File.mtime(it) > 1.minute.ago }
+    assert_empty @base.glob("brain-extension-*")
 
     Process.kill("KILL", child)
     wait_until("the demo to go with it") { !demo.path.exist? }
   ensure
-    WebMock.enable!
-    if child
-      Process.kill("KILL", child)
-      Process.wait(child)
-    end
+    let_go(child)
+  end
+
+  test "ends well when he closes the preview on its own page" do
+    out, child = open_preview
+    first = Timeout.timeout(300) { JSON.parse(out.gets) }
+    demo = demo_folders.sole
+    cookie = get(first["link"])["set-cookie"].split(";").first
+    Timeout.timeout(30) { out.gets }
+    page = get(first["page"], "Cookie" => cookie)
+    form = Nokogiri::HTML(page.body).at("[data-demo-band] form")
+    cookie = page["set-cookie"].split(";").first if page["set-cookie"]
+    closed = Net::HTTP.post(URI.join(first["page"], form["action"]), URI.encode_www_form(form.css("input[name]").map { [ it["name"], it["value"] ] }), "Cookie" => cookie)
+    assert_equal "200", closed.code
+
+    _, status = Timeout.timeout(60) { Process.wait2(child) }
+    child = nil
+    assert_predicate status, :success?
+    assert_nil out.gets, "no other link"
+    assert_not demo.path.exist?
+  ensure
+    let_go(child)
   end
 
   private
-    def run_cli(*arguments, chdir: @base.to_s)
-      Open3.capture3(cli_env, RbConfig.ruby, CLI, *arguments, chdir:, unsetenv_others: true)
+    # The real preview, in a process of its own: what it says, and its number.
+    def open_preview
+      WebMock.disable!
+      out, input = IO.pipe
+      child = Process.spawn(cli_env, RbConfig.ruby, "-e", PREVIEW, @base.to_s, write_screens.to_s, out: input, err: @base.join("said").to_s, close_others: true)
+      input.close
+      [ out, child ]
+    end
+
+    def let_go(child)
+      WebMock.enable!
+      if child
+        Process.kill("KILL", child)
+        Process.wait(child)
+      end
+    end
+
+    # A release whose judge and whose demo are these few lines.
+    def stand_in(check: %(require "json"; Dir.mkdir(ARGV[2]); File.write(ARGV[1], JSON.generate(ok: true, package: { page: "/forno", missing: [] }))), demo: "")
+      @base.join("release-#{SecureRandom.hex(4)}").tap do |release|
+        release.join("bin").mkpath
+        release.join("bin/brain-extension-check").write(check)
+        release.join("bin/brain-demo").write(demo)
+      end.to_s
+    end
+
+    # The links that a preview gave, whose demo does this.
+    def preview_of(life)
+      demo = <<~RUBY
+        require "json"
+        require "fileutils"
+        exit if ARGV[0] == "sweep"
+        $stdout.sync = true
+        FOLDER = ARGV[1]
+        CODE = File.join(FOLDER, "data/launch-code")
+        def say(**status) = File.write(File.join(FOLDER, "status.json"), JSON.generate(status))
+        def ready = Dir.mkdir(File.join(FOLDER, "data")) && say(state: "ready", port: 9, ends_at: 0)
+        def used = (sleep 0.05 until File.exist?(CODE))
+        #{life}
+      RUBY
+      [].tap { |links| Brain::Cli::ExtensionKit.new(release: stand_in(demo:), base: @base.to_s, built: true).preview(@packages.to_s) { links << it } }
+    end
+
+    def run_cli(*arguments, chdir: @base.to_s, **told)
+      Open3.capture3(cli_env.merge(told), RbConfig.ruby, CLI, *arguments, chdir:, unsetenv_others: true)
     end
 
     # What a terminal has, a key of the owner's and his data folder among it, and no locale.
     def cli_env
-      ENV.to_h.slice(*Brain::Demo::Environment::PASSED).merge("PATH" => "/usr/bin:/bin", "HOME" => @base.to_s, "BRAIN_DATA_DIR" => @owner.to_s, "RUBYOPT" => nil, "BUNDLE_GEMFILE" => nil)
+      ENV.to_h.slice(*Brain::Demo::Environment::PASSED).merge("PATH" => "/usr/bin:/bin", "HOME" => @base.to_s, "TMPDIR" => @base.to_s, "BRAIN_DATA_DIR" => @owner.to_s, "RUBYOPT" => nil, "BUNDLE_GEMFILE" => nil)
     end
 
     def brain(...)

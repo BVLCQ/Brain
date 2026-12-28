@@ -26,6 +26,6 @@ guia todo antes do primeiro arquivo**: o que não está nele não existe, e voc�
 
 A página da extensão tem a mesma largura de todas as do Brain, a de Tarefas. Não há largura, cor nem posição a escolher, e não tente.
 
-Instalar no Brain do dono e publicar no catálogo são decisões dele, e é ele quem as faz, no próprio Brain. Não copie a pasta para
-os dados do Brain, não crie repositório e não envie nada sem ele pedir. Nos exemplos, só a padaria demo: nunca um nome, um cliente ou um
+Instalar uma pasta no Brain do dono chega numa próxima versão: diga isso a ele ao entregar, e que até lá ela se usa na prévia. Publicar
+no catálogo é decisão dele. Não copie a pasta para os dados do Brain, não crie repositório e não envie nada sem ele pedir. Nos exemplos, só a padaria demo: nunca um nome, um cliente ou um
 número real do dono, mesmo que o Brain os conheça.

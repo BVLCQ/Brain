@@ -7,36 +7,32 @@ class ExtensionsGuideTest < ActiveSupport::TestCase
   include PackageFixtures
 
   Reader = Brain::Extensions::Declarative
+  # The files whose text the guide shows whole.
+  PRINTED = %w[ extension.yml records.yml commands.yml screens.yml locales/pt-BR.yml ].freeze
 
-  test "shows an example that is a sound package, put together from its own blocks" do
+  test "shows an example that is a sound package as it is printed, and with each part that is optional" do
     folder = @packages.join("sobras")
-    write(folder, "extension.yml", block("extension.yml").deep_merge("declarative" => { "commands" => %w[ registrar corrigir separar entregar listar abrir marcar_doacao ], "skills" => %w[ sobrasdodia ], "templates" => %w[ resumo ] },
-      **block("Rotinas")))
-    records = block("records.yml").tap { it["sobra"]["fields"]["doada"] = { "type" => "boolean" } }
-    write(folder, "records.yml", records)
-    write(folder, "commands.yml", block("commands.yml").merge("entregar" => { "act" => "move", "record" => "sobra", "move" => "entregar" }))
-    write(folder, "screens.yml", block("screens.yml"))
-    write(folder, "locales/pt-BR.yml", block("locales/pt-BR.yml").tap { it["sobras"]["records"]["sobra"]["fields"]["doada"] = "Doada" })
+    PRINTED.each { write(folder, it, raw(it, "yaml")) }
+    assert_nil judge(folder).refusal
+
+    add(folder, "extension.yml", "declarative" => { "skills" => %w[ sobrasdodia ], "templates" => %w[ resumo ] }, **block("Rotinas"))
+    add(folder, "locales/pt-BR.yml", words("Rotinas").deep_merge(words("Templates: `templates/<nome>.liquid`")))
     write(folder, "mcp/prompts/sobrasdodia.md", raw("Skills: `mcp/prompts/<skill>.md`", "markdown"))
     write(folder, "templates/resumo.liquid", raw("Templates: `templates/<nome>.liquid`", "liquid"))
-
-    registry = Brain::Extensions::Registry.new.tap { Brain::Extensions::Loader.new(it).load(Rails.root.join(Brain::Extensions::OFFICIAL)) }
-    verdict = Reader::Check.new(folder, registry:).call
+    verdict = judge(folder)
     assert_nil verdict.refusal
-    assert_equal %w[ conferir ], verdict.package.routines.keys
+    assert_equal [ %w[ conferir ], %w[ resumo ] ], [ verdict.package.routines.keys, verdict.package.templates.map(&:name) ]
 
-    { "timeline" => 1, "list" => 1 }.each_key do |opening|
-      write(folder, "screens.yml", { opening => openings.fetch(opening), **block("screens.yml").slice("detail", "form") })
-      manifest = YAML.safe_load(folder.join("extension.yml").read)
-      write(folder, "extension.yml", manifest.deep_merge("declarative" => { "screens" => [ opening, "detail", "form" ] }))
-      again = Brain::Extensions::Registry.new.tap { Brain::Extensions::Loader.new(it).load(Rails.root.join(Brain::Extensions::OFFICIAL)) }
-      assert_nil Reader::Check.new(folder, registry: again).call.refusal, opening
+    %w[ timeline list ].each do |opening|
+      write(folder, "screens.yml", { opening => openings.fetch(opening), **block("screens.yml").slice("detail", "form") }.to_yaml)
+      add(folder, "extension.yml", "declarative" => { "screens" => [ opening, "detail", "form" ] })
+      assert_nil judge(folder).refusal, opening
     end
   end
 
   test "names every word of each closed list, so that nobody has to read Brain's code for one" do
     { "extension.yml" => Brain::Extensions::Manifest::CATEGORIES + Reader::Package::READS + Reader::Package::PARTS + Reader::Package::LATER,
-      "records.yml" => Reader::Field::TYPES.keys + Reader::Field::TYPES.values.flatten + Reader::RecordType::KEYS - %w[ snapshot ] + Reader::Field::COLUMNS + Reader::Field::OF_FORM + Reader::Moves::GATES,
+      "records.yml" => Reader::Field::TYPES.keys + Reader::Field::TYPES.values.flatten + Reader::RecordType::KEYS - %w[ snapshot ] + Reader::Field::COLUMNS + Reader::Field::OF_FORM + Reader::Moves::GATES + Reader::Links::CORE.keys,
       "commands.yml" => Reader::Command::ACTS.keys + Reader::Command::KEYS, "screens.yml" => Reader::Screens::KINDS + Reader::Screens::OPENINGS.values.flatten + %w[ fields marks create edit ],
       "Leituras do Brain: `snapshot`" => Reader::Snapshot::READINGS.keys + Reader::Snapshot::KEYS,
       "Templates: `templates/<nome>.liquid`" => Reader::Template::Grammar::TAGS.keys + Reader::Template::Filters.public_instance_methods(false).map(&:to_s) }.each do |part, words|
@@ -78,7 +74,14 @@ class ExtensionsGuideTest < ActiveSupport::TestCase
     def block(title) = YAML.safe_load(raw(title, "yaml"))
     def openings = YAML.safe_load(section("screens.yml").scan(/^```yaml\n(.*?)^```/m).flatten.second)
 
-    def write(folder, path, content)
-      folder.join(path).tap { it.dirname.mkpath }.write(content.is_a?(String) ? content : content.to_yaml)
+    # The words of a part of its own, which go beside the others.
+    def words(title) = YAML.safe_load(section(title).scan(/^```yaml\n(.*?)^```/m).flatten.last)
+
+    def judge(folder)
+      registry = Brain::Extensions::Registry.new.tap { Brain::Extensions::Loader.new(it).load(Rails.root.join(Brain::Extensions::OFFICIAL)) }
+      Reader::Check.new(folder, registry:).call
     end
+
+    def write(folder, path, text) = folder.join(path).tap { it.dirname.mkpath }.write(text)
+    def add(folder, path, more) = write(folder, path, YAML.safe_load(folder.join(path).read).deep_merge(more).to_yaml)
 end

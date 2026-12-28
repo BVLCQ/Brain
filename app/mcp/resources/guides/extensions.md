@@ -10,13 +10,17 @@ Rodam no terminal do computador do dono, sem um Brain aberto, e nenhum lê nem g
 
 | Comando | O que faz |
 |---|---|
-| `{{comando}} extensions new nome_da_extensao` | Cria a pasta `nome_da_extensao/` aqui, com um esqueleto que já é válido. `--in PASTA` cria dentro de outra pasta. |
+| `{{comando}} extensions new nome_da_extensao` | Cria a pasta `nome_da_extensao/` aqui, com um esqueleto pronto para mudar. Valide-o antes de tudo: é o `validate` que diz se o nome está livre. `--in PASTA` cria dentro de outra pasta. |
 | `{{comando}} extensions validate PASTA` | Confere o pacote com o mesmo leitor que o instala e com as regras do catálogo público. Diz o primeiro problema, com o arquivo e o lugar dele, ou o que a extensão pede e o seu `digest`. |
 | `{{comando}} extensions preview PASTA` | Valida, abre um Brain descartável com a padaria demo e a extensão ligada, e responde com um link que entra uma vez. Usado o link, sai outro. O Brain da prévia e o que se gravou nele somem quando o comando termina. |
 
 O `preview` fica aberto até ser interrompido (ou por 4 horas): rode-o em segundo plano, abra o link num navegador e termine o comando
-quando acabar. Mudou um arquivo? Termine, valide e abra outra prévia. Todos respondem em JSON quando a saída não é um terminal; o código
-de saída é 0 quando deu certo e 4 quando o pacote foi recusado.
+quando acabar. Mudou um arquivo? Termine, valide e abra outra prévia. Todos respondem em JSON, com `--quiet` só os dados e com
+`--md` em texto; o `preview` escreve uma linha de JSON por link. O código de saída é 0 quando deu certo e 4 quando o pacote foi recusado.
+O `validate` não vê o que o dono já instalou: se outra extensão tem o mesmo nome, prefixo ou endereço, quem diz é o Brain que recebe o pacote.
+
+No Windows, trabalhe na pasta pessoal do Linux dentro do WSL (`~`), nunca em `/mnt/c`: ali toda pasta aparece aberta para qualquer um
+gravar, e o Brain recusa um pacote assim.
 
 ## A pasta
 
@@ -48,7 +52,7 @@ summary: "O que sobrou de cada fornada e para onde foi."   # uma linha, até 300
 category: operations         # memory, sources, portfolio, calendar, reports, operations, install ou other
 declarative:
   records: [sobra]
-  commands: [registrar, corrigir, doar, listar, abrir]
+  commands: [registrar, corrigir, separar, entregar, marcar_doacao, listar, abrir]
   screens: [board, detail, form]
 ```
 
@@ -77,6 +81,7 @@ sobra:
     preco: { type: money }
     destino: { type: choice, options: [doacao, equipe, descarte] }
     padeiro: { type: person }
+    doada: { type: boolean }
   states: [na_loja, separada, entregue]     # de 2 a 20; o registro nasce no primeiro
   moves:                                    # o único jeito de mudar de estado
     separar: { from: [na_loja], to: separada }
@@ -94,7 +99,7 @@ sobra:
 | `boolean` | sim ou não | |
 | `date` | dia, `2026-12-01` | |
 | `choice` | uma das opções | `options`, até 40 nomes |
-| `link` | o código de outro registro | `to`, o prefixo: `TASK`, `PROJ`, `DEC` ou o de um tipo dela |
+| `link` | o código de outro registro | `to`, o prefixo: `TASK`, `PROJ`, `GOAL`, `DEC`, `WIN`, `SRC`, o de um tipo dela ou o de uma extensão que está em `requires` |
 | `person` | uma pessoa do Brain | |
 
 - Todos aceitam `required: true`. Uma pessoa é sempre um campo `person`, nunca um texto com o nome dela.
@@ -120,6 +125,7 @@ Só por um comando um registro muda, e as telas, a CLI e o agente usam os mesmos
 registrar: { act: create, record: sobra }
 corrigir: { act: revise, record: sobra }
 separar: { act: move, record: sobra, move: separar }
+entregar: { act: move, record: sobra, move: entregar }
 marcar_doacao: { act: revise, record: sobra, fields: [doada] }
 listar: { act: list, record: sobra }
 abrir: { act: show, record: sobra }
@@ -172,19 +178,15 @@ sobras:                      # o nome da extensão
   records:
     sobra:
       name: Sobra
-      fields: { produto: Produto, dia: Dia, unidades: Unidades, preco: Preço, destino: Destino, padeiro: Padeiro }
+      fields: { produto: Produto, dia: Dia, unidades: Unidades, preco: Preço, destino: Destino, padeiro: Padeiro, doada: Doada }
       options:
         destino: { doacao: Doação, equipe: Equipe, descarte: Descarte }
       states: { na_loja: Na loja, separada: Separada, entregue: Entregue }
       moves: { separar: Separar, entregar: Entregar }
       computed: { valor: Valor parado, parada: Parada }
-  templates:
-    resumo: Sobras da semana
-  routines:
-    conferir: Conferir as sobras
 ```
 
-`options`, `states`, `moves`, `computed`, `templates` e `routines` só aparecem quando há algum.
+`options`, `states`, `moves`, `computed`, `templates` e `routines` só aparecem quando há algum; `templates` e `routines` ficam ao lado de `records`.
 
 ## Skills: `mcp/prompts/<skill>.md`
 
@@ -220,6 +222,14 @@ As sobras até {{ today }}.
 Unidades: {{ records.sobra | sum: "unidades" }}
 ```
 
+E a palavra dele, em `locales/pt-BR.yml`:
+
+```yaml
+sobras:
+  templates:
+    resumo: Sobras da semana
+```
+
 - `## ` abre uma seção, `- ` é um item, `| … |` uma linha de tabela (a primeira dá os nomes das colunas); o resto é parágrafo.
 - Há `records.<tipo>`, `today` e `record`, o registro aberto. Um template com `record` é daquele registro; ou todos os da extensão são assim, ou nenhum é.
 - Tags: `if`, `unless`, `for` (com `limit`), `assign` fora de blocos, `comment`. Filtros: `size`, `sum: "campo"`, `where: "campo", valor`, `sort: "campo"`, `default: valor`.
@@ -229,6 +239,14 @@ Unidades: {{ records.sobra | sum: "unidades" }}
 ```yaml
 routines:
   - { name: conferir, in: auto_sync, command: listar }
+```
+
+E a palavra dela, em `locales/pt-BR.yml`:
+
+```yaml
+sobras:
+  routines:
+    conferir: Conferir as sobras
 ```
 
 O Brain roda o comando sozinho no Auto-sync. Só vale um que lê e não pede nada: um `list`. Não envia, não aprova e não grava.
@@ -257,4 +275,4 @@ Um tipo pode guardar uma leitura que o Brain calcula. Uma `choice` obrigatória 
 
 ## Publicar é opcional
 
-A extensão pode ficar só no computador do dono, como **local, não listada**. Para o catálogo público, o pacote fica num repositório público do GitHub, com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Publicar é decisão do dono: não crie repositório, não envie e não abra pedido sem o sim dele.
+A extensão pode ficar só no computador do dono. Instalar uma pasta no Brain dele chega numa próxima versão; até lá, ela se usa na prévia. Para o catálogo público, o pacote fica num repositório público do GitHub, com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Publicar é decisão do dono: não crie repositório, não envie e não abra pedido sem o sim dele.

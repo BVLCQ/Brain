@@ -1,6 +1,6 @@
 # A página: o que a abre, o detalhe e o formulário. O Brain a desenha na coluna de todas as outras: não há largura nem cor a dizer.
 list:
-  record: {{nome}}
+  record: "{{nome}}"
   texts: [dia]
 detail:
   fields: [assunto, dia, observacao]

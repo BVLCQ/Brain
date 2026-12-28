@@ -416,15 +416,17 @@ module BrainCli
   def run_extensions(args, (verb, target, *flags))
     return usage unless %w[ new validate preview ].include?(verb) && target && !target.start_with?("-")
 
+    raise Failure.new("usage", "O kit de extensões não tem o que simular: não há --dry-run em extensions #{verb}.") if args.dry_run?
+
     options = own_flags("extensions #{verb}", flags, verb == "new" ? { "--in" => [ :inside, :value ] } : {})
     kit = Brain::Cli::ExtensionKit.new
     case verb
     when "new"
       folder = kit.new_package(target, **options)
-      say_done({ "folder" => folder }, "Criei #{folder}, que já é uma extensão que funciona. Troque os campos, as telas e as palavras pelos seus.", args)
+      say_done({ "folder" => folder }, "Criei #{folder}, o esqueleto de uma extensão. Valide a pasta já, que é quem diz se o nome está livre, e troque os campos, as telas e as palavras pelos seus.", args)
     when "validate"
       package = kit.validate(target)
-      say_done(package, [ "“#{package["title"]}” #{package["version"]} é um pacote válido, aqui e para o catálogo.", *notes_on(package) ].join(" "), args)
+      say_done(package, [ "“#{package["title"]}” #{package["version"]} é um pacote válido, pelas regras do Brain e do catálogo. Se outra extensão já instalada tem o mesmo nome, prefixo ou endereço, só o Brain que a receber confere.", *notes_on(package) ].join(" "), args)
     when "preview"
       warn "Preparando a prévia: um Brain descartável com a padaria demo. Leva cerca de um minuto."
       kit.preview(target) do |open|

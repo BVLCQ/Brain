@@ -4,6 +4,7 @@ require "digest"
 require "fileutils"
 require "json"
 require "rbconfig"
+require "securerandom"
 require "tmpdir"
 require_relative "failure"
 require_relative "terminal"
@@ -36,9 +37,13 @@ module Brain
 
       # A folder with a package that is sound as it is, in `inside`: the folder's path.
       def new_package(name, inside: Dir.pwd)
-        raise Failure.new("usage", "Diga o nome da extensão: de 2 a 40 letras minúsculas sem acento, números e _, começando por uma letra.") unless NAME.match?(name.to_s)
+        name = utf8(name.to_s)
+        # The skeleton's type has its name too, and none of a package's names ends in html (Declarative::Part::NAME).
+        unless name.valid_encoding? && NAME.match?(name) && !name.end_with?("html")
+          raise Failure.new("usage", "Diga o nome da extensão: de 2 a 40 letras minúsculas sem acento, números e _, começando por uma letra e sem terminar em html.")
+        end
 
-        folder = File.join(File.expand_path(inside), name)
+        folder = File.join(absolute(inside), name)
         make_folder(folder)
         words = { "nome" => name, "titulo" => name.tr("_", " ").capitalize, "prefixo" => name.delete("^a-z").ljust(5, "x")[0, 5].upcase }
         Dir.glob("**/*.yml", base: SKELETON).sort.each do |file|
@@ -74,6 +79,16 @@ module Brain
       end
 
       private
+        # A path as he typed it, whatever the terminal's locale said it is written in (review-pitfalls 39): the names of files are UTF-8
+        # on the systems Brain runs on, and one that is not could not be told in the answer.
+        def absolute(path)
+          File.expand_path(utf8(path), utf8(Dir.pwd)).tap do
+            raise Failure.new("usage", "O caminho da pasta tem um nome que não está em UTF-8.") unless it.valid_encoding?
+          end
+        end
+
+        def utf8(text) = text.dup.force_encoding(Encoding::UTF_8)
+
         def make_folder(folder)
           Dir.mkdir(folder, 0o755)
         rescue Errno::EEXIST
@@ -83,7 +98,7 @@ module Brain
         end
 
         def judge(path, scratch, copy: nil)
-          folder = File.expand_path(path)
+          folder = absolute(path)
           raise Failure.new("not_found", "Não há uma pasta em #{Terminal.clean(folder)}.") unless File.directory?(folder)
 
           answer = ask(folder, scratch, copy)
@@ -92,11 +107,12 @@ module Brain
           answer.fetch("package")
         end
 
-        # The environment is named whole: nothing of the terminal's, no key, token or data folder, reaches the process.
+        # The environment is named whole: nothing of the terminal's, no key, token or data folder, reaches the process. The key is one of
+        # its own, for this once: Rails' SECRET_KEY_BASE_DUMMY keeps one in a file of the release, where nothing may be written.
         def ask(folder, scratch, copy)
           answer, data = File.join(scratch, "answer.json"), File.join(scratch, "data")
           Dir.mkdir(data, 0o700)
-          environment = Brain::Demo::Environment.passed.merge("HOME" => scratch, "TMPDIR" => scratch, "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => data, "BOOTSNAP_CACHE_DIR" => File.join(scratch, "cache"), "SECRET_KEY_BASE_DUMMY" => "1")
+          environment = Brain::Demo::Environment.passed.merge("HOME" => scratch, "TMPDIR" => scratch, "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => data, "BOOTSNAP_CACHE_DIR" => File.join(scratch, "cache"), "SECRET_KEY_BASE" => SecureRandom.hex(64))
           child = Process.spawn(environment, *program("brain-extension-check", folder, answer, *copy), chdir: @release,
             unsetenv_others: true, close_others: true, in: File::NULL, out: File::NULL, err: File::NULL)
           wait_for(child)
@@ -131,15 +147,21 @@ module Brain
         def watch(folder, package)
           before = %w[ INT TERM HUP ].to_h { |signal| [ signal, trap(signal) { @ending = true } ] }
           code = nil
-          until @ending || (gone = Process.wait(@child, Process::WNOHANG))
+          until @ending || @over || (gone = Process.wait(@child, Process::WNOHANG))
             said = folder.status
-            code = offer(folder, said, package, code) { yield it } if said["state"] == "ready"
+            code = offer(folder, said, package, code) { yield it } if said["state"] == "ready" && !folder.asked_to_close?
             sleep POLL
           end
           @child = nil if gone
-          raise Failure.new("unexpected", "A prévia não abriu: parou em #{said&.fetch("step", nil) || "começar"}.") if gone && folder.status["state"] == "failed"
+          raise never_opened(folder) unless code || @ending
         ensure
           before&.each { |signal, handler| trap(signal, handler || "DEFAULT") }
+        end
+
+        # Why, by the last step it told and the end of its log, which goes with its folder.
+        def never_opened(folder)
+          last = (folder.log.binread if folder.log.file?).to_s.lines.last(5).map { Terminal.clean(it).strip }.reject(&:empty?)
+          Failure.new("unexpected", [ "A prévia não abriu: parou em #{folder.status["step"] || "começar"}.", *last ].join("\n"))
         end
 
         Door = Data.define(:data_dir, :launch_code_path, :base_url)
@@ -149,9 +171,19 @@ module Brain
           handoff = Launcher::Handoff.new(Door.new(folder.data, folder.data.join("launch-code"), "http://127.0.0.1:#{said.fetch("port")}"))
           return code if code && !handoff.redeemed?(code)
 
-          handoff.mint.tap do |fresh|
-            yield({ "link" => handoff.link(fresh), "page" => ("http://127.0.0.1:#{said.fetch("port")}#{package["page"]}" if package["page"]), "ends_at" => Time.at(said.fetch("ends_at")).strftime("%H:%M") }.compact)
-          end
+          fresh = mint(handoff)
+          return code unless fresh
+
+          yield({ "link" => handoff.link(fresh), "page" => ("http://127.0.0.1:#{said.fetch("port")}#{package["page"]}" if package["page"]), "ends_at" => Time.at(said.fetch("ends_at")).strftime("%H:%M") }.compact)
+          fresh
+        end
+
+        # A code that is gone was used, or went with the demo's data, which closed meanwhile: there is no place for another, so it is over.
+        def mint(handoff)
+          handoff.mint
+        rescue SystemCallError
+          @over = true
+          nil
         end
 
         # What a preview that failed left, by the one program that deletes a demo's folder.

@@ -1,5 +1,5 @@
 # Os comandos: só por eles um registro muda. As telas e o agente usam os mesmos.
-create: { act: create, record: {{nome}} }
-revise: { act: revise, record: {{nome}} }
-list: { act: list, record: {{nome}} }
-show: { act: show, record: {{nome}} }
+create: { act: create, record: "{{nome}}" }
+revise: { act: revise, record: "{{nome}}" }
+list: { act: list, record: "{{nome}}" }
+show: { act: show, record: "{{nome}}" }
