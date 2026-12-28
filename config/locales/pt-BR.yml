@@ -5585,6 +5585,8 @@ pt-BR:
           calendar_events: "eventos na agenda"
           calendar_look: "uma conferida na agenda"
           calendar_removal: "blocos de tarefas fechadas, para tirar da agenda"
+          drive_folder: "uma pasta no Drive"
+          drive_folder_look: "uma conferida no Drive"
         approved_by:
           owner: "você"
           agent: "o agente, com o seu sim"
@@ -5608,11 +5610,9 @@ pt-BR:
         names:
           exports: "Exportações para o Drive"
           backup: "Backup"
-          opportunity_drive: "Pastas de oportunidade"
         does:
           exports: "Grava relatórios e a pasta de cada objetivo também numa pasta do Drive."
           backup: "Faz uma cópia do Brain sozinho, toda semana, na pasta que você escolhe na tela Backup."
-          opportunity_drive: "Cria e mantém uma pasta e um one-pager no Drive para cada oportunidade."
         destinations:
           zero: "nenhum destino"
           one: "1 destino"

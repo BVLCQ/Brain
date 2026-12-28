@@ -65,6 +65,8 @@ One public API serves official, declarative and native local extensions. An exte
 Every extension has an `extension.yml`. The validator generates the capability summary from it, so a summary cannot
 disagree with what the extension does.
 
+The one below is what `opportunity_drive` declares once all its parts are built; P6-06a's has the folder alone, each with his yes.
+
 ```yaml
 name: opportunity_drive
 version: "1.0.0"
@@ -152,7 +154,9 @@ for a page of its own (the gate's lines and destination the Core writes itself, 
 door shut, `send_out` takes his yes and starts the Core's run from the extension's own `door` command, only with what that command's `plan`
 showed, and `turns` and `last` answer how it went. A relayed yes names the payload's `digest`, a param of the command. A plan may answer its
 `trouble` (why it cannot leave now, said before he is asked) and a `warning`, and any but a calendar's its `destination`; a door's plan is
-read in words, never as JSON. `brain2_import` alone also calls
+read in words, never as JSON. Since P6-06a a folder on his Drive goes the same way, through `Brain::Extensions::Drive`: `making` and `trashing` answer the
+payload, worked out by the Core from what it knows, `folders` and `last` what stands there and how the last send went, `root` and `set_root` the folder the
+door works in, which he alone names; `trouble`, `digest` and `send_out` are the ones of the calendar. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
 `source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),
 `known` (a person or an area that is not found stops the import by the record and the field) and `refuse_broken`. Since P4-07 part B,

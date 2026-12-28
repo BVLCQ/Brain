@@ -109,6 +109,7 @@ class Run::AloneTest < ActiveSupport::TestCase
         "brain2_import" => [ I18n.t("imports.refusals.running"), %w[ brain2_import ] ],
         "export_send" => [ I18n.t("exports.refusals.drive_at_work"), %w[ export_send ] ],
         "calendar_send" => [ I18n.t("doors.calendar.sending.at_work"), %w[ calendar_send ] ],
+        "folder_send" => [ I18n.t("doors.folder.sending.at_work"), %w[ folder_send ] ],
         "connection_probe" => [ I18n.t("configurations.connection_probes.create.already_running"), %w[ connection_probe ] ],
         "setup_draft" => [ I18n.t("setup.drafts.refusals.running"), %w[ setup_draft ] ],
         "setup_machine_check" => [ I18n.t("setup.machine_checks.create.running"), %w[ setup_machine_check ] ],

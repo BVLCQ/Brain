@@ -29,7 +29,7 @@ module OnePress
   BRAINS = {
     "harnesses.name" => "from Brain's own list of agents", "run_steps.label" => "from the locale of the job's kind",
     "extensions.name" => "a word its manifest is checked for", "extension_records.extension" => "the same", "extensions.source" => "Brain's word for where it came from",
-    "originals.origin" => "one of four words of Brain's", "door_settings.destinations" => "read from the manifest", "doors_attempts.tools" => "names from the manifest"
+    "originals.origin" => "one of four words of Brain's", "door_settings.destinations" => "read from the manifest, or the id of the folder he named", "doors_attempts.tools" => "names from the manifest"
   }.freeze
 
   # Texts of a row that he wrote himself, when its presence is his.

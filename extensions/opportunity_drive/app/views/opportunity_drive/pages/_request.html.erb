@@ -1,0 +1,22 @@
+<%# One opportunity with no folder that anyone saw: what his yes would send, in the Core's own words, and the button that opens its gate. %>
+<article class="card card-border bg-base-100" aria-labelledby="folder-<%= entry.code %>" data-folder="<%= entry.code %>" data-folder-state="<%= entry.unsure ? "unsure" : entry.state %>">
+  <div class="card-body items-start gap-3 text-sm">
+    <div class="flex max-w-full flex-wrap items-center gap-2">
+      <%= record_code entry.code %>
+      <h2 id="folder-<%= entry.code %>" class="min-w-0 break-words font-semibold"><%= entry.title %></h2>
+      <span class="badge badge-sm badge-soft"><%= t(entry.status, scope: "opportunities.stages") %></span>
+    </div>
+    <% if entry.note %><p data-folder-note><%= t(entry.note, scope: "opportunity_drive.page.notes") %></p><% end %>
+    <% if entry.making %>
+      <ul class="w-full rounded-field bg-base-200 p-3" data-folder-payload>
+        <% entry.making.lines.each do |line| %><li class="break-words"><%= gate_line(line) %></li><% end %>
+        <li class="break-words text-muted"><%= t("opportunity_drive.page.goes_to", destination: entry.making.destination) %></li>
+      </ul>
+      <% unless page.trouble %>
+        <%= hotkey_button_to t("opportunity_drive.page.actions.make"), extension_command_path("opportunity_drive/make"), key: ("p" if page.one?), method: :post, params: { code: entry.code },
+          class: "btn btn-primary btn-sm", aria: { label: t("opportunity_drive.page.actions.make_one", code: entry.code) }, data: { command: "drive-folder-make" } %>
+      <% end %>
+    <% end %>
+    <%= render "opportunity_drive/pages/last", entry: %>
+  </div>
+</article>

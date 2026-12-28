@@ -50,6 +50,7 @@ module Doors::Calendar
   EVENTS_MAX = 500
 
   class << self
+    def sheet(payload) = Sheet.new(payload)
     def kind?(kind) = KINDS.key?(kind)
 
     def mark(code, title:, from:, to:)

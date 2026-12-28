@@ -103,7 +103,7 @@ class ExtensionCommand
       kind: entry.attributes[:kind], gate: entry.attributes[:gate], inverse: entry.attributes[:inverse],
       irreversible: entry.attributes[:irreversible].present?, params: entry.attributes[:params], example: entry.attributes[:example],
       ui: entry.attributes[:ui] == true, summary_key: entry.attributes[:summary], irreversible_key: entry.attributes[:irreversible].presence,
-      no_ui_key: (entry.attributes[:ui] unless entry.attributes[:ui] == true), owner_word: entry.attributes[:owner_word], attended: entry.attributes[:attended])
+      no_ui_key: (entry.attributes[:ui] unless entry.attributes[:ui] == true), owner_word: entry.attributes[:owner_word], attended: entry.attributes[:attended], in_person: entry.attributes[:in_person])
   end
 
   # Runs the extension's class with the checked params, as the command and as its extension (R5, spec/11 §5.4, R7), in one
@@ -132,9 +132,9 @@ class ExtensionCommand
       Gate::Plan.new(lines: lines.dup, rests_on: payload, destination: sheet ? sheet.destination : plan.try(:destination), warning: plan.try(:warning), trouble: plan.try(:trouble))
     end
 
-    # What a door hands to his calendar is told by the Core, from the payload itself: the extension's own words could say something else.
+    # What a door hands to his calendar or his Drive is told by the Core, from the payload itself: the extension's own words could say something else.
     def sheet_of(payload)
-      Doors::Calendar::Sheet.new(payload) if declaration.kind == "door" && payload.is_a?(Hash) && Doors::Calendar.kind?(payload["kind"])
+      Doors::Attempt.in_turns(payload["kind"])&.sheet(payload) if declaration.kind == "door" && payload.is_a?(Hash)
     end
 
     def refuse(reason)

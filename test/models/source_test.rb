@@ -134,7 +134,7 @@ class SourceTest < ActiveSupport::TestCase
 
   # spec/06 §7: the door's own two sources, which it creates and never re-points.
   test "lists the opportunity door's own sources in any presence while the door is open, and its owner takes one off" do
-    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on }
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: %w[ opportunity_drive ]) }
 
     folder = acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive", key: "pasta-oportunidades", extension: "opportunity_drive") }
     doc = acting_as(:agent) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: "opp-0001-forno", extension: "opportunity_drive") }
@@ -157,7 +157,7 @@ class SourceTest < ActiveSupport::TestCase
     error = assert_raises(Brain::Error::Validation) { attempt.call }
     assert_match "só a porta opportunity_drive, ligada", error.message
 
-    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on }
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: %w[ opportunity_drive ]) }
     assert_no_difference -> { Event.count } do
       assert_equal [ off.id, false ], attempt.call.then { [ it.id, it.enabled ] }
     end
@@ -168,7 +168,7 @@ class SourceTest < ActiveSupport::TestCase
   end
 
   test "takes for the door the source only a link had put there, so an unlink leaves it" do
-    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on; extensions(:processes).turn_on }
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: %w[ opportunity_drive ]); extensions(:processes).turn_on }
     document = "receita-do-levain"
     link = acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "playbook", ref: document, watch: true) }
 
@@ -180,7 +180,7 @@ class SourceTest < ActiveSupport::TestCase
   end
 
   test "lists a door's source through the public extension API only as the door's extension, inside a command of its own" do
-    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on }
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: %w[ opportunity_drive ]) }
     list = -> { Brain::Extensions::Sources.list_for_door("opportunity_drive", kind: "drive", key: "pasta-oportunidades") }
 
     acting_as(:unattended) do

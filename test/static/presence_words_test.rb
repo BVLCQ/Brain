@@ -7,7 +7,7 @@ require "test_helper"
 class PresenceWordsTest < ActionDispatch::IntegrationTest
   include OwnerWordMatrix
 
-  EXTENSIONS = %w[ focus opportunities processes ].freeze
+  EXTENSIONS = %w[ focus opportunities opportunity_drive processes ].freeze
 
   # Allowed by their class, and refused to an agent for what the example names: the record is one the owner decided on
   # (D-11), or the target is one only he may choose. The command's own summary says which. This list only shrinks.
@@ -55,6 +55,7 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
     end
 
     assert_empty wrong
+    assert_equal %w[ opportunity_drive.root ], writes.select { it.declaration.in_person? }.map(&:name), "what he alone does, in his session"
     assert_equal %w[ proposals.propose questions.applied questions.ask ], writes.select { it.presence["owner"] == "forbidden_presence" }.map(&:name)
   end
 

@@ -5,9 +5,8 @@
 class DoorSetting < ApplicationRecord
   include Eventable
 
-  # The Core's own doors (spec/06). An extension declares its door in its manifest (N-07), as Foco does; the opportunities' folder
-  # stays here until its extension does.
-  DOORS = %w[ exports backup opportunity_drive feedback ].freeze
+  # The Core's own doors (spec/06). An extension declares its door in its manifest (N-07), as Foco does.
+  DOORS = %w[ exports backup feedback ].freeze
 
   # The doors Configurações › Portas lists, in spec/06's order. P-07 dropped the feedback door; its setting stays valid
   # until the door's code goes, but no screen offers it.
@@ -22,6 +21,10 @@ class DoorSetting < ApplicationRecord
 
   acts :enabled, as: :owner_act, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
   acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_back_on(prov:, source:) }
+
+  # The folder on his Drive a door works in, which he names in person; and his yes to a folder in it (Doors::Folder::Sending).
+  acts :root_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_root(event.particulars["before"], prov:, source:) }
+  acts :folder_asked, :folder_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page"
 
   # A door is checked against the doors loaded now when its setting is first saved. A saved one stays valid when its
   # extension is no longer loaded, so turning it off, and undoing that, still work.
@@ -186,6 +189,35 @@ class DoorSetting < ApplicationRecord
         update!(enabled: false)
         track_event :disabled, prov:, source:, particulars: { door: }
       end
+    end
+  end
+
+  # The id of the folder on his Drive the door works in, whether it was given as an address or came as text from Brain 2; nil for none,
+  # or for what names no folder.
+  def root = DocLink::Ref.drive_id(destinations.first.to_s)&.then { it if it.match?(Doors::Attempt::DOC_ID) }
+
+  # The owner's, in person: no agent names a folder of his (spec/06 §4). What was made in the one before stays there. An undo puts back
+  # what was there, none included.
+  def set_root(folder, prov: nil, source: nil)
+    raise Brain::Error::ForbiddenPresence, I18n.t("doors.folder.root.in_person") unless Current.voice == "owner"
+
+    id = DocLink::Ref.drive_id(folder.to_s.strip) if folder
+    raise Brain::Error::Validation.new(I18n.t("doors.folder.root.unread"), field: "folder") if folder && !id.to_s.match?(Doors::Attempt::DOC_ID)
+
+    transaction do
+      if (before = root) != id
+        update!(destinations: [ id ].compact)
+        track_event :root_changed, prov:, source:, particulars: { door:, before:, after: id }
+      end
+    end
+  end
+
+  # His yes to a record's folder in the root, made or put in the trash, as the send starts (Doors::Folder::Sending).
+  def record_folder_asked(code, trash:, prov: nil, source: nil)
+    if trash
+      track_event :folder_trash_asked, prov:, source:, particulars: { door:, code: }
+    else
+      track_event :folder_asked, prov:, source:, particulars: { door:, code: }
     end
   end
 

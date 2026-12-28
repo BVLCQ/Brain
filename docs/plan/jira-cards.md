@@ -150,7 +150,12 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P6-05b | Restauração: o motor da troca e a volta | desligado em qualquer passo, abre um Brain inteiro e diz qual |
 | P6-05c | Restauração: a confirmação e a tela | restaurar o demo dá o mesmo estado; "Voltar para a anterior" traz o que estava |
 | P6-05d | Restauração: apagar o Brain guardado | some só o que você escolheu, depois de confirmar que é para sempre |
-| P6-06 | Extensão de pastas e one-pagers de oportunidade | Resumo sincronizado; divergência vira pergunta |
+| P6-06a | Pastas de oportunidade: a extensão, a porta e uma pasta por vez | cada pasta com o seu sim; nenhuma repetida; Desfazer só da pasta vazia que o Brain criou |
+| P6-06b | Pastas de oportunidade: o sim que fica valendo | o Auto-sync cria as que faltam só com ele, e para quando você o retira |
+| P6-06c | One-pager: o documento | criado uma vez, na pasta da oportunidade |
+| P6-06d | One-pager: o Resumo sincronizado | divergência vira pergunta |
+| P6-06e | One-pager: Fontes e sugestões | só originais que são documento; o Detalhamento só recebe sugestão |
+| P6-06f | Fechar e renomear pastas | uma por vez, com o seu sim, e com volta |
 | ~~P6-07~~ | ~~Sugestões e bugs como issues no GitHub (GitHub App)~~ — removida pelo dono em 2026-12-15 (P-07) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |
 | P6-09 | Relatório da fase 6 | rodada manual com contas reais registrada |

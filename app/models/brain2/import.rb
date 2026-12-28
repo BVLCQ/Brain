@@ -56,7 +56,7 @@ class Brain2::Import
       elsif Run.at_work(Backup::KIND) then :copying
       elsif Backup::Restore.under_way? || Backup::Restore.unsettled? then :restoring
       elsif Update.job.running? || Update.job.unsettled? then :updating
-      elsif Run.at_work([ Export::Drive::RUN, Doors::Calendar::Sending::RUN ]) then :sending
+      elsif Run.at_work([ Export::Drive::RUN, Doors::Calendar::Sending::RUN, Doors::Folder::Sending::RUN ]) then :sending
       elsif Run.at_work(AutoSync::KIND) then :syncing
       end
       I18n.t(reason, scope: "imports.refusals") if reason

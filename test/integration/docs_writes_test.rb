@@ -195,7 +195,7 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
 
   test "answers Desfazer on a source that is gone in the owner's words, never with an error page" do
     listed = "1abcdefghijklmnop"
-    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on; DocLink.link(target: "OPP-0091", kind: "playbook", ref: listed, watch: true) }
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: %w[ opportunity_drive ]); DocLink.link(target: "OPP-0091", kind: "playbook", ref: listed, watch: true) }
     acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: listed, extension: "opportunity_drive") }
     acting_as(:owner) { Event.where(action: "source_listed").sole.undo }
     sign_in

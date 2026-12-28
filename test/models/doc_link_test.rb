@@ -434,7 +434,7 @@ class DocLinkTest < ActiveSupport::TestCase
   end
 
   test "refuses in words the undo of a source that is gone, never with an error" do
-    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on; watch(ref: LISTED) }
+    acting_as(:owner) { Extension.turn_on("opportunity_drive", consent: %w[ opportunity_drive ]); watch(ref: LISTED) }
     acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: LISTED, extension: "opportunity_drive") }
     acting_as(:owner) { Event.where(action: "source_listed").sole.undo }
     assert_empty Source.all

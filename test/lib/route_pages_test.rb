@@ -57,12 +57,12 @@ class RoutePagesTest < ActiveSupport::TestCase
   end
 
   test "adds the pages, records, tabs and settings panels of the extensions that are on, and the off page of the others" do
-    assert_equal %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/processos /portfolio/processos/PROC-0091 /fornadas /fornadas/BATCH-0001 ].sort,
+    assert_equal %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/pastas /portfolio/pastas/OPP-0091 /portfolio/processos /portfolio/processos/PROC-0091 /fornadas /fornadas/BATCH-0001 ].sort,
       RoutePages.extensions.sort
 
     turn_on_test_extension
     assert_equal %w[ /fornadas /fornadas/BATCH-0001 /configuracoes/fornadas /planejamento/GOAL-91?aba=fornadas ],
-      RoutePages.extensions - %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/processos /portfolio/processos/PROC-0091 ]
+      RoutePages.extensions - %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/pastas /portfolio/pastas/OPP-0091 /portfolio/processos /portfolio/processos/PROC-0091 ]
 
     Current.set(presence: "owner") do
       extensions(:processes).turn_on

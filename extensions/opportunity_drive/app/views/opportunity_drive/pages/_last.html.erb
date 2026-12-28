@@ -1,0 +1,4 @@
+<%# How the last request about this folder ended, in the Core's words. %>
+<% if entry.acts? && (last = entry.last) && (last.cut? || last.words) %>
+  <p class="text-muted" data-folder-last><%= t("opportunity_drive.page.last") %> <%= last.cut? ? t("opportunity_drive.page.cut") : last.words %> <%= link_to t("opportunity_drive.page.run"), last.path, class: "link" %></p>
+<% end %>

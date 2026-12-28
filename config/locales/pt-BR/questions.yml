@@ -30,6 +30,7 @@ pt-BR:
       note_resume: "Ao responder, o agente retoma a sessão e aplica na hora, gravando como aplicou. O Auto-sync pode perguntar, mas nunca responde."
   commands:
     agent_only: "%{action}: isto é trabalho do agente ou do Auto-sync; o dono decide e responde em Revisão"
+    in_person: "%{action}: isto é só do dono, na sessão dele; nenhum agente faz, nem repassando as palavras dele"
     summaries:
       review:
         queue: "A fila da Revisão como o agente lê: o que espera o dono e as perguntas respondidas que o passo 0 aplica."

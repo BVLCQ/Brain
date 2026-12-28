@@ -1,0 +1,159 @@
+# One opportunity's folder on the owner's Google Drive, made or put in the trash by his agent (J-05, spec/06 §7): what a door hands
+# over, the tools each turn needs, and what the agent's answer says. The payload is what he approves:
+#
+#   { "kind" => KIND, "act" => "make" | "trash", "agent" => …, "root" => the id of the folder he gave, "code" => "OPP-0001",
+#     "name" => "OPP-0001: …", "folder" => the id of the one Brain knows, if any, "unsure" => true,
+#     "elsewhere" => the id of the one Brain made in the root of before, if any, "restored" and "imported" => when this Brain came back from
+#     a copy, or from Brain 2, after it last knew of a folder }
+#
+# `unsure` says that an earlier send asked for this folder and nothing tells whether it was made. He reads it, and the other three, before his
+# yes. The agent is handed none of them.
+#
+# A turn looks (`LOOK`: it only reads) or acts (`KIND`: one creation, or one folder to the trash). A folder in the root whose name begins
+# with the opportunity's code is its folder, whoever made it, so Brain makes no other. It puts in the trash only one it recorded as it
+# made it (`written`, in the report of that turn), as it left it, and with nothing inside.
+#
+# What comes back is kept as ids and answers to Brain's questions, never a title: his folders' names are not Brain's to keep.
+module Doors::Folder
+  KIND, LOOK = "drive_folder", "drive_folder_look"
+  MAKE, TRASH = "make", "trash"
+  READS = %w[ get_file_metadata search_files ].freeze
+  WRITES = { MAKE => "create_file", TRASH => "trash_file" }.freeze
+  # What each kind of turn needs in the door's list, by operation.
+  KINDS = { KIND => READS + WRITES.values, LOOK => READS }.freeze
+
+  FIELDS = %w[ kind act agent root code name folder unsure elsewhere restored imported ].freeze
+  # What may make a new folder a second one, said before his yes.
+  WARNINGS = %w[ elsewhere restored imported ].freeze
+  CODE = /\A[A-Z]+-\d+\z/
+  NAME_MAX = 200
+  # A day and its hour, as Backup::Restore and Brain2::Import say them.
+  MOMENT = %r{\A\d{2}/\d{2}/\d{4} \d{2}:\d{2}\z}
+  # More folders with one code than this are no answer Brain reads.
+  FOLDERS_MAX = 50
+
+  # Where the opportunity's folder is, by a look: `there` (with its `id`), `many`, `moved` or `none`.
+  Place = Data.define(:state, :id)
+
+  class << self
+    def kind?(kind) = KINDS.key?(kind)
+    def sheet(payload) = Sheet.new(payload)
+
+    # What the folder is called: one line, with nothing in it that nobody sees. nil for a title with nothing to see.
+    def name_for(code, title) = AgentText::Cleaning.line(title).presence&.then { "#{code}: #{it}".truncate(NAME_MAX) }
+
+    # Whether Brain can hand this over: one act on one folder, in the root, by its code and name, and nothing else.
+    def shaped?(payload)
+      root, code, name, folder = payload.values_at("root", "code", "name", "folder")
+      return false unless (payload.keys - FIELDS).empty? && WRITES.key?(payload["act"]) && [ root, code, name ].all?(String)
+      return false unless id?(root) && code.match?(CODE) && name.start_with?("#{code}: ") && name.length <= NAME_MAX && name == AgentText::Cleaning.line(name)
+      return false unless payload.key?("folder") ? id?(folder) && folder != root : payload["act"] == MAKE
+
+      return false unless payload["act"] == MAKE || (payload.keys & WARNINGS).empty?
+      return false unless !payload.key?("elsewhere") || (id?(payload["elsewhere"]) && payload["elsewhere"] != root)
+      return false unless payload.values_at("restored", "imported").compact.all? { it.is_a?(String) && it.match?(MOMENT) }
+
+      !payload.key?("unsure") || (payload["unsure"] == true && payload["act"] == MAKE)
+    end
+
+    # The tools of the door's list this turn needs, and no other: one that makes a folder is not given the one that trashes.
+    def tools(listed, payload, kind: KIND)
+      needed = kind == LOOK ? READS : [ *READS, WRITES.fetch(payload["act"]) ]
+      listed.select { it.to_s.split("__").last.in?(needed) }
+    end
+
+    # What the agent is handed: to look, where and for which code; to act, that and the name.
+    def handed(payload, kind: KIND)
+      payload.slice("root", "code", "folder", *(%w[ act name ] unless kind == LOOK))
+    end
+
+    # The attempt's fields for an answer, `document` being nil when it cannot be read. `known` says which of some ids a look of the door
+    # read already: none of them is a new folder.
+    def judge(document, payload, kind: KIND, known: ->(_ids) { [] })
+      if kind == LOOK then looked(document, payload)
+      elsif document.nil? then failed(:unreadable)
+      elsif document["status"] != "ok" then failed(document["reason"].in?(%w[ existe mudou ]) ? document["reason"] : :stopped)
+      elsif payload["act"] == MAKE then made(document["folder"], payload, known)
+      else trashed(document["trashed"], payload)
+      end
+    end
+
+    def failed(reason, report: {}, read_back: {}, **values)
+      { status: "falhou", message: I18n.t(reason, scope: "doors.folder.failures", **values), report:, read_back: }
+    end
+
+    # The folder Brain knew (`id`) that is somewhere else, or has lost the code, is his now: it is `moved`, not gone.
+    def place(report, id)
+      there = report["folders"].select { it["here"] && it["coded"] && !it["trashed"] }
+      return Place.new("many", nil) if there.many?
+      return Place.new("there", there.sole["id"]) if there.any?
+
+      report["folders"].any? { it["id"] == id && !it["trashed"] } ? Place.new("moved", id) : Place.new("none", nil)
+    end
+
+    # Why a folder to put in the trash stays, by a look, or nil: `gone` is there no more, and the others are his now.
+    def staying(report, id)
+      folder = report["folders"].find { it["id"] == id }
+      if folder.nil? || folder["trashed"] then :gone
+      elsif !folder["here"] then :moved
+      elsif !folder["same"] then :renamed
+      elsif folder["items"].nil? then :uncounted
+      elsif folder["items"].positive? then :filled
+      end
+    end
+
+    private
+      def id?(value) = value.is_a?(String) && value.match?(Doors::Attempt::DOC_ID)
+
+      # Nothing is known from a look that did not find the root, that counted more folders than it listed, or that left out the one it
+      # was asked for.
+      def looked(document, payload)
+        root, folders = document&.dig("root"), folders_in(document&.dig("folders"), payload)
+        return failed(:look_unreadable) unless document && document["status"] == "ok" && folders && root.is_a?(Hash) && document["found"].is_a?(Integer)
+        # A file with the code in its name is nobody's folder. The very one it was asked for is one, or nothing is known.
+        files, folders = folders.partition { !it["folder"] }
+        return failed(:not_folder) if files.any? { it["id"] == payload["folder"] }
+        return failed(:no_root) unless root["id"] == payload["root"] && root["folder"] == true && root["trashed"] == false
+
+        listed = document["folders"].count { it["id"] != payload["folder"] || coded?(it["name"], payload["code"]) && it["parent"] == payload["root"] && !it["trashed"] }
+        unsaid = payload["folder"] && folders.pluck("id").exclude?(payload["folder"]) && document["gone"] != payload["folder"]
+        return failed(:unsaid) if unsaid || document["found"] > listed
+
+        { status: "ok", message: nil, report: { "status" => "ok", "folders" => folders }, read_back: {} }
+      end
+
+      # Each folder as the agent read it, in answers and not in words; nil when one of them says less than it was asked, or two are one.
+      def folders_in(list, payload)
+        return unless list.is_a?(Array) && list.size <= FOLDERS_MAX && list.all? { whole?(it) } && list.pluck("id").uniq.size == list.size
+
+        list.map do |folder|
+          { "id" => folder["id"], "folder" => folder["folder"], "here" => folder["parent"] == payload["root"], "trashed" => folder["trashed"], "coded" => coded?(folder["name"], payload["code"]),
+            "same" => folder["name"] == payload["name"], "items" => (folder["items"] if folder["items"].is_a?(Integer) && folder["items"] >= 0) }
+        end
+      end
+
+      def whole?(folder)
+        folder.is_a?(Hash) && id?(folder["id"]) && folder["name"].is_a?(String) && folder.key?("parent") && (folder["parent"].nil? || folder["parent"].is_a?(String)) && folder["trashed"].in?([ true, false ]) && folder["folder"].in?([ true, false ])
+      end
+
+      # Whether a folder's name begins with this code, however it is written: `OPP-1`, `opp-0001`, and one already closed.
+      def coded?(name, code)
+        prefix, number = code.split("-")
+        name.to_s.match?(/\A\s*(?:\[done\]\s*)?#{prefix}\s*-\s*0*#{number.to_i}(?!\d)/i)
+      end
+
+      # The one folder it made, read back. An id a look read before is a folder that was there.
+      def made(folder, payload, known)
+        return failed(:unreadable) unless whole?(folder)
+        return failed(:not_new, id: folder["id"]) if folder["id"].in?([ payload["root"], payload["folder"] ]) || known.([ folder["id"] ]).any?
+        return failed(:made_file, id: folder["id"]) unless folder["folder"]
+        return failed(:other, id: folder["id"]) unless folder["name"] == payload["name"] && folder["parent"] == payload["root"] && folder["trashed"] == false
+
+        { status: "ok", message: nil, report: { "status" => "ok", "written" => [ folder["id"] ] }, read_back: { "same" => true } }
+      end
+
+      def trashed(id, payload)
+        id == payload["folder"] ? { status: "ok", message: nil, report: { "status" => "ok", "trashed" => id }, read_back: { "same" => true } } : failed(:beyond)
+      end
+  end
+end

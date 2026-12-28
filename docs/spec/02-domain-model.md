@@ -843,7 +843,7 @@ by their codes (spec/11 §5.4).
     A gate's approval is of the act's event, so it was spent as it was given. A door's is spent once a run under it ended
     `ok`, since "each door run is still approved item by item on its exact payload" (O-07): the same payload goes out again
     only under a new yes. A run that failed, or never answered, spends nothing (its retry needs the approval, spec/06 §2).
-    The standing approval J-05 names (P6-06) is not built yet, and is the one that will not end so.
+    The standing approval J-05 names (P6-06b) is not built yet, and is the one that will not end so.
   - **A spent approval is not undone**: withdrawing it would bring nothing back. `Event.undo_states` answers `:irreversible`
     for its event and `Event#undo` refuses it (`validation`) with the reason, in every presence and on every face, an
     approval of before this rule included; the toast of a gated act offers the act's undo without it. A door's approval
@@ -1027,7 +1027,7 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 |---|---|---|
 | `processes` | `Process` | `PROC-` |
 | `opportunities` | `Opportunity`, `Opportunity::Rubric` | `OPP-` |
-| `opportunity_drive` | `OpportunityFolder` | — |
+| `opportunity_drive` | none: a folder's state is worked out from the door's runs (`Doors::Folder::Standing`, P6-06a) | — |
 | `focus` | `Focus::Plan` | `FOCUS-` (the extension registers it since P6-02b; the legacy `F-` resolves while it is on) |
 | `git_repos` | `Repository` | — |
 | `reports` | the `week` and `recap` kinds of `Narrative` (the brief stays Core) | — |

@@ -46,7 +46,7 @@ class ExtensionPage
     Brain::Extensions.on?(extension)
   end
 
-  # Whether one of the extension's records has the code the address names, read from its table by name without
+  # Whether one of the records its pages are about has the code the address names, read from its table by name without
   # running the extension, so the page can say so while it is off.
   def holds?(code)
     (code = Codes.parse(code)).present? && record_types.select { shows?(it) }.any? { Extension::RecordTable.new(it).holds?(code) }
@@ -81,7 +81,11 @@ class ExtensionPage
   end
 
   private
+    # The extension's own; for one that keeps none, those of the extensions it requires, whose records its page is about (P6-06a).
     def record_types
-      Brain::Extensions.registry.entries(:record_type).select { it.extension == extension }
+      types = Brain::Extensions.registry.entries(:record_type)
+      required = Brain::Extensions.registry.manifest(extension)&.requires.to_h.keys
+
+      types.select { it.extension == extension }.presence || types.select { it.extension.in?(required) }
     end
 end

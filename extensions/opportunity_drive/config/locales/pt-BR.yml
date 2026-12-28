@@ -1,0 +1,105 @@
+pt-BR:
+  opportunity_drive:
+    doors:
+      opportunity_drive:
+        name: "Pastas de oportunidade"
+        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta. Ela não compartilha nada nem muda permissões."
+    commands:
+      show: "Mostra o que o Brain sabe da pasta de cada oportunidade no Drive, e o que cada sim do dono faria agora, com o digest."
+      show_no_ui: "A página Pastas no Drive já mostra isso na tela."
+      make: "Cria no Drive do dono, pelo agente dele, a pasta de uma oportunidade. Só com o sim dele a essa pasta: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
+      remove: "Põe na lixeira do Drive a pasta de uma oportunidade que o Brain criou, se estiver vazia e como ele a deixou. Só com o sim do dono: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
+      root: "Escolhe a pasta do Drive em que ficam as pastas das oportunidades. Só o dono, na sessão dele."
+    page:
+      title: "Pastas no Drive"
+      all: "Todas as pastas"
+      sending: "O seu agente está com um pedido de pasta. Espere ele terminar para fazer outro."
+      goes_to: "Destino: %{destination}"
+      last: "Último pedido:"
+      cut: "o computador parou no meio, e o Brain não sabe como acabou."
+      run: "Ver a execução"
+      no_root:
+        title: "Escolha a pasta de oportunidades"
+        text: "Crie, ou escolha, uma pasta no seu Drive. A pasta de cada oportunidade fica dentro dela, e o Brain não mexe em nada fora dela."
+      none:
+        title: "Nenhuma pasta ainda"
+        text: "A pasta é de uma oportunidade em aberto, e não há nenhuma agora."
+      notes:
+        many: "O seu agente viu mais de uma pasta desta oportunidade ali. O Brain não escolhe entre elas: deixe só uma."
+        moved: "A pasta que o Brain conhecia está em outro lugar, ou com outro nome. Ela é sua, e o Brain não cria outra enquanto ela existir."
+        unsure: "O Brain já pediu esta pasta e não sabe se ela foi criada. Veja o seu Drive antes de aprovar outro pedido."
+        untitled: "O título desta oportunidade não tem nada que se leia, e a pasta teria só o código no nome. Mude o título em Oportunidades."
+        inside: "A pasta de oportunidades que você escolheu é a pasta desta oportunidade, e ela não pode ficar dentro dela mesma. Troque a pasta de oportunidades."
+        many_ended: "O seu agente viu mais de uma pasta desta oportunidade ali. Ela já terminou, e o Brain deixa todas como estão."
+        moved_ended: "A pasta que o Brain conhecia está em outro lugar, ou com outro nome. Ela é sua, e o Brain a deixa como está."
+        unsure_ended: "O Brain pediu esta pasta e não sabe se ela foi criada. A oportunidade já terminou, e ele não a pede mais."
+      there:
+        title: "Com pasta no Drive"
+        text: "É o que o seu agente contou: o Brain não vê o seu Drive."
+        mine: "Criada pelo Brain."
+        his: "Já estava lá, ou o Brain não tem registro de que a criou: ele a usa e não a apaga."
+        seen: "Vista pela última vez em %{at}."
+      root:
+        title: "Pasta de oportunidades"
+        text: "Se você escolher outra, o que já foi criado nesta fica onde está."
+      steps:
+        title: "O que o seu sim faz"
+        look: "O seu agente olha a pasta, só com as ferramentas de leitura."
+        write: "Se não houver uma desta oportunidade, ele cria a pasta que você aprovou, uma vez."
+        check: "Ele olha de novo, e o Brain compara com o que você aprovou."
+        never: "O Auto-sync não cria, não fecha e não apaga pasta nenhuma."
+      actions:
+        choose: "Escolher a pasta"
+        change: "Trocar a pasta"
+        make: "Criar a pasta"
+        make_one: "Criar a pasta de %{code}"
+        check: "Conferir e repor"
+        check_one: "Conferir e repor a pasta de %{code}"
+        remove: "Desfazer"
+        remove_one: "Desfazer a pasta de %{code}"
+        open: "Abrir no Drive"
+        open_one: "Abrir no Drive a pasta de %{code}"
+        doors: "Abrir Portas"
+        agents: "Abrir Agentes"
+        portfolio: "Abrir Oportunidades"
+  extensions:
+    refusals:
+      opportunity_folder_unknown: "Não há oportunidade com este código."
+      opportunity_folder_ended: "Esta oportunidade já terminou: o Brain não cria pasta para ela."
+      opportunity_folder_untitled: "O título desta oportunidade não tem nada que se leia: mude o título em Oportunidades e peça a pasta de novo."
+      opportunity_folder_inside: "A pasta de oportunidades que você escolheu é a pasta desta oportunidade: escolha outra, em Pastas no Drive, e peça de novo."
+      opportunity_folder_no_root: "Falta escolher a pasta do Drive em que ficam as oportunidades, em Pastas no Drive."
+      opportunity_folder_not_brains: "O Brain só desfaz a pasta que ele mesmo criou, e não há uma assim desta oportunidade."
+  activities:
+    approved:
+      opportunity_drive:
+        make: "criar a pasta de uma oportunidade no Drive"
+        remove: "pôr na lixeira do Drive a pasta de uma oportunidade"
+  forms:
+    opportunity_drive:
+      root:
+        title: "Pasta de oportunidades no Drive"
+        submit: "Usar esta pasta"
+        done: "Pasta de oportunidades escolhida."
+        fields:
+          folder:
+            label: "Endereço da pasta"
+            placeholder: "https://drive.google.com/drive/folders/…"
+            hint: "Abra a pasta no Drive e copie o endereço dela. O que já foi criado na pasta de antes fica lá."
+      make:
+        title: "Criar a pasta no Drive"
+        submit: "Ver o que vai"
+        done: "Aprovado: o seu agente está cuidando da pasta."
+      remove:
+        title: "Desfazer a pasta"
+        submit: "Ver o que sai"
+        done: "Aprovado: o seu agente está desfazendo a pasta."
+  gates:
+    acts:
+      opportunity_drive:
+        make: "Criar no seu Drive a pasta desta oportunidade"
+        remove: "Pôr na lixeira do seu Drive a pasta desta oportunidade"
+    submits:
+      opportunity_drive:
+        make: "Criar a pasta"
+        remove: "Pôr na lixeira"

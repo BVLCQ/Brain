@@ -12,7 +12,7 @@ class Setup::ExtensionChoicesTest < ActiveSupport::TestCase
     load_package
     Extension.create!(name: "intruder", version: "0.1.0", kind: Extension::Native::KIND, source: "local")
 
-    assert_equal %w[ hindsight git_repos google granola jira slack batches encomendas caderno focus opportunities processes ].sort, choices.cards.map(&:name).sort
+    assert_equal %w[ hindsight git_repos google granola jira slack batches encomendas caderno focus opportunities opportunity_drive processes ].sort, choices.cards.map(&:name).sort
     assert_equal %w[ hindsight google granola jira git_repos slack ], choices.cards.first(6).map(&:name), "by category, then by title"
   end
 

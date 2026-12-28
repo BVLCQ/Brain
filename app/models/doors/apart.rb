@@ -1,4 +1,4 @@
-# What no door's job may work beside (Export::Drive, Doors::Calendar::Sending): a restore, until what it came to is told, since
+# What no door's job may work beside (Export::Drive, Doors::Calendar::Sending, Doors::Folder::Sending): a restore, until what it came to is told, since
 # the Brain that knows what was sent would be the one put away; an update, which stops Brain halfway; and the import of a
 # Brain 2, beside which nothing else can write what became of a send.
 module Doors::Apart

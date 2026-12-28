@@ -1,0 +1,28 @@
+{
+  "name": "P6-06a-mobile",
+  "description": "Pastas no Drive: a card for each folder that waits for his yes, exactly what goes in the gate, and the root folder's form, on the phone.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"opportunity_drive\", consent: [\"opportunity_drive\"]); DoorSetting.of([\"opportunity_drive\"]).sole.set_root(\"pasta-das-oportunidades-demo\"); Harness.of(\"claude-code\").update!(mcp_registered: true) }'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The agent is marked as connected in the demo's row alone, and nothing is sent: the capture opens the dialog and never says yes. What the page says after a send is in opportunity_drive_test, with the fake agent and the fake Drive.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas"},
+    {"wait_for": "[data-command=drive-folder-make]"},
+    {"expect_text": "O Auto-sync não cria, não fecha e não apaga pasta nenhuma."},
+    {"screenshot": "P6-06a-mobile-pastas"},
+    {"click": "[data-command=drive-folder-make]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "pelo agente Claude Code"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06a-mobile-sim"},
+    {"goto": "/portfolio/pastas"},
+    {"click": "[data-command=drive-root]"},
+    {"wait_for": "dialog[open] [data-field=folder]"},
+    {"screenshot": "P6-06a-mobile-raiz"}
+  ]
+}

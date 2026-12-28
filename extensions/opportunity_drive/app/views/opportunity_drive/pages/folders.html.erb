@@ -1,0 +1,57 @@
+<%# Pastas no Drive (spec/06 §7, the owner's pick B of `drive-pastas`): a card for each folder that waits for his yes, with exactly what goes to
+    Drive and its own button, those that are there with their Desfazer, and beside them what each yes sets going. %>
+<% if page.one? %>
+  <p class="mb-3 text-sm"><%= link_to t("opportunity_drive.page.all"), OpportunityDrive::FoldersPage::PATH, class: "link" %></p>
+<% end %>
+<% if page.root.nil? %>
+  <section class="card card-border bg-base-100" data-empty>
+    <div class="card-body items-start gap-3">
+      <h2 class="text-lg font-semibold"><%= t("opportunity_drive.page.no_root.title") %></h2>
+      <p class="text-sm text-muted" data-next-step><%= t("opportunity_drive.page.no_root.text") %></p>
+      <%= hotkey_link_to t("opportunity_drive.page.actions.choose"), extension_command_form_path("opportunity_drive/root"), key: "r", class: "btn btn-primary btn-sm", data: { command: "drive-root" } %>
+    </div>
+  </section>
+<% else %>
+  <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div class="flex min-w-0 flex-col gap-4">
+      <% if page.sending? %><p role="status" class="alert text-sm" data-folder-sending><%= t("opportunity_drive.page.sending") %></p><% end %>
+      <% if page.trouble && !page.sending? %>
+        <p class="alert text-sm" data-folder-trouble>
+          <span class="min-w-0 break-words"><%= page.trouble %> <%= link_to t("opportunity_drive.page.actions.doors"), OpportunityDrive::FoldersPage::DOORS, class: "link" %> · <%= link_to t("opportunity_drive.page.actions.agents"), OpportunityDrive::FoldersPage::AGENTS, class: "link" %></span>
+        </p>
+      <% end %>
+      <% page.waiting.each do |entry| %>
+        <%= render "opportunity_drive/pages/request", page:, entry: %>
+      <% end %>
+      <% if page.there.any? %><%= render "opportunity_drive/pages/there", page: %><% end %>
+      <% if page.entries.empty? %>
+        <section class="card card-border bg-base-100" data-empty>
+          <div class="card-body items-start gap-3">
+            <h2 class="text-lg font-semibold"><%= t("opportunity_drive.page.none.title") %></h2>
+            <p class="text-sm text-muted" data-next-step><%= t("opportunity_drive.page.none.text") %></p>
+            <%= link_to t("opportunity_drive.page.actions.portfolio"), OpportunityDrive::FoldersPage::PORTFOLIO, class: "btn btn-sm" %>
+          </div>
+        </section>
+      <% end %>
+    </div>
+    <div class="flex min-w-0 flex-col gap-4">
+      <section class="card card-border bg-base-100" aria-labelledby="drive-root-title" data-folder-root>
+        <div class="card-body items-start gap-3 text-sm">
+          <h2 id="drive-root-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.root.title") %></h2>
+          <p class="max-w-full break-words"><%= link_to page.root.id, page.root.url, class: "link break-all font-mono", target: "_blank", rel: "noopener noreferrer" %></p>
+          <p class="text-muted"><%= t("opportunity_drive.page.root.text") %></p>
+          <%= hotkey_link_to t("opportunity_drive.page.actions.change"), extension_command_form_path("opportunity_drive/root"), key: "r", class: "btn btn-sm", data: { command: "drive-root" } %>
+        </div>
+      </section>
+      <section class="card card-border bg-base-100" aria-labelledby="drive-steps-title">
+        <div class="card-body gap-3 text-sm">
+          <h2 id="drive-steps-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.steps.title") %></h2>
+          <ol class="steps steps-vertical">
+            <% %w[ look write check ].each do |step| %><li class="step text-start"><span class="py-1"><%= t(step, scope: "opportunity_drive.page.steps") %></span></li><% end %>
+          </ol>
+          <p class="text-muted"><%= t("opportunity_drive.page.steps.never") %></p>
+        </div>
+      </section>
+    </div>
+  </div>
+<% end %>

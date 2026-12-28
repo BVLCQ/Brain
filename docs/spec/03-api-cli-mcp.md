@@ -30,9 +30,10 @@ One command layer with three faces (F-01). The design and its reasons are in
     what a text means without writing anything;
   - its kind: `read`, or the class of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) (`fact`, `autonomous`,
     `owner_act`, `door`, `approval`). **Who may call it is not declared: it is `Autonomy::Policy`'s row for the kind**,
-    which the catalog shows as `presence`. The one narrowing a command may add is `attended: true`, for a command its
+    which the catalog shows as `presence`. A command may narrow it. `attended: true` is one, for a command its
     class would let Auto-sync call and its model refuses to an unattended run (`questions.drop`, P3-08): the catalog
-    then shows `unattended` as `forbidden_presence`, and the command layer refuses it before anything is read. An owner act
+    then shows `unattended` as `forbidden_presence`, and the command layer refuses it before anything is read. `in_person: true` is the other: only the owner in his session
+    calls it, no agent, his words relayed or not (`opportunity_drive.root`, the folder of his a door works in). An owner act
     an agent alone may do with a decider's yes says `decided: true` (`actions.merge`, G-08), as its model's verb does; any
     other owner act shows `agent` as `gate_required`, which is what the model answers (#315). That changes what is said, and
     never who may. `test/static/presence_words_test.rb` calls every command as each voice and compares;

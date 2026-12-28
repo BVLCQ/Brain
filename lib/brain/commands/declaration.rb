@@ -23,6 +23,9 @@ module Brain
     # `agent_only` is the other way round: a command only an agent, Auto-sync or the system may call, which its class alone
     # would let the owner (a question's asking and its applied record, D-09: the model refuses him too).
     #
+    # `in_person` is true for what the owner alone does, in his session: no agent does it, his words relayed or not (the
+    # folder of his a door works in), though the class would let a relay. The model refuses them too.
+    #
     # `decided` is true for the owner act an agent alone may do with a decider's yes (G-08), as its model's verb declares
     # (`acts … decided: true`). Any other owner act is refused to him whatever he brings, and the catalog says that.
     #
@@ -30,7 +33,7 @@ module Brain
     # back by it (D-11): `:guarded` when there is one and the model stops it, which a row of an owner_word*_test.rb
     # proves, or, in words, why it can take back nothing. A command that writes and that an agent may call has one
     # (owner_word_sweep_test.rb); an owner act's class answers for it.
-    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended, :agent_only, :decided, :owner_word)
+    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended, :agent_only, :in_person, :decided, :owner_word)
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
@@ -54,7 +57,7 @@ module Brain
       }.freeze
 
       def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",
-        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false, agent_only: false, decided: false, owner_word: nil)
+        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false, agent_only: false, in_person: false, decided: false, owner_word: nil)
         kind, gate = kind.to_s, gate.to_s
         raise ArgumentError, "#{name}: a name is <area>.<verb>" unless NAME.match?(name.to_s)
         raise ArgumentError, "#{name}: kind is one of #{KINDS.join(", ")}" unless KINDS.include?(kind)
@@ -73,7 +76,7 @@ module Brain
         new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
           params:, scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
           summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s, attended: attended == true,
-          agent_only: agent_only == true, decided: decided == true, owner_word:)
+          agent_only: agent_only == true, in_person: in_person == true, decided: decided == true, owner_word:)
       end
 
       def self.normalize(name, params)
@@ -90,6 +93,7 @@ module Brain
       def read? = kind == "read"
 
       def agent_only? = agent_only
+      def in_person? = in_person
 
       # The scope a token needs: reading is `read`, every change `write` (F-03).
       def required_scope = read? ? "read" : "write"
@@ -161,7 +165,7 @@ module Brain
 
       # The refusal this command adds to its class's for a voice, or nil.
       def refused_voice(voice)
-        if attended && voice == "unattended" || agent_only && voice.in?(%w[ owner relay ])
+        if attended && voice == "unattended" || agent_only && voice.in?(%w[ owner relay ]) || in_person && voice != "owner"
           "forbidden_presence"
         end
       end

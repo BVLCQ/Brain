@@ -126,6 +126,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       acting_as(:owner) do
         extensions(:processes).turn_on
         Extension.turn_on("google", consent: %w[ calendar drive docs ])
+        extensions(:opportunity_drive).turn_on
         goals(:sem_sustos).declare_progress(10, note: "x")
         Profile.current.revise(name: "Marina", role: "sócia")
         AccessToken.issue(name: "Codex", scopes: %w[ read ])
@@ -199,6 +200,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
           -> { a_plan_for_his_calendar && "/foco" },
+          -> { folders_on_drive && "/portfolio/pastas" },
           -> { goals(:sem_sustos).update_columns(export_folder: nil) && acting_as(:owner) { "/exportacoes/#{export_to_drive.code}" } },
           -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
     end

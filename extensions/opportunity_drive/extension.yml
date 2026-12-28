@@ -1,0 +1,29 @@
+# The opportunities' folders on the owner's Google Drive (J-05, N-02): one for each opportunity he chooses, made by his agent
+# through Google's connector, inside the folder he named, each time with his yes to that very folder (ADR-0007). The Core runs the
+# door (Doors::Folder).
+name: opportunity_drive
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Pastas no Drive"
+summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma."
+category: portfolio
+requires:
+  opportunities: ">=1.0 <2"
+  google: ">=1.0 <2"
+enhances: {}
+exports: {}
+reads: [opportunities.opportunity]
+records: []
+doors:
+  opportunity_drive:
+    via: agent
+    tools:
+      - mcp__claude_ai_Google_Drive__search_files
+      - mcp__claude_ai_Google_Drive__get_file_metadata
+      - mcp__claude_ai_Google_Drive__create_file
+      - mcp__claude_ai_Google_Drive__trash_file
+    approval:
+      make: per_item_exact_payload
+      remove: per_item_exact_payload
+routines: []
+egress: []

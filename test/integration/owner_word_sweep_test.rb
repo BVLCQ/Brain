@@ -9,7 +9,7 @@ require "test_helper"
 class OwnerWordSweepTest < ActionDispatch::IntegrationTest
   include OwnerWordMatrix
 
-  EXTENSIONS = %w[ focus opportunities processes ].freeze
+  EXTENSIONS = %w[ focus opportunities opportunity_drive processes ].freeze
   OWNER_KINDS = %w[ owner_act door approval ].freeze
 
   setup do

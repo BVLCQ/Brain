@@ -151,6 +151,9 @@ Foco (P6-02b, the owner's pick A of `foco`) has `r` (Planejar semana, or Recalcu
 picked block `e` (Ajustar, the keyboard's way to what dragging does) and `x` (Tirar do plano). `b` downloads the plan as his
 calendar's file (P6-02d), `p` is Pôr na agenda (or Atualizar a agenda, or Conferir e repor) and `t` is Tirar da agenda, each opening its gate (P6-02e).
 
+Pastas no Drive (P6-06a, the owner's pick B of `drive-pastas`) has `r` (Escolher a pasta, or Trocar a pasta). On one opportunity's own page there
+`p` is Criar a pasta (or Conferir e repor) and `t` is Desfazer, each opening its gate; on the list, where each card has its own, Tab reaches them.
+
 Portfólio › Processos (P3-11a, the owner's pick C of `processos`) has `n` (Novo processo, the page header's action). A
 process's page has `e` (Editar), `x` (Aposentar, which opens the reason gate's dialog, whose submit is ⌘↵) while the
 process is active, and `o` (Trazer de volta) once it is retired. The maturity buttons of the detail (1 to 5, the pick's)

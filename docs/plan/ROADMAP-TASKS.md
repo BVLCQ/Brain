@@ -171,9 +171,14 @@ How to change it:
 | P6-05b | 6 | Backup and restore, part b: the restore's engine, the switch and its way back, reached from nowhere yet | code | — | P6-05a | C-11 |
 | P6-05c | 6 | Backup and restore, part c: the restore itself, with its gate, its page and the way back | UI | Sim — cfg-backup B | P6-05b | C-11, J-04, N-12 |
 | P6-05d | 6 | Backup and restore, part d: letting the kept Brain go | UI | Sim — cfg-backup B | P6-05c | C-11 |
-| P6-06 | 6 | Opportunity folders and one-pagers (the `opportunity_drive` extension: `requires` `opportunities` and `google`, declares its door) | UI | Sim — drive-pastas B | P6-01a P1-14 P4-12 | J-05, J-08, N-07 |
+| P6-06a | 6 | Opportunity folders, part a: the `opportunity_drive` extension (`requires` `opportunities` and `google`), its door, the root folder, and one folder at a time ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-01a P1-14 P4-12 | J-05, N-02, N-07 |
+| P6-06b | 6 | Opportunity folders, part b: the standing yes of J-05, and the folders Auto-sync makes under it | UI | Sim — drive-pastas B | P6-06a | J-05, N-07 |
+| P6-06c | 6 | One-pagers, part c: the document, made once, and the door's own two sources | UI | Sim — drive-pastas B | P6-06b | J-05, N-07 |
+| P6-06d | 6 | One-pagers, part d: the Resumo in sync, the question when the two disagree, `upgrade` | UI | Sim — drive-pastas B | P6-06c | J-05 |
+| P6-06e | 6 | One-pagers, part e: Fontes and the suggestions | UI | Sim — drive-pastas B | P6-06d | J-05 |
+| P6-06f | 6 | Opportunity folders, part f: closing and renaming | UI | Sim — drive-pastas B | P6-06e | J-05, J-08 |
 | ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
-| P6-08 | 6 | Portas and Privacidade, with the editor of the export defaults (the default local folder) | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02a P6-02b P6-02c P6-02d P6-02e P6-02f P6-03a P6-03b P6-03c P6-03d P6-03e P6-04 P6-05a P6-05b P6-05c P6-05d P6-06 | H-06, J-07 |
+| P6-08 | 6 | Portas and Privacidade, with the editor of the export defaults (the default local folder) | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02a P6-02b P6-02c P6-02d P6-02e P6-02f P6-03a P6-03b P6-03c P6-03d P6-03e P6-04 P6-05a P6-05b P6-05c P6-05d P6-06a P6-06b P6-06c P6-06d P6-06e P6-06f | H-06, J-07 |
 | P6-09 | 6 | Report | docs | — | P6-08 | — |
 | P7-01a | 7 | Declarative runtime, part a: the `extension_records` table, alone (one table for every declarative extension: the extension's name, the record type, the code, the schema version, the JSON document, the state; nothing uses it before part c, beyond the restore's count) ([checklist](checklists/P7-01.md); parts b to g are the rows P7-01b to P7-01g) | migration | — | P4-12 | N-03, R1, R14 |
 | P7-01b | 7 | Declarative runtime, part b: the package — read once and judged (no code, no link, strict YAML, no name of Brain's), loaded beside the officials, a broken one left out with its reason, and its skills, each an MCP prompt and an installable skill (F-07) that Conectar writes; ADR-0030 | code | — | P7-01a | N-03, F-07, R1, R10, R13 |

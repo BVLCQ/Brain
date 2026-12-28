@@ -171,7 +171,7 @@ class Brain2::ImportTest < ActiveSupport::TestCase
   test "goes beside no other import, copy, restore, update, send or round, and none of them beside it" do
     looked = look
     others = { running: Brain2::Import::KIND, copying: Backup::KIND, sending: Export::Drive::RUN, syncing: AutoSync::KIND }
-    [ *others, [ :sending, Doors::Calendar::Sending::RUN ] ].each do |reason, kind|
+    [ *others, [ :sending, Doors::Calendar::Sending::RUN ], [ :sending, Doors::Folder::Sending::RUN ] ].each do |reason, kind|
       waiting = acting_as(:owner) { Run.create!(kind:, arguments: {}, presence: "owner", actor_kind: "user") }
       assert_refused(reason) { Brain2::Import.start(**looked) }
       waiting.update!(status: "cancelado")
@@ -184,6 +184,7 @@ class Brain2::ImportTest < ActiveSupport::TestCase
     assert_equal I18n.t("backups.refusals.importing"), Backup.busy
     assert_equal I18n.t("exports.refusals.drive_importing"), Export::Drive.busy
     assert_equal I18n.t("doors.calendar.sending.importing"), Doors::Calendar::Sending.busy
+    assert_equal I18n.t("doors.folder.sending.importing"), Doors::Folder::Sending.busy
     assert_equal I18n.t("auto_sync.refusals.importing"), Run.kinds.fetch(AutoSync::KIND).busy({})
     before = Run.count
     Backup::Schedule.tick(schedule: Struct.new(:settings) { def due?(_) = true }.new(Backup::Settings.current))

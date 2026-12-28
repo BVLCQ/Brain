@@ -56,3 +56,5 @@ opportunity-card-edit: "Editar on each card of Portfólio › Oportunidades' boa
 doc-unlink: "Desligar on each row of a record's Arquivos (an opportunity's or a process's page, P3-11c): one per linked document, so no one key; Tab reaches each, and the toast's Desfazer (⌘Z) links the document again."
 package-card-move: "A move on each card of a package's board: one or more per card, so no one key; j/k and ←/→ select a card, whose own moves take their letters (card_keys), and the record's page has the same moves on the same letters."
 package-create: "Registrar under the form on a package's board: n goes to the form's first field and ↵ in a field submits it, and the button is a Tab away."
+drive-folder-make: "Criar a pasta, or Conferir e repor, for each opportunity of Pastas no Drive: one per opportunity, so no one key; Tab reaches each, and the opportunity's own page there has p."
+drive-folder-remove: "Desfazer for each folder of Pastas no Drive that Brain made: one per folder, so no one key; Tab reaches each, and the opportunity's own page there has t."

@@ -24,7 +24,7 @@ class Doors::AgentRun
     # (Doors::Attempt#retry); the payload must be the one it ran under. `prov` and `source` are the attempt's event's,
     # for a voice that must state them.
     #
-    # A calendar's payload takes turns under its one yes (Doors::Calendar): `look` only reads, and `rest` is the part of what he
+    # A calendar's payload, and a folder's, take turns under their one yes (Doors::Attempt::IN_TURNS): `look` only reads, and `rest` is the part of what he
     # approved that this turn does, with `more` when others follow: only the last one spends the yes. Each turn is handed the tools it needs and no other of the door's.
     # `lock` is the caller's own, an open file the agent holds too for as long as it lives (Harness::Session.run).
     def call(door, payload:, approval: nil, harness: nil, session: nil, retry_of: nil, look: false, rest: nil, more: false, lock: nil, prov: nil, source: nil)
@@ -39,7 +39,7 @@ class Doors::AgentRun
       Autonomy::Policy.authorize("door", action: ACTION)
       Approval.refuse_unless_literal(action: ACTION) if Current.voice == "relay"
 
-      start(setting, payload, kind: (Doors::Calendar::LOOK if look), harness:, session:, retry_of:, rest:, more:, lock:, prov:, source:) { |tools, payload| approval_for(setting, tools, payload, retry_of, approval) }
+      start(setting, payload, look:, harness:, session:, retry_of:, rest:, more:, lock:, prov:, source:) { |tools, payload| approval_for(setting, tools, payload, retry_of, approval) }
     end
 
     # The one run that has no approval (P-11, ADR-0003 Amendment): Auto-sync's, of an action the door's manifest declares it does by itself, which
@@ -51,7 +51,7 @@ class Doors::AgentRun
       raise ArgumentError, "a run with nobody present only takes out" unless payload["kind"] == Doors::Calendar::KIND && payload["create"] == []
 
       Doors::Calendar::Sending.refuse_unrecorded(setting.door, payload)
-      start(setting, payload, kind: look ? Doors::Calendar::LOOK : Doors::Calendar::REMOVAL, by_id:, wary:, rest:, more:, lock:, prov: "sistema") { nil }
+      start(setting, payload, look:, kind: (Doors::Calendar::REMOVAL unless look), by_id:, wary:, rest:, more:, lock:, prov: "sistema") { nil }
     end
 
     # Whether the agent can be handed this payload whole: its prompt is within what Brain sends (Harness::Restriction).
@@ -75,7 +75,7 @@ class Doors::AgentRun
       end
 
       # The run itself, once whoever speaks may make it. The block answers the approval it goes under.
-      def start(setting, payload, kind: nil, by_id: [], harness: nil, session: nil, retry_of: nil, rest: nil, more: false, wary: false, lock: nil, prov: nil, source: nil)
+      def start(setting, payload, look: false, kind: nil, by_id: [], harness: nil, session: nil, retry_of: nil, rest: nil, more: false, wary: false, lock: nil, prov: nil, source: nil)
         # The consent is of the declaration in force (P6-01c, the P4-12 hand-off): a declaration that changed since the
         # owner said yes voids it, and a null fingerprint is no consent — refused with Brain's words asking for consent
         # again, before anything is read of the payload, started or written. A door neither consented nor on is closed.
@@ -87,9 +87,11 @@ class Doors::AgentRun
         end
         refuse_unreadable_write(setting, tools, payload["kind"])
         digest = Approval.digest(payload)
-        part = part_of(payload, rest, look: kind == Doors::Calendar::LOOK)
+        in_turns = Doors::Attempt.in_turns(payload["kind"])
+        part = part_of(payload, rest, look:, in_turns:)
+        kind = in_turns::LOOK if look
         kind ||= payload["kind"]
-        handed_tools = Doors::Calendar.kind?(kind) ? Doors::Calendar.tools(tools, part, kind:) : tools
+        handed_tools = in_turns ? in_turns.tools(tools, part, kind:) : tools
 
         # Before anything is held or started, and again under the claim.
         yield(tools, payload)
@@ -164,7 +166,7 @@ class Doors::AgentRun
       def refuse_unreadable_write(setting, tools, kind)
         missing = Doors::Attempt::KINDS.fetch(kind).reject { |operation| tools.any? { it.end_with?("__#{operation}") } }
         if missing.any?
-          raise Brain::Error::Validation.new(I18n.t(Doors::Calendar.kind?(kind) ? "doors.calendar.refusals.no_tools" : "doors.agent_run.refusals.no_read_back_tools", door: setting.title, tools: missing.join(", ")), field: "door")
+          raise Brain::Error::Validation.new(I18n.t(Doors::Attempt.in_turns(kind)&.then { "#{it.name.underscore.tr("/", ".")}.refusals.no_tools" } || "doors.agent_run.refusals.no_read_back_tools", door: setting.title, tools: missing.join(", ")), field: "door")
         end
       end
 
@@ -213,21 +215,28 @@ class Doors::AgentRun
 
       # The part of the approved payload this turn is about: all of it, or what is left to do, which adds nothing to it but the id an event
       # was read under since.
-      def part_of(payload, rest, look:)
+      def part_of(payload, rest, look:, in_turns:)
         return payload unless look || rest
-        raise ArgumentError, "only a calendar's payload is looked at, or done in part" unless payload["kind"] == Doors::Calendar::KIND
+        raise ArgumentError, "only a payload that goes in turns is looked at, or done in part" unless in_turns
         return payload unless rest
+        return looked_for(payload, rest, look:) if in_turns == Doors::Folder
 
         written = [ rest, payload ].map { |asked| asked["create"].map { it.except("id", "unsure") } }
         same = payload.except("create", "delete") == rest.except("create", "delete") && written.reduce(:-).empty? && (rest["delete"] - payload["delete"]).empty?
         same ? rest : raise(ArgumentError, "a part of what he approved adds nothing to it")
       end
 
+      # A folder's payload is one act, never done in part: only a look may also ask for the folder made since, by its id.
+      def looked_for(payload, rest, look:)
+        look && rest.except("folder") == payload.except("folder") ? rest : raise(ArgumentError, "a folder is made or taken out whole, as he approved it")
+      end
+
       # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before
       # them, for a retry, what the failed attempt left.
       def prompt_for(payload, kind:, retry_of:)
-        payload = Doors::Calendar.handed(payload, kind:) if Doors::Calendar.kind?(kind)
-        instructions = I18n.t("doors.agent_run.prompts.#{kind}", payload: JSON.pretty_generate(payload), fields: I18n.t("doors.calendar.fields"))
+        prompt = kind == Doors::Folder::KIND ? "#{kind}.#{payload["act"]}" : kind
+        payload = Doors::Attempt.in_turns(kind)&.handed(payload, kind:) || payload
+        instructions = I18n.t("doors.agent_run.prompts.#{prompt}", payload: JSON.pretty_generate(payload), fields: I18n.t("doors.calendar.fields"))
         retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
       end
 

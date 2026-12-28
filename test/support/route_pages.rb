@@ -112,6 +112,7 @@ module RoutePages
   # An extension's page with records: the record each sweep opens, by the page's root.
   EXTENSION_RECORDS = {
     "/foco" => %w[ FOCUS-0901 ],
+    "/portfolio/pastas" => %w[ OPP-0091 ],
     "/fornadas" => %w[ BATCH-0001 ],
     "/portfolio" => %w[ OPP-0092 ],
     "/portfolio/processos" => %w[ PROC-0091 ]

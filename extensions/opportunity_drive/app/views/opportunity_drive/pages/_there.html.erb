@@ -1,0 +1,34 @@
+<%# The folders his agent said are there: whose each one is, when it was last seen, and the way back of those Brain made. %>
+<section class="card card-border bg-base-100" aria-labelledby="folders-there-title" data-folders-there>
+  <div class="card-body gap-3 text-sm">
+    <h2 id="folders-there-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.there.title") %></h2>
+    <p class="text-muted"><%= t("opportunity_drive.page.there.text") %></p>
+    <ul class="flex flex-col divide-y divide-base-300">
+      <% page.there.each do |entry| %>
+        <li class="flex flex-col items-start gap-2 py-3" data-folder="<%= entry.code %>" data-folder-state="<%= entry.unsure ? "unsure" : "there" %>">
+          <div class="flex max-w-full flex-wrap items-center gap-2">
+            <%= record_code entry.code %>
+            <span class="min-w-0 break-words"><%= entry.title %></span>
+            <%= link_to t("opportunity_drive.page.actions.open"), entry.folder.url, class: "link", target: "_blank", rel: "noopener noreferrer", aria: { label: t("opportunity_drive.page.actions.open_one", code: entry.code) } %>
+          </div>
+          <p class="text-muted"><%= t(entry.mine ? "mine" : "his", scope: "opportunity_drive.page.there") %>
+            <% if entry.folder.seen_at %><%= t("opportunity_drive.page.there.seen", at: page.local(entry.folder.seen_at).strftime("%d/%m, %H:%M")) %><% end %></p>
+          <% if entry.note %><p data-folder-note><%= t(entry.note, scope: "opportunity_drive.page.notes") %></p><% end %>
+          <% unless page.trouble || page.sending? %>
+            <div class="flex flex-wrap gap-2">
+              <% if entry.making %>
+                <%= hotkey_button_to t("opportunity_drive.page.actions.check"), extension_command_path("opportunity_drive/make"), key: ("p" if page.one?), method: :post, params: { code: entry.code },
+                  class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.check_one", code: entry.code) }, data: { command: "drive-folder-make" } %>
+              <% end %>
+              <% if entry.mine %>
+                <%= hotkey_button_to t("opportunity_drive.page.actions.remove"), extension_command_path("opportunity_drive/remove"), key: ("t" if page.one?), method: :post, params: { code: entry.code },
+                  class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.remove_one", code: entry.code) }, data: { command: "drive-folder-remove" } %>
+              <% end %>
+            </div>
+          <% end %>
+          <%= render "opportunity_drive/pages/last", entry: %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</section>

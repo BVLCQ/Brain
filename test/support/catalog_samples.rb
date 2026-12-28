@@ -85,6 +85,9 @@ module CatalogSamples
     "focus.move" => -> { Focus::Plan.make }, "focus.take_out" => -> { Focus::Plan.make },
     # What there is to send, and to take out (P6-02e).
     "focus.apply" => -> { sends_to_the_calendar }, "focus.remove" => -> { sends_to_the_calendar },
+    # A folder to make, and one Brain made to take out (P6-06a).
+    "opportunity_drive.make" => -> { folders_on_drive }, "opportunity_drive.remove" => -> { folders_on_drive },
+    "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },
@@ -110,7 +113,8 @@ module CatalogSamples
     "inbox.capture" => -> { { paths: [ sample_file("amostra-captura.txt") ] } },
     "inbox.move" => -> { { paths: [ sample_file("amostra-movimento.txt") ] } },
     "doors.export_send" => -> { { digest: Export.last.drive.digest } },
-    "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] }
+    "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] },
+    "opportunity_drive.make" => -> { folders_on_drive[:make] }, "opportunity_drive.remove" => -> { folders_on_drive[:remove] }
   }.freeze
 
   private
@@ -170,7 +174,8 @@ module CatalogSamples
     # With Google's Docs door on, both his acts, whoever speaks in the test. A relay's send names what he was shown (Export::Drive#digest).
     def export_to_drive
       acting_as(:owner) do
-        Extension.turn_on("google", consent: %w[ docs ]) unless DoorSetting.find_by(door: "docs")&.open?
+        Extension.turn_on("google") unless Brain::Extensions.on?("google")
+        DoorSetting.of(%w[ docs ]).sole.then { it.turn_on unless it.open? }
         Export.write(kind: "goal", subject: "GOAL-91", drive: "https://drive.google.com/drive/folders/1PastaDaPadaria_demo")
       end
     end
@@ -187,6 +192,17 @@ module CatalogSamples
         plan.move(block.number, seal: plan.digest, starts_at: block.starts_at + 15.minutes, ends_at: block.ends_at)
 
         { apply: { code: plan.code, seal: plan.digest, digest: Focus::Delivery.putting(plan).digest }, remove: { code: plan.code, digest: Focus::Delivery.taking(plan).digest } }
+      end
+    end
+
+    # One opportunity's folder on the fake Drive, by a yes of his, and another's to make: each send's body, with the digest an agent names.
+    def folders_on_drive
+      @folders_on_drive ||= acting_as(:owner) do
+        DriveApart.new(self, @harness_machine).open_the_drive
+        Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.make" }.call("code" => "OPP-0091") }
+        Run.where(kind: "folder_send").sole.execute_now
+
+        { make: { code: "OPP-0092", digest: OpportunityDrive::Entry.find!("OPP-0092").making.digest }, remove: { code: "OPP-0091", digest: OpportunityDrive::Entry.find!("OPP-0091").removing.digest } }
       end
     end
 

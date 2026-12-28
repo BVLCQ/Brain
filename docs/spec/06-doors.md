@@ -59,7 +59,7 @@ Every door has the following:
    (`Doors::AgentRun.agent`: the first connected agent that can be held so), Sondar asks that same agent, and an answer of
    another one offers and refuses nothing. The gate names the agent, and his yes is to that one: when another would run it, the
    run is refused before it starts and he is asked again. A door that one day records through a
-   tool of Brain's (§7's closing tool, P6-06) needs a token good for that tool alone.
+   tool of Brain's (§7's closing tool, P6-06f) needs a token good for that tool alone.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
 4. Where the tools allow it, the agent reads the result back, in the same run, and Brain compares it with the
    payload: a Drive file's size (`get_file_metadata`) with the content's bytes, and its text
@@ -100,6 +100,16 @@ one that was asked for and no look finds is told to him as unknown, and the next
 works beside another send, a restore or an update, nor beside an agent that outlived the Brain that started it: the agent inherits the send's lock. An extension opens such a door by its own command (`Brain::Extensions::Calendar`), the
 gate's lines and destination are the Core's, written from the payload, and the job asks that command, before each turn that writes,
 whether what he approved still stands.
+
+**An opportunity's folder** (P6-06a, `Doors::Folder`) is the payload kind `drive_folder`: one act (`make` or `trash`), the agent, the root's id, the
+opportunity's code and the folder's name, with the id of the folder Brain knows, if any, `unsure` when an earlier send asked for it and nothing says whether
+it was made, `elsewhere` when Brain made one in the root of before, and `restored` or `imported` when this Brain came back from a
+copy, or from Brain 2, after it last knew of a folder, so there may be one he moved that it does not know: he reads these, and the agent is handed none of them. A yes from
+before Brain knew one of the last three does not go out. It takes turns under one yes, as a calendar's does: the first and the last only look (`drive_folder_look`), and the one between writes
+one thing, with the tools of that act alone. Brain keeps ids and answers to its own questions (is it a folder, is it in the root, does its name begin with the code, is it the name
+Brain gave, how many things are inside), never a title. The live job is `folder_send`, with a lock of its own. Once an
+agent was sent to write under a yes (its row in the egress register), whatever stops the job says that Brain does not know, never that nothing went, and neither act is asked for again: a folder he took
+back from the trash stays.
 
 **What one yes covers** (#374). A run that ended `ok` spends the approval, and the runner refuses another under it: each
 run is approved on its exact payload (O-07), and only a failed one is taken up again, under its attempt's own yes and
@@ -409,6 +419,12 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
     Saúde, and tried again every five minutes.
 
 ## 7. Opportunity folders and one-pagers (J-05, J-08)
+
+**Built so far** (P6-06a, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md)): the root folder, named by him in person on Pastas no
+Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
+(`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
+uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. Nothing runs
+unattended yet. The rest of this section is parts b to f.
 
 The door is switched on once. After that, the agent acts alone, with this door's tools, in the pipeline and in
 Auto-sync, and reports what it did. It works inside one root folder the owner gives:

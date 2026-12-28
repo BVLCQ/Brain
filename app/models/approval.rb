@@ -32,8 +32,8 @@ class Approval < ApplicationRecord
 
   # It lets nothing more happen: an act's event used it as it was given, and a door's went with the run that ended well. A
   # run that failed, never answered or only looked spends nothing, since its retry runs under the same yes (spec/06 §2). A send to his calendar
-  # that ended spends it whatever it wrote, for what was left had begun, or was there.
-  scope :spent, -> { where(approvable_type: "Event").or(where(id: Doors::Attempt.sent.select(:approval_id))).or(where(id: Doors::Calendar::Sending.ended_approvals)) }
+  # that ended spends it whatever it wrote, for what was left had begun, or was there; so does one of a folder.
+  scope :spent, -> { where(approvable_type: "Event").or(where(id: Doors::Attempt.sent.select(:approval_id))).or(where(id: Doors::Calendar::Sending.ended_approvals)).or(where(id: Doors::Folder::Sending.ended_approvals)) }
   scope :active, -> { where(withdrawn_at: nil).where.not(id: spent.select(:id)) }
 
   attr_readonly :approvable_type, :approvable_id, :presence, :via, :quote, :payload_digest, :command, :nonce

@@ -35,12 +35,13 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
     "memory_install" => "his own press on Memória, which downloads the programs it names, from the hosts Memory::Runtime::InstallerTest holds",
     "calendar_send" => "a door's, on his yes to the exact item, sent by his agent: ExtensionDoorTest; ZeroEgressTest has every door off",
     "export_send" => "the same",
+    "folder_send" => "a door's, on his yes to the exact item, sent by his agent: OpportunityFoldersTest; ZeroEgressTest has every door off",
     "harness_connect" => "his own press on Agentes, which writes the agent's own files and starts it",
     "harness_test" => "the same press, on an agent connected before",
     "setup_draft" => "his own press in the setup, which hands his text to the agent he connected"
   }.freeze
   # The addresses of what is off, which answer that it is.
-  OFF_PAGES = %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/processos /portfolio/processos/PROC-0091 ].freeze
+  OFF_PAGES = %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/pastas /portfolio/pastas/OPP-0091 /portfolio/processos /portfolio/processos/PROC-0091 ].freeze
 
   setup do
     MemorySetup.create!(mode: "none")

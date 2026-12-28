@@ -106,7 +106,7 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get settings_doors_path
 
-    assert_select "li[data-door]", count: 3
+    assert_select "li[data-door]", count: 2
     assert_select "li[data-door=feedback]", count: 0
     assert_select "li[data-door=exports] a", text: /ligada/
     assert_select "li[data-door=focus]", count: 0

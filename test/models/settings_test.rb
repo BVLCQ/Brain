@@ -110,7 +110,7 @@ class SettingsTest < ActiveSupport::TestCase
 
     doors = DoorSetting.listed
 
-    assert_equal %w[ exports backup opportunity_drive ], doors.map(&:door)
+    assert_equal %w[ exports backup ], doors.map(&:door)
     assert doors.find { it.door == "backup" }.enabled
     assert doors.reject { it.door == "backup" }.none?(&:enabled)
     assert doors.reject { it.door == "backup" }.none?(&:persisted?)
