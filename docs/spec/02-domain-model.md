@@ -375,7 +375,7 @@ What the owner said of the pair comes first, before the decider is asked and aga
     what was edited since stays, and the event lists it as `kept`. Reopening clears `duplicate_of`.
 - Closing a task marks the tasks it unblocks, but never closes them: each open one gets a note from the system,
   `desbloqueada (TASK-0903 fechada)`, or `TASK-0903 fechada; ainda bloqueada por TASK-0904` when another blocker is
-  still open. A dropped blocker stops blocking, without a note (Brain 2 annotates only on close).
+  still open. Undoing the close takes that note off again, for the task is blocked again. A dropped blocker stops blocking, without a note (Brain 2 annotates only on close).
 - Derived values come from model methods, never from input:
   - effective status: `bloqueada` while an open task has an open blocker, else the status;
   - late (`late?`, `days_late`): open, not parked, and due before today;

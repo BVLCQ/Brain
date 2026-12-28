@@ -65,6 +65,22 @@ class Task::CloseableTest < ActiveSupport::TestCase
     assert_equal [ "TASK-0903 fechada; ainda bloqueada por TASK-0904" ], task.notes.pluck(:body)
   end
 
+  test "takes its note off the tasks it unblocked when the close is undone, and only that one" do
+    acting_as(:owner) { tasks(:das).add_blocker(tasks(:orcamento_forno)) }
+    acting_as(:owner) { tasks(:forno_novo).add_blocker(tasks(:das)) }
+    blocked = [ tasks(:forno_novo), tasks(:das) ]
+    acting_as(:owner) { tasks(:forno_novo).add_note("Pedir a nota") }
+    acting_as(:owner) { tasks(:orcamento_forno).close }
+    assert_equal [ "TASK-0903 fechada; ainda bloqueada por TASK-0904", "desbloqueada (TASK-0903 fechada)" ], blocked.map { it.notes.order(:id).last.body }
+
+    closing = tasks(:orcamento_forno).events.order(:id).last
+    acting_as(:owner) { closing.undo }
+    assert_equal [ [ "Pedir a nota" ], [] ], blocked.map { it.notes.reload.pluck(:body) }
+
+    acting_as(:owner) { tasks(:orcamento_forno).events.order(:id).last.undo }
+    assert_equal [ 2, 1 ], blocked.map { it.notes.reload.size }
+  end
+
   test "annotates only the open tasks it unblocks" do
     acting_as(:owner) do
       tasks(:vitrine).add_blocker(tasks(:forno))

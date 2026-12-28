@@ -48,6 +48,11 @@ module Task::Blockable
     end
   end
 
+  # Whether a note is the one above, for this closed task.
+  def unblocking_note?(body, by:)
+    body == I18n.t("tasks.notes.unblocked", code: by.code) || body.to_s.start_with?(I18n.t("tasks.notes.still_blocked", code: by.code, blockers: ""))
+  end
+
   # A merge re-points this task's blocker from the duplicate to the task that stays (Brain 2's `action merge`), and the
   # system says so.
   def note_block_moved(from:, to:)

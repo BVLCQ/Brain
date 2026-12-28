@@ -21,6 +21,7 @@ module Task::Closeable
     acts :closed, as: :autonomous, undo: ->(event, **provenance) {
       reopen(reason: event.undo_reason, as: status_before(event), **provenance)
       take_back_win(event, **provenance)
+      take_back_unblocking(event, **provenance)
     }
 
     has_one :closure, dependent: :destroy
@@ -107,6 +108,14 @@ module Task::Closeable
     def take_back_win(event, **provenance)
       if (won = Event.find_by(id: event.particulars["win_event_id"])) && won.undoable?
         won.undo(**provenance)
+      end
+    end
+
+    # The system's note on each task the close unblocked goes too: that task is blocked again.
+    def take_back_unblocking(event, **provenance)
+      Task.where(code: event.particulars["unblocked"]).find_each do |task|
+        noted = task.events.where(action: "task_noted", id: event.id..).order(:id).find { task.unblocking_note?(it.particulars["note"], by: self) }
+        noted.undo(**provenance) if noted&.undoable?
       end
     end
 end
