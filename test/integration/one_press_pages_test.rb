@@ -196,9 +196,8 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     def pages
       RoutePages.all + Task.all.map { task_path(it) } + Question.all.map { question_path(it) } + Proposal.all.map { proposal_path(it) } + Proposal.pending.map { reviews_path(item: it.code) } +
         Original.all.map { document_path(it, aba: "resumo") } + [ edit_task_path(tasks(:forno)), new_progress_declaration_path(goals(:sem_sustos).code), "/portfolio/OPP-0091",
-          "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001", "/pedidos_demo?coluna=0",
+          "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001", "/pedidos_demo?coluna=0", settings_extension_network_path("pedidos_demo"),
           -> { write_screens(screens: PackageFixtures::TIMELINE) && read_packages && "/pedidos_demo/PED-0001" },
-          settings_extension_network_path("pedidos_demo"),
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },

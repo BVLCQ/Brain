@@ -669,8 +669,8 @@ runs the three probes before the push.
      `with_wide_letters` too, in every state a cell can have.
 140. **A chosen list of related tests, in place of the ones that count everything.** Four failures of PR #417 came
      from tests that no changed word names: the one-press matrix, the locale's reasons of irreversible events, and two
-     files that read a clock time without `MachineZone`. Before a PR with a new view, event or time, run
-     `test/models`, `test/integration`, `test/helpers` and `test/controllers` whole, with `TZ=UTC`.
+     files that read a clock time without `MachineZone`. A lane runs only the files it wrote or changed (A-20), so read
+     a red of the PR's CI in one of these as yours first, and never as a flake.
 141. **Whose a secret is, read from another file.** The import read a key in `.env` and its provider in `brain.toml`,
      though `.env` itself said whose it was, so one vendor's key could go to another (P9-02). When the file that holds
      the secret also names its owner, compare the two, and refuse when they disagree.
@@ -725,3 +725,16 @@ runs the three probes before the push.
 162. **What a public job prints is published.** Playwright's error quotes the address it was opening, the one-time code
      included (P8-08). Cut it where the message is made, and search the folder before it is uploaded.
 163. **A locale key named `on`** is `true` to YAML, so its text is missing (P6-06b). Quote the key, and assert the sentence.
+164. **A skipped job reads as a pass.** Forgejo gives a job that was skipped the status `success`, with "Has been skipped"
+     only in its description (#433). A script that lets a status stand for a test run reads the description too.
+165. **Two suites that count everything, built side by side.** Each lane was green, and the first run of both together had
+     nine reds: a command with no row, an act nobody walks, a page whose package a later page rewrites (P3-16 with P6-06b
+     and P7-03b). Who joins them runs those suites on the join.
+166. **What is kept, hidden with what declares it.** An extension that is off has no manifest, and the page read "nothing
+     asked for" as "nothing given": his yes and the key stood unseen (P7-03b). A page about something stored asks the store.
+167. **The host in the URL is not the only host of a request.** `Host` in the caller's headers passes every question asked of
+     the address (P7-03b). Refuse it, and its kind, where the host is judged, as a server reads names.
+168. **A yes judged before a slow step.** A name took seconds to answer, and he could close the network or delete the key
+     meanwhile (P7-03b). Ask again after, from the database and not from the request's query cache.
+169. **A name judged and a name connected to are two questions.** The resolver may answer the second time with another address,
+     and a proxy in the environment asks again (P7-03b). Give the connection the address that was judged.
