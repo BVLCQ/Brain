@@ -161,14 +161,7 @@ class DeclarativePagesSystemTest < ApplicationSystemTestCase
         find("#package-field_cliente").set("Marina-demo")
         find("#package-field_itens").set(breads)
         find("#package-field_retirada").set(Current.today)
-        # Sent and given up at once, by the link he pressed before the answer.
-        execute_script(<<~JS)
-          const form = document.querySelector("[data-package-form] form")
-          addEventListener("turbo:submit-start", () => setTimeout(() => document.querySelector("nav a[href='/pessoas']").click(), 0), { once: true })
-          form.requestSubmit()
-        JS
-        assert_selector "main h1", text: "Pessoas", wait: SETTLE_WAIT
-        page.server.wait_for_pending_requests
+        leave_once_the_server_has_it
         assert_equal before + 1, ExtensionRecord.count
         # What the server had to say of it was heard here, before he comes back: the board has to ask for its records.
         until_refreshed { Event.broadcast_refresh }
@@ -178,6 +171,28 @@ class DeclarativePagesSystemTest < ApplicationSystemTestCase
         assert_page_settled
         assert_selector "[data-package-form] [role=status] [data-form-unanswered]"
         assert_equal breads, find("#package-field_itens").value
+      end
+    end
+  end
+
+  # Whether it was written is not known on the page, which says the same and keeps his text.
+  test "says the same, and keeps what he wrote, when the form he sent never left the browser" do
+    on_sample do
+      visit "/encomendas"
+      { "Broa" => -> { go_back }, "Sonho" => -> { click_link "Encomendas", match: :first } }.each do |breads, come_back|
+        before = ExtensionRecord.count
+        find("#package-field_cliente").set("Marina-demo")
+        find("#package-field_itens").set(breads)
+        find("#package-field_retirada").set(Current.today)
+        assert_equal 0, posts { leave_before_it_is_sent }
+        come_back.call
+        assert_selector "main h1", text: "Encomendas", wait: SETTLE_WAIT
+        assert_selector "[data-package-form] [role=status] [data-form-unanswered]"
+        assert_page_settled
+        assert_selector "[data-package-form] [role=status] [data-form-unanswered]"
+        assert_equal [ "Marina-demo", breads ], %w[ cliente itens ].map { find("#package-field_#{it}").value }
+        assert_equal before, ExtensionRecord.count
+        assert_selector "[data-card]", count: before
       end
     end
   end
@@ -292,6 +307,40 @@ class DeclarativePagesSystemTest < ApplicationSystemTestCase
   end
 
   private
+    # Sends the form and goes to Pessoas while the server has it and has not answered, and then lets it write.
+    def leave_once_the_server_has_it
+      came, go = Queue.new, Queue.new
+      hold = ->(*, action) { came.push(true) && go.pop(timeout: 30) if action[:method] == "POST" }
+
+      ActiveSupport::Notifications.subscribed(hold, "start_processing.action_controller") do
+        execute_script("document.querySelector('[data-package-form] form').requestSubmit()")
+        assert came.pop(timeout: 20), "the server never had the form"
+        click_link "Pessoas", match: :first
+        assert_selector "main h1", text: "Pessoas", wait: SETTLE_WAIT
+      ensure
+        go << true
+        page.server.wait_for_pending_requests
+      end
+    end
+
+    # Sends the form and goes to Pessoas as Turbo is about to ask: the request is given up before the browser makes it.
+    def leave_before_it_is_sent
+      execute_script(<<~JS)
+        addEventListener("turbo:submit-start", () => document.querySelector("nav a[href='/pessoas']").click(), { once: true })
+        document.querySelector("[data-package-form] form").requestSubmit()
+      JS
+      assert_selector "main h1", text: "Pessoas", wait: SETTLE_WAIT
+      assert_page_settled
+      page.server.wait_for_pending_requests
+    end
+
+    # How many forms reached the server meanwhile.
+    def posts(&)
+      reached = Queue.new
+      ActiveSupport::Notifications.subscribed(->(*, action) { reached << true if action[:method] == "POST" }, "start_processing.action_controller", &)
+      reached.size
+    end
+
     # At the widths of two phones: no sideways scroll, and no control past the edge or cut.
     def fits_a_phone(path)
       visit path
