@@ -222,8 +222,8 @@ module CatalogSamples
     end
 
     # One send at a time, and a queued job never runs in tests: a walk of the commands takes the last one out before the next.
-    def drain_calendar_sends
-      acting_as(:owner) { Run.where(kind: "calendar_send", status: Run::STATUSES.values_at(:queued, :running)).find_each(&:cancel) }
+    def drain_sends
+      acting_as(:owner) { Run.where(kind: %w[ calendar_send folder_send ], status: Run::STATUSES.values_at(:queued, :running)).find_each(&:cancel) }
     end
 
     def followed_clone

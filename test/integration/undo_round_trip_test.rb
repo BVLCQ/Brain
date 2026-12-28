@@ -50,6 +50,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
   TOAST = {
     "events.undo" => "a redo is the drawer's, on the undo's own line",
     "focus.apply" => "what is on his calendar comes out by a send of its own, with his yes", "focus.remove" => "what left his calendar goes back by a send of its own, with his yes",
+    "opportunity_drive.make" => "the folder comes out by a send of its own, with his yes", "opportunity_drive.remove" => "the folder goes back by a send of its own, with his yes",
     "memory.rebuild" => "it cancels the job that is still to run", "memory.update" => "it cancels the job that is still to run",
     "questions.resume" => "it cancels the job that is still to run, and takes his answer back"
   }.freeze
@@ -250,7 +251,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     def apart_unless_door(entry, &)
       return apart(&) unless door?(entry)
 
-      yield.tap { drain_calendar_sends }
+      yield.tap { drain_sends }
     end
 
     def apart

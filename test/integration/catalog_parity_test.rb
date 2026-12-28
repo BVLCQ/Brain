@@ -267,7 +267,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       acting_as(:owner) do
         drain_memory_runs(started_before)
       end
-      drain_calendar_sends
+      drain_sends
     end
   end
 

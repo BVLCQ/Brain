@@ -52,11 +52,13 @@ and the keyboard tests are green."
 
 ## 4. Measurements
 
+Counted on 2026-12-28 with P7-03a (the hard rules of extensions) and P6-06a (the folders on Drive) in; the times are from before them.
+
 | What | Measured |
 |---|---|
 | Commands of the Core | 126 |
 | Commands served with the demo's extensions on | 145: 66 owner acts, 54 facts, 23 reads, 1 autonomous, 1 door |
-| Acts a record can have, and those with an undo | 172 and 127; of the other 45, 26 say why they have none and 19 are facts that need none (`run_failed`, `source_read`, `profile_proposed`…) |
+| Acts a record can have, and those with an undo | 175 and 128; of the other 47, 28 say why they have none and 19 are facts that need none (`run_failed`, `source_read`, `profile_proposed`…) |
 | Writes of the owner's pages that are not commands yet | 10 |
 | Controls that act or open a form, with neither a key nor a reason | 0; links that only go to another page are not counted |
 
@@ -64,9 +66,9 @@ How long the suites take, one worker, on a laptop with other work running:
 
 | Suite | Runs, assertions | Time |
 |---|---|---|
-| `catalog_parity_test` | 14, 1,641 | 9 s |
-| `undo_round_trip_test` | 1, 47 | 8 s |
-| `keys_equal_controls_test` | 3, 173 | 4 s |
+| `catalog_parity_test` | 14, 1,686 | 9 s |
+| `undo_round_trip_test` | 1, 50 | 8 s |
+| `keys_equal_controls_test` | 3, 177 | 4 s |
 | `keyboard_test`, whole | 48, 11,454 | 150 s; pressing every key added no time that shows (33 s before and 30 s after, for the three sweeps it is in) |
 
 The pages, on the demo (13 tasks), with `test/performance/home_benchmark.rb`: 30 requests after 5 to warm up, development mode, the

@@ -91,6 +91,8 @@ module CommandControls
     **%w[ update rename status score evidence promote ].to_h { |verb| [ "opportunities.#{verb}", "/opportunities/#{verb}?code=OPP-0091" ] },
     "focus.plan" => "/foco", "focus.move" => -> { "/focus/move?#{shown_block.slice("plan", "block").to_query}" }, "focus.take_out" => "/foco",
     "focus.apply" => "/foco", "focus.remove" => "/foco",
+    # The folders on Drive (P6-06a): a button on each opportunity's card, and the form of the folder they go in.
+    "opportunity_drive.make" => "/portfolio/pastas", "opportunity_drive.remove" => "/portfolio/pastas", "opportunity_drive.root" => "/opportunity_drive/root",
     # The doc links' (P3-11c): the Core command's forms over the processes' record page; the Desligar needs the link
     # it lifts, made there once as the owner.
     "docs.link" => "/documentos/ligar/PROC-0091",
