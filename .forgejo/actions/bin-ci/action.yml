@@ -1,5 +1,6 @@
 # The steps of config/ci.rb (bin/ci), one for one, for the job container. Both CI jobs (`test` on a PR,
-# `test-main` on main) run exactly this, so a red step is red in the same place everywhere.
+# `test-main` on main) run exactly this, so a red step is red in the same place everywhere. The suite's second zone is
+# suite-gmt3's, in the job before.
 #
 # Left out on purpose:
 #   Setup            git hooks and a dev database are not the job's business; db:test:prepare below does the schema.
@@ -52,12 +53,6 @@ runs:
       env:
         TZ: UTC
       run: bin/rails db:test:prepare test
-
-    - name: "Tests: Rails (Etc/GMT+3)"
-      shell: bash
-      env:
-        TZ: Etc/GMT+3
-      run: bin/rails test
 
     - name: "Tests: Extension matrix"
       shell: bash

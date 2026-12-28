@@ -2,7 +2,7 @@ require "test_helper"
 require "yaml"
 
 # CI is bin/ci (workflow.md §5): the composite action the Forgejo jobs run holds the steps of config/ci.rb, in its
-# order, so a gate that is red on a PR is red on a developer's machine, and the reverse.
+# order, and another the suite in its second zone, so a gate that is red on a PR is red on a developer's machine, and the reverse.
 class CiParityTest < ActiveSupport::TestCase
   # Steps of config/ci.rb that have no place in the job container, each with the reason.
   LEFT_OUT = {
@@ -33,9 +33,10 @@ class CiParityTest < ActiveSupport::TestCase
   end
 
   test "the action sets the time zones and the serial system tests the gate names" do
-    steps = YAML.safe_load_file(Rails.root.join(".forgejo/actions/bin-ci/action.yml")).dig("runs", "steps")
+    steps, second = %w[bin-ci suite-gmt3].map { |it| YAML.safe_load_file(Rails.root.join(".forgejo/actions/#{it}/action.yml")).dig("runs", "steps") }
 
-    assert_equal %w[UTC Etc/GMT+3], steps.filter_map { |s| s.dig("env", "TZ") }
+    assert_equal %w[UTC], steps.filter_map { |s| s.dig("env", "TZ") }
+    assert_equal [ [ "bundle install --jobs 4", nil ], [ "bin/rails db:test:prepare test", { "TZ" => "Etc/GMT+3" } ] ], second.map { |s| s.values_at("run", "env") }
     assert_equal "1", steps.find { |s| s["run"].to_s.include?("test:system") }.dig("env", "PARALLEL_WORKERS")
     assert_equal "test", steps.find { |s| s["run"].to_s.include?("db:seed:replant") }.dig("env", "RAILS_ENV")
   end

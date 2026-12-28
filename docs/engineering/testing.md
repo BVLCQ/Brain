@@ -220,15 +220,16 @@ budget and one review-queue read per page, `test/integration/home_page_test.rb`)
 
 CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §5):
 
-- **Brain's own Forgejo runner** (capacity 1, Linux arm64 job containers) runs every gate a PR must pass, from
+- **Brain's own Forgejo runner** (two jobs at once on the owner's Mac, Linux arm64 job containers) runs every gate a PR must pass, from
   `.forgejo/workflows/`. Branch protection requires the exact contexts, copied from a real run: CI
   (`CI / test (pull_request)`), the data gate (`Data Gate / data-gate (pull_request_target)`) and the Hermes reviewer
   (`Hermes / review (pull_request)`).
   - Job images are pulled by their full registry name, from the repository variable `CI_IMAGE`, with credentials.
     The image carries Ruby, Debian's headless Chromium and its driver, `gitleaks`, `actionlint` and `zizmor`, so the
     job runs as uid 1000 with no download.
-  - Dependent jobs carry `if: always() && !failure()` plus their event and ref conditions. Nothing depends on
-    another job today: the runner runs one job at a time, so a job that waits for another would starve it.
+  - Dependent jobs carry `if: always() && !failure()` plus their event and ref conditions. `ci.yml`'s `test` and
+    `test-main` are the exception, and must stay so: `!failure()` would skip them when the job before failed, and a
+    skipped job is green. They carry `always()` alone, and their first step is red unless that job succeeded.
   - Only trusted runs on `main` mount shared caches.
 - **`zizmor` runs offline** (`bin/ci`, in the job container, which has no token for GitHub's API). Its online audits,
   which compare an action's pinned SHA with the repository's history and flag known-vulnerable versions, are not run
@@ -241,7 +242,7 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 
 | Runs on | Workflow | Trigger | Jobs |
 |---|---|---|---|
-| Forgejo | `ci.yml` | every PR and every push to `main`; `main` again by hand | one job, `test` on a PR and `test-main` on `main` (the names the platform's merge check reads; ADR-0009 §10), running `.forgejo/actions/bin-ci`: the steps of `config/ci.rb` in order (docs, RuboCop, the audits, `actionlint`, `zizmor`, both zones of the unit suite, the extension matrix, the serial system tests in headless Chromium, the seeds). One job, because one status then stands for the whole gate and its log is the proof the run is real. `test/static/ci_parity_test.rb` keeps the action equal to `bin/ci`. The runner cuts any job at 60 minutes: a run of `main` cut with no test red is started again by hand on `main`'s tip, and never merged over. A run by hand posts no commit status, so the old `CI / test-main (push)` stays red on that commit: read the run itself |
+| Forgejo | `ci.yml` | every PR and every push to `main`; `main` again by hand | two jobs, one after the other. `gmt3` (`gmt3-main` on `main`) runs the unit suite in `Etc/GMT+3` (`.forgejo/actions/suite-gmt3`). `test` on a PR and `test-main` on `main` (the names the platform's merge check reads; ADR-0009 §10) run `.forgejo/actions/bin-ci`: the steps of `config/ci.rb` in order (docs, RuboCop, the audits, `actionlint`, `zizmor`, the unit suite in `UTC`, the extension matrix, the serial system tests in headless Chromium, the seeds). `test` stands for the whole gate: it always runs, and its first step is red unless `gmt3` succeeded, because Forgejo gives a skipped job a green status. `test/static/ci_parity_test.rb` keeps the two actions equal to `bin/ci`. The runner cuts any job at 60 minutes: a run of `main` cut with no test red is started again by hand on `main`'s tip, and never merged over. A run by hand posts no commit status, so the old `CI / test-main (push)` stays red on that commit: read the run itself |
 | Forgejo | `data-gate.yml` | every PR, from `main`'s copy; every push to `main` | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
 | Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-02) |

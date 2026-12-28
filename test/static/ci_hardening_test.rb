@@ -181,21 +181,51 @@ class CiHardeningTest < ActiveSupport::TestCase
   test "CI names its jobs for the platform's merge check and runs the whole gate in each" do
     doc = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml"))
 
-    assert_equal %w[test test-main], doc["jobs"].keys
-    assert_equal "github.event_name == 'pull_request'", doc.dig("jobs", "test", "if")
+    pull = "github.event_name == 'pull_request'"
+    main = "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'"
+    assert_equal({ "gmt3" => pull, "test" => "always() && #{pull}", "gmt3-main" => main, "test-main" => "always() && #{main}" }, doc["jobs"].transform_values { it["if"] })
     # A run of main the runner cut at its 60 minutes is started again by hand, on main alone and never for a PR's check.
-    assert_equal "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'", doc.dig("jobs", "test-main", "if")
     assert_equal %w[pull_request push workflow_dispatch], triggers(doc).keys
     assert_equal %w[main], triggers(doc).dig("push", "branches")
-    doc["jobs"].each_value do |job|
+    doc["jobs"].each do |name, job|
       assert_equal "ci", job["runs-on"]
-      assert_includes job["steps"].map { |s| s["uses"] }, "./.forgejo/actions/bin-ci"
+      assert_includes job["steps"].map { |s| s["uses"] }, "./.forgejo/actions/#{name.start_with?("gmt3") ? "suite-gmt3" : "bin-ci"}"
+    end
+  end
+
+  # A step that is skipped, or red and forgiven, leaves its job green.
+  test "no step of the gate can be switched off or forgiven" do
+    ci = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml"))
+    jobs = ci["jobs"].values
+    actions = %w[bin-ci suite-gmt3].map { YAML.safe_load_file(ACTIONS_DIR.join(it, "action.yml"))["runs"] }
+
+    assert_empty [ ci, *jobs ].select { it.key?("continue-on-error") || it.key?("defaults") }
+    assert_empty (jobs + actions).flat_map { it["steps"] }.select { it.key?("if") || it.key?("continue-on-error") }
+    assert_equal [ nil ], jobs.flat_map { it["steps"] }.map { it["shell"] }.uniq
+    assert_equal %w[bash], actions.flat_map { it["steps"] }.map { it["shell"] }.uniq
+  end
+
+  # Forgejo gives a skipped job a green status, and the merge check reads `test` alone: it runs whatever became of the
+  # job before it, and its first step is red unless that one succeeded (failed, cut at 60 minutes, canceled, skipped).
+  test "CI's gate is red when the suite's second zone did not succeed" do
+    jobs = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml"))["jobs"]
+
+    { "test" => "gmt3", "test-main" => "gmt3-main" }.each do |gate, before|
+      first = jobs[gate]["steps"].first
+      assert_equal before, jobs[gate]["needs"]
+      assert_equal "${{ needs.#{before}.result }}", first.dig("env", "RESULT")
+      assert_nil first["if"]
+      %w[success failure cancelled skipped].push("").each do |result|
+        assert_equal result == "success", system({ "RESULT" => result }, "bash", "-e", "-c", first["run"], out: File::NULL), "#{gate} after #{before}: #{result.inspect}"
+      end
     end
   end
 
   test "every dependent job waits with always() && !failure() plus its own conditions" do
     offenders = []
     each_workflow do |name, _text, doc|
+      next if name == "forgejo/ci" # it runs after a failure on purpose, to be red: the test above
+
       doc["jobs"].each do |job_name, job|
         offenders << "#{name} job #{job_name}" if job["needs"] && !job["if"].to_s.include?("always() && !failure()")
       end

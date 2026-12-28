@@ -180,6 +180,9 @@ Brain differs from the platform's other apps in four ways:
       run of `main` at its 60 minutes with no test red, and the build driver had no way to start it again: Forgejo
       re-runs a job from its page, signed in, and not through its API. The deployer already reads a run started by
       hand as `main`'s.
+      *Amended 2026-12-28:* the gate is two jobs, one after the other, because at 60 minutes the runner cut two PRs with
+      no unit test red: `gmt3` runs the suite in its second zone, then `test` runs all the rest and is red unless `gmt3`
+      succeeded. The names the platform reads, and what each stands for, are the same, and no test runs less.
     - **The lane's push gate.** `bin/lane` looks up a Postgres Keychain item and stops without it. A `sqlite` entry
       skips that lookup.
     - **The builder's prompt,** in a Rails variant: the framework's checks are static tests, the UI variations are

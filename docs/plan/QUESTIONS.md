@@ -56,7 +56,8 @@ files (P7-01e), is the owner's, and blocks no row: it decides whether each routi
 building the goals' export folders (P6-04), is the owner's, and blocks no row: it decides how many old versions stay. Q-111 came up
 building the import in the app (P9-01), is the owner's, and blocks P9-01d alone: it decides whether Brain runs Brain 2's program to
 compare the goals. Q-121 came up building the sources' skills (P4-13f), is the owner's, and blocks no row: it decides whether
-turning an extension on also writes its skill in the folder of an agent already connected.
+turning an extension on also writes its skill in the folder of an agent already connected. Q-122 came up when `main` turned red by
+itself, is the owner's, and blocks no row: it decides whether the repair of a red `main` may merge into it.
 
 ### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
 
@@ -1363,3 +1364,17 @@ before the one that turns the extensions on, so that copy is usually missing at 
 | C As A, and Saúde warns while one is missing | harder to miss; one more warning for something that still works through the prompts |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13f.** If B or C: a small row of its own.
+
+### Q-122 When `main` is red, may its repair merge? (2026-12-28)
+
+Your rule (M-04) merges a PR only when `main` is green. On 2026-12-28 a security warning came out for a library Brain already used,
+and `main` turned red with nobody changing it. Only a change can make it green again, and the rule stops every change. The same
+happens when a fault that slipped through a merged PR turns it red.
+
+| Option | Trade-off |
+|---|---|
+| **A** One exception: the PR that repairs that red, cut from `main`'s tip and holding nothing else, reviewed and with its own checks green | `main` is repaired in one round of tests; the build driver then merges it by hand, past the check that refuses it, and you hear of it afterwards ← **recommended** |
+| B No exception: the repair waits for your yes each time | nothing passes the check without you; every other PR waits until you come |
+| C While `main` is red, any PR whose own checks are green | nothing waits; a real fault in `main` can hide behind new work |
+
+**Recommendation: A.** **Default until the owner answers: B, the rule as it is.** If A or C: an amendment of ADR-0009 §3.

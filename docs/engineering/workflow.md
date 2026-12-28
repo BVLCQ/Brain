@@ -298,8 +298,8 @@ open a new PR, and close the old one with its reason. Never force-push.
 1. **Run the area's tests** (A-19): the tests of the area you changed plus `bin/rails test test/static`, then push.
    The pre-push hook runs the data gate, the docs coupling and RuboCop on changed files (§3). The whole gate runs
    once, in Forgejo CI. A developer may run `bin/ci` by hand; a lane does not. `bin/ci` runs these steps
-   (`config/ci.rb`). The composite action the Forgejo jobs run holds the same steps, which `test/static/ci_parity_test.rb`
-   keeps equal, with the Rails suite run in `UTC` and again in `Etc/GMT+3`:
+   (`config/ci.rb`). The composite actions the Forgejo jobs run hold the same steps, which `test/static/ci_parity_test.rb`
+   keeps equal, with the Rails suite run in `Etc/GMT+3`, in a job of its own, and then in `UTC` with the rest:
    - `bin/setup --skip-server`;
    - `script/check_agents_docs`;
    - `bin/rubocop`;
