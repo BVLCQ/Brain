@@ -6,12 +6,17 @@
     input->unanswered-form#edited reset->unanswered-form#emptied">
   <div class="card-body gap-3 wrap-anywhere">
     <h2 id="package-form-title" class="text-lg font-semibold">
-      <%= label_tag form.fields.first.dom_id(form.id_scope), t(".title_html", label: package_word(label)), **hotkey_options("n") %>
+      <%= label_tag form.fields.first.dom_id(form.id_scope), (type.snapshot ? t(".generate_html", label: package_word(type.label)) : t(".title_html", label: package_word(type.label))), **hotkey_options("n") %>
     </h2>
-    <%= form_with url: form.url, method: form.method, class: "flex flex-col gap-3", data: { turbo_action: "replace" } do |builder| %>
+    <%= form_with url: form.url, method: form.method, class: "flex flex-col gap-3", data: { turbo_action: "replace", controller: "form", action: "reset->form#emptied turbo:morph@document->form#askAgain" } do |builder| %>
       <div class="grid gap-x-3 gap-y-2 sm:grid-cols-2">
         <% form.fields.each do |field| %>
           <%= render "forms/field", form:, field:, builder: %>
+        <% end %>
+        <% if type.snapshot && (whole = type.snapshot.options_of(nil)).any? %>
+          <% by = form.fields.find { it.name == type.snapshot.by } %>
+          <%= tag.p t("extension_snapshots.whole"), class: "text-xs text-muted sm:col-span-2", hidden: whole.exclude?(by.value || by.choices.first.second),
+            data: { asked_by: by.name, asked_when: whole.to_json } %>
         <% end %>
       </div>
       <div>

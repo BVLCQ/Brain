@@ -8,12 +8,14 @@ pt-BR:
         extension_egress_closed: "para permitir de novo, abra a rede da extensão e leia os endereços"
         extension_credential_set: "a chave de antes não existe mais. Cole a que deve valer, ou apague a chave na rede da extensão"
         extension_credential_cleared: "a chave não existe mais. Cole-a de novo na rede da extensão"
+        extension_reads_accepted: "você já viu o que ela lê. Para o Brain parar de entregá-lo, desligue a extensão"
   activities:
     actions:
       extension_credential_cleared: "apagou uma chave de %{record}"
       extension_credential_set: "guardou uma chave de %{record}"
       extension_egress_allowed: "permitiu a rede de %{record}"
       extension_egress_closed: "fechou a rede de %{record}"
+      extension_reads_accepted: "aceitou o que %{record} lê do Brain"
       extension_record_created: "registrou %{record}"
       extension_record_moved: "mudou o estado de %{record}"
       extension_record_removed: "retirou %{record}"
@@ -24,15 +26,17 @@ pt-BR:
   # The commands of a package (P7-01c): the sentence is Brain's, and the package's label is quoted in it.
   extension_records:
     commands:
-      create: "Registra um “%{label}”, da extensão %{extension}"
-      revise: "Muda os campos de um “%{label}”, da extensão %{extension}"
-      move: "Faz “%{move}” em um “%{label}”, que passa a “%{state}”, da extensão %{extension}"
-      show: "Mostra um “%{label}”, da extensão %{extension}"
-      list: "Lista os registros de “%{label}”, da extensão %{extension}"
+      create: "Registra um %{label}, da extensão %{extension}"
+      revise: "Muda os campos de um %{label}, da extensão %{extension}"
+      move: "Faz %{move} em um %{label}, que passa a %{state}, da extensão %{extension}"
+      generate: "Pede ao Brain um %{label} feito agora, com os números dele, no lugar do que havia do mesmo assunto, da extensão %{extension}"
+      show: "Mostra um %{label}, da extensão %{extension}"
+      list: "Lista os registros de %{label}, da extensão %{extension}"
     # What a template and a routine of a package are called: the package's word, in Brain's sentence.
     template:
       title: "“%{label}”, da extensão “%{extension}”"
       intro: "Montado com um modelo da extensão “%{extension}”, que não é do Brain."
+      part: "%{heading}, da extensão “%{extension}”"
       "true": "sim"
       "false": "não"
     routine: "“%{label}”, da extensão “%{extension}”"
@@ -46,7 +50,7 @@ pt-BR:
     # The form and the toast of a command of a package (Form::Definition): the package's labels, in Brain's sentences.
     forms:
       create:
-        title: "Registrar “%{label}”"
+        title: "Registrar %{label}"
         submit: "Registrar"
         done: "%{code} registrado."
       revise:
@@ -54,8 +58,13 @@ pt-BR:
         submit: "Salvar"
         done: "%{code} atualizado."
         unchanged: "%{code} não mudou."
+      generate:
+        title: "Gerar %{label}"
+        submit: "Gerar"
+        done: "%{code} gerado, com os números de agora."
+        unchanged: "%{code} já diz o que o Brain tem agora. Nada mudou."
       move:
-        done: "%{code} passou a “%{state}”."
+        done: "%{code} passou a %{state}."
     clear_unknown: "'clear' só leva campos que este comando muda: %{fields}"
     refusals:
       unattended: "O registro de uma extensão só muda com alguém presente. Nada foi gravado (%{code})."
@@ -75,7 +84,68 @@ pt-BR:
       field_date: "%{action}: o campo '%{name}' é uma data, AAAA-MM-DD"
       field_choice: "%{action}: o campo '%{name}' é um destes: %{options}"
       field_link: "%{action}: o campo '%{name}' é o código de um registro %{to}-"
+      field_person: "%{action}: o campo '%{name}' é o identificador de uma pessoa"
+      person_missing: "%{action}: a pessoa '%{value}', do campo '%{name}', não consta"
+      snapshot_unasked: "%{action}: o campo '%{name}' não se pede com “%{option}”"
+      snapshot_future: "%{action}: o que o campo '%{name}' pede ainda não começou"
       link_missing: "%{action}: o registro '%{value}', do campo '%{name}', não consta"
+  # What Brain reads of itself for a record of a package (Extension::Snapshot).
+  extension_snapshots:
+    whose: "Calculado pelo Brain"
+    told: "Os números e as listas são do Brain, como estavam em %{day}."
+    whole: "Este não tem assunto: é o painel inteiro, como está agora."
+    nothing: "Nada nesta seção."
+    more:
+      one: "E mais 1, que não está aqui."
+      other: "E mais %{count}, que não estão aqui."
+    suggested: "%{day} · sugerido"
+    week: "Semana %{week} · %{from} a %{to}"
+    month: "Recap de %{month}"
+    project: "Projeto · %{title}"
+    person: "Pessoa · %{name}"
+    overview: "Retrato do painel"
+    months: [ "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro" ]
+    sections:
+      numbers: "Números"
+      standing: "Como está"
+      wins: "Conquistas"
+      deliverables: "Entregáveis"
+      closed: "Tarefas feitas"
+      tasks: "Tarefas em aberto"
+      decisions: "Decisões"
+      owes: "O que me deve"
+      owed: "O que eu devo"
+      projects: "Projetos"
+      goals: "Objetivos"
+    columns:
+      day: "Dia"
+      win: "Conquista"
+      result: "Resultado"
+      impact: "Impacto"
+      deliverable: "Entregável"
+      project: "Projeto"
+      goal: "Objetivo"
+      task: "Tarefa"
+      who: "Quem faz"
+      due: "Prazo"
+      decision: "Decisão"
+      state: "Estado"
+      status: "Estado"
+      why: "Por quê"
+      weight: "Peso"
+      progress: "Progresso"
+      health: "Saúde"
+      horizon: "Prazo"
+      wins: "Conquistas"
+      deliverables: "Entregáveis concluídos"
+      closed: "Tarefas que fechei"
+      decisions: "Decisões"
+      mine_open: "Minhas tarefas em aberto"
+      mine_overdue: "Vencidas"
+      mine_due_7d: "Vencem em 7 dias"
+      waiting_open: "Aguardando os outros"
+      wins_30d: "Conquistas e entregáveis em 30 dias"
+      decisions_30d: "Decisões em 30 dias"
   # The page of a package (P7-01f), drawn by the Core from what its files declare.
   extension_pages:
     declarative:
@@ -110,6 +180,7 @@ pt-BR:
         unanswered: "O Brain não respondeu. A página ficou como estava; tente de novo."
         close: "Fechar"
         form: "O primeiro registro entra pelo formulário."
+        made: "Já gerados"
         undated_html: "Sem %{label}"
         undated_elsewhere_html:
           one: "Ver 1 registro sem %{label}, no fim"
@@ -123,8 +194,13 @@ pt-BR:
         close: "Fechar"
         edit: "Editar"
         untitled: "sem título"
+        again: "Gerar de novo"
+      snapshot:
+        nothing: "Nada consta."
+        sources: "Fontes"
       form:
         title_html: "Registrar %{label}"
+        generate_html: "Gerar %{label}"
         unanswered: "Você enviou este formulário e a resposta não chegou. O registro pode já estar gravado: confira nos registros antes de enviar de novo."
         clear: "Limpar o formulário"
       permissions:
@@ -242,12 +318,18 @@ pt-BR:
           title_changed: "Leia o texto de %{title}"
           intro_changed: "Ela está ligada, e continua. O texto da skill dela não é um que você já aceitou, e o Brain não o entrega a nenhum agente até você ler e aceitar."
           submit_changed: "Aceitar o texto"
+          title_reads: "%{title} diz que lê mais do Brain"
+          intro_reads: "Ela está ligada, e continua. Até você aceitar, o Brain não monta nada para ela com o que ele sabe."
+          reads: "O que ela lê e você ainda não aceitou"
+          submit_reads: "Aceitar"
           doubts: "O Brain estranhou um trecho de %{title}"
           skills: "Este texto não é do Brain. Ligada, a extensão o entrega ao agente que pedir, e o agente o segue. Leia antes de dizer sim."
         create:
           accepted: "Texto novo de %{title} aceito"
+          reads_accepted: "Você aceitou o que %{title} lê do Brain"
       fix:
         skills: "Ler o texto novo"
+        reads: "Ver o que ela lê"
       skill:
         argument: "Ela pede:"
         whole:
@@ -266,6 +348,7 @@ pt-BR:
       package_doubt_off: "O Brain julga só pelas palavras e pode se enganar. Leia o trecho no pacote antes de ligar."
       package_missing: "O pacote dela não está mais na pasta de extensões. Ponha a pasta de volta e reinicie o Brain: ela volta como você a deixou. Se o texto da skill dela for outro, o Brain pede que você o leia antes de entregá-lo."
       skills_changed: "O texto da skill dela não é um que você já aceitou: mudou, ou chegou depois. O Brain não o entrega a nenhum agente até você ler e aceitar. O que já está gravado na pasta de um agente fica como está até você o conectar de novo."
+      reads_changed: "Ela diz que lê do Brain algo que você ainda não aceitou. Ela continua ligada, e o Brain não monta nada para ela com isso até você ver e aceitar."
     skills:
       of: "Skill da extensão %{extension}, %{origin}."
       origins:
@@ -313,6 +396,9 @@ pt-BR:
       package_list: "O campo “%{key}” do manifesto tem mais de %{limit} itens."
       skills_owner: "A extensão %{extension} traz uma skill, um texto que o agente segue e que não é do Brain. Só você a liga, em Extensões, depois de ler. Nada foi ligado."
       skills_unshown: "A extensão %{extension} traz uma skill que você ainda não viu como ela está agora. Leia de novo em Extensões, que mostra o texto, e aceite ali. Nada mudou."
+      reads_owner: "A extensão %{extension} diz que lê do Brain algo que ainda não foi aceito. Só você aceita, em Extensões, depois de ver. Nada mudou."
+      reads_unshown: "A extensão %{extension} diz que lê outra coisa desde que esta tela abriu. Veja de novo em Extensões, e aceite ali. Nada mudou."
+      reads_unaccepted: "A extensão %{extension} diz que lê do Brain algo que você ainda não aceitou. Veja e aceite em Extensões, no cartão dela. Nada foi feito."
       package_reads: "O campo 'reads' do manifesto pede “%{key}”, que não é nada que uma extensão leia: uma área do Brain, ou os registros de uma extensão de que ela precisa."
       package_reads_never: "O campo 'reads' do manifesto pede “%{key}”. Nenhum pacote lê suas anotações, suas conversas a dois nem o que é privado."
       package_digest: "Os arquivos do pacote não são os que você instalou: algo mudou na pasta dele. O Brain não o liga assim. Instale de novo, e ele volta como você o deixou."
@@ -324,6 +410,10 @@ pt-BR:
       package_system: "O arquivo “%{file}” parece falar de uma pasta ou de um sistema em particular, em “%{near}”. Um pacote serve igual em qualquer computador."
       package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje pode trazer skills, registros, comandos, modelos e telas."
       package_parts_differ: "O arquivo “%{file}” não é o que o manifesto diz: ele lista os registros, os comandos e as telas que o pacote traz, e cada um está no seu arquivo."
+      package_address: "O endereço da página, “%{key}”, não serve: letras minúsculas, números e hífens, começando por uma letra, em um pacote que tem uma página."
+      package_address_taken: "O endereço “%{key}” já é do Brain ou de outra extensão. O pacote precisa de outro."
+      package_snapshot_reads: "Um registro do pacote é uma leitura do Brain que o manifesto não declara. Ponha em 'reads': %{areas}."
+      package_templates_mixed: "Os modelos do pacote são de um registro só (record) ou da lista (records), e não dos dois jeitos no mesmo pacote."
       package_screens: "As telas que o manifesto lista não formam uma página: ela abre com uma só destas, o quadro (board), a linha do tempo (timeline) ou a lista (list), tem o detalhe (detail) e pode ter o formulário (form)."
       package_part: "O arquivo “%{file}” tem um campo inválido, ou sem um que é obrigatório: “%{key}”."
       package_field_of_form: "No arquivo “%{file}”, o campo “%{key}” tem um nome que o navegador já usa no formulário, e a página dele pararia de responder. Dê outro nome ao campo no pacote. Os registros que já existem continuam guardados."

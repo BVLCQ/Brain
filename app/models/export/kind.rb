@@ -25,12 +25,12 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
 
   # The code of the record it is of, from any form he writes it in; nil for a kind that is of none.
   def subject_code(subject)
-    if extension
+    if extension && !one?
       raise Export::Refused.new(:subject_unneeded, field: "subject", kind: quoted) if subject.present?
     elsif subject.blank?
       raise Export::Refused.new(:subject_missing, field: "subject", kind: quoted)
     else
-      Goal.find_by(code: Codes.parse(subject))&.code || raise(Export::Refused.new(:subject_unknown, field: "subject", subject: subject.first(40)))
+      (one? ? build.code_of(subject) : Goal.find_by(code: Codes.parse(subject))&.code) || raise(Export::Refused.new(:subject_unknown, field: "subject", subject: subject.first(40)))
     end
   end
 
@@ -54,10 +54,13 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
 
   # The digest of what its document is made from now, for a kind made of a package's template; nil for one Brain's or an
   # extension's code builds.
-  def basis = (Brain::Extensions.acting_as(extension) { build.basis } unless coded?)
+  def basis(code) = (Brain::Extensions.acting_as(extension) { build.basis(code) } unless coded?)
 
   # Whether code Brain trusts builds it, and not a template a stranger wrote.
   def coded? = extension.nil? || build.is_a?(String)
+
+  # Whether it is a package's template of one of its records, by the code.
+  def one? = !coded? && build.one?
 
   # The Markdown this kind would write now, dated `on`, to compare with one it wrote; nil for an extension's that answers
   # texts already dated. Never for a template's, whose basis answers (Export::Drive#changed?).
@@ -74,5 +77,5 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
 
   private
     # An extension's builder runs as the extension.
-    def made(code) = extension ? Brain::Extensions.acting_as(extension) { (build.is_a?(String) ? build.constantize : build).call } : build.(code)
+    def made(code) = extension ? Brain::Extensions.acting_as(extension) { build.is_a?(String) ? build.constantize.call : build.call(code) } : build.(code)
 end

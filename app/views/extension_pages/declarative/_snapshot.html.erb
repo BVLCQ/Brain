@@ -1,0 +1,35 @@
+<%# What Brain read for a record (Extension::Snapshot::Kept), and of which day: its sections, then the records it speaks of, the only place a
+    code of it is. It is the same with its package off, updated or gone. %>
+<section class="flex min-w-0 flex-col gap-4" data-snapshot>
+  <p class="text-xs text-muted" data-snapshot-told><%= read.told %></p>
+  <% read.sections.each do |section| %>
+    <div class="flex min-w-0 flex-col gap-2" data-snapshot-section>
+      <h4 class="text-sm font-semibold"><%= section.heading %></h4>
+      <% section.blocks.each do |block| %>
+        <% case block %>
+        <% when Export::Document::List %>
+          <ul class="list-inside list-disc text-sm"><% block.items.each do |item| %><li><%= item %></li><% end %></ul>
+        <% when Export::Document::Table %>
+          <div class="b-more-x overflow-x-auto" data-controller="strip" data-action="scroll->strip#mark" tabindex="0" role="group" aria-label="<%= section.heading %>">
+            <table class="table table-sm">
+              <thead><tr><% block.columns.each do |column| %><th scope="col"><%= column %></th><% end %></tr></thead>
+              <tbody>
+                <% block.rows.each do |cells| %><tr><% cells.each do |cell| %><td class="min-w-24 align-top"><%= cell %></td><% end %></tr><% end %>
+              </tbody>
+            </table>
+          </div>
+        <% else %>
+          <p class="text-sm text-muted"><%= block.text %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+  <div data-snapshot-sources>
+    <h4 class="text-sm font-semibold"><%= t(".sources") %></h4>
+    <% if read.sources.any? %>
+      <ul class="flex flex-col gap-1 text-xs"><% read.sources.each do |source| %><li><%= record_code(source.code) %> <%= source.title %></li><% end %></ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".nothing") %></p>
+    <% end %>
+  </div>
+</section>

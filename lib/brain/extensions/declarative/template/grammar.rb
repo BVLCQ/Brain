@@ -7,7 +7,8 @@ module Brain
         # A refusal gives the file, the line and what is wrong on it.
         #
         # It names `today`, and `records.<type>`, the records of one of the package's types: each has its `code`, its fields, its
-        # `state` and what Brain computes. A kind is a symbol, or one with what it is of: `[ :records, type ]`, `[ :names, options ]`.
+        # `state` and what Brain computes. With `record` it names the one he has open, of the type of the package's page, and is of that one
+        # alone (`one?`); the record of a loop may have that name too, as any other. No template says a person: their field is a slug. A kind is a symbol, or one with what it is of: `[ :records, type ]`, `[ :names, options ]`.
         class Grammar
           # Each question of an `if` with its own line: Liquid keeps the first one's.
           module Lined
@@ -55,17 +56,20 @@ module Brain
           # `reads` are the types whose records it names.
           attr_reader :root, :reads
 
-          def initialize(source, file:, types:)
+          def initialize(source, file:, types:, of: nil)
             @source, @file, @types, @reads, @line = source.delete("\r"), file, types, [], 1
             Declarative.refuse :package_hidden, file: file unless Cli::Terminal.clean(@source) == @source
             refuse_the_hidden_tag
 
             @root = parse
-            @names = { "records" => :all, "today" => :date }
+            @opened, @one = ([ :record, of ] if of), false
+            @names = { "records" => :all, "today" => :date, "record" => @opened }.compact
             nodes(@root.nodelist, @names, 0)
             @reads.uniq!
             freeze
           end
+
+          def one? = @one
 
           private
             def parse
@@ -139,7 +143,7 @@ module Brain
               names[node.to] = answer(node.from, names)
             end
 
-            def free?(name, names) = Part::NAME.match?(name) && !names.key?(name) && %w[ forloop self ].exclude?(name)
+            def free?(name, names) = Part::NAME.match?(name) && (!names.key?(name) || names[name].equal?(@opened)) && %w[ forloop self ].exclude?(name)
 
             # What a value with its filters is.
             def answer(variable, names)
@@ -205,7 +209,7 @@ module Brain
             def looked_up(path, names)
               case [ names[path.first], *path.drop(1) ]
               in [ :all, String => name ] then @types.find { it.name == name }&.then { @reads << it; [ :records, it ] }
-              in [ [ :record, type ], String => field ] then fields_of(type)[field]
+              in [ [ :record, type ] => record, String => field ] then fields_of(type)[field].tap { @one ||= record.equal?(@opened) }
               in [ found ] then found unless found == :all
               else nil
               end

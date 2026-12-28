@@ -5,9 +5,9 @@ module Brain
       class Field
         include Part
 
-        TYPES = { "text" => %w[ max ], "integer" => %w[ min max ], "money" => [], "boolean" => [], "date" => [], "choice" => %w[ options ], "link" => %w[ to ] }.freeze
+        TYPES = { "text" => %w[ max ], "integer" => %w[ min max ], "money" => [], "boolean" => [], "date" => [], "choice" => %w[ options ], "link" => %w[ to ], "person" => [] }.freeze
         # What a field may not be called: what the command layer and a form keep for themselves, what the CLI takes for its
-        # own, and what a command of a package takes beside its fields. The columns of the records' table are kept too (`columns`).
+        # own, and what a command of a package takes beside its fields. The columns of the records' table are kept too (COLUMNS).
         RESERVED = [ *%w[ quote gate reason prov source code clear limit after action controller format path ],
           *%w[ authenticity_token commit _method utf8 return_to ], *Cli::Arguments::OWN, *Cli::Arguments::SECRETS ].freeze
 
@@ -21,28 +21,25 @@ module Brain
         INTEGER_MAX = 999_999_999_999
         MAX_OPTIONS = 40
         LINK_MAX = 40
+        # A person's slug (Person).
+        PERSON_MAX = 48
         # Money is a decimal text, never a float: "42.50".
         MONEY = '\A-?(?:0|[1-9][0-9]{0,11})\.[0-9]{2}\z'.freeze
 
         # The format alone lets a space or a line break before the day.
         DATE = '\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z'.freeze
 
-        # What Brain computes or records of each record, as the table has it today, so a column that comes later is kept with no
-        # list to change. None before the first migration, when there is no record either.
-        def self.columns
-          table = ::ExtensionRecord.table_name
-          ApplicationRecord.with_connection { |connection| connection.data_source_exists?(table) ? connection.columns(table).map(&:name) : [] }
-        rescue ActiveRecord::ActiveRecordError
-          []
-        end
+        # What Brain computes or records of each record: the columns of its table, which records_test compares. They are written here because a
+        # package is read as Brain starts, and nothing of a start opens a database (config/puma.rb moves the files after it).
+        COLUMNS = %w[ id extension record_type code schema_version document state created_at updated_at ].freeze
 
-        def self.kept?(name, columns) = RESERVED.include?(name) || columns.include?(name)
+        def self.kept?(name) = RESERVED.include?(name) || COLUMNS.include?(name)
 
         attr_reader :name, :type, :required, :min, :max, :options, :to
 
-        def initialize(name, declared, at:, columns: self.class.columns)
+        def initialize(name, declared, at:)
           @name = name
-          refuse_at at if self.class.kept?(name, columns) || !declared.is_a?(Hash) || !TYPES.key?(declared["type"])
+          refuse_at at if self.class.kept?(name) || !declared.is_a?(Hash) || !TYPES.key?(declared["type"])
 
           Declarative.refuse(:package_field_of_form, file:, key: place(at)) if OF_FORM.include?(name)
 
@@ -83,6 +80,7 @@ module Brain
           when "integer" then { type: :integer, min:, max: }
           when "money" then { type: :string, max:, input: :money }
           when "date" then { type: :date, input: :date }
+          when "person" then { type: :string, max:, input: :combobox, source: :people }
           when "boolean" then { type: :boolean, input: :select, choices: [ *blank, *%w[ true false ].map { [ I18n.t("extension_records.template.#{it}"), it ] } ] }
           when "choice" then { type: :string, enum: options, choices: [ *blank, *options ] }
           else { type: :string, max: }
@@ -99,6 +97,7 @@ module Brain
           when "date" then "2026-12-01"
           when "choice" then options.first
           when "link" then ::Codes::WIDTHS.key?(to) ? ::Codes.make(to, 1) : "#{to}-0001"
+          when "person" then "marina-demo"
           else "Broa de fubá".first(max)
           end
         end
@@ -133,7 +132,7 @@ module Brain
           def take_bounds(declared, at)
             low, high = type == "integer" ? [ -INTEGER_MAX, INTEGER_MAX ] : [ 1, Commands::Declaration::MAX_LENGTH ]
             @min = declared.fetch("min", (low if type == "integer"))
-            @max = declared.fetch("max", { "text" => TEXT_MAX, "integer" => high }.fetch(type, LINK_MAX))
+            @max = declared.fetch("max", { "text" => TEXT_MAX, "integer" => high, "person" => PERSON_MAX }.fetch(type, LINK_MAX))
             refuse_at at + [ "max" ] unless max.is_a?(Integer) && max.between?(low, high)
             refuse_at at + [ "min" ] if type == "integer" && !(min.is_a?(Integer) && min.between?(low, max))
           end

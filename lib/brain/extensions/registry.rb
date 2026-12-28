@@ -21,29 +21,35 @@ module Brain
         @manifests = {}
         @engines = {}
         @entries = POINTS.index_with { [] }
-        @packages = {}
+        @packages, @shipped = {}, {}
         @broken = {}
       end
 
       # The packages in the data folder that loaded, and those left out, by the name their card has (spec/11 §7).
       attr_reader :packages, :broken
 
+      # A package by its name: one of the data folder's, or one that ships with Brain, which holds its name since its manifest was read
+      # and is no stranger's (`packages`).
+      def package(name) = packages[name.to_s] || @shipped[name.to_s]
+
+      # A word of an extension's as a page says it: a stranger's package's in the quotation marks that say it is not Brain's.
+      def worded(name, word) = packages.key?(name.to_s) ? "“#{word}”" : word
+
       def add_package(package)
-        add(package.manifest)
+        add(package.manifest) unless package.official?
+        (package.official? ? @shipped : packages)[package.name] = package
         package.skills.each { register(:skill, extension: package.name, key: it.name, prompt: it) }
         package.types.each { register(:record_type, extension: package.name, key: it.name, model: "ExtensionRecord", table: "extension_records", prefix: it.prefix, declared: it) }
         points = Declarative::PackagePoints.new(self, package.manifest)
         package.commands.each { it.register(points, shown: package.screens&.commands.to_a.include?(it)) }
         package.templates.each { it.register(points) }
-        package.screens&.register(points)
+        package.screens&.register(points, address: package.address)
         package.routines.each { |name, command| register_routine(points, package, name, command) }
-        packages[package.name] = package
       end
 
       # An extension's title as a page says it: a package's in the quotation marks that say the word is not Brain's.
       def shown_title(name)
-        title = manifest(name)&.title || name.to_s
-        packages.key?(name.to_s) ? "“#{title}”" : title
+        worded(name, manifest(name)&.title || name.to_s)
       end
 
       def leave_out(left)
@@ -68,6 +74,7 @@ module Brain
         @manifests.delete(name)
         @engines.delete(name)
         @packages.delete(name)
+        @shipped.delete(name)
         @entries.each_value { |entries| entries.reject! { it.extension == name } }
         @view_resolvers = nil
       end

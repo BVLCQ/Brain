@@ -11,7 +11,7 @@
       <% if card.beside && !card.beside.value.nil? %><span><%= package_value(card.beside) %></span><% end %>
     </p>
     <h3 id="row-<%= card.code %>" class="text-base font-medium">
-      <%= link_to toggle, class: "link link-hover", data: { turbo_frame: ("package-rows" if rows.in_place?) } do %><%= card.title.present? ? theirs(open ? card.title : card.title.truncate(DeclarativePagesHelper::CARD_TEXT, omission: "…")) : t(".untitled") %><% end %>
+      <%= link_to toggle, class: "link link-hover", data: { turbo_frame: ("package-rows" if rows.in_place?) } do %><%= card.title.present? ? package_title(card, open ? card.title : card.title.truncate(DeclarativePagesHelper::CARD_TEXT, omission: "…")) : t(".untitled") %><% end %>
     </h3>
     <% if card.texts.any? %>
       <p class="text-xs text-muted" data-texts><%= safe_join(card.texts.map { package_value(it) }, " · ") %></p>
@@ -31,19 +31,24 @@
 </div>
 <% if open %>
   <div class="flex min-w-0 flex-col gap-4 border-t border-base-300 pt-3" data-record="<%= card.code %>">
-    <% if card.moves.any? || card.edit %>
+    <% if card.moves.any? || card.edit || card.again %>
       <div class="flex flex-wrap gap-2" data-record-actions>
         <% card.moves.each do |move| %>
           <%= package_press move, package_word(move.label), command: "package-card-move", of_item: true, style: "btn-sm min-h-8" %>
         <% end %>
         <% if card.edit %>
-          <%= link_to t(".edit"), "#{card.edit.path}?#{{ code: card.code }.to_query}", class: "btn btn-sm", data: { command: "package-edit", **row_hotkey_data("i") } %>
+          <%= link_to card.edit.fields.one? ? package_word(card.type.texts.dig("fields", card.edit.fields.sole)) : t(".edit"), "#{card.edit.path}?#{{ code: card.code }.to_query}", class: "btn btn-sm", data: { command: "package-edit", **row_hotkey_data("i") } %>
+        <% end %>
+        <% if (again = card.again) %>
+          <%= package_press again, t(".again"), command: "package-again", of_item: true, style: "btn-sm min-h-8" %>
         <% end %>
       </div>
     <% end %>
     <% if card.read_only? %>
       <p role="note" class="alert alert-soft alert-warning text-sm" data-read-only><%= t("extension_pages.declarative.record.read_only") %></p>
     <% end %>
+    <%= render "extension_pages/declarative/exports", code: card.code %>
     <%= render "extension_pages/declarative/facts", card:, of_item: true %>
+    <%= render "extension_pages/declarative/snapshot", read: card.reading if card.reading %>
   </div>
 <% end %>

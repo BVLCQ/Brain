@@ -24,9 +24,9 @@ class FormsServerSideTest < ActiveSupport::TestCase
 
   test "draws every field of a form from the command's declared params, never by hand" do
     views = Rails.root.glob("app/views/**/*.erb").reject { it.to_s.include?("app/views/forms/") }
-    by_hand = views.select { it.read.match?(/form_with[^%]*data:[^%]*controller: "form"/) }
+    by_hand = views.select { it.read.match?(/form_with[^%]*data:[^%]*controller: "form"/) && !it.read.include?(%(render "forms/field", form:, field:)) }
 
-    assert_empty by_hand.map { it.relative_path_from(Rails.root).to_s }, "forms/_dialog is the one form: it is drawn from Form::Definition"
+    assert_empty by_hand.map { it.relative_path_from(Rails.root).to_s }, "a form is drawn from Form::Definition: forms/_dialog, and a package's on its page"
   end
 
   # The words of every form's dialog, its title and its submit, are in the locale (`forms.<command>.title|submit`, and

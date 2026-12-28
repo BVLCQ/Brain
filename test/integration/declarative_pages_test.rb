@@ -341,6 +341,28 @@ class DeclarativePagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "says a person by the name they have now, with a link to their page, takes one who is there and asks for them by typing" do
+    write_screens(records: records_with(fields: { "quem" => { "type" => "person" } }), screens: changed("board", "beside" => "quem").then { it.merge("detail" => it["detail"].merge("fields" => %w[ cliente quem ])) })
+    on do
+      send_form "create", { cliente: "Heitor", quem: "ninguem-demo" }, from: "/pedidos_demo"
+      assert_response :unprocessable_entity
+      assert_select "dialog [data-field=quem] [data-field-error]"
+      assert_equal 0, ExtensionRecord.count
+      send_form "create", { cliente: "Heitor", quem: "caio-demo" }, from: "/pedidos_demo"
+
+      { people(:caio_demo) => nil, people(:sonia_demo) => people(:caio_demo) }.each do |person, was|
+        was&.update_columns(merged_into_id: person.id)
+        get "/pedidos_demo"
+        assert_select "[data-card=PED-0001] .b-theirs", text: "“#{person.name}”"
+        assert_select "[data-package-form] [data-field=quem] input[role=combobox]"
+        get "/pedidos_demo/PED-0001"
+        assert_select "[data-fields] a[href='/pessoas/caio-demo']", text: person.name
+      end
+      get "/pedidos_demo/revise?code=PED-0001"
+      assert_select "dialog [data-field=quem] [data-combobox-target=chip] input[value=sonia-demo]"
+    end
+  end
+
   test "puts a record of no state in the first column, and what is over with the newest first" do
     on do
       order "cliente" => "Heitor"

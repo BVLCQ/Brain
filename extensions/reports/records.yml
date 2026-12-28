@@ -1,0 +1,22 @@
+report:
+  prefix: REL
+  schema_version: 1
+  title: titulo
+  fields:
+    titulo: { type: text, required: true, max: 200 }
+    gerado_em: { type: date, required: true }
+    tipo: { type: choice, required: true, options: [semana, recap, projeto, pessoa, retrato] }
+    semana: { type: date }
+    mes: { type: date }
+    projeto: { type: link, to: PROJ }
+    pessoa: { type: person }
+    comentario: { type: text, max: 10000 }
+  snapshot:
+    by: tipo
+    day: gerado_em
+    of:
+      semana: { read: week, from: semana }
+      recap: { read: month, from: mes }
+      projeto: { read: project, from: projeto }
+      pessoa: { read: person, from: pessoa }
+      retrato: { read: overview }

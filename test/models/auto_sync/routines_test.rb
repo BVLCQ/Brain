@@ -69,7 +69,7 @@ class AutoSync::RoutinesTest < ActiveSupport::TestCase
     assert_includes error.message, "runs.kinds.auto_sync.steps.encomendas_pack"
     assert_no_match(/translation missing/i, error.message)
   ensure
-    I18n.reload!
+    TestExtension.reload_texts
   end
 
   test "keeps the words of every step the loaded extensions registered, and holds them for the fixed ones" do

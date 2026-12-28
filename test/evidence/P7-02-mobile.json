@@ -1,0 +1,19 @@
+{
+  "name": "p7-02-relatorios-movel",
+  "description": "The same page at a phone's width (390×844): the form, and the month's recap open over it.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset, then the extension on, as his press on Ligar does: bin/rails runner 'Current.set(presence: \"owner\") { Extension.turn_on(\"reports\") }'. Then start the server. Before a second capture, the same again.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/relatorios"},
+    {"wait_for": "[data-package-form]"},
+    {"select": "[data-field=tipo] select", "value": "recap"},
+    {"wait_for": "[data-field=mes] select"},
+    {"screenshot": "p7-02-movel-formulario"},
+    {"click": "[data-package-form] button[type=submit]"},
+    {"wait_for": "[data-record=REL-0001] [data-snapshot]"},
+    {"screenshot": "p7-02-movel-recap-aberto"}
+  ]
+}

@@ -11,8 +11,14 @@ module TestExtension
     locales = FIXTURES.glob("*/config/locales/*.yml").map(&:to_s)
     unless (locales - I18n.load_path).empty?
       I18n.load_path.concat(locales)
-      I18n.reload!
+      reload_texts
     end
+  end
+
+  # Rails reads its files again. The words of an extension that ships with Brain as text files are in none of them: they are told as it loads.
+  def self.reload_texts
+    I18n.reload!
+    Brain::Extensions::Loader.new(Brain::Extensions::Registry.new).load(Rails.root.join(Brain::Extensions::OFFICIAL))
   end
 
   load_fixture_locales

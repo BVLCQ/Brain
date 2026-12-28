@@ -11,7 +11,7 @@ module Extension::Switchable
     owner_acts :enabled
     brain2_words none: "Brain 2 had no extensions"
     acts :enabled, as: :fact, opposite: :disabled, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
-    acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:, skills: self.class.accepted_skills(name).values) }
+    acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:, skills: self.class.accepted_skills(name).values, reads: accepted_reads.to_a.map { "#{name}@#{it}" }) }
     acts :skills_accepted, as: :owner_act, irreversible: "he read the text; turning the extension off stops serving it"
 
     # His switch, whatever became of the extension: what turns one off reads it, a restore and Saúde among them.
@@ -81,8 +81,9 @@ module Extension::Switchable
   # owner consents to now, the first time each is asked (spec/11 §5.6); a door he consented to before comes back with
   # its extension and is not asked again (O-07). Consenting is his act alone, so nothing turns on when it is refused.
   # `skills` is what the dialog showed him of the packages' skills in the chain, by content (Extension::Skills). One that is
-  # on already, and whose skills changed since he accepted them, only has them accepted.
-  def turn_on(prov: nil, source: nil, consent: [], skills: [])
+  # on already, and whose skills changed since he accepted them, only has them accepted. `reads` is what it showed him that they
+  # read (Extension::Reads), and nil from a switch that shows nothing.
+  def turn_on(prov: nil, source: nil, consent: [], skills: [], reads: nil)
     Demo.refuse_inside unless DemoContent::EXTENSIONS.include?(name)
     raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: name) if native?
     raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
@@ -92,8 +93,9 @@ module Extension::Switchable
       chain = self.class.resolver.chain(name, on:)
       changed = Extension::Skills.unread.map(&:extension) & [ name ]
       texts = refuse_unshown(chain | changed, skills)
+      accept_reads(reads, prov:, source:) if on.include?(name)
       replace_memory_provider(on, chain, prov:, source:)
-      installed(chain).each { it.switch_on(required_by: name, skills: texts[it.name], prov:, source:) }
+      installed(chain).each { it.switch_on(required_by: name, skills: texts[it.name], reads:, prov:, source:) }
       track_event :skills_accepted, prov:, source:, particulars: { extension: name, skills: texts[name] } if changed.any?
       consent_to_doors(chain, consent.map(&:to_s), prov:, source:)
       chain
@@ -111,10 +113,10 @@ module Extension::Switchable
   end
 
   protected
-    def switch_on(required_by:, prov:, source:, skills: nil)
+    def switch_on(required_by:, prov:, source:, skills: nil, reads: nil)
       missed_after = events.where(action: "extension_disabled").maximum(:id)
       update!(enabled: true, last_error: nil)
-      event = track_event :enabled, prov:, source:, particulars: { extension: name, required_by: (required_by unless required_by == name), skills: }.compact
+      event = track_event :enabled, prov:, source:, particulars: { extension: name, required_by: (required_by unless required_by == name), skills:, reads: reads_taken(reads) }.compact
 
       if missed_after
         Memory::SetupJobs.apply_missed(after: missed_after) if self.class.memory_providers_among([ name ]).any?

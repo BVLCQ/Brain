@@ -113,6 +113,7 @@ module Brain
               claims = { package_skill_taken: package.skills, package_record_taken: package.types }.transform_values { |all| all.map(&:name) }
               claims[:package_prefix_taken] = package.types.map(&:prefix)
               claims[:package_template_taken] = package.templates.map(&:key)
+              claims[:package_address_taken] = [ package.name, package.address ].uniq
               claims = claims.flat_map { |reason, keys| keys.map { [ reason, it ] } } + steps(package.manifest)
               reason, key = claims.find { seen.include?(it) }
               return { package.name => I18n.t("extensions.refusals.#{reason}", key:) } if key

@@ -5,7 +5,7 @@
   <p class="text-sm" data-dropped><%= t(".dropped_html", state: package_word(card.state)) %></p>
 <% elsif card.states? %>
   <div class="overflow-x-auto" tabindex="0" role="group" aria-label="<%= t(".states") %>">
-    <ol class="steps w-full overflow-visible">
+    <ol class="steps w-full overflow-visible wrap-normal">
       <% card.states.each_with_index do |state, place| %>
         <%= tag.li package_word(state), class: class_names("step text-sm", "step-primary": place <= card.place), aria: { current: ("step" if place == card.place) } %>
       <% end %>

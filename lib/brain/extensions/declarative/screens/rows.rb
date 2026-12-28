@@ -32,6 +32,9 @@ module Brain
           def dated = @dated ||= screens.timeline? ? cards.select(&:day) : []
           def undated = cards - dated
 
+          # Whether its records are readings of Brain's, made and not written.
+          def made? = !type.snapshot.nil?
+
           # The package's word for the date of the timeline.
           def date = type.texts.dig("fields", screens.order)
 
@@ -56,7 +59,7 @@ module Brain
 
             def cards
               @cards ||= ::ExtensionRecord.where(id: sheets[page - 1]).index_by(&:id).values_at(*sheets[page - 1]).compact.then do |records|
-                there = Links.standing(records.flat_map { it.linked.values })
+                there = ::ExtensionRecord.standing(records)
                 records.map { Card.new(it, screens, there:) }
               end
             end

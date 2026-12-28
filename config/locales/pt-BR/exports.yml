@@ -4,6 +4,8 @@ pt-BR:
   exports:
     document:
       exported_on: "Exportado em %{date}. Mostra como estava nesse dia."
+      # One made of what was kept of an earlier day, which its own text dates.
+      exported_on_kept: "Exportado em %{date}."
       sources: "Fontes"
       unnamed: "um registro interno"
     page:

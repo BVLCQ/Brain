@@ -11,12 +11,13 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
   setup { get dev_session_path }
 
   test "lists every extension in cards by category, with its switch, its state and its chain" do
+    Extension.create!(name: "kiln", version: "1.0.0")
     get settings_extensions_path
 
     assert_response :success
     assert_select "h1", count: 1, text: "Extensões"
     assert_select "nav[aria-label='Seções de Configurações'] ul.menu a[aria-current=page]", text: "Extensões"
-    assert_equal %w[ memory sources portfolio calendar operations install other others ], css_select("[data-extension-category]").map { it["data-extension-category"] }
+    assert_equal %w[ memory sources portfolio calendar reports operations install other others ], css_select("[data-extension-category]").map { it["data-extension-category"] }
     assert_select "[data-extension-category=operations] h2", text: "Operação"
     assert_select "article[data-extension=batches]" do
       assert_select "h3", text: "Fornadas"
@@ -28,8 +29,8 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_select "article[data-extension=google] a[role=switch][aria-checked=false][href=?]", new_settings_extension_activation_path("google")
     assert_select "article[data-extension=google] [data-extension-door=calendar]", text: /Agenda · ainda sem o seu consentimento/
     assert_select "article[data-extension=google] [data-extension-door=docs]", text: /Docs · ainda sem o seu consentimento/
-    assert_select "article[data-extension=reports] button[role=switch][disabled]"
-    assert_select "article[data-extension=reports] [data-extension-error=update] a[href=?]", settings_update_path
+    assert_select "article[data-extension=kiln] button[role=switch][disabled]"
+    assert_select "article[data-extension=kiln] [data-extension-error=update] a[href=?]", settings_update_path
     assert_select "[data-developer-mode=off] a[aria-keyshortcuts=m][href=?]", settings_developer_mode_path, text: "Abrir o modo desenvolvedor"
     assert_select "[data-developer-mode] input[name=typed], [data-developer-mode] input[name='gate[typed]']", { count: 0 }, "the switch lives on Modo desenvolvedor only (one editor per fact)"
   end

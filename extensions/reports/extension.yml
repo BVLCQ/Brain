@@ -1,0 +1,15 @@
+# Relatórios (K-03, N-02, O-03): the first official declarative extension (docs/spec/11-extensions.md §7). It is text files alone: what each
+# report says is a reading of Brain's (`records.yml`, `snapshot`), and nothing here works out a number.
+name: reports
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Relatórios"
+summary: "A semana, o recap do mês, um projeto, uma pessoa ou o painel, com os números do dia, para abrir aqui ou mandar a alguém."
+category: reports
+reads: [planning.read, tasks.read, people.read, decisions.read, wins.read]
+declarative:
+  address: relatorios
+  records: [report]
+  commands: [generate, comment, list, show]
+  templates: [report]
+  screens: [timeline, detail, form]

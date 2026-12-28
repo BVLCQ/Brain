@@ -21,9 +21,26 @@ module Brain
           @root || (NativeExtensions.data_dir.join(FOLDER) unless ::Rails.env.test?)
         end
 
-        # The updater's Core-only run (its migration and health check) reads no package, as it loads no native.
+        # The packages that ship with Brain, then those of the data folder. The updater's Core-only run (its migration and health check)
+        # reads none of the second, as it loads no native.
         def register(registry)
+          register_official(registry)
           Loader.new(registry, root, pins:, known:).load unless root.nil? || ENV["BRAIN_CORE_ONLY"] == "1"
+        end
+
+        # The release's own extensions that are text files alone (ADR-0030 item 39), those that are not registered yet.
+        def register_official(registry)
+          official.reject { registry.package(it.basename) }.each { add_official(registry, it) }
+        end
+
+        def official = ::Rails.root.join(OFFICIAL).glob("*/#{Package::MANIFEST}").sort.map(&:dirname).select { package?(it) }
+
+        # Whether a folder of an extension is a package, by its manifest.
+        def package?(dir)
+          document = YAML.safe_load(dir.join(Package::MANIFEST).read)
+          document.is_a?(Hash) && document.key?("declarative")
+        rescue Psych::Exception
+          false
         end
 
         # Every folder in the packages' folder, in name order, links to one too, which the reader refuses by name. The folder itself
@@ -100,6 +117,18 @@ module Brain
         end
 
         private
+          # Read by the rules of any package, and one that breaks one stops the start, so CI catches it. Unless an extension of his own
+          # machine is there first, with a prefix or an address it has too: then this one is left out, with the reason.
+          def add_official(registry, dir)
+            registry.add_package(Package.read(dir, reserved: Reserved.new(registry), official: true))
+          rescue Refused => refused
+            raise if NativeExtensions.loaded.none?
+
+            name, title = dir.basename.to_s, registry.manifest(dir.basename)&.title
+            registry.forget(name)
+            registry.leave_out(Loader::Left.new(name:, title: title || name, message: message(refused.message)))
+          end
+
           def one_line(text) = Cli::Terminal.clean(text.to_s).gsub(/[[:space:]]+/, " ").strip
       end
     end

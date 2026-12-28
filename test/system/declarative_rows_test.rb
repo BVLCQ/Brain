@@ -273,6 +273,19 @@ class DeclarativeRowsSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "keeps each word of an open record's steps whole, with its quotation marks, on a phone" do
+    on_package(PackageFixtures::TIMELINE) do
+      order
+      visit "/pedidos_demo/PED-0001"
+      assert_selector "#{item("PED-0001")} ol.steps li", minimum: 3
+      assert_page_settled
+      at_phone_widths do |width|
+        assert_empty words_split("ol.steps"), "#{width} px"
+        with_wide_letters { assert_empty words_split("ol.steps"), "#{width} px, in wide letters" }
+      end
+    end
+  end
+
   test "leads from the board to the whole of a column, and back" do
     on_package(PackageFixtures::SCREENS) do
       52.times { order "entrega" => day(it) }
@@ -324,6 +337,18 @@ class DeclarativeRowsSystemTest < ApplicationSystemTestCase
   private
     def press(*keys) = page.driver.browser.action.send_keys(*keys).perform
     def focused = evaluate_script("document.activeElement.id")
+
+    # The words of a part of the page that begin on one line and end on another.
+    def words_split(scope)
+      evaluate_script(<<~'JS', "#{scope} bdi")
+        [ ...document.querySelectorAll(arguments[0]) ].flatMap(({ firstChild: text }) => [ ...text.data.matchAll(/\S+/g) ].filter((word) => {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          return range.getClientRects().length > 1
+        }).map(([ word ]) => word))
+      JS
+    end
 
     # At the widths of two phones, with this computer's letters and with the widest: no sideways scroll, and nothing of the records past
     # their card or cut.

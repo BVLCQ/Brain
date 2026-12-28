@@ -128,7 +128,7 @@ module PackageFixtures
     with_packages { yield it }
   ensure
     I18n.load_path.replace(paths)
-    I18n.reload!
+    TestExtension.reload_texts
   end
 
   # The registry and Auto-sync's round as this process has them. The round comes back as it was, never defined again: inside

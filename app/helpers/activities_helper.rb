@@ -110,14 +110,15 @@ module ActivitiesHelper
   # The particulars an entry's Detalhes never shows, by the record's type: what a goal's or a project's removal keeps for its
   # undo, up to 200 records that every open page would be sent (their codes are in `removed`); a folder's path, which a
   # screen never shows (L-07, ADR-0017 item 7), though a repository's removal keeps it for its undo, and a moved file's capture the place it
-  # goes back to. An older event that still has it is shown without it too.
+  # goes back to. An older event that still has it is shown without it too. What Brain read for a report is on the report's page, and is not
+  # sent again here, whole, before and after.
   HIDDEN_PARTICULARS = { "Goal" => %w[ inside folder_before folder_after ], "Project" => %w[ inside ], "Repository" => %w[ path ],
     "Backup::Restore" => %w[ words left ], "Original" => %w[ moved_from moved moved_back move_back_refused ],
     "Export" => %w[ folder ], "Preference" => %w[ folder_before folder_after ] }.freeze
 
   def activity_fields(event)
     particulars = event.particulars.except(*HIDDEN_PARTICULARS.fetch(event.eventable_type, []))
-      .transform_values { it.is_a?(Hash) ? it.except("export_folder") : it }
+      .transform_values { it.is_a?(Hash) ? it.except("export_folder", ExtensionRecord::READ) : it }
 
     { action: event.action, presence: event.presence, prov: event.prov, source: event.source, quote: event.quote,
       particulars: (particulars.to_json if particulars.present?) }

@@ -23,6 +23,7 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
     "shell-menu#open" => "the menu of a phone, which has no keys", "shell-menu#close" => "the menu of a phone, which has no keys",
     "theme#toggle" => "the look is chosen on Aparência, and Tab reaches it", "shift-hint#dismiss" => "the hint about the keys themselves: any use of Shift ends it",
     "activity#close" => "Esc", "jump#close" => "Esc", "cheatsheet#close" => "Esc", "dropdown-form#close" => "Esc",
+    "toast#dismiss" => "a toast's Fechar: one per toast, over any page, so no one key; Tab reaches it",
     "activity#open" => "the header's own Atividade has `", "activity-filter#pick" => "tabs: ← and → move between them",
     "clipboard#copy" => "it copies one line beside it, and Tab reaches it",
     "combobox#pick" => "an option: ↓, ↑ and ↵ in the box", "combobox#hold" => "an option: ↓, ↑ and ↵ in the box", "combobox#remove" => "⌫ in the box takes the last one, and Tab reaches each",
@@ -34,7 +35,8 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
 
   FORM = /#(new|edit|form)\z/
 
-  ACTING = "a[href], [aria-keyshortcuts], button, input[type=submit], [data-action*='click->']".freeze
+  # A press, and not Turbo's own `turbo:click`, which a frame hears of the links in it.
+  ACTING = "a[href], [aria-keyshortcuts], button, input[type=submit], [data-action^='click->'], [data-action*=' click->']".freeze
 
   # The markup, read once for all the tests here.
   class_attribute :read_pages
@@ -84,6 +86,7 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
       RoutePages.all.each { open_page(it) }
       Brain::Commands::Catalog.entries.select { it.ui == true && it.kind != "read" }.each { |entry| open_page(page_with_control(entry)) }
       FORMS.each_value { |path| open_page(instance_exec(&path)) }
+      open_page("/relatorios/REL-0001") # a package's record, open among the others: `reports.comment` made it above
       @opened
     end
 

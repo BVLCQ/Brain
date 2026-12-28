@@ -1,0 +1,4 @@
+generate: { act: generate, record: report }
+comment: { act: revise, record: report, fields: [comentario] }
+list: { act: list, record: report }
+show: { act: show, record: report }

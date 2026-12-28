@@ -84,6 +84,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
     "person_introduced" => "irreversible: a Brain keeps its owner", "person_renamed" => "no command changes how he is called",
     "area_added" => "irreversible: a slug is kept", "extension_removed" => "irreversible; installing again is his gate",
     "extension_skills_accepted" => "irreversible: he read the text, and only he in person accepts one",
+    "extension_reads_accepted" => "irreversible: he saw what it reads, and only he in person accepts it",
     "door_setting_root_changed" => "only he in person names a door's folder or undoes that, stricter than this table: OpportunityFoldersTest",
     "door_setting_folder_asked" => "a yes to one send, spent by it, and only his yes sends another", "door_setting_folder_trash_asked" => "the same",
     "door_setting_page_asked" => "the same, to a one-pager", "door_setting_page_trash_asked" => "the same",

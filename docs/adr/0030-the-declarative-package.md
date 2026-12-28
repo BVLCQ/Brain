@@ -204,7 +204,6 @@ StandardError` does not catch.
       again; Voltar and Avançar load the frame; and any other drawing of the same package's page takes his form along. One he had sent and got no answer to stays filled, with a note that says so: empty, it would hide that it may
       not have been written, and filled without a word it would go twice.
       Another package's page, or the Core's, is drawn whole. *Fallback:* each record on a page of its own, as the board has it, with the draft in the browser's copy of the page.
-
 26. **A lint of the package's texts, at every load: it refuses what it is sure of, and a guess refuses only a package he does not have yet** (P7-03a; R16, R17, N-05, Q-75). Item 25 is P7-01g's.
     It is sure of what is there to be seen: an address with its `https://` or `www.`, a line of a shell, a word in two alphabets, a folder of one system. It guesses at what a sentence
     means: that it asks to leave a rule or an approval aside, or to use a terminal, that a name with a dot is a site, that a step is for one system alone. A guess reads the verb, what the verb
@@ -220,11 +219,14 @@ StandardError` does not catch.
       list of words that grows with an update of Brain must not turn off what he read, accepted and works with.
     - It stays partial. A sentence nobody foresaw passes, and so does an address spelled out; a sentence quoted only to warn of it is refused.
     - *Fallback:* refuse a guess at every load too, whoever has the package.
-27. **What a package may say it reads is a closed list** (P7-03a; R6). `tasks`, `areas`, `people`, `questions`, `planning`, `shifts`, `sources`, `originals`, `transcripts` and
+27. **What a package may say it reads is a closed list** (P7-03a; R6). `tasks`, `areas`, `people`, `questions`, `planning`, `decisions`, `wins`, `shifts`, `sources`, `originals`, `transcripts` and
     `memory`, each alone or with `.read`, and the records of an extension it requires or enhances, which is never an area of the Core's: whose a name is, is not for the manifest to say. The last four are sensitive: the dialog says them first, by themselves, and
-    such a package never turns on straight from its switch. `notes`, `one_to_ones` and `private` are refused by a reason of their own. `credentials`, `tokens` and `transcript` are the Core's words, and no extension's name. Nothing hands a package any of this yet:
-    the list is what it may say, and what the part that serves reads will be held to.
-    - *Fallback:* refuse the four sensitive ones as well, until something serves them.
+    such a package never turns on straight from its switch. `notes`, `one_to_ones` and `private` are refused by a reason of their own. `credentials`, `tokens` and `transcript` are the Core's words, and no extension's name. A reading of Brain's
+    (item 36) is the one thing that hands a package any of this, and it is held to what the owner accepted (P7-02): his Ligar keeps the package's `reads`, and one that says it reads more since makes no
+    reading until he accepts it, in person and in the same dialog (`extension_reads_accepted`). It stays on meanwhile, and its card says so. One turned on before the event kept them, or by an agent, has none
+    accepted; a switch that acts at once accepts all but the sensitive ones, which it did not show. An official extension's are Brain's own.
+    - His yes to what it reads and his yes to its own hosts are two answers, and neither says the other.
+    - *Fallback:* refuse the four sensitive ones as well, until something serves them; or turn a package off when its `reads` grow.
 28. **The fingerprint of a package is of all its files, and the load compares it** (P7-03a; R2). It is the SHA-256 of each file's path and content, in the order of the paths, each after
     its length in bytes and a colon, so any tool can work it out and no library's update changes it. A row whose `content_digest` is set runs only a package of that fingerprint;
     one changed on the disk is left out with the reason, with whoever requires it, and the switch stays. The installer writes it (P7-06). A package the owner put in the folder
@@ -257,6 +259,29 @@ StandardError` does not catch.
     key. The dialog, the gate he types in and what each act answers say so, and it is reached from Modo desenvolvedor, whose own gate says it too. A sentence true of a package is never shown for a native.
     Off, its manifest is not loaded, but what he gave it stands: its row says so, and he closes the network and deletes the key from there. So for a package left out of this start. Closing has no undo: only a new typed yes opens.
     - *Fallback:* take no `egress` from a native, which then connects by itself alone, with nothing listed.
+36. **A type may be a reading of Brain's, and the package says which, never how** (P7-02). `snapshot` in `records.yml` names the choice whose options are readings, the date Brain fills, and for
+    each option one of five readings (`week`, `month`, `project`, `person`, `overview`) with the field that says of what. Brain works it out from the Core's own models, titles it and dates it. The act
+    that makes one is `generate`, and takes the asking alone: a title, a day, a number, or a field that kind does not ask for is refused by its name. The list of readings is closed and is the Core's; what
+    each one reads is in the manifest's `reads`, or the package is refused.
+    - *Fallback:* formulas over the Core's records, which are a query language in a stranger's hands; or a report an agent writes, whose numbers would be nobody's.
+    - It holds what a goal's report holds: no proposal, nothing of what he only watches, a suggested date said as one. A project's health is said by its level, without its reasons. A list stops at 100 lines and says how many it left out.
+      *Fallback:* the whole list, in a record of any size.
+37. **A record keeps the reading whole, and there is one for each kind and subject.** It is in the document, under a name no field may have, so it is read with the package off, updated or gone, and the backup and
+    the undo have it. The same asked again is that record made again, and Desfazer brings back what it said; when nothing changed, nothing is written. What Brain read is no word of the owner's, so an
+    agent may make his again; a reading he undid is, and an agent does not bring that very one back, on that day or another, only one that says something else. On his comment the Core's rule holds (item 15). *Fallback:* another record at each press.
+    - Two weeks are one by their Monday, two months by their first day, two people by the one that is left after a merge. A report made of a person before they were merged stays under the name it had, and a new one is
+      another record. *Fallback:* the merge moves the reports too.
+    - One the owner undid is a report like another, and nobody is kept from making it again but by the Core's own rule on a title he ended (D-11). *Fallback:* the rule not applied to a title Brain wrote.
+38. **A template that names `record` is of the one record that is open.** Its export takes the code, as a goal's does, its panel is on the record, and what Brain read for the record comes after the template's text, with its
+    sources, whether the template asks for it or not: the file says itself whose each part is. Brain's part opens with a heading of Brain's, "Calculado pelo Brain", and the day of the numbers; above it, each heading of a
+    stranger's template is in quotation marks with the package's name, since it may be Brain's own words. The file says when it was exported and not that it shows that day. The templates of a package are all of one record or all of the records there are, since the panel is
+    on the record in one case and on the page in the other. *Fallback:* a key in the manifest that says of what a template is.
+39. **An official extension may be files alone**, in `extensions/<name>/`, judged by the same reader and the same rules, with no doubt of the lint's let by (item 26). Its words are Brain's, so they have no quotation marks; what somebody wrote in a record keeps
+    them. One that breaks a rule stops the start, as an official engine does, since it came with the release. Its name, its prefixes and its address are taken before any package of the data folder is read.
+    *Fallback:* the first start copies it to the data folder, where he could change it.
+40. **A page's address may be another than the package's name, and a field may be a person.** `declarative.address` is one word of small letters, digits and hyphens that nobody has; the commands stay at
+    `/<name>/…`. A `person` is kept by the slug, chosen by typing, drawn by the name and a link to the page; after a merge it reads as the one that is left. A template may not print one, since an export goes to
+    whoever he sends it to. *Fallback:* a redirect from the one address to the other; a person written as text.
 
 ## Consequences
 

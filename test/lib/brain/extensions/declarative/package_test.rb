@@ -240,6 +240,8 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
     2.times { with_packages { |registry| assert registry.packages.key?("pedidos_demo"), "a package's own words do not take its name from it" } }
 
     [ "Processos", "PROCESSOS", "Procéssos ", "Pro-cessos", "P r o c e s s o s.", "𝐏𝐫𝐨𝐜𝐞𝐬𝐬𝐨𝐬", "｟Processos｠" ].each { |title| assert_refused(:package_title_taken, write_package(manifest: { "title" => title }), title) }
+  ensure
+    TestExtension.reload_texts
   end
 
   test "refuses a title in more than one alphabet, and takes one in any" do

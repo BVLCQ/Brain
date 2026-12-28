@@ -46,8 +46,8 @@ module Brain
           @marks = some(detail, "detail", "marks", own.select { marks?(it) }.map(&:name), max: MAX_MARKS).map { named_command(it) }.freeze
 
           form = document.key?("form") ? mapping(document["form"], [ "form" ], known: %w[ create edit ]) : {}
-          @create, @edit = %w[ create edit ].zip(%w[ create revise ]).map do |key, act|
-            one(form, "form", key, own.select { it.act == act }.map(&:name))&.then { named_command(it) }
+          @create, @edit = %w[ create edit ].zip([ %w[ create generate ], %w[ revise ] ]).map do |key, acts|
+            one(form, "form", key, own.select { acts.include?(it.act) }.map(&:name))&.then { named_command(it) }
           end
           refuse_at [ "form" ] if document.key?("form") && create.nil? && edit.nil?
           freeze
@@ -62,11 +62,12 @@ module Brain
         # The moves of the type, by the state each goes from: in the package's own order, so each has the same key everywhere.
         def moves = own.select(&:move)
 
-        def register(points)
-          extension, title = type.extension, points.manifest.title
-          I18n.backend.store_translations(I18n.default_locale, extension_packages: { extension.to_sym => { title: "“#{title}”" } })
-          points.page(key = "pacote_#{extension}", path: "/#{extension}", title: "extension_packages.#{extension}.title", template: TEMPLATE, with: self)
-          points.nav_item(key, label: "extension_packages.#{extension}.title", path: "/#{extension}")
+        # `address` is the page's own; its commands stay under the package's name.
+        def register(points, address: type.extension)
+          extension, title = type.extension, type.worded(points.manifest.title)
+          I18n.backend.store_translations(I18n.default_locale, extension_packages: { extension.to_sym => { title: } })
+          points.page(key = "pacote_#{extension}", path: "/#{address}", title: "extension_packages.#{extension}.title", template: TEMPLATE, with: self)
+          points.nav_item(key, label: "extension_packages.#{extension}.title", path: "/#{address}")
         end
 
         # `asked` is what the address asks for beside the record: the page of the records (`pagina`) or, on a board, a column (`coluna`).

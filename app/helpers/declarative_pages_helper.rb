@@ -2,11 +2,15 @@
 # quotation marks that say so; a number, a date and a yes are Brain's reading of a typed value.
 module DeclarativePagesHelper
   CARD_TEXT = 120
-  WORDS = Brain::Extensions::Declarative::Screens::Card::Words
+  WORDS, LABEL = Brain::Extensions::Declarative::Screens::Card.then { [ it::Words, it::Label ] }
 
   # A word of the package's: one line that holds no quotation mark, since it was judged as the package loaded (Texts), so the marks around
-  # it are Brain's. What a record says is judged by nobody, and goes through `theirs`.
-  def package_word(label) = tag.bdi("“#{label}”")
+  # it are Brain's; those of a package that ships with Brain need none. What a record says is judged by nobody, and goes through `theirs`.
+  def package_word(label) = tag.bdi(Brain::Extensions.registry.worded(@page.extension, label))
+
+  # What names a record: somebody's words, unless Brain wrote them, as it does of a reading. One that is none, of a type that became one, has
+  # the title it was typed with; and so may a reading whose type is none any more.
+  def package_title(card, text = card.title) = card.type.snapshot && card.reading ? tag.bdi(text) : theirs(text)
 
   # The form of a package's command, to be drawn on its page.
   def package_form(command)
@@ -16,7 +20,7 @@ module DeclarativePagesHelper
 
   def package_permissions = Extension::Permissions.new([ Brain::Extensions.registry.manifest(@page.extension) ]).lines
 
-  def package_templates = Brain::Extensions.registry.packages.fetch(@page.extension).templates
+  def package_templates = Brain::Extensions.registry.package(@page.extension).templates
 
   # The template he chose to export, by its place in the package's list, which the links of the page carry on. A page drawn under
   # a form of the Core's (Arquivos › Ligar) asks for nothing.
@@ -53,6 +57,7 @@ module DeclarativePagesHelper
     case shown.value
     when true, false then t("extension_records.template.#{shown.value}")
     when Date then day_label(shown.value)
+    when LABEL then package_word(shown.value)
     when WORDS then theirs(shown.value.truncate(CARD_TEXT, omission: "…"))
     else shown.value
     end
@@ -64,6 +69,7 @@ module DeclarativePagesHelper
     elsif shown.value.nil? then tag.span(t("extension_pages.declarative.record.empty"), class: "text-muted")
     elsif shown.gone then safe_join([ theirs(shown.value), " ", t("extension_pages.declarative.record.gone") ])
     elsif shown.code then record_code(shown.code)
+    elsif shown.person then link_to(shown.value, person_path(shown.person), class: "link")
     elsif shown.value.is_a?(Date) then "#{day_label(shown.value)} · #{relative_day(shown.value)}"
     elsif shown.value.is_a?(WORDS)
       line = Gate::Line.theirs(shown.value)

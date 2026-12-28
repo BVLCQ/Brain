@@ -1468,3 +1468,16 @@ before the one that turns the extensions on, so that copy is usually missing at 
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13f.** If B or C: a small row of its own.
 
 **Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
+### Q-124 May the week's report be made by itself, while nobody is there? (2026-12-28)
+
+The screen you picked for Relatórios has a card for a weekly routine: every Monday, last week's report is there when you open Brain. Today
+a routine of an extension only reads, since Auto-sync never writes what an extension keeps while nobody is there.
+
+| Option | Trade-off |
+|---|---|
+| **A** Yes, for a report of Brain's own numbers and nothing else: each one is in the activity with Desfazer, and the comment stays yours | the week is ready on Monday; Brain writes one record with nobody there ← **recommended** |
+| B No: Início offers it with one press on Monday | nothing is written without you; one press a week |
+| C Yes, and an agent writes the comment too | the week comes told in words; a text you did not ask for, under your numbers |
+
+**Recommendation: A.** **Default until the owner answers: no routine; Gerar makes it. P7-02b builds the answer.**

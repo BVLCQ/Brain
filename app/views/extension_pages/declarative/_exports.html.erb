@@ -1,15 +1,17 @@
-<%# Exportar, for a package's templates (P7-01e, Q-55): the Core's one panel (exports/_panel), for the template he chose when there are several. %>
-<% templates = package_templates %>
+<%# Exportar, for a package's templates (P7-01e, Q-55): the Core's one panel (exports/_panel), for the template he chose when there are several. With `code`, those of
+    that one record. %>
+<% code = local_assigns[:code] %>
+<% templates = package_templates.select { it.one? == code.present? } %>
 <% if templates.any? %>
   <div class="flex min-w-0 flex-col gap-2 wrap-anywhere">
     <% chosen = templates[package_template_asked.clamp(0, templates.size - 1)] %>
     <% if templates.many? %>
       <nav class="flex flex-wrap gap-2" aria-label="<%= t(".choose") %>">
         <% templates.each_with_index do |template, index| %>
-          <%= link_to package_word(template.label), package_address(@page.id, modelo: index), class: "link text-sm", aria: { current: ("true" if template == chosen) } %>
+          <%= link_to package_word(template.label), package_address(code || @page.id, modelo: index), class: "link text-sm", aria: { current: ("true" if template == chosen) } %>
         <% end %>
       </nav>
     <% end %>
-    <%= render "exports/panel", panel: Export::Panel.new(Export::Kind.find(chosen.key)), submit: t(".submit_html", label: package_word(chosen.label)) %>
+    <%= render "exports/panel", panel: Export::Panel.new(Export::Kind.find(chosen.key), code), submit: t(".submit_html", label: package_word(chosen.label)) %>
   </div>
 <% end %>

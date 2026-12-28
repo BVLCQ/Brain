@@ -120,6 +120,17 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       turn_on_package
       in_person { Extension.find_by!(name: "pedidos_demo").then { it.allow_network && it.give_key("chave-demo") } }
       acting_as(:owner) { add_order({ "recado" => "x", "canal" => "balcao", "tarefa" => "TASK-0901" }) }
+      a_report_with_a_comment
+    end
+
+    # A reading of Brain's (P7-02): the titles in it, and its comment, are what somebody wrote.
+    def a_report_with_a_comment
+      turn_on "reports"
+      type = Brain::Extensions.registry.package("reports").types.sole
+      acting_as(:owner) do
+        Brain::Extensions.run("reports.generate") { ExtensionRecord.generate(type, { "tipo" => "projeto", "projeto" => "PROJ-91" }) }
+        Brain::Extensions.run("reports.comment") { ExtensionRecord.find_by!(code: "REL-0001").revise({ "comentario" => "x" }) }
+      end
     end
 
     # Every state that puts a control beside a text, then the hostile text in every column that may hold one.
@@ -196,7 +207,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     def pages
       RoutePages.all + Task.all.map { task_path(it) } + Question.all.map { question_path(it) } + Proposal.all.map { proposal_path(it) } + Proposal.pending.map { reviews_path(item: it.code) } +
         Original.all.map { document_path(it, aba: "resumo") } + [ edit_task_path(tasks(:forno)), new_progress_declaration_path(goals(:sem_sustos).code), "/portfolio/OPP-0091",
-          "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001", "/pedidos_demo?coluna=0", settings_extension_network_path("pedidos_demo"),
+          "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001", "/pedidos_demo?coluna=0", settings_extension_network_path("pedidos_demo"), "/relatorios/REL-0001",
           -> { write_screens(screens: PackageFixtures::TIMELINE) && read_packages && "/pedidos_demo/PED-0001" },
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },

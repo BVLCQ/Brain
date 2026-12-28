@@ -2,15 +2,15 @@ module Brain
   module Extensions
     # What an extension's kind of export says, and where he asks for it (spec/06 §4, K-05): a builder answers one document of
     # these parts, and the Core dates it, cleans every text (a code gives way to its record's title), and writes it in both
-    # formats. A builder never says the day, the format or the place.
+    # formats. A builder never says the day, the format or the place, and says when what it hands over was `kept` from an earlier day.
     #
     #   Exports.document(title: "Fornadas", sources: [ Exports.source("BATCH-0001", "Fornada da manhã") ],
     #     sections: [ Exports.section("Resumo", Exports.list([ "Fornadas: 1" ])) ])
     module Exports
       extend self
 
-      def document(title:, sections:, sources:, intro: nil)
-        ::Export::Document.new(title:, exported_on: ::Current.today, intro:, sections:, sources:)
+      def document(title:, sections:, sources:, intro: nil, kept: false)
+        ::Export::Document.new(title:, exported_on: ::Current.today, intro:, sections:, sources:, kept:)
       end
 
       def section(heading, *blocks) = ::Export::Document::Section.new(heading:, blocks:)

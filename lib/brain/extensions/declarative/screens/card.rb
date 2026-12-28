@@ -8,10 +8,10 @@ module Brain
           include Typed
 
           # A value of the record: a text of somebody's, or a number, a date or a yes of its own type. `code` is the record a link
-          # names, `gone` whether it went away since; `failed` that Brain could not work it out.
-          Shown = Data.define(:name, :label, :value, :code, :gone, :failed)
-          # Words of somebody's: a text, or the package's label of an option. Any other text of a value is Brain's writing of a number.
-          Words = Class.new(String)
+          # names, `person` the slug of the one a field is, `gone` whether it went away since; `failed` that Brain could not work it out.
+          Shown = Data.define(:name, :label, :value, :code, :person, :gone, :failed)
+          # Words of somebody's, and the package's label of an option. Any other text of a value is Brain's writing of a number.
+          Words, Label = Class.new(String), Class.new(String)
           # A press on the page. `to` is the place of the column it leads to.
           Press = Data.define(:command, :label, :key, :to, :params)
           # The letters a package's presses take, in its own order: none is one of the shell's or of these pages' own.
@@ -22,7 +22,7 @@ module Brain
           delegate :code, :type, :open_moves, to: :record
 
           # `there` are the codes its links name that a record still has: a board asks them once, for all of its cards.
-          def initialize(record, screens, there: Links.standing(record.linked.values))
+          def initialize(record, screens, there: ::ExtensionRecord.standing([ record ]))
             @record, @screens, @there = record, screens, there
           end
 
@@ -46,7 +46,7 @@ module Brain
 
           # A yes says its label, a no says nothing, and a choice says the option.
           def chips
-            screens.chips.map { show(it) }.filter_map { it.value == true ? it.label : (it.value if it.value.is_a?(Words)) }
+            screens.chips.map { show(it) }.filter_map { it.value == true ? it.label : (it.value if it.value.class.in?([ Words, Label ])) }
           end
 
           def moves
@@ -68,6 +68,15 @@ module Brain
 
           def edit = (screens.edit unless read_only?)
 
+          # What Brain read for it, whatever its package says today; nil when it is no reading.
+          def reading = (::Extension::Snapshot::Kept.new(record) if record.snapshot)
+
+          # The same reading, taken again, of what there still is.
+          def again
+            asked = record.asked_again(@there) if screens.create&.act == "generate" && !read_only?
+            Press.new(command: screens.create, label: nil, key: KEYS[screens.moves.size + screens.marks.size], to: nil, params: asked) if asked
+          end
+
           private
             def press(command, label, index, to: nil, **params)
               Press.new(command:, label:, key: KEYS[index], to:, params: { code:, **params })
@@ -75,19 +84,21 @@ module Brain
 
             def show(name)
               if (field = type.fields[name])
-                shown(name, type.texts.dig("fields", name), read(field), code: (record.document[name] if field.type == "link"))
+                shown(name, type.texts.dig("fields", name), read(field), **{ "link" => :code, "person" => :person }.slice(field.type).to_h { |_, key| [ key, record.document[name] ] })
               else
                 shown(name, type.texts.dig("computed", name), written(computed_value(type.computed[name].type, computed.first[name])), failed: computed.last.key?(name))
               end
             end
 
-            def shown(name, label, value, code: nil, failed: false)
-              Shown.new(name:, label:, value:, code:, failed:, gone: code.present? && @there.exclude?(code))
+            def shown(name, label, value, code: nil, person: nil, failed: false)
+              Shown.new(name:, label:, value:, code:, person:, failed:, gone: code.present? && @there.exclude?(code))
             end
 
             # What the record kept and today's field would refuse is shown as it was written.
             def read(field)
               kept = record.document[field.name]
+              return Words.new(@there[kept] || kept) if field.type == "person" && kept
+
               value = written(field_value(field, kept, type))
               value.nil? && !kept.nil? ? Words.new(kept.to_s) : value
             end
@@ -96,6 +107,7 @@ module Brain
               case value
               when nil, true, false, Date then value
               when Numeric then told(value)
+              when Name then Label.new(value.label)
               else Words.new(told(value))
               end
             end

@@ -38,7 +38,7 @@ class DeclarativeOwnerWordTest < ActionDispatch::IntegrationTest
   holds_his_word ROWS, acts: %w[ ExtensionRecord ]
 
   test "proves every act of a package that says it guards his word" do
-    acts = Brain::Extensions::Declarative::Command::ACTS.reject { |_, act| act[:kind] == "read" }
+    acts = Brain::Extensions::Declarative::Command::ACTS.reject { |_, act| act[:kind] == "read" }.except("generate") # ReportsTest: it writes no word of his
 
     assert_equal acts.keys.sort, ROWS.keys.map { PackageFixtures::COMMANDS.dig(it.delete_prefix("pedidos_demo."), "act") }.uniq.sort
     assert_equal [ :guarded ], acts.values.pluck(:owner_word).uniq

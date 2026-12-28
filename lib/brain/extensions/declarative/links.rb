@@ -12,6 +12,9 @@ module Brain
           codes.uniq.group_by { ::Codes.split(it)&.first }.flat_map { |sequence, group| held(sequence, group) }.to_set
         end
 
+        # The names of the people of these slugs, by slug; of one that became another, the name they have now.
+        def self.people(slugs) = ::Person.where(slug: slugs.uniq).includes(:merged_into).to_h { [ it.slug, it.survivor.name ] }
+
         # A code nobody numbers now is of a package that is not here, whose records stay.
         def self.held(sequence, codes)
           if (table = CORE[sequence])

@@ -14,8 +14,13 @@ module Brain
       # range that cannot be met stops the boot too.
       def load(root)
         official = official?(root)
-        Pathname(root).glob("*/#{MANIFEST}").sort.each { load_extension(it.dirname, official:) }
+        packages, engines = Pathname(root).glob("*/#{MANIFEST}").sort.map(&:dirname).partition { official && Declarative.package?(it) }
+        engines.each { load_extension(it, official:) }
+        # Those of text files alone hold their names from here. They are judged against the Core's texts, which Rails reads after this at a
+        # start (Declarative.register).
+        packages.each { @registry.add(Manifest.parse(Declarative::StrictYaml.load(it.join(MANIFEST).read, file: MANIFEST).except("declarative"), official)) }
         Resolver.new(@registry.manifests).check
+        Declarative.register_official(@registry) if packages.any? && ::Rails.application.initialized?
       end
 
       # One native local extension (spec/11 §8), never official, judged alone: its rules, then the whole graph with it in.

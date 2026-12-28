@@ -11,7 +11,7 @@
   <% if rows.in_place? %>
     <div class="flex min-w-0 flex-col gap-4">
       <% if creates %>
-        <%= render "extension_pages/declarative/form", form: package_form(creates), label: rows.type.label %>
+        <%= render "extension_pages/declarative/form", form: package_form(creates), type: rows.type %>
       <% end %>
       <%= render "extension_pages/declarative/permissions" %>
       <%= render "extension_pages/declarative/exports" %>
@@ -23,7 +23,7 @@
       data-action="turbo:click->in-place#press turbo:before-fetch-request->in-place#load turbo:before-frame-render->in-place#draw turbo:frame-missing->in-place#leave turbo:fetch-request-error->in-place#unanswered
         brain:travel@document->in-place#travel turbo:before-render@document->in-place#redraw turbo:visit@document->in-place#go">
       <h2 id="package-rows-title" class="flex gap-2 text-lg font-semibold">
-        <span class="min-w-0 flex-1"><%= rows.column && rows.column.label.nil? ? t("extension_pages.declarative.board.other_states") : package_word(rows.column&.label || rows.type.label) %></span>
+        <span class="min-w-0 flex-1"><%= rows.column && rows.column.label.nil? ? t("extension_pages.declarative.board.other_states") : rows.made? && rows.column.nil? ? t(".made") : package_word(rows.column&.label || rows.type.label) %></span>
         <span class="text-sm font-normal text-muted" data-rows-count><%= rows.count %></span>
       </h2>
       <% if rows.gone %>

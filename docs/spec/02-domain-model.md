@@ -1047,7 +1047,7 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 | `opportunity_drive` | none: a folder's state is worked out from the door's runs (`Doors::Folder::Standing`, P6-06a), and so is a one-pager's (`Doors::OnePager::Standing`, P6-06c) | — |
 | `focus` | `Focus::Plan` | `FOCUS-` (the extension registers it since P6-02b; the legacy `F-` resolves while it is on) |
 | `git_repos` | `Repository` | — |
-| `reports` | the `week` and `recap` kinds of `Narrative` (the brief stays Core) | — |
+| `reports` | `ExtensionRecord` of the type `report`, since it is a declarative extension (P7-02); the `week` and `recap` kinds of `Narrative` (the brief stays Core) are read by it with P7-02b | `REL-` |
 
 `Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01). `MemorySetup` stays in the
 Core too, because the Core's router and `Outbound::Policy` read it; `hindsight` sets it up through Core commands.

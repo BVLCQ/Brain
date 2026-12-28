@@ -123,7 +123,7 @@ class Backup::Restore::LettingGoComparisonTest < ActiveSupport::TestCase
     [ *Comparison::GROUPS.values.uniq, "others" ].each { assert I18n.exists?("restores.gate.together_names.#{it}"), it }
     assert_empty Comparison::GROUPS.keys & Backup::Restore::Plan::COUNTED
     counted = Brain::Extensions.registry.entries(:record_type).map { Extension::RecordTable.new(it).name }
-    assert_equal ApplicationRecord.connection.tables.grep_v(Comparison::NOT_READ).sort, (Comparison::GROUPS.keys + Backup::Restore::Plan::COUNTED + counted + [ Comparison::HISTORY ]).sort
+    assert_equal ApplicationRecord.connection.tables.grep_v(Comparison::NOT_READ).sort, (Comparison::GROUPS.keys | Backup::Restore::Plan::COUNTED | counted | [ Comparison::HISTORY ]).sort
   end
 
   private

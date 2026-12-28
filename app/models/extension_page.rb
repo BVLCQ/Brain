@@ -57,7 +57,7 @@ class ExtensionPage
 
   # Whether a record of the type has its page here: the page of a package is of one type, whatever others it brings (P7-01f).
   def shows?(record_type)
-    screens = Brain::Extensions.registry.packages[extension]&.screens
+    screens = Brain::Extensions.registry.package(extension)&.screens
     screens.nil? || screens.type.name == record_type.key
   end
 

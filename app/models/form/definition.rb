@@ -1,8 +1,9 @@
 # A form is the `input` of a command, rendered (E-15, L-06, spec/01 §5, spec/04): the fields come from the params a
 # command declares, in the order it declares them, with what only a page needs beside each param as extra keys of its
 # spec (`input:`, `source:`, `placeholder:` where the example follows the form's values, `asked:` where they decide whether the
-# field is there at all, `takes:` where a record may keep a value the field does not take today, and `cut: false` where the
-# browser must not cut a text that is too long, since the refusal says it).
+# field is there at all, with `asked_by:` for the choices of another field it comes with, which the browser follows, `takes:`
+# where a record may keep a value the field does not take today, and `cut: false` where the browser must not cut a text that
+# is too long, since the refusal says it).
 # `input:` is `none` for a param no form shows (provenance), `hidden` for one the form carries
 # as it is (an extension's code), or the control's kind. The schema the JSON face judges ignores those keys, so a form and
 # an agent are held to the one set of params. The words (label, hint, placeholder, the choices of a list) are the locale's,
@@ -58,7 +59,7 @@ class Form::Definition
   def scope = declaration.scope
   # What the ids of its fields begin with. A package names its fields, and none may be the id of something else on the page: not of the
   # same field in the form on the page itself (one with no page to go back to), when this one is in a dialog over it.
-  def id_scope = scope || (back ? "package-dialog-field" : "package-field" if Brain::Extensions.registry.packages.key?(declaration.owner))
+  def id_scope = scope || (back ? "package-dialog-field" : "package-field" if Brain::Extensions.registry.package(declaration.owner))
   def title = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.title" : "forms.#{name}.title", **title_values)
   def submit = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.submit" : "forms.#{name}.submit")
 
@@ -86,7 +87,7 @@ class Form::Definition
       asked = spec[:asked].nil? || spec[:asked].call(values)
       value = nil unless asked
 
-      Form::Field.new(name: param, input:, asked:, label: word(param, "label", param.humanize),
+      Form::Field.new(name: param, input:, asked:, asked_by: spec[:asked_by], label: word(param, "label", param.humanize),
         hint: kept ? I18n.t("forms.kept.hint") : word(param, "hint"), placeholder: spec[:placeholder] ? spec[:placeholder].call(values) : word(param, "placeholder"),
         required: spec[:required] == true, max: (max_of(spec) unless spec[:cut] == false || kept), min: spec.fetch(:min, 1), step: spec.fetch(:step, 1), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
         value: spec[:type] == :strings ? (input == :list ? Array(value).join(", ") : Array(value)) : value.to_s.presence,

@@ -18,7 +18,7 @@
           <h1 class="min-w-0 flex-1 text-xl font-bold"><%= document.title %></h1>
           <button type="button" class="btn btn-ghost btn-sm" data-theme-switch hidden><%= t(".theme") %></button>
         </div>
-        <p class="text-sm text-muted"><%= t("exports.document.exported_on", date: document.exported_on.strftime("%d/%m/%Y")) %></p>
+        <p class="text-sm text-muted"><%= document.dated %></p>
         <% if document.intro %><p class="whitespace-pre-line"><%= document.intro %></p><% end %>
       </header>
 

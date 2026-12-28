@@ -20,7 +20,7 @@ class Export::Markdown
   end
 
   def to_s
-    [ heading(1, @document.title), I18n.t("exports.document.exported_on", date: @exported_on.strftime("%d/%m/%Y")),
+    [ heading(1, @document.title), @document.dated(@exported_on),
       (lines(@document.intro) if @document.intro), *@document.sections.flat_map { section(it) }, *sources ].compact_blank.join("\n\n") << "\n"
   end
 

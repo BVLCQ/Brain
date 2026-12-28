@@ -25,7 +25,7 @@ module Brain
 
           def columns
             @columns ||= places.map { |column| column.with(cards: column.records.limit(limit).within(COLUMN_BYTES).to_a) }.then do |columns|
-              there = Links.standing(columns.flat_map(&:cards).flat_map { it.linked.values })
+              there = ::ExtensionRecord.standing(columns.flat_map(&:cards))
               columns.map { |column| column.with(cards: column.cards.map { Card.new(it, screens, there:) }) }
             end
           end

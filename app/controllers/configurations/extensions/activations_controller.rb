@@ -16,9 +16,9 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
   end
 
   def create
-    accepted = @activation.changed.any?
+    accepted = accepted_words
     restored, displaced, left = @activation.restored_doors, @activation.turning_off, @activation.waiting.size
-    turned_on = Extension.turn_on(@activation.name, consent: Array(params[:consent]).compact_blank, skills: Array(params[:skills]).grep(String))
+    turned_on = Extension.turn_on(@activation.name, consent: Array(params[:consent]).compact_blank, skills: Array(params[:skills]).grep(String), reads: (Array(params[:reads]).grep(String) if params.key?(:reads)))
     summary = summary_of(turned_on, restored, ReviewQueue.new.items_of(turned_on).size, displaced:, left:, accepted:)
 
     respond_to do |format|
@@ -43,6 +43,13 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
       url_from(params[:return_to]).presence || settings_extensions_path
     end
 
+    # What his press accepts of one that is on already; nil when it asked for nothing.
+    def accepted_words
+      if @activation.reads_to_accept.any? && params.key?(:reads) then t("configurations.extensions.activations.create.reads_accepted", title: @activation.title)
+      elsif @activation.changed.any? then t("configurations.extensions.activations.create.accepted", title: @activation.title)
+      end
+    end
+
     def summary_of(turned_on, restored, back, displaced:, left:, accepted:)
       if turned_on.any?
         titles = turned_on.map { @activation.title_of(it) }
@@ -54,7 +61,7 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
         parts << t("configurations.extensions.activations.create.memory") if Memory::SetupJobs.applying_missed?(turned_on)
         parts.join(" · ")
       elsif accepted
-        t("configurations.extensions.activations.create.accepted", title: @activation.title)
+        accepted
       else
         t("configurations.extensions.activations.create.already_on", title: @activation.title)
       end

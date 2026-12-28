@@ -22,7 +22,7 @@ class Extension::InstalledList
   # Another extension of a card's chain, with whether it is on.
   Link = Data.define(:name, :title, :on)
 
-  # An error in plain words, and what fixes it: turning the extension on again, reading its skills again (`skills`), Saúde,
+  # An error in plain words, and what fixes it: turning the extension on again, reading its skills again (`skills`), accepting what it reads (`reads`), Saúde,
   # updating Brain, or the package's own folder (`package`), which no button here can repair.
   Error = Data.define(:message, :fix)
 
@@ -92,6 +92,7 @@ class Extension::InstalledList
       errors = []
       errors << not_loaded(name) unless manifest
       errors << Error.new(message: I18n.t("extensions.errors.skills_changed"), fix: :skills) if @unread.include?(name)
+      errors << Error.new(message: I18n.t("extensions.errors.reads_changed"), fix: :reads) if @on.include?(name) && row.reads_to_accept.any?
       errors << Error.new(message: row.last_error, fix: :turn_on) if row&.last_error.present? && @on.exclude?(name)
       errors + findings.fetch(name, []).map { Error.new(message: "#{it.label}: #{it.cause}", fix: :health) }
     end

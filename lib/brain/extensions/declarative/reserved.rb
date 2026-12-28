@@ -15,10 +15,13 @@ module Brain
         # The name of an extension that is loaded, or of a native one in its folder, loaded or not; an area of the Core's
         # commands or tools, whose names the package's own would take; a constant of the Core's (`task`); the root of a
         # family of the Core's texts (`tasks`); an address of the Core's (`tarefas`), under which its commands would be.
-        def name?(name) = extension?(name) || cores?(name)
+        def name?(name) = extension?(name) || cores?(name) || addressed?(name)
 
         # Whether what goes by the name is the Core's, and no extension's.
         def core?(name) = !extension?(name) && cores?(name)
+
+        # An address of the Core's or of another extension's page or commands: the page of a package, or its commands, would be under it.
+        def address?(address) = extension?(address) || Nav.core_path?("/#{address}") || addressed?(address)
 
         # The title of an extension that came with Brain, or of a native one, by its letters and digits alone: a card with
         # a hyphen, a space or an accent more would pass for it.
@@ -46,6 +49,9 @@ module Brain
           # What the Core says in every form stands beside the forms of each package (`forms.now`), whose words would take its place. A
           # package read before in this process left its own there, and its name with them.
           def worded?(name) = I18n.exists?("forms.#{name}", I18n.default_locale) && !I18n.exists?("extension_packages.#{name}", I18n.default_locale)
+
+          # An address that the page or a command of an extension has.
+          def addressed?(address) = %i[ page command ].any? { |point| @registry.entries(point).any? { it.attributes[:path].to_s.split("/").second == address } }
 
           def native?(name) = File.symlink?(NativeExtensions.root.join(name)) || NativeExtensions.root.join(name).exist?
 

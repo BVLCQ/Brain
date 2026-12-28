@@ -91,6 +91,8 @@ module CatalogSamples
     "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
     "opportunity_drive.sync" => -> { folders_on_drive }, "opportunity_drive.sync_stop" => -> { folders_on_drive && let_the_rounds },
     "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
+    # The report the examples name (P7-02): one Brain made, of the whole.
+    **%w[ reports.comment reports.show ].index_with { -> { a_report } },
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },
@@ -116,6 +118,8 @@ module CatalogSamples
     "inbox.capture" => -> { { paths: [ sample_file("amostra-captura.txt") ] } },
     "inbox.move" => -> { { paths: [ sample_file("amostra-movimento.txt") ] } },
     "doors.export_send" => -> { { digest: Export.last.drive.digest } },
+    # A package's change names the record alone in its example, and changes nothing (P7-01c).
+    "reports.comment" => -> { { code: "REL-0001", comentario: "A obra começa em janeiro." } },
     # A change names the plan as he saw it, and a block goes where he works.
     "focus.move" => -> { shown_block.merge("end" => (shown_block["end"].to_time - 15.minutes).strftime("%H:%M")) }, "focus.take_out" => -> { shown_block.slice("plan", "block", "seal") },
     "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] },
@@ -129,6 +133,13 @@ module CatalogSamples
   end
 
   private
+    def a_report
+      return if ExtensionRecord.exists?(code: "REL-0001")
+
+      type = Brain::Extensions.registry.package("reports").types.sole
+      Brain::Extensions.run("reports.generate") { ExtensionRecord.generate(type, { "tipo" => "retrato" }) }
+    end
+
     # Every command there is to call is in the catalog.
     def serve_every_command
       acting_as(:owner) { CatalogSamples.extensions.each { Extension.turn_on(it) } }

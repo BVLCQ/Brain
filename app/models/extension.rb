@@ -3,7 +3,7 @@
 # and what survives an update; what the extension is and registers comes from its manifest, read at every boot.
 class Extension < ApplicationRecord
   include Eventable
-  include Switchable, Removable, Native, Network
+  include Switchable, Reads, Removable, Native, Network
 
   KINDS = %w[ official declarative native_local ].freeze
 
@@ -24,10 +24,10 @@ class Extension < ApplicationRecord
     # (spec/11 §9), and a package waits in the data folder (§7), so the row of either, and those its chain needs, are
     # written the first time it turns on.
     # Returns the names turned on, like #turn_on.
-    def turn_on(name, consent: [], skills: [], prov: nil, source: nil)
+    def turn_on(name, consent: [], skills: [], reads: nil, prov: nil, source: nil)
       transaction do
         install_chain(name.to_s)
-        find_by!(name: name.to_s).turn_on(consent:, skills:, prov:, source:)
+        find_by!(name: name.to_s).turn_on(consent:, skills:, reads:, prov:, source:)
       end
     end
 

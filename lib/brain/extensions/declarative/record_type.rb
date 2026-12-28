@@ -8,38 +8,44 @@ module Brain
         include Part
 
         FILE = "records.yml"
-        KEYS = %w[ prefix schema_version title fields states moves computed ].freeze
+        KEYS = %w[ prefix schema_version title fields states moves computed snapshot ].freeze
         # How a value of each kind of field is refused (extension_records.refusals).
-        WRONG = %i[ field_text field_integer field_money field_boolean field_date field_choice field_link ].index_by { it.to_s.delete_prefix("field_") }.freeze
+        WRONG = %i[ field_text field_integer field_money field_boolean field_date field_choice field_link field_person ].index_by { it.to_s.delete_prefix("field_") }.freeze
         MAX_TYPES = 16
         MAX_FIELDS = 40
 
         class << self
           # Every type of the file, by name.
-          def all(document, extension:)
-            document.map { |name, declared| new(name, declared, extension:) }.freeze
+          def all(document, extension:, official: false)
+            document.map { |name, declared| new(name, declared, extension:, official:) }.freeze
           end
         end
 
         # `moves` is the state machine (Moves), nil for a type with none; `computed` what Brain works out of a record, by name.
-        attr_reader :name, :extension, :prefix, :schema_version, :title, :fields, :moves, :computed
+        # `snapshot` says that it is a reading of Brain's (Snapshot), and which.
+        attr_reader :name, :extension, :prefix, :schema_version, :title, :fields, :moves, :computed, :snapshot
 
-        def initialize(name, declared, extension:)
-          @name, @extension = name, extension
+        def initialize(name, declared, extension:, official: false)
+          @name, @extension, @official = name, extension, official
           declared = mapping(declared, [ name ], known: KEYS)
           @prefix, @schema_version, @title = declared.values_at("prefix", "schema_version", "title")
           refuse_at [ name, "prefix" ] unless prefix.is_a?(String) && Points::PREFIX.match?(prefix)
           refuse_at [ name, "schema_version" ] unless schema_version.is_a?(Integer) && schema_version.between?(1, 1_000_000)
 
-          columns = Field.columns
-          @fields = named(declared["fields"], [ name, "fields" ], max: MAX_FIELDS).to_h { |field, spec| [ field, Field.new(field, spec, at: [ name, "fields", field ], columns:) ] }.freeze
+          @fields = named(declared["fields"], [ name, "fields" ], max: MAX_FIELDS).to_h { |field, spec| [ field, Field.new(field, spec, at: [ name, "fields", field ]) ] }.freeze
           refuse_at [ name, "title" ] unless fields[title]&.then { it.type == "text" && it.required }
           @moves = Moves.read(declared, at: [ name ])
-          @computed = declared.key?("computed") ? computed_of(declared["computed"], columns) : {}.freeze
+          @computed = declared.key?("computed") ? computed_of(declared["computed"]) : {}.freeze
+          @snapshot = Snapshot.new(declared["snapshot"], at: [ name, "snapshot" ], title:, fields:) if declared.key?("snapshot")
           @judge = JSONSchemer.schema(schema)
         end
 
         def links = fields.values.select { it.type == "link" }
+
+        def people = fields.values.select { it.type == "person" }
+
+        # The fields a command that changes a record may take: what Brain read, and of what, is changed by reading it again.
+        def writable = fields.keys - (snapshot ? snapshot.fields : [])
 
         # The names of the fields no record is without.
         def required = fields.values.select(&:required).map(&:name)
@@ -55,6 +61,9 @@ module Brain
         attr_accessor :texts
 
         def label = texts.fetch("name")
+
+        # A word of the package's in a sentence of Brain's: in the quotation marks that say it is not Brain's, unless the package is.
+        def worded(word) = @official || word.nil? ? word : "“#{word}”"
 
         # A state by its label; by its own name when the package has it no more.
         def state_label(state) = texts.dig("states", state) || state
@@ -72,7 +81,7 @@ module Brain
 
         # The first thing in the document that does not fit: [ the refusal's key, the field, what its words need ]; or nil.
         def problem_in(document)
-          error = @judge.validate(document).first or return
+          error = @judge.validate(document.except(Snapshot::KEY)).first or return
           name = error.dig("details", "missing_keys")&.first || error["data_pointer"].delete_prefix("/")
 
           case error["type"]
@@ -101,19 +110,20 @@ module Brain
           def kept_as(type, value)
             case type
             when "link" then ::Codes.parse(value) || value
+            when "person" then ::Person.find_by(slug: value)&.survivor&.slug || value
             when "integer" then value.is_a?(Float) && value.finite? && value == value.to_i ? value.to_i : value
             else value
             end
           end
 
           # A formula names the fields and the state, and no other formula. A name is one of the package's fields' or its own.
-          def computed_of(declared, columns)
+          def computed_of(declared)
             names = fields.transform_values(&:operand_type)
             names["state"] = :text if moves
 
             named(declared, [ name, "computed" ], max: Computed::MAX_COMPUTED).to_h do |key, spec|
               at = [ name, "computed", key ]
-              refuse_at at if fields.key?(key) || Field.kept?(key, columns)
+              refuse_at at if fields.key?(key) || Field.kept?(key)
               [ key, Computed.new(key, spec, at:, names:) ]
             end.freeze
           end

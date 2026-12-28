@@ -155,18 +155,11 @@ class Brain::Extensions::Declarative::RecordsTest < ActiveSupport::TestCase
     assert write_records(records: records_with(fields: %w[ title name length style ].index_with { { "type" => "text" } }))
   end
 
-  # No list to remember: a column the table gets later is kept from that day.
-  test "keeps the name of every column of the records' table, one that comes later included" do
-    write_records(records: records_with(fields: { "peso" => { "type" => "text" } }))
-    assert_equal "peso", read(@packages.join("pedidos_demo")).types.sole.fields["peso"].name
-
-    connection = ExtensionRecord.connection
-    ExtensionRecord.transaction(requires_new: true) do
-      connection.add_column :extension_records, :peso, :string
-      assert_part "pedido.fields.peso", @packages.join("pedidos_demo"), "peso"
-      raise ActiveRecord::Rollback
-    end
-    assert_not_includes connection.columns("extension_records").map(&:name), "peso"
+  # A package is read as Brain starts, before Puma moves the databases (config/puma.rb), so the columns are a list, and this holds the list.
+  test "keeps the name of every column of the records' table, and asks no database for them" do
+    assert_equal ExtensionRecord.column_names.sort, Brain::Extensions::Declarative::Field::COLUMNS.sort
+    ExtensionRecord.column_names.each { |name| assert_part "pedido.fields.#{name}", write_records(records: records_with(fields: { name => { "type" => "text" } })), name }
+    assert_queries_count(0) { read(write_records) }
   end
 
   test "refuses a code prefix or a type that is the Core's, another extension's, or twice in the package" do

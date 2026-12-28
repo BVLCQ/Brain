@@ -1,0 +1,9 @@
+timeline:
+  record: report
+  date: gerado_em
+  beside: tipo
+detail:
+  fields: [comentario]
+form:
+  create: generate
+  edit: comment

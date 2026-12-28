@@ -493,6 +493,8 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
 - Any other file or folder, a link, a pipe, a file another user may change, a folder whose name is not the manifest's, more
   than 64 files, 1 MB in all or 64 KB in one (256 KB for the records and the words, 16 KB for a template) refuses the package. Each file is read once, with no link followed, and what was
   read is what is judged and used.
+- One that ships with Brain (P7-02; `reports` is the first) is such a folder in `extensions/`, read by the same rules, with its words out of quotation marks. It breaks the start when it breaks a rule. `declarative.address`
+  gives a page another address than the name (`/relatorios`).
 - Its YAML is plain data: no anchor, alias, tag, merge, repeated key, second document or number that is none, at most 16
   levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors` or
   `outbound` that nothing yet holds it to.
@@ -505,10 +507,13 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
 - **Records** (P7-01c). `records.yml` has up to 16 types, by name: `prefix`, `schema_version` (from 1), `title` (a required text
   field) and up to 40 `fields`, each with a `type`: `text` (`max`, 500 unless it says, up to 10,000), `integer` (`min`, `max`),
   `money` (`"42.50"`), `boolean`, `date`, `choice` (`options`) or `link` (`to`, a code prefix), and `required`. A prefix or a type
-  that is the Core's or another extension's refuses the package. An empty value is not kept, and U+2028, U+2029 and U+0085 are.
+  that is the Core's or another extension's refuses the package. A field may be a `person` too, kept by the slug and chosen by typing (P7-02). An empty value is not kept, and U+2028, U+2029 and U+0085 are.
+- **A reading of Brain's** (P7-02, [ADR-0030](../adr/0030-the-declarative-package.md) items 36 and 37). A type with `snapshot` is made by Brain: `by` is the choice, `day` the date Brain fills, and `of` says for each option which reading
+  it is (`read`: `week`, `month`, `project`, `person` or `overview`) and the field that says of what (`from`). Its command is `act: generate`, which takes those fields and no other; the title, the day and what was read are
+  Brain's, and a `revise` reaches only the rest. The same asked again makes that one again. The record keeps the reading whole, with its sources, whatever becomes of the package.
 - **`schema_version`** counts the revisions of a type's fields. An older record is read with today's fields, keeps those that
   left, and has to fit today's to be written; one of a newer version is read only; an undo puts back the version too.
-- **Commands** (P7-01c). `commands.yml` has up to 40, by name: `act` (`create`, `revise`, `move`, `show`, `list`), `record`, `fields`
+- **Commands** (P7-01c). `commands.yml` has up to 40, by name: `act` (`create`, `generate`, `revise`, `move`, `show`, `list`), `record`, `fields`
   when it takes only some, and `move` for a move. Each is `<extension>.<name>`, at `/<extension>/<name>`, in the catalog and the tool `brain_<extension>`
   while the extension is on, with Brain's sentence, gate and undo. `revise` empties the fields that `clear` lists, and one
   `revise` of a type takes all its required fields. `list` answers up to 50 records or 256 KB (`more`, `next`). None writes
@@ -541,6 +546,8 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
   - No page renders a template. Whether the record changed since an export is told by a digest of what it was made from: the template with its words, and the records it reads.
     Another day is no change.
   - While its extension is off there is no such kind. An export keeps the name it had, its text and its undo with the package off, gone or changed.
+- **A template of one record** (P7-02) names `record`, and then so does every template of the package: its export takes the code of the record, and its panel is on the record that is open, on the board's page and in the list alike. What Brain
+  read for the record comes after the template's text, under a heading of Brain's with the day of it, and its records are the sources. Each heading of a stranger's template has the package's name on it there. It may not print a person.
 - **Routines** (P7-01e). `routines` of `extension.yml` lists each with `name`, `in: auto_sync` and `command`, one of the package's own that needs no param and that
   only reads or is `autonomous`; today that is a `list`. It is a step of the round ([`07`](07-agents-and-pipeline.md) §5), run as the extension with nobody there, and
   the step says how many records it saw. It goes with the extension's switch and with Auto-sync's (Q-113).
@@ -586,6 +593,9 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
 - A skill that changed since the owner accepted it, or that came later, goes to no agent, as a prompt or by Conectar, until he
   reads and accepts it in person on the extension's card (`extension_skills_accepted`); the extension stays on meanwhile, and
   what an agent has in its folder stays until the next Conectar (Q-74).
+- What a package says it reads is kept by the owner's Ligar. One that says it reads more since has its `generate` refused until he accepts
+  that, in person, on its card (`extension_reads_accepted`, P7-02, ADR-0030 item 27); it stays on meanwhile. One turned on before that was
+  kept, or by an agent, has nothing accepted. It is no yes to a host of the package's.
 - The file says whose it is. `brain skill install` keeps what Conectar wrote and never
   writes one that did not come with Brain; a file of the owner's with the same name stays, and the install says so.
 

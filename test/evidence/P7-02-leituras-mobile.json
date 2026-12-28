@@ -1,0 +1,21 @@
+{
+  "name": "p7-02-leituras-movel",
+  "description": "The same at 390×844.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset, then make one package in this checkout's storage/extensions (never a data folder of the owner's), turned on when it read nothing: umask 022; mkdir -p storage/extensions/vitrine_demo; printf '%s\\n' 'name: vitrine_demo' 'version: 1.0.0' 'requires_brain: \">=3.0 <4\"' 'title: Vitrine do dia' 'summary: Mostra na vitrine o que saiu do forno.' 'declarative: {}' > storage/extensions/vitrine_demo/extension.yml; bin/rails runner 'Current.set(presence: \"owner\") { Extension.turn_on(\"vitrine_demo\") }'; then have it say more: echo 'reads: [planning.read, tasks.read, people.read]' >> storage/extensions/vitrine_demo/extension.yml; and start the server. The desktop run accepts, so seed again before the mobile one. Remove the folder when done.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes"},
+    {"wait_for": "[data-extension=vitrine_demo] [data-extension-error=reads]"},
+    {"screenshot": "p7-02-movel-leituras-cartao"},
+    {"click": "[data-extension=vitrine_demo] [data-extension-error=reads] a"},
+    {"wait_for": "dialog#extension-activation[open] [data-extension-reads-shown]"},
+    {"screenshot": "p7-02-movel-leituras-dialogo"},
+    {"click": "dialog#extension-activation button[type=submit]"},
+    {"expect_text": "Você aceitou o que Vitrine do dia lê do Brain"},
+    {"goto": "/encomendas/ENC-0001"},
+    {"wait_for": ".steps"},
+    {"screenshot": "p7-02-movel-passos"}
+  ]
+}

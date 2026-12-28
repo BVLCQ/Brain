@@ -6,7 +6,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
   PLAN = Backup::Restore::Plan
 
   # The kind of opening (Backup::Restore::Side#openings) each event changes. By its start: every event of that record.
-  OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_removed extension_skills_accepted ].index_with("extension"),
+  OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_removed extension_skills_accepted extension_reads_accepted ].index_with("extension"),
     **%w[ extension_egress_ extension_credential_ ].index_with("network"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze
@@ -28,7 +28,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
     tables = connection.tables.grep_v(/\Asearch_records_/) - %w[ schema_migrations ar_internal_metadata ]
 
     assert_equal core.uniq, core
-    assert_equal tables.sort, (core + extensions).sort
+    assert_equal tables.sort, (core | extensions).sort
     (PLAN::COUNTED + PLAN::TOGETHER.values.flatten + extensions).each do |table|
       written = Backup::Restore::Side::WRITTEN_ONCE.include?(table) ? [] : %w[ updated_at ]
       assert_empty %w[ id created_at ] + written - connection.columns(table).map(&:name), table

@@ -64,8 +64,8 @@ class ExtensionCommandsController < ApplicationController
     end
 
     # An act made on a package's page leaves him where he pressed: on the board, where the card moved, or on the page of the list, with what
-    # he had open. Any other, and one made in a form's dialog, lands on the record.
-    def landing_path = pressed_at || served.landing_path(@data)
+    # he had open. Any other, one made in a form's dialog and a reading of Brain's, which he asked for to read it, land on the record.
+    def landing_path = (pressed_at unless served.of_package&.act == "generate") || served.landing_path(@data)
 
     # The page of the package he acted on, as he had it.
     def pressed_at

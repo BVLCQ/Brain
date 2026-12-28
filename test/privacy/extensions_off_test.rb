@@ -42,7 +42,7 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
     "setup_draft" => "his own press in the setup, which hands his text to the agent he connected"
   }.freeze
   # The addresses of what is off, which answer that it is.
-  OFF_PAGES = %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/pastas /portfolio/pastas/OPP-0091 /portfolio/processos /portfolio/processos/PROC-0091 ].freeze
+  OFF_PAGES = %w[ /foco /foco/FOCUS-0901 /portfolio /portfolio/OPP-0092 /portfolio/pastas /portfolio/pastas/OPP-0091 /portfolio/processos /portfolio/processos/PROC-0091 /relatorios ].freeze
 
   setup do
     MemorySetup.create!(mode: "none")

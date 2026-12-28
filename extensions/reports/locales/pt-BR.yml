@@ -1,0 +1,22 @@
+reports:
+  records:
+    report:
+      name: relatório
+      fields:
+        titulo: Título
+        gerado_em: Gerado em
+        tipo: Tipo
+        semana: Qual semana
+        mes: Qual mês
+        projeto: Qual projeto
+        pessoa: Qual pessoa
+        comentario: Comentário
+      options:
+        tipo:
+          semana: Semana
+          recap: Recap do mês
+          projeto: Projeto
+          pessoa: Pessoa
+          retrato: Retrato do painel
+  templates:
+    report: relatório

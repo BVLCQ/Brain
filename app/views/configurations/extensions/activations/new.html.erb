@@ -4,11 +4,11 @@
     its earlier consent restored after (O-07). %>
 <%= render template: "configurations/extensions/index" %>
 
-<%= render layout: "application/dialog", locals: { id: "extension-activation", title: t(@activation.changed.any? ? "configurations.extensions.activations.new.title_changed" : "configurations.extensions.activations.new.title", title: @activation.title), back: @return_path } do %>
+<%= render layout: "application/dialog", locals: { id: "extension-activation", title: @activation.reads_to_accept.any? ? gate_line(Gate::Line.say("configurations.extensions.activations.new.title_reads", title: Gate::Line.theirs(@activation.title))) : t(@activation.changed.any? ? "configurations.extensions.activations.new.title_changed" : "configurations.extensions.activations.new.title", title: @activation.title), back: @return_path } do %>
   <% if @refusal %>
     <div role="alert" class="alert alert-soft alert-error text-sm"><span><%= @refusal %></span></div>
     <%= render "application/dialog_actions", back: @return_path %>
-  <% elsif @activation.turning_on.none? && @activation.changed.none? %>
+  <% elsif @activation.turning_on.none? && !@activation.asks_again? %>
     <div role="status" class="alert alert-soft alert-success text-sm"><span><%= t("configurations.extensions.activations.new.already_on", title: @activation.title) %></span></div>
     <%= render "configurations/extensions/activations/steps", steps: @steps, name: @activation.name %>
     <%= render "application/dialog_actions", back: @return_path %>
@@ -16,9 +16,10 @@
     <%= form_with url: settings_extension_activation_path(@activation.name), method: :post, class: "flex flex-col gap-3",
       data: { extension_activation: @activation.name } do |form| %>
       <%= hidden_field_tag :return_to, @return_path %>
+      <% [ "", *@activation.reads ].each do |read| %><%= hidden_field_tag "reads[]", read, id: nil %><% end %>
       <p class="text-sm">
-        <% if @activation.changed.any? %>
-          <%= t("configurations.extensions.activations.new.intro_changed") %>
+        <% if @activation.asks_again? %>
+          <%= safe_join([ (t("configurations.extensions.activations.new.intro_reads") if @activation.reads_to_accept.any?), (t("configurations.extensions.activations.new.intro_changed") if @activation.changed.any?) ].compact, " ") %>
         <% elsif @activation.turning_off.any? %>
           <%= t("configurations.extensions.activations.new.intro_swap") %>
         <% elsif @activation.turning_on.many? %>
@@ -40,6 +41,13 @@
             <% end %>
           </ul>
           <p class="mt-1 text-xs text-muted"><%= t("configurations.extensions.activations.new.waiting_note") %></p>
+        </div>
+      <% end %>
+
+      <% if @activation.reads_to_accept.any? %>
+        <div class="rounded-box border border-warning/50 p-3" data-extension-reads-shown>
+          <p class="text-sm font-medium"><%= t("configurations.extensions.activations.new.reads") %></p>
+          <ul class="ml-5 list-disc text-sm"><li><%= Extension::Permissions.names_of(@activation.reads_to_accept) %></li></ul>
         </div>
       <% end %>
 
@@ -92,7 +100,8 @@
       <% end %>
 
       <%= render "application/dialog_actions", back: @return_path, command: "extension-confirm",
-        submit: if @activation.changed.any? then t("configurations.extensions.activations.new.submit_changed")
+        submit: if @activation.reads_to_accept.any? then t("configurations.extensions.activations.new.submit_reads")
+          elsif @activation.changed.any? then t("configurations.extensions.activations.new.submit_changed")
           elsif @activation.turning_on.many? then t("configurations.extensions.activations.new.submit_many", count: @activation.turning_on.size)
           else t("configurations.extensions.activations.new.submit")
           end %>

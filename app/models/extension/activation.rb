@@ -84,6 +84,15 @@ class Extension::Activation
     @changed ||= on? ? Extension::Skills.unread.select { it.extension == name } : []
   end
 
+  # What he is shown that the packages read, which his press has back (Extension::Reads): of all that turn on, and of one that is on already.
+  def reads = (turning_on | (on? ? [ name ] : [])).flat_map { Extension::Reads.tokens(it) }
+
+  # Of one that is on, what it says it reads that he has not accepted.
+  def reads_to_accept = @reads_to_accept ||= on? ? Extension.find_by!(name:).reads_to_accept : []
+
+  # Whether one that is on has something for him to accept.
+  def asks_again? = changed.any? || reads_to_accept.any?
+
   # What the lint guessed at in the packages that turn on, by their titles: he decides with it before him.
   def doubts
     @doubts ||= turning_on.filter_map { registry.packages[it] }.reject { it.doubts.empty? }.to_h { [ it.manifest.title, it.doubts.map(&:message) ] }

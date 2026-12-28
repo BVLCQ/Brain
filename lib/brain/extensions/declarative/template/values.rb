@@ -54,16 +54,16 @@ module Brain
           # The records whose code the template printed.
           def sources = @codes.values.map { Exports.source(it.to_s, it.title) }
 
+          def record(row, type)
+            @limits.in_time
+            answers, = type.compute(row.document, row.current_state)
+
+            { "code" => Code.new(row.code, row.title), **type.fields.to_h { |name, field| [ name, field_value(field, row.document[name], type) ] },
+              "state" => (state(row.current_state, type) if type.moves), **type.computed.to_h { |name, computed| [ name, computed_value(computed.type, answers[name]) ] } }
+          end
+
           private
             def codes = @pattern ||= ::Export::Prose.codes
-
-            def record(row, type)
-              @limits.in_time
-              answers, = type.compute(row.document, row.current_state)
-
-              { "code" => Code.new(row.code, row.title), **type.fields.to_h { |name, field| [ name, field_value(field, row.document[name], type) ] },
-                "state" => (state(row.current_state, type) if type.moves), **type.computed.to_h { |name, computed| [ name, computed_value(computed.type, answers[name]) ] } }
-            end
 
             def state(name, type)
               Name.new(name, type.state_label(name), type.moves.states.index(name) || type.moves.states.size)

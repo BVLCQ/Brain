@@ -120,8 +120,9 @@ module RoutePages
   }.freeze
 
   # An extension's page that holds no record the sweeps could open, declared so: a page in neither list is one whose
-  # records nobody decided about, and RoutePagesTest fails on it.
-  EXTENSION_RECORDLESS = %w[].freeze
+  # records nobody decided about, and RoutePagesTest fails on it. A report is made by Brain and no fixture holds one: ReportsSystemTest
+  # makes one and checks it open, in both themes and on a phone.
+  EXTENSION_RECORDLESS = %w[ /relatorios ].freeze
 
   # An extension's page whose tabs render other markup.
   EXTENSION_VARIANTS = {

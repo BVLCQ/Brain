@@ -3,6 +3,12 @@
 # on together (spec/11 §5.6), so the screen never says less than the manifests do. Each line is plain words, never a
 # command.
 class Extension::Permissions
+  # Whether a scope is of what he wrote or said to somebody, which a package is never let read without a word of his (R6).
+  def self.sensitive?(scope) = Brain::Extensions::Declarative::Package::SENSITIVE.include?(scope.split(".").first)
+
+  # Scopes of the Core and of other extensions, by their names.
+  def self.names_of(scopes) = new([]).labels(scopes)
+
   def initialize(manifests)
     @manifests = manifests
     @names = manifests.map(&:name)
@@ -27,6 +33,8 @@ class Extension::Permissions
   # Whether one reaches a host of its own (R4), which is asked of him apart.
   def network? = @manifests.any? { it.egress.any? }
 
+  def labels(scopes) = scopes.map { scope_label(it) }.uniq.to_sentence
+
   private
     def reads
       scopes = @manifests.flat_map(&:reads).uniq - sensitive_scopes
@@ -35,10 +43,8 @@ class Extension::Permissions
 
     def sensitive_scopes
       packages = @manifests.select { Brain::Extensions.registry.packages.key?(it.name) }
-      packages.flat_map(&:reads).uniq.select { Brain::Extensions::Declarative::Package::SENSITIVE.include?(it.split(".").first) }
+      packages.flat_map(&:reads).uniq.select { self.class.sensitive?(it) }
     end
-
-    def labels(scopes) = scopes.map { scope_label(it) }.uniq.to_sentence
 
     # A scope of the Core (`tasks`, `planning.read`) by its name, or another extension's records (`processes.process`)
     # by that extension's title.

@@ -43,7 +43,7 @@
 
 <div class="grid items-start gap-4 md:grid-cols-2">
   <% if creates %>
-    <%= render "extension_pages/declarative/form", form: package_form(creates), label: board.type.label %>
+    <%= render "extension_pages/declarative/form", form: package_form(creates), type: board.type %>
   <% end %>
   <%= render "extension_pages/declarative/permissions" %>
   <%= render "extension_pages/declarative/exports" %>

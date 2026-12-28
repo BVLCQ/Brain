@@ -51,6 +51,24 @@ export default class extends Controller {
     field.placeholder = example ?? ""
   }
 
+  // What is asked for only with some choices of this list comes and goes with them: hidden and disabled, a field sends nothing.
+  ask({ target }) {
+    this.element.querySelectorAll(`[data-asked-by="${target.dataset.formField}"]`).forEach((asked) => {
+      asked.hidden = asked.disabled = !JSON.parse(asked.dataset.askedWhen).includes(target.value)
+    })
+  }
+
+  // A live refresh keeps his choice and draws the fields as the server's own choice asks for them. It is told before the browser paints,
+  // so the field he is in keeps the focus.
+  askAgain() {
+    this.element.querySelectorAll("select").forEach((target) => this.ask({ target }))
+  }
+
+  // The browser puts the first choices back after it says so.
+  emptied() {
+    requestAnimationFrame(() => this.askAgain())
+  }
+
   // Before the form goes: in an edit, a field still as the page drew it is left out (a disabled control is not sent).
   send() {
     if (!this.changedOnlyValue) return

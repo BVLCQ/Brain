@@ -16,12 +16,15 @@ module Brain
         LATER = %w[ capabilities exports records doors outbound ].freeze
         # What `declarative` lists.
         PARTS = %w[ skills records commands templates screens ].freeze
+        # The address of its page, when that is not its name.
+        ADDRESS = /\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/
+        ADDRESS_MAX = 40
 
         # What of the Core a package may say it reads (R6): an area, or `<area>.read`. Those of SENSITIVE are said apart, before
         # the rest (Extension::Permissions); those of NEVER are in no distributed extension's reach. The records of another
         # extension are `<extension>.<record>`, of one it requires or enhances.
         SENSITIVE = %w[ sources originals transcripts memory ].freeze
-        READS = (%w[ tasks areas people questions planning shifts ] + SENSITIVE).freeze
+        READS = (%w[ tasks areas people questions planning decisions wins shifts ] + SENSITIVE).freeze
         NEVER = %w[ notes one_to_ones private ].freeze
         SCOPE = /\A([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?\z/
         # What says that a package is Brain's own (R13). Only a title that is the product's name and nothing else is sure to; the rest is
@@ -47,22 +50,22 @@ module Brain
         # `screens` is nil for a package with no page.
         # `digest` is of every file, in the order of their names: each name and each content, after its length in bytes and a colon.
         # `doubts` are what the lint guessed at and let by, each a Refused that says it.
-        attr_reader :manifest, :skills, :types, :commands, :templates, :screens, :routines, :texts, :digest, :doubts
+        attr_reader :manifest, :skills, :types, :commands, :templates, :screens, :routines, :texts, :digest, :doubts, :address
 
         class << self
           # `reserved` is what is taken already (Reserved). `known` answers, of a package, whether he has it already with these very
-          # texts: only then does a guess of the lint let it by.
-          def read(dir, reserved:, known: ->(_package) { false })
+          # texts: only then does a guess of the lint let it by. One of the release's (`official`) is held to all of it.
+          def read(dir, reserved:, official: false, known: ->(_package) { false })
             folder = Pathname(dir).basename.to_s
             Declarative.refuse :package_folder_name unless Declarative.name?(folder)
 
-            new(folder, Files.read(dir), reserved, known)
+            new(folder, Files.read(dir, shipped: official), reserved, official, known)
           end
           private :new
         end
 
-        def initialize(folder, texts, reserved, known)
-          @files = texts
+        def initialize(folder, texts, reserved, official, known)
+          @files, @official = texts, official
           @digest = "sha256:#{Digest::SHA256.hexdigest(texts.sort.flatten.map { "#{it.bytesize}:#{it}" }.join)}"
           document = StrictYaml.load(texts.fetch(MANIFEST) { refuse :package_manifest_missing }, file: MANIFEST)
           refuse :manifest_not_mapping unless document.is_a?(Hash)
@@ -73,13 +76,14 @@ module Brain
           texts_of_manifest(reserved)
           declared = document["declarative"]
           refuse :package_declarative unless declared.is_a?(Hash)
-          known_keys(declared, PARTS)
+          known_keys(declared, [ *PARTS, "address" ])
           @skills = skills_of(declared, reserved)
           @types = types_of(declared, reserved)
           @commands = part(declared, "commands", Command::FILE, max: Command::MAX_COMMANDS).map { |command, spec| Command.new(command, spec, types:) }.freeze
           judge_revises
-          @templates = templates_of(declared)
           @screens = screens_of(declared)
+          @address = address_of(declared, reserved)
+          @templates = templates_of(declared)
           @routines = routines_of(document.fetch("routines", []))
           give_words
           judge_texts(known)
@@ -88,11 +92,14 @@ module Brain
 
         def name = manifest.name
 
+        # Whether it ships with Brain: its words are Brain's own, and stand in no quotation marks.
+        def official? = @official
+
         private
           def judge_name(name, folder, reserved)
             refuse :package_name unless name.is_a?(String) && Manifest::NAME.match?(name)
             refuse :package_folder, name: name unless name == folder
-            refuse :package_name_taken, name: name if reserved.name?(name)
+            refuse :package_name_taken, name: name if !official? && reserved.name?(name)
           end
 
           def known_keys(document, known, later = [])
@@ -104,7 +111,7 @@ module Brain
           def texts_of_manifest(reserved)
             refuse :package_text, key: "title", limit: TITLE_MAX unless line?(manifest.title, TITLE_MAX)
             refuse :package_text, key: "summary", limit: TEXT_MAX unless manifest.summary.nil? || line?(manifest.summary, TEXT_MAX)
-            refuse :package_title_taken if reserved.title?(manifest.title)
+            refuse :package_title_taken if !official? && reserved.title?(manifest.title)
             refuse :package_mixed if Declarative.mixed?(manifest.title)
             LISTS.each { |list| refuse :package_list, key: list, limit: LIST_MAX if manifest.public_send(list).size > LIST_MAX }
             refuse :package_list, key: "egress", limit: HOSTS_MAX if manifest.egress.size > HOSTS_MAX
@@ -147,14 +154,25 @@ module Brain
           end
 
           def types_of(declared, reserved)
-            types = RecordType.all(part(declared, "records", RecordType::FILE, max: RecordType::MAX_TYPES), extension: name)
+            types = RecordType.all(part(declared, "records", RecordType::FILE, max: RecordType::MAX_TYPES), extension: name, official: official?)
             types.each do |type|
               refuse :package_record_taken, key: type.name if reserved.record?(type.name)
               refuse :package_prefix_taken, key: type.prefix if reserved.prefix?(type.prefix)
             end
             twice = types.map(&:prefix).tally.find { |_, times| times > 1 }&.first
             refuse :package_prefix_taken, key: twice if twice
+            unread = types.flat_map { it.snapshot.nil? ? [] : it.snapshot.reads } - manifest.reads.map { it.split(".").first }
+            refuse :package_snapshot_reads, areas: unread.join(", ") if unread.any?
             types
+          end
+
+          def address_of(declared, reserved)
+            return name unless declared.key?("address")
+
+            address = declared["address"]
+            refuse :package_address, key: Declarative.quote(address) unless @screens && address.is_a?(String) && address.size <= ADDRESS_MAX && ADDRESS.match?(address)
+            refuse :package_address_taken, key: address if address != name && reserved.address?(address)
+            address
           end
 
           # The templates it lists are the files it brings, as its skills are.
@@ -165,8 +183,8 @@ module Brain
 
             names.map do |template|
               source = @files.fetch(Template.file(template))
-              Template.new(template, source, extension: name, types:, read_from: Digest::SHA256.hexdigest([ source, *@files.values_at(RecordType::FILE, Texts::FILE) ].to_json))
-            end.freeze
+              Template.new(template, source, extension: name, types:, of: @screens&.type, official: official?, read_from: Digest::SHA256.hexdigest([ source, *@files.values_at(RecordType::FILE, Texts::FILE) ].to_json))
+            end.freeze.tap { |templates| refuse :package_templates_mixed if templates.map(&:one?).uniq.many? }
           end
 
           # A page is what it opens with and the detail of its records, and may have forms. A kind nothing draws yet is refused by its name.
@@ -232,7 +250,7 @@ module Brain
           # change a type one takes every field it requires: with none, a field that comes to be required closes the older ones.
           def judge_revises
             commands.select { it.act == "revise" }.group_by(&:type).each do |type, revises|
-              refuse :package_revise_short, key: type.name if revises.none? { (type.required - it.fields).empty? }
+              refuse :package_revise_short, key: type.name if revises.none? { (type.writable & type.required - it.fields).empty? }
             end
           end
 

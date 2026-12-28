@@ -104,7 +104,7 @@ class Export < ApplicationRecord
         place.refuse_another_records
         versions = place.versions
         # Before the files: a record that changes in between is a change to tell, and never one that goes unsaid.
-        basis = kind.basis
+        basis = kind.basis(code)
         files = kind.files(code)
         Writer.hold(versions, folder: place.folder, name: place.name) do |writer|
           writer.write(files, again:) do |digests, replaced|

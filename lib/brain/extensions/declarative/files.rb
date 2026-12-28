@@ -18,10 +18,11 @@ module Brain
         # What describes many fields takes more than the rest, and a template less.
         LIMITS = { "records.yml" => 256.kilobytes, "locales/pt-BR.yml" => 256.kilobytes }.freeze
 
-        def self.read(dir) = new(dir).read
+        # `shipped` is a folder of the release, whose owner is whoever installed it.
+        def self.read(dir, shipped: false) = new(dir, shipped:).read
 
-        def initialize(dir)
-          @dir = Pathname(dir)
+        def initialize(dir, shipped: false)
+          @dir, @shipped = Pathname(dir), shipped
           @folders = {}
           @found = {}
         end
@@ -43,7 +44,7 @@ module Brain
             stat = @dir.join(folder).lstat
             refuse :package_link, file: quoted(folder) if stat.symlink?
             refuse :package_stray, file: quoted(folder) unless stat.directory?
-            refuse :package_foreign, file: quoted(folder) unless Declarative.own?(stat)
+            refuse :package_foreign, file: quoted(folder) unless own?(stat)
             @folders[folder] = stat
 
             @dir.join(folder).each_child(false) { |name| judge([ folder.presence, name.to_s.dup.force_encoding(Encoding::UTF_8) ].compact.join("/")) }
@@ -59,7 +60,7 @@ module Brain
             return walk(path) if stat.directory? && FOLDERS.include?(path)
 
             refuse :package_stray, file: quoted(path) unless stat.file? && LAYOUT.match?(path)
-            refuse :package_foreign, file: quoted(path) unless Declarative.own?(stat)
+            refuse :package_foreign, file: quoted(path) unless own?(stat)
             @found[path] = stat
             refuse :package_too_many, limit: MAX_FILES if @found.size > MAX_FILES
           end
@@ -77,6 +78,8 @@ module Brain
             refuse :package_encoding, file: quoted(path) unless text.valid_encoding?
             text
           end
+
+          def own?(stat) = @shipped || Declarative.own?(stat)
 
           def same?(now, before)
             [ now.dev, now.ino, now.ftype ] == [ before.dev, before.ino, before.ftype ]
