@@ -60,6 +60,7 @@ class Harness::Restriction
   # What publishes and comes with Claude Code with nobody having added it: its artifacts, which load even under the strict flag,
   # and Claude Docs. A deny rule may name a whole server.
   PUBLISHERS = %w[ mcp__claude-artifacts__* mcp__claude_ai_Claude_Docs__* ].freeze
+
   # Whether a command line has room for this prompt, on any machine: Windows writes one more character for each quotation mark, and for each
   # backslash right before one.
   def self.line_takes?(prompt) = prompt.length + prompt.scan(/\\*"/).sum(&:length) <= LINE_MAX
