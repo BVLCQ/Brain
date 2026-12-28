@@ -105,7 +105,7 @@ class Doors::AgentRun
         # `retry_of_id` stands behind it still; the row and its event are written together when the agent has answered, as
         # before. A withdrawal needs no claim: it stops what has not started, and a run under way ends as it would.
         with_claim_on(setting, payload) do
-          approval = yield(tools, payload)
+          approval = ApplicationRecord.uncached { yield(tools, payload) }
           # The run is declared in the egress register before the agent starts (P6-01c, ADR-0007), as every `Outbound`
           # call's row goes before its request: what left (the payload's digest and kind, never its content), when,
           # through which door, on which agent, with which tools, under which approval and whose yes. The prompt's size
@@ -158,6 +158,11 @@ class Doors::AgentRun
         end
 
         Approval.verify(setting, payload:, only: approval || retry_of&.approval)
+      rescue Brain::Error::GateRequired
+        # The other press's retry may have ended well since the check above, spending the approval: he is told that, never asked
+        # to approve again what was just written.
+        refuse_retried(retry_of) if retry_of
+        raise
       end
 
       # Where the tools allow the read-back (spec/06 §2 step 4): a write whose kind is compared with its payload needs

@@ -337,6 +337,34 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     assert_equal 1, Doors::Attempt.where(retry_of_id: failed.id).count
   end
 
+  test "a press overtaken by a retry that ended well between its two checks is told so, never asked to approve again" do
+    approve(PAYLOAD)
+    @machine.answer = ->(_call) { answer_written(PAYLOAD, size: 10) }
+    failed = acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD) }
+    @machine.answer = ->(_call) { answer_written(PAYLOAD) }
+
+    # The approval is read right after the first check, that nobody took the attempt up: there the other press's whole run fits.
+    press = Doors::Attempt.find(failed.id)
+    press.define_singleton_method(:approval) { super().tap { failed.retry(payload: PAYLOAD) unless Doors::Attempt.exists?(retry_of_id: id) } }
+    error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { press.retry(payload: PAYLOAD) } }
+
+    assert_equal I18n.t("doors.agent_run.refusals.retried"), error.message
+    assert_equal 1, Doors::Attempt.where(retry_of_id: failed.id).count
+  end
+
+  test "the check under the claim asks the database again, never a request's own answer from before it" do
+    approve(PAYLOAD)
+    @machine.answer = ->(_call) { answer_written(PAYLOAD) }
+    remembered = []
+    listen = ->(*, sql) { remembered << sql[:sql] if sql[:cached] && sql[:sql].include?(%("approvals"."payload_digest")) }
+
+    ActiveSupport::Notifications.subscribed(listen, "sql.active_record") do
+      ActiveRecord::Base.cache { acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD) } }
+    end
+
+    assert_empty remembered, "a whole run of another press fits between the two checks"
+  end
+
   test "refuses a retry on a door that cannot trash the failed attempt's file, for a second create could duplicate it" do
     # Every door a manifest declares today lists trash_file beside the read-back tools (P0-07 §4), so the rule is read
     # where it stands: the retry's own check, on the Drive door's list without the trash tool.

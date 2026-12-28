@@ -80,8 +80,9 @@ approval and payload, never a silent second write: its prompt names the file the
 agent to trash it before writing again (a Drive `create` is not idempotent, J-09); a failed attempt that reported no
 file refuses the retry, and the owner checks Drive himself. An attempt is retried once, and every run claims its payload
 before the agent starts — the check of the approval, for a retry that nobody took the attempt up, and the run itself hold
-the payload's lock together — so two presses racing cannot both write. A press that finds the lock held never waits: it is
-refused, saying that a send of this content is under way, and records and spends nothing.
+the payload's lock together, and that check asks the database again, past the request's query cache — so two presses racing cannot both write. A press that finds the lock held never waits: it is
+refused, saying that a send of this content is under way, and records and spends nothing. One overtaken by a retry that already ended is told that
+the attempt had its retry, never to approve again.
 
 **A calendar's events** (P6-02c, `Doors::Calendar`) are the payload kind `calendar_events`: what to create and what to take out, each with
 its mark; one to create that Brain left there before has its id too, and is written again only when it is gone. One to take out is an event whose id
