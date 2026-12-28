@@ -93,6 +93,11 @@ class MemorySetup < ApplicationRecord
     end
   end
 
+  # The port they go to: the one of the owner's address, or the one `https` has.
+  def port_of(slot)
+    endpoint_of(base_url_of(slot))&.port || URI::HTTPS.default_port
+  end
+
   # Whether the slot's calls leave this machine: a cloud vendor, or a custom endpoint on another host.
   def leaves_machine?(slot)
     if (vendor = vendor(slot))

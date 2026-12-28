@@ -130,12 +130,46 @@ class OutboundTest < ActiveSupport::TestCase
     [
       [ "door.google", "https://www.googleapis.com/calendar", {} ], [ "door.drive", "https://www.googleapis.com/drive", {} ], [ "memória", "https://api.forno-demo.com", {} ],
       [ "memory.llm", "https://api.forno-demo.com", { method: :trace } ], [ "memory.llm", "ftp://api.forno-demo.com", {} ],
-      [ "memory.llm", "file:///etc/hosts", {} ], [ "memory.llm", "/v1/chat", {} ], [ "memory.llm", "https:///v1", {} ]
+      [ "memory.llm", "https://voce:x@#{"api.forno-demo.com"}", {} ], [ "memory.llm", "file:///etc/hosts", {} ], [ "memory.llm", "/v1/chat", {} ], [ "memory.llm", "https:///v1", {} ]
     ].each do |purpose, url, options|
       assert_raises(ArgumentError, url) { Outbound.request(purpose, url, payload_class: "none", **options) }
     end
     assert_raises(ActiveRecord::RecordInvalid) { Outbound.request("memory.llm", "https://api.forno-demo.com", payload_class: "vault") }
 
+    assert_not_requested :any, /.*/
+    assert_equal 0, EgressEntry.count
+  end
+
+  test "takes nothing that says who asks along with a redirect to another host, port or scheme, and keeps it on the same one" do
+    key = { "Authorization" => "Bearer chave-demo", "Cookie" => "a=b", "X-Api-Key" => "chave-demo", "User-Agent" => "Brain/3", "Accept" => "text/plain" }
+    feed = "https://localhost:8899/a"
+    [ [ "/b", true ], [ "https://LOCALHOST:8899/b", true ], [ "https://localhost:8898/b", false ], [ "https://127.0.0.1:8899/b", false ], [ "http://localhost:8899/b", false ] ].each do |target, kept|
+      WebMock.reset!
+      stub_request(:get, feed).to_return(status: 302, headers: { "Location" => target })
+      got = nil
+      stub_request(:get, URI.join(feed, target).to_s).to_return { |request| got = request.headers and { status: 200 } }
+
+      Outbound.get("memory.embeddings", feed, payload_class: "none", headers: key)
+      assert_equal [ "Brain/3", "text/plain" ], got.values_at("User-Agent", "Accept"), target
+      assert_equal (kept ? [ "Bearer chave-demo", "a=b", "chave-demo" ] : [ nil, nil, nil ]), got.values_at("Authorization", "Cookie", "X-Api-Key"), target
+    end
+  end
+
+  test "refuses a redirect to what is no web address as any such address, asking nobody" do
+    %w[ ftp://forno-demo.com/a file:///etc/hosts ].each do |target|
+      stub_request(:get, "http://127.0.0.1:8899/a").to_return(status: 302, headers: { "Location" => target })
+      assert_raises(ArgumentError, target) { Outbound.get("memory.embeddings", "http://127.0.0.1:8899/a", payload_class: "none") }
+    end
+  end
+
+  # Net::HTTP's own error repeats the whole header, and an error ends in a log.
+  test "refuses a header of more than one line without saying what is in it, sending and listing nothing" do
+    stub_request(:any, /.*/)
+
+    [ { "Authorization" => "Bearer chave-demo\nX: 1" }, { "Authorization" => "Bearer chave-demo\r" }, { "X-chave-demo\n" => "1" } ].each do |headers|
+      error = assert_raises(ArgumentError) { Outbound.request("memory.embeddings", "http://127.0.0.1:8890/a", payload_class: "none", headers:) }
+      assert_no_match(/chave-demo/, error.message)
+    end
     assert_not_requested :any, /.*/
     assert_equal 0, EgressEntry.count
   end

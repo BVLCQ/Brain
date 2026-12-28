@@ -119,7 +119,9 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
 
     # Only to the chosen provider, over https: never to this machine, where any listener would read the key.
     [ "http://127.0.0.1:8000/v1/systemone", "https://localhost/v1/systemone", "https://api.typesafe.ai/v1/systemone",
-      "http://inference.hindsight.vectorize.io/v1/systemone", "https:///v1" ].each do |url|
+      "http://inference.hindsight.vectorize.io/v1/systemone", "https:///v1", "https://inference.hindsight.vectorize.io:8443/v1/systemone",
+      "https://voce:x@#{"inference.hindsight.vectorize.io"}/v1/systemone", "https://inference.hindsight.vectorize.io@#{"plantada.example"}/v1",
+      "https://inference.hindsight.vectorize.io.plantada.example/v1", "https://inference.hindsight.vectorize.io./v1" ].each do |url|
       error = assert_raises(Brain::Extensions::Refused, url) { Brain::Extensions.request("caderno", "memory.decider", url, payload_class: "none", secret: "decider") }
       assert_equal :secret_host, error.reason, url
     end

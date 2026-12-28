@@ -149,6 +149,13 @@ class MemorySetupTest < ActiveSupport::TestCase
     assert_equal "https://api.fireworks.ai/inference/v1", MemorySetup.sole.base_url_of("llm")
   end
 
+  test "says the port a slot's key goes to: the one of the owner's address, or the one https has" do
+    acting_as(:owner) { MemorySetup.current.configure(slots: { embeddings: { provider: "custom", base_url: "https://api.forno-demo.com:8443/v1", model: "modelo-demo" } }) }
+    assert_equal 8443, MemorySetup.sole.port_of("embeddings")
+    acting_as(:owner) { MemorySetup.current.configure(slots: { llm: { provider: "fireworks" } }) }
+    assert_equal 443, MemorySetup.sole.port_of("llm")
+  end
+
   test "clears the previous vendor's key when a slot switches provider" do
     setup = acting_as(:owner) do
       MemorySetup.current.configure(slots: { llm: { provider: "anthropic", key: LLM_KEY }, embeddings: { provider: "cohere", key: EMBEDDINGS_KEY } })

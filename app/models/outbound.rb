@@ -32,6 +32,9 @@ module Outbound
   REDIRECTS = [ 301, 302, 303, 307, 308 ].freeze
   MAX_REDIRECTS = 3
 
+  # What goes with a redirect to another host: nothing that says who asks, a key above all (R8).
+  CARRIED = %w[ accept user-agent ].freeze
+
   # A redirect chain that does not end.
   class TooManyRedirects < StandardError; end
 
@@ -76,6 +79,9 @@ module Outbound
       raise ArgumentError, "unknown Outbound purpose: #{purpose.inspect}" unless purpose?(purpose)
       raise ArgumentError, "unknown Outbound method: #{method.inspect}" unless verb
       raise ArgumentError, "Outbound needs an http(s) URL with a host" unless uri.is_a?(URI::HTTP) && uri.hostname.present?
+      raise ArgumentError, "an Outbound URL carries no user or password" if uri.userinfo
+      # Net::HTTP would say the whole value in its error, a key included.
+      raise ArgumentError, "an Outbound header is one line" if headers.any? { |name, value| "#{name}#{value}".match?(/[\r\n\0]/) }
       raise ArgumentError, "an Outbound timeout is a positive number of seconds" unless timeout.is_a?(Numeric) && timeout.positive? && timeout.finite?
       raise ArgumentError, "an Outbound call never runs inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
 
@@ -100,12 +106,15 @@ module Outbound
         response = request(purpose, url, payload_class:, headers:, into:, limit:, deadline:, timeout:)
         return response unless REDIRECTS.include?(response.code.to_i) && response["location"].present?
 
-        url = URI.join(url, response["location"]).to_s
+        from, url = URI(url), URI.join(url, response["location"]).to_s
+        headers = headers.select { |name, _| CARRIED.include?(name.to_s.downcase) } unless same_origin?(from, URI(url))
       end
       raise TooManyRedirects, "more than #{MAX_REDIRECTS} redirects"
     end
 
     private
+      def same_origin?(*uris) = uris.map { [ it.scheme, it.host&.downcase, it.port ] }.uniq.one?
+
       def stream(response, into, limit, deadline)
         raise TooLarge, "the answer is larger than #{limit} bytes" if limit && response["content-length"].to_i > limit
 

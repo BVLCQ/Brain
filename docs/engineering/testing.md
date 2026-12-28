@@ -59,7 +59,7 @@ review approves).
 | `test/mcp/` | `/mcp` JSON-RPC: initialize, `tools/list`, `describe`, dispatch to the same actions, read tools equal to Brain 2's outputs on the demo | snapshots in `test/mcp/snapshots/` |
 | `test/system/` | the UI in headless Chrome: flows, keys equal clicks, Shift keycaps without layout shift, live updates, both themes, axe-core | serial (`PARALLEL_WORKERS=1`) |
 | `test/import/` | Brain 2 → Brain 3 parity against the oracle ([`../spec/09-import-from-v2.md`](../spec/09-import-from-v2.md) §5) | needs Python 3 and a pinned Brain 2 checkout; its own CI job |
-| `test/privacy/` | outbound: zero non-loopback requests per door state and memory mode; the egress register; secrets never readable back | WebMock, plus the `Outbound` purpose policy |
+| `test/privacy/` | outbound: zero non-loopback requests per door state, memory mode and extension state (over every page, command and job, `ExtensionsOffTest`); the egress register; secrets never readable back | WebMock, plus the `Outbound` purpose policy |
 | `test/static/` | invariants as code checks (§5) | fast; run first |
 | `test/jobs/` | shallow jobs call one model method; Auto-sync steps isolated; `Current` restored | |
 

@@ -348,7 +348,7 @@ module Brain
         # The owner's key for the slot, only over `https` to a host of the provider he chose for it.
         def owner_key(manifest, url, slot)
           uri = secret_destination(url)
-          unless uri && ::MemorySetup.current.hosts_of(slot).include?(uri.hostname.downcase)
+          unless uri && ::MemorySetup.current.hosts_of(slot).include?(uri.hostname.downcase) && uri.port == ::MemorySetup.current.port_of(slot)
             raise Refused.new(:secret_host, field: "secret", extension: manifest.name, slot: slot.to_s, host: uri&.hostname.to_s)
           end
 
@@ -379,7 +379,7 @@ module Brain
 
         def secret_destination(url)
           uri = URI.parse(url.to_s)
-          uri if uri.is_a?(URI::HTTPS) && uri.hostname.present?
+          uri if uri.is_a?(URI::HTTPS) && uri.hostname.present? && uri.userinfo.nil?
         rescue URI::InvalidURIError
           nil
         end
