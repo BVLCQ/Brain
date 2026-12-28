@@ -24,7 +24,7 @@ export default class extends Controller {
     this.dismissTarget.click()
   }
 
-  // Any key or press but a bare ↵ is his; ⌘↵ and the button always send.
+  // Any key, press or text (dictated or pasted, it comes with no key) but a bare ↵ is his; ⌘↵ and the button always send.
   settle(event) {
     if (event.key !== "Enter") this.settled = true
     else if (!this.settled && !event.metaKey && !event.ctrlKey && event.target.matches("input, select")) event.preventDefault()

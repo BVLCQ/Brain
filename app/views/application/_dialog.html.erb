@@ -5,7 +5,7 @@
     (forms/_dialog) and a gate's (gates/_dialog) are each one. %>
 <%= tag.dialog id:, class: "modal modal-bottom sm:modal-middle", aria: { labelledby: "#{id}-title" },
   data: { controller: "dialog", live_keep: true,
-    action: "cancel->dialog#cancel keydown->dialog#settle pointerdown->dialog#settle keydown.meta+enter->dialog#submit keydown.ctrl+enter->dialog#submit turbo:before-cache@document->dialog#close",
+    action: "cancel->dialog#cancel keydown->dialog#settle pointerdown->dialog#settle input->dialog#settle keydown.meta+enter->dialog#submit keydown.ctrl+enter->dialog#submit turbo:before-cache@document->dialog#close",
     **local_assigns.fetch(:data, {}) } do %>
   <div class="modal-box flex flex-col gap-3 <%= local_assigns[:width] || "sm:max-w-2xl" %>">
     <div class="flex items-start gap-2">

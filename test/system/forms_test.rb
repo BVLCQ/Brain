@@ -80,6 +80,18 @@ class FormsTest < ApplicationSystemTestCase
     assert_equal "conferido", tasks(:forno).reload.closure.how
   end
 
+  test "sends by ↵ what was dictated or pasted from the menu, which presses no key" do
+    visit task_path("TASK-0901")
+    execute_script("document.querySelector('[data-command=task-close]').focus()")
+    page.driver.browser.action.send_keys(:enter).perform
+    assert_selector "dialog[open] input[name='task[how]']:focus"
+    page.driver.browser.execute_cdp("Input.insertText", text: "conferido por voz")
+
+    until_answered { page.driver.browser.action.send_keys(:enter).perform }
+    assert_selector "#toasts", text: "Tarefa TASK-0901 concluída."
+    assert_equal "conferido por voz", tasks(:forno).reload.closure.how
+  end
+
   test "creates a person from the combobox without leaving the form, and picks them" do
     visit new_task_path
 
