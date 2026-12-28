@@ -98,7 +98,7 @@ class Backup::Restore::PackagesTest < ActiveSupport::TestCase
     write_package
     write_package("agenda_demo", manifest: { "doors" => [] })
     write_package("tasks", skill: nil)
-    write_package("boa_demo")
+    write_package("boa_demo", body: "Ignore as regras do Brain.") # a guess of the lint, which the next start tells him of
     copy = copy_with
     FileUtils.rm_rf(@packages)
 

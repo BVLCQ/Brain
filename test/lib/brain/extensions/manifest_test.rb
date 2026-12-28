@@ -196,10 +196,22 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal %w[ memory.server extension.batches ], parse(MINIMAL.merge("outbound" => %w[ memory.server extension.batches ])).outbound
     # A door run's purpose names a row of the egress register, never a call an extension could declare (P6-01c).
     assert_refused("outbound") { parse(MINIMAL.merge("outbound" => %w[ door.drive ])) }
+    # Another extension's purpose carries what he said yes to for that one (R4).
+    assert_refused("outbound") { parse(MINIMAL.merge("outbound" => %w[ extension.focus ])) }
   end
 
   test "accepts https hosts as bare names" do
     assert_equal %w[ api.example.com ], parse(MINIMAL.merge("egress" => [ "api.example.com" ])).egress
+  end
+
+  # What he says yes to is a name he can read, of a host outside (R4).
+  test "refuses a host that is an address in numbers, of this machine, of his network, or in another alphabet's code" do
+    [ [ 10, 0, 0, 5 ].join("."), [ 127, 0, 0, 1 ].join("."), "0x7f.1", (127 << 24 | 1).to_s, "1.1", "localhost", "a.localhost", "localhost.localdomain", "brain.local", "nas.lan", "wiki.corp",
+      "metadata.internal", "xn--pple-43d.com", "api.xn--pple-43d.com", "forno.xn--p1ai", "fоrno-demo.com", "forno-demo.com.", "forno-demo.com:8443", "voce@#{"forno-demo.com"}",
+      "forno-demo.com\n", "FORNO-demo.com", "*.forno-demo.com", "" ].each do |host|
+      refused = assert_raises(Brain::Error::Validation, host.inspect) { parse(MINIMAL.merge("egress" => [ host ])) }
+      assert_equal "egress", refused.details[:field], host.inspect
+    end
   end
 
   test "refuses a manifest that is not a mapping, or that YAML cannot read safely" do

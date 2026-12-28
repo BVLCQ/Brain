@@ -62,9 +62,14 @@
         <span class="status status-warning mt-1 shrink-0" aria-hidden="true"></span>
         <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
           <p class="text-xs"><%= error.fix == :turn_on ? theirs(error.message) : error.message %></p>
+          <% if error.fix == :package %>
+            <p class="text-xs text-muted" data-extension-kept><%= t("extensions.errors.package_kept") %></p>
+          <% end %>
           <%= render "configurations/extensions/fix", card:, error: %>
         </div>
       </div>
     <% end %>
+
+    <%= render "configurations/extensions/doubts", doubts: card.doubts, on: card.on if card.doubts.any? %>
   </div>
 </article>

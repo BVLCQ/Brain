@@ -9,7 +9,7 @@ class Extension::Permissions
   end
 
   def lines
-    lines = [ reads, records, doors, routines, connections, skills ].compact
+    lines = [ sensitive, reads, records, doors, routines, connections, skills ].compact
     lines.any? ? lines : [ t(:nothing) ]
   end
 
@@ -19,12 +19,23 @@ class Extension::Permissions
     t(:skills, count: names.size, names: names.to_sentence) if names.any?
   end
 
+  # What a package says it reads of what he wrote or said to somebody, first and by itself (R6); nil when none does.
+  def sensitive
+    t(:sensitive, scopes: labels(sensitive_scopes)) if sensitive_scopes.any?
+  end
+
   private
     def reads
-      if (scopes = @manifests.flat_map(&:reads).uniq).any?
-        t(:reads, scopes: scopes.map { scope_label(it) }.uniq.to_sentence)
-      end
+      scopes = @manifests.flat_map(&:reads).uniq - sensitive_scopes
+      t(:reads, scopes: labels(scopes)) if scopes.any?
     end
+
+    def sensitive_scopes
+      packages = @manifests.select { Brain::Extensions.registry.packages.key?(it.name) }
+      packages.flat_map(&:reads).uniq.select { Brain::Extensions::Declarative::Package::SENSITIVE.include?(it.split(".").first) }
+    end
+
+    def labels(scopes) = scopes.map { scope_label(it) }.uniq.to_sentence
 
     # A scope of the Core (`tasks`, `planning.read`) by its name, or another extension's records (`processes.process`)
     # by that extension's title.

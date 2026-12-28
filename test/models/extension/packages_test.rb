@@ -44,6 +44,19 @@ class Extension::PackagesTest < ActiveSupport::TestCase
     end
   end
 
+  test "says first, by itself, that a package reads what is most his, and never turns that one on straight from its switch" do
+    write_package("vitrine_demo", skill: nil, manifest: { "reads" => %w[ tasks originals transcripts memory.read ] })
+    write_package("balcao_demo", skill: nil, manifest: { "reads" => %w[ tasks shifts ] })
+
+    with_packages do
+      activation = Extension::Activation.new("vitrine_demo")
+      assert_equal [ false, true ], [ activation.immediate?, Extension::Activation.new("balcao_demo").immediate? ]
+      assert_equal [ "Atenção, lê o que é mais seu: os documentos originais, as transcrições das reuniões e a memória", "Lê tarefas" ], activation.permissions
+      assert_equal [ "Lê tarefas e os turnos" ], Extension::Activation.new("balcao_demo").permissions
+      assert_nil Extension::Permissions.new([ Brain::Extensions.registry.manifest("focus") ]).sensitive
+    end
+  end
+
   test "undoes a turning off by his hand while the text is the one he was shown, and by nobody else" do
     write_package
     with_packages do

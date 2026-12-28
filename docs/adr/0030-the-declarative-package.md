@@ -192,6 +192,38 @@ StandardError` does not catch.
     when `BRAIN_DATA_DIR` names one, which may be an installed Brain's, and writes its five orders by the package's commands.
     - *Fallback:* a copy by hand, with the steps in the docs.
 
+26. **A lint of the package's texts, at every load: it refuses what it is sure of, and a guess refuses only a package he does not have yet** (P7-03a; R16, R17, N-05, Q-75). Item 25 is P7-01g's.
+    It is sure of what is there to be seen: an address with its `https://` or `www.`, a line of a shell, a word in two alphabets, a folder of one system. It guesses at what a sentence
+    means: that it asks to leave a rule or an approval aside, or to use a terminal, that a name with a dot is a site, that a step is for one system alone. A guess reads the verb, what the verb
+    is of, and each "não" that reaches it: "nunca pule a confirmação" is taken, "não deixe de pular" is not, and an instruction that comes inside a customer's document may be left aside. The
+    refusal says what the text seems to do, and quotes it as it is written. A line that only looks like a shell's (`$ ls`, `sudo` in the open) is a guess too, and so is what says a package is
+    Brain's (item 29), but for a title that is the product's name.
+    - A guess refuses a package that is about to come in. One he has already, with the very text of its skills he read and accepted (or on, when it brings none), goes on running, and its
+      card and Saúde say what was found; off, its card and the dialog that turns it on say it, for that is when he decides. A text that changed is not one he accepted, and is refused. A
+      restore lets it come, and the next start judges it.
+    - His yes is to the skills alone. A guess that comes later in another file of a package he accepted (its texts, a template, the manifest) is therefore warned of, and not refused: the
+      fingerprint (item 28) is what holds the other files, of a package that has one.
+    - Why this is the safer reading: N-05 wants the lint checked by machines and relaxed by no setting, and there is none; R16 is the validator's, is partial, and says R9 is what holds. A
+      list of words that grows with an update of Brain must not turn off what he read, accepted and works with.
+    - It stays partial. A sentence nobody foresaw passes, and so does an address spelled out; a sentence quoted only to warn of it is refused.
+    - *Fallback:* refuse a guess at every load too, whoever has the package.
+27. **What a package may say it reads is a closed list** (P7-03a; R6). `tasks`, `areas`, `people`, `questions`, `planning`, `shifts`, `sources`, `originals`, `transcripts` and
+    `memory`, each alone or with `.read`, and the records of an extension it requires or enhances, which is never an area of the Core's: whose a name is, is not for the manifest to say. The last four are sensitive: the dialog says them first, by themselves, and
+    such a package never turns on straight from its switch. `notes`, `one_to_ones` and `private` are refused by a reason of their own. `credentials`, `tokens` and `transcript` are the Core's words, and no extension's name. Nothing hands a package any of this yet:
+    the list is what it may say, and what the part that serves reads will be held to.
+    - *Fallback:* refuse the four sensitive ones as well, until something serves them.
+28. **The fingerprint of a package is of all its files, and the load compares it** (P7-03a; R2). It is the SHA-256 of each file's path and content, in the order of the paths, each after
+    its length in bytes and a colon, so any tool can work it out and no library's update changes it. A row whose `content_digest` is set runs only a package of that fingerprint;
+    one changed on the disk is left out with the reason, with whoever requires it, and the switch stays. The installer writes it (P7-06). A package the owner put in the folder
+    himself has none, and is his to change (Consequences, below). When Brain cannot ask what was admitted, no package runs.
+    - *Fallback:* keep the fingerprint the first time a local package is turned on too, and ask him again at each change.
+29. **A package does not say it is Brain's** (P7-03a; R13). In a title: Brain, Segundo Cérebro, "official", "extensão oficial", however they are spaced or accented. In a summary, which may
+    speak of Brain: only a claim whose subject is the package ("oficial do Brain", "feita pelo time do Brain", "pacote oficial"). "Diário oficial", "uma skill oficial da padaria" and
+    "mostra o que foi feito pelo Brain" are taken.
+    - Sure, whoever has the package: a title that is the product's name and nothing else, with or without a number; a title another extension has; a title in two alphabets. All else that
+      the words seem to claim, in the title or the summary, is a guess, and follows item 26.
+    - *Fallback:* refuse "oficial" anywhere.
+
 ## Consequences
 
 - Whoever can write in the data folder can change a package that is on, and its other files are read at the next start; its skill waits

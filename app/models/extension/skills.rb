@@ -62,6 +62,11 @@ class Extension::Skills
       end
     end
 
+    # The fingerprint of a declarative package's skills, loaded or not.
+    def token(package)
+      Offer.new(extension: package.name, title: package.manifest.title, origin: "declarative", prompts: package.skills.map { sent(it) }).token
+    end
+
     # The skills of the extensions that ship with Brain and are on, by extension: what the catalog answers `brain skill
     # install` with, by name. With `tokens`, only those he said yes to.
     def official(tokens = nil)

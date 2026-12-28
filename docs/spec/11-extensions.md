@@ -425,6 +425,18 @@ to R1 and R5 (§8).
 | R16 | Skill lint: no URLs outside the declared hosts, no shell instructions, no request to ignore the contract. This is partial; R9 is the real limit. | validator |
 | R17 | OS-agnostic (N-10): no OS paths, shells or platform switches in a distributed extension; official extensions pass their suites on macOS, Linux and Windows. | validator, CI matrix |
 
+What holds each rule today, by file and test, and what is still to be built, is the table of
+[`P7-03.md`](../plan/checklists/P7-03.md). Since P7-03a:
+
+- **R2** A package admitted with a `content_digest` runs only while its files have that fingerprint; changed on the disk, it is left out at the next start with the reason, and the switch stays.
+- **R4** `egress` takes names of hosts on the internet alone: no address in numbers, no name of this machine or of a local network, no `xn--`. `outbound` never names another extension's
+  purpose. `extension.<name>` is closed in every state of the extension until its consent is built (P7-03b). No `Outbound` URL carries a user or a password.
+- **R6** A package's `reads` is a closed list ([ADR-0030](../adr/0030-the-declarative-package.md) item 27), which no `requires` or `enhances` opens: sources, originals, transcripts and memory are said first in the dialog; notes, one-to-ones and private items are refused.
+- **R8** A memory slot's key goes only to the port of the address he chose, too. A redirect to another host, port or scheme takes along `Accept` and `User-Agent` alone, and a header of two lines is refused without repeating it.
+- **R13** A title that is Brain's name is refused. One that seems to claim it is Brain's, or a summary that does, is a guess, treated as R16's are (item 29).
+- **R16**, **R17** The lint runs at every load. It refuses what it is sure of (an address, a line of a shell, a folder of one system). What it guesses at from a sentence refuses a package he does not
+  have yet, and only warns of one he has with the very text he accepted: in Saúde, on its card, and in the dialog that turns it on (item 26).
+
 ## 7. The declarative runtime
 
 - **Records** are `ExtensionRecord` rows: a JSON document validated against the extension's schema, with a code from
@@ -450,7 +462,7 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
 - Its YAML is plain data: no anchor, alias, tag, merge, repeated key, second document or number that is none, at most 16
   levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors`, `egress` or
   `outbound` that nothing yet holds it to.
-- `requires`, `enhances`, `requires_capability`, `reads` and `routines` have at most 32 items each.
+- `requires`, `enhances`, `requires_capability`, `reads` and `routines` have at most 32 items each, and `reads` names only what §6 lists.
 - A name is refused when a loaded or a native extension, an area of the Core's commands or tools, a constant or a root of
   the Core's texts has it, or an address of the Core's; so are the title of another extension, compared by letters and digits alone, a title in
   more than one alphabet, and a skill's name already taken. A skill with an `argument` is refused until a package needs one.

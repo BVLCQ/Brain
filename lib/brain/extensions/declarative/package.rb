@@ -17,31 +17,51 @@ module Brain
         # What `declarative` lists.
         PARTS = %w[ skills records commands templates screens ].freeze
 
-        SCOPE = /\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?\z/
+        # What of the Core a package may say it reads (R6): an area, or `<area>.read`. Those of SENSITIVE are said apart, before
+        # the rest (Extension::Permissions); those of NEVER are in no distributed extension's reach. The records of another
+        # extension are `<extension>.<record>`, of one it requires or enhances.
+        SENSITIVE = %w[ sources originals transcripts memory ].freeze
+        READS = (%w[ tasks areas people questions planning shifts ] + SENSITIVE).freeze
+        NEVER = %w[ notes one_to_ones private ].freeze
+        SCOPE = /\A([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?\z/
+        # What says that a package is Brain's own (R13). Only a title that is the product's name and nothing else is sure to; the rest is
+        # a guess at what it means, as the lint's are: the name beside other words, or a claim. In a summary, which may well speak
+        # of Brain, only a sentence whose subject is the package claims anything: "mostra o que foi feito pelo Brain" does not.
+        PRODUCT = /(?:brain(?!storm)|segundo[\W_]*cerebro)/
+        OFFICIAL = /ofici(?:al|ais)\b(?! d[aeo]s? (?!#{PRODUCT}))/
+        ITSELF = /(?:extens(?:ao|oes)|pacote|plugin|skill|extension|package)/
+        THE_PACKAGE = /(?:\A|[.;:!?] )(?:(?:e|is|foi|esta|este|isto|a|o|uma?|this|the|an?|#{ITSELF}) )*/
+        POSING = {
+          "title" => /#{PRODUCT}|\bofficial\b|\b#{ITSELF}[\W_]*#{OFFICIAL}/,
+          "summary" => /#{THE_PACKAGE}(?:#{OFFICIAL}|official (?:#{PRODUCT}|#{ITSELF})|(?:feit|criad|mantid|aprovad|verificad)[ao] (?:pel[oa]|por) (?:(?:time|equipe) d[aeo] )?#{PRODUCT}|(?:made|built|approved|verified|maintained) by (?:the )?#{PRODUCT})/
+        }.freeze
+        ITS_NAME = /\A[\W_]*#{PRODUCT}[\W_\d]*\z/
         TITLE_MAX = 60
         TEXT_MAX = 300
         LIST_MAX = 32
         LISTS = %w[ requires enhances requires_capability reads routines ].freeze
-        # Those a title may be written in, one at a time; every other one counts as one more. Japanese and Korean use several.
-        ALPHABETS = [ /\p{Latin}/, /\p{Greek}/, /\p{Cyrillic}/, /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/ ].freeze
 
         # `routines` are the commands Brain runs by itself in Auto-sync's round, by the routine's name; `texts` the package's words.
         # `screens` is nil for a package with no page.
-        attr_reader :manifest, :skills, :types, :commands, :templates, :screens, :routines, :texts
+        # `digest` is of every file, in the order of their names: each name and each content, after its length in bytes and a colon.
+        # `doubts` are what the lint guessed at and let by, each a Refused that says it.
+        attr_reader :manifest, :skills, :types, :commands, :templates, :screens, :routines, :texts, :digest, :doubts
 
         class << self
-          # `reserved` is what is taken already (Reserved).
-          def read(dir, reserved:)
+          # `reserved` is what is taken already (Reserved). `known` answers, of a package, whether he has it already with these very
+          # texts: only then does a guess of the lint let it by.
+          def read(dir, reserved:, known: ->(_package) { false })
             folder = Pathname(dir).basename.to_s
             Declarative.refuse :package_folder_name unless Declarative.name?(folder)
 
-            new(folder, Files.read(dir), reserved)
+            new(folder, Files.read(dir), reserved, known)
           end
           private :new
         end
 
-        def initialize(folder, texts, reserved)
+        def initialize(folder, texts, reserved, known)
           @files = texts
+          @digest = "sha256:#{Digest::SHA256.hexdigest(texts.sort.flatten.map { "#{it.bytesize}:#{it}" }.join)}"
           document = StrictYaml.load(texts.fetch(MANIFEST) { refuse :package_manifest_missing }, file: MANIFEST)
           refuse :manifest_not_mapping unless document.is_a?(Hash)
 
@@ -60,6 +80,7 @@ module Brain
           @screens = screens_of(declared)
           @routines = routines_of(document.fetch("routines", []))
           give_words
+          judge_texts(known)
           freeze
         end
 
@@ -82,14 +103,20 @@ module Brain
             refuse :package_text, key: "title", limit: TITLE_MAX unless line?(manifest.title, TITLE_MAX)
             refuse :package_text, key: "summary", limit: TEXT_MAX unless manifest.summary.nil? || line?(manifest.summary, TEXT_MAX)
             refuse :package_title_taken if reserved.title?(manifest.title)
-            refuse :package_mixed if mixed?(manifest.title)
-            refuse :package_reads unless manifest.reads.all? { SCOPE.match?(it) }
+            refuse :package_mixed if Declarative.mixed?(manifest.title)
             LISTS.each { |list| refuse :package_list, key: list, limit: LIST_MAX if manifest.public_send(list).size > LIST_MAX }
+            manifest.reads.each { judge_scope(it, reserved) }
           end
 
-          # Letters of two alphabets in one title (a Cyrillic `Р` among Latin ones): it would read as another extension's.
-          def mixed?(title)
-            title.scan(/(?!\p{Common})\p{L}/).map { |letter| ALPHABETS.index { it.match?(letter) } }.uniq.many?
+          # What is before the dot says whose it is: an area of the Core's has no records to name, whatever the manifest says it
+          # requires or enhances.
+          def judge_scope(scope, reserved)
+            area, part = scope.match(SCOPE)&.captures
+            refuse :package_reads_never, key: scope if NEVER.intersect?([ area, part ])
+
+            own = READS.include?(area) && [ nil, "read" ].include?(part)
+            others = part && READS.exclude?(area) && !reserved.core?(area) && [ manifest.requires, manifest.enhances ].any? { it.key?(area) }
+            refuse :package_reads, key: Declarative.quote(scope) unless own || others
           end
 
           # The skills it lists are the files it brings, no more and no fewer: nothing lies in the folder unsaid.
@@ -173,6 +200,26 @@ module Brain
             @texts = wanted.any? ? Texts.read(StrictYaml.load(@files.fetch(Texts::FILE), file: Texts::FILE), name, wanted) : {}
             types.each { it.texts = texts.dig("records", it.name) }
             templates.each { it.label = texts.dig("templates", it.name) }
+          end
+
+          # What the package's texts may not ask, name nor claim (R13, R16, R17). A guess may be wrong, and refuses a package that is about to go
+          # on, not one he has already.
+          def judge_texts(known)
+            found = skills.flat_map { |skill| Lint.skill("#{skill.description}\n\n#{skill.body}").map { [ it, { key: skill.name } ] } }
+            found += @files.flat_map { |file, text| Lint.file(text).map { [ it, { file: } ] } } + posing
+            sure, guesses = found.partition { |finding, _| finding.sure }.map { |all| all.map { |finding, where| Refused.new(finding.reason, field: "package", near: Declarative.quote(finding.near), **where) } }
+
+            @doubts = guesses.freeze
+            refused = sure.first || (guesses.first unless guesses.empty? || known.call(self))
+            raise refused if refused
+          end
+
+          # The title is read with the letters set apart one by one ("B.r.a.i.n") as the word they make.
+          def posing
+            title = Folded.new(manifest.title).text.gsub(/(?<=\b\p{L})[^\p{L}\p{N}]+(?=\p{L}\b)/, "")
+            named = Lint::Finding.new(:package_posing, manifest.title, ITS_NAME.match?(title)) if POSING["title"].match?(title)
+            claimed = Lint.found(:package_posing, Folded.new(manifest.summary.to_s, flow: true), POSING["summary"], sure: false)
+            { "title" => named, "summary" => claimed }.compact.map { |key, finding| [ finding, { key: } ] }
           end
 
           # The names of the files of a folder of the package, in order.

@@ -5,6 +5,9 @@ module Brain
       # asked while the package is judged, before anything of it is registered, so a clash leaves the package out with a
       # reason in plain words instead of an error halfway through its registration.
       class Reserved
+        # Names of what is his that no constant nor text of the Core's goes by.
+        HIS = %w[ credentials tokens transcript ].freeze
+
         def initialize(registry)
           @registry = registry
         end
@@ -12,10 +15,10 @@ module Brain
         # The name of an extension that is loaded, or of a native one in its folder, loaded or not; an area of the Core's
         # commands or tools, whose names the package's own would take; a constant of the Core's (`task`); the root of a
         # family of the Core's texts (`tasks`); an address of the Core's (`tarefas`), under which its commands would be.
-        def name?(name)
-          !@registry.manifest(name).nil? || native?(name) || Points::CORE_COMMAND_AREAS.include?(name) || Points::CORE_TOOL_AREAS.include?(name) ||
-            constants.include?(name.camelize) || I18n.exists?(name, I18n.default_locale) || worded?(name) || Nav.core_path?("/#{name}")
-        end
+        def name?(name) = extension?(name) || cores?(name)
+
+        # Whether what goes by the name is the Core's, and no extension's.
+        def core?(name) = !extension?(name) && cores?(name)
 
         # The title of an extension that came with Brain, or of a native one, by its letters and digits alone: a card with
         # a hyphen, a space or an accent more would pass for it.
@@ -33,6 +36,13 @@ module Brain
         def record?(name) = @registry.entries(:record_type).any? { it.key == name }
 
         private
+          def extension?(name) = !@registry.manifest(name).nil? || native?(name)
+
+          def cores?(name)
+            HIS.include?(name) || Points::CORE_COMMAND_AREAS.include?(name) || Points::CORE_TOOL_AREAS.include?(name) ||
+              constants.include?(name.camelize) || I18n.exists?(name, I18n.default_locale) || worded?(name) || Nav.core_path?("/#{name}")
+          end
+
           # What the Core says in every form stands beside the forms of each package (`forms.now`), whose words would take its place. A
           # package read before in this process left its own there, and its name with them.
           def worded?(name) = I18n.exists?("forms.#{name}", I18n.default_locale) && !I18n.exists?("extension_packages.#{name}", I18n.default_locale)

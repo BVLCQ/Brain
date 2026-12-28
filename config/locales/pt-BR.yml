@@ -1004,6 +1004,11 @@ pt-BR:
         people: "pessoas"
         questions: "perguntas"
         planning: "o planejamento"
+        shifts: "os turnos"
+        sources: "o que foi lido das suas fontes"
+        originals: "os documentos originais"
+        transcripts: "as transcrições das reuniões"
+        memory: "a memória"
     refusals:
       door_foreign: "Extensão %{extension}: a porta '%{door}' não é de uma extensão desta cadeia. Nada foi ligado."
       manifest_unreadable: "Manifesto de extensão ilegível (%{reason})."

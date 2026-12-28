@@ -54,6 +54,13 @@
       </div>
       <% end %>
 
+      <% @activation.doubts.each do |title, doubts| %>
+        <div class="flex flex-col gap-2 rounded-box border border-warning/50 p-3">
+          <p class="text-sm font-medium"><%= t("configurations.extensions.activations.new.doubts", title:) %></p>
+          <%= render "configurations/extensions/doubts", doubts:, on: false %>
+        </div>
+      <% end %>
+
       <% if @activation.skills.any? %>
         <div class="flex flex-col gap-2 rounded-box border border-warning/50 p-3" data-extension-skills-shown>
           <p class="text-sm font-medium"><%= t("configurations.extensions.activations.new.skills") %></p>

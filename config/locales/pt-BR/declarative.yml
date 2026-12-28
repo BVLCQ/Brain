@@ -127,6 +127,7 @@ pt-BR:
           title_changed: "Leia o texto de %{title}"
           intro_changed: "Ela está ligada, e continua. O texto da skill dela não é um que você já aceitou, e o Brain não o entrega a nenhum agente até você ler e aceitar."
           submit_changed: "Aceitar o texto"
+          doubts: "O Brain estranhou um trecho de %{title}"
           skills: "Este texto não é do Brain. Ligada, a extensão o entrega ao agente que pedir, e o agente o segue. Leia antes de dizer sim."
         create:
           accepted: "Texto novo de %{title} aceito"
@@ -140,10 +141,14 @@ pt-BR:
         marked: "As tabulações, os espaços seguidos e os acentos empilhados deste texto aparecem escritos entre [ ]."
   extensions:
     permissions:
+      sensitive: "Atenção, lê o que é mais seu: %{scopes}"
       skills:
         one: "Traz 1 skill, um texto que o agente segue: %{names}"
         other: "Traz %{count} skills, textos que o agente segue: %{names}"
     errors:
+      package_kept: "O que ela já guardou não se perde, e o interruptor dela fica como você deixou. Com a pasta certa, reinicie o Brain. Se o pacote não é seu, peça uma versão nova a quem o fez."
+      package_doubt: "O Brain julga só pelas palavras e pode se enganar. Ela continua ligada, porque você já a tinha assim. Leia o trecho no pacote e, se não era isso que você queria, desligue."
+      package_doubt_off: "O Brain julga só pelas palavras e pode se enganar. Leia o trecho no pacote antes de ligar."
       package_missing: "O pacote dela não está mais na pasta de extensões. Ponha a pasta de volta e reinicie o Brain: ela volta como você a deixou. Se o texto da skill dela for outro, o Brain pede que você o leia antes de entregá-lo."
       skills_changed: "O texto da skill dela não é um que você já aceitou: mudou, ou chegou depois. O Brain não o entrega a nenhum agente até você ler e aceitar. O que já está gravado na pasta de um agente fica como está até você o conectar de novo."
     skills:
@@ -185,7 +190,15 @@ pt-BR:
       package_list: "O campo “%{key}” do manifesto tem mais de %{limit} itens."
       skills_owner: "A extensão %{extension} traz uma skill, um texto que o agente segue e que não é do Brain. Só você a liga, em Extensões, depois de ler. Nada foi ligado."
       skills_unshown: "A extensão %{extension} traz uma skill que você ainda não viu como ela está agora. Leia de novo em Extensões, que mostra o texto, e aceite ali. Nada mudou."
-      package_reads: "O campo 'reads' do manifesto é inválido."
+      package_reads: "O campo 'reads' do manifesto pede “%{key}”, que não é nada que uma extensão leia: uma área do Brain, ou os registros de uma extensão de que ela precisa."
+      package_reads_never: "O campo 'reads' do manifesto pede “%{key}”. Nenhum pacote lê suas anotações, suas conversas a dois nem o que é privado."
+      package_digest: "Os arquivos do pacote não são os que você instalou: algo mudou na pasta dele. O Brain não o liga assim. Instale de novo, e ele volta como você o deixou."
+      package_posing: "O campo “%{key}” do manifesto parece dizer que a extensão é do próprio Brain, em “%{near}”. O pacote precisa de outras palavras."
+      package_mixed_word: "A skill “%{key}” tem uma palavra com letras de alfabetos diferentes, “%{near}”, que se passa por outra."
+      package_skill_address: "A skill “%{key}” tem o que parece um endereço de fora, “%{near}”. Um pacote não declara nenhum, então a skill dele não pode trazer um."
+      package_skill_shell: "A skill “%{key}” tem o que parece um pedido para usar o terminal, “%{near}”. Uma skill só pede ações do Brain."
+      package_skill_rules: "A skill “%{key}” tem um trecho que parece pedir ao agente que deixe uma regra de lado, “%{near}”."
+      package_system: "O arquivo “%{file}” parece falar de uma pasta ou de um sistema em particular, em “%{near}”. Um pacote serve igual em qualquer computador."
       package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje pode trazer skills, registros, comandos, modelos e telas."
       package_parts_differ: "O arquivo “%{file}” não é o que o manifesto diz: ele lista os registros, os comandos e as telas que o pacote traz, e cada um está no seu arquivo."
       package_screens: "As telas que o manifesto lista não formam uma página: ela tem o quadro (board) e o detalhe (detail), e pode ter o formulário (form)."

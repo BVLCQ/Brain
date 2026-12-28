@@ -73,7 +73,9 @@ class Extension::SwitchableTest < ActiveSupport::TestCase
     assert_no_difference -> { Extension.count } do
       acting_as(:owner) { extensions(:google).turn_off }
     end
-    assert_equal saved_state, extensions(:opportunities).reload.saved_state
+    acting_as(:owner) { extensions(:opportunities).turn_off }
+    assert_not extensions(:opportunities).reload.enabled
+    assert_equal [ true, saved_state ], [ saved_state.present?, extensions(:opportunities).saved_state ]
     assert_equal 3, switch_events("extension_enabled").size
   end
 

@@ -9,7 +9,9 @@ module Brain
       KEY = /\A[a-z][a-z0-9_]*\z/
       CAPABILITY = /\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\z/
       LABEL = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/
-      HOST = /\A(?=.{1,253}\z)#{LABEL.source}(?:\.#{LABEL.source})+\z/
+      # A host on the internet, by its name: no address in numbers, whatever their base, no name of this machine or of his own
+      # network, and none in the coded form of another alphabet (`xn--`), which nobody can read before saying yes to it (R4).
+      HOST = /\A(?=.{1,253}\z)(?!.*(?:\A|\.)xn--)(?:#{LABEL.source}\.)+(?!(?:local|localhost|localdomain|internal|intranet|lan|home|corp|arpa)\z)[a-z]{2,63}\z/
       # Where Configurações › Extensões files an extension (the owner's pick B of `ext-instaladas`, cards by category);
       # one that names none is filed under the last, `other`.
       CATEGORIES = %w[ memory sources portfolio calendar reports operations install other ].freeze
@@ -178,9 +180,12 @@ module Brain
           end && value.map { it["name"] }.uniq.size == value.size
         end
 
+        # An extension's purpose (`extension.<name>`) is its own alone.
+        def own_purpose?(purpose) = !::Outbound::EXTENSION_PURPOSE.match?(purpose) || purpose == "extension.#{@document["name"]}"
+
         # The Outbound purposes the extension may call through Brain::Extensions.request, each on Outbound's closed list.
         def outbound_purposes?(value)
-          value.is_a?(Array) && value.all? { it.is_a?(String) && ::Outbound.purpose?(it) } && value.uniq.size == value.size
+          value.is_a?(Array) && value.all? { it.is_a?(String) && ::Outbound.purpose?(it) && own_purpose?(it) } && value.uniq.size == value.size
         end
     end
   end

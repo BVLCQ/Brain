@@ -90,7 +90,8 @@ module Backup::Restore::Packages
 
         root.mkpath(mode: 0o700)
         Declarative.folders(root)
-        Declarative::Package.read(from, reserved: Declarative::Reserved.new(registry))
+        # A guess of the lint keeps no package from coming: the start that follows judges it, with its row in place, and says so.
+        Declarative::Package.read(from, reserved: Declarative::Reserved.new(registry), known: ->(_package) { true })
         Brain::Updater::Durable.new.then { it.tree(from); it.rename(from, root.join(name)) }
         :came
       rescue Brain::Extensions::Refused

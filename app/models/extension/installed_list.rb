@@ -6,9 +6,9 @@
 # listed on Modo desenvolvedor instead.
 class Extension::InstalledList
   # `immediate` says whether its switch acts at once, or opens the dialog that shows first what turning it on or off
-  # does (`ext-cadeia`, `ext-desligar`).
+  # does (`ext-cadeia`, `ext-desligar`). `doubts` are what the lint guessed at in one he has already, on or off.
   Card = Data.define(:name, :title, :summary, :category, :kind, :on, :turned_off_with, :requires, :enhances, :dependents,
-    :doors, :errors, :waiting, :immediate, :skills) do
+    :doors, :errors, :doubts, :waiting, :immediate, :skills) do
     def official?
       kind == "official"
     end
@@ -59,7 +59,7 @@ class Extension::InstalledList
         turned_off_with: (title_of(turned_off_with[name]) if turned_off_with[name] && @on.exclude?(name)),
         requires: links(manifest&.requires&.keys), enhances: links(manifest&.enhances&.keys),
         dependents: links(@manifests.values.select { it.requires.key?(name) }.map(&:name)),
-        doors: doors.select { it.extension == name }, errors: errors_of(name, manifest, row), waiting: waiting[name].to_i,
+        doors: doors.select { it.extension == name }, errors: errors_of(name, manifest, row), doubts: doubts_of(name), waiting: waiting[name].to_i,
         immediate: @on.include?(name) ? Extension::Deactivation.new(name, queue:).immediate? : Extension::Activation.new(name).immediate?,
         skills: (Extension::Permissions.new([ manifest ]).skills if manifest))
     end
@@ -99,6 +99,10 @@ class Extension::InstalledList
       if (left = @left_out[name]) then Error.new(message: left.message, fix: :package)
       else Error.new(message: I18n.t("extensions.errors.not_loaded"), fix: :update)
       end
+    end
+
+    def doubts_of(name)
+      Brain::Extensions.registry.packages[name]&.doubts.to_a.map(&:message)
     end
 
     def queue

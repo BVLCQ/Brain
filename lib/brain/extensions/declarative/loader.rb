@@ -10,8 +10,12 @@ module Brain
         # The card of the whole folder, when nothing of it was read. No package can have this name (Manifest::NAME).
         FOLDER_NAME = "pasta-de-pacotes"
 
-        def initialize(registry, root)
+        # `pins` answers the fingerprint each package was admitted with, by name; one with none is taken as it is.
+        # `known` answers whether he has a package already, with these very texts (Package.read).
+        def initialize(registry, root, pins: -> { {} }, known: ->(_package) { false })
           @registry = registry
+          @pins = pins
+          @known = known
           @root = Pathname(root)
           @reserved = Reserved.new(registry)
         end
@@ -19,13 +23,21 @@ module Brain
         # The outer `attempt` is for what no package is to blame for: the start goes on with none of them.
         def load
           attempt do
-            packages = settle(folders.filter_map { |dir| attempt(dir.basename.to_s) { Package.read(dir, reserved: @reserved) } })
+            packages = settle(folders.filter_map { |dir| attempt(dir.basename.to_s) { pinned(Package.read(dir, reserved: @reserved, known: @known)) } })
             order = resolver(packages).order
             packages.sort_by { order.index(it.name) }.each { register(it) }
           end
         end
 
         private
+          # One whose files are not those that were admitted does not run (R2), whoever changed them.
+          def pinned(package)
+            pin = (@admitted ||= @pins.call)[package.name]
+            Declarative.refuse :package_digest unless pin.nil? || pin == package.digest
+
+            package
+          end
+
           def folders = attempt { Declarative.folders(@root) } || []
 
           # What the block answers, or nil when it fails, whatever way: a stack that ends is no StandardError. What runs

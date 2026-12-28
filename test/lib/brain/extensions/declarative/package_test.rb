@@ -145,11 +145,62 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
   test "refuses a field of the wrong shape, as any manifest" do
     { "version" => "1", "requires_brain" => "três", "category" => "padaria", "requires" => { "Outra" => ">=1.0" }, "requires_capability" => [ "memory" ] }
       .each { |key, value| assert_refused(:manifest_invalid, write_package(manifest: { key => value }), key) }
-    [ [ "tasks", "../../etc" ], [ "Tasks" ] ].each { |value| assert_refused(:package_reads, write_package(manifest: { "reads" => value })) }
+    [ [ "tasks", "../../etc" ], [ "Tasks" ], [ "tasks.write" ], [ "memory.recall" ], [ "tudo" ], [ "processes.process" ], [ "tasks\n" ] ].each { |value| assert_refused(:package_reads, write_package(manifest: { "reads" => value }), value.inspect) }
 
     many = (1..33).map { "outra#{it}" }
     { "requires" => many.index_with(">=1.0"), "enhances" => many.index_with(">=1.0"), "requires_capability" => many.map { "#{it}.ler" }, "reads" => many }
       .each { |key, value| assert_refused(:package_list, write_package(manifest: { key => value }), key) }
+  end
+
+  # R6: his notes, his one-to-ones and what is private are in no package's reach, not even under a name another extension has.
+  test "refuses what no package may read, by a reason of its own, and takes each area there is" do
+    %w[ notes one_to_ones private notes.read private.nota ].each do |scope|
+      assert_refused(:package_reads_never, write_package(manifest: { "reads" => [ "tasks", scope ], "enhances" => { "notes" => ">=1.0", "private" => ">=1.0" } }), scope)
+    end
+    # Whose a name is, is for Brain to say: a manifest that enhances an area of the Core's opens nothing of it.
+    core = Brain::Extensions::Declarative::Package::READS
+    core.each do |area|
+      %w[ notes one_to_ones private ].each { |part| assert_refused(:package_reads_never, write_package(manifest: { "reads" => [ "#{area}.#{part}" ], "enhances" => { area => ">=1.0" } }), area) }
+      %i[ enhances requires ].each { |need| assert_refused(:package_reads, write_package("caso_demo", manifest: { "reads" => [ "#{area}.message" ], need.to_s => { area => ">=1.0" } }), area) }
+    end
+    %w[ credentials.key tokens.token transcript.line sources.transcripts conversations.message documents.original decisions.decision profile.phone inbox.item ].each do |scope|
+      assert_refused(:package_reads, write_package("vitrine_demo", manifest: { "reads" => [ scope ], "enhances" => { scope.split(".").first => ">=1.0" } }), scope)
+    end
+    assert_refused(:package_reads_never, write_package("balcao_demo", manifest: { "reads" => [ "loja_demo.private" ], "enhances" => { "loja_demo" => ">=1.0" } }))
+    assert_equal %w[ loja_demo.venda processes.process ], read(write_package("rota_demo", manifest: { "reads" => %w[ loja_demo.venda processes.process ], "enhances" => { "loja_demo" => ">=1.0", "processes" => ">=1.0" } })).manifest.reads
+
+    all = Brain::Extensions::Declarative::Package::READS
+    assert_equal all, read(write_package(manifest: { "reads" => all })).manifest.reads
+    all.each { |scope| assert I18n.exists?("extensions.permissions.scopes.#{scope}"), "#{scope} has no name of its own" }
+  end
+
+  test "refuses a title, or a summary, that says it is Brain's own" do
+    [ "Segundo Cérebro", "Segundo-cerebro da padaria", "Brain3", "Brain_", "Brains", "Braın", "B.r.a.i.n", "B r a i n", "Extensão-oficial", "Extensões  oficiais", "Brain", "Pedidos do BRAIN", "Bráin Pedidos", "Ｂｒａｉｎ", "Pedidos, extensão oficial", "Official Pedidos" ].each { |title| assert_refused(:package_posing, write_package(manifest: { "title" => title }), title) }
+    # Its name and nothing else is a fact, whoever has the package. What a name beside other words means, or a sentence, is a guess.
+    known = ->(title: "Pedidos", summary: "Os pedidos.") { read(write_package("caso_demo", manifest: { "title" => title, "summary" => summary }), known: ->(_package) { true }) }
+    [ "Brain", "BRAIN 3", "Segundo Cérebro", "B.r.a.i.n" ].each { |title| assert_equal :package_posing, assert_raises(Brain::Extensions::Refused, title) { known.(title:) }.reason }
+    [ "Pedidos do Brain", "Brains", "Extensão oficial" ].each { |title| assert_equal [ :package_posing ], known.(title:).doubts.map(&:reason), title }
+    assert_match(/O campo “summary” do manifesto parece dizer que a extensão é do próprio Brain, em “É a extensão oficial/, known.(summary: "É a extensão oficial para pedidos").doubts.sole.message)
+    [ "Diário oficial", "Brainstorm da padaria", "Extensão oficial da padaria" ].each { |title| assert_equal title, read(write_package(manifest: { "title" => title })).manifest.title }
+
+    [ "É a extensão oficial para pedidos", "Pacote oficial.", "Oficial do Brain", "Feita pelo time do Brain", "Made by Brain", "Lista os pedidos. Uma skill oficial do Brain.", "The official Brain extension", "Extensão criada pelo Brain" ].each { |summary| assert_refused(:package_posing, write_package("caso_demo", manifest: { "summary" => summary }), summary) }
+    [ "Mostra os pedidos no Brain.", "Lê o Diário oficial da cidade.", "Feita por marina-demo", "Mostra os registros mantidos pelo Brain.", "Revisa o que foi feito pelo Brain na semana.",
+      "Lista decisões aprovadas por Brain e por você.", "Uma skill oficial da padaria.", "É a extensão oficial dos pedidos" ].each { |summary| assert_equal summary, read(write_package("caso_demo", manifest: { "summary" => summary })).manifest.summary }
+    assert_match(/O campo “title” .* em “Brain3”/, assert_raises(Brain::Extensions::Refused) { read(write_package(manifest: { "title" => "Brain3" })) }.message)
+  end
+
+  test "has one fingerprint for the same files, wherever they are, and another for any byte that changes" do
+    write_package = -> { self.write_package(body: "Leia os pães de São João.") }
+    first = read(write_package.()).digest
+    assert_match(/\Asha256:\h{64}\z/, first)
+    assert_equal first, read(write_package.()).digest
+    texts = @packages.join("pedidos_demo").then { |dir| %w[ extension.yml mcp/prompts/pedidosdemo.md ].flat_map { [ it, dir.join(it).binread ] } }
+    assert_equal "sha256:#{Digest::SHA256.hexdigest(texts.map { "#{it.bytesize}:".b + it.b }.join)}", first, "what any tool would work out"
+    @packages.join("pedidos_demo/.DS_Store").write("x")
+    assert_equal first, read(@packages.join("pedidos_demo")).digest
+    assert_not_equal first, read(self.write_package(body: "Leia os pães de São João!")).digest
+    @packages.join("pedidos_demo/extension.yml").open("a") { it.write("# um\n") }
+    assert_not_equal read(write_package.()).digest, read(@packages.join("pedidos_demo").tap { |dir| dir.join("extension.yml").open("a") { it.write("# um\n") } }).digest
   end
 
   test "refuses a name that is no name, or not its folder's" do
@@ -218,8 +269,8 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
   end
 
   private
-    def read(dir)
-      Brain::Extensions::Declarative::Package.read(dir, reserved: Brain::Extensions::Declarative::Reserved.new(Brain::Extensions.registry))
+    def read(dir, **)
+      Brain::Extensions::Declarative::Package.read(dir, reserved: Brain::Extensions::Declarative::Reserved.new(Brain::Extensions.registry), **)
     end
 
     def assert_refused(reason, dir, message = nil)

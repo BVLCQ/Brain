@@ -1,0 +1,10 @@
+<%# What the lint guessed at in a package he has already, with what it means for him: on the card, and in the dialog that turns it on. %>
+<div class="flex items-start gap-2" data-extension-doubts>
+  <span class="status status-warning mt-1 shrink-0" aria-hidden="true"></span>
+  <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
+    <% doubts.each do |doubt| %>
+      <p class="text-xs"><%= doubt %></p>
+    <% end %>
+    <p class="text-xs text-muted"><%= t(on ? "extensions.errors.package_doubt" : "extensions.errors.package_doubt_off") %></p>
+  </div>
+</div>

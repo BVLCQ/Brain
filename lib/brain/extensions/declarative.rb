@@ -10,6 +10,8 @@ module Brain
       # What closes a quotation, or opens one: the marks Brain's sentences wrap a package's words in, and those that look
       # like them. An apostrophe is not one (“pão d'água”): Brain wraps no free text in it.
       MARKS = /["`“”„‟«»‹›＂″〝〞〟❝❞]/
+      # Those a title or a word may be written in, one at a time; every other one counts as one more. Japanese and Korean use several.
+      ALPHABETS = [ /\p{Latin}/, /\p{Greek}/, /\p{Cyrillic}/, /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/ ].freeze
 
       class << self
         attr_writer :root
@@ -21,7 +23,7 @@ module Brain
 
         # The updater's Core-only run (its migration and health check) reads no package, as it loads no native.
         def register(registry)
-          Loader.new(registry, root).load unless root.nil? || ENV["BRAIN_CORE_ONLY"] == "1"
+          Loader.new(registry, root, pins:, known:).load unless root.nil? || ENV["BRAIN_CORE_ONLY"] == "1"
         end
 
         # Every folder in the packages' folder, in name order, links to one too, which the reader refuses by name. The folder itself
@@ -35,6 +37,21 @@ module Brain
           []
         rescue SystemCallError
           refuse :package_root
+        end
+
+        # The fingerprint each package was admitted with, by name (R2): what the installer writes on its row. One he put in the
+        # folder himself has none. With no database yet there is no row to ask.
+        def pins
+          -> { ::Extension.table_exists? ? ::Extension.where(kind: "declarative").where.not(content_digest: nil).pluck(:name, :content_digest).to_h : {} }
+        end
+
+        # Whether he has a package already: the text of its skills is the one he read and accepted last (Extension::Skills), on or
+        # off since; one with no skill, which gave him nothing to read, is on.
+        def known
+          ->(package) do
+            row = ::Extension.find_by(kind: "declarative", name: package.name) if ::Extension.table_exists?
+            row.present? && (package.skills.any? ? ::Extension.accepted_skills([ row.name ])[row.name] == ::Extension::Skills.token(package) : row.enabled)
+          end
         end
 
         # Puts the package of a folder among the installed ones, in the place of the one of its name, and reads it again at once.
@@ -65,6 +82,11 @@ module Brain
         # break, and nothing that would end the quotation and let the rest read as Brain's own words.
         def line?(text, max)
           text.is_a?(String) && text.present? && text.length <= max && !text.match?(/[\t\r\n]/) && !text.match?(MARKS) && Cli::Terminal.clean(text) == text
+        end
+
+        # Letters of two alphabets in one text (a Cyrillic `Р` among Latin ones): it would read as another.
+        def mixed?(text)
+          text.scan(/(?!\p{Common})\p{L}/).map { |letter| ALPHABETS.index { it.match?(letter) } }.uniq.many?
         end
 
         def refuse(reason, **values)

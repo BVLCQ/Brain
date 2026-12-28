@@ -342,10 +342,13 @@ module Health::Checks
 
   # The declarative extensions' packages (N-03, spec/11 §7): an error for each one that is left out, with its reason, one
   # that he left on and whose package is gone among them (Extension::LeftOut). Its reason is `extension`, so the support
-  # bundle never names it.
+  # bundle never names it. And a warning for each that is on with something the lint guessed at (ADR-0030 item 26).
   def packages
-    Extension::LeftOut.all(Extension.switched_on).values.map do |left|
+    left_out = Extension::LeftOut.all(Extension.switched_on).values.map do |left|
       Finding.new(check: "#{left.name}.package", level: "erro", cause: left.message, reason: "extension", label: I18n.t("health.labels.package", name: left.title))
+    end
+    left_out + Brain::Extensions.registry.packages.slice(*Extension.on.pluck(:name)).values.select { it.doubts.any? }.map do |package|
+      Finding.new(check: "#{package.name}.package", level: "aviso", cause: package.doubts.map(&:message).join(" "), reason: "extension", label: I18n.t("health.labels.package", name: package.manifest.title))
     end
   end
 

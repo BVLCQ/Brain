@@ -2,7 +2,7 @@
 # chain in the order it turns on, with what is already on; the memory provider it replaces, which goes off first with
 # whatever requires it by name, and their pending Revisão items, counted (spec/11 §3, O-06); the permissions of what
 # turns on, summed (R3); and each door of the chain, asked the first time and restored after (O-07). A chain of one
-# that replaces nothing, asks no door and brings no package's skill turns on at once, from its switch.
+# that replaces nothing, asks no door, brings no package's skill, leaves the lint no doubt and reads nothing sensitive turns on at once, from its switch.
 class Extension::Activation
   # `off` marks a step that goes off before the chain turns on: the memory provider it replaces, and its dependents.
   Step = Data.define(:name, :title, :on, :off)
@@ -56,7 +56,7 @@ class Extension::Activation
   end
 
   def permissions
-    Extension::Permissions.new(turning_on.map { registry.manifest(it) }).lines
+    summary.lines
   end
 
   # The doors of what turns on: those the owner is asked about now, and those he consented to before, which come back
@@ -84,8 +84,13 @@ class Extension::Activation
     @changed ||= on? ? Extension::Skills.unread.select { it.extension == name } : []
   end
 
+  # What the lint guessed at in the packages that turn on, by their titles: he decides with it before him.
+  def doubts
+    @doubts ||= turning_on.filter_map { registry.packages[it] }.reject { it.doubts.empty? }.to_h { [ it.manifest.title, it.doubts.map(&:message) ] }
+  end
+
   def immediate?
-    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none?
+    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none? && doubts.none? && summary.sensitive.nil?
   end
 
   def title_of(other)
@@ -93,6 +98,10 @@ class Extension::Activation
   end
 
   private
+    def summary
+      @summary ||= Extension::Permissions.new(turning_on.map { registry.manifest(it) })
+    end
+
     def step(name, on:, off:)
       Step.new(name:, title: title_of(name), on:, off:)
     end
