@@ -20,8 +20,7 @@
     <% if card.moves.any? %>
       <div class="flex flex-wrap gap-1" data-card-controls>
         <% card.moves.each do |move| %>
-          <%= button_to move.command.path, params: move.params, class: "btn btn-ghost btn-xs h-auto min-h-6 max-w-full whitespace-normal wrap-anywhere",
-            form: { class: "contents" }, data: { command: "package-card-move", card_move: move.to, **(move.key ? row_hotkey_data(move.key) : {}) } do %><%= package_word(move.label) %><% end %>
+          <%= package_press move, package_word(move.label), command: "package-card-move", of_item: true, style: "btn-ghost btn-xs min-h-6" %>
         <% end %>
       </div>
     <% end %>

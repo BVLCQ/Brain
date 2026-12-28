@@ -10,8 +10,8 @@ module Brain
           MAX_CARDS = 250
           COLUMN_BYTES = 256.kilobytes
 
-          # `place` is what the page knows a column by: a number, never a word of the package's.
-          Column = Data.define(:place, :label, :count, :cards) do
+          # `place` is what the page knows a column by: a number, never a word of the package's. `records` are all of it, in its order.
+          Column = Data.define(:place, :label, :count, :records, :cards) do
             def more = count - cards.size
           end
 
@@ -24,11 +24,14 @@ module Brain
           end
 
           def columns
-            @columns ||= [ *type.moves.states.map.with_index { |state, place| column(state, place) }, *dropped ].then do |columns|
+            @columns ||= places.map { |column| column.with(cards: column.records.limit(limit).within(COLUMN_BYTES).to_a) }.then do |columns|
               there = Links.standing(columns.flat_map(&:cards).flat_map { it.linked.values })
               columns.map { |column| column.with(cards: column.cards.map { Card.new(it, screens, there:) }) }
             end
           end
+
+          # The column of a place, whole, for its list; nil when the board has no such one.
+          def column_at(place) = places.find { it.place == place }
 
           def empty? = counts.values.sum.zero?
 
@@ -40,23 +43,22 @@ module Brain
 
             def records = ::ExtensionRecord.of(type)
 
+            def places = [ *type.moves.states.map.with_index { |state, place| column(state, place) }, *dropped ]
+
             def column(state, place)
               kept = state == type.moves.start ? [ state, nil ] : state
-              Column.new(place:, label: type.state_label(state), count: counts[state], cards: first(records.where(state: kept), ended: type.moves.ended?(state)))
+              Column.new(place:, label: type.state_label(state), count: counts[state], records: in_order(records.where(state: kept), ended: type.moves.ended?(state)), cards: [])
             end
 
             def dropped
               left = counts.except(*type.moves.states)
-              Column.new(place: type.moves.states.size, label: nil, count: left.values.sum, cards: first(records.where(state: left.keys), ended: false)) if left.any?
+              Column.new(place: type.moves.states.size, label: nil, count: left.values.sum, records: in_order(records.where(state: left.keys), ended: false), cards: []) if left.any?
             end
 
             # In the order of the date the package names, those with none at the end; where nothing is left to do, the newest first.
-            def first(records, ended:)
-              if (order = screens.order)
-                date = Arel::Nodes::NamedFunction.new("json_extract", [ ::ExtensionRecord.arel_table[:document], Arel::Nodes.build_quoted("$.#{order}") ])
-                records = records.order(ended ? date.desc.nulls_last : date.asc.nulls_last)
-              end
-              records.order(id: ended ? :desc : :asc).limit(limit).within(COLUMN_BYTES).to_a
+            def in_order(records, ended:)
+              records = records.order(ended ? screens.day.desc.nulls_last : screens.day.asc.nulls_last) if screens.order
+              records.order(id: ended ? :desc : :asc)
             end
 
             def limit = [ PER_COLUMN, MAX_CARDS / (type.moves.states.size + 1) ].min

@@ -1,36 +1,45 @@
 module Brain
   module Extensions
     module Declarative
-      # The screens of a package, `screens.yml` (P7-01f, ADR-0030 items 20 to 22): a board of one type of record by its states, the
-      # detail of a record and the forms. The package says what goes where, by the names of its own fields and commands; every
-      # part it names is one of Brain's, drawn by the Core's views, and no word of a package is markup, an address or a selector.
+      # The screens of a package, `screens.yml` (P7-01f and P7-01g, ADR-0030 items 20 to 22 and 25): what its page opens with, a board of one
+      # type of record by its states, a timeline by one of its dates or a list; the detail of a record; and the forms. The package says what
+      # goes where, by the names of its own fields and commands; every part it names is one of Brain's, drawn by the Core's views, and no
+      # word of a package is markup, an address or a selector.
       #
-      # It is also what the Core calls for the page (`call`): the board, or one of its records by its code.
+      # It is also what the Core calls for the page (`call`): the board, a column of it whole or one of its records by its code; or the
+      # timeline or the list, where a record opens in its own place.
       class Screens
         include Part
 
         FILE = "screens.yml"
-        KINDS = %w[ board detail form ].freeze
+        # What a page may open with, one of them, and the slots each has.
+        OPENINGS = { "board" => %w[ record beside texts chips order ], "timeline" => %w[ record date beside texts ], "list" => %w[ record texts ] }.freeze
+        KINDS = [ *OPENINGS.keys, "detail", "form" ].freeze
         # Those spec/11 §7 has and nothing draws yet: a package that names one is refused by its name.
-        LATER = %w[ list timeline matrix ].freeze
+        LATER = %w[ matrix ].freeze
         TEMPLATE = "extension_pages/declarative/page"
         MAX_TEXTS = 3
         MAX_CHIPS = 4
         MAX_MARKS = 3
 
-        # `type` is the one the board is of. `beside` stands beside a card's code, `texts` under its title and `chips` at its foot; `order` is
-        # the date the cards are in order of. `fields` are the detail's, `marks` its commands that say yes to one field, and `create`
-        # and `edit` the commands of the two forms.
-        attr_reader :type, :beside, :texts, :chips, :order, :fields, :marks, :create, :edit
+        # Whether the files a manifest lists make a page: one opening, and the detail of its records.
+        def self.page?(names) = (names - KINDS).empty? && names.include?("detail") && names.intersection(OPENINGS.keys).one?
+
+        # `opening` is the one the page has, and `type` the type of record it is of. `beside` stands beside a card's code, `texts` under its
+        # title and `chips` at its foot; `order` is the date the records are in order of. `fields` are the detail's, `marks` its commands that
+        # say yes to one field, and `create` and `edit` the commands of the two forms.
+        attr_reader :opening, :type, :beside, :texts, :chips, :order, :fields, :marks, :create, :edit
 
         def initialize(document, types:, commands:)
           @commands = commands
-          board = mapping(document["board"], [ "board" ], known: %w[ record beside texts chips order ])
-          @type = types.find { it.name == board["record"] && it.moves } || refuse_at(%w[ board record ])
-          @beside = one(board, "board", "beside", shown)
-          @texts = some(board, "board", "texts", shown - [ type.title ], max: MAX_TEXTS)
-          @chips = some(board, "board", "chips", yes_or_no + type.fields.values.select { it.type == "choice" }.map(&:name), max: MAX_CHIPS)
-          @order = one(board, "board", "order", type.fields.values.select { it.type == "date" }.map(&:name))
+          @opening = OPENINGS.keys.find { document.key?(it) }
+          first = mapping(document[opening], [ opening ], known: OPENINGS.fetch(opening))
+          @type = types.find { it.name == first["record"] && (it.moves || !board?) } || refuse_at([ opening, "record" ])
+          @beside = one(first, opening, "beside", shown)
+          @texts = some(first, opening, "texts", shown - [ type.title ], max: MAX_TEXTS)
+          @chips = some(first, opening, "chips", yes_or_no + type.fields.values.select { it.type == "choice" }.map(&:name), max: MAX_CHIPS)
+          @order = one(first, opening, timeline? ? "date" : "order", type.fields.values.select { it.type == "date" }.map(&:name))
+          refuse_at [ opening, "date" ] if timeline? && order.nil?
 
           detail = mapping(document["detail"], [ "detail" ], known: %w[ fields marks ])
           @fields = detail.key?("fields") ? some(detail, "detail", "fields", shown, max: shown.size) : shown
@@ -43,6 +52,9 @@ module Brain
           refuse_at [ "form" ] if document.key?("form") && create.nil? && edit.nil?
           freeze
         end
+
+        def board? = opening == "board"
+        def timeline? = opening == "timeline"
 
         # The commands with a control on these screens. A move has one on the board and on the record's page while it is open.
         def commands = @commands.select { moves.include?(it) || it.equal?(create) || it.equal?(edit) || marks.include?(it) }
@@ -57,15 +69,36 @@ module Brain
           points.nav_item(key, label: "extension_packages.#{extension}.title", path: "/#{extension}")
         end
 
-        def call(code)
-          if code.nil?
-            Board.new(self)
-          elsif (record = ::ExtensionRecord.of(type).find_by(code: ::Codes.parse(code) || code))
-            Card.new(record, self)
+        # `asked` is what the address asks for beside the record: the page of the records (`pagina`) or, on a board, a column (`coluna`).
+        def call(code, asked = {})
+          record = ::ExtensionRecord.of(type).find_by(code: ::Codes.parse(code) || code) if code
+          page = whole(asked["pagina"])
+
+          if !board?
+            Rows.new(self, in_order, open: record, gone: code.present? && record.nil?, page:)
+          elsif code
+            Card.new(record, self) if record
+          else
+            Board.new(self).then { |board| (column = board.column_at(whole(asked["coluna"]))) ? Rows.new(self, column.records, column:, page:) : board }
           end
         end
 
+        # The day a record is in order of, as the database reads it: none when it kept what is no day, as Typed has it.
+        def day
+          kept = Arel::Nodes::NamedFunction.new("json_extract", [ ::ExtensionRecord.arel_table[:document], Arel::Nodes.build_quoted("$.#{order}") ])
+          Arel::Nodes::Case.new.when(Arel::Nodes::NamedFunction.new("date", [ kept ]).eq(kept)).then(kept)
+        end
+
         private
+          # The newest first: by the day the timeline goes by, those with none at the end, and then as they were registered.
+          def in_order
+            records = ::ExtensionRecord.of(type)
+            (order ? records.order(day.desc.nulls_last) : records).order(id: :desc)
+          end
+
+          # A number the address gives, or nothing.
+          def whole(text) = (text.to_i if text.is_a?(String) && text.match?(/\A\d{1,9}\z/))
+
           def own = @commands.select { it.type == type }
           def named_command(name) = own.find { it.name == name }
           def marks?(command) = command.act == "revise" && command.fields.one? && type.fields[command.fields.sole].type == "boolean"

@@ -143,11 +143,15 @@ export default class extends Controller {
     if (this.preventHandledKeysValue || isTyping(event.target)) event.preventDefault()
   }
 
+  // A control that Tab reached, of an item or beside them, is pressed itself, as the browser does it.
   #open(event) {
+    const control = event.target.closest("a, button, summary")
+    if (control && this.element.contains(control) && !this.itemTargets.includes(control)) return
+
     if (this.actionableItemsValue && this.currentItem && !event.shiftKey) {
-      const control = this.currentItem.matches("a, button") ? this.currentItem : this.currentItem.querySelector("a, button")
+      const first = this.currentItem.matches("a, button") ? this.currentItem : this.currentItem.querySelector("a, button")
       event.preventDefault()
-      control?.click()
+      first?.click()
     }
   }
 

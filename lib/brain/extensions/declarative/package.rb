@@ -166,12 +166,12 @@ module Brain
             end.freeze
           end
 
-          # A page is a board and the detail of its records, and may have forms. A kind nothing draws yet is refused by its name.
+          # A page is what it opens with and the detail of its records, and may have forms. A kind nothing draws yet is refused by its name.
           def screens_of(declared)
             names = declared.fetch("screens", [])
             if names.is_a?(Array) && names.any?
               (names & Screens::LATER).each { refuse :package_key_later, key: it }
-              refuse :package_screens unless (names - Screens::KINDS).empty? && (%w[ board detail ] - names).empty?
+              refuse :package_screens unless Screens.page?(names)
             end
 
             document = part(declared, "screens", Screens::FILE, max: Screens::KINDS.size)

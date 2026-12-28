@@ -102,8 +102,9 @@ export default class extends Controller {
     this.answered = false
   }
 
-  follow() {
-    this.followed = true
+  // One that loads a frame brings no page.
+  follow({ target }) {
+    if ((target.dataset.turboFrame ?? "_top") === "_top") this.followed = true
   }
 
   answer({ target, detail: { success } }) {

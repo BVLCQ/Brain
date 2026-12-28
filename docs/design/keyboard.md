@@ -136,6 +136,9 @@ is Aceitar, never Apelidos behind it.
 A declarative extension's page (P7-01f) has the same keys whatever the package: `n` (the first field of the form that registers a record), `e`
 (Exportar) and `u` (Desfazer a exportação) on the board, `b` (Voltar ao quadro) and `e` (Editar) on a record, and `v` for a text that was cut. A move takes a letter of
 `m p o r s t w x z y h`, in the package's order: on the selected card, and on the record's page. A move past the eleventh is a Tab away. A package never names a key.
+On a timeline or a list (P7-01g), `j`/`k` walk the records and ↵ opens the selected one in its place, or closes it; open and selected, it has `b` (Fechar), `i` (Editar, since `e` is
+Exportar on the same page) and its moves' letters. The notice of an address of no record has `b` too, and a column of the board, whole, has `b` (Voltar ao quadro).
+Enter on a control of a row that Tab reached presses that control, on every list the keys walk.
 
 Documentos' drop zone (P3-12c, the owner's pick B of `documentos`) has `o` (Copiar: the original stays) and `m` (Mover para o
 Brain), which choose what Enviar does; ⌘↵ (Ctrl+↵) in the paths field presses Enviar, and ↵ there breaks the line; `c` is a live job's Continuar on the same page. The move's gate has the gate's own

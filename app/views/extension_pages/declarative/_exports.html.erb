@@ -2,11 +2,11 @@
 <% templates = package_templates %>
 <% if templates.any? %>
   <div class="flex min-w-0 flex-col gap-2 wrap-anywhere">
-    <% chosen = templates[params[:modelo].to_i.clamp(0, templates.size - 1)] %>
+    <% chosen = templates[package_template_asked.clamp(0, templates.size - 1)] %>
     <% if templates.many? %>
       <nav class="flex flex-wrap gap-2" aria-label="<%= t(".choose") %>">
         <% templates.each_with_index do |template, index| %>
-          <%= link_to package_word(template.label), "#{@page.entry.attributes[:path]}?modelo=#{index}", class: "link text-sm", aria: { current: ("true" if template == chosen) } %>
+          <%= link_to package_word(template.label), package_address(@page.id, modelo: index), class: "link text-sm", aria: { current: ("true" if template == chosen) } %>
         <% end %>
       </nav>
     <% end %>

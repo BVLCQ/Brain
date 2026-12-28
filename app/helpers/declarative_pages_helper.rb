@@ -18,6 +18,36 @@ module DeclarativePagesHelper
 
   def package_templates = Brain::Extensions.registry.packages.fetch(@page.extension).templates
 
+  # The template he chose to export, by its place in the package's list, which the links of the page carry on. A page drawn under
+  # a form of the Core's (Arquivos › Ligar) asks for nothing.
+  def package_template_asked = @asked.to_h["modelo"].try(:to_i) || 0
+
+  # The page of the package, or one of its records by its code, with what else the address asks for.
+  def package_address(code = nil, **asked)
+    asked = { modelo: package_template_asked.nonzero?, **asked }.compact
+    [ [ @page.entry.attributes[:path], *code ].join("/"), asked.to_query.presence ].compact.join("?")
+  end
+
+  # What tells this page from every other: its path, which is one package's alone, and the column of its board when it is one.
+  def package_page(column) = [ @page.entry.attributes[:path], *({ coluna: column.place }.to_query if column) ].join("?")
+
+  # A control for a press of the package's, whose answer takes the place of the page he pressed it on, even when he has moved on meanwhile.
+  # `of_item` is for one of many items: its key is there while the item is the selected one.
+  def package_press(press, label, command:, style:, of_item: false)
+    options = { params: press.params, form: { class: "contents", data: { turbo_action: "replace" } }, class: "btn h-auto max-w-full whitespace-normal wrap-anywhere #{style}" }
+
+    if of_item
+      button_to(press.command.path, **options, data: { command:, card_move: press.to, **(press.key ? row_hotkey_data(press.key) : {}) }.compact) { label }
+    else
+      hotkey_button_to(press.command.path, key: press.key, **options, data: { command: }) { label }
+    end
+  end
+
+  # The day of a record on a timeline, with its year when it is not this one's.
+  def package_day(date)
+    date.year == Current.today.year ? timeline_day(date) : "#{timeline_day(date)}/#{date.year}"
+  end
+
   # A value of a card, on one short line.
   def package_value(shown)
     case shown.value

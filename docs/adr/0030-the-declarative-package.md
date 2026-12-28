@@ -1,6 +1,6 @@
 # 0030 — The declarative package
 
-**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7, spec/02 §7; P7-01b to P7-01e). The owner
+**Status:** accepted (interpretation of N-03, F-07, D-11, R1, R10 and R13, spec/11 §4 and §7, spec/02 §7; P7-01b to P7-01g). The owner
 may overrule any item; each names its fallback.
 
 ## Context
@@ -176,7 +176,7 @@ StandardError` does not catch.
     - *Fallback:* labels without the marks inside one frame that says whose the page is.
 23. **A control is its command, and a drag is its button.** No screen writes by itself: a card dropped on a column presses the card's own move to it, and with none it stays
     where it was. So a gate, a voice, a refusal and an undo are one thing on the page, over JSON and over MCP. The moves take letters from a list of
-    Brain's, in the package's order, so a move has one letter on the card and on the record. A write made on the board lands on the board.
+    Brain's, in the package's order, so a move has one letter on the card and on the record. A write made on the board lands on the board (on any page of the package since P7-01g: item 25).
     - *Fallback:* the package names a move's letter.
     - A move is one press and has no form: one refused (another tab made it first, a yes that came late) leaves him where he pressed, with the reason in a
       toast. A record's fields come back in the form, each refusal beside its field.
@@ -191,6 +191,19 @@ StandardError` does not catch.
 24. **The sample lives in the repository, and only a checkout's demo installs it.** `demo:reset` copies `samples/encomendas/` to the data folder in development and test, never
     when `BRAIN_DATA_DIR` names one, which may be an installed Brain's, and writes its five orders by the package's commands.
     - *Fallback:* a copy by hand, with the steps in the docs.
+25. **A page opens with one thing, and on a timeline or a list a record opens in its place** (P7-01g). `timeline` and `list` stand where `board` does: one of the three, with the `detail` that
+    says what an open record shows. The pick draws no chips and no order for them, so a package cannot ask for either.
+    - *Fallback:* a page with a board and a timeline side by side, for a package that asks.
+    - An open record is an address, `/<extension>/<code>`, the same as on a board. An address of no record is the page with the pick's notice, answered with 200: the record may have gone while he
+      was writing in the form beside it, and a 404 would take the page, and what he wrote, away. *Fallback:* 404 with the same page, once Turbo morphs an error.
+    - The records with no day are never left out: they come last, and a page that has none of them yet says how many there are, with a link. *Fallback:* a section of their own on every page.
+    - Every record is on one page of 50, or of 256 KB, counted from the ids, the sizes and the days of all of them, in one query. *Fallback:* a cursor by day, for a package with hundreds of thousands.
+    - "e mais N" of the board (Q-56) opens that column whole in the same list, where a record opens on its own page, since the board's page has one. *Fallback:* the list of every state, with a filter.
+    - A press leaves him on the page he made it on, with what he had open and the page he was at. *Fallback:* the record's address, always.
+    - The address moves without a visit, so an answer already under way, and Voltar, are about an address the page has left. The late answer is drawn around the records, which are asked for
+      again; Voltar and Avançar load the frame; and any other drawing of the same package's page takes his form along. One he had sent and got no answer to stays filled, with a note that says so: empty, it would hide that it may
+      not have been written, and filled without a word it would go twice.
+      Another package's page, or the Core's, is drawn whole. *Fallback:* each record on a page of its own, as the board has it, with the draft in the browser's copy of the page.
 
 26. **A lint of the package's texts, at every load: it refuses what it is sure of, and a guess refuses only a package he does not have yet** (P7-03a; R16, R17, N-05, Q-75). Item 25 is P7-01g's.
     It is sure of what is there to be seen: an address with its `https://` or `www.`, a line of a shell, a word in two alphabets, a folder of one system. It guesses at what a sentence

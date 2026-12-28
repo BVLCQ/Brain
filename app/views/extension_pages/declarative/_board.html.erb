@@ -10,7 +10,7 @@
     </div>
   </section>
 <% else %>
-  <div class="mb-4 overflow-x-auto pb-2" data-controller="board" data-board>
+  <div class="b-more-x mb-4 overflow-x-auto pb-2" data-controller="strip" data-action="scroll->strip#mark" data-board>
     <div class="grid auto-cols-[minmax(14rem,1fr)] grid-flow-col gap-3" data-controller="navigable-list drag-and-drop card-keys"
       data-navigable-list-supports-vertical-navigation-value="false"
       data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column"
@@ -33,7 +33,7 @@
             <% end %>
           </div>
           <% if column.more.positive? %>
-            <p class="px-1 text-xs text-muted" data-column-more><%= t(".more", count: column.more) %></p>
+            <p class="px-1 text-xs" data-column-more><%= link_to t(".more", count: column.more), package_address(coluna: column.place), class: "link" %></p>
           <% end %>
         </section>
       <% end %>

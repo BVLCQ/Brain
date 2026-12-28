@@ -10,7 +10,7 @@ class ExtensionPagesController < ApplicationController
     raise ActionController::RoutingError, "no extension page at #{request.path}" unless @page
 
     if @page.on?
-      @model = @page.model
+      @model = @page.model(@asked = request.query_parameters)
       raise ActiveRecord::RecordNotFound, "no record #{@page.id} on #{request.path}" if @page.id && @model.nil?
     else
       show_off

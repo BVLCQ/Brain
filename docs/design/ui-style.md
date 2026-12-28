@@ -186,7 +186,7 @@ the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific nee
   one place uppercase is allowed); cards inside are daisyUI `card`s with sentence-case titles.
 - **Narrow screens** (E-21): below 900 px the sidebar goes off-canvas, boards scroll horizontally (a filtered board
   opens on its first column with cards), and so does the row of Configurações' sections, which opens on the current one. Below
-  1024 px Tarefas' board and that row fade at the side that has more (`b-more-x`, with the `strip` controller, #396). A
+  1024 px Tarefas' board, a package's board and that row fade at the side that has more (`b-more-x`, with the `strip` controller, #396). A
   table with buttons stands its columns one under the other, so that no button waits past the edge. Keycaps and list
   navigation are off. The cut is `--breakpoint-shell` (56.25rem) in `tokens.css`: `shell:` styles the desktop frame and
   `max-shell:` the narrow one, never daisyUI's `lg` (1024 px).

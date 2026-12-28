@@ -143,7 +143,8 @@ class DeclarativePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "prints every word of a package and of a record as text, in quotation marks, and none in an address, an id or a class" do
-    hostile = "<script>alert(1)</script> & “x”\u202E\u2028y"
+    # A word no class of ours has.
+    hostile = "<script>invasor(1)</script> & “x”\u202E\u2028y"
     write_screens(manifest: { "title" => "Pedidos <b>x</b> %{code}" }, labels: labels_of("pedidos_demo", PackageFixtures::RECORDS).deep_merge("pedidos_demo" => { "records" => { "pedido" => {
       "name" => "<i>n</i>", "fields" => { "cliente" => "<i>c</i>" }, "states" => { "recebido" => "<i>s</i>" }, "moves" => { "comecar" => "<i>m</i>" }, "options" => { "canal" => { "balcao" => "<i>o</i>" } } } } }))
     on do
@@ -153,12 +154,12 @@ class DeclarativePagesTest < ActionDispatch::IntegrationTest
         assert_response :success, path
         assert_select "main i, main b, main script, dialog i, dialog b", count: 0
         assert_no_match(/[\u202E\u2028]/, css_select("[data-card], [data-fields], main h2").text)
-        assert_empty css_select("main [id], main [class], main [href]").flat_map { |node| [ node["id"], node["class"], node["href"] ] }.compact.grep(/<|alert|recebido|comecar/), path
+        assert_empty css_select("main [id], main [class], main [href]").flat_map { |node| [ node["id"], node["class"], node["href"] ] }.compact.grep(/<|invasor|recebido|comecar/), path
       end
       get "/pedidos_demo/PED-0001"
-      assert_select "main h2 .b-theirs", text: /alert/
+      assert_select "main h2 .b-theirs", text: /invasor/
       get "/pedidos_demo"
-      assert_select "[data-card] h3 .b-theirs", text: /alert/
+      assert_select "[data-card] h3 .b-theirs", text: /invasor/
       assert_select "h1", text: "“Pedidos <b>x</b> %{code}”"
       assert_equal "“<i>c</i>” *", css_select("[data-package-form] [data-field=cliente] label").text.squish
       assert_equal [ "", "“<i>o</i>”", "“Mensagem”" ], css_select("[data-package-form] [data-form-field=canal] option").map { it.text.strip }
@@ -456,7 +457,7 @@ class DeclarativePagesTest < ActionDispatch::IntegrationTest
 
   test "refuses a screen that is not Brain's, or names what the package does not have" do
     {
-      { "board" => nil, "detail" => {} } => /“screens\.yml” tem um campo inválido.*“board”/, SCREENS.merge("list" => {}) => /ainda não pode usar/, SCREENS.merge("matrix" => {}) => /“matrix”/, SCREENS.merge("timeline" => {}) => /“timeline”/,
+      { "board" => nil, "detail" => {} } => /“screens\.yml” tem um campo inválido.*“board”/, SCREENS.merge("matrix" => {}) => /“matrix”.*ainda não pode usar/, SCREENS.merge("list" => {}) => /abre com uma só destas/,
       SCREENS.except("detail") => /não formam uma página/, SCREENS.merge("mapa" => {}) => /não formam uma página/,
       changed("board", "record" => "outro") => /board\.record/, changed("board", "html" => "x") => /board\.html/, changed("board", "beside" => "nada") => /board\.beside/,
       changed("board", "texts" => %w[ cliente ]) => /board\.texts/, changed("board", "texts" => "recado") => /board\.texts/, changed("board", "texts" => %w[ recado paes total falta ]) => /board\.texts/,

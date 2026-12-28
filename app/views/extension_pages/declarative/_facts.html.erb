@@ -1,0 +1,30 @@
+<%# What a record says, on its own page and where it opens in place: where it stands among its states, its chips, every value under the
+    package's word for it, and the yeses still to say. `of_item` is whether it is one item of many (package_press). %>
+<% of_item = local_assigns.fetch(:of_item, false) %>
+<% if card.dropped? %>
+  <p class="text-sm" data-dropped><%= t(".dropped_html", state: package_word(card.state)) %></p>
+<% elsif card.states? %>
+  <div class="overflow-x-auto" tabindex="0" role="group" aria-label="<%= t(".states") %>">
+    <ol class="steps w-full overflow-visible">
+      <% card.states.each_with_index do |state, place| %>
+        <%= tag.li package_word(state), class: class_names("step text-sm", "step-primary": place <= card.place), aria: { current: ("step" if place == card.place) } %>
+      <% end %>
+    </ol>
+  </div>
+<% end %>
+<%= render "extension_pages/declarative/chips", chips: card.chips %>
+<dl class="grid gap-3 text-sm sm:grid-cols-2" data-fields>
+  <% card.fields.each do |shown| %>
+    <div class="min-w-0">
+      <dt class="text-xs text-muted"><%= package_word(shown.label) %></dt>
+      <dd><%= package_field(shown) %></dd>
+    </div>
+  <% end %>
+</dl>
+<% if card.marks.any? %>
+  <div class="flex flex-wrap gap-2">
+    <% card.marks.each do |mark| %>
+      <%= package_press mark, t(".mark_html", label: package_word(mark.label)), command: "package-mark", of_item:, style: "btn-sm min-h-8" %>
+    <% end %>
+  </div>
+<% end %>

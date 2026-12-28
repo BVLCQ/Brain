@@ -88,15 +88,38 @@ pt-BR:
       record:
         back: "Voltar ao quadro"
         edit: "Editar"
-        states: "Estados"
-        dropped_html: "Está em %{state}, um estado que o pacote não tem mais. Nenhum passo sai daí."
         read_only: "Uma versão mais nova do pacote gravou este registro. Ele só se lê até essa versão voltar."
         empty: "não consta"
         gone: "(não consta mais)"
         failed: "não deu para calcular"
+      facts:
+        states: "Estados"
+        dropped_html: "Está em %{state}, um estado que o pacote não tem mais. Nenhum passo sai daí."
         mark_html: "Marcar %{label}"
+      # The records one under another (P7-01g): a timeline, a list, or a column of the board whole.
+      rows:
+        back: "Voltar ao quadro"
+        gone: "Este endereço não aponta para um registro desta extensão."
+        unanswered: "O Brain não respondeu. A página ficou como estava; tente de novo."
+        close: "Fechar"
+        form: "O primeiro registro entra pelo formulário."
+        undated_html: "Sem %{label}"
+        undated_elsewhere_html:
+          one: "Ver 1 registro sem %{label}, no fim"
+          other: "Ver %{count} registros sem %{label}, no fim"
+        pager: "Páginas dos registros"
+        previous: "Anterior"
+        next: "Próxima"
+        page: "Página %{page} de %{pages}"
+      row:
+        open: "Abrir"
+        close: "Fechar"
+        edit: "Editar"
+        untitled: "sem título"
       form:
         title_html: "Registrar %{label}"
+        unanswered: "Você enviou este formulário e a resposta não chegou. O registro pode já estar gravado: confira nos registros antes de enviar de novo."
+        clear: "Limpar o formulário"
       permissions:
         title: "O que ela pode fazer"
         about: "O Brain escreve esta lista a partir do que o pacote declara."
@@ -201,7 +224,7 @@ pt-BR:
       package_system: "O arquivo “%{file}” parece falar de uma pasta ou de um sistema em particular, em “%{near}”. Um pacote serve igual em qualquer computador."
       package_declarative: "O campo 'declarative' do manifesto é inválido: ele diz o que o pacote traz, e hoje pode trazer skills, registros, comandos, modelos e telas."
       package_parts_differ: "O arquivo “%{file}” não é o que o manifesto diz: ele lista os registros, os comandos e as telas que o pacote traz, e cada um está no seu arquivo."
-      package_screens: "As telas que o manifesto lista não formam uma página: ela tem o quadro (board) e o detalhe (detail), e pode ter o formulário (form)."
+      package_screens: "As telas que o manifesto lista não formam uma página: ela abre com uma só destas, o quadro (board), a linha do tempo (timeline) ou a lista (list), tem o detalhe (detail) e pode ter o formulário (form)."
       package_part: "O arquivo “%{file}” tem um campo inválido, ou sem um que é obrigatório: “%{key}”."
       package_field_of_form: "No arquivo “%{file}”, o campo “%{key}” tem um nome que o navegador já usa no formulário, e a página dele pararia de responder. Dê outro nome ao campo no pacote. Os registros que já existem continuam guardados."
       package_part_key: "O arquivo “%{file}” tem um campo que o Brain não conhece: “%{key}”."

@@ -1,0 +1,97 @@
+<%# The records of a page one under another (Screens::Rows; the owner's pick E of `relatorios`): the timeline, those with no date under it, or
+    the list, beside the form. A record opens in its own place: its link loads the frame at the record's address, which the page's address
+    follows, and the frame is morphed (in_place), so the focus, the scroll and the form half written stay. That form is there under a dialog too,
+    or what he wrote in it would go. A column of the board, whole, has no form, and its records open on their own page. On a phone with one
+    open, the records come before the form. %>
+<% creates = rows.create if rows.in_place? %>
+<% if rows.column %>
+  <%= hotkey_link_to t(".back"), package_address, key: "b", class: "link mb-4 block w-fit text-sm" %>
+<% end %>
+<div class="<%= class_names("grid items-start gap-4", "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]": rows.in_place?) %>">
+  <% if rows.in_place? %>
+    <div class="flex min-w-0 flex-col gap-4">
+      <% if creates %>
+        <%= render "extension_pages/declarative/form", form: package_form(creates), label: rows.type.label %>
+      <% end %>
+      <%= render "extension_pages/declarative/permissions" %>
+      <%= render "extension_pages/declarative/exports" %>
+    </div>
+  <% end %>
+  <%# No transition: under reduced motion a card has one of every property, and the order would change a frame after the item was put back in its place. %>
+  <section class="<%= class_names("card card-border min-w-0 bg-base-100", "transition-none has-[[data-card][aria-current],[data-gone]]:order-first lg:has-[[data-card][aria-current],[data-gone]]:order-none": rows.in_place?) %>" aria-labelledby="package-rows-title">
+    <turbo-frame id="package-rows" class="card-body gap-3 wrap-anywhere" target="_top" tabindex="-1" data-controller="in-place" data-in-place-page-value="<%= package_page(rows.column) %>" data-in-place-answer-value="<%= request.fullpath %>"
+      data-action="turbo:click->in-place#press turbo:before-fetch-request->in-place#load turbo:before-frame-render->in-place#draw turbo:frame-missing->in-place#leave turbo:fetch-request-error->in-place#unanswered
+        brain:travel@document->in-place#travel turbo:before-render@document->in-place#redraw turbo:visit@document->in-place#go">
+      <h2 id="package-rows-title" class="flex gap-2 text-lg font-semibold">
+        <span class="min-w-0 flex-1"><%= rows.column && rows.column.label.nil? ? t("extension_pages.declarative.board.other_states") : package_word(rows.column&.label || rows.type.label) %></span>
+        <span class="text-sm font-normal text-muted" data-rows-count><%= rows.count %></span>
+      </h2>
+      <% if rows.gone %>
+        <div role="alert" class="alert alert-soft alert-warning text-sm" data-gone>
+          <span class="min-w-0"><%= t(".gone") %></span>
+          <%= hotkey_link_to t(".close"), package_address, key: "b", class: "btn btn-ghost btn-xs", data: { turbo_frame: "package-rows" } %>
+        </div>
+      <% end %>
+      <% if rows.empty? %>
+        <div data-empty>
+          <p class="font-medium"><%= rows.column ? t("extension_pages.declarative.board.none") : t("extension_pages.declarative.board.empty.title") %></p>
+          <% if rows.in_place? %><p class="text-sm text-muted" data-next-step><%= rows.create ? t(".form") : t("extension_pages.declarative.board.empty.agent") %></p><% end %>
+        </div>
+      <% else %>
+        <div class="flex min-w-0 flex-col gap-3" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate in-place:opened->navigable-list#select"
+          data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+          <% if rows.dated.any? %>
+            <ul class="timeline timeline-vertical timeline-compact" data-timeline>
+              <% rows.dated.each_with_index do |card, index| %>
+                <%= tag.li id: "record-#{card.code}", class: "group", tabindex: -1, aria: { labelledby: "row-#{card.code}", current: ("true" if rows.open?(card)) },
+                  data: { card: card.code, navigable_list_target: token_list("item", start: rows.open?(card)) } do %>
+                  <% unless index.zero? %><hr><% end %>
+                  <div class="timeline-middle"><span class="<%= class_names("status", rows.open?(card) ? "status-success" : "status-primary") %>" aria-hidden="true"></span></div>
+                  <div class="<%= class_names("timeline-end timeline-box mb-3 flex min-w-0 justify-self-stretch flex-col gap-2 group-data-selected:border-primary", "border-primary/40": rows.open?(card)) %>">
+                    <%= render "extension_pages/declarative/row", card:, rows:, day: package_day(card.day) %>
+                  </div>
+                  <% unless index == rows.dated.size - 1 %><hr><% end %>
+                <% end %>
+              <% end %>
+            </ul>
+          <% end %>
+          <% if rows.undated.any? %>
+            <% if rows.screens.timeline? %>
+              <h3 class="text-xs uppercase tracking-wider text-muted" data-undated><%= t(".undated_html", label: package_word(rows.date)) %></h3>
+            <% end %>
+            <ul class="flex flex-col gap-1" data-list>
+              <% rows.undated.each do |card| %>
+                <%= tag.li id: "record-#{card.code}", class: class_names("flex min-w-0 flex-col gap-2 rounded-box border p-2 data-selected:border-primary", rows.open?(card) ? "border-primary/40" : "border-transparent"), tabindex: -1,
+                  aria: { labelledby: "row-#{card.code}", current: ("true" if rows.open?(card)) }, data: { card: card.code, navigable_list_target: token_list("item", start: rows.open?(card)) } do %>
+                  <%= render "extension_pages/declarative/row", card:, rows:, day: nil %>
+                <% end %>
+              <% end %>
+            </ul>
+          <% elsif rows.undated_count.positive? %>
+            <p class="text-sm" data-undated-elsewhere><%= link_to t(".undated_elsewhere_html", count: rows.undated_count, label: package_word(rows.date)),
+              package_address(pagina: rows.undated_page), class: "link", data: { turbo_frame: "package-rows" } %></p>
+          <% end %>
+        </div>
+      <% end %>
+      <% if rows.pages > 1 %>
+        <nav class="join max-w-full" aria-label="<%= t(".pager") %>" data-pager>
+          <% { previous: rows.page - 1, now: rows.page, next: rows.page + 1 }.each do |step, page| %>
+            <% if step == :now %>
+              <span class="join-item btn btn-sm btn-active pointer-events-none text-sm" aria-current="page"><%= t(".page", page:, pages: rows.pages) %></span>
+            <% elsif page.between?(1, rows.pages) %>
+              <%= link_to t(".#{step}"), package_address(pagina: page, coluna: rows.column&.place), class: "join-item btn btn-sm text-sm", data: { turbo_frame: "package-rows" } %>
+            <% else %>
+              <span class="join-item btn btn-sm btn-disabled text-sm" aria-disabled="true"><%= t(".#{step}") %></span>
+            <% end %>
+          <% end %>
+        </nav>
+      <% end %>
+      <template data-in-place-target="unanswered">
+        <div class="alert alert-error" data-controller="toast" data-live-stay data-unanswered>
+          <span class="min-w-0 wrap-anywhere"><%= t(".unanswered") %></span>
+          <button type="button" class="btn btn-ghost btn-xs" data-action="toast#dismiss"><%= t("layouts.shell.toasts.dismiss") %></button>
+        </div>
+      </template>
+    </turbo-frame>
+  </section>
+</div>

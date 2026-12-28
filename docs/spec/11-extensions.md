@@ -512,17 +512,28 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
 - **Routines** (P7-01e). `routines` of `extension.yml` lists each with `name`, `in: auto_sync` and `command`, one of the package's own that needs no param and that
   only reads or is `autonomous`; today that is a `list`. It is a step of the round ([`07`](07-agents-and-pipeline.md) §5), run as the extension with nobody there, and
   the step says how many records it saw. It goes with the extension's switch and with Auto-sync's (Q-113).
-- **Screens** (P7-01f). `declarative.screens` lists them and `screens.yml` says what goes where, by the names of the package's own fields, computed
-  values and commands. `board` and `detail` are required together, and `form` is optional; `list`, `timeline` and `matrix` are refused by name until they are built (Q-54).
+- **Screens** (P7-01f, P7-01g). `declarative.screens` lists them and `screens.yml` says what goes where, by the names of the package's own fields, computed
+  values and commands. A page opens with one of `board`, `timeline` and `list`, has the `detail`, and may have the `form`; `matrix` is refused by name until it is built (Q-54).
   - `board`: `record` (a type with states); `beside` (one value, beside the code), `texts` (up to 3, under the title), `chips` (up to 4 yes-or-no values or choices) and
     `order` (a date). `detail`: `fields` (all, unless it says) and `marks` (up to 3 `revise` commands of one yes-or-no field). `form`: `create` and `edit`, a command each.
   - The Core draws them at `/<extension>` and `/<extension>/<code>`, with a nav item under Mais. A column for each state shows up to 50 cards (fewer with more than
-    four states, or past 256 KB) and says how many are left (Q-56); the records in a state the package dropped are in a last column, "Outros estados", with no move.
+    four states, or past 256 KB) and says how many are left, a link to the column whole (Q-56); the records in a state the package dropped are in a last column, "Outros estados", with no move.
   - Every word of the package or of a record is in quotation marks, escaped, and never an address, an id, a class or a selector: a column is known by its number. What Brain works out is said plainly.
   - Each control is a command of the package: a move is a button on the card and on the record while it is open, dragging a card presses that same
-    button, and a gate, a refusal and Desfazer are the Core's. A command the screens name nowhere is in the catalog with no control. A write from the board comes back to the board.
+    button, and a gate, a refusal and Desfazer are the Core's. A command the screens name nowhere is in the catalog with no control. A press leaves him where he made it.
+  - `timeline`: `record`, `date` (one of its dates), `beside` and `texts`. The newest day comes first, and in a day the last registered; the records with no day, or that kept what is no
+    day, come last, as a list under "Sem “the date's name”". `list`: `record` and `texts`, the last registered first. Neither needs a type with states.
+  - There a record opens in its own place, at `/<extension>/<code>`: under its line, all the record says, its moves, its yeses and Editar. A code of no record is the page with a notice, and no
+    404 (ADR-0030 item 25). A page has 50 records, or fewer past 256 KB, and `?pagina=` goes to the others; an open record is on its own page. `?coluna=` is a column of the board, whole, in the same list.
+  - What he half wrote in the form beside the records stays until he sends it, whatever draws this page, the board too: coming back to it by the menu or by Voltar, a record he opens, Voltar and Avançar, a live refresh or a press's answer
+    that was under way when the address moved, a record's form saved or given up, another template chosen. The record he has open stays open too, under the dialog of a refused form
+    as well, which opens with the focus at its top. When Brain breaks or does not answer an opening or a Voltar, the page stays as it was and a toast says so.
+  - When no answer comes to the form that registers a record, on the board too, because he went on before it or Brain did not answer, Brain cannot tell on the page whether it was written. The fields stay
+    as he wrote them, and a note in the form says that it was sent, that it may be registered already, and to look at the records before sending it again; the records are asked for again. The note is read
+    out, stays through what the fields stay through, and goes with an answer to that form, with Limpar o formulário beside it, or when he empties the fields.
   - An emptied field of the edit form goes as `clear`; a field left as it was is not sent, whatever it keeps: a text with line breaks is edited in a box of several lines, and a value today's
     field does not take is shown whole, and refused beside it until he changes it. A move has no form: a refused one says why in a toast. The package's templates have their export panel on the board (Q-55).
+  - Below 1024 px the board fades at the side that has more, as Tarefas' does ([ui-style §5](../design/ui-style.md)).
   - The sample is `samples/encomendas/`, which `demo:reset` puts in the data folder of a checkout, and no release carries (Q-53).
 - **Links** name the Core's `TASK`, `DEC`, `WIN`, `SRC`, `GOAL` and `PROJ`, the package's own records, and those of an extension it
   `requires`. The record has to be there when the link is written; `gone` says the links whose record went away since.

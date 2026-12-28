@@ -25,6 +25,9 @@ class ExtensionRecord < ApplicationRecord
   before_save :refuse_a_foreign_writer
   before_destroy :refuse_a_foreign_writer
 
+  # How much a record says, as the database measures it.
+  BYTES = Arel.sql("length(CAST(document AS BLOB))")
+
   # Those of a package's type (RecordType), and no other package's, even of one that had its prefix before.
   scope :of, ->(type) { where(extension: type.extension, record_type: type.name) }
 
@@ -33,7 +36,7 @@ class ExtensionRecord < ApplicationRecord
     # shown is not read either.
     def within(bytes)
       size = 0
-      fitting = pluck(:id, Arel.sql("length(CAST(document AS BLOB))")).take_while.with_index { |(_, own), index| (size += own) <= bytes || index.zero? }
+      fitting = pluck(:id, BYTES).take_while.with_index { |(_, own), index| (size += own) <= bytes || index.zero? }
       where(id: fitting.map(&:first))
     end
 

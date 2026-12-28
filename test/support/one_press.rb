@@ -4,7 +4,7 @@
 # command's own declaration says. A new column, page, press or view is in it by itself; what is left out is said here.
 module OnePress
   # What a view writes when it has a control that acts.
-  ACTS = /button_to|form_with|type: :submit|turbo_method|<form\b/
+  ACTS = /button_to|package_press|form_with|type: :submit|turbo_method|<form\b/
 
   # Views the pages of the matrix do not open.
   ELSEWHERE = {

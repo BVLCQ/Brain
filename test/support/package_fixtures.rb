@@ -53,6 +53,10 @@ module PackageFixtures
     "detail" => { "fields" => %w[ cliente recado paes total falta pago entrega canal tarefa ], "marks" => %w[ pagar ] }, "form" => { "create" => "create", "edit" => "revise" } }.freeze
   PAY = { "pagar" => { "act" => "revise", "record" => "pedido", "fields" => %w[ pago ] } }.freeze
 
+  # The same orders on a page that opens with a timeline of their dates, and with a list (P7-01g).
+  TIMELINE = { "timeline" => { "record" => "pedido", "date" => "entrega", "beside" => "canal", "texts" => %w[ recado total ] }, **SCREENS.slice("detail", "form") }.freeze
+  LIST = { "list" => { "record" => "pedido", "texts" => %w[ recado ] }, **SCREENS.slice("detail", "form") }.freeze
+
   # The sample with its page.
   def write_screens(screens: SCREENS, commands: { **COMMANDS, **PAY }, **) = write_records(screens:, commands:, **)
 
@@ -135,6 +139,43 @@ module PackageFixtures
     end
     AutoSync.define
     Brain::Extensions.registry
+  end
+
+  # For a test in the browser, which goes on asking after the test's last line: Turbo asks for a link a moment after the pointer came to rest
+  # over it, and the server ends a request even when the browser gave it up. No wait is enough, since one may be on its way to the server
+  # still. So the package leaves between two requests and never in the middle of one, which would find its page and then not its type.
+  module InBrowser
+    REQUESTS = Concurrent::ReadWriteLock.new
+
+    module Counted
+      def process_action(*) = REQUESTS.with_read_lock { super }
+    end
+
+    def self.included(_) = ApplicationController.prepend(Counted)
+
+    def put_back(*) = REQUESTS.with_write_lock { super }
+
+    # Another's write is heard once the page's live connection is back. `visit` waits for it, and a page he goes to on the page itself shows
+    # its title before. `connected` says so too soon there: the copy the browser keeps of a page has the word on it already. So the page is
+    # spoken to until it hears.
+    def until_refreshed
+      execute_script(<<~JS)
+        delete document.documentElement.dataset.heard
+        addEventListener("turbo:before-stream-render", function hear(event) {
+          if (event.target.getAttribute("action") !== "heard") return
+          event.stopImmediatePropagation()
+          event.preventDefault()
+          document.documentElement.dataset.heard = ""
+        }, true)
+      JS
+      Timeout.timeout(ApplicationSystemTestCase::SETTLE_WAIT, nil, "the page's live connection did not come back") do
+        Turbo::StreamsChannel.broadcast_stream_to(Event::Broadcastable::STREAM, content: %(<turbo-stream action="heard"></turbo-stream>)) until heard?
+      end
+      super
+    end
+
+    private
+      def heard? = page.document.has_selector?("html[data-heard]", visible: :all, wait: 0.1)
   end
 
   # For a matrix, whose tests are written by row: the sample's package is there, and on, for the whole of each test.

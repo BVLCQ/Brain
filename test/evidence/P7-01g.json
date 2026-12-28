@@ -1,0 +1,30 @@
+{
+  "name": "p7-01g-encomendas-linha-do-tempo",
+  "description": "The timeline and the list of a declarative extension (the shapes of the owner's pick E of `relatorios`), on the demo's sample made to open with a timeline: the orders by their day, the one with no day in the list under them; an order opened in its own place, with the form half written beside it; a move of it, which stays open; the one with no day opened and closed; an address of no order.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset (it puts the demo's sample, whose page is a board, in the checkout's own data folder), then the same sample made to open with a timeline, with one order that has no date yet: bin/rails runner 'folder = Brain::Extensions::Declarative.root.join(\"encomendas\"); manifest = folder.join(\"extension.yml\"); manifest.write(manifest.read.sub(\"[board, detail, form]\", \"[timeline, detail, form]\")); screens = folder.join(\"screens.yml\"); screens.write(\"timeline:\\n  record: encomenda\\n  date: retirada\\n  beside: hora\\n  texts: [cliente, valor]\\n\" + screens.read[/^detail:.*/m]); order = ExtensionRecord.find_by!(code: \"ENC-0003\"); order.update_columns(document: order.document.except(\"retirada\"))'. Then start the server, which reads it. Before a second capture, the same again: demo:reset puts the board back.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": true,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/encomendas"},
+    {"wait_for": "[data-timeline] [data-card=ENC-0001]"},
+    {"expect_text": "Sem “Retirada”"},
+    {"screenshot": "p7-01g-linha-do-tempo"},
+    {"fill": "#package-field_cliente", "value": "Marina-demo"},
+    {"click": "[data-card=ENC-0002] a:has-text('Abrir')"},
+    {"wait_for": "[data-record=ENC-0002]"},
+    {"expect_url": "/encomendas/ENC-0002"},
+    {"screenshot": "p7-01g-aberta-no-lugar"},
+    {"click": "[data-record=ENC-0002] button:has-text('Marcar pronta')"},
+    {"wait_for": "#toasts :text('ENC-0002 passou a')"},
+    {"screenshot": "p7-01g-passo-dado"},
+    {"click": "[data-card=ENC-0003] h3 a"},
+    {"wait_for": "[data-record=ENC-0003]"},
+    {"screenshot": "p7-01g-sem-data-aberta"},
+    {"click": "[data-card=ENC-0003] a:has-text('Fechar')"},
+    {"goto": "/encomendas/ENC-0999"},
+    {"wait_for": "[data-gone]"},
+    {"screenshot": "p7-01g-endereco-de-nenhum"}
+  ]
+}

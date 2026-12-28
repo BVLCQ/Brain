@@ -27,13 +27,18 @@ module Brain
           end
 
           def title = record.title.to_s
+          # The rest of these is of a type with states.
+          def states? = !type.moves.nil?
           def state = type.state_label(record.current_state)
-          def dropped? = type.moves.states.exclude?(record.current_state)
+          def dropped? = states? && type.moves.states.exclude?(record.current_state)
           def place = type.moves.states.index(record.current_state)
           def states = type.moves.states.map { type.state_label(it) }
 
           # A newer version of the package wrote it: it is read, and nothing here changes it.
           def read_only? = record.newer?
+
+          # The day it is in order of; none when it kept what is no day.
+          def day = (field_value(type.fields[screens.order], record.document[screens.order], type) if screens.order)
 
           def beside = screens.beside&.then { show(it) }
           def texts = screens.texts.map { show(it) }.select { it.value.present? }

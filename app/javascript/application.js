@@ -2,10 +2,11 @@
 import "@hotwired/turbo-rails"
 import "controllers"
 import { watchInstallation } from "helpers/install_prompt"
-import { keepFocusWhereHeMoves, keepSubmissionsFromRefreshes } from "helpers/turbo_helpers"
+import { keepFocusWhereHeMoves, keepSubmissionsFromRefreshes, sayWhenHeTravels } from "helpers/turbo_helpers"
 
 keepSubmissionsFromRefreshes()
 keepFocusWhereHeMoves()
+sayWhenHeTravels()
 watchInstallation()
 
 // The installable app (Q-12, spec/08 §3): the service worker shows "O Brain está parado" when the service is down. A page with

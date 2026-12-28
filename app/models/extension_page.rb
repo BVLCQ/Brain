@@ -73,10 +73,10 @@ class ExtensionPage
 
   # What the extension's `with` answers for the record's code, or for nil on the page itself; nil when a record's code
   # names nothing, or when the page has no records. A package has no class: its
-  # page is answered by its Screens.
-  def model
+  # page is answered by its Screens, which also reads what else the address asks for (`asked`).
+  def model(asked = {})
     if (with = entry.attributes[:with])
-      (with.is_a?(String) ? with.constantize : with).call(id)
+      with.is_a?(String) ? with.constantize.call(id) : with.call(id, asked)
     end
   end
 

@@ -1,0 +1,20 @@
+{
+  "name": "p7-01g-encomendas-linha-do-tempo-movel",
+  "description": "The same page at a phone's width (390×844): an order opened in its own place, over the form, and the timeline.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset (it puts the demo's sample, whose page is a board, in the checkout's own data folder), then the same sample made to open with a timeline, with one order that has no date yet: bin/rails runner 'folder = Brain::Extensions::Declarative.root.join(\"encomendas\"); manifest = folder.join(\"extension.yml\"); manifest.write(manifest.read.sub(\"[board, detail, form]\", \"[timeline, detail, form]\")); screens = folder.join(\"screens.yml\"); screens.write(\"timeline:\\n  record: encomenda\\n  date: retirada\\n  beside: hora\\n  texts: [cliente, valor]\\n\" + screens.read[/^detail:.*/m]); order = ExtensionRecord.find_by!(code: \"ENC-0003\"); order.update_columns(document: order.document.except(\"retirada\"))'. Then start the server, which reads it. Before a second capture, the same again: demo:reset puts the board back.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/encomendas"},
+    {"wait_for": "[data-timeline] [data-card=ENC-0001]"},
+    {"click": "[data-card=ENC-0004] a:has-text('Abrir')"},
+    {"wait_for": "[data-record=ENC-0004]"},
+    {"expect_text": "Ligar antes de entregar."},
+    {"screenshot": "p7-01g-movel-aberta"},
+    {"click": "[data-card=ENC-0004] a:has-text('Fechar')"},
+    {"wait_for": "[data-card=ENC-0004]:not([aria-current])"},
+    {"screenshot": "p7-01g-movel-linha-do-tempo"}
+  ]
+}

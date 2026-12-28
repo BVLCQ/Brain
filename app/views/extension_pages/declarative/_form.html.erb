@@ -1,17 +1,29 @@
 <%# The form of a package's command that registers a record, on the page itself (the owner's pick A): the same fields as in its dialog, where a
-    refused save comes back. Its title is the label of the first field, so `n` presses it and the owner types. %>
-<section class="card card-border min-w-0 bg-base-100" aria-labelledby="package-form-title" data-package-form>
+    refused save comes back. Its title is the label of the first field, so `n` presses it and the owner types. When no answer
+    came to it, a note says so (unanswered_form), and stays through whatever keeps the fields. %>
+<section class="card card-border min-w-0 bg-base-100" aria-labelledby="package-form-title" data-package-form data-controller="unanswered-form"
+  data-action="turbo:submit-start->unanswered-form#started turbo:submit-end->unanswered-form#ended brain:unanswered@document->unanswered-form#unanswered turbo:before-render@document->unanswered-form#carry turbo:load@document->unanswered-form#loaded
+    input->unanswered-form#edited reset->unanswered-form#emptied">
   <div class="card-body gap-3 wrap-anywhere">
     <h2 id="package-form-title" class="text-lg font-semibold">
       <%= label_tag form.fields.first.dom_id(form.id_scope), t(".title_html", label: package_word(label)), **hotkey_options("n") %>
     </h2>
-    <%= form_with url: form.url, method: form.method, class: "flex flex-col gap-3" do |builder| %>
+    <%= form_with url: form.url, method: form.method, class: "flex flex-col gap-3", data: { turbo_action: "replace" } do |builder| %>
       <div class="grid gap-x-3 gap-y-2 sm:grid-cols-2">
         <% form.fields.each do |field| %>
           <%= render "forms/field", form:, field:, builder: %>
         <% end %>
       </div>
-      <div><%= tag.button form.submit, type: "submit", class: "btn btn-primary btn-sm", data: { command: "package-create" } %></div>
+      <div>
+        <div role="status" class="not-empty:mb-3" data-unanswered-form-target="status"></div>
+        <%= tag.button form.submit, type: "submit", class: "btn btn-primary btn-sm", data: { command: "package-create" } %>
+      </div>
     <% end %>
+    <template data-unanswered-form-target="note">
+      <div class="alert alert-soft alert-warning text-sm" data-live-stay data-form-unanswered>
+        <span class="min-w-0"><%= t(".unanswered") %></span>
+        <button type="reset" class="btn btn-ghost btn-xs" data-command="package-form-clear"><%= t(".clear") %></button>
+      </div>
+    </template>
   </div>
 </section>

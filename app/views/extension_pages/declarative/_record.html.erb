@@ -7,8 +7,7 @@
     <h2 class="min-w-0 flex-1 text-lg font-semibold wrap-anywhere"><span class="b-code"><%= card.code %></span> <%= theirs(card.title) %></h2>
     <div class="flex flex-wrap gap-2" data-record-actions>
       <% card.moves.each_with_index do |move, index| %>
-        <%= hotkey_button_to move.command.path, key: move.key, params: move.params, form: { class: "contents" }, data: { command: "package-move" },
-          class: class_names("btn btn-sm h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere", "btn-primary": index.zero?) do %><%= package_word(move.label) %><% end %>
+        <%= package_press move, package_word(move.label), command: "package-move", style: class_names("btn-sm min-h-8", "btn-primary": index.zero?) %>
       <% end %>
       <% if card.edit %>
         <%= hotkey_link_to t(".edit"), "#{card.edit.path}?#{{ code: card.code }.to_query}", key: "e", class: "btn btn-sm", data: { command: "package-edit" } %>
@@ -22,34 +21,7 @@
   <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
     <section class="card card-border min-w-0 bg-base-100">
       <div class="card-body gap-4 wrap-anywhere">
-        <% if card.dropped? %>
-          <p class="text-sm" data-dropped><%= t(".dropped_html", state: package_word(card.state)) %></p>
-        <% else %>
-          <div class="overflow-x-auto" tabindex="0" role="group" aria-label="<%= t(".states") %>">
-            <ol class="steps w-full">
-              <% card.states.each_with_index do |state, place| %>
-                <%= tag.li package_word(state), class: class_names("step text-sm", "step-primary": place <= card.place), aria: { current: ("step" if place == card.place) } %>
-              <% end %>
-            </ol>
-          </div>
-        <% end %>
-        <%= render "extension_pages/declarative/chips", chips: card.chips %>
-        <dl class="grid gap-3 text-sm sm:grid-cols-2" data-fields>
-          <% card.fields.each do |shown| %>
-            <div class="min-w-0">
-              <dt class="text-xs text-muted"><%= package_word(shown.label) %></dt>
-              <dd><%= package_field(shown) %></dd>
-            </div>
-          <% end %>
-        </dl>
-        <% if card.marks.any? %>
-          <div class="flex flex-wrap gap-2">
-            <% card.marks.each do |mark| %>
-              <%= hotkey_button_to mark.command.path, key: mark.key, params: mark.params, form: { class: "contents" }, data: { command: "package-mark" },
-                class: "btn btn-sm h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere" do %><%= t(".mark_html", label: package_word(mark.label)) %><% end %>
-            <% end %>
-          </div>
-        <% end %>
+        <%= render "extension_pages/declarative/facts", card: %>
       </div>
     </section>
     <%= render "extension_pages/declarative/permissions" %>

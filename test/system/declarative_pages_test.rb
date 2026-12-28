@@ -7,6 +7,7 @@ require "support/text_fit"
 # move with its Desfazer, the form with n, the record, the page while the extension is off, on a phone and in both themes.
 class DeclarativePagesSystemTest < ApplicationSystemTestCase
   include PackageFixtures, ServedFields, TextFit
+  include PackageFixtures::InBrowser
 
   setup do
     reduce_motion
@@ -152,6 +153,53 @@ class DeclarativePagesSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "says beside the form that no answer came to it, and shows on the way back what was registered meanwhile" do
+    on_sample do
+      visit "/encomendas"
+      { "Broa" => -> { go_back }, "Sonho" => -> { click_link "Encomendas", match: :first } }.each do |breads, come_back|
+        before = ExtensionRecord.count
+        find("#package-field_cliente").set("Marina-demo")
+        find("#package-field_itens").set(breads)
+        find("#package-field_retirada").set(Current.today)
+        # Sent and given up at once, by the link he pressed before the answer.
+        execute_script(<<~JS)
+          const form = document.querySelector("[data-package-form] form")
+          addEventListener("turbo:submit-start", () => setTimeout(() => document.querySelector("nav a[href='/pessoas']").click(), 0), { once: true })
+          form.requestSubmit()
+        JS
+        assert_selector "main h1", text: "Pessoas", wait: SETTLE_WAIT
+        page.server.wait_for_pending_requests
+        assert_equal before + 1, ExtensionRecord.count
+        # What the server had to say of it was heard here, before he comes back: the board has to ask for its records.
+        until_refreshed { Event.broadcast_refresh }
+        come_back.call
+        assert_selector "main h1", text: "Encomendas", wait: SETTLE_WAIT
+        assert_selector "[data-card]", count: before + 1, wait: SETTLE_WAIT
+        assert_page_settled
+        assert_selector "[data-package-form] [role=status] [data-form-unanswered]"
+        assert_equal breads, find("#package-field_itens").value
+      end
+    end
+  end
+
+  # As Tarefas' board does (tasks_test), through a refresh too, whose markup never says `data-more`.
+  test "shades the side of the board where there are more columns, on a phone" do
+    on_sample do
+      visit "/encomendas"
+      at_phone_widths do
+        assert_selector "[data-board][data-more='right']"
+        assert_shaded "[data-board]"
+        find("[data-board]").execute_script("this.scrollTo({ left: 200, behavior: 'instant' })")
+        assert_selector "[data-board][data-more='left right']"
+        find("[data-board]").execute_script("this.scrollTo({ left: this.scrollWidth, behavior: 'instant' })")
+        assert_selector "[data-board][data-more='left']"
+        find("[data-board]").execute_script("this.scrollTo({ left: 0, behavior: 'instant' })")
+        until_refreshed { acting_as(:owner) { write_order "create", "cliente" => "Caio-demo", "itens" => "Pão", "retirada" => Current.today.iso8601 } }
+        assert_selector "[data-board][data-more='right']"
+      end
+    end
+  end
+
   test "follows the server in a list of the form he left alone, and keeps the one he chose, however many times it changes" do
     on_sample do
       visit "/encomendas"
@@ -183,11 +231,12 @@ class DeclarativePagesSystemTest < ApplicationSystemTestCase
       find("main h1").click
       until_refreshed { acting_as(:owner) { add_order } }
       assert_equal "meio escrito", find("#package-field_recado").value
-      2.times do |time|
-        find("#package-field_cliente").set("Marina-demo")
-        find("#package-field_tarefa").set([ "nada", "TASK-0901" ][time])
-        find("form:has(#package-field_tarefa) button[type=submit]").click
-        time.zero? ? assert_selector("[data-field=tarefa] [data-field-error]") : assert_selector("[data-card=PED-0003]")
+      # On the page, refused, and then in the dialog it comes back in.
+      { "package-field" => "nada", "package-dialog-field" => "TASK-0901" }.each do |ids, task|
+        find("##{ids}_cliente").set("Marina-demo")
+        find("##{ids}_tarefa").set(task)
+        find("form:has(##{ids}_tarefa) button[type=submit]").click
+        task == "nada" ? assert_selector("[data-field=tarefa] [data-field-error]") : assert_selector("[data-card=PED-0003]")
         assert_page_settled
       end
       find("[data-card=PED-0001] button[data-command=package-card-move]", match: :first).click

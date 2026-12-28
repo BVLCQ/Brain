@@ -21,18 +21,18 @@ export function pageUnderWay() {
 // form stays as he left it (live_controller), and the next refresh is not taken for its answer. A stream (a gate's dialog)
 // is on the page already, and Turbo calls its type HTML too, so it is told apart by name.
 function followAnswers() {
-  const unanswered = () => {
+  const unanswered = ({ formElement: form }) => {
     answering = null
-    document.dispatchEvent(new Event("brain:unanswered"))
+    document.dispatchEvent(new CustomEvent("brain:unanswered", { detail: { form } }))
   }
 
   addEventListener("turbo:submit-end", async ({ detail: { formSubmission, fetchResponse, error } }) => {
-    if (error) return unanswered()
+    if (error) return unanswered(formSubmission)
     if (!fetchResponse?.isHTML || fetchResponse.contentType.startsWith("text/vnd.turbo-stream.html")) return
 
     answering = formSubmission
     const page = await fetchResponse.responseHTML.catch(() => null)
-    if (!page && answering === formSubmission) unanswered()
+    if (!page && answering === formSubmission) unanswered(formSubmission)
   })
   for (const drawn of [ "turbo:visit", "turbo:render" ]) addEventListener(drawn, () => { answering = null })
 }
@@ -59,6 +59,68 @@ export function keepFocusWhereHeMoves() {
     }))
   }
   renderer.keepsFocus = true
+}
+
+// Draws the page as a live refresh does: a moment from now, never over his own submit, and with the dialog he has open left open, which a
+// visit to the same address would close.
+export function refreshPage() {
+  Turbo.session.refresh(document.baseURI)
+}
+
+// The name of the last request the page made. A live refresh that one of its own caused is not drawn, since the answer brings the page.
+export function lastRequest() {
+  return [ ...Turbo.session.recentRequests ].at(-1)
+}
+
+// The answer of that request will not come, so the refresh it causes is one to draw.
+export function hearOwnChange(request) {
+  Turbo.session.recentRequests.delete(request)
+}
+
+// What a page whose parts open in place (in_place_controller) needs of Turbo, which knows of no address that moves without a visit. Turbo's
+// own way (data-turbo-action on the frame) starts a visit once the frame is drawn, which ends a press he made meanwhile. If a Turbo upgrade
+// renames any of these, the tests of what opens in place, and of the drafts, go red.
+
+// The address of what the page shows. In Voltar the browser is at the next one already.
+export function shownAt() {
+  return Turbo.session.view.lastRenderedLocation
+}
+
+// Whether an answer for the whole page is on its way or being drawn: a live refresh, a link, or his own press.
+export function pageAnswerUnderWay() {
+  return formSubmissionUnderWay() || Boolean(Turbo.session.navigator.currentVisit)
+}
+
+// The page is at the address of what opened on it, with a step of his history to come back by. Turbo is told, or it would draw the next
+// refresh, or the answer of a press, as another page and not as a morph of this one: what he typed would go.
+export function moveTo(address) {
+  Turbo.session.history.push(address)
+  Turbo.session.view.lastRenderedLocation = address
+}
+
+// The page stays at an address that something else moved: a late answer, or a Voltar that Brain did not answer.
+export function stayAt(address) {
+  const { history, view, navigator } = Turbo.session
+
+  history.replace(address)
+  view.lastRenderedLocation = address
+  if (navigator.currentVisit) navigator.currentVisit.scrolled = true
+}
+
+// Voltar and Avançar are said before Turbo visits the address (`brain:travel`), and a page that draws it on its own prevents the visit. The
+// browser calls the listeners of its window in the order they came, so no listener of the page's own gets there before Turbo's.
+export function sayWhenHeTravels() {
+  const session = Turbo.session, name = "historyPoppedToLocationWithRestorationIdentifierAndDirection"
+  if (!session || session.saysTravel || typeof session[name] !== "function") return
+
+  const visit = session[name]
+  session[name] = function (address, ...args) {
+    const event = new CustomEvent("brain:travel", { detail: { address }, cancelable: true })
+    if (document.dispatchEvent(event)) return visit.call(this, address, ...args)
+
+    session.view.lastRenderedLocation = address
+  }
+  session.saysTravel = true
 }
 
 // Live updates (E-13) never drop the owner's own submit. Turbo starts a page refresh's visit whenever no visit is under

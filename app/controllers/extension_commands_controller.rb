@@ -7,7 +7,8 @@
 # `GET` at its address draws its form from its declaration over the extension's page, and the form's post goes through
 # the same checks and the command's gate (Gateable), then lands on the record's page with the extension's toast. The
 # page under the dialog is the record's when the params name a `code` the extension's page holds, else the extension's
-# first page, so a direct visit, a refused post and the gate's dialog read the same.
+# first page, so a direct visit, a refused post and the gate's dialog read the same; a form a package has on its own page
+# comes back refused over that page as he had it.
 class ExtensionCommandsController < ApplicationController
   allow_agent_access only: :call
 
@@ -62,10 +63,15 @@ class ExtensionCommandsController < ApplicationController
       super
     end
 
-    # An act made on a package's board leaves him on it, where the card moved; any other lands on the record.
-    def landing_path
-      board = served.first_page.attributes[:path] if served.of_package
-      board && url_from(request.referer) && URI(request.referer).path == board ? board : served.landing_path(@data)
+    # An act made on a package's page leaves him where he pressed: on the board, where the card moved, or on the page of the list, with what
+    # he had open. Any other, and one made in a form's dialog, lands on the record.
+    def landing_path = pressed_at || served.landing_path(@data)
+
+    # The page of the package he acted on, as he had it.
+    def pressed_at
+      from = URI(request.referer) if served.of_package && url_from(request.referer)
+      page = ExtensionPage.find(from.path) if from
+      from.request_uri if page&.extension == served.extension && (page.id.nil? || Brain::Extensions.code(page.id))
     end
 
     # A field of a package he emptied, which no text says, is one the command clears.
@@ -141,10 +147,11 @@ class ExtensionCommandsController < ApplicationController
     def gate_destination = planned.try(:destination) || super
     def gate_warning = planned.try(:warning)
 
-    # The page under the form: the record's when the params name a code, else the extension's first page.
+    # The page under the form: the record's when the params name a code, else the one he sent the form of a package from, with what he had
+    # open, else the extension's first page.
     def page_path
       @page_path ||= served.first_page&.attributes&.fetch(:path).then do |root|
-        record_code ? "#{root}/#{record_code}" : root if root
+        record_code ? "#{root}/#{record_code}" : (pressed_at if form_post?) || root if root
       end
     end
 
@@ -157,10 +164,11 @@ class ExtensionCommandsController < ApplicationController
     # Renders the extension's page as ExtensionPagesController shows it: the Core's header and the extension's template
     # with what its `with` answers; the layout then draws the form's dialog (or the gate's) over it.
     def render_under(status:)
-      @page = ExtensionPage.find(page_path)
+      path, query = record_code ? page_path : page_path&.split("?", 2)
+      @page = ExtensionPage.find(path)
       raise ActiveRecord::RecordNotFound, "no page at #{page_path}" unless @page&.extension == served.extension
 
-      @model = @page.model
+      @model = @page.model(@asked = Rack::Utils.parse_query(query))
       raise ActiveRecord::RecordNotFound, "no record #{@page.id} on #{page_path}" if @page.id && @model.nil?
 
       render "extension_pages/show", status:

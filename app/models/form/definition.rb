@@ -56,8 +56,9 @@ class Form::Definition
 
   def name = declaration.name
   def scope = declaration.scope
-  # What the ids of its fields begin with. A package names its fields, and none may be the id of something else on the page.
-  def id_scope = scope || ("package-field" if Brain::Extensions.registry.packages.key?(declaration.owner))
+  # What the ids of its fields begin with. A package names its fields, and none may be the id of something else on the page: not of the
+  # same field in the form on the page itself (one with no page to go back to), when this one is in a dialog over it.
+  def id_scope = scope || (back ? "package-dialog-field" : "package-field" if Brain::Extensions.registry.packages.key?(declaration.owner))
   def title = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.title" : "forms.#{name}.title", **title_values)
   def submit = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.submit" : "forms.#{name}.submit")
 

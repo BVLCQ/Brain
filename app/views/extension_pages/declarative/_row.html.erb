@@ -1,0 +1,49 @@
+<%# A record among the others (_rows): its day, what the package puts beside it, its title and its texts, and Abrir. Open, it says all the
+    record says (_facts), with the presses its commands would take now, on the selected item's keys (card_keys). A record of the list has its
+    moves at hand while it is closed too, as the pick's Gerar. %>
+<% open = rows.open?(card) %>
+<% toggle = rows.in_place? ? package_address(*(card.code unless open), pagina: (rows.page if open && rows.page > 1)) : package_address(card.code) %>
+<div class="flex min-w-0 flex-wrap items-center gap-2">
+  <div class="min-w-32 flex-1">
+    <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+      <span class="b-code"><%= card.code %></span>
+      <% if day %><span data-day><%= day %></span><% end %>
+      <% if card.beside && !card.beside.value.nil? %><span><%= package_value(card.beside) %></span><% end %>
+    </p>
+    <h3 id="row-<%= card.code %>" class="text-base font-medium">
+      <%= link_to toggle, class: "link link-hover", data: { turbo_frame: ("package-rows" if rows.in_place?) } do %><%= card.title.present? ? theirs(open ? card.title : card.title.truncate(DeclarativePagesHelper::CARD_TEXT, omission: "…")) : t(".untitled") %><% end %>
+    </h3>
+    <% if card.texts.any? %>
+      <p class="text-xs text-muted" data-texts><%= safe_join(card.texts.map { package_value(it) }, " · ") %></p>
+    <% end %>
+  </div>
+  <% if open %>
+    <%= link_to t(".close"), toggle, class: "btn btn-ghost btn-sm", data: { turbo_frame: "package-rows", **row_hotkey_data("b") } %>
+  <% elsif day %>
+    <%= link_to t(".open"), toggle, class: "btn btn-sm", data: { turbo_frame: "package-rows" } %>
+  <% elsif card.moves.any? %>
+    <div class="flex flex-wrap gap-1" data-card-controls>
+      <% card.moves.each do |move| %>
+        <%= package_press move, package_word(move.label), command: "package-card-move", of_item: true, style: "btn-sm min-h-8" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+<% if open %>
+  <div class="flex min-w-0 flex-col gap-4 border-t border-base-300 pt-3" data-record="<%= card.code %>">
+    <% if card.moves.any? || card.edit %>
+      <div class="flex flex-wrap gap-2" data-record-actions>
+        <% card.moves.each do |move| %>
+          <%= package_press move, package_word(move.label), command: "package-card-move", of_item: true, style: "btn-sm min-h-8" %>
+        <% end %>
+        <% if card.edit %>
+          <%= link_to t(".edit"), "#{card.edit.path}?#{{ code: card.code }.to_query}", class: "btn btn-sm", data: { command: "package-edit", **row_hotkey_data("i") } %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if card.read_only? %>
+      <p role="note" class="alert alert-soft alert-warning text-sm" data-read-only><%= t("extension_pages.declarative.record.read_only") %></p>
+    <% end %>
+    <%= render "extension_pages/declarative/facts", card:, of_item: true %>
+  </div>
+<% end %>
