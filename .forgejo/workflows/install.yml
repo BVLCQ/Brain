@@ -132,6 +132,8 @@ jobs:
       - name: The browser, after the install
         run: |
           set -euo pipefail
+          # The pinned Node needs it, and it went with the compilers.
+          apt-get install -y -q --no-install-recommends libatomic1
           su brain -c "CI=true script/evidence/install-wizard tools"
           CI=true script/evidence/install-wizard libraries
 

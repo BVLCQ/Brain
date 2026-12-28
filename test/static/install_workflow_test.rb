@@ -95,6 +95,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
       assert_includes again, "script/evidence/install-wizard run"
       assert_includes again, "BRAIN_RELEASE_URL="
       assert_not_includes again, "BRAIN_INSTALL_NO_OPEN", "the installer has to open the browser here"
+      assert_match(/install -y -q --no-install-recommends libatomic1\n.*install-wizard tools/, step(job, order[1])["run"], "Linux's pinned Node does not start without it") unless job == @github
       job["steps"][0...-order.size].each { |step| assert_no_match(/evidence\/(install-wizard|setup|capture) |playwright/, step["run"].to_s, step["name"]) }
     end
   end

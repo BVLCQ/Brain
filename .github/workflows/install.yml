@@ -198,6 +198,9 @@ jobs:
       - name: The browser, after the install
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
+          # The pinned Node needs it, and a clean Ubuntu does not have it.
+          wsl --distribution $env:DISTRO --user root -e apt-get update -q
+          wsl --distribution $env:DISTRO --user root -e apt-get install -y -q --no-install-recommends libatomic1
           wsl --distribution $env:DISTRO --cd /home/brain/check -e env CI=true script/evidence/install-wizard tools
           wsl --distribution $env:DISTRO --user root --cd /home/brain/check -e env CI=true script/evidence/install-wizard libraries
 
