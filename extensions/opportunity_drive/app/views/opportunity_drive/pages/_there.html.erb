@@ -13,6 +13,7 @@
           </div>
           <p class="text-muted"><%= t(entry.mine ? "mine" : "his", scope: "opportunity_drive.page.there") %>
             <% if entry.folder.seen_at %><%= t("opportunity_drive.page.there.seen", at: page.local(entry.folder.seen_at).strftime("%d/%m, %H:%M")) %><% end %></p>
+          <% if entry.marked? %><p data-folder-closed><%= t(entry.closing.by_brain ? (entry.closing.confirmed ? "by_brain" : "unconfirmed") : "his", scope: "opportunity_drive.page.closing.done") %></p><% end %>
           <% if entry.note %><p data-folder-note><%= t(entry.note, scope: "opportunity_drive.page.notes") %></p><% end %>
           <% unless page.trouble || page.sending? %>
             <div class="flex flex-wrap gap-2">
@@ -20,13 +21,17 @@
                 <%= hotkey_button_to t("opportunity_drive.page.actions.check"), extension_command_path("opportunity_drive/make"), key: ("p" if page.one?), method: :post, params: { code: entry.code },
                   class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.check_one", code: entry.code) }, data: { command: "drive-folder-make" } %>
               <% end %>
-              <% if entry.mine %>
+              <% if entry.to_reopen %>
+                <%= hotkey_button_to t("opportunity_drive.page.actions.reopen"), extension_command_path("opportunity_drive/reopen"), key: ("d" if page.one?), method: :post, params: { code: entry.code },
+                  class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.reopen_one", code: entry.code) }, data: { command: "drive-folder-reopen" } %>
+              <% end %>
+              <% if entry.undoable? %>
                 <%= hotkey_button_to t("opportunity_drive.page.actions.remove"), extension_command_path("opportunity_drive/remove"), key: ("t" if page.one?), method: :post, params: { code: entry.code },
                   class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.remove_one", code: entry.code) }, data: { command: "drive-folder-remove" } %>
               <% end %>
             </div>
           <% end %>
-          <%= render "opportunity_drive/pages/last", entry: %>
+          <% unless entry.closing_waits? %><%= render "opportunity_drive/pages/last", entry: %><% end %>
           <%= render "opportunity_drive/pages/one_pager", page:, one_pager: entry.one_pager %>
           <%= render "opportunity_drive/pages/copies", page:, copies: entry.copies %>
         </li>

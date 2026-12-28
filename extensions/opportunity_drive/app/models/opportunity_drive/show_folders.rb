@@ -11,7 +11,15 @@ module OpportunityDrive
       private
         def shown(entry)
           { "code" => entry.code, "title" => entry.title, "state" => entry.state, "made_by_brain" => entry.mine, "unsure" => entry.unsure, "url" => entry.folder.url,
-            "seen_at" => entry.folder.seen_at&.iso8601, "make" => yes(entry.making), "remove" => yes(entry.removing), "one_pager" => page(entry.one_pager), "sources" => sources(entry.copies) }
+            "seen_at" => entry.folder.seen_at&.iso8601, "make" => yes(entry.making), "remove" => yes(entry.removing), "closing" => closing(entry),
+            **(entry.trashed ? { "one_pager" => nil, "sources" => nil } : { "one_pager" => page(entry.one_pager), "sources" => sources(entry.copies) }) }
+        end
+
+        # A folder in the trash took its one-pager and its copies with it.
+        def closing(entry)
+          known = entry.closing or return
+          { "done" => known.done, "in_trash_until" => entry.trashed&.until&.iso8601, "confirmed" => (entry.trashed ? entry.trashed.confirmed : known.confirmed), "put_aside" => entry.aside?,
+            "close" => yes(entry.to_close), "reopen" => yes(entry.to_reopen) }
         end
 
         # What would be written comes with the Detalhamento, so `opportunity_drive.page_make` says it, and its digest.

@@ -64,12 +64,13 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
   end
 
   test "a turn may write fewer lines than he approved, never one more, nor another text" do
-    part = ->(rest) { Doors::AgentRun.send(:with_what_was_seen, SYNC, rest) }
+    learned = Doors::AgentRun::LEARNED.fetch(Doors::OnePager)
+    part = ->(rest) { Doors::AgentRun.send(:with_what_was_seen, SYNC, rest, learned) }
     fewer = SYNC.merge("revision" => "r7", "watched" => SYNC["watched"] | %w[ problema ])
     assert_equal fewer, part.(fewer)
 
     watching = SYNC.merge("watched" => %w[ problema ])
-    assert_raises(ArgumentError) { Doors::AgentRun.send(:with_what_was_seen, watching, watching.merge("revision" => "r7", "watched" => [])) }
+    assert_raises(ArgumentError) { Doors::AgentRun.send(:with_what_was_seen, watching, watching.merge("revision" => "r7", "watched" => []), learned) }
     assert_raises(ArgumentError) { part.(SYNC.merge("revision" => "r7", "rows" => [ [ "problema", "Problema", [ "a" ], "outro" ] ])) }
   end
 
@@ -96,6 +97,12 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     [ "One-pager — OPP-0910: x", "One-pager — OPP-1091", "OPP-0091: x", "One-pager", "One-pager TOPP-0091", nil ].each { assert_not Doors::OnePager.paged?(it, "OPP-0091"), it.inspect }
     assert_equal 200, Doors::OnePager.titles_for("OPP-0091", "ã" * 500)["name"].length
     assert_nil Doors::OnePager.titles_for("OPP-0091", "\u200B")
+  end
+
+  test "takes for the same name one whose accents came apart from their letters" do
+    apart, payload = THERE.merge("name" => "One-pager — OPP-0091: Pão".unicode_normalize(:nfd)), MAKE.merge("name" => "One-pager — OPP-0091: Pão")
+    assert_equal "ok", Doors::OnePager.judge({ "status" => "ok", "file" => apart }, payload)[:status]
+    assert look([ apart ], payload)[:report]["docs"].sole["named"]
   end
 
   test "keeps of a look the ids and the answers, never a name nor a text" do

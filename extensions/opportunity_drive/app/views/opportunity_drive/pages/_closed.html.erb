@@ -1,0 +1,40 @@
+<%# What waits for nothing: the closings he put aside, with Trazer de volta, and the folders in Drive's trash, which only he restores. %>
+<% if page.aside.any? %>
+  <section class="card card-border bg-base-100" aria-labelledby="closings-aside-title" data-closings-aside>
+    <div class="card-body gap-3 text-sm">
+      <h2 id="closings-aside-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.closing.aside.title") %></h2>
+      <p class="text-muted"><%= t("opportunity_drive.page.closing.aside.text") %></p>
+      <ul class="flex flex-col divide-y divide-base-300">
+        <% page.aside.each do |entry| %>
+          <li class="flex flex-wrap items-center gap-2 py-3" data-aside="<%= entry.code %>">
+            <%= record_code entry.code %>
+            <span class="min-w-0 break-words"><%= entry.title %></span>
+            <%= hotkey_button_to t("opportunity_drive.page.actions.bring_back"), extension_command_path("opportunity_drive/bring_back"), key: ("b" if page.one?), method: :post, params: { code: entry.code },
+              class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.bring_back_one", code: entry.code) }, data: { command: "drive-closing-back" } %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>
+<% if page.in_trash.any? %>
+  <section class="card card-border bg-base-100" aria-labelledby="folders-trash-title" data-folders-trash>
+    <div class="card-body gap-3 text-sm">
+      <h2 id="folders-trash-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.closing.trash.title") %></h2>
+      <p class="text-muted"><%= t("opportunity_drive.page.closing.trash.text") %> <%= link_to t("opportunity_drive.page.closing.trash.open"), Brain::Extensions::Closings::TRASH, class: "link", target: "_blank", rel: "noopener noreferrer" %></p>
+      <ul class="flex flex-col divide-y divide-base-300">
+        <% page.in_trash.each do |entry| %>
+          <li class="flex flex-col items-start gap-2 py-3" data-trashed="<%= entry.code %>">
+            <p class="max-w-full break-words"><%= record_code entry.code %> <%= entry.title %></p>
+            <p class="text-muted"><%= t(entry.trashed.confirmed ? "until" : "unconfirmed", scope: "opportunity_drive.page.closing.trash", day: entry.trashed.until.strftime("%d/%m")) %></p>
+            <% if entry.to_reopen && !page.trouble && !page.sending? %>
+              <%= hotkey_button_to t("opportunity_drive.page.actions.restored"), extension_command_path("opportunity_drive/reopen"), key: ("d" if page.one?), method: :post, params: { code: entry.code },
+                class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.restored_one", code: entry.code) }, data: { command: "drive-folder-reopen" } %>
+            <% end %>
+            <% if entry.ended? %><%= render "opportunity_drive/pages/last", entry: %><% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>

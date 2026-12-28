@@ -20,10 +20,14 @@
           <span class="min-w-0 break-words"><%= page.trouble %> <%= link_to t("opportunity_drive.page.actions.doors"), OpportunityDrive::FoldersPage::DOORS, class: "link" %> · <%= link_to t("opportunity_drive.page.actions.agents"), OpportunityDrive::FoldersPage::AGENTS, class: "link" %></span>
         </p>
       <% end %>
+      <% page.closings.each do |entry| %>
+        <%= render "opportunity_drive/pages/closing", page:, entry: %>
+      <% end %>
       <% page.waiting.each do |entry| %>
         <%= render "opportunity_drive/pages/request", page:, entry: %>
       <% end %>
       <% if page.there.any? %><%= render "opportunity_drive/pages/there", page: %><% end %>
+      <% if page.aside.any? || page.in_trash.any? %><%= render "opportunity_drive/pages/closed", page: %><% end %>
       <% if page.entries.empty? %>
         <section class="card card-border bg-base-100" data-empty>
           <div class="card-body items-start gap-3">

@@ -13,14 +13,19 @@
 # with the opportunity's code is its folder, whoever made it, so Brain makes no other. It puts in the trash only one it recorded as it
 # made it (`written`, in the report of that turn), as it left it, and with nothing inside.
 #
-# What comes back is kept as ids and answers to Brain's questions, never a title: his folders' names are not Brain's to keep.
+# The same folder is closed once its opportunity ended, each time with his yes to that one (J-08, Doors::Folder::Closing): the acts LIST, CLOSE, DONE and REOPEN.
+#
+# What comes back is kept as ids and answers to Brain's questions, never a title: his folders' names are not Brain's to keep. The one exception is what
+# a LIST finds inside: he has to read it before the folder goes to the trash.
 module Doors::Folder
   KIND, LOOK = "drive_folder", "drive_folder_look"
   MAKE, TRASH = "make", "trash"
+  # What only an interactive run does, to a folder whose opportunity ended: say what is inside, put it all in the trash, and put [Done] before the name or take it off.
+  LIST, CLOSE, DONE, REOPEN = "list", "close", "done", "reopen"
   READS = %w[ get_file_metadata search_files ].freeze
-  WRITES = { MAKE => "create_file", TRASH => "trash_file" }.freeze
+  WRITES = { MAKE => "create_file", TRASH => "trash_file", CLOSE => "trash_file", DONE => "update_file", REOPEN => "update_file" }.freeze
   # What each kind of turn needs in the door's list, by operation.
-  KINDS = { KIND => READS + WRITES.values, LOOK => READS }.freeze
+  KINDS = { KIND => READS + WRITES.values.uniq, LOOK => READS }.freeze
 
   FIELDS = %w[ kind act agent root code name folder unsure elsewhere restored imported round ].freeze
   # What may make a new folder a second one, said before his yes.
@@ -37,15 +42,21 @@ module Doors::Folder
 
   class << self
     def kind?(kind) = KINDS.key?(kind)
-    def sheet(payload) = payload["kind"] == StandingYes::KIND ? StandingYes::Sheet.new(payload) : Sheet.new(payload)
+    def sheet(payload)
+      if payload["kind"] == StandingYes::KIND then StandingYes::Sheet.new(payload)
+      else Closing.act?(payload["act"]) ? Closing::Sheet.new(payload) : Sheet.new(payload)
+      end
+    end
 
     # What the folder is called: one line, with nothing in it that nobody sees. nil for a title with nothing to see.
     def name_for(code, title) = AgentText::Cleaning.line(title).presence&.then { "#{code}: #{it}".truncate(NAME_MAX) }
 
     # Whether Brain can hand this over: one act on one folder, in the root, by its code and name, and nothing else.
     def shaped?(payload)
+      return Closing.shaped?(payload) if Closing.act?(payload["act"])
+
       root, code, name, folder = payload.values_at("root", "code", "name", "folder")
-      return false unless (payload.keys - FIELDS).empty? && WRITES.key?(payload["act"]) && [ root, code, name ].all?(String)
+      return false unless (payload.keys - FIELDS).empty? && payload["act"].in?([ MAKE, TRASH ]) && [ root, code, name ].all?(String)
       return false unless id?(root) && code.match?(CODE) && name.start_with?("#{code}: ") && name.length <= NAME_MAX && name == AgentText::Cleaning.line(name)
       return false unless payload.key?("folder") ? id?(folder) && folder != root : payload["act"] == MAKE
 
@@ -65,8 +76,18 @@ module Doors::Folder
 
     # What the agent is handed: to look, where and for which code; to act, that and the name.
     def handed(payload, kind: KIND)
+      return Closing.handed(payload, look: kind == LOOK) if Closing.act?(payload["act"])
+
       payload.slice("root", "code", "folder", *(%w[ act name ] unless kind == LOOK))
     end
+
+    # The words an agent is given for a turn, and what a look says besides, for a folder that is to be closed.
+    def prompt(payload, kind:) = kind == KIND ? "#{KIND}.#{payload["act"]}" : kind
+    def also(payload) = Closing.also(payload)
+
+    # Whether two names are one: a Mac writes an accent apart from its letter, and what comes back may have them as one.
+    def same_name?(one, other) = one.unicode_normalize(:nfc) == other.unicode_normalize(:nfc)
+    def id?(value) = value.is_a?(String) && value.match?(Doors::Attempt::DOC_ID)
 
     # The attempt's fields for an answer, `document` being nil when it cannot be read. `known` says which of some ids a look of the door
     # read already: none of them is a new folder.
@@ -75,6 +96,7 @@ module Doors::Folder
       elsif document.nil? then failed(:unreadable)
       elsif document["status"] != "ok" then failed(document["reason"].in?(%w[ existe mudou ]) ? document["reason"] : :stopped)
       elsif payload["act"] == MAKE then made(document["folder"], payload, known)
+      elsif payload["act"].in?([ DONE, REOPEN ]) then renamed(document["renamed"], payload)
       else trashed(document["trashed"], payload)
       end
     end
@@ -104,8 +126,6 @@ module Doors::Folder
     end
 
     private
-      def id?(value) = value.is_a?(String) && value.match?(Doors::Attempt::DOC_ID)
-
       # Nothing is known from a look that did not find the root, that counted more folders than it listed, or that left out the one it
       # was asked for.
       def looked(document, payload)
@@ -120,7 +140,8 @@ module Doors::Folder
         unsaid = payload["folder"] && folders.pluck("id").exclude?(payload["folder"]) && document["gone"] != payload["folder"]
         return failed(:unsaid) if unsaid || document["found"] > listed
 
-        { status: "ok", message: nil, report: { "status" => "ok", "folders" => folders }, read_back: {} }
+        more = Closing.act?(payload["act"]) ? Closing.read(document, payload, folders) : {}
+        more.is_a?(Symbol) ? failed(more, max: Closing::INSIDE_MAX) : { status: "ok", message: nil, report: { "status" => "ok", "folders" => folders, **more }, read_back: {} }
       end
 
       # Each folder as the agent read it, in answers and not in words; nil when one of them says less than it was asked, or two are one.
@@ -129,7 +150,7 @@ module Doors::Folder
 
         list.map do |folder|
           { "id" => folder["id"], "folder" => folder["folder"], "here" => folder["parent"] == payload["root"], "trashed" => folder["trashed"], "coded" => coded?(folder["name"], payload["code"]),
-            "same" => folder["name"] == payload["name"], "items" => (folder["items"] if folder["items"].is_a?(Integer) && folder["items"] >= 0) }
+            "same" => same_name?(folder["name"], payload["name"].to_s), "done" => Closing.marked?(folder["name"]), "items" => (folder["items"] if folder["items"].is_a?(Integer) && folder["items"] >= 0) }
         end
       end
 
@@ -148,9 +169,14 @@ module Doors::Folder
         return failed(:unreadable) unless whole?(folder)
         return failed(:not_new, id: folder["id"]) if folder["id"].in?([ payload["root"], payload["folder"] ]) || known.([ folder["id"] ]).any?
         return failed(:made_file, id: folder["id"]) unless folder["folder"]
-        return failed(:other, id: folder["id"]) unless folder["name"] == payload["name"] && folder["parent"] == payload["root"] && folder["trashed"] == false
+        return failed(:other, id: folder["id"]) unless same_name?(folder["name"], payload["name"]) && folder["parent"] == payload["root"] && folder["trashed"] == false
 
         { status: "ok", message: nil, report: { "status" => "ok", "written" => [ folder["id"] ] }, read_back: { "same" => true } }
+      end
+
+      # Which names changed is for the look after to say: here, that the agent went no further than it was asked.
+      def renamed(ids, payload)
+        ids.is_a?(Array) && (ids - payload["things"]).empty? ? { status: "ok", message: nil, report: { "status" => "ok", "renamed" => ids }, read_back: { "same" => true } } : failed(:beyond_names)
       end
 
       def trashed(id, payload)

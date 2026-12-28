@@ -49,7 +49,7 @@ class Doors::FolderTest < ActiveSupport::TestCase
 
   test "reads a look in answers to its own questions, never a name" do
     report = look([ THERE.merge("name" => "OPP-91 segredo") ])[:report]
-    assert_equal [ { "id" => ID, "folder" => true, "here" => true, "trashed" => false, "coded" => true, "same" => false, "items" => 0 } ], report["folders"]
+    assert_equal [ { "id" => ID, "folder" => true, "here" => true, "trashed" => false, "coded" => true, "same" => false, "done" => false, "items" => 0 } ], report["folders"]
     assert_equal [ "there", ID ], Doors::Folder.place(report, nil).to_h.values
   end
 

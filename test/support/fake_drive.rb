@@ -8,6 +8,8 @@ module FakeDrive
   ROOT = "pasta-das-oportunidades-demo"
 
   attr_accessor :dies, :mute, :bends, :late
+  # How many names it changes, when it does not change all it was asked to.
+  attr_accessor :half
 
   def drive = @drive ||= { ROOT => { "name" => "Oportunidades", "parent" => "meu-drive-demo", "trashed" => false } }
   # What each run was handed, with the operations it was allowed.
@@ -74,8 +76,24 @@ module FakeDrive
       found = coded(asked)
       ids = found | [ asked["folder"] ].compact.select { drive.key?(it) }
       { status: "ok", root: root ? { id: asked["root"], folder: !root["file"], trashed: root["trashed"] } : nil, found: found.size,
-        folders: ids.map { |id| read(id).merge(items: drive.count { |_, item| item["parent"] == id && !item["trashed"] }) }, gone: (asked["folder"] if asked["folder"] && !drive.key?(asked["folder"])) }
+        folders: ids.map { |id| read(id).merge(items: drive.count { |_, item| item["parent"] == id && !item["trashed"] }) }, gone: (asked["folder"] if asked["folder"] && !drive.key?(asked["folder"])), **inside_of(asked, prompt) }
     end
+
+    # What the look of a closing adds: all that is inside the folder, or the one-pager whose name is to change, when its words ask for it.
+    def inside_of(asked, prompt)
+      if prompt.include?('"found_inside"')
+        inside = below(asked["folder"])
+        raise "no more than fifty are listed" unless prompt.include?("Se passar de 50")
+        { found_inside: inside.size, inside: inside.size > 50 ? [] : inside.map { |id| read(id).slice(:id, :name, :parent).merge(folder: folder?(id), modified: (modified(id) unless folder?(id))) } }
+      elsif prompt.include?('ponha no documento "doc"') then { doc: (read(asked["doc"]) if drive.key?(asked["doc"])) }
+      else {}
+      end
+    end
+
+    # Everything under it that is out of the trash, at every level, the last one put there first.
+    def below(folder) = drive.select { |_, it| it["parent"] == folder && !it["trashed"] }.keys.reverse.flat_map { [ it, *below(it) ] }
+    def folder?(id) = drive[id].values_at("file", "body").none?
+    def modified(id) = drive[id]["modified"] || "2026-12-01T10:00:00.000Z"
 
     # Direct children of the root, out of the trash, with the code in the name, as a search finds them.
     def coded(asked)
@@ -92,6 +110,7 @@ module FakeDrive
 
         @made = put(asked["name"], parent: asked["root"])
         { status: "ok", folder: read(@made) }
+      elsif asked["act"].in?(%w[ close done reopen ]) then close_on(asked, allowed, prompt)
       else
         raise "trash_file is not allowed" unless allowed.include?("trash_file")
 
@@ -101,6 +120,26 @@ module FakeDrive
 
         folder&.store("trashed", true)
         { status: "ok", trashed: asked["folder"] }
+      end
+    end
+
+    # The closing: the whole folder to the trash while it is as he read it, or the mark in the names.
+    def close_on(asked, allowed, prompt)
+      if asked["act"] == "close"
+        raise "it has #{allowed}" unless allowed.sort == %w[ get_file_metadata search_files trash_file ]
+
+        folder, inside = drive[asked["folder"]], below(asked["folder"]).to_h { [ it, (modified(it) unless folder?(it)) ] }
+        return { status: "falhou", reason: "mudou" } if folder && !folder["trashed"] && prompt.include?("nem um a mais nem um a menos") && (inside != asked["inside"] || folder["parent"] != asked["root"])
+
+        folder&.store("trashed", true)
+        { status: "ok", trashed: asked["folder"] }
+      else
+        raise "it has #{allowed}" unless allowed.sort == %w[ get_file_metadata search_files update_file ]
+
+        turned = asked["things"].select { |id| drive[id]["name"].start_with?("[Done] ") != (asked["act"] == "done") }
+        turned = turned.first(half) if half
+        turned.each { |id| drive[id]["name"] = asked["act"] == "done" ? "[Done] #{drive[id]["name"]}" : drive[id]["name"].delete_prefix("[Done] ") }
+        { status: "ok", renamed: turned }
       end
     end
 

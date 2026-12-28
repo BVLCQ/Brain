@@ -7,6 +7,7 @@
       <span class="badge badge-sm badge-soft"><%= t(entry.status, scope: "opportunities.stages") %></span>
     </div>
     <% if entry.note %><p data-folder-note><%= t(entry.note, scope: "opportunity_drive.page.notes") %></p><% end %>
+    <% if entry.trashed %><p data-folder-trashed><%= t("opportunity_drive.page.closing.open_again", day: entry.trashed.until.strftime("%d/%m")) %></p><% end %>
     <% if page.sync.takes?(entry.code) %><p class="text-muted" data-folder-next><%= t("opportunity_drive.page.sync.takes") %></p><% end %>
     <% if entry.making %>
       <ul class="w-full rounded-field bg-base-200 p-3" data-folder-payload>

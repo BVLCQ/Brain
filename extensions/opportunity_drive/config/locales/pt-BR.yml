@@ -3,7 +3,7 @@ pt-BR:
     doors:
       opportunity_drive:
         name: "Pastas de oportunidade"
-        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. E copia para a subpasta Fontes um documento da oportunidade, cada um com o seu sim ao texto dele. Ela não compartilha nada nem muda permissões."
+        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. E copia para a subpasta Fontes um documento da oportunidade, cada um com o seu sim ao texto dele. Quando a oportunidade termina, fecha a pasta dela, cada vez com o seu sim: a entregue ganha “[Done]” no nome, e a descartada vai para a lixeira, com o que você leu que há dentro. Ela não compartilha nada nem muda permissões."
     commands:
       show: "Mostra o que o Brain sabe da pasta de cada oportunidade no Drive, e o que cada sim do dono faria agora, com o digest."
       show_no_ui: "A página Pastas no Drive já mostra isso na tela."
@@ -18,6 +18,10 @@ pt-BR:
       sync: "Deixa o Auto-sync criar, em cada rodada, as pastas das oportunidades que ainda não têm uma, com um sim só, que fica valendo. Só o dono, na sessão dele."
       sync_stop: "Retira o sim que deixa o Auto-sync criar pastas de oportunidades. Vale na hora, também para uma rodada em andamento; só a pasta que o agente já estiver criando ainda pode aparecer."
       make_missing: "Cria no Drive do dono, na rodada do Auto-sync, as pastas das oportunidades que não têm uma, enquanto vale o sim dele a isso."
+      close: "Fecha no Drive do dono, pelo agente dele, a pasta de uma oportunidade que terminou. Entregue: põe “[Done] ” no nome da pasta e do one-pager. Descartada: primeiro olha o que há dentro, e só com outro sim, a essa lista, põe a pasta na lixeira. Só com o sim do dono: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
+      reopen: "Desfaz o fechamento da pasta de uma oportunidade no Drive: tira o “[Done] ” que o Brain pôs ou, de uma pasta na lixeira, que só o dono restaura, confere se ela voltou. Só com o sim dele: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
+      later: "Deixa para depois o fechamento de uma pasta que espera o dono: sai da lista e de Revisão até algo mudar. Nada vai ao Drive."
+      bring_back: "Traz de volta para a lista e para Revisão o fechamento de uma pasta que o dono deixou para depois. Nada vai ao Drive."
     irreversible:
       page_sync: "O Brain só escreve no Resumo o que tem agora. O texto de antes só o Google pode ter, no histórico de versões do documento, e ele pode juntar versões"
     page:
@@ -47,7 +51,7 @@ pt-BR:
         title: "Com pasta no Drive"
         text: "É o que o seu agente contou: o Brain não vê o seu Drive."
         mine: "Criada pelo Brain."
-        his: "Já estava lá, ou o Brain não tem registro de que a criou: ele a usa e não a apaga."
+        his: "Já estava lá, ou o Brain não tem registro de que a criou: ele a usa, e só a põe na lixeira se você aprovar isso depois de descartar a oportunidade."
         seen: "Vista pela última vez em %{at}."
       one_pager:
         title: "One-pager"
@@ -99,11 +103,38 @@ pt-BR:
           changed: "O texto da cópia não é mais o que o Brain deixou. Ela é sua, e o Brain não mexe nela."
           many_shelves: "O seu agente viu mais de uma subpasta Fontes na pasta desta oportunidade. O Brain não escolhe entre elas: deixe só uma."
           shelf_moved: "A subpasta Fontes que o Brain conhecia está em outro lugar, ou com outro nome. Ela é sua, e o Brain não cria outra enquanto ela existir."
+      closing:
+        asks:
+          list: "A oportunidade foi descartada, e a pasta dela continua no Drive. Antes de ela ir para a lixeira, você lê o que há dentro."
+          close: "A oportunidade foi descartada, e a pasta dela continua no Drive. Isto é o que vai para a lixeira:"
+          done: "A oportunidade foi entregue. A pasta dela fica no lugar, marcada como fechada."
+        buttons:
+          list: "Ver o que há dentro"
+          close: "Pôr na lixeira"
+          done: "Fechar a pasta"
+        labels:
+          list: "Ver o que há dentro da pasta de %{code}"
+          close: "Pôr na lixeira a pasta de %{code}"
+          done: "Fechar a pasta de %{code}"
+        done:
+          by_brain: "Fechada: “[Done]” no nome, posto a seu pedido."
+          unconfirmed: "Fechada: “[Done]” no nome. O agente não confirmou que foi ele quem o pôs, e o Brain não sabe quem foi."
+          his: "Fechada: já tinha “[Done]” no nome quando o agente olhou."
+        aside:
+          title: "Deixadas para depois"
+          text: "Nada acontece com estas pastas. Uma volta a esperar você se o que há dentro dela mudar numa olhada do agente, ou se a oportunidade mudar de estágio."
+        trash:
+          title: "Na lixeira do Drive"
+          text: "O seu agente não tem como tirar uma pasta da lixeira. Para tê-la de volta, restaure-a você no Drive e peça para conferir."
+          open: "Abrir a lixeira do Drive"
+          until: "Posta na lixeira a seu pedido. O Google a guarda até %{day}."
+          unconfirmed: "Saiu do lugar depois do seu pedido, mas o agente não confirmou que foi ele quem a tirou. Se está na lixeira, o Google a guarda até perto de %{day}."
+        open_again: "A pasta de antes está na lixeira do Drive até perto de %{day}. Se quer essa, restaure-a no Drive e use o botão de conferir, mais abaixo; senão, crie outra."
       root:
         title: "Pasta de oportunidades"
         text: "Se você escolher outra, o que já foi criado nesta fica onde está."
       steps:
-        title: "O que o seu sim faz"
+        title: "Como uma pasta é criada"
         look: "O seu agente olha a pasta, só com as ferramentas de leitura."
         write: "Se não houver uma desta oportunidade, ele cria a pasta que você aprovou, uma vez."
         check: "Ele olha de novo, e o Brain compara com o que você aprovou."
@@ -162,11 +193,26 @@ pt-BR:
         remove_copy: "Desfazer a cópia de %{original}, na pasta de %{code}"
         open_copy: "Abrir no Drive a cópia de %{original}, na pasta de %{code}"
         open_shelf: "Abrir no Drive a subpasta Fontes de %{code}"
+        later: "Agora não"
+        later_one: "Agora não: deixar para depois a pasta de %{code}"
+        bring_back: "Trazer de volta"
+        bring_back_one: "Trazer de volta o fechamento da pasta de %{code}"
+        reopen: "Desfazer o fechamento"
+        reopen_one: "Desfazer o fechamento da pasta de %{code}"
+        restored: "Já restaurei: conferir"
+        restored_one: "Já restaurei a pasta de %{code}: conferir"
         open: "Abrir no Drive"
         open_one: "Abrir no Drive a pasta de %{code}"
         doors: "Abrir Portas"
         agents: "Abrir Agentes"
         portfolio: "Abrir Oportunidades"
+    review:
+      label: "pasta"
+      title: "Fechar a pasta no Drive: %{title}"
+      why:
+        list: "A oportunidade foi descartada, e a pasta dela continua no Drive. Antes de ela ir para a lixeira, você lê o que há dentro."
+        close: "A oportunidade foi descartada, e a pasta dela continua no Drive."
+        done: "A oportunidade foi entregue, e a pasta dela ainda não está marcada como fechada."
     one_pager:
       labels:
         area: "Área"
@@ -207,6 +253,12 @@ pt-BR:
       opportunity_folder_inside: "A pasta de oportunidades que você escolheu é a pasta desta oportunidade: escolha outra, em Pastas no Drive, e peça de novo."
       opportunity_folder_no_root: "Falta escolher a pasta do Drive em que ficam as oportunidades, em Pastas no Drive."
       opportunity_folders_no_agent: "Falta um agente conectado que rode esta porta: conecte um em Agentes."
+      opportunity_folder_not_ended: "Esta oportunidade não terminou: a pasta só é fechada quando ela é entregue ou descartada."
+      opportunity_folder_nothing_to_close: "Não há nada para fechar: o Brain não sabe de uma pasta desta oportunidade no lugar dela, ou ela já está fechada."
+      opportunity_folder_not_closed: "O Brain só desfaz o fechamento que ele mesmo pediu, e não há um assim desta oportunidade."
+      opportunity_folder_closed: "A pasta está fechada, com “[Done]” no nome: use antes Desfazer o fechamento, em Pastas no Drive."
+      opportunity_folder_nothing_waits: "Não há fechamento desta pasta esperando você."
+      opportunity_folder_not_aside: "Você não deixou para depois o fechamento desta pasta, ou ele já voltou."
       opportunity_folder_not_brains: "O Brain só desfaz a pasta que ele mesmo criou, e não há uma assim desta oportunidade."
   activities:
     approved:
@@ -219,6 +271,8 @@ pt-BR:
         page_remove: "pôr na lixeira do Drive o one-pager de uma oportunidade"
         copy_make: "copiar um documento de uma oportunidade para o Drive"
         copy_remove: "pôr na lixeira do Drive a cópia de um documento"
+        close: "fechar no Drive a pasta de uma oportunidade que terminou"
+        reopen: "desfazer o fechamento da pasta de uma oportunidade no Drive"
   forms:
     opportunity_drive:
       root:
@@ -271,6 +325,22 @@ pt-BR:
         title: "Desfazer a cópia"
         submit: "Ver o que sai"
         done: "Aprovado: o seu agente está desfazendo a cópia."
+      close:
+        title: "Fechar a pasta"
+        submit: "Ver o que acontece"
+        done: "Aprovado: o seu agente está cuidando da pasta."
+      reopen:
+        title: "Desfazer o fechamento"
+        submit: "Ver o que acontece"
+        done: "Aprovado: o seu agente está cuidando da pasta."
+      later:
+        title: "Agora não"
+        submit: "Deixar para depois"
+        done: "Deixada para depois. Ela volta se algo mudar, ou quando você a trouxer de volta."
+      bring_back:
+        title: "Trazer de volta"
+        submit: "Trazer de volta"
+        done: "O fechamento dessa pasta espera você de novo."
   gates:
     acts:
       opportunity_drive:
@@ -279,6 +349,8 @@ pt-BR:
         page_remove: "Pôr na lixeira do seu Drive o one-pager desta oportunidade"
         copy_make: "Copiar este documento para a pasta desta oportunidade no seu Drive"
         copy_remove: "Pôr na lixeira do seu Drive a cópia deste documento"
+        close: "Fechar no seu Drive a pasta desta oportunidade"
+        reopen: "Desfazer o fechamento da pasta desta oportunidade no seu Drive"
         make: "Criar no seu Drive a pasta desta oportunidade"
         remove: "Pôr na lixeira do seu Drive a pasta desta oportunidade"
         sync: "Deixar o Auto-sync criar as pastas que faltam"
@@ -289,6 +361,8 @@ pt-BR:
         page_remove: "Pôr na lixeira"
         copy_make: "Copiar o documento"
         copy_remove: "Pôr na lixeira"
+        close: "Aprovar"
+        reopen: "Aprovar"
         make: "Criar a pasta"
         remove: "Pôr na lixeira"
         sync: "Deixar criar"

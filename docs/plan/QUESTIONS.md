@@ -61,6 +61,7 @@ of the opportunities on Drive by itself) was answered the same day. Q-125 came u
 owner's, and blocks no row: it decides whether Auto-sync may keep their Resumo up to date by itself. Q-126 came up there too, and
 is the owner's: it decides whether Brain may add the missing rows to a one-pager that is already made, which P6-06g's `upgrade` waits for.
 Q-129 came up building the copies in Fontes (P6-06e), is the owner's, and blocks no row: it decides what Brain does with the documents its agent cannot copy.
+Q-131 came up building the closing of the folders (P6-06f), is the owner's, and blocks no row: it decides what Brain does with a dropped folder that holds things Brain did not make.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -147,6 +148,20 @@ only write text. So a `.txt`, `.md` or `.csv` file goes, if it is not too long (
 | **D** `Fontes` holds nothing that Brain copies: you put everything there | one rule for all; you do by hand what the agent can do for the text files |
 
 **Recommendation: A.** **Default until the owner answers: A, built in P6-06e.** If B or C: a second kind of file, with its own words at the gate. If D: the button leaves, and the list stays.
+
+### Q-131 May Brain put in the trash a folder that holds things that are not Brain's? (2026-12-28)
+
+When you drop an opportunity, its folder can go to your Drive's trash, with your yes. By then the folder may hold more than Brain put there: a contract you saved, a photo somebody added.
+Everything in a folder goes with it. Drive keeps the trash for 30 days, and only you can take something out of it: your agent cannot.
+
+| Option | Trade-off |
+|---|---|
+| **A** Yes, after you read the name of each thing inside, those that may be yours first; if anything changes after you read, nothing goes | one place to close the opportunity, and nothing goes unread; a hurried yes sends your files along, for 30 days within reach ← **recommended** |
+| **B** Only what Brain made goes, and the folder stays with the rest | your files are never touched; dropped opportunities leave half-empty folders behind |
+| **C** Nothing goes while there is something of yours inside: Brain says what it is, and you move it first | your files are never touched and no folder is left over; one more step for you each time |
+| **D** Brain never trashes a folder with things inside: you do it in Drive | the safest; Brain only reminds you |
+
+**Recommendation: A.** It is what you decided for dropped opportunities (J-08), with the list added. **Default until the owner answers: A, built in P6-06f.** If B or C: the gate's first list decides what goes. If D: the button only looks.
 
 ## Interpretations waiting for the owner's nod
 

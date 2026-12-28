@@ -65,7 +65,7 @@ One public API serves official, declarative and native local extensions. An exte
 Every extension has an `extension.yml`. The validator generates the capability summary from it, so a summary cannot
 disagree with what the extension does.
 
-The one below is what `opportunity_drive` declares once all its parts are built; today's has the folders and the making of the one-pagers (P6-06a, P6-06b, P6-06c), and the copies of the documents (P6-06e).
+The one below is what `opportunity_drive` declares once all its parts are built; today's has the folders and the making of the one-pagers (P6-06a, P6-06b, P6-06c), the copies of the documents (P6-06e), and the closing of the folders (P6-06f).
 
 ```yaml
 name: opportunity_drive
@@ -160,7 +160,7 @@ showed, and `turns` and `last` answer how it went. A relayed yes names the paylo
 read in words, never as JSON. Since P6-06a a folder on his Drive goes the same way, through `Brain::Extensions::Drive`: `making` and `trashing` answer the
 payload, worked out by the Core from what it knows, `folders` and `last` what stands there and how the last send went, `root` and `set_root` the folder the
 door works in, which he alone names; `trouble`, `digest` and `send_out` are the ones of the calendar. His yes that stays (P6-06b) is `standing`, `standing_payload`, `let` and `stop`, and its routine calls `make_missing`,
-which asks the extension which records may have a folder and does the rest by itself. A record's one-pager (P6-06c) is `Brain::Extensions::OnePagers`: `making` takes the
+which asks the extension which records may have a folder and does the rest by itself. The folder of a record that ended is closed through `Brain::Extensions::Closings` (P6-06f): `of_each` answers, for the records the extension says ended and how, what his next yes would do, its way back and whether he put it aside, and `put_aside!` and `bring_back!` record that. A record's one-pager (P6-06c) is `Brain::Extensions::OnePagers`: `making` takes the
 rows of its two tables and the Detalhamento and answers the payload, laid out and spelled by the Core, `trashing` the one Brain made, `syncing` the Resumos to keep in step, many at once, `changes` the lines one of them would write, `pages` and `last` what stands there (a page is handed back whole to `syncing` and `trashing`), and `Brain::Extensions::Docs.of_each` the links of many records; the refusal of a relay's yes carries the text he has to be shown. The copies of a record's documents (P6-06e) are `Brain::Extensions::DriveCopies`: `of_each` takes the originals of many records, by their codes, and answers which may go and what stands of each copy, `making` and `trashing` the payload of one, and `last` how the last send went; which originals are documents is the Core's to say. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
 `source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),
@@ -258,7 +258,7 @@ rules of its point:
   | record tab | `on` (a Core record page with tabs: `GOAL`), `label`, `template`, `with` | after the record page's own tabs; a Core tab's name is never taken |
   | Início block | `label`, `template`, `with` | Início's right column, after the goals (pick A of `inicio`); a `with` that answers nil, a `with` that fails and a template that fails each leave it out, the failures reported |
   | ⌘K action | `label`, `path` | last in the jump menu's list (pick B of `jump`) |
-  | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types), never batch-accepted, opened on the extension's page, where it is decided; a kind that fails, or answers anything else, leaves the queue without its items |
+  | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types, or, for one that keeps none, of those of the extensions it requires), never batch-accepted, opened on the extension's page, where it is decided; a kind that fails, or answers anything else, leaves the queue without its items |
   | settings panel | `label`, `path` (one section right under `/configuracoes`, none of the Core's, nor Atalhos or Extensões, still to come), `template`, `with` | after Configurações' own sections; routed like a page |
   | health check | `label`, `with` | Saúde, after the Core's checks; `with` answers a `Brain::Extensions::HealthFinding` (`ok`, `aviso` or `erro`, and its cause), and one that fails is an `erro` |
   | wizard step | `label`, `template`, `at` (`:extensoes`, the default, or `:inicio`) | the setup wizard (spec/08 §4), at `/configuracao/<key>`, after O que você quer usar while the extension is on; `at: :inicio` is a way to begin on Boas-vindas, shown while the extension is **off** too, whose choice turns it on and opens the step. A key that is a Core step's is refused |

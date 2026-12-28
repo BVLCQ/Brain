@@ -20,12 +20,15 @@ module OpportunityDrive
 
     def sync = @sync ||= Sync.new
 
-    # Those with no folder that anyone saw wait for him; the others are on the list.
-    def waiting = entries.reject(&:there?)
+    # Those with no folder that anyone saw wait for him; the others are on the list. One that ended with its folder in the trash is said there.
+    def waiting = entries.reject { it.there? || (it.ended? && it.trashed) }
     def there = entries.select(&:there?)
+    def closings = entries.select(&:closing_waits?)
+    def aside = entries.select(&:aside?)
+    def in_trash = entries.select(&:trashed)
 
     # What stops any of them now, said once; what stops one alone is said on its card.
-    def trouble = @trouble ||= entries.filter_map(&:making).first&.trouble
+    def trouble = @trouble ||= entries.filter_map { it.making || it.to_close || it.to_reopen }.first&.trouble
     def sending? = Brain::Extensions::Drive.at_work?
     def local(time) = time.in_time_zone(Brain::Extensions.now.time_zone)
   end

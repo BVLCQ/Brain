@@ -347,6 +347,13 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     { "the trash" => good.merge("act" => "trash", "folder" => "pasta-da-encomenda-demo"), "a doubt" => good.merge("unsure" => true), "a warning" => good.merge("restored" => "27/12/2026 10:00"), "a folder known" => good.merge("folder" => "pasta-da-encomenda-demo") }.each do |what, payload|
       assert_raises(Brain::Error::Validation, what) { go.(payload) }
     end
+    # Nor any act of a closing (P6-06f), as it is or as if a round had asked for it.
+    closing = good.except("name", "round").merge("folder" => "pasta-da-encomenda-demo")
+    { "list" => {}, "close" => { "items" => [], "made" => [] }, "done" => { "things" => [ "pasta-da-encomenda-demo" ] }, "reopen" => { "things" => [ "pasta-da-encomenda-demo" ] } }.each do |act, more|
+      payload = closing.merge("act" => act, **more)
+      assert_raises(Brain::Error::GateRequired, act) { go.(payload) }
+      assert_raises(Brain::Error::Validation, act) { go.(payload.merge("round" => "run-1")) }
+    end
     %i[ owner agent system ].each { |who| assert_raises(Brain::Error::ForbiddenPresence, who.to_s) { go.(good, who) } }
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Doors::AgentRun.call("opportunity_drive", payload: good, approval: yes) } }
     assert_raises(Brain::Error::GateRequired) { acting_as(:owner) { Doors::AgentRun.call("opportunity_drive", payload: good, approval: yes) } }

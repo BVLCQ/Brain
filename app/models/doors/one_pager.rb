@@ -200,7 +200,7 @@ module Doors::OnePager
         same = payload["act"] != SYNC && text.is_a?(String) && seal(text) == left && ranges.is_a?(Array) && (ranges_of(payload) - ranges).empty?
         remarks = doc["comments"].is_a?(Integer) && doc["suggestions"].in?([ true, false ]) ? doc["comments"] != 0 || doc["suggestions"] : nil
 
-        { "id" => doc["id"], "here" => doc["parent"] == payload["folder"], "trashed" => doc["trashed"], "paged" => paged?(doc["name"], payload["code"]), "named" => doc["name"] == payload["name"],
+        { "id" => doc["id"], "here" => doc["parent"] == payload["folder"], "trashed" => doc["trashed"], "paged" => paged?(doc["name"], payload["code"]), "named" => Doors::Folder.same_name?(doc["name"], payload["name"]),
           "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => revision(doc), **(payload["act"] == SYNC && doc["id"] == payload["doc"] ? { "rows" => lines_of(doc, payload) } : {}) }
       end
 
@@ -236,7 +236,7 @@ module Doors::OnePager
         return failed(:unreadable) unless whole?(file)
         return failed(:not_new, id: file["id"]) if file["id"].in?([ payload["root"], payload["folder"], payload["doc"] ]) || known.([ file["id"] ]).any?
         return failed(:made_file, id: file["id"]) unless file["doc"]
-        return failed(:other, id: file["id"]) unless file["name"] == payload["name"] && file["parent"] == payload["folder"] && file["trashed"] == false
+        return failed(:other, id: file["id"]) unless Doors::Folder.same_name?(file["name"], payload["name"]) && file["parent"] == payload["folder"] && file["trashed"] == false
 
         done({ "written" => [ file["id"] ], "revision" => revision(file) }.compact)
       end

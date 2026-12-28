@@ -23,9 +23,14 @@ class ExtensionPage
     nil
   end
 
-  # Where a record of an extension lives (spec/11 §3): `<its page>/<code>`, on its first page; nil when it has none.
-  def self.record_path(code)
+  # Where a record of an extension lives (spec/11 §3): `<its page>/<code>`, on its first page; nil when it has none. `on` is the extension whose
+  # page about it is asked for: one whose own is about the records of those it requires.
+  def self.record_path(code, on: nil)
     type = (sequence, = Codes.split(code)) && Brain::Extensions.registry.record_type_with_prefix(sequence)
+    if type && on && (page = Brain::Extensions.registry.entries(:page).find { it.extension == on }) && new(page, nil).record_types.include?(type)
+      return "#{page.attributes[:path]}/#{code}"
+    end
+
     page = type && Brain::Extensions.registry.entries(:page).find { it.extension == type.extension }
     "#{page.attributes[:path]}/#{code}" if page
   end
@@ -85,12 +90,13 @@ class ExtensionPage
     end
   end
 
-  private
-    # The extension's own; for one that keeps none, those of the extensions it requires, whose records its page is about (P6-06a).
-    def record_types
-      types = Brain::Extensions.registry.entries(:record_type)
-      required = Brain::Extensions.registry.manifest(extension)&.requires.to_h.keys
+  def record_types = self.class.record_types_of(extension)
 
-      types.select { it.extension == extension }.presence || types.select { it.extension.in?(required) }
-    end
+  # The extension's own; for one that keeps none, those of the extensions it requires, whose records its page, and what it puts in Revisão, are about (P6-06a).
+  def self.record_types_of(extension)
+    types = Brain::Extensions.registry.entries(:record_type)
+    required = Brain::Extensions.registry.manifest(extension)&.requires.to_h.keys
+
+    types.select { it.extension == extension }.presence || types.select { it.extension.in?(required) }
+  end
 end

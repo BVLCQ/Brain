@@ -62,7 +62,7 @@ Every door has the following:
    (`Doors::AgentRun.agent`: the first connected agent that can be held so), Sondar asks that same agent, with its connectors loaded and no tool allowed; an answer
    that names no tool of Google's is no answer, and one of another agent offers and refuses nothing. The gate names the agent, and his yes is to that one: when another would run it, the
    run is refused before it starts and he is asked again. A door that one day records through a
-   tool of Brain's (§7's closing tool, P6-06f) needs a token good for that tool alone.
+   tool of Brain's needs a token good for that tool alone; §7's closing needs none, since Brain reads what the look found.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
 4. Where the tools allow it, the agent reads the result back, in the same run, and Brain compares it with the
    payload: a Drive file's size (`get_file_metadata`) with the content's bytes, and its text
@@ -435,8 +435,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 **Built so far** (P6-06a, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md)): the root folder, named by him in person on Pastas no
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
-uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. The rest of this
-section is parts e to h.
+uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
+built yet is parts g to i.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
@@ -465,6 +465,18 @@ puts in the trash the one Brain made, as it left it.
 - **Not recorded.** A file that turns up after one was asked for, with no answer that says the agent created it, is named so, with whether its text is the one he approved. Brain never trashes it.
 - **An agent that relays him** gets the whole text and its `digest` from the refusal, as for the one-pager.
 
+**Closing** (P6-06f, J-08, ADR-0033 items 17 to 25, `Doors::Folder::Closing`): `opportunity_drive.close`, for an opportunity that ended and whose folder is there, each with his yes to that one, in person or in his words; `opportunity_drive.reopen` is its undo.
+
+- **Delivered:** `[Done] ` goes before the name of the folder and of its one-pager, whatever the names are now. What has the mark already is left alone. `reopen` takes off the marks that Brain asked for.
+- **Dropped:** a first yes sends the agent to look, and Brain keeps what it found inside, at every level: id, name, place and day of change. The page and the gate of the second yes name each thing, what Brain has no record of having made first. Then the folder goes to
+  the trash, whole. A thing that came, left, or changed since he read it stops it, and he reads the new list. With more than 50 things, or a list that does not add up, he does it himself in Drive.
+- **Its way back.** Drive keeps the trash for 30 days, and only he restores it: the connector has no tool for it. The gate says so before the yes, the page says until when, and `reopen` then only looks whether it is back.
+- **How it ended** is what the look after says. An act whose answer was lost is asked for once under a yes, and is told as one that nobody confirmed.
+- **An opportunity that opened again** is not closed, whatever yes was given; one that was closed keeps its mark until `reopen`. With its folder in the trash he is told before he makes another.
+- **"Agora não"** (`opportunity_drive.later`, and `opportunity_drive.bring_back`) takes it off the list and off Revisão until what waits is another thing or the opportunity changes stage.
+- **Never by itself.** An agent alone and an unattended run are refused, and the yes that stays covers none of these acts. Only the turn that acts is given the tool that does.
+- **Fontes of Brain** keeps the one-pager he trashed with the folder: taking a source off is his (ADR-0034 item 8).
+
 **The yes that stays** (P6-06b, `Doors::Folder::StandingYes`): `opportunity_drive.sync`, a gate of its own that he alone opens and presses, in his session. Its sheet says what goes
 out with nobody asked, a record an agent wrote with nobody there included, to which folder and who may see it there, by which agent, how many in a round and when, what never happens by itself, and how to stop it. `opportunity_drive.sync_stop` (Parar)
 takes it back.
@@ -487,7 +499,7 @@ takes it back.
   not. It is a check of known wordings, sentence by sentence: one that says it in other words passes, and is for whoever reads the diff.
 
 Switching the door on lets nothing go by itself: each act waits for his yes to it, and Auto-sync makes the missing folders only under the yes
-above. The rest of what parts c to h build has no standing yes yet; ADR-0003's "door 6 (approved once, J-05)" is where theirs would come from. The door works inside one root folder the owner gives:
+above. The rest of what parts c to i build has no standing yes yet; ADR-0003's "door 6 (approved once, J-05)" is where theirs would come from. The door works inside one root folder the owner gives:
 
 - **Folders.** One subfolder per opportunity (`OPP-####: título`), containing the one-pager (a Google Doc) and a
   `Fontes` subfolder.
@@ -519,21 +531,8 @@ above. The rest of what parts c to h build has no standing yes yet; ADR-0003's "
 - **One one-pager.** Before creating a one-pager, the agent looks in the opportunity's folder for a doc with the
   same name, so a run that failed halfway never leaves a second doc.
 - **"Relacionado"** shows each ID once: `Entregável — PROJ-8.4: Título — em PROJ-8: Projeto`.
-- **Closing** (J-08). Brain lists the opportunities whose Drive items can be closed, and shows the plan for one:
-  - delivered (`entregue`): the prefix `[Done] ` on the folder and the one-pager;
-  - dropped (`descartada`): the whole folder (one-pager and `Fontes`) to the Drive trash, recoverable for 30 days;
-    with no folder, the one-pager alone.
-
-  Undo restores from the trash, or strips the prefix. A reopened opportunity keeps its `closed` mark (the Drive
-  items stay as they are), and an approval given before a status change no longer counts.
-
-  The owner approves each opportunity on its own (`exact_payload`, with the Drive request shown), in an
-  interactive session only. The agent applies it with a tool that only interactive runs get (Brain 2's
-  `close_tools`), and Brain records each item. Recording is refused without the approval, for an action that does
-  not match the status (rename only when delivered, trash only when dropped), for a name without the prefix, and
-  after the opportunity is reopened. Auto-sync only counts what is left to close. A renamed one-pager stays
-  watched; a trashed one leaves Fontes.
-- **Renaming after a title change** (J-08). When the owner changes an opportunity's title, Brain lists the folder
+- **Closing** (J-08): built, above.
+- **Renaming after a title change** (J-08; P6-06i, not built). When the owner changes an opportunity's title, Brain lists the folder
   and one-pager to rename (keeping a `[Done] ` already applied). The rename has no gate of its own (it keeps what
   Brain created in line with Brain) and runs interactively, with the closing tool. It is recorded on the existing doc
   link (`renamed_from`). Unattended runs only list it.

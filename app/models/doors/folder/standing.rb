@@ -5,6 +5,11 @@ class Doors::Folder::Standing
   # `state` is Doors::Folder::Place's; `id` the folder Brain knows; `seen_at` when an agent last looked; `known_at` when one last saw a folder, or
   # made one.
   attr_reader :state, :id, :seen_at, :known_at
+  # Of its closing (Doors::Folder::Closing): what the last look found inside, when, and the folder that went to the trash.
+  attr_reader :inside, :inside_at, :trashed
+
+  # A folder that is out since Brain asked for it on `at`; `confirmed` when the agent said that it was the one who did it, and `gone` when it is not in the trash either.
+  Trashed = Data.define(:id, :at, :confirmed, :gone)
 
   class << self
     # Each opportunity's, by its code: of the ones the door ever had to do with in this root.
@@ -32,6 +37,7 @@ class Doors::Folder::Standing
 
   def initialize(runs)
     @state, @names, @rounds, @seen, @gone = "none", {}, {}, [], []
+    @marks, @put, @marking = {}, {}, {}
     runs.each { |run, payload| run.kind == Doors::Folder::LOOK ? look(run) : ask(run, payload) }
   end
 
@@ -49,9 +55,16 @@ class Doors::Folder::Standing
   def left_of(round)
     made = @rounds.key(round)
     if made.in?(@gone) then :undone
-    elsif made && made == id && mine? then :elsewhere
+    elsif made && made == id && mine? && !marked?(id) then :elsewhere
     end
   end
+
+  # Whether the last look saw [Done] before the name of this one, the folder or its one-pager; and whether nothing is left to mark in it: it has the mark, or is not in
+  # the folder any more.
+  def marked?(id) = @marks[id] == true
+  def settled?(id) = @marks.key?(id) && @marks[id] != false
+  # Those that have the mark since Brain asked for it, by their ids, each with whether the agent confirmed that it put it there.
+  def put = there? ? @put : {}
 
   # Whether the door ever asked for one, or an agent ever saw one: a round leaves it to him (Doors::Folder::Round).
   def touched? = @touched == true || known_at.present?
@@ -60,19 +73,40 @@ class Doors::Folder::Standing
     def look(run)
       return unless run.attempt&.ok?
 
-      place = Doors::Folder.place(run.attempt.report, id)
+      place = Doors::Folder.place(run.attempt.report, id || trashed&.id)
       @seen_at = run.attempt.created_at
       # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late. Under
       # his standing yes no look of a round says so, and his own press does (Doors::Folder::Round).
       return if place.state == "none" && @asked == run.approval_id
 
+      closed(run.attempt, place)
       place.state == "none" ? @gone |= [ id ].compact : @gone -= [ place.id ]
       @state, @id, @asked = place.state, place.id, nil
       @known_at = @seen_at unless place.state == "none"
       @seen << place.id
     end
 
+    # What this look says of the marks, of what is inside, and of the folder that was to go to the trash.
+    def closed(attempt, place)
+      report = attempt.report
+      @inside, @inside_at = nil if place.id != id
+      @inside, @inside_at = report["inside"], attempt.created_at if report.key?("inside")
+
+      @marks.merge!(report["folders"].select { it.key?("done") }.to_h { [ it["id"], it["done"] ] }, Doors::Folder::Closing.marks(report))
+      @put.merge!(@marking.select { |thing, _| marked?(thing) }).select! { |thing, _| marked?(thing) }
+      @marking = {}
+
+      @trashed = @binned || @trashed
+      @binned = nil
+      out = Doors::Folder::Closing.out(report, trashed.id) if trashed
+      @trashed = (trashed.with(gone: out == "gone") if out)
+    end
+
     def ask(run, payload)
+      case payload["act"]
+      when Doors::Folder::CLOSE then @binned = Trashed.new(id: payload["folder"], at: run.created_at, confirmed: run.attempt&.ok? == true, gone: false)
+      when Doors::Folder::DONE then @marking = payload["things"].reject { marked?(it) }.index_with { it.in?(run.attempt&.report.to_h["renamed"].to_a) }
+      end
       return unless payload["act"] == Doors::Folder::MAKE
 
       @touched, @asked = true, run.approval_id

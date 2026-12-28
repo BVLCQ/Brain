@@ -2,8 +2,11 @@ module OpportunityDrive
   # One opportunity and its folder: what Brain knows of it, what his yes would do now, and why it would lead nowhere.
   class Entry
     DOOR = "opportunity_drive"
-    # The stages an opportunity ends in: a new folder is not offered for one (closing is J-08's, part f).
-    ENDED = %w[ entregue descartada ].freeze
+    # The stages an opportunity ends in, and how its folder is closed then (J-08): a new one is not offered.
+    CLOSED_AS = { "entregue" => "done", "descartada" => "trash" }.freeze
+    ENDED = CLOSED_AS.keys.freeze
+    # What he put aside before one of these waits for him again.
+    MOVES = %w[ opportunity_status_changed ].freeze
     ENDED_NOTES = { "unsure" => "unsure_ended", "many" => "many_ended", "moved" => "moved_ended" }.freeze
     # What the page says when there is nothing to make for one that is open.
     UNMADE_NOTES = { opportunity_folder_untitled: "untitled", opportunity_folder_inside: "inside" }.freeze
@@ -19,7 +22,17 @@ module OpportunityDrive
       def digest = Brain::Extensions::Drive.digest(payload)
     end
 
-    attr_reader :opportunity, :folder, :last, :one_pager, :copies
+    # The same, of what closes the folder.
+    ClosingPlan = Data.define(:payload) do
+      def to_h = payload
+      def act = payload["act"]
+      def trouble = Brain::Extensions::Closings.trouble(DOOR, payload)
+      def lines = Brain::Extensions::Closings.lines(payload)
+      def destination = Brain::Extensions::Closings.destination(payload)
+      def digest = Brain::Extensions::Closings.digest(payload)
+    end
+
+    attr_reader :opportunity, :folder, :last, :one_pager, :copies, :closing
 
     delegate :state, :there?, :mine, :unsure, to: :folder
 
@@ -29,9 +42,11 @@ module OpportunityDrive
         folders, sent = Brain::Extensions::Drive.folders(DOOR), Brain::Extensions::Drive.last(DOOR)
         pages, asked = Brain::Extensions::OnePagers.pages(DOOR), Brain::Extensions::OnePagers.last(DOOR)
         copied = Brain::Extensions::DriveCopies.last(DOOR)
-        Brain::Extensions.records("opportunities.opportunity").map do |opportunity|
+        opportunities = Brain::Extensions.records("opportunities.opportunity")
+        closings = closings_of(opportunities)
+        opportunities.map do |opportunity|
           code = opportunity["code"]
-          new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code], copied:)
+          new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code], copied:, closing: closings[code])
         end.select(&:listed?).then { together(it) }
       end
 
@@ -43,7 +58,11 @@ module OpportunityDrive
         refuse(:opportunity_folder_unknown) unless opportunity && opportunity["code"].start_with?("OPP-")
 
         code = opportunity["code"]
-        together([ new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code]) ]).sole
+        together([ new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code], closing: closings_of([ opportunity ])[code]) ]).sole
+      end
+
+      def closings_of(opportunities)
+        Brain::Extensions::Closings.of_each(DOOR, opportunities.to_h { [ it["code"], CLOSED_AS[it["status"]] ] }.compact, moves: MOVES)
       end
 
       # What their one-pagers and their copies read is read once for all of them.
@@ -57,8 +76,8 @@ module OpportunityDrive
       def refuse(reason, **values) = raise(Brain::Extensions::Refused.new(reason, **values))
     end
 
-    def initialize(opportunity, folder, last = nil, page: nil, page_sent: nil, copied: {})
-      @opportunity, @folder, @last = opportunity, folder, last
+    def initialize(opportunity, folder, last = nil, page: nil, page_sent: nil, copied: {}, closing: nil)
+      @opportunity, @folder, @last, @closing = opportunity, folder, last, closing
       @one_pager, @copies = OnePager.new(self, page, page_sent), Copies.new(self, copied)
     end
 
@@ -66,11 +85,24 @@ module OpportunityDrive
     def title = opportunity["title"]
     def status = opportunity["status"]
     def ended? = status.in?(ENDED)
-    def listed? = !ended? || there? || unsure || state.in?(%w[ many moved ])
+    def listed? = !ended? || there? || unsure || state.in?(%w[ many moved ]) || trashed.present?
+
+    # What his next yes would do to close its folder, and to undo that; nil with nothing left to do.
+    def to_close = @to_close ||= closing&.payload&.then { ClosingPlan.new(payload: it) }
+    def to_reopen = @to_reopen ||= closing&.back&.then { ClosingPlan.new(payload: it) }
+    # Whether its closing waits for him, and whether he put it aside.
+    def closing_waits? = closing&.waits? == true
+    def aside? = closing&.aside == true
+    # The folder that is in Drive's trash since Brain asked for it, while Drive keeps it.
+    def trashed = closing&.out&.then { it unless it.gone || it.until < Brain::Extensions.now.to_date }
+    # Whether its folder, or its one-pager, has the mark of a closed one: the way back of either is only to be had without it.
+    def marked? = closing.present? && (closing.done || closing.by_brain)
+
+    def undoable? = mine && !marked?
 
     # `making` is nil with no root, for an opportunity that ended, for a title with nothing to see, and in a root that is its own folder; `removing` for a folder Brain did not make.
     def making = @making ||= (plan(Brain::Extensions::Drive.making(DOOR, code:, title:)) unless ended?)
-    def removing = @removing ||= (plan(Brain::Extensions::Drive.trashing(DOOR, code:)) if mine)
+    def removing = @removing ||= (plan(Brain::Extensions::Drive.trashing(DOOR, code:)) if undoable?)
 
     # Why there is nothing to make, while there is not.
     def unmade
@@ -90,7 +122,7 @@ module OpportunityDrive
     end
 
     # The last send's words may ask for another: they are shown while there is one to press.
-    def acts? = [ making, removing ].any?
+    def acts? = [ making, removing, to_close, to_reopen ].any?
 
     private
       def plan(payload) = payload && Plan.new(payload:)

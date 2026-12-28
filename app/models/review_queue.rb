@@ -11,9 +11,9 @@ class ReviewQueue
 
   # The anatomy every item shares: kind and code, title, why it is here, the effect if accepted, the provenance and
   # the source, when (its title and its why as Gate::Lines, since its decision is one press away: #72), and whether it may go in a batch (proposals only, D-08) or is a door (approved alone). `label`
-  # names an extension's kind, from its own locale.
-  Item = Data.define(:kind, :code, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record, :label) do
-    def initialize(label: nil, **)
+  # names an extension's kind, from its own locale, and `extension` is the one it came from.
+  Item = Data.define(:kind, :code, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record, :label, :extension) do
+    def initialize(label: nil, extension: nil, **)
       super
     end
 
@@ -127,7 +127,7 @@ class ReviewQueue
     held = Original.where(code: items.filter_map { Codes.parse(it.source) }).pluck(:code).to_set
 
     items.map do |item|
-      Entry.new(item:, age_days: item.occurred_on && (Current.today - item.occurred_on).to_i, path: Nav.record_path(item.code) || ExtensionPage.record_path(item.code),
+      Entry.new(item:, age_days: item.occurred_on && (Current.today - item.occurred_on).to_i, path: Nav.record_path(item.code) || ExtensionPage.record_path(item.code, on: item.extension),
         source_path: (Nav.record_path(item.source) if held.include?(Codes.parse(item.source))))
     end
   end
@@ -170,20 +170,20 @@ class ReviewQueue
     end
 
     # An extension's waiting items in the queue's anatomy, never batch-accepted (D-08), each with a code of one of the
-    # extension's own record types. A failing kind, or one that answers anything else, is reported and leaves the queue
+    # extension's own record types, or, for one that keeps none, of those of the extensions it requires. A failing kind, or one that answers anything else, is reported and leaves the queue
     # without its items: the badge on every page counts the queue, so one extension never breaks it.
     def extension_items(entry)
       label = I18n.t(entry.attributes[:label])
-      prefixes = Brain::Extensions.registry.entries(:record_type).select { it.extension == entry.extension }.map { it.attributes[:prefix] }
+      prefixes = ExtensionPage.record_types_of(entry.extension).map { it.attributes[:prefix] }
 
       entry.attributes[:items].constantize.call.map do |item|
         raise ArgumentError, "#{item.class} is not a Brain::Extensions::ReviewItem" unless item.is_a?(Brain::Extensions::ReviewItem)
         unless (sequence, = Codes.split(item.code)) && prefixes.include?(sequence)
-          raise ArgumentError, "#{entry.extension} puts #{item.code} in Revisão, which is not a code of its own record types"
+          raise ArgumentError, "#{entry.extension} puts #{item.code} in Revisão, which is not a code of its own record types, nor of the ones it is about"
         end
 
         Item.new(kind: entry.key, code: item.code, title: Gate::Line.theirs(item.title), why: (Gate::Line.theirs(item.why) if item.why.present?), effect: item.door ? item.effect : extension_effect(entry.extension, item.effect), prov: item.prov,
-          source: item.source, occurred_on: item.occurred_on, batch_acceptable: false, door: item.door, record: nil, label:)
+          source: item.source, occurred_on: item.occurred_on, batch_acceptable: false, door: item.door, record: nil, label:, extension: entry.extension)
       end
     rescue StandardError => error
       Rails.error.report(error, handled: true, context: { extension: entry.extension, review_item_kind: entry.key })

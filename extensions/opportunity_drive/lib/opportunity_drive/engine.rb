@@ -5,7 +5,8 @@ module OpportunityDrive
     isolate_namespace OpportunityDrive
 
     # An opportunity, and the digest of what an agent that relays him showed him.
-    ASKED = { code: { type: :string, max: 20, required: true, input: :hidden }, digest: { type: :string, max: 64, input: :none } }.freeze
+    CODE = { code: { type: :string, max: 20, required: true, input: :hidden } }.freeze
+    ASKED = { **CODE, digest: { type: :string, max: 64, input: :none } }.freeze
     # The same, with one of its documents.
     COPY = { **ASKED, original: { type: :string, max: 20, required: true, input: :hidden } }.freeze
 
@@ -27,6 +28,14 @@ module OpportunityDrive
         with: "OpportunityDrive::MakeCopy", path: "/opportunity_drive/copy_make", params: COPY, example: { code: "OPP-0091", original: "SRC-0902" }, ui: true
       ext.command "opportunity_drive.copy_remove", summary: "opportunity_drive.commands.copy_remove", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.copy_make",
         with: "OpportunityDrive::RemoveCopy", path: "/opportunity_drive/copy_remove", params: COPY, example: { code: "OPP-0091", original: "SRC-0902" }, ui: true
+      ext.command "opportunity_drive.close", summary: "opportunity_drive.commands.close", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.reopen",
+        with: "OpportunityDrive::CloseFolder", path: "/opportunity_drive/close", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.reopen", summary: "opportunity_drive.commands.reopen", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.close",
+        with: "OpportunityDrive::ReopenFolder", path: "/opportunity_drive/reopen", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.later", summary: "opportunity_drive.commands.later", kind: "owner_act", inverse: "opportunity_drive.bring_back",
+        with: "OpportunityDrive::LeaveClosing", path: "/opportunity_drive/later", params: CODE, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.bring_back", summary: "opportunity_drive.commands.bring_back", kind: "owner_act", inverse: "opportunity_drive.later",
+        with: "OpportunityDrive::BringClosingBack", path: "/opportunity_drive/bring_back", params: CODE, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.root", summary: "opportunity_drive.commands.root", kind: "owner_act", in_person: true, inverse: "events.undo",
         with: "OpportunityDrive::ChooseRoot", path: "/opportunity_drive/root", params: { folder: { type: :string, max: 500, required: true } },
         example: { folder: "https://drive.google.com/drive/folders/pasta-da-padaria-demo" }, ui: true
@@ -36,6 +45,8 @@ module OpportunityDrive
         with: "OpportunityDrive::StopSync", path: "/opportunity_drive/sync_stop", params: {}, example: {}, ui: true
       ext.command "opportunity_drive.make_missing", summary: "opportunity_drive.commands.make_missing", kind: "fact", inverse: "opportunity_drive.remove"
       ext.routine :sync, with: "OpportunityDrive::MakeMissing", command: "opportunity_drive.make_missing"
+
+      ext.review_item_kind :folder_closing, label: "opportunity_drive.review.label", filter: "pastas", items: "OpportunityDrive::WaitingClosings"
 
       ext.nav_item :pastas, label: "opportunity_drive.page.title", path: "/portfolio/pastas"
       ext.page :pastas, path: "/portfolio/pastas", title: "opportunity_drive.page.title", template: "opportunity_drive/pages/folders", with: "OpportunityDrive::FoldersPage"

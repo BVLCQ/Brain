@@ -151,8 +151,6 @@ module Doors::Copy
       end
 
       def shelf?(item, payload) = shelf_name?(item["name"]) && item["parent"] == payload["folder"] && !item["trashed"]
-      # A Mac writes an accent apart from its letter, and what comes back may have them as one.
-      def same_name?(one, other) = one.unicode_normalize(:nfc) == other.unicode_normalize(:nfc)
       def shelf_name?(name) = AgentText::Cleaning.line(name).casecmp?(SHELF_NAME)
 
       # Whether a file's name is of this document's copy: it begins with its code, however it is written, or is its own.
@@ -165,7 +163,7 @@ module Doors::Copy
         text, size = file["text"], Integer(file["size"].to_s, exception: false)
         read = text.is_a?(String) && size == text.bytesize
 
-        { "id" => file["id"], "shelf" => (file["parent"] if id?(file["parent"])), "trashed" => file["trashed"], "coded" => coded?(file["name"], payload), "same_name" => same_name?(file["name"], payload["name"]),
+        { "id" => file["id"], "shelf" => (file["parent"] if id?(file["parent"])), "trashed" => file["trashed"], "coded" => coded?(file["name"], payload), "same_name" => Doors::Folder.same_name?(file["name"], payload["name"]),
           "size" => size, "seal" => (seal(text) if read) }
       end
 
@@ -173,7 +171,7 @@ module Doors::Copy
       def made(file, payload, known, name:, parent:, folder:)
         return failed(:unreadable) unless whole?(file)
         return failed(:not_new, id: file["id"]) if file["id"].in?(payload.values_at("root", "folder", "shelf", "file")) || known.([ file["id"] ]).any?
-        return failed(:other, id: file["id"]) unless same_name?(file["name"], name) && file["parent"] == parent && file["folder"] == folder && file["trashed"] == false
+        return failed(:other, id: file["id"]) unless Doors::Folder.same_name?(file["name"], name) && file["parent"] == parent && file["folder"] == folder && file["trashed"] == false
 
         done({ "written" => [ file["id"] ] })
       end

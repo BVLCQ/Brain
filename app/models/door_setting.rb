@@ -28,6 +28,14 @@ class DoorSetting < ApplicationRecord
   acts :folder_asked, :folder_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
+  # His yes to the closing of a record's folder (Doors::Folder::Closing): a look at what is inside, the trash, and the [Done] put before the names or taken off.
+  acts :folder_list_asked, :folder_close_asked, :folder_done_asked, :folder_reopen_asked, as: :door, beside: true,
+    irreversible: "Drive only changes with another yes, on the extension's page; what is in its trash only he restores",
+    elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
+  # A closing he put aside (Agora não), which waits for him nowhere until something changes, and brought back.
+  acts :closing_put_aside, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { bring_closing_back(event.particulars["code"], prov:, source:) }
+  acts :closing_brought_back, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { put_closing_aside(*event.particulars.values_at("code", "closing"), prov:, source:) }
+
   # His yes to a record's one-pager in its folder (Doors::OnePager::Sending).
   acts :page_asked, :page_sync_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
@@ -247,6 +255,32 @@ class DoorSetting < ApplicationRecord
     else
       track_event :folder_asked, prov:, source:, particulars: { door:, code: }
     end
+  end
+
+  # The same, to its closing.
+  def record_closing_asked(code, act:, prov: nil, source: nil)
+    case act
+    when Doors::Folder::LIST then track_event :folder_list_asked, prov:, source:, particulars: { door:, code: }
+    when Doors::Folder::CLOSE then track_event :folder_close_asked, prov:, source:, particulars: { door:, code: }
+    when Doors::Folder::DONE then track_event :folder_done_asked, prov:, source:, particulars: { door:, code: }
+    else track_event :folder_reopen_asked, prov:, source:, particulars: { door:, code: }
+    end
+  end
+
+  # `closing` is the digest of what waited for him: another one is not put aside.
+  def put_closing_aside(code, closing, prov: nil, source: nil)
+    track_event :closing_put_aside, prov:, source:, particulars: { door:, code:, closing: }
+  end
+
+  def bring_closing_back(code, prov: nil, source: nil)
+    aside = closings_aside[code]
+    track_event :closing_brought_back, prov:, source:, particulars: { door:, code:, closing: aside.particulars["closing"] } if aside
+  end
+
+  # The event that put each record's closing aside, by its code: of those he did not bring back.
+  def closings_aside
+    events.where(action: %w[ door_setting_closing_put_aside door_setting_closing_brought_back ]).order(:id).index_by { it.particulars["code"] }
+      .select { |_, event| event.action == "door_setting_closing_put_aside" }
   end
 
   # The same, to its one-pager, made in the record's folder, its Resumo kept in step, or put in the trash (Doors::OnePager::Sending).

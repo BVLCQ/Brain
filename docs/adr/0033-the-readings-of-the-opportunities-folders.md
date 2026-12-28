@@ -2,7 +2,7 @@
 
 **Status:** accepted (interpretation of J-05, J-08, D-08, H-06, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06). The
 owner may overrule any item; each names its fallback. Items 1 to 10 are built with P6-06a. Items 11 to 16 are P6-06b's,
-under the owner's answer A to [Q-123](../plan/QUESTIONS.md) (2026-12-28, "Criar sozinha").
+under the owner's answer A to [Q-123](../plan/QUESTIONS.md) (2026-12-28, "Criar sozinha"). Items 17 to 25 are P6-06f's, the closing.
 
 ## Context
 
@@ -43,7 +43,7 @@ it. The options are in the task's checklist ([`P6-06`](../plan/checklists/P6-06.
    extension could show one thing and carry a yes to another.
    - *Fallback:* the Core draws the card itself, with the gate's ticket in it.
 9. **A folder is offered only while the opportunity is open.** One delivered or dropped gets none, and the page asks him for nothing about
-   its folders but the Desfazer of the one Brain made. Closing them is J-08's (P6-06f).
+   its folders but the Desfazer of the one Brain made. Closing them is J-08's (items 17 to 25).
    - *Fallback:* offered in every stage.
 10. **After a restore or an import, a yes to a new folder says that Brain may not know one**, until an agent sees or makes one, as the exports'
     does. A folder he moved since the copy is not found by its place, and Brain has no other way to know of it. A yes from before is asked again.
@@ -69,6 +69,29 @@ it. The options are in the task's checklist ([`P6-06`](../plan/checklists/P6-06.
 16. **`pregeneratedId` is not used.** `create_file` takes one, and a folder asked for twice under one id could not be two. But the ids come from a `generate_ids` tool that the connector's description
     names and its list, as seen on 2026-12-27, does not have. A tool the door declares and the connector lacks keeps the door shut for everyone. The looks before and after stay what keeps a second one from being made.
     - *Fallback:* the tool is declared once the connector lists it, which asks his consent again.
+17. **A dropped folder takes two yeses.** Brain does not see his Drive, so it cannot say what is inside before an agent looks, and no agent goes to his Drive without his yes. The first yes lets it look and only
+    that; the second is to the trash, on a payload that holds each thing the look found, at every level.
+    - *Fallback:* one yes to "the folder with all that is in it", unread.
+18. **What Brain has no record of having made is named first, as possibly his**, and goes only with that second yes (Q-131's default). Of what Brain made, the gate says that whatever somebody wrote in it since goes
+    too: the days of change are compared with the last look, not with the day Brain made it.
+    - *Fallback:* the other options of Q-131.
+19. **What changed between his yes and the act stops it.** The look under the yes compares ids, names, places and days with what he read; the agent that trashes is handed the ids and the days, and is told to compare again. More
+    than 50 things, or a list that does not add up, and Brain does not close it: he does, in Drive. The names of what is inside are kept in the look's report and in the payload, the one exception to "never a title".
+    - *Fallback:* only the count is compared.
+20. **Only the folder is trashed**, never what is in it one by one, so that one restore brings all of it back.
+    - *Fallback:* each thing by its id.
+21. **The undo of a trash is his hand.** The connector has no tool that restores (seen on 2026-12-28), so spec/06's "undo restores from the trash" cannot be an agent's act. The gate says so before the yes. The page says until when Drive keeps
+    it (30 days from the request) and has a button that sends the agent to look whether it is back, and then the folder is known again.
+    - *Fallback:* `reopen` restores by itself, once the connector has the tool.
+22. **A delivered one takes one yes**, to `[Done] ` before the folder's name and its one-pager's, whatever they are now. Off comes only a mark that was put after Brain asked for it. While the mark is there, the Desfazer of the folder and of the one-pager wait: they go by the name Brain gave.
+    A one-pager he took out of the folder, or linked himself, is his. In Brain 3 there is no one-pager without a folder, so J-08's "with no folder, the one-pager alone" has no case.
+    - *Fallback:* one yes for each name.
+23. **A closing is asked for once under one yes, and only a look says how it ended.** When the folder is out, or the mark is there, and the agent's answer was lost, Brain says that nobody confirmed who did it. It says "já não estava lá" only of what was so before it asked.
+    - *Fallback:* the agent's word.
+24. **"Agora não" is an act of his, with its undo, and it is bound to what waited.** It leaves the list and Revisão; it stays under "Deixadas para depois". It waits again when a look finds another thing inside, when what would be done is another act, or when the opportunity changes stage. There is no reminder.
+    - *Fallback:* it comes back after some days.
+25. **What waits is in Revisão as a door**, decided on the opportunity's page in Pastas no Drive. An extension that keeps no records may put there the records its page is about: those of the extensions it requires.
+    - *Fallback:* a card on the page alone.
 
 The undo of a folder a round made is on Pastas no Drive, with his yes, as for any other (item 4), and its line in Atividade and in "O que o agente fez sozinho" has a Desfazer that leads there, where he gives it: the sheet of the one yes says that each folder has one, so no line says that there is none. P-13 lets Foco's Desfazer be the yes to put a block back, and gives this door nothing. "O que o agente fez sozinho" lists each folder a round made, beside Foco's removals (D-03): neither rests on a signal, and the list says that he let it.
 
@@ -77,3 +100,7 @@ The undo of a folder a round made is on Pastas no Drive, with his yes, as for an
 - No table: what Brain knows is worked out from the door's runs. A restore of an older copy forgets the folders made since; the look
   finds them by name, and they count as folders that were there, which Brain does not undo.
 - Brain cannot prove that his agent told the truth. It can only ask twice, with an agent that reads and cannot write, and say so.
+- An agent with `update_file` could also move a file: only its words, and the look after, hold it to the name. An agent with `trash_file` compares and trashes in two steps, and what enters the folder between them goes unseen.
+- The connector may refuse to change a file it did not make. Brain then says that the folder is where it was.
+- The door asks for one more tool (`update_file`), so his consent to it is asked again, and the yes that stays ends with it (item 13).
+- The rename after a title change is P6-06i's.

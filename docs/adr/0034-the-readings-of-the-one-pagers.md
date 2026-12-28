@@ -55,7 +55,7 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    the text of before, to be copied. When a writing went in by half, or nobody could check it, the outcome names the lines that are as he approved, those that are as before, those that are his, and those nobody could read. An opportunity that ended may still have it, since its last stage is what the document lacks.
    - *Fallback:* Q-125's option B, a yes that stays.
 11. **When the two disagree, he settles it, and Brain overwrites neither.** The page names each line that is his, why, what Brain has for it, and what he can do. It asks which one counts only of the problem and the suggestion, which Brain has as he wrote them: if Brain's does, he puts that text in the document; if the document's does, he corrects the opportunity.
-   The title and the other lines Brain builds from the opportunity's fields, so it cannot always come to say his: he corrects the field, or leaves the line, which stays listed (an answer that takes it off the list is P6-06f's). A line whose mark is gone is never Brain's again: he keeps it by hand,
+   The title and the other lines Brain builds from the opportunity's fields, so it cannot always come to say his: he corrects the field, or leaves the line, which stays listed (an answer that takes it off the list is P6-06i's). A line whose mark is gone is never Brain's again: he keeps it by hand,
    or puts the document in the trash and has another made.
    Once a look finds that the two agree, the line is Brain's again, unless its mark is gone: a line somebody erased whole loses the range, and stays his. Brain keeps no text of his, so it cannot show him what a "Brain's counts" button would erase, and there is none.
    An edit in a line that did not change in Brain is seen at the next look he asks for (Conferir o Resumo), and not before.
@@ -79,7 +79,7 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 - The declaration of the door changed (two tools, two acts), so his consent to it is asked again.
 - A creation whose answer was lost leaves an empty Doc that Brain does not write in: nothing proves it is Brain's. He puts it in the trash, or writes in it.
 - What Brain knows of each line comes from the looks too: they keep, for each, which of Brain's own texts it had, or why it is his, and never his text.
-- The name of the file on Drive does not follow the title: that is a rename, and P6-06f's. The title in the document does.
-- `Fontes` keeps the folder's own Desfazer from working, also when it is empty: he puts it in the trash himself, or P6-06f closes the folder.
+- The name of the file on Drive does not follow the title: that is a rename, and P6-06i's. The title in the document does.
+- `Fontes` keeps the folder's own Desfazer from working, also when it is empty: he puts it in the trash himself, or closes the folder once the opportunity is dropped (ADR-0033 item 17).
 - Left to the next parts: the suggestions (P6-06h); Evolução da solução, the links between one-pagers and `upgrade` (P6-06g). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
   and whose last text it does not know. Item 9 rules that out until the owner answers Q-126.

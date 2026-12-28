@@ -216,7 +216,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
           -> { a_plan_for_his_calendar && "/foco" },
-          -> { papers_that_may_go && folders_on_drive && "/portfolio/pastas" },
+          -> { papers_that_may_go && folders_on_drive && closings_on_drive && "/portfolio/pastas" },
           -> { goals(:sem_sustos).update_columns(export_folder: nil) && acting_as(:owner) { "/exportacoes/#{export_to_drive.code}" } },
           -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
     end

@@ -50,8 +50,11 @@ Brain lhe passar um desses trabalhos:
 - Alguém mexeu no Resumo e o texto não bate com o Brain (`apart`, em `opportunity_drive.show`): diga ao dono, de cada linha, o que ele pode fazer, como está
   em `way`. Só pergunte qual vale quando `way` perguntar. Se vale o do documento, a correção é na oportunidade; se vale o do Brain, é ele quem
   muda o documento. Você não escreve nessa linha.
-- Renomear, mover ou apagar não é deste trabalho. Fechar a pasta de uma oportunidade entregue ou descartada pede o sim
-  do dono para aquela oportunidade, e nunca acontece numa rodada automática.
+- **Fechar a pasta** de uma oportunidade entregue ou descartada pede o sim do dono para aquela oportunidade, e nunca acontece numa rodada
+  automática. Leia em `opportunity_drive.show` o `close`, mostre a ele cada linha de `does` e, com o ok dele, chame `opportunity_drive.close` com o
+  código e o `digest`. A descartada pede dois: o primeiro só olha o que há dentro; o segundo é à lista do que vai para a lixeira. Leia a lista
+  inteira para ele, primeiro o que o Brain não tem registro de ter criado. Da lixeira só ele restaura, no Drive, em 30 dias.
+- Fora disso, renomear, mover ou apagar não é deste trabalho.
 
 ## Triagem
 

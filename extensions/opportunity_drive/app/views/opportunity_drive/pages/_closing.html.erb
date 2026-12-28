@@ -1,0 +1,24 @@
+<%# The folder of an opportunity that ended: what his yes would do to close it, in the Core's own words, all that would go with it included, and Agora não. %>
+<article class="card card-border bg-base-100" aria-labelledby="closing-<%= entry.code %>" data-closing="<%= entry.code %>" data-closing-act="<%= entry.to_close.act %>">
+  <div class="card-body items-start gap-3 text-sm">
+    <div class="flex max-w-full flex-wrap items-center gap-2">
+      <%= record_code entry.code %>
+      <h2 id="closing-<%= entry.code %>" class="min-w-0 break-words font-semibold"><%= entry.title %></h2>
+      <span class="badge badge-sm badge-soft"><%= t(entry.status, scope: "opportunities.stages") %></span>
+    </div>
+    <p><%= t(entry.to_close.act, scope: "opportunity_drive.page.closing.asks") %></p>
+    <ul class="w-full rounded-field bg-base-200 p-3" data-closing-payload>
+      <% entry.to_close.lines.each do |line| %><li class="<%= class_names("break-words", "ml-4": line.nested) %>"><%= gate_line(line) %></li><% end %>
+      <li class="break-words text-muted"><%= t("opportunity_drive.page.goes_to", destination: entry.to_close.destination) %></li>
+    </ul>
+    <div class="flex flex-wrap gap-2">
+      <% unless page.trouble || page.sending? %>
+        <%= hotkey_button_to t(entry.to_close.act, scope: "opportunity_drive.page.closing.buttons"), extension_command_path("opportunity_drive/close"), key: ("f" if page.one?), method: :post, params: { code: entry.code },
+          class: "btn btn-primary btn-sm h-auto min-h-8 py-1", aria: { label: t(entry.to_close.act, scope: "opportunity_drive.page.closing.labels", code: entry.code) }, data: { command: "drive-folder-close" } %>
+      <% end %>
+      <%= hotkey_button_to t("opportunity_drive.page.actions.later"), extension_command_path("opportunity_drive/later"), key: ("m" if page.one?), method: :post, params: { code: entry.code },
+        class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.later_one", code: entry.code) }, data: { command: "drive-closing-later" } %>
+    </div>
+    <%= render "opportunity_drive/pages/last", entry: %>
+  </div>
+</article>

@@ -1,13 +1,13 @@
 # The opportunities' folders on the owner's Google Drive (J-05, N-02): one for each opportunity he chooses, made by his agent
 # through Google's connector, inside the folder he named, each time with his yes to that very folder (ADR-0007), or by a round of Auto-sync
 # under one yes of his that stays (J-05). In a folder that is there, the opportunity's one-pager, a Google Doc, each with his yes to that very
-# text, and its Resumo kept in step, each time with his yes to the lines that change; and in its Fontes a copy of each document he says yes to. The Core
-# runs the door (Doors::Folder, Doors::OnePager, Doors::Copy).
+# text, and its Resumo kept in step, each time with his yes to the lines that change; and in its Fontes a copy of each document he says yes to. Once the
+# opportunity ended, its folder is closed, each time with his yes to that one (J-08). The Core runs the door (Doors::Folder, Doors::OnePager, Doors::Copy).
 name: opportunity_drive
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Pastas no Drive"
-summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma, ou com um sim só, que você deixa valendo. Nela, o one-pager da oportunidade, com o seu sim ao texto inteiro, e cópias dos documentos dela, com o seu sim a cada uma."
+summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma, ou com um sim só, que você deixa valendo. Nela, o one-pager da oportunidade, com o seu sim ao texto inteiro, e cópias dos documentos dela, com o seu sim a cada uma. Quando a oportunidade termina, a pasta é fechada, também com o seu sim."
 category: portfolio
 requires:
   opportunities: ">=1.0 <2"
@@ -25,6 +25,7 @@ doors:
       - mcp__claude_ai_Google_Drive__get_file_metadata
       - mcp__claude_ai_Google_Drive__create_file
       - mcp__claude_ai_Google_Drive__trash_file
+      - mcp__claude_ai_Google_Drive__update_file
       - mcp__claude_ai_Google_Drive__download_file_content
       - mcp__claude_ai_Google_Docs__read_doc
       - mcp__claude_ai_Google_Docs__update_doc
@@ -36,6 +37,8 @@ doors:
       page_remove: per_item_exact_payload
       copy_make: per_item_exact_payload
       copy_remove: per_item_exact_payload
+      close: per_item_exact_payload
+      reopen: per_item_exact_payload
       # The one standing approval a ruling names (J-05): the folders a round of Auto-sync makes, under one yes given on the page.
       sync: on_enable
 routines:

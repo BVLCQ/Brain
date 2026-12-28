@@ -286,13 +286,12 @@ class Doors::AgentRun
       # them, for a retry, what the failed attempt left.
       def prompt_for(payload, kind:, retry_of:)
         in_turns = Doors::Attempt.in_turns(kind)
-        prompt = if in_turns.in?(LEARNED.keys) then in_turns.prompt(payload, kind:)
-        else kind == Doors::Folder::KIND ? "#{kind}.#{payload["act"]}" : kind
-        end
+        prompt = in_turns.in?([ Doors::Folder, *LEARNED.keys ]) ? in_turns.prompt(payload, kind:) : kind
+        also = kind == Doors::Folder::LOOK ? Doors::Folder.also(payload) : ""
         payload = in_turns&.handed(payload, kind:) || payload
         # The requests of a one-pager are many and small: on one line they take a third of the room.
         json = room(kind) == Harness::Restriction::DOOR_PROMPT_MAX ? JSON.generate(payload) : JSON.pretty_generate(payload)
-        instructions = I18n.t("doors.agent_run.prompts.#{prompt}", payload: json, fields: I18n.t("doors.calendar.fields"))
+        instructions = I18n.t("doors.agent_run.prompts.#{prompt}", payload: json, fields: I18n.t("doors.calendar.fields"), also:)
         retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
       end
 

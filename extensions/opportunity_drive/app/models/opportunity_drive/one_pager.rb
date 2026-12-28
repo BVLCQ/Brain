@@ -71,7 +71,9 @@ module OpportunityDrive
       Brain::Extensions::OnePagers.making(Entry::DOOR, code:, title:, head: summary.head, body: summary.body, detail:)&.then { Plan.new(payload: it) }
     end
 
-    def removing = @removing ||= Brain::Extensions::OnePagers.trashing(page, code:)&.then { Plan.new(payload: it) }
+    # Not while the folder is closed: its name is no longer the one Brain gave it.
+    def undoable? = mine && !entry.marked?
+    def removing = @removing ||= (Brain::Extensions::OnePagers.trashing(page, code:)&.then { Plan.new(payload: it) } if undoable?)
 
     # Why there is nothing to make, while there is not.
     def unmade(detail)

@@ -13,7 +13,7 @@ pt-BR:
           get_file_metadata para o id dele também, onde quer que ele esteja, e guarde-o junto se existir.
 
           Para cada pasta guardada, conte com search_files tudo o que está direto dentro dela e fora da lixeira, página por página até a última: esse
-          número é items, e null se você não conseguir contar tudo.
+          número é items, e null se você não conseguir contar tudo.%{also}
 
           Responda com um documento JSON e nada além dele, na forma {"status": "ok", "root": {"id": "...", "folder": true se for uma pasta, "trashed": true ou
           false}, "found": o número, "folders": [{"id": "...", "name": "o nome, como está lá", "parent": "o id da pasta em que ela está, ou null", "folder": true se for uma pasta, senão false, "trashed": true

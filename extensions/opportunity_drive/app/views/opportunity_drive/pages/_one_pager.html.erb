@@ -40,7 +40,7 @@
           <%= hotkey_button_to t(label, scope: "opportunity_drive.page.actions"), extension_command_path("opportunity_drive/page_sync"), key: ("u" if page.one?), method: :post, params: { code: one_pager.code },
             class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(name, scope: "opportunity_drive.page.actions", code: one_pager.code) }, data: { command: "drive-page-sync" } %>
         <% end %>
-        <% if one_pager.mine %>
+        <% if one_pager.undoable? %>
           <%= hotkey_button_to t("opportunity_drive.page.actions.remove"), extension_command_path("opportunity_drive/page_remove"), key: ("z" if page.one?), method: :post, params: { code: one_pager.code },
             class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.remove_page", code: one_pager.code) }, data: { command: "drive-page-remove" } %>
         <% end %>

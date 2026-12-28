@@ -4,6 +4,8 @@
 #
 # One yes asks for a folder once. When nothing says whether it was made, he is told, and the next yes shows it to him (`unsure`).
 class Doors::Folder::Sending
+  include Doors::Folder::Closing::Steps
+
   RUN = "folder_send"
   # The file a send holds while its agent is at work, and the agent too, which a restore looks for before it switches (Original::MoveLock).
   LOCK = "envio-de-pasta"
@@ -49,7 +51,9 @@ class Doors::Folder::Sending
 
       ApplicationRecord.transaction do
         # The act's own event comes first: his yes in the gate is to it (Gateable).
-        setting.record_folder_asked(payload["code"], trash: payload["act"] == Doors::Folder::TRASH, prov:, source:)
+        if Doors::Folder::Closing.act?(payload["act"]) then setting.record_closing_asked(payload["code"], act: payload["act"], prov:, source:)
+        else setting.record_folder_asked(payload["code"], trash: payload["act"] == Doors::Folder::TRASH, prov:, source:)
+        end
         approval = Approval.grant(setting, payload:, prov:, source:)
         Run.start(RUN, arguments: { door: setting.door, approval: approval.id, command:, params:, payload: }, prov:, source:)
       end
@@ -79,10 +83,13 @@ class Doors::Folder::Sending
   end
 
   def deliver
-    refuse_what_changed
+    # A closing that was already asked for is only looked at: what he approved may be done, and then it is no longer there to ask for.
+    refuse_what_changed unless closing? && began?
     Doors::Apart.hold(LOCK) do |lock|
       @lock = lock
-      @payload["act"] == Doors::Folder::MAKE ? make(look) : trash(look)
+      if closing? then close(look)
+      else @payload["act"] == Doors::Folder::MAKE ? make(look) : trash(look)
+      end
     end
   rescue Doors::Apart::Held
     raise Run::Failure, self.class.busy(but: @run) || words(:at_work)
@@ -111,13 +118,17 @@ class Doors::Folder::Sending
 
     # One that a round of Auto-sync makes, under his standing yes: it writes in that round or not at all, and taken up later it only looks.
     def of_a_round? = @payload.key?("round")
-    def in_doubt = @payload["act"] == Doors::Folder::MAKE ? :cut_short : :trash_unknown
+    def in_doubt
+      if closing? then doubt
+      else @payload["act"] == Doors::Folder::MAKE ? :cut_short : :trash_unknown
+      end
+    end
     def stop(reason) = fail_with(began? ? in_doubt : reason)
 
     # A later send of the same folder: this one taken up again would undo what that one did.
     def later? = self.class.runs(@door, @payload["code"], root: @payload["root"]).exists?(id: @run.id.succ..)
 
-    def what_stands = [ "act", "root", "code", "name", *("folder" if @payload["act"] == Doors::Folder::TRASH) ]
+    def what_stands = closing? ? Doors::Folder::Closing::STANDS.fetch(@payload["act"]) : [ "act", "root", "code", "name", *("folder" if @payload["act"] == Doors::Folder::TRASH) ]
 
     def look = look_again.tap { raise Run::Failure, (hidden? ? Doors::Folder::Round.words(:hidden) : it.message) unless it.ok? }
 
