@@ -15,23 +15,25 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
   end
 
   def create
-    name = params[:extension_name]
-    @installation = Extension::Installation.new(name, shown: params[:shown])
-    @installation.call
+    @installation = installation
+    name = @installation.call.name
     activation = Extension::Activation.new(name)
 
     if @installation.again?
-      back_to_store(Brain::Extensions.on?(name) ? :again_on : :again_off, name)
+      go_back(Brain::Extensions.on?(name) ? :again_on : :again_off, name)
     elsif params[:turn_on] == "1" && activation.by_itself?
       Extension.turn_on(name, reads: @installation.reads)
-      back_to_store(:on, name)
+      go_back(:on, name)
     else
-      redirect_to new_settings_extension_activation_path(name, return_to: settings_extension_store_path), status: :see_other, notice: said(:off, name)
+      redirect_to new_settings_extension_activation_path(name, return_to: back), status: :see_other, notice: said(:off, name)
     end
   end
 
   private
-    def back_to_store(outcome, name) = redirect_to(settings_extension_store_path, status: :see_other, notice: said(outcome, name))
+    def installation = Extension::Installation.new(params[:extension_name], shown: params[:shown])
+    def back = settings_extension_store_path
+
+    def go_back(outcome, name) = redirect_to(back, status: :see_other, notice: said(outcome, name))
 
     def said(outcome, name)
       [ t(outcome, scope: "configurations.extension_stores.installed", title: Brain::Extensions.registry.shown_title(name)),
@@ -40,6 +42,6 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
 
     # What the catalog turned off when it was read is told whether or not the install went on.
     def refuse(refusal)
-      redirect_to settings_extension_store_path, status: :see_other, alert: [ refusal.message, turned_off_words(@installation&.turned_off) ].compact.join(" ")
+      redirect_to back, status: :see_other, alert: [ refusal.message, turned_off_words(@installation&.turned_off) ].compact.join(" ")
     end
 end

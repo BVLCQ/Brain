@@ -15,38 +15,7 @@
     <p class="text-xs text-muted wrap-anywhere"><%= t("configurations.extension_stores.install.whose", author: @card.author) %>
       <span class="font-mono" data-store-pin><%= t("configurations.extension_stores.install.pin", sha: @card.sha.first(12), digest: @card.digest.delete_prefix("sha256:").first(12)) %></span></p>
 
-    <div class="grid gap-3 sm:grid-cols-2" data-store-boxes>
-      <section class="rounded-box bg-base-200 p-3" data-store-box="reads">
-        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.reads") %></h3>
-        <ul class="flex flex-col gap-1 text-sm">
-          <% if @card.sensitive.any? %><li class="font-medium"><%= t("extensions.permissions.sensitive", scopes: Extension::Permissions.names_of(@card.sensitive)) %></li><% end %>
-          <li><%= @card.reads.any? ? t("extensions.permissions.reads", scopes: store_reads(@card.reads)) : t(@card.sensitive.any? ? "configurations.extension_stores.install.reads_no_more" : "configurations.extension_stores.install.reads_nothing") %></li>
-        </ul>
-      </section>
-      <section class="rounded-box bg-base-200 p-3" data-store-box="writes">
-        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.writes") %></h3>
-        <p class="text-sm"><%= t("configurations.extension_stores.install.writes_own") %></p>
-      </section>
-      <section class="rounded-box bg-base-200 p-3" data-store-box="network">
-        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.network") %></h3>
-        <% if @card.of("hosts").any? %>
-          <ul class="flex flex-col gap-1 text-sm">
-            <% @card.of("hosts").each do |host| %><li class="wrap-anywhere"><%= theirs(host) %></li><% end %>
-          </ul>
-          <p class="mt-1 text-xs text-muted"><%= t(@card.of("credential").any? ? "configurations.extension_stores.install.network_asked_key" : "configurations.extension_stores.install.network_asked") %></p>
-        <% else %>
-          <p class="text-sm"><%= t("configurations.extension_stores.install.network_none") %></p>
-        <% end %>
-      </section>
-      <section class="rounded-box bg-base-200 p-3" data-store-box="runs">
-        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.runs") %></h3>
-        <ul class="flex flex-col gap-1 text-sm">
-          <li><%= @card.of("routines").any? ? safe_join([ t("configurations.extension_stores.install.routines", count: @card.of("routines").size), " ", *@card.of("routines").map { theirs(it) } ]) : t("configurations.extension_stores.install.routines_none") %></li>
-          <li><%= t("configurations.extension_stores.install.doors_none") %></li>
-          <% if @card.of("skills").any? %><li data-store-skills><%= t("configurations.extension_stores.install.skills", count: @card.of("skills").size) %></li><% end %>
-        </ul>
-      </section>
-    </div>
+    <%= render "configurations/extensions/installations/boxes", card: @card, writes: t("configurations.extension_stores.install.writes_own") %>
 
     <% if store_needs(@card) %><p class="text-sm"><%= t("configurations.extension_stores.install.needs", what: store_needs(@card)) %></p><% end %>
     <% if @card.again %><p class="text-sm wrap-anywhere" data-store-again><%= t(@back_on ? "configurations.extension_stores.install.again_on" : "configurations.extension_stores.install.again_off") %><% if @aside %> <%= t("configurations.extension_stores.install.again_aside", path: Extension::Shelf.written(Extension::Shelf.kept)) %><% end %></p><% end %>

@@ -3,7 +3,7 @@
     package writes no line of it: every word of its own is in quotation marks, unless it ships with Brain. %>
 <% unless Brain::Extensions.registry.package(@page.extension).official? %>
   <div class="mb-4 flex flex-wrap gap-2 text-xs" data-package>
-    <span class="badge badge-dash h-auto text-xs"><%= t(".local") %></span>
+    <span class="badge badge-dash h-auto text-xs"><%= @listed ? t(".listed") : t(".local") %></span>
     <span class="text-muted"><%= t(".declarative") %></span>
   </div>
 <% end %>

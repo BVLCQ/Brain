@@ -31,4 +31,4 @@ pt-BR:
           text: "Ele abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Ela some quando a prévia termina."
         install:
           title: "4. Instalar ou publicar"
-          text: "O agente entrega a pasta e para aí. Instalar uma pasta no seu Brain chega numa próxima versão; até lá, use a extensão na prévia. Publicar no catálogo é opcional, e é você quem decide."
+          text: "O agente entrega a pasta e para aí. Quem instala é você: em Extensões › Instaladas, cole o endereço dela em “Instalar de uma pasta ou de um endereço Git”, leia o que a extensão pede e aperte Instalar. Publicar no catálogo é opcional, e é você quem decide."

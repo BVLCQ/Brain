@@ -15,6 +15,17 @@ module Extension::Commit::Wire
   DATA, FAILED = 1, 3
 
   class << self
+    # Which commit the repository is at, by the one name that says it.
+    def asking_head = [ line("command=ls-refs"), BETWEEN, line("ref-prefix HEAD"), FLUSH ].join
+
+    def head(answer)
+      each_line_of(answer) do |text|
+        sha, name = text.chomp.split(" ")
+        return sha if name == "HEAD" && sha.match?(/\A\h{40}\z/)
+      end
+      raise Missing, "the repository is at no commit"
+    end
+
     def asking(sha)
       [ line("command=fetch"), BETWEEN, *[ "no-progress", "ofs-delta", "want #{sha}", "deepen 1", "filter blob:limit=#{LARGEST}", "done" ].map { line(it) }, FLUSH ].join
     end

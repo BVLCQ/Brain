@@ -16,43 +16,76 @@ class Extension::Commit
 
   Files = Brain::Extensions::Declarative::Files
 
-  def initialize(repo:, sha:, subdir:)
-    @repo, @sha, @subdir = repo, sha, subdir
+  # With no folder known, how far down the repository's one package is looked for.
+  DEPTH = 2
+  MAX_HEAD_BYTES = 64.kilobytes
+
+  # Of a repository that nobody pinned (Extension::Offer::Repository), both are known once the texts were read: the commit it is at, and the folder.
+  attr_reader :sha, :subdir
+
+  def initialize(repo:, sha: nil, subdir: nil, purpose: PURPOSE)
+    @repo, @sha, @subdir, @purpose = repo, sha, subdir, purpose
   end
 
   # { "extension.yml" => text, … }, as they are in the commit, each a plain file of a package's layout. What they say is judged later.
   def texts
     @deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + WHOLE
-    @pack = Pack.new(Wire.pack(answer), deadline: @deadline)
-    folder = @subdir.split("/").reduce(@pack.tree_of(@sha)) do |tree, part|
-      entry = @pack.entries(tree).find { |mode, name, _| mode == Pack::FOLDER && name == part }
-      entry ? entry.last : refuse(:install_folder)
-    end
+    @sha ||= Wire.head(answer_to(Wire.asking_head, limit: MAX_HEAD_BYTES))
+    @pack = Pack.new(Wire.pack(answer_to(Wire.asking(@sha))), deadline: @deadline)
 
     @texts = {}
-    take(folder)
+    take(@subdir ? pinned_folder : found_folder)
     @texts
   rescue Pack::TooLarge, Outbound::TooLarge
     refuse :install_too_large
   rescue Pack::Overdue
     refuse :install_slow, seconds: WHOLE
   rescue Wire::Missing
-    refuse :install_missing
+    refuse_missing
   rescue Pack::Unreadable, Wire::Unreadable
-    refuse :install_unreadable
+    @sha ? refuse(:install_unreadable) : refuse_missing
   rescue Outbound::Overdue, *Outbound::NETWORK_ERRORS
     refuse :install_unreachable
   end
 
   private
-    def answer
+    def answer_to(question, limit: MAX_BYTES)
       into = StringIO.new(+"".b)
-      response = Outbound.request(PURPOSE, "#{@repo}.git/git-upload-pack", method: :post, body: Wire.asking(@sha), payload_class: "none", headers: Wire::HEADERS, into:, limit: MAX_BYTES,
+      response = Outbound.request(@purpose, "#{@repo}.git/git-upload-pack", method: :post, body: question, payload_class: "none", headers: Wire::HEADERS, into:, limit:,
         deadline: @deadline, timeout: WAIT)
-      refuse :install_missing unless response.code == "200"
+      refuse_missing unless response.code == "200"
 
       into.string
     end
+
+    def pinned_folder
+      @subdir.split("/").reduce(@pack.tree_of(@sha)) do |tree, part|
+        entry = @pack.entries(tree).find { |mode, name, _| mode == Pack::FOLDER && name == part }
+        entry ? entry.last : refuse(:install_folder)
+      end
+    end
+
+    # The one folder that has a manifest, at the top or a little below. Each is looked at once, however many times the repository names it.
+    def found_folder
+      level, seen, packages = [ [ "", @pack.tree_of(@sha) ] ], Set.new, []
+      (DEPTH + 1).times do
+        level = level.select { |_, tree| seen.add?(tree) }.flat_map do |path, tree|
+          raise Pack::Overdue if Process.clock_gettime(Process::CLOCK_MONOTONIC) > @deadline
+
+          entries = @pack.entries(tree)
+          next packages.push([ path, tree ]) && [] if entries.any? { |_, name, _| name == Brain::Extensions::Declarative::Package::MANIFEST }
+
+          entries.filter_map { |mode, name, inner| [ [ path.presence, name ].compact.join("/"), inner ] if mode == Pack::FOLDER }
+        end
+      end
+      refuse packages.none? ? :offer_none : :offer_many unless packages.one?
+
+      @subdir, tree = packages.first
+      tree
+    end
+
+    # Before the commit is known, it is the address that gave no repository.
+    def refuse_missing = refuse(@sha ? :install_missing : :offer_no_repository)
 
     def take(tree, within = nil)
       @pack.entries(tree).each do |mode, name, sha|

@@ -58,6 +58,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   ensure
     ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
     put_back(@loaded_before) if @loaded_before
+    FileUtils.rm_rf("#{@packages}-offered")
   end
 
   test "marks the open item in Início, and the options and the text of a question in Revisão" do
@@ -212,6 +213,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           -> { write_screens(screens: PackageFixtures::TIMELINE) && read_packages && "/pedidos_demo/PED-0001" },
           -> { catalog_has(title: hostile("store.title"), summary: hostile("store.summary"), asks: %w[ reads hosts routines skills requires ].index_with { [ hostile("store.#{it}") ] }) && settings_extension_store_path },
           new_settings_extension_installation_path("encomendas_demo"),
+          -> { settings_extension_offer_path(offer_waits(title: hostile("offer.title"), summary: hostile("offer.summary"), records: [ hostile("offer.records") ], asks: %w[ reads hosts routines skills requires ].index_with { [ hostile("offer.#{it}") ] })) },
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },

@@ -96,6 +96,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "settings_panel" => { panel: "fornadas" },
     "new_settings_extension_installation" => { extension_name: "processes" },
     "settings_extension_installation" => { extension_name: "processes" },
+    "settings_extension_offer" => { token: "a" * 32 }, "settings_extension_offer_installation" => { extension_offer_token: "a" * 32 },
     "new_settings_extension_activation" => { extension_name: "processes" },
     "settings_extension_activation" => { extension_name: "processes" },
     "new_settings_extension_deactivation" => { extension_name: "processes" },

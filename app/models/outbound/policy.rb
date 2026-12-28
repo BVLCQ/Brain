@@ -31,7 +31,11 @@
 #   but by his own press in the store (P7-06);
 #
 # - `extensions.package` (P7-06, R2): the files of a package he is installing, from the repository's own host (Extension::Commit::HOSTS), over
-#   `https` on its own port, and only in his voice: no agent, routine or schedule has one. This machine is no way round it.
+#   `https` on its own port, and only in his voice: no agent, routine or schedule has one. This machine is no way round it;
+#
+# - `extensions.repository` (P7-06b): a Git repository whose address he typed (Extension::Offer::Repository), whatever its host, over `https`
+#   on its own port, and only by himself, on the page. It is a purpose of its own so that the catalog's stays with its one host. What
+#   the name leads to is judged after (Outbound::Address), as an extension's is.
 #
 # Any other purpose stays closed until the task that builds its flow adds its rule here.
 class Outbound::Policy
@@ -46,13 +50,13 @@ class Outbound::Policy
 
   INSTALLS = %w[ install.runtime ].freeze
 
-  CATALOG, PACKAGE = "extensions.catalog", "extensions.package"
+  CATALOG, PACKAGE, REPOSITORY = "extensions.catalog", "extensions.package", "extensions.repository"
 
   # Purposes that only ever reach this machine.
   LOCAL_ONLY = %w[ memory.server ].freeze
 
   # Purposes that leave the machine over `https` only, even to a private local network.
-  HTTPS_ONLY = ([ "memory.decider", CATALOG, PACKAGE ] + UPDATES + INSTALLS).freeze
+  HTTPS_ONLY = ([ "memory.decider", CATALOG, PACKAGE, REPOSITORY ] + UPDATES + INSTALLS).freeze
 
   # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals). The demo makes none, to this machine
   # either: the owner's memory server and LM Studio answer there.
@@ -61,7 +65,7 @@ class Outbound::Policy
       :demo
     elsif Outbound::EXTENSION_PURPOSE.match?(purpose)
       extension_refusal(purpose, destination)
-    elsif destination.local? && [ *INSTALLS, PACKAGE ].include?(purpose)
+    elsif destination.local? && [ *INSTALLS, PACKAGE, REPOSITORY ].include?(purpose)
       # An installer never comes from this machine, nor does a package's download: a redirect to loopback is refused.
       :purpose_off
     elsif destination.local? && UPDATES.include?(purpose)
@@ -89,6 +93,7 @@ class Outbound::Policy
     when *UPDATES, *INSTALLS then true
     when CATALOG then Extension::Catalog.wanted? || Current.voice == "owner"
     when PACKAGE then Current.voice == "owner"
+    when REPOSITORY then Current.voice == "owner" && Current.via == "ui"
     else false
     end
   end
@@ -121,6 +126,8 @@ class Outbound::Policy
         Extension::Catalog::Source.at?(destination.uri)
       elsif purpose == PACKAGE
         Extension::Commit::HOSTS.include?(destination.host) && destination.uri.port == URI::HTTPS.default_port
+      elsif purpose == REPOSITORY
+        Brain::Extensions::Manifest::HOST.match?(destination.host) && destination.uri.port == URI::HTTPS.default_port
       else
         true
       end

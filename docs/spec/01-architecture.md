@@ -90,7 +90,7 @@ User data never lives inside the app directory. The data directory is:
 It contains `storage/` (the four SQLite files, moved there from the folder's root on an install from before issue #218,
 [`08`](08-install-and-operations.md) §2 step 4), `files/` (Active Storage: the originals, in `<AAAA>/<MM>/<kind>/`
 folders, [ADR-0006](../adr/0006-originals-in-active-storage.md) Amendment; its hidden `.entrada/` is where a file is written before it goes to its place, and keeps a drop's report until the page reads it and the locks of a move under way), `backups/`, `storage-set-aside/` (the copies Saúde's fixes keep before they touch a database, one folder for each run, [`08`](08-install-and-operations.md) §6), `exports/` (default export
-folder), `log/`, `master.key` (0600), `credentials.yml.enc`, `extensions/` (the declarative extensions' packages, [`11`](11-extensions.md) §7) and `extensions-dev/` (native local extensions, developer mode
+folder), `log/`, `master.key` (0600), `credentials.yml.enc`, `extensions/` (the declarative extensions' packages, [`11`](11-extensions.md) §7), `extensions-offered/` (packages he was shown and did not install yet, for an hour, [`11`](11-extensions.md) §9) and `extensions-dev/` (native local extensions, developer mode
 only; N-06). Development and test use the repository's own
 `storage/` with demo data.
 
@@ -168,7 +168,7 @@ and the usage fold do:
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
   - installs: `install.runtime`;
-  - extensions: `extensions.catalog` (the catalog and its removed list), `extensions.package` (the files of a package he installs) and `extension.<name>` (an
+  - extensions: `extensions.catalog` (the catalog and its removed list), `extensions.package` (the files of a package he installs from the catalog), `extensions.repository` (those of one at the Git address he wrote) and `extension.<name>` (an
     extension's own declared `https` hosts, after the owner's typed consent; [`11`](11-extensions.md) §4 and §6, R4).
 - The current settings decide whether a purpose is allowed **before** any byte leaves. Loopback destinations
   (Hindsight, LM Studio, a local decider) are classified `local`.
@@ -176,7 +176,7 @@ and the usage fold do:
     unknown purpose, verb or a URL that is not `http(s)` with a host is a programming error (`ArgumentError`), and
     nothing is written or sent. So is a call made inside a transaction (#125): a rollback would take its row back from
     the register, and a write would hold SQLite's one lock while the host answers. A caller asks first and writes after.
-  - `Outbound::Destination` judges the URL alone, never a DNS answer (only `extension.<name>` has its name resolved and judged, by `Outbound::Address`, and only once all else let it go): `localhost` and loopback addresses (`127/8`,
+  - `Outbound::Destination` judges the URL alone, never a DNS answer (only `extension.<name>` and `extensions.repository` have their name resolved and judged, by `Outbound::Address`, and only once all else let it go): `localhost` and loopback addresses (`127/8`,
     `::1`, and IPv4 written as IPv6) are `local`; every other host is `remote`, a private local network included.
     Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,
     link-local, `fc00::/7`, `*.local`); anything else needs `https`.
@@ -189,7 +189,7 @@ and the usage fold do:
     (`Memory::Runtime::Installer`), over `https`, never loopback, with no setting: the owner starts the install, and
     each file is checked against its pin before anything runs it. `extensions.catalog` (P7-05) reaches only the catalog's own host, over `https`, or a test
     catalog's on this machine, and only while there is a package it could turn off or let on, or by his own press in the store ([`11`](11-extensions.md) §9).
-    `extensions.package` (P7-06) reaches only `github.com`, over `https` on its own port, and only in the owner's voice. Every other purpose stays closed until the task that
+    `extensions.package` (P7-06) reaches only `github.com`, over `https` on its own port, and only in the owner's voice. `extensions.repository` (P7-06b) reaches the host he wrote, a public name over `https` on its own port, and only while he acts on the page. Every other purpose stays closed until the task that
     builds its flow adds its rule.
   - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
     `outbound`, or its own when it declares `egress`, and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,

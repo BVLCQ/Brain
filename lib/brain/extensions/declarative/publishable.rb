@@ -57,7 +57,8 @@ module Brain
           end
 
           def judge_name(name)
-            reads_like = @registry.manifests.any? { close?(skeleton(name), skeleton(it.name)) }
+            ours = @registry.manifests.reject { |manifest| @registry.packages[manifest.name]&.official? == false }
+            reads_like = ours.any? { close?(skeleton(name), skeleton(it.name)) }
             refuse :catalog_name, name: name if RESERVED.include?(name) || skeleton(name).match?(OURS) || reads_like
           end
 

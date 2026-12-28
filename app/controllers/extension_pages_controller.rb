@@ -12,6 +12,8 @@ class ExtensionPagesController < ApplicationController
     if @page.on?
       @model = @page.model(@asked = request.query_parameters)
       raise ActiveRecord::RecordNotFound, "no record #{@page.id} on #{request.path}" if @page.id && @model.nil?
+
+      @listed = Extension.exists?(name: @page.extension, source: "catalog")
     else
       show_off
     end

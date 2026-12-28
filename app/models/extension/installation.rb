@@ -21,14 +21,13 @@ class Extension::Installation
 
   # Answers the extension.
   def call
-    @turned_off = Extension::Catalog.read_now
     @entry = current_entry
     refuse_installed
-    texts = Extension::Commit.new(repo: @entry["repo"], sha: @entry["sha"], subdir: @entry["subdir"]).texts unless left_there?
+    texts = fetch unless left_there?
 
     Extension::Shelf.alone do
       refuse_installed
-      left_there? ? row.install(told(loaded), commit: @entry["sha"]) : place(texts || refuse(:install_busy))
+      left_there? ? row.install(told(same_loaded), **pin) : place(texts || refuse(:install_busy))
     end
     row
   end
@@ -40,7 +39,9 @@ class Extension::Installation
   def again? = @again
 
   private
+    # What he was shown, as it stands now.
     def current_entry
+      @turned_off = Extension::Catalog.read_now
       refuse :install_unread if Extension::Catalog.error
 
       Extension::Catalog.refuse_listed(@name)
@@ -50,24 +51,29 @@ class Extension::Installation
       entry
     end
 
+    def fetch = Extension::Commit.new(repo: @entry["repo"], sha: @entry["sha"], subdir: @entry["subdir"]).texts
+
+    # What the row keeps of where it came from.
+    def pin = { commit: @entry["sha"], place: Extension::Installable::CATALOG }
+
     def refuse_installed
       if (installed = Extension.find_by(name: @name))
-        refuse :install_already, extension: @name unless installed.reinstallable?(digest)
+        refuse :install_already, extension: @name unless installed.reinstallable?(digest, place: pin[:place])
       elsif Extension::Shelf.there?(@name) && !left_there?
         refuse :install_folder_taken, extension: @name
       end
     end
 
     # What an install that died after its rename left, or what he put there himself: the same files, loaded and with no row.
-    def left_there? = row.new_record? && loaded&.digest == digest && Extension::Shelf.digest_of(@name) == digest
+    def left_there? = row.new_record? && same_loaded && Extension::Shelf.digest_of(@name) == digest
 
     def place(texts)
       refuse :install_digest unless Declarative::Package.digest_of(texts) == digest
 
       Extension::Shelf.beside(@name, texts) do |folder|
-        package, here, placed = told(loaded || judged(folder)), loaded, nil
+        package, here, placed = told(same_loaded || judged(folder)), same_loaded, nil
         @again = row.persisted?
-        row.install(package, commit: @entry["sha"]) do |event|
+        row.install(package, **pin) do |event|
           placed = event.id
           @set_aside = Extension::Shelf.set_aside(@name) if Extension::Shelf.there?(@name)
           Extension::Shelf.put(folder, @name)
@@ -99,7 +105,7 @@ class Extension::Installation
     def told(package) = Extension::Catalog::Index.says?(@entry, package) ? package : refuse(:install_differs)
 
     def digest = @entry["digest"]
-    def loaded = registry.packages[@name]
+    def same_loaded = registry.packages[@name]&.then { it if it.digest == digest }
     def row = @row ||= Extension.find_or_initialize_by(name: @name)
     def registry = Brain::Extensions.registry
     def refuse(reason, **) = Declarative.refuse(reason, **)

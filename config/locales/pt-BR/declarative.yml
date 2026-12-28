@@ -151,6 +151,7 @@ pt-BR:
     declarative:
       page:
         local: "extensão local, não listada"
+        listed: "extensão da comunidade"
         declarative: "feita só de arquivos de texto, sem código"
       board:
         other_states: "Outros estados"

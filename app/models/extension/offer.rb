@@ -1,0 +1,136 @@
+# A package that nobody checked, between the reading of it and his press (P7-06b, N-04, R3, ADR-0030 items 54 to 57): the very texts that
+# came from a folder of his (Offer::Folder) or from a Git address he gave (Offer::Repository), read once and judged as an install judges them.
+# The dialog is made from them alone, and they are what his press installs (Offer::Installation), so a folder or a repository that changes
+# meanwhile changes nothing.
+#
+# They wait in `<data>/extensions-offered/`, in one file each that is his alone and that no start reads: for an hour, and the last few only.
+class Extension::Offer
+  Declarative = Brain::Extensions::Declarative
+
+  LIFE = 1.hour
+  KEPT = 5
+  TOKEN = /\A\h{32}\z/
+
+  class << self
+    # Reads what he named, a folder or a Git address, and answers the offer.
+    def take(text)
+      refuse_others
+      keep(Repository.address?(text.to_s) ? Repository.new(text) : Folder.new(text))
+    end
+
+    # The same, of the place one he has came from: the folder as it is now, or the repository at the commit he has.
+    def again(name)
+      refuse_others
+      extension = Extension.find_by(name:)
+      Declarative.refuse :offer_no_place unless extension&.his_place?
+
+      place = extension.place
+      keep(place["from"] == "git" ? Repository.new(place["url"], commit: extension.pinned_commit) : Folder.new(place["path"]))
+    end
+
+    def find(token)
+      held = file(token).read if TOKEN.match?(token.to_s) && folder && fresh?(file(token).path)
+      new(token, held) if held.present?
+    end
+
+    # What waited too long goes, what a write that died left with it, and all but the last few.
+    def sweep
+      return unless folder&.directory? && !folder.symlink?
+
+      fresh, stale = folder.children.partition { fresh?(it) }
+      whole = fresh.select { it.extname == ".json" }.sort_by(&:mtime)
+      (stale + whole[...-KEPT].to_a).each { FileUtils.rm_f(it) }
+    rescue Errno::ENOENT # the page and the job sweep at once: the other one took it
+    end
+
+    # Only he, on the page: an agent may bring him here, and a skill of the package may be what asks the agent.
+    def refuse_others
+      Demo.refuse_inside
+      return if Current.voice == "owner" && Current.via == "ui" && Current.undoing.nil?
+
+      raise Brain::Error::ForbiddenPresence, I18n.t("extensions.refusals.install_owner")
+    end
+
+    # All that a package is and asks for, as its own files say it: one list for the dialog, for its fingerprint, and for what is held to it.
+    def facts_of(package)
+      { **Extension::Catalog::Index.said_by(package), "digest" => package.digest, "records" => package.types.map { package.texts.dig("records", it.name, "name") || it.name }, "doubts" => package.doubts.map(&:message) }
+    end
+
+    private
+      def keep(source)
+        texts = sound(source.texts)
+        held = { "place" => source.place, "commit" => source.commit, "inside" => source.inside, "texts" => texts, "facts" => { "name" => name_in(texts), "digest" => Declarative::Package.digest_of(texts) } }
+        held["facts"] = facts_of(new(nil, held).installation.look)
+
+        SecureRandom.hex(16).then do |token|
+          folder.mkpath(mode: 0o700)
+          file(token).write(held)
+          sweep
+          new(token, held)
+        end
+      end
+
+      # A repository's bytes had no judge yet: they are text, and no more than a package may have, before any of them is read or written.
+      def sound(texts)
+        Declarative.refuse :package_too_big, limit: Declarative::Files::MAX_BYTES / 1.kilobyte if texts.values.sum(&:bytesize) > Declarative::Files::MAX_BYTES
+
+        texts.to_h do |path, text|
+          text = text.dup.force_encoding(Encoding::UTF_8)
+          Declarative.refuse :package_encoding, file: path unless text.valid_encoding?
+          [ path.dup.force_encoding(Encoding::UTF_8), text ]
+        end
+      end
+
+      def name_in(texts)
+        manifest = Declarative::StrictYaml.load(texts.fetch(Declarative::Package::MANIFEST), file: Declarative::Package::MANIFEST)
+        name = manifest["name"] if manifest.is_a?(Hash)
+        name.is_a?(String) && Brain::Extensions::Manifest::NAME.match?(name) ? name : Declarative.refuse(:package_name)
+      end
+
+      def folder = Declarative.root&.then { it.dirname.join("#{it.basename}-offered") }
+      def file(token) = Update::State.new(folder.join("#{token}.json"))
+
+      # A clock that was turned back does not keep one for ever.
+      def fresh?(path) = path.exist? && (Time.now - path.mtime).abs < LIFE
+  end
+
+  attr_reader :token
+
+  def initialize(token, held)
+    @token, @held = token, held
+  end
+
+  def to_param = token
+  def name = facts["name"]
+  def facts = @held["facts"]
+  def texts = @held["texts"]
+  def doubts = facts["doubts"]
+  def records = facts["records"]
+  # Where it came from: `from` is `folder`, with its `path`, or `git`, with its `url`.
+  def place = @held["place"]
+  def commit = @held["commit"]
+  # The folder of the repository it was found in; nil at its top.
+  def inside = @held["inside"]
+  def git? = place["from"] == "git"
+
+  # As the store's cards say what one of the catalog asks for.
+  def card
+    @card ||= Extension::Store::Card.new(**facts.slice("name", "title", "summary", "version", "category", "digest", "asks", "requires_brain").symbolize_keys,
+      author: nil, repo: place["url"], sha: commit, shown:, installed: row.present? && !again?, again: again?)
+  end
+
+  # Of all the dialog says, what would become of one he has already too: his press has this back.
+  def shown = Digest::SHA256.hexdigest(JSON.generate([ @held.except("texts"), again?, back_on? ]))
+
+  # Whether it takes the place of one that came from the same place and broke, which comes back with its switch as he left it.
+  def again? = row&.reinstallable?(facts["digest"], place:) || false
+  def back_on? = again? && row.enabled
+
+  # Whether the catalog has another by this name: this one is not it.
+  def namesake? = Extension::Catalog.entry(name).then { it.present? && it["digest"] != facts["digest"] }
+
+  def installation(shown: nil) = Installation.new(self, shown:)
+
+  private
+    def row = @row ||= Extension.find_by(name:)
+end

@@ -62,6 +62,8 @@ owner's, and blocks no row: it decides whether Auto-sync may keep their Resumo u
 is the owner's: it decides whether Brain may add the missing rows to a one-pager that is already made, which P6-06g's `upgrade` waits for.
 Q-129 came up building the copies in Fontes (P6-06e), is the owner's, and blocks no row: it decides what Brain does with the documents its agent cannot copy.
 Q-131 came up building the closing of the folders (P6-06f), is the owner's, and blocks no row: it decides what Brain does with a dropped folder that holds things Brain did not make.
+
+Q-132 came up building the install from a Git address (P7-06b), is the owner's, and blocks no row: it decides from which sites that address may be.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -1549,3 +1551,19 @@ a routine of an extension only reads, since Auto-sync never writes what an exten
 | C Yes, and an agent writes the comment too | the week comes told in words; a text you did not ask for, under your numbers |
 
 **Recommendation: A.** **Default until the owner answers: no routine; Gerar makes it. P7-02b builds the answer.**
+
+### Q-132 From which sites may you install an extension that nobody checked? (2026-12-28)
+
+Besides the store, you can install an extension from a folder of your computer or from the address of a public Git repository. Brain
+reads the files, shows what the extension asks for, says that nobody checked it, and installs only when you press. The site of the address you
+write learns your connection's address and which repository you asked for.
+
+| Option | Trade-off |
+|---|---|
+| **A** Any public `https` address you write | a friend's or a company's own Git site works; Brain connects to a site it does not know, only when you press and never inside your network ← **recommended** |
+| B GitHub only | one known site, the same as the store's; whoever publishes elsewhere sends you the folder |
+| C GitHub, GitLab and Codeberg | the usual sites; a list somebody has to keep |
+| D No address, only a folder | Brain connects to nobody for this; you download the files yourself first |
+
+**Recommendation: A**, since the site is not what makes an extension safe: Brain judges the files the same way, and they run no program. **Default until the owner answers: A, built in P7-06b.** If B or C: a
+short list in `Outbound::Policy`. If D: the field takes only a folder.

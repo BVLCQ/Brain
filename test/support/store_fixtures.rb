@@ -37,11 +37,12 @@ module StoreFixtures
   def in_store
     with_packages { yield }
   ensure
-    FileUtils.rm_rf([ arriving, kept ])
+    FileUtils.rm_rf([ arriving, kept, offered ])
   end
 
   def kept = @packages.dirname.join("#{@packages.basename}-set-aside")
   def arriving = @packages.dirname.join("#{@packages.basename}-arriving")
+  def offered = @packages.dirname.join("#{@packages.basename}-offered")
 
   # His press on the dialog that showed `entry`.
   def install(entry, who: :owner)

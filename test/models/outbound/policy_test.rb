@@ -11,7 +11,7 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     MemorySetup.create!(mode: "none")
 
     # The feeds and the installers have rules of their own for this machine (UpdatePolicyTest, Extension::CatalogTest, StoreTest).
-    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS - [ Outbound::Policy::CATALOG, Outbound::Policy::PACKAGE ]).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
+    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS - [ Outbound::Policy::CATALOG, Outbound::Policy::PACKAGE, Outbound::Policy::REPOSITORY ]).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
   end
 
   test "refuses every purpose to a remote host with no settings saved" do
@@ -159,6 +159,19 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
       assert_nil package.("https://github.com/padaria-demo/encomendas.git/git-upload-pack")
       %w[ https://github.com:8443/ https://codeload.github.com/ https://github.com.forno-demo.com/ https://localhost/ http://localhost:3000/ ].each { assert_equal :purpose_off, package.(it), it }
       assert_equal :https_required, package.("http://github.com/")
+    end
+  end
+
+  test "asks the Git address he typed whatever its host, over https on its own port, and only for him on the page" do
+    repository = ->(address) { policy.refusal_for("extensions.repository", Outbound::Destination.new(URI(address))) }
+
+    [ { presence: nil }, { presence: "owner" }, *%w[ cli mcp ].map { { presence: "owner", via: it } }, *%i[ agent relay unattended system ].map { PRESENCE_CASES.fetch(it) } ].each do |who|
+      Current.set(**who) { assert_equal :purpose_off, repository.("https://git.forno-demo.com/heitor-demo/pedidos.git/git-upload-pack"), who.inspect }
+    end
+    Current.set(presence: "owner", via: "ui") do
+      %w[ https://git.forno-demo.com/ https://github.com/ ].each { assert_nil repository.(it), it }
+      %w[ https://git.forno-demo.com:8443/ https://localhost/ http://localhost:3000/ https://padaria.local/ https://127.0.0.1/ ].each { assert_equal :purpose_off, repository.(it), it } # secret-scan: allow
+      assert_equal :https_required, repository.("http://git.forno-demo.com/")
     end
   end
 

@@ -18,11 +18,12 @@ module Brain
         # What describes many fields takes more than the rest, and a template less.
         LIMITS = { "records.yml" => 256.kilobytes, "locales/pt-BR.yml" => 256.kilobytes }.freeze
 
-        # `shipped` is a folder of the release, whose owner is whoever installed it.
-        def self.read(dir, shipped: false) = new(dir, shipped:).read
+        # `shipped` is a folder of the release, whose owner is whoever installed it, or one that is only copied (Extension::Offer::Folder).
+        # `barred` answers, of a file's stat, whether it is never to be opened.
+        def self.read(dir, shipped: false, barred: nil) = new(dir, shipped:, barred:).read
 
-        def initialize(dir, shipped: false)
-          @dir, @shipped = Pathname(dir), shipped
+        def initialize(dir, shipped: false, barred: nil)
+          @dir, @shipped, @barred = Pathname(dir), shipped, barred
           @folders = {}
           @found = {}
         end
@@ -61,6 +62,7 @@ module Brain
 
             refuse :package_stray, file: quoted(path) unless stat.file? && LAYOUT.match?(path)
             refuse :package_foreign, file: quoted(path) unless own?(stat)
+            refuse :package_link, file: quoted(path) if @barred&.call(stat)
             @found[path] = stat
             refuse :package_too_many, limit: MAX_FILES if @found.size > MAX_FILES
           end

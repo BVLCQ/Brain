@@ -24,6 +24,17 @@ class ExtensionRequestTest < ActionDispatch::IntegrationTest
     assert_no_match(/brain3? extensions|--\w/, css_select("main").text)
   end
 
+  test "says how he installs the folder himself, by the name the page has, on the page, in the skill and in the guide" do
+    get settings_extensions_path
+    form = css_select("#install-from h2").text
+    get settings_extension_request_path
+
+    [ css_select("main").text, Brain::SkillPack.find("brain-extension").body, Rails.root.join("app/mcp/resources/guides/extensions.md").read ].each do |text|
+      assert_includes text.squish, "“#{form}”"
+      assert_no_match(/próxima versão/, text)
+    end
+  end
+
   test "names a skill that Brain serves, and gives the same request as JSON" do
     get settings_extension_request_path(format: :json)
 

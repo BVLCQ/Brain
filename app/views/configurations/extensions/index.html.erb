@@ -1,5 +1,6 @@
 <%# Extensões (spec/11 §9; the owner's pick B of `ext-instaladas`, "Cartões por categoria"): the officials in groups of
-    cards by category, then the community's and the local ones, then developer mode (N-06). j/k walk the cards and ↵
+    cards by category, then the community's and the local ones, then installing one from a folder or a Git
+    address (P7-06b), then developer mode (N-06). j/k walk the cards and ↵
     presses the focused card's switch (navigable_list). Native local extensions are on Modo desenvolvedor's own screen
     (P8-06), which developer mode's card opens. The button at the top opens Criar com seu agente (P7-04), and the store is the tab beside (P7-06). %>
 <% content_for :title, t(".title") %>
@@ -39,4 +40,5 @@
   </section>
 </div>
 
+<%= render "configurations/extension_offers/form", refusal: @offer_refusal, source: @offer_source %>
 <%= render "configurations/extensions/developer_mode", on: @developer_mode %>

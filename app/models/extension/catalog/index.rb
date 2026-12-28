@@ -26,13 +26,19 @@ module Extension::Catalog::Index
     # Whether an entry says of a package what the package says of itself, all he read before his press. A kind of thing it asks for that
     # the entry does not have is asked for by nobody he told.
     def says?(entry, package)
+      said = said_by(package)
+
+      entry.slice(*said.keys.without("asks")) == said.except("asks") && said["asks"].all? { |kind, words| Array(entry["asks"][kind]).sort == words.sort }
+    end
+
+    # What a package says of itself, in an entry's words.
+    def said_by(package)
       manifest = package.manifest
       asks = { "reads" => manifest.reads, "hosts" => manifest.egress, "credential" => [ manifest.credential ].compact, "routines" => manifest.routines.map { it["name"] },
         "requires" => manifest.requires.keys, "requires_capability" => manifest.requires_capability, "skills" => package.skills.map(&:name) }
 
-      entry.slice("name", "version", "title", "summary", "category", "requires_brain") == { "name" => manifest.name, "version" => manifest.version, "title" => manifest.title,
-        "summary" => manifest.summary, "category" => manifest.category || "other", "requires_brain" => manifest.requires_brain } &&
-        asks.all? { |kind, words| Array(entry["asks"][kind]).sort == words.sort }
+      { "name" => manifest.name, "version" => manifest.version, "title" => manifest.title,
+        "summary" => manifest.summary, "category" => manifest.category || "other", "requires_brain" => manifest.requires_brain, "asks" => asks }
     end
 
     # Of all an entry says, which is all the store shows of it: his press has this back, and another entry is another thing to accept, whatever

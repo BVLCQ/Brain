@@ -323,6 +323,19 @@ StandardError` does not catch.
     - *Fallback:* a demo opened from the page, which outlives the command that asked for it.
 53. **He hands the request to his agent; Brain starts none** (P7-04; the pick A of `ext-criar`, R9). A run of Brain's has no shell and no files, and a package is files. So the page writes the request and copies it, and the agent he talks to has the skill.
     - *Fallback:* a run with a folder of its own to write in.
+54. **What he accepts of a package nobody checked is the texts Brain holds, not the place they came from** (P7-06b; N-04, R3). In the catalog an entry vouches for what a package asks. Here nothing does, so the dialog is made from the files. They are read once, judged, and wait in
+    `<data>/extensions-offered/` (one file each, 0600 in a 0700 folder, an hour, the last 5). The press has back the fingerprint of all that was shown, is held to the files again, and installs those texts without a look at the place. An offer stays after its install, so a press that died is taken up by
+    pressing again.
+    - *Fallback:* nothing is kept; the press reads the place again and is refused when the digest is another.
+55. **A folder of his is read as a stranger's, and only where a package could be** (P7-06b; R9, L-07). The bounded reader of every package, with two differences: it does not ask whose the files are, since they are copied and on Windows' disk they are anybody's; and it opens no file that is Brain's by another name
+    (a hard link to a database). The places refused are those of a repository (G-04), and all of Brain's data. The address is kept in the event of the install, to read it again, and is on no list or activity entry.
+    - *Fallback:* only folders inside one he names in Configurações.
+56. **A Git address is any public `https` name he writes, under a purpose of its own** (P7-06b; R4, Q-132). `extensions.package` stays with `github.com`, so nothing the catalog says could lead Brain elsewhere. `extensions.repository` asks for his presence on the page, and has its name judged as a package's hosts are
+    (item 32). Brain asks for `HEAD` by git's protocol and pins the commit it says. A repository that does not answer at `<address>.git` is not found, and a private one is not either: Brain sends no key. The package is looked for in up to two folders below the top, each tree once.
+    - *Fallback:* a short list of hosts.
+57. **The same name from another place is another extension** (P7-06b; N-04, R14). One is installed again only from where it came: the catalog, that folder or that address. A stranger's package by the name of one he has would otherwise come with its switch, its key and his yes to the network. For the same reason
+    a name the catalog has too is installed with a word that this one is not it. What it asks for more than before waits for his yes, as in item 49.
+    - *Fallback:* the switch goes off and the key goes when the place is another.
 
 ## Consequences
 

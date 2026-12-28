@@ -217,6 +217,10 @@ Rails.application.routes.draw do
     resource :extension_store, only: :show, path: "extensoes/loja" do
       resource :reading, only: :create, path: "leitura", controller: "extension_store_readings"
     end
+    # From a folder of his or a Git address (P7-06b): what was read waits by its token, and his press installs that.
+    resources :extension_offers, only: %i[ create show ], path: "extensoes/de-fora", param: :token do
+      resource :installation, only: :create, path: "instalar", module: :extension_offers
+    end
     resources :extensions, only: :index, path: "extensoes", param: :name, constraints: { name: /[a-z][a-z0-9_]{1,39}/ } do
       scope module: :extensions do
         resource :installation, only: %i[ new create ], path: "instalar", path_names: { new: "confirmar" }

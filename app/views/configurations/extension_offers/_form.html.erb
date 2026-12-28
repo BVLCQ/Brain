@@ -1,0 +1,15 @@
+<%# Installing one from a folder of his or a Git address (P7-06b; the prototype's form on Instaladas): one field, and a press that reads it and
+    shows what it asks for. A refusal is said beside the field, with what he wrote still in it. %>
+<section id="install-from" class="card border border-base-300 bg-base-100" aria-labelledby="install-from-title">
+  <div class="card-body gap-2">
+    <h2 id="install-from-title" class="text-lg font-semibold"><%= t("configurations.extension_offers.form.title") %></h2>
+    <%= form_with url: settings_extension_offers_path, class: "join w-full max-w-xl" do |form| %>
+      <%= form.text_field :extension_source, value: source, id: "extension-source", required: true, autocomplete: "off", autocapitalize: "off", spellcheck: false, autofocus: refusal.present?,
+        class: class_names("input input-sm join-item min-w-0 flex-1", "input-error": refusal), aria: { label: t("configurations.extension_offers.form.label"), describedby: class_names("extension-source-hint", "extension-source-refusal": refusal), invalid: (true if refusal) } %>
+      <%= form.button t("configurations.extension_offers.form.read"), name: nil, class: "btn btn-sm btn-primary join-item",
+        data: { command: "offer-read", turbo_submits_with: t("configurations.extension_offers.form.reading") } %>
+    <% end %>
+    <% if refusal %><p id="extension-source-refusal" role="alert" class="text-sm wrap-anywhere" data-offer-refusal><%= refusal %></p><% end %>
+    <p id="extension-source-hint" class="max-w-prose text-xs text-muted"><%= t("configurations.extension_offers.form.hint") %></p>
+  </div>
+</section>

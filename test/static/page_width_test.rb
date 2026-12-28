@@ -20,6 +20,7 @@ class PageWidthTest < ActiveSupport::TestCase
     app/views/layouts/setup.html.erb
     app/views/styleguides/show.html.erb
     app/views/exports/page.html.erb
+    app/views/configurations/extension_offers/show.html.erb
     app/views/configurations/extensions/deactivations/new.html.erb
     app/views/configurations/extensions/installations/new.html.erb
   ].freeze

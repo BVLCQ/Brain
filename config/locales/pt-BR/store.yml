@@ -5,6 +5,11 @@ pt-BR:
     actions:
       extension_installed: "instalou %{record}"
       extension_reinstalled: "instalou %{record} de novo"
+    variants:
+      extension_installed:
+        from:
+          folder: "instalou %{record} de uma pasta deste computador, como local, não listada"
+          git: "instalou %{record} de um endereço Git, como local, não listada"
   extensions:
     refusals:
       install_owner: "Só o dono, na página do Brain, lê o catálogo na hora ou instala uma extensão."
@@ -24,12 +29,27 @@ pt-BR:
       install_digest: "Nada foi instalado: os arquivos não são os que o catálogo admitiu."
       install_differs: "Nada foi instalado: o que a extensão diz de si não é o que o catálogo diz dela."
       install_unfit: "Nada foi instalado. %{why}"
+      offer_blank: "Escreva o endereço da pasta da extensão, ou o endereço https do repositório dela."
+      offer_invalid: "Esse endereço de pasta não serve: ele é longo demais ou tem caracteres que não aparecem. Copie e cole de novo."
+      offer_relative: "Escreva o endereço inteiro da pasta, desde o começo do disco, e não só o nome dela."
+      offer_no_folder: "Não há nenhuma pasta nesse endereço, ou o Brain não consegue chegar a ela."
+      offer_link: "Esse endereço é um atalho para outra pasta. Escreva o endereço da própria pasta."
+      offer_forbidden: "O Brain não lê uma extensão dessa pasta: %{why}. Copie a pasta da extensão para outro lugar, como Documentos."
+      offer_no_package: "Essa pasta não é a de uma extensão: falta o manifesto, extension.yml, logo dentro dela."
+      offer_address: "Esse endereço não serve. Use o endereço https do repositório, por inteiro, sem usuário, senha, porta ou nada depois do nome dele."
+      offer_no_repository: "Esse endereço não entregou um repositório Git. Confira o endereço: um repositório fechado, vazio ou que mudou de lugar não serve."
+      offer_none: "Esse repositório não tem uma extensão: nenhum manifesto, extension.yml, no começo dele nem em até duas pastas abaixo."
+      offer_many: "Esse repositório tem mais de uma extensão, e o endereço não diz qual. Baixe o repositório e instale a pasta da que você quer."
+      offer_no_place: "O Brain não sabe de onde esta extensão veio. Escreva o endereço da pasta ou do repositório dela."
+      offer_moved: "Nada foi instalado: algo mudou depois que você abriu a tela. Leia a pasta ou o endereço de novo."
+      offer_gone: "O Brain não guarda mais essa leitura, que vale por uma hora. Leia a pasta ou o endereço de novo."
   configurations:
     privacy:
       show:
         purposes:
           extensions:
             package: "baixar uma extensão que você instalou"
+            repository: "ler uma extensão no endereço Git que você escreveu"
     extension_stores:
       tabs:
         label: "Partes de Extensões"
@@ -116,7 +136,7 @@ pt-BR:
           one: "1 rotina, no Auto-sync:"
           other: "%{count} rotinas, no Auto-sync:"
         routines_none: "Nenhuma rotina."
-        doors_none: "Nenhuma porta: extensões da comunidade não podem ter."
+        doors_none: "Nenhuma porta: uma extensão feita só de arquivos não pode ter."
         skills:
           one: "1 skill, um texto que seus agentes seguem. Você pode lê-lo inteiro antes de ligar."
           other: "%{count} skills, textos que seus agentes seguem. Você pode lê-los inteiros antes de ligar."
@@ -138,6 +158,28 @@ pt-BR:
         again_on: "%{title} instalada de novo, e ligada, como você a deixou."
         again_off: "%{title} instalada de novo, e desligada, como você a deixou."
       set_aside: "A pasta que estava lá não era mais a que foi instalada: o Brain a guardou em %{path}, e não a apaga."
+    extension_offers:
+      form:
+        title: "Instalar de uma pasta ou de um endereço Git"
+        label: "Endereço da pasta neste computador, ou endereço https do repositório"
+        read: "Ler e mostrar"
+        reading: "Lendo…"
+        hint: "Escreva o endereço inteiro da pasta da extensão, ou o endereço https do repositório público dela. O Brain lê os arquivos e mostra o que ela pede; nada é instalado antes de você ler e apertar Instalar. Com um endereço https, o site dele fica sabendo o endereço da sua conexão e qual repositório você pediu. Ela entra como local, não listada."
+      show:
+        title: "Instalar %{title} · v%{version} · local, não listada"
+        unlisted: "Local, não listada: ninguém conferiu esta extensão. Ela não veio do catálogo; se descobrirem um problema nela, a lista das retiradas não avisa; e ela não se atualiza sozinha. Instale só se você confia em quem a fez."
+        namesake: "O catálogo tem outra extensão com este mesmo nome, e esta não é ela."
+        from_folder: "Da pasta %{path}, neste computador."
+        from_git: "Do repositório %{url}."
+        inside: "Pasta “%{folder}”."
+        pin: "commit %{sha} · digest %{digest}"
+        digest: "digest %{digest}"
+        writes:
+          one: "Só registros dela, à parte dos seus:"
+          other: "Só registros dela, de %{count} tipos, à parte dos seus:"
+        writes_nothing: "Nada: ela não guarda registros."
+        checks_folder: "O que está escrito aqui saiu dos próprios arquivos dela, lidos uma vez. São esses que o Brain instala, mesmo que a pasta mude agora. Ele copia os arquivos, e não muda nem apaga a sua pasta. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
+        checks_git: "O que está escrito aqui saiu dos próprios arquivos dela, neste commit, o mais novo quando o Brain leu ou o que você já tinha. São esses que ele instala, mesmo que o repositório mude agora. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
     extensions:
       fix:
         reinstall: "Instalar de novo"

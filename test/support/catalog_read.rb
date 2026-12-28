@@ -8,4 +8,12 @@ module CatalogRead
     Update::State.new(Update.directory.join("extensions-catalog.json")).write("read_at" => Time.current.utc.iso8601, "entries" => [ entry ])
     entry
   end
+
+  # A package that he read from a repository and did not install yet (P7-06b), saying `words` of itself; answers its token.
+  def offer_waits(**words)
+    facts = { **catalog_has.slice("name", "title", "summary", "version", "category", "digest", "asks", "requires_brain"), "name" => "encomendas_de_fora", "records" => [], "doubts" => [], **words.stringify_keys }
+    held = { "place" => { "from" => "git", "url" => "https://git.forno-demo.com/heitor-demo/encomendas" }, "commit" => "ab" * 20, "inside" => "extensao", "texts" => {}, "facts" => facts }
+    folder = Brain::Extensions::Declarative.root.then { it.dirname.join("#{it.basename}-offered") }.tap(&:mkpath)
+    SecureRandom.hex(16).tap { Update::State.new(folder.join("#{it}.json")).write(held) }
+  end
 end

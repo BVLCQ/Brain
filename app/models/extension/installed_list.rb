@@ -16,7 +16,7 @@ class Extension::InstalledList
     end
 
     def switchable?
-      errors.none? { %i[ update package reinstall catalog ].include?(it.fix) }
+      errors.none? { %i[ update package reinstall reread catalog ].include?(it.fix) }
     end
   end
 
@@ -24,7 +24,7 @@ class Extension::InstalledList
   Link = Data.define(:name, :title, :on)
 
   # An error in plain words, and what fixes it: turning the extension on again, reading its skills again (`skills`), accepting what it reads (`reads`), Saúde,
-  # updating Brain, turning it off by its own switch (`turn_off`), installing it again from the catalog (`reinstall`), or what no button here can repair: the package's own folder (`package`) and the catalog's removal (`catalog`).
+  # updating Brain, turning it off by its own switch (`turn_off`), installing it again from the catalog (`reinstall`) or from the place of his it came from (`reread`), or what no button here can repair: the package's own folder (`package`) and the catalog's removal (`catalog`).
   Error = Data.define(:message, :fix)
 
   # `review_queue` is the shell's, when the page has one: the queue is scanned once a page.
@@ -93,7 +93,7 @@ class Extension::InstalledList
     def errors_of(name, manifest, row)
       errors = []
       errors << removed(name, row) if @removed.key?(name)
-      errors << not_loaded(name) unless manifest
+      errors << not_loaded(name, row) unless manifest
       errors << Error.new(message: I18n.t("extensions.errors.skills_changed"), fix: :skills) if @unread.include?(name)
       errors << Error.new(message: I18n.t("extensions.errors.reads_changed"), fix: :reads) if @on.include?(name) && row.reads_to_accept.any?
       errors << Error.new(message: row.last_error, fix: :turn_on) if row&.last_error.present? && @on.exclude?(name)
@@ -106,9 +106,16 @@ class Extension::InstalledList
       Error.new(message: Extension::Catalog.words(@removed[name], on:), fix: on ? :turn_off : :catalog)
     end
 
-    def not_loaded(name)
-      if (left = @left_out[name]) then Error.new(message: left.message, fix: again.include?(name) ? :reinstall : :package)
+    def not_loaded(name, row)
+      if (left = @left_out[name]) then Error.new(message: left.message, fix: fix_of(name, row))
       else Error.new(message: I18n.t("extensions.errors.not_loaded"), fix: :update)
+      end
+    end
+
+    def fix_of(name, row)
+      if again.include?(name) then :reinstall
+      elsif row&.his_place? then :reread
+      else :package
       end
     end
 

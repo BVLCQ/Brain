@@ -12,12 +12,15 @@ module Outbound
     door.github
     update.check update.download
     install.runtime
-    extensions.catalog extensions.package
+    extensions.catalog extensions.package extensions.repository
   ].freeze
 
   # `extension.<name>`: an extension's own declared `https` hosts (spec/11 §6, R4; Extension::Network). The name follows the
   # manifest's (Brain::Extensions::Manifest::NAME).
   EXTENSION_PURPOSE = /\Aextension\.[a-z][a-z0-9_]{1,39}\z/
+
+  # Whether a purpose goes to a name somebody gave, which is then judged by where it leads (Address).
+  def self.given_name?(purpose) = EXTENSION_PURPOSE.match?(purpose) || purpose == "extensions.repository"
 
   METHODS = {
     get: Net::HTTP::Get, head: Net::HTTP::Head, post: Net::HTTP::Post, put: Net::HTTP::Put, patch: Net::HTTP::Patch,
@@ -87,7 +90,7 @@ module Outbound
 
       destination = Destination.new(uri)
       refusal = judge(purpose, destination)
-      refusal, address, lost = locate(destination, timeout) if refusal.nil? && EXTENSION_PURPOSE.match?(purpose)
+      refusal, address, lost = locate(destination, timeout) if refusal.nil? && given_name?(purpose)
       # The name may have taken seconds to answer, and he may have closed the network or turned the extension off meanwhile.
       refusal = judge(purpose, destination) if address
       headers = Headers.plain(headers.merge("Authorization" => "Bearer #{ActiveRecord::Base.uncached(&bearer)}")) if bearer && refusal.nil? && lost.nil?
@@ -121,7 +124,7 @@ module Outbound
       # Read from the database each time: another thread's change is not in this one's query cache.
       def judge(purpose, destination) = ActiveRecord::Base.uncached { Policy.new.refusal_for(purpose, destination) }
 
-      # Where the name of an extension's host leads (Address): the refusal when that is no place on the internet, the address to
+      # Where a name somebody gave leads (Address): the refusal when that is no place on the internet, the address to
       # connect to, or why the name leads nowhere, which the caller hears once the call is in the register, as
       # one that did not leave.
       def locate(destination, timeout)
