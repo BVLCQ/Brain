@@ -5873,6 +5873,7 @@ pt-BR:
       index:
         title: "Extensões"
         purpose: "Ligue só o que você usa. Ligar e desligar nunca apaga dados."
+        create: "Criar com seu agente"
         others: "Da comunidade e locais"
         others_empty: "Nada da comunidade ou local ainda. A loja de extensões chega numa próxima versão."
       card:

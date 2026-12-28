@@ -1,8 +1,9 @@
 <%# Extensões (spec/11 §9; the owner's pick B of `ext-instaladas`, "Cartões por categoria"): the officials in groups of
     cards by category, then the community's and the local ones, then developer mode (N-06). j/k walk the cards and ↵
     presses the focused card's switch (navigable_list). Native local extensions are on Modo desenvolvedor's own screen
-    (P8-06), which developer mode's card opens. The store and Criar com seu agente come with P7-06 and P7-04. %>
+    (P8-06), which developer mode's card opens. The button at the top opens Criar com seu agente (P7-04). The store comes with P7-06. %>
 <% content_for :title, t(".title") %>
+<% content_for :page_actions, hotkey_link_to(t(".create"), settings_extension_request_path, key: "n", class: "btn btn-sm") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 <%= render "configurations/extensions/suspended", names: @running, link: true %>
 

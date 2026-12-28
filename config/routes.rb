@@ -208,6 +208,8 @@ Rails.application.routes.draw do
     # Extensões (spec/11 §9, P3-14): the installed list; turning an extension on or off, each first showing what it does
     # in a dialog over the list when it does more than switch the one extension; and developer mode (N-06).
     resource :developer_mode, only: %i[ show create destroy ], path: "extensoes/modo-desenvolvedor"
+    # Criar com seu agente (spec/11 §10, P7-04): the request he hands his agent, and what comes after it.
+    resource :extension_request, only: :show, path: "extensoes/criar"
     # Native local extensions (N-06, spec/11 §8), on Modo desenvolvedor: turning one on (after its check) and off.
     resources :native_extensions, only: %i[ create destroy ], path: "extensoes/modo-desenvolvedor/nativas", param: :name,
       constraints: { name: /[a-z][a-z0-9_]{1,39}/ }

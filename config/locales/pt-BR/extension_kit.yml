@@ -1,0 +1,34 @@
+# Criar com seu agente (Configurações › Extensões, P7-04).
+pt-BR:
+  configurations:
+    extension_requests:
+      show:
+        title: "Criar com seu agente"
+        purpose: "O Brain ensina o formato ao seu agente, que cria a extensão, valida e abre uma prévia."
+        request: |-
+          Crie uma extensão do Brain para mim, com a skill brain-extension.
+
+          Quero acompanhar as fornadas da padaria: o que vai ao forno em cada dia, quem faz, quantas unidades e quantas a gente perdeu. Quero um quadro com o que está planejado, no forno e pronto.
+        ask:
+          title: "1. Peça ao seu agente"
+          label: "Troque o exemplo pelo que você quer acompanhar"
+          hint: "Escreva como falaria com o seu agente. Nada de comandos: ele usa as ferramentas por trás."
+          copy: "Copiar o pedido"
+          copied: "Copiado: cole na conversa com o seu agente"
+          skill: "Ele precisa da skill do Brain, que já traz o formato (brain-extension)."
+          connect: "Ver em Agentes"
+        validate:
+          title: "2. Validação"
+          text: "O agente confere o pacote aqui mesmo, com as regras do Brain e as do catálogo, e corrige o que for recusado."
+          checks:
+            - "Manifesto e formato dos arquivos"
+            - "Sem código executável"
+            - "Só componentes do Brain, na mesma largura de todas as páginas"
+            - "Todo comando que grava tem desfazer"
+            - "Sem e-mail, CPF ou chave · sem caminho de um sistema só"
+        preview:
+          title: "3. Prévia"
+          text: "Ele abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Ela some quando a prévia termina."
+        install:
+          title: "4. Instalar ou publicar"
+          text: "O agente entrega a pasta e para aí. Instalar no seu Brain, como local, não listada, é você quem decide. Publicar no catálogo é opcional."

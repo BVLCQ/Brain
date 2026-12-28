@@ -1,0 +1,18 @@
+{
+  "name": "P7-04-mobile",
+  "description": "Criar com seu agente: from Extensões to the four steps, the request to write, and what comes after it.",
+  "seed": "On the head server's checkout: bin/rails demo:reset, then start the server. Nothing is written by the scenario.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes"},
+    {"expect_text": "Criar com seu agente"},
+    {"screenshot": "p7-04-mobile-extensoes"},
+    {"click": "a[href='/configuracoes/extensoes/criar']"},
+    {"wait_for": "li[data-step=ask] textarea"},
+    {"expect_url": "/configuracoes/extensoes/criar"},
+    {"expect_text": "4. Instalar ou publicar"},
+    {"screenshot": "p7-04-mobile-criar"}
+  ]
+}
