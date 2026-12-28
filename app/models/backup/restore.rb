@@ -1,5 +1,5 @@
 # A restore (C-11, spec/06 §6): another Brain in place of the one that runs, databases and files together, and the way back.
-# It comes from a copy in the owner's folder or from the Brain a restore before kept.
+# It comes from a copy in the owner's folder, from the Brain a restore before kept, or from his Brain 2 (FromImport).
 #
 # It is one live job, a file as the update's is (Brain::Updater::Restore::Job), since the databases themselves change. Its
 # first half runs here, beside the Brain that goes on working, and nothing of that Brain changes in it (Preparation); the
@@ -12,11 +12,12 @@ class Backup::Restore
 
   # Why a restore stopped with nothing changed, by a key the owner's words are under (`restores.reasons`). `detail` is for the
   # log, and never names a document.
+  # `said`, when there are, are the words themselves, for a reason that only what stopped it can give.
   class Refused < StandardError
-    attr_reader :reason
+    attr_reader :reason, :said
 
-    def initialize(reason, detail = nil)
-      @reason = reason.to_sym
+    def initialize(reason, detail = nil, said: nil)
+      @reason, @said = reason.to_sym, said
       super(detail || reason.to_s)
     end
   end
@@ -97,9 +98,9 @@ class Backup::Restore
     end
 
     # The date, in words, of the oldest copy a restore since `moment` put in place, or nil when none did. What went out after it,
-    # to somewhere Brain does not see, is there and is not on record here.
+    # to somewhere Brain does not see, is there and is not on record here. An import is of no copy (Brain2::Import.came_since).
     def came_back_from(since:)
-      dates = Event.where(action: "restore_applied", created_at: since..).order(:id).filter_map { it.particulars["at"] }
+      dates = Event.where(action: "restore_applied", created_at: since..).order(:id).filter_map { it.particulars["at"] unless it.particulars["import"] }
       dates.min_by { |at| Time.strptime(at, "%d/%m/%Y %H:%M") rescue Time.at(0) }
     end
 
@@ -122,6 +123,9 @@ class Backup::Restore
 
     # "Voltar para a anterior": the Brain a restore kept, of this name (`kept`), comes back.
     def back_to(name, by:) = start(FromKept.find(name), by:)
+
+    # A Brain made anew from his Brain 2 takes the place of today's (`import`, as Backup::Restore::ImportPlan gives it).
+    def from_import(import, by:) = start(FromImport.new(import), by:)
 
     # The Brains restores kept, whole, newest first: what there is to go back to.
     def kept = FromKept.all

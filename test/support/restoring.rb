@@ -114,7 +114,7 @@ module Restoring
 
   # What the Brain that runs now, which is this process's, says the memory server holds.
   def memory_here(held = nil)
-    return Memory::Document.order(:document_id).pluck(:document_id, :signature).to_h if held.nil?
+    return Memory::Document.told.order(:document_id).pluck(:document_id, :signature).to_h if held.nil?
 
     Memory::Document.delete_all
     held.each { |document_id, signature| Memory::Document.create!(bank: "memory", document_id:, signature:, state: "stored") }

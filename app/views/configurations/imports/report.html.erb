@@ -4,6 +4,8 @@
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 <%= render "configurations/imports/tabs", here: :report %>
 
+<%= render "configurations/imports/replaced", told: @replacing %>
+
 <% if @run && @report.nil? %>
   <% note = if @run.interrupted? then t(".interrupted")
      elsif @run.active? then t(".running")
@@ -13,8 +15,8 @@
 <% end %>
 
 <% if @report %>
-  <%= render "configurations/imports/report", report: @report %>
-<% elsif @run.nil? %>
+  <%= render "configurations/imports/report", report: @report, again: @replacing.available? %>
+<% elsif @run.nil? && !@replacing.import? %>
   <section class="card border border-base-300 bg-base-100" aria-labelledby="import-none" data-import-none>
     <div class="card-body gap-2">
       <h2 id="import-none" class="font-semibold"><%= t(".none") %></h2>

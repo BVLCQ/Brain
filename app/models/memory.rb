@@ -42,6 +42,24 @@ module Memory
       provider.present? && ServerSetup.new.refused.any?
     end
 
+    # Whether the server still has what another Brain handed it (Memory::Document.of_another): nothing is asked of it until the sync has
+    # replaced or taken back all of it, so no fact of that Brain answers for a record of this one. Between the first start after a switch
+    # and what follows it (Backup::Restore::Outcome) nobody knows yet whose they are, so they may be another's.
+    def of_another?
+      provider.present? && (Memory::Document.of_another.exists? || Backup::Restore.arrived?(Backup::Restore.job.read))
+    end
+
+    # Whether nobody can tell what the server has (Memory::Document.lose_track): it is asked nothing until he rebuilds the memory.
+    def untold? = provider.present? && Memory::Document.untold?
+
+    # Why the server is asked nothing now, as an answer's leg says it, or nil.
+    def silence
+      if withheld? then "held"
+      elsif untold? then "untold"
+      elsif of_another? then "another"
+      end
+    end
+
     # The class of the provider that reflects, for reflect and the mental models (P5-07): they run in full mode only, as
     # in Brain 2, on a provider whose manifest says it reflects. Anything else is refused, in PT-BR, before anything is
     # sent.

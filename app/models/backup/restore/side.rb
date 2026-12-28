@@ -81,8 +81,14 @@ class Backup::Restore::Side
     (@last_closing ||= bag(rows("SELECT particulars FROM events WHERE action = ? ORDER BY id DESC LIMIT 1", Backup::Restore::Closing::ACTION).first.to_h["particulars"])).presence
   end
 
+  # Whether he ever set the folder or the hours of the copies: with none, what `openings` has of them is what a new Brain has.
+  def chose_backup?
+    @chose_backup ||= [ bag(rows("SELECT export_defaults FROM preferences ORDER BY id LIMIT 1").first.to_h["export_defaults"]).key?(Backup::Settings::KEY) ]
+    @chose_backup.sole
+  end
+
   # Read whole while its file is open.
-  def remember = tap { [ openings, names, memory_keys, last_closing ] }
+  def remember = tap { [ openings, names, memory_keys, last_closing, chose_backup? ] }
 
   protected
     def last_event = @last_event ||= rows("SELECT COALESCE(MAX(id), 0) AS id FROM events").first.to_h["id"].to_i

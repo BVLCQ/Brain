@@ -44,8 +44,8 @@ class Memory::Overview
   # waiting for a retry or failed — and when the last sync was, all from Memory::Document (its own record, `stored_at`
   # the store's confirmation). The facts are the server's and are asked in the frame, never here.
   def banks
-    counts = Memory::Document.group(:bank, :state).count
-    syncs = Memory::Document.where(state: "stored").group(:bank).maximum(:stored_at)
+    counts = Memory::Document.told.group(:bank, :state).count
+    syncs = Memory::Document.where(state: "stored").excluding(Memory::Document.of_another).group(:bank).maximum(:stored_at)
 
     Brain::Extensions::MemoryProvider::BANKS.index_with do |bank|
       Bank.new(
@@ -72,12 +72,15 @@ class Memory::Overview
     end
   end
 
-  # What the recall test's card says before the owner asks: memory off; a mode on with no provider to answer; the
-  # provider on and the server not answering; or nothing — the legs' own states speak when the answer comes. A class
+  # What the recall test's card says before the owner asks: memory off; a mode on with no provider to answer; a server that is asked
+  # nothing after a switch of Brains, until it is made again (`another`) or he rebuilds it (`untold`); the provider on and the server not
+  # answering; or nothing — the legs' own states speak when the answer comes. A class
   # method, so a caller that wants only this word owes no cost-meter read.
   def self.recall_state
     return :off if Memory.mode == "none"
     return :unprovided if Memory.provider.nil?
+    return :untold if Memory.untold?
+    return :another if Memory.of_another?
 
     Memory::Runtime.new.check("health")
     :on

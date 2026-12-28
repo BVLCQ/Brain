@@ -111,7 +111,7 @@ class Export::Drive
 
   # What he has to know before he says yes, the most serious first.
   def warnings
-    @warnings ||= [ unknown_doc, *worries.map { Gate::Line.say("exports.drive.warnings.#{it}") } ].compact
+    @warnings ||= [ *unknown_docs, *worries.map { Gate::Line.say("exports.drive.warnings.#{it}") } ].compact
   end
 
   # Whether the record says something else by now than this export does. nil when Brain cannot tell: a text it cannot make
@@ -187,13 +187,14 @@ class Export::Drive
     end
 
     # A send that would make a new Doc, in a Brain that came back from a copy since it last knew of one (#405): what was sent after the
-    # copy is in his folder, with nothing here that says so. The door has no tool to look for it by its name.
-    def unknown_doc
-      return if doc.id && !doc.gone?
+    # copy is in his folder, with nothing here that says so. And in one made from his Brain 2 (P9-01c), what was sent before the import.
+    # The door has no tool to look for it by its name.
+    def unknown_docs
+      return [] if doc.id && !doc.gone?
 
       since = [ doc.stood_at, (Goal.find_by(code: @export.subject_code)&.created_at if @export.kind == "goal") ].compact.max
-      at = Backup::Restore.came_back_from(since:)
-      Gate::Line.say("exports.drive.warnings.restored", at: Gate::Line.ours(at)) if at
+      { restored: Backup::Restore.came_back_from(since:), imported: Brain2::Import.came_since(since) }.compact
+        .map { |why, at| Gate::Line.say("exports.drive.warnings.#{why}", at: Gate::Line.ours(at)) }
     end
 
     def door = DoorSetting.find_by(door: DOOR)

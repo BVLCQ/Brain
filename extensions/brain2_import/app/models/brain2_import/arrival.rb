@@ -14,13 +14,14 @@ module Brain2Import
         ledger, version = instance.ledger, instance.folder.version
         raise Brain::Extensions::Refused.new(:import_nothing_there, field: "folder") if ledger.records.empty?
 
-        plan = instance.goals.goals
+        plan, settings = instance.goals.goals, instance.settings.to_h
         { "name" => instance.root.basename.to_s.scrub, "fingerprint" => instance.fingerprint, "version" => version,
           "newer" => version.present? && Gem::Version.new(version) > Gem::Version.new(CHECKED),
           "events" => ledger.records.size, "goals" => plan.size, "projects" => plan.sum { it["projects"].size },
-          "files" => instance.originals.size, "bytes" => instance.originals.sum { File.size(it["file"]) }, "sources" => instance.settings.sources.size,
+          "files" => instance.originals.size, "bytes" => instance.originals.sum { File.size(it["file"]) }, "sources" => settings["sources"].size,
           "left_out" => named(instance.skipped_files, "reason", "path"), "set_aside" => set_aside(instance),
-          "source_kinds" => instance.settings.sources.map { it.values_at("key", "kind") }, "extensions" => Ledger::EXTENSIONS.select { ledger.for(it).any? } }
+          "source_kinds" => settings["sources"].map { it.values_at("key", "kind", "enabled", "fields") }, "backup" => settings["backup"],
+          "routine" => settings["routine"], "opportunity_folder" => settings["opportunity_folder"], "extensions" => Ledger::EXTENSIONS.select { ledger.for(it).any? } }
       end
 
       # Imports it, in one transaction whose last act is the block's, given what the report counts. A folder that is not as he saw

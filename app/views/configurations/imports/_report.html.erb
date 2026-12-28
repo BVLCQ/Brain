@@ -1,7 +1,7 @@
 <%= tag.div role: "status", class: class_names("alert alert-soft items-start", report.verdict == "match" ? "alert-success" : "alert-warning"), data: { import_verdict: report.verdict } do %>
   <div class="min-w-0">
     <p class="font-medium"><%= t(report.verdict, scope: "configurations.imports.report_body.verdicts", here: report.events_here, read: report.events_read, count: report.warnings) %></p>
-    <p class="text-sm" data-import-warnings><%= t("configurations.imports.report_body.warnings", count: report.warnings) %> <span data-import-stays><%= t("configurations.imports.report_body.stays") %></span></p>
+    <p class="text-sm" data-import-warnings><%= t("configurations.imports.report_body.warnings", count: report.warnings) %> <span data-import-stays><%= t(again ? "stays_installed" : "stays", scope: "configurations.imports.report_body") %></span></p>
     <p class="mt-1 text-sm" data-import-earlier><%= t("configurations.imports.report_body.earlier") %> <%= t("configurations.imports.report_body.earlier_progress", count: report.earlier_progress) if report.earlier_progress.positive? %></p>
   </div>
 <% end %>

@@ -40,7 +40,7 @@ class Uninstall
   attribute :delete_data, :boolean, default: false
   attribute :confirmation, :string
 
-  validate :service_readable
+  validate :service_readable, :nothing_switching
   validate :something_chosen, :service_goes_with_versions_and_data, :folder_named, unless: :blocked?
 
   class << self
@@ -122,6 +122,11 @@ class Uninstall
 
     def service_readable
       errors.add(:base, I18n.t("uninstalls.errors.service_unreadable")) if blocked?
+    end
+
+    # A restore, or an import into this Brain, stops and starts it and moves its data folder's insides, by a program of its own.
+    def nothing_switching
+      errors.add(:base, I18n.t("uninstalls.errors.restoring")) if Backup::Restore.under_way?
     end
 
     def something_chosen

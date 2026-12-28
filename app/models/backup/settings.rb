@@ -33,6 +33,9 @@ class Backup::Settings
     { "folder" => folder, "weekday" => weekday, "time" => time, "keep" => keep }
   end
 
+  # Of what somebody wrote elsewhere, what Backup offers here.
+  def offered(others) = others.to_h.select { |key, value| self.class.valid?(state.merge(key => value)) }
+
   def same_schedule?(other)
     [ weekday, time ] == [ other.weekday, other.time ]
   end

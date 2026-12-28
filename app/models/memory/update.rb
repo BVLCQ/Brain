@@ -110,7 +110,7 @@ class Memory::Update
 
     listing = @provider.knowledge_listing("knowledge")
     before = { "memory" => @provider.bank_documents("memory").size, "knowledge" => listing.map { it["document_id"] }.size }
-    if before["memory"].zero? && Memory::Document.exists?(bank: "memory")
+    if before["memory"].zero? && Memory::Document.told.exists?(bank: "memory")
       raise Run::Failure, export_failed(I18n.t("runs.kinds.memory_update.causes.empty_copy"))
     end
 

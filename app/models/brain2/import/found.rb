@@ -9,14 +9,17 @@ class Brain2::Import::Found
 
   def to_h = { "folder" => folder, "found" => @found }
 
-  def lines
-    [ say(:folder, name: @found["name"]), say(:once), version, *counted(:events, :goals, :projects),
+  # `alone` when it goes into this very Brain: the gate that puts another in its place says first how to go back (Backup::Restore::ImportPlan).
+  def lines(alone: true)
+    [ say(:folder, name: @found["name"]), (once if alone), version, *counted(:events, :goals, :projects),
       say(:files, count: @found["files"], mb: (@found["bytes"] / 1.megabyte.to_f).ceil),
       *counted(:sources), (say(:turns_on, extensions: titles) if titles.any?),
       *set_aside, *left_out, say(:named), say(:never), say(:intact) ].compact
   end
 
   private
+    def once = say(Backup::Restore.availability.call ? :once_installed : :once)
+
     def version
       if @found["version"].nil? then say(:version_unknown)
       else say(@found["newer"] ? :version_newer : :version, version: Gate::Line.id(@found["version"]))
@@ -25,7 +28,7 @@ class Brain2::Import::Found
 
     # What the plan and the config say that becomes no record, with the sources no extension of this Brain reads.
     def set_aside
-      unread = @found["source_kinds"].reject { |_key, kind| kind.in?(Source.kinds) }.map(&:first)
+      unread = @found["source_kinds"].reject { |_key, kind, _on| kind.in?(Source.kinds) }.map(&:first)
       named "set_aside", { **@found["set_aside"], "source_kind_unknown" => { "count" => unread.size, "names" => unread.first(5) } }
     end
 

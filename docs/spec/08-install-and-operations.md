@@ -791,6 +791,7 @@ install log.
     the root.
   - It is the owner's alone, in person (`Uninstall`): an agent, even relaying him, is refused. Its event,
     `uninstall_started`, is irreversible.
+  - It waits for a restore, or an import into this Brain, that is under way (P9-01c).
   - The page writes a one-time ticket in the data folder (0600, good for two minutes) and answers. Then
     `lib/brain/launcher/uninstaller.rb` runs detached (as a systemd unit of its own under systemd), since it stops the
     Brain that served the page. It reads the ticket once and refuses to run without it. A Brain started with no service

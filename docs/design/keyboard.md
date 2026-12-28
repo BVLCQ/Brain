@@ -200,8 +200,8 @@ Configurações' pages that act declare theirs too:
 | `a` | Sincronizar agora (only while the auto_sync card warns) | — | Atualizar agora (only while a version waits) | — |
 
 Importar do Brain 2 (P9-01b, the owner's picks A of `imp-origem` and D of `imp-relatorio`) has `o` and `r` (its tabs, Origem and
-Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e importar, whose gate has `a`, Aceitar; once there is something here, Ver as chaves in its place, with the same gate, P9-02). The report has
-`h` (Ir para o Início) and `c` (Continuar a configuração, which gives way to the live job's `c` while there is no report). In the
+Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e importar, whose gate has `a`, Aceitar; once there is something here, Ver as chaves in its place, with the same gate, P9-02; on an installed Brain both are there, ⌘↵ is Conferir e trocar and `k` Ver as chaves, P9-01c). The report has
+`h` (Ir para o Início) and `c` (Continuar a configuração, which gives way to the live job's `c` while there is no report), and, after an import that took this Brain's place, `v` (Voltar para a anterior) and `b` (Abrir Backup). In the
 setup, the import's own step has `i` (Importar do Brain 2).
 
 Agentes (P4-08, the owner's pick C) has, on the agent its detail shows, `o` (Conectar), `p` (Testar agora) and `d`

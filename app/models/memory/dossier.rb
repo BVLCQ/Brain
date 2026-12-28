@@ -154,7 +154,7 @@ class Memory::Dossier
     def memory_excerpts
       provider = Memory.provider(registry: @registry)
       return [ [], "off" ] unless provider
-      return [ [], "held" ] if Memory.withheld?
+      return [ [], Memory.silence ] if Memory.silence
 
       linked = linked_codes
       found = Brain::Extensions.deadline(DEADLINE) do
@@ -180,7 +180,7 @@ class Memory::Dossier
     # one neither holds nor names (a person with too few links, a closed plan) is `none`; a server that fails is
     # reported and `unavailable`, as the excerpts' is, so the reader still gets the records.
     def subject_model
-      return nil unless kind.in?(%w[ person goal project ]) && Memory.reflecting?(registry: @registry)
+      return nil unless kind.in?(%w[ person goal project ]) && Memory.reflecting?(registry: @registry) && !Memory.of_another? && !Memory.untold?
 
       id = Memory::MentalModels.id_for(kind, record)
       held = Brain::Extensions.deadline(DEADLINE) { Memory::MentalModels.new(registry: @registry).find(id) }.listed.held

@@ -43,13 +43,14 @@ module Backup::Restore::Outcome
         # Those the switch left out of the start come back, in whichever Brain it is.
         Extension::NativesJob.perform_later if Extension::Natives.state.restore
       end
+      sweep unless job.read["status"] == "running"
       job.read
     end
 
     # The sync is one job, which may die with its worker, and nobody may write for days: the five-minute look asks for it again
-    # until the server is in step (Backup::Schedule.tick).
+    # until the server is in step (Backup::Schedule.tick). And while it has another Brain's documents, whenever memory was turned on.
     def ask_again(job = Backup::Restore.job)
-      Memory::Sync.request_later if (state = job.read) && state["settled"] && memory_pending?(state)
+      Memory::Sync.request_later if (state = job.read) && state["settled"] && (memory_pending?(state) || Memory.of_another?)
     end
 
     # Whether the memory server may still hold what this Brain has not: the sync was asked for and none has ended since with
@@ -59,12 +60,14 @@ module Backup::Restore::Outcome
     end
 
     private
+      # At every look, as what makes a new data folder may write in it for a moment after its Brain was killed (FromImport.watch).
+      def sweep = Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
+
       # For one that had no start of its own to do it at (Backup::Restore.arrive): only what nobody touched since the switch.
       # And the folder a way back took its files from is let go, if its program died before it could.
       def begin_on_these_databases(state)
         Run.close_restored(untouched_since: Backup::Restore.left_at(state))
         Brain::Updater::Restore::Swap.for(state, data_dir: Backup::Restore.data_dir, app_dir: Update.app_dir || Backup::Restore.directory).retire!
-        Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
       rescue SystemCallError, Brain::Updater::Swap::Unresolvable => error
         Rails.error.report(error, handled: true)
       end
@@ -89,17 +92,22 @@ module Backup::Restore::Outcome
         Event.create! action: verb, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system",
           particulars: { restore: state["id"], at: state.dig("plan", "at"), safety: state.dig("plan", "safety"), reason: state["reason"], rollback: state["rollback"],
-                         start_failed: (true if state["start_failed"]), newer: (state.dig("plan", "newer").presence if state["status"] == "succeeded"), **more }.compact
+                         start_failed: (true if state["start_failed"]), newer: (state.dig("plan", "newer").presence if state["status"] == "succeeded"),
+                         import: (true if state.dig("plan", "import")), **more }.compact
       end
 
-      # Without it, Brain goes on with the copy's own account: the sync sends what it says is missing.
+      # Without it, nobody knows whose the server's documents are: Brain asks it nothing until he rebuilds the memory, and says so.
       def take_the_servers_account(state)
         kept = Backup::Restore.directory.join("kept-#{state["id"]}", "storage", Backup::Restore::Preparation.primary)
         rows = Backup::Source.open(kept) { |was| was.prepare("SELECT * FROM memory_documents ORDER BY id") { it.execute.each_hash.to_a } }
-        Memory::Document.take_over(rows.map { it.slice(*Memory::Document.column_names).except("id") })
+        Memory::Document.take_over(rows.map { it.slice(*Memory::Document.column_names).except("id") }, another: another_brain?(kept))
       rescue SQLite3::Exception, SystemCallError => error
         Rails.error.report(error, handled: true)
+        Memory::Document.lose_track
       end
+
+      # Two Brains with no event in common: one imported and the one before it. The same code is another record in each.
+      def another_brain?(kept) = Backup::Restore::Side.at(kept) { Backup::Restore::Side.live.parted_from(it).zero? }
 
       # Answers when it was asked for, or nil.
       def ask_for_a_sync(state)

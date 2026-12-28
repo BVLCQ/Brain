@@ -75,7 +75,7 @@ class Backup::Restore::Preparation
       Backup::Restore.settle_later(wait: Backup::SettleRestoreJob::AGAIN)
     rescue Backup::Restore::Refused => error
       gone = error.reason.in?(LOOKS_LIKE) && Backup::Trouble.away?(Backup::Folder.current, @disk)
-      give_up gone ? :folder_missing : error.reason, error.message
+      give_up gone ? :folder_missing : error.reason, error.message, said: error.said
     rescue *Backup::Trouble::ERRORS => error
       trouble = Backup::Trouble.of(error, folder: Backup::Folder.current, disk: @disk)
       # A restore writes in Brain's own folder too: with the owner's still taking writes, it was not his that refused one.
@@ -91,6 +91,8 @@ class Backup::Restore::Preparation
     def origin
       @origin ||= if plan["files_from"]
         Backup::Restore::FromKept.new(Backup::Restore.directory.join(plan["files_from"]))
+      elsif plan["import"]
+        Backup::Restore::FromImport.new(plan["import"], by: plan["by"])
       else
         Backup::Restore::FromCopy.new(Backup::Copy.new(backups.path.join(plan.fetch("copy"))))
       end
@@ -138,12 +140,13 @@ class Backup::Restore::Preparation
       raise refused(:unexpected, "the new folder is already there") if staging.exist?
 
       storage.mkpath(mode: 0o700)
-      origin.write(storage:, files: staging.join("files"), primary: self.class.primary)
-      origin.write_packages(Backup::Restore::Packages.waiting(@state["id"]), plan["brought"].to_a)
+      # Before what goes in: an import opens the new databases with them.
       %w[ master.key credentials.yml.enc ].each do |name|
         secret = Backup::Restore.data_dir.join(name)
         staging.join(name).make_symlink(secret) if secret.exist?
       end
+      origin.write(storage:, files: staging.join("files"), primary: self.class.primary)
+      origin.write_packages(Backup::Restore::Packages.waiting(@state["id"]), plan["brought"].to_a)
     end
 
     def migrate
@@ -174,7 +177,7 @@ class Backup::Restore::Preparation
     def taken? = @job.read.then { it.nil? || it["updater"] || it["status"] != "running" }
 
     # Nothing changed: the step that stopped it says so, and what was being made goes.
-    def give_up(reason, detail)
+    def give_up(reason, detail, said: nil)
       Rails.logger.warn("restore refused (#{reason}): #{detail}")
       # First, as it may be what filled the disk the job is written on. A job that still cannot be is closed by the next look,
       # as nobody holds its lock any more (Restore::Reconciliation).
@@ -182,7 +185,7 @@ class Backup::Restore::Preparation
       Backup::Restore::Packages.discard(@state["id"])
       current = @job.read&.fetch("steps")&.find { |_, step| step["state"] == "running" }&.first
       @job.step(current, :failed) if current
-      @job.finish(:failed, reason:, rollback: "none")
+      @job.finish(:failed, reason:, rollback: "none", **{ said: }.compact)
       Backup::Restore.settle_later
     ensure
       @job.release

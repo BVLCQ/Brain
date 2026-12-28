@@ -107,8 +107,8 @@ class Memory::Router
         [ [], "off" ]
       elsif cap.nil? || room <= 0
         [ [], "skipped" ]
-      elsif Memory.withheld?
-        [ [], "held" ]
+      elsif (silence = Memory.silence)
+        [ [], silence ]
       else
         found = ask(provider, question, bank).first([ cap, room ].min)
         [ found, found.any? ? "answered" : "empty" ]

@@ -510,6 +510,13 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     get settings_memory_path
     # the server answered: the legs say theirs, and the card says nothing
     assert_select "[data-recall-banner]", count: 0
+
+    Memory::Document.create!(bank: "memory", document_id: "TASK-0001", signature: "?", state: "stored", stored_at: Memory::Document::ANOTHERS)
+    get settings_memory_path
+    assert_select "[data-recall-banner=another]", text: /ainda tem o que era de outro Brain/
+    Memory::Document.lose_track
+    get settings_memory_recall_test_path(format: :json)
+    assert_match "até você apertar “Reconstruir…”", response.parsed_body["summary"]
   end
 
   test "gives every id on the page its own name, in every state the screen has" do

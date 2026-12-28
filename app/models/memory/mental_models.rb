@@ -205,6 +205,8 @@ class Memory::MentalModels
         raise Brain::Error::Validation.new(I18n.t("memory.mental_models.off"), field: "mental_models")
       end
       raise Brain::Error::Validation.new(I18n.t("memory.withheld"), field: "mode") if Memory.withheld?
+      raise Brain::Error::Validation.new(I18n.t("memory.untold"), field: "mode") if Memory.untold?
+      raise Brain::Error::Validation.new(I18n.t("memory.another"), field: "mode") if Memory.of_another?
     end
 
     # A call to the server: one that does not answer, answers an error or is refused on the way is reported, and the

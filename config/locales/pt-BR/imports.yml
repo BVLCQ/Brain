@@ -5,6 +5,44 @@ pt-BR:
     gate:
       act: "Trazer para este Brain o que está nessa pasta do Brain 2"
       when: "Confira o que foi encontrado. Nada foi trazido ainda."
+      act_replace: "Pôr no lugar deste Brain, inteiro, um novo feito com o que está nessa pasta do Brain 2"
+      when_replace: "Tudo o que está neste Brain sai do lugar, e fica guardado. Leia o que muda. Nada foi feito ainda."
+    # Into a Brain that has records (Backup::Restore::ImportPlan): what leaves, how to go back, and what becomes of what is no record.
+    replace:
+      at: "%{at}, importado do Brain 2"
+      replaces: "Tudo o que está neste Brain é trocado de uma vez pelo Brain importado. Nada se mistura, e nada daqui é somado ao que vem."
+      leaves: "Este Brain tem hoje, e o importado só vai ter o que também estiver no Brain 2: %{what}. O histórico, o perfil, as áreas e os detalhes daqui também saem do lugar."
+      again: "Este Brain já veio de uma importação, em %{at}. O que você escreveu nele desde então não está no Brain 2, e não vai para o novo."
+      keeps: "Para voltar: antes da troca, o Brain faz uma cópia do de hoje na pasta de backup. Depois dela, o de hoje fica guardado inteiro neste computador até você apagá-lo, e o botão Voltar para a anterior, no relatório da importação e em Backup, o traz de volta."
+      meanwhile: "O que você, um agente ou o Auto-sync escrever aqui enquanto o novo é preparado fica no Brain guardado, e não vai para o importado."
+      stays: "Continuam como estão hoje: %{what}."
+      staying:
+        copies: "a pasta, o dia, a hora e o número das cópias"
+        copies_place: "a pasta e a hora das cópias"
+        memory: "os ajustes da memória"
+        memory_with_keys: "os ajustes da memória, com as chaves dos provedores"
+        sign_in: "a sua entrada neste computador"
+      copies_as_there: "O dia e o número das cópias, que você nunca escolheu aqui, passam a ser os do Brain 2: %{weekday}, com as %{keep} últimas guardadas."
+      copies_day_there: "O dia das cópias, que você nunca escolheu aqui, passa a ser o do Brain 2: %{weekday}. O número delas não: o Brain guarda %{keeps} ou %{most}, e o Brain 2 pedia outro número. Ficam guardadas as %{keep} últimas."
+      copies_number_there: "O número das cópias, que você nunca escolheu aqui, passa a ser o do Brain 2: as %{keep} últimas. O dia não, porque o Brain não reconhece o que está escrito lá: fica %{weekday}."
+      copies_kept: "As cópias que já existem ficam todas, até você apagá-las."
+      packages: "Os pacotes das extensões declarativas ficam no computador, desligados."
+      sources_on: "Chega ligado, como estava no Brain 2: %{what}."
+      sources_off: "Chega desligado, porque está desligado aqui: %{what}."
+      sources_apart: "Chega desligado, porque o Brain 2 lia ali outra coisa do que este Brain lê hoje: %{what}. Confira em Fontes o que cada fonte lê e ligue se quiser."
+      reads: "Também será ligada, para ler as fontes do Brain 2: %{what}."
+      goes_off: "Está ligado hoje e fica desligado: %{what}. Você liga de novo quando quiser."
+      reconnect: "O acesso que estes agentes têm hoje não vale no Brain importado, e você os conecta de novo em Agentes: %{agents}."
+      not_carried: "Só no Brain guardado, e não no importado: %{what}."
+      left:
+        keys: "as outras chaves coladas aqui"
+        theme: "o tema"
+        number_keys: "as teclas das telas"
+        exports_folder: "a pasta das exportações"
+        auto_sync_times: "os horários do Auto-sync"
+        auto_sync: "os outros ajustes do Auto-sync"
+        doors: "os destinos escolhidos em Portas"
+      memory: "O que a memória sabe do Brain de hoje não responde no importado. Quando você ligar a memória nele, ela é refeita com os registros novos antes de responder."
     found:
       folder: "Pasta: %{name}."
       version: "Versão do Brain 2: %{version}."
@@ -152,13 +190,14 @@ pt-BR:
       named: "O relatório dá o nome de cada coisa que fica de fora, e do que mais não couber nas regras deste Brain."
       never: "Não vêm: chaves e senhas, as telas que o Brain 2 montava e a memória dele. O Brain faz as próprias. As chaves você pode trazer depois, nesta mesma página."
       once: "A importação não tem Desfazer. E ela não se repete por cima: outra só entra num Brain vazio."
+      once_installed: "A importação não tem Desfazer. E ela não se repete por cima: outra põe um Brain novo no lugar deste, que fica guardado."
       intact: "O Brain 2 fica como está: o Brain só lê a pasta."
     refusals:
       folder_blank: "Escreva o endereço da pasta do Brain 2."
       folder_invalid: "Esse endereço de pasta não serve: ele é longo demais ou tem caracteres que não aparecem. Copie e cole de novo."
       folder_relative: "Escreva o endereço inteiro da pasta, desde o começo do disco, e não só o nome dela."
       folder_gone: "O Brain não conseguiu ler essa pasta até o fim. Se ela fica num disco externo, confira se ele está ligado, e tente de novo."
-      has_records: "Este Brain já tem dados, e o Brain nunca mistura os do Brain 2 com os que já estão aqui. Por enquanto a importação só entra num Brain novo. Nada foi alterado."
+      has_records: "Este Brain já tem dados, e o Brain nunca mistura os do Brain 2 com os que já estão aqui. Pôr um Brain importado no lugar de outro só dá num Brain instalado, e este não foi instalado neste computador. Nada foi alterado."
       no_room: "Falta espaço no disco: a importação pede cerca de %{needed} e há %{free} livres. Libere espaço e tente de novo."
       extension_off: "A extensão Importar do Brain 2 está desligada."
       running: "Uma importação já está em andamento: espere ela terminar."
@@ -326,6 +365,7 @@ pt-BR:
     submits:
       brain2:
         import: "Importar"
+        replace: "Trocar pelo importado"
         keys: "Guardar as chaves"
   runs:
     kinds:
@@ -343,7 +383,10 @@ pt-BR:
         report: "2. Relatório de conferência"
       show:
         title: "Importar do Brain 2"
-        purpose: "Importa uma vez, num Brain novo. O Brain 2 fica intacto."
+        purpose: "Importa de uma vez, e nunca mistura com o que já está aqui. O Brain 2 fica intacto."
+        replaces: "Este Brain já tem dados. O que você importar entra num Brain novo, que toma o lugar deste inteiro. Este fica guardado, e você pode voltar para ele."
+        submit_replace: "Conferir e trocar"
+        submit_note_replace: "Primeiro o Brain mostra o que encontrou e o que sai do lugar, e só troca com o seu sim."
         done: "Importado em %{at}. O relatório de conferência está pronto."
         running: "A importação está em andamento. Pode sair desta tela: ela continua sozinha."
         origin: "Origem"
@@ -386,6 +429,11 @@ pt-BR:
         stopped: "Nada entrou neste Brain. Para escolher a pasta de novo, abra a parte Origem."
         none: "Ainda não rodou"
         none_note: "O relatório aparece depois da importação. Comece pela parte Origem."
+      replaced:
+        title: "Troca pelo Brain importado"
+        kept: "O Brain que estava aqui até %{at} está guardado inteiro, com tudo o que foi escrito nele até ele parar. O que foi escrito durante a preparação está só nele."
+        closed: "Algumas coisas ficaram desligadas depois da troca. Em Backup está a lista, com o caminho para ligar cada uma."
+        backup: "Abrir Backup"
       report_body:
         verdicts:
           match: "Tudo bate: %{here} de %{read} eventos e todos os registros comparados."
@@ -398,6 +446,7 @@ pt-BR:
           one: "1 aviso: veja em Registros e em Arquivos."
           other: "%{count} avisos: veja em Registros e em Arquivos."
         stays: "O que ficou de fora existe só no Brain 2, ou só no histórico daqui: confira os nomes antes de guardar ou apagar a pasta dele. A importação não tem Desfazer, e outra só entra num Brain vazio."
+        stays_installed: "O que ficou de fora existe só no Brain 2, ou só no histórico daqui: confira os nomes antes de guardar ou apagar a pasta dele. A importação não tem Desfazer, e outra põe um Brain novo no lugar deste, que fica guardado."
         earlier: "As páginas mostram o último texto de cada campo: os que foram trocados antes, se houve, estão só no histórico daqui."
         earlier_progress:
           one: "1 avanço declarado antes do que vale hoje também está só lá, com a nota dele."

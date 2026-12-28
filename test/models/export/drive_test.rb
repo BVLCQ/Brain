@@ -123,6 +123,25 @@ class Export::DriveTest < ActiveSupport::TestCase
     assert_no_match(/cópia de/, fresh(third).warnings.map(&:to_s).join, "Brain wrote the Doc since")
   end
 
+  test "in a Brain made from his Brain 2, says that what was sent before the import may be there, and speaks of no copy" do
+    export = to_drive("Um")
+    came_back "07/12/2026 10:00, importado do Brain 2", import: true
+    assert_empty fresh(export).warnings
+    Run.create!(kind: Brain2::Import::KIND, status: "concluido", presence: "owner", actor_kind: "owner", arguments: { "report" => {} }, updated_at: Time.zone.local(2026, 12, 7, 10))
+    goals(:sem_sustos).update_columns(created_at: Time.zone.local(2026, 12, 7, 9))
+    at = Time.zone.local(2026, 12, 7, 10).in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M")
+    said = "Este Brain foi importado do Brain 2 em #{at}. Se você já tinha enviado esta exportação antes disso, pelo Brain 2 ou por outro Brain que estava aqui, há um documento na pasta que este não conhece. Este envio cria outro: olhe a pasta antes."
+    assert_equal [ said ], fresh(export).warnings.map(&:to_s)
+
+    came_back "08/12/2026 03:00"
+    assert_equal [ "cópia de 08/12/2026", "importado do Brain 2" ], fresh(export).warnings.map { it.to_s[/cópia de [\d\/]+|importado do Brain 2/] }, "both, of a restore since"
+    goals(:sem_sustos).update_columns(created_at: 1.minute.from_now)
+    assert_empty fresh(export).warnings, "a goal made since"
+    goals(:sem_sustos).update_columns(created_at: Time.zone.local(2026, 12, 7, 9))
+    send_it(export)
+    assert_empty fresh(to_drive("Dois")).warnings
+  end
+
   test "says nothing of it for a goal made after the restore" do
     came_back "02/12/2026 03:00"
     goals(:sem_sustos).update_columns(created_at: 1.minute.from_now)
@@ -439,8 +458,8 @@ class Export::DriveTest < ActiveSupport::TestCase
 
   private
     # What the first start after a restore writes in the database that came (Backup::Restore::Outcome).
-    def came_back(at)
-      Event.create!(action: "restore_applied", eventable_type: "Backup::Restore", presence: "system", actor_kind: "system", occurred_on: Current.today, particulars: { "at" => at })
+    def came_back(at, **more)
+      Event.create!(action: "restore_applied", eventable_type: "Backup::Restore", presence: "system", actor_kind: "system", occurred_on: Current.today, particulars: { "at" => at, **more })
     end
 
     # Whether a restore that opened now would wait: it looks for these locks (Brain::Updater::Restore::Moves).

@@ -258,6 +258,12 @@ The **failure causes** each have a plain message and an action:
     that nothing leaves, and Reparar settles it (`settings_unknown`). Its documents are not held.
   - With memory in `none` or its extension off, the server still runs and may send what it had queued; the words say that. Brain
     does not stop it (Q-114).
+- **Another Brain's documents answer nothing** (P9-01c; `Memory.of_another?`). After an import into a Brain that had records, or the way back
+  from one, the server has what the other Brain handed it, under codes that are other records here. Each such document is marked
+  (`Memory::Document.of_another`), and until the sync replaced or forgot the last one, recall, the dossier's excerpts, reflect and the mental
+  models do not ask the server and say so (`another`); the pages its LLM wrote are forgotten first. The records go on answering.
+  Between the first start after any switch of Brains and what follows it, whose they are is not known yet, and the answer is the same. When the kept Brain's account cannot be read, it is never known: the
+  server is asked nothing (`untold`, and Memória says so) until he presses Reconstruir, which asks the server which documents it has and clears them all.
 - There is a **provider per slot**: LLM, embeddings, reranker, decider (H-07). Each slot is local or cloud and keeps
   Brain 2's curated provider list; the LLM, embeddings and reranker add a `custom` base URL. The decider's list is
   Brain 2's `decision` slot: `off` (the default), `local`, and the hosted `hindsight`, `openai` and `typesafe` (§6),
@@ -354,7 +360,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     on the banks. P0-05 measured a recall at 20–38 ms and a knowledge search at 23 ms on a warm server; the margin
     covers a cold embedding model within the ~2 s Brain 2's hook took. The recall hook (§5) passes shorter ones. A leg
     out of time is reported and skipped.
-  - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `held` (§3: the server would send the question to a provider the owner no longer chooses), `unavailable` (failed or out
+  - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `held` (§3: the server would send the question to a provider the owner no longer chooses), `another` (§3: the server still has another Brain's documents), `untold` (§3: nobody can tell whose they are), `unavailable` (failed or out
     of time) or `skipped` (not asked). The record leg may be `unread`: the question took longer to read than `Regexp.timeout` allows. The
     other legs still answer, and with nothing in them the answer says that the records could not be read, never "Não consta" (#368).
 - **Commands** (spec/03 `brain_memory`): `memory.recall` (`GET /memoria/recordar?question=`) and `memory.dossier`

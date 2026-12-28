@@ -54,6 +54,7 @@ pt-BR:
       in_use: "Um processo não largou o banco de dados a tempo."
       service: "O Brain restaurado não ligou, ou não respondeu a tempo."
       health: "O Brain restaurado não passou na checagem de saúde."
+      import: "A importação do Brain 2 parou num erro que o Brain não esperava."
       interrupted: "Ela foi interrompida no meio (o computador desligou ou a sessão foi encerrada)."
       unexpected: "Algo inesperado aconteceu."
     rule_taken_back: "Uma restauração deixou esta permissão desligada, como no Brain que estava aqui antes. Se o agente precisar dela, a pergunta volta."
@@ -261,6 +262,7 @@ pt-BR:
         closed:
           stays_off: "Desligado antes da troca, continua desligado. Ligue de novo se quiser:"
           goes_off: "Estava ligado antes da troca e ficou desligado, porque não estava ligado no Brain que entrou. Ligue de novo se quiser:"
+          apart: "Lia uma coisa aqui e outra no Brain que entrou, e ficou desligado. Confira o que cada fonte lê, e ligue se quiser:"
           reconnect: "O acesso que estes agentes tinham antes da troca não vale no Brain que entrou. Conecte de novo:"
           unread: "Ficou desligado, porque não deu para ler o que estava ligado antes da troca. Ligue de novo se quiser:"
         set: "Ficou como você tinha antes da troca, e não como era no Brain que entrou: %{what}."

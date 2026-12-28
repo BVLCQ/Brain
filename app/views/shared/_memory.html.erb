@@ -21,8 +21,8 @@
       <p class="text-sm text-muted" data-memory-state>
         <% if state == "unavailable" %>
           <%= t("memory.excerpts.unavailable") %>
-        <% elsif state == "held" %>
-          <%= t("memory.excerpts.held") %>
+        <% elsif state.in?(%w[ held another ]) %>
+          <%= t("memory.excerpts.#{state}") %>
         <% else %>
           <%= t("memory.excerpts.empty", subject:) %>
         <% end %>

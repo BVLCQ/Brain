@@ -1,0 +1,19 @@
+<%# A restore while it runs, step by step, on every page that waits for one: Backup, and the import's report (P9-01c). %>
+<%= tag.section class: "card border border-base-300 bg-base-100", aria: { labelledby: "restore-job" }, data: { restore_job: true, **followed } do %>
+  <div class="card-body gap-3">
+    <h2 id="restore-job" class="font-semibold"><%= t("configurations.backup.restore.job", at: restore.at) %></h2>
+    <ul class="steps steps-vertical" aria-live="polite">
+      <% restore.steps.each do |name, state| %>
+        <%= tag.li class: class_names("step", "step-primary": state.in?(%w[ done running ]), "step-error": state == "failed"),
+          data: { content: UpdateHelper::STEP_MARKS[state] || "", step: name, state: } do %>
+          <span class="flex items-center gap-2 text-left">
+            <%= t("configurations.backup.restore.steps.#{name}") %>
+            <% if state == "running" %><span class="loading loading-spinner loading-xs" role="status" aria-label="<%= t("configurations.backup.restore.running") %>"></span><% end %>
+          </span>
+        <% end %>
+      <% end %>
+    </ul>
+    <% if restore.waiting_for_a_move? %><p class="text-sm" role="status" data-restore-waiting><%= t("configurations.backup.restore.waiting") %></p><% end %>
+    <p class="text-xs text-muted"><%= t("configurations.backup.restore.leave") %></p>
+  </div>
+<% end %>

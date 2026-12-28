@@ -1,7 +1,8 @@
 <%# Importar do Brain 2 › Origem, the owner's pick A of `imp-origem` ("Uma página em seções"): the folder, what each part of Brain 2
     becomes and the extensions that come on, top to bottom, with one button at the end. The button looks at the folder and opens
     the gate with what is there; nothing is read before it, and Brain suggests no folder. What the pick calls Segredos comes
-    after it (P9-02): the import opens no key, and the part below, once there is something here, reads their names alone. %>
+    after it (P9-02): the import opens no key, and the part below, once there is something here, reads their names alone. With records
+    here, an installed Brain offers the same form: what it imports takes this one's place (P9-01c). %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 <%= render "configurations/imports/tabs", here: :origin %>
@@ -14,24 +15,29 @@
   <div role="status" class="alert alert-soft alert-info flex-wrap text-sm" data-import-running>
     <span class="min-w-0 flex-1"><%= t(".running") %></span>
   </div>
-<% elsif @records %>
+<% elsif @records && !@replacing %>
   <div role="note" class="alert alert-soft alert-warning text-sm" data-import-refused="records"><span class="min-w-0"><%= t("imports.refusals.has_records") %></span></div>
+<% end %>
+<% if @replacing %>
+  <div role="note" class="alert alert-soft alert-warning text-sm" data-import-replaces><span class="min-w-0"><%= t(".replaces") %></span></div>
 <% end %>
 
 <% keys = @report || @records %>
+<% form = !keys || @replacing %>
+<% of_keys = !form || controller_name == "import_keys" %>
 <%= form_with url: settings_instance_import_path, method: :post, class: "flex flex-col gap-4", data: { import_form: true } do %>
   <section class="card border border-base-300 bg-base-100" aria-labelledby="import-origin">
     <div class="card-body gap-3">
       <h2 id="import-origin" class="font-semibold"><%= t(".origin") %></h2>
-      <% unless keys %>
+      <% if form %>
         <label class="flex flex-col gap-1">
           <span class="text-sm font-medium"><%= t(".folder") %></span>
-          <%= text_field_tag :brain2_folder, @typed, class: class_names("input w-full max-w-md font-mono", "input-error": @refusal), maxlength: LocalFolder::MAX_LENGTH, autocomplete: "off",
-            autocapitalize: "none", autocorrect: "off", spellcheck: false, disabled: @busy, id: "import-folder", aria: { describedby: "import-folder-note", invalid: @refusal.present? } %>
+          <%= text_field_tag :brain2_folder, @typed, class: class_names("input w-full max-w-md font-mono", "input-error": @refusal && !of_keys), maxlength: LocalFolder::MAX_LENGTH, autocomplete: "off",
+            autocapitalize: "none", autocorrect: "off", spellcheck: false, disabled: @busy, id: "import-folder", aria: { describedby: "import-folder-note", invalid: @refusal.present? && !of_keys } %>
           <span id="import-folder-note" class="text-xs text-muted"><%= t(".folder_note") %></span>
         </label>
       <% end %>
-      <% if @refusal && !keys %>
+      <% if @refusal && !of_keys %>
         <div role="alert" class="alert alert-soft alert-error text-sm" data-import-refusal><span class="min-w-0 wrap-anywhere"><%= @refusal %></span></div>
       <% end %>
       <table class="table table-sm">
@@ -56,12 +62,13 @@
     </div>
   </section>
 
-  <% unless keys %>
+  <% if form %>
+    <% submit = @replacing ? t(".submit_replace") : t(".submit") %>
     <div class="flex flex-wrap items-center gap-2">
-      <%= button_tag t(".submit"), **hotkey_options("mod+enter", type: "submit", name: nil, class: "btn btn-primary", disabled: @busy, data: { command: "brain2-import" }) %>
-      <span class="text-xs text-muted"><%= t(".submit_note") %></span>
+      <%= button_tag submit, **hotkey_options("mod+enter", type: "submit", name: nil, class: "btn btn-primary", disabled: @busy, data: { command: "brain2-import" }) %>
+      <span class="text-xs text-muted"><%= @replacing ? t(".submit_note_replace") : t(".submit_note") %></span>
     </div>
   <% end %>
 <% end %>
 
-<%= render "configurations/imports/keys", typed: @typed, busy: @busy, refusal: @refusal, names: @names if keys %>
+<%= render "configurations/imports/keys", typed: @typed, busy: @busy, refusal: (@refusal if of_keys), names: @names, below: form if keys %>

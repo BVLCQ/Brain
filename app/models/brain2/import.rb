@@ -2,7 +2,8 @@
 # is there, and his yes, bound to what he read, starts a live job that imports it in one transaction. The extension that is on
 # and registers `instance_import` does the reading; this holds who may, when, what is kept of a crash, and the report.
 #
-# It writes into this Brain, and only while it has no record of his: Brain 2's data is never mixed with what is here (C-08).
+# It writes into this Brain, and only while it has no record of his: Brain 2's data is never mixed with what is here (C-08). For a Brain
+# that has records, an installed one makes another beside and switches (Backup::Restore::FromImport).
 class Brain2::Import
   KIND = "brain2_import"
   # The fields whose values Brain has a list of, or needs: which one does not fit is said by its name (`imports.fields`), never by what it holds.
@@ -12,11 +13,13 @@ class Brain2::Import
   class << self
     # The importer of the extension that is on, or nil: with none there is no page, no way in and no report. The demo and the
     # preview have none: his Brain 2 is no part of either.
-    def importer
-      return if Demo.for_show?
+    def importer = entry&.attributes&.fetch(:with)&.constantize
 
-      Brain::Extensions.slots(:instance_import).first&.attributes&.fetch(:with)&.constantize
-    end
+    # The extension it is of.
+    def importer_name = entry&.extension
+
+    # Whether what he asks for now puts a Brain made anew in the place of this one, whole, which is kept.
+    def replaces? = records? && Backup::Restore.availability.call
 
     # Whether this Brain holds a record already, his, an agent's or an extension's.
     def records?
@@ -26,6 +29,7 @@ class Brain2::Import
 
     # What is in the folder he typed, in counts, with its real address: nothing is written, there or here.
     def look(typed)
+      refuse :extension_off unless importer
       at(typed) do |address|
         found = importer.look(address)
         refuse_without_room found["bytes"]
@@ -75,6 +79,13 @@ class Brain2::Import
       Report.new(run.arguments["report"], at: run.updated_at) if run
     end
 
+    # When the import this Brain was made from ended, in words, or nil when that was before `moment` or never. What went out until then,
+    # from Brain 2 or from a Brain this one took the place of, to somewhere Brain does not see, is there and is not on record here.
+    def came_since(moment)
+      at = report&.at
+      at.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M") if at && (moment.nil? || at >= moment)
+    end
+
     # Takes away the files of an import a crash cut, which no record names: when a worker starts, and before one begins again.
     def sweep
       Journal.all.each { it.sweep unless it.held? }
@@ -90,13 +101,16 @@ class Brain2::Import
     end
 
     def refuse_without_room(bytes)
-      free = Health::Checks.machine.free_bytes
-      # The files, and as much again in small for the records and SQLite's own.
-      needed = (bytes * 1.1).ceil + 50.megabytes
+      free, needed = Health::Checks.machine.free_bytes, room_for(bytes)
       refuse :no_room, needed: size(needed), free: size(free) if free && free < needed
     end
 
+    # The files, and as much again in small for the records and SQLite's own.
+    def room_for(bytes) = (bytes * 1.1).ceil + 50.megabytes
+
     private
+      def entry = (Brain::Extensions.slots(:instance_import).first unless Demo.for_show?)
+
       def size(bytes) = ActiveSupport::NumberHelper.number_to_human_size(bytes, precision: 2)
   end
 

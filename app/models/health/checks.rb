@@ -271,7 +271,7 @@ module Health::Checks
     job = Backup::Restore.job
     return unless (state = job.read)
 
-    at, why = state.dig("plan", "at"), I18n.t(state["reason"] || "unexpected", scope: "restores.reasons", default: :"restores.reasons.unexpected")
+    at, why = state.dig("plan", "at"), state["said"] || I18n.t(state["reason"] || "unexpected", scope: "restores.reasons", default: :"restores.reasons.unexpected")
     lately = Time.iso8601(state["updated_at"].to_s).after?(RESTORE_TOLD_FOR.ago)
 
     if job.running? then finding :restore, "ok", :running

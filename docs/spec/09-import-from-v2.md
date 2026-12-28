@@ -28,11 +28,27 @@ again before it writes and before it commits.
   says to open Brain 2 first; where they cannot be told apart, it says so.
 - **Refused, in words:** a folder that is not a Brain 2 or has no history, a line that does not read (with its number), an event that
   makes a record and does not say which, a part that
-  leads outside, cannot be read, is no file or has invalid text (named, never quoted), no room on the disk, and a Brain that already has a record of any kind (never a mix, C-08;
-  P9-01c replaces it). A newer Brain 2 is said, and what this Brain does not know is kept as history.
+  leads outside, cannot be read, is no file or has invalid text (named, never quoted), no room on the disk, and, in a Brain that was not installed on this computer, one that already has a record of any kind (never a mix, C-08;
+  an installed one replaces, below). A newer Brain 2 is said, and what this Brain does not know is kept as history.
 - **One at a time,** and never beside a backup, a restore, an update, a send to Drive or an Auto-sync round, both ways round.
 - **All or nothing.** The records, the events and the report are one transaction. The files are named in a journal before they are
   copied, and the ones a crash leaves go when a worker starts or the import is taken up again, which begins it anew.
+
+**Into a Brain that has records (P9-01c).** Nothing is mixed: the imported Brain takes the place of this one, whole, and this one is kept.
+It is the restore of [`06`](06-doors.md) §6 with another origin (`Backup::Restore::FromImport`, ADR-0025 item 31), so an installed Brain
+alone can do it; a checkout says so and refuses. An import again is the same act.
+
+- **The gate** ("Trocar pelo importado") says that everything here is replaced and how much there is, how to go back, that what is written here
+  meanwhile stays in the kept Brain, what was found in the folder, and of each thing that is no record whether it stays, comes or goes: the
+  copies' folder and schedule, the memory's settings and keys, the sign-in and the packages stay (the copies' day and number are Brain 2's where he never set them); Auto-sync, the doors and the extensions
+  that nothing imported needs go off, by name; the agents are connected again; the other keys, the theme, the shortcuts and whatever else he set here are only in the kept Brain. A sentence is
+  there only when there is such a thing.
+- **A source reads what it read in Brain 2,** never what the one of the same name reads here. It comes off when it is off here, or on here for another target, and the gate names it.
+- **The job:** a copy; then a process of its own makes the empty databases in a folder beside and imports there, while this Brain goes on; then the
+  switch. The import's page follows it through the restart, and its report offers "Voltar para a anterior".
+- **When it stops,** this Brain never stopped, and the page, Backup and Saúde say why, in the importer's words. At any moment there is one
+  whole Brain in place.
+- **Memory** says nothing of the server's, from the first start on, until what the other Brain handed it was replaced or forgotten ([`05`](05-memory.md) §3).
 
 ## 1. What is read
 
@@ -124,7 +140,8 @@ can recognise:
 - files: originals copied, skipped (too large, with the limit shown) and missing.
 
 The owner puts Brain 2 away on the strength of this report, so nothing of the folder is left out without the gate and the report
-naming it. The gate and the report also say that an import has no Desfazer and that another one needs an empty Brain.
+naming it. The gate and the report also say that an import has no Desfazer and that another one takes the place of the whole Brain, which is kept (or, in a checkout,
+needs an empty one).
 
 In the app the report is kept on the import's own run and stays readable while the extension is on. One sentence says whether it
 matches. "Tudo bate" is said only when every event, record, link, open item and file does, no code was used twice, and nothing of his was
@@ -137,7 +154,7 @@ The report never leaves the machine and never goes into the repository. `bin/rai
 into a fresh SQLite database with its own file store, in a folder of its own under `BRAIN_IMPORT_CHECK_DIR` (or the
 system's temporary folder), prints the report and writes it there as `relatorio.md`; a folder inside the repository is
 refused. The owner can re-run the import, which
-replaces the imported database, until it matches. Only then is "Usar o Brain 3" offered.
+replaces the imported database and keeps the one before, until it matches. Only then is "Usar o Brain 3" offered.
 
 ## 4. The switch
 

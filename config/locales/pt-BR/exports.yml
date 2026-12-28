@@ -115,6 +115,7 @@ pt-BR:
         by: "%{where}, pelo agente %{agent}"
       warnings:
         restored: "Este Brain voltou de uma cópia de %{at}. Se você já enviou esta exportação depois dela, há um documento na pasta que o Brain não conhece. Este envio cria outro: olhe a pasta antes."
+        imported: "Este Brain foi importado do Brain 2 em %{at}. Se você já tinha enviado esta exportação antes disso, pelo Brain 2 ou por outro Brain que estava aqui, há um documento na pasta que este não conhece. Este envio cria outro: olhe a pasta antes."
         unsure: "O último envio começou e nada confirma o que ele fez: pode já haver um documento, ou um texto pela metade. Abra o Drive e confira antes; se um documento novo já estiver lá, apague-o antes, porque enviar pode criar outro."
         unsure_same: "O último envio começou e nada confirma o que ele fez: o documento pode ter outro texto, ou um pela metade. Este envio olha antes e só escreve se ele estiver como o Brain o conhecia."
         gone: "O documento de antes estava na lixeira, ou fora do alcance do conector. Para manter o link, restaure-o no Drive antes de enviar: o envio escreve nele. Se ele não voltar, o envio cria outro, com outro link, e quem tinha o antigo não vê este."

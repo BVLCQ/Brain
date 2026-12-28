@@ -1,4 +1,4 @@
-# Where the Brain a restore puts in place comes from (FromCopy, FromKept): judged whole before anything is made, then written
+# Where the Brain a restore puts in place comes from (FromCopy, FromKept, FromImport): judged whole before anything is made, then written
 # into a new data folder.
 class Backup::Restore::Origin
   class << self

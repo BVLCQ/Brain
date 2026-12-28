@@ -84,7 +84,7 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     end
   end
 
-  test "asks for no memory sync after one that did not go live, and goes on without the account when the kept Brain left" do
+  test "asks for no memory sync after one that did not go live, and asks the server nothing without the account of the kept Brain" do
     turn_memory_on
     copy = other_copy
     @installation.app_dir.join("current/.marks").write("health")
@@ -98,6 +98,8 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     FileUtils.rm_rf(Backup::Restore.kept.first.folder)
     assert_enqueued_jobs(1, only: Memory::SyncJob) { first_start }
     assert_equal({ "SRC-0001" => "da cópia" }, memory_here)
+    extensions(:hindsight).update!(enabled: true)
+    assert_equal "untold", Memory.silence
   end
 
   test "the first start tells it, and looks again while the program still judges the Brain it started" do

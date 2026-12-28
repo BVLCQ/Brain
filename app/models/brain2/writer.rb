@@ -477,7 +477,7 @@ class Brain2::Writer
     # The day and the number of the copies, where Backup offers them. The backup's door is his to open.
     def write_backup
       read, mine = @settings["backup"].to_h, Backup::Settings.current
-      offered = read.select { |key, value| mine.state.merge(key => value).then { Backup::Settings.valid?(it) } }
+      offered = mine.offered(read)
       (read.keys - offered.keys).each { adjust("brain.toml: backup.#{it}", "config_left") }
 
       if Preference.current.export_defaults.key?(Backup::Settings::KEY)

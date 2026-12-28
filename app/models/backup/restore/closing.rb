@@ -17,7 +17,8 @@ class Backup::Restore::Closing
       leaving = the_one_that_left(state)
       Current.set(presence: "system") do
         ApplicationRecord.transaction do
-          openings = Backup::Restore::Openings.new(Backup::Restore::Side.live.remember, leaving, back: state.dig("plan", "files_from").present?, brought: state.dig("plan", "brought").to_a)
+          openings = Backup::Restore::Openings.new(Backup::Restore::Side.live.remember, leaving, back: state.dig("plan", "files_from").present?, brought: state.dig("plan", "brought").to_a,
+            imported: state.dig("plan", "import").present?)
           changed = openings.to_write
           # The consent to the copies' folder is today's too, whatever moving the folder made of it.
           changed["door:#{Backup::KIND}"] = openings.rows["door:#{Backup::KIND}"] if changed.key?("backup_settings")
@@ -27,10 +28,10 @@ class Backup::Restore::Closing
       end
     end
 
-    # What the last restore left off and is off still, for a while after it, by why: stays_off, goes_off, reconnect, unread.
+    # What the last restore left off and is off still, for a while after it, by why: stays_off, goes_off, apart, reconnect, unread.
     def standing
       open = Backup::Restore::Side.live.openings if told.any?
-      told.slice("stays_off", "goes_off", "reconnect", "unread").transform_values { |names| names.reject { |key, _| open.dig(key, "on") } }.compact_blank
+      told.slice("stays_off", "goes_off", "apart", "reconnect", "unread").transform_values { |names| names.reject { |key, _| open.dig(key, "on") } }.compact_blank
     end
 
     # What the last one said, for that while.
@@ -105,7 +106,7 @@ class Backup::Restore::Closing
       end
 
       def tell(state, openings, unread:, shut:)
-        off = { (unread ? :unread : :stays_off) => openings.stays_off.merge(openings.named(shut)), goes_off: openings.goes_off, reconnect: openings.reconnect }
+        off = { (unread ? :unread : :stays_off) => openings.stays_off.merge(openings.named(shut)), goes_off: openings.goes_off, apart: openings.sources_apart, reconnect: openings.reconnect }
         Event.create! action: ACTION, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system", particulars: { restore: state["id"], **off, kept: openings.kept.keys, any: off.values.any?(&:any?),
             words: openings.words, left: Backup::Restore::Side.live.openings.transform_values { Backup::Restore::Side.mark_of(it) } }

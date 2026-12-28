@@ -8,6 +8,10 @@
 # On the way back the Brain that comes is his own, kept as it was: only what changed since the restore went live counts, so with
 # nothing changed it comes back exactly as it was. What changed is what differs from the marks the restore left (Closing), so
 # what the restore itself wrote is never taken for his word.
+#
+# An import is his yes to what comes with it (P9-01c): the extensions that hold what it brought stay on, whatever they were here. Its
+# sources read what Brain 2 read, never what the ones of the same name read here: each comes as it was there, but stays off when this
+# Brain has it off, or on for something else, which is no reading he said yes to. Auto-sync's times are the import's, as he is told.
 class Backup::Restore::Openings
   # No switch, only settings: they are always today's.
   ALWAYS = %w[ backup_settings memory_setup ].freeze
@@ -16,15 +20,15 @@ class Backup::Restore::Openings
 
   # `leaving` is nil for a Brain nobody can read any more: nothing is known to be on in it, so nothing is.
   # `brought` are the packages the Brain he goes by did not have (Packages): their extensions were not running in it, whatever its rows say.
-  def initialize(arriving, leaving, back:, brought: [])
-    @arriving, @leaving, @back, @brought = arriving, leaving, back, brought.map { "extension:#{it}" }
+  def initialize(arriving, leaving, back:, brought: [], imported: false)
+    @arriving, @leaving, @back, @brought, @imported = arriving, leaving, back, brought.map { "extension:#{it}" }, imported
   end
 
   # Each opening of the one that comes, as it is to be.
   def rows
     @rows ||= (@arriving.openings.keys | (SET_ONCE & said.keys)).to_h do |key|
       row, today = @arriving.openings[key].to_h, said[key]
-      after = { **row, **today.to_h, "on" => ALWAYS.include?(key) || !!(row["on"] && today&.fetch("on")) }
+      after = { **row, **(imported_source?(key) ? {} : today.to_h), "on" => ALWAYS.include?(key) || !!(row["on"] && goes_on?(key, row, today)) }
       after.merge!("tokens" => both = Array(row["tokens"]) & Array(today.to_h["tokens"]), "on" => both.any?) if agent?(key)
       after["on"] &&= held?(key)
       [ key, after ]
@@ -44,13 +48,19 @@ class Backup::Restore::Openings
 
   # What he is told, by key. Off now and after; on now, off after; off now, on after; on, not as it was in the one that comes.
   def stays_off = named(@arriving.openings.keys.select { on?(@arriving.openings, it) && !on?(rows, it) && !on?(live, it) })
-  def goes_off = named(live.keys.select { on?(live, it) && !on?(rows, it) && !agent?(it) })
+  def goes_off = named(live.keys.select { on?(live, it) && !on?(rows, it) && !agent?(it) }).except(*sources_apart.keys, *only_here.keys)
   # Agents whose access of today does not work after, which may have had another one there; and those of whose tokens some do
   # and some do not, two terminals of one name.
   def reconnect = named(cut_off.reject { on?(rows, it) })
   def reconnect_some = named(cut_off.select { on?(rows, it) })
   def comes_on = named(rows.keys.select { on?(rows, it) && !on?(live, it) && !ALWAYS.include?(it) })
   def kept = named(to_write.keys.select { on?(rows, it) && !agent?(it) })
+
+  # Of an import's sources: those that come on, and those on in both that read another thing in each.
+  def sources_on = named(rows.keys.select { imported_source?(it) && on?(rows, it) })
+  def sources_apart = named(rows.keys.select { imported_source?(it) && on?(@arriving.openings, it) && on?(live, it) && !on?(rows, it) })
+  # And the sources and the repositories the import does not have, on here or off: there is no switch of them there to turn on again.
+  def only_here = @imported ? named(live.keys.select { it.start_with?("source:", "repository:") } - rows.keys) : {}
 
   # The agents whose permissions nobody can tell, as their file is closed to Brain: they are in none of the lists.
   def unread_rules = [ rows, live ].flat_map(&:keys).uniq.select { unread?(it) }.map { name_of(it) }.uniq
@@ -96,7 +106,19 @@ class Backup::Restore::Openings
     def without_brought(openings) = openings.to_h { |key, row| [ key, @brought.include?(key) ? { **row, "on" => false } : row ] }
 
     def said
-      @said ||= @back && @leaving&.last_closing ? without_brought(@arriving.openings).merge(words) : live
+      @said ||= if @back && @leaving&.last_closing then without_brought(@arriving.openings).merge(words)
+      elsif @imported then live.except("auto_sync", *("backup_settings" unless @leaving&.chose_backup?))
+      else live
+      end
+    end
+
+    def imported_source?(key) = @imported && key.start_with?("source:")
+
+    def goes_on?(key, row, today)
+      if @imported && key.start_with?("extension:") then true
+      elsif imported_source?(key) then today ? today["on"] && today["target"] == row["target"] : @leaving
+      else today&.fetch("on")
+      end
     end
 
     def on?(openings, key) = !!openings.dig(key, "on")

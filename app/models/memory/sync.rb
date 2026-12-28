@@ -89,6 +89,7 @@ class Memory::Sync
 
   def run
     if @provider
+      forget_anothers_models if Memory::Document.of_another.exists?
       @rows = Memory::Document.keyed
       settle_queued
       forget_removed
@@ -118,6 +119,8 @@ class Memory::Sync
     refuse_rebuild
 
     if digest == corpus.digest
+      forget_anothers_models if Memory::Document.of_another.exists? || Memory::Document.untold?
+      take_stock if Memory::Document.untold?
       Memory::Document.find_each { forget(it) }
       run
     else
@@ -150,6 +153,20 @@ class Memory::Sync
       elsif unfinished?
         raise Brain::Error::Validation.new(I18n.t("memory.unfinished"), field: "mode")
       end
+    end
+
+    # The pages the server's LLM wrote of another Brain's records, and the questions they were written from: a code is another record
+    # here. They go first, while nothing is asked of the server yet (Memory.of_another?).
+    def forget_anothers_models
+      if @provider.respond_to?(:mental_models)
+        Array(@provider.mental_models).map(&:id).grep(Memory::MentalModels::ID).each { @provider.forget_mental_model(it) }
+      end
+    end
+
+    # With nobody to say what the server has, it says so itself, and all of it goes.
+    def take_stock
+      held = { "memory" => @provider.bank_documents("memory"), "knowledge" => @provider.knowledge_listing("knowledge").pluck("document_id") }
+      Memory::Document.take_over(held.flat_map { |bank, ids| ids.uniq.map { { "bank" => bank, "document_id" => it, "signature" => "?" } } }, another: true)
     end
 
     # Each queued store the provider has finished is confirmed; a failed one is sent again after its wait. The provider
@@ -250,7 +267,7 @@ class Memory::Sync
     def pending_count
       if @provider
         rows, wanted = Memory::Document.keyed, corpus.documents.index_by { [ it.bank, it.id ] }
-        wanted.count { |key, document| rows[key]&.then { it.state == "stored" && it.signature == document.signature } != true } + (rows.keys - wanted.keys).size
+        wanted.count { |key, document| rows[key]&.then { it.state == "stored" && it.signature == document.signature && !it.of_another? } != true } + (rows.keys - wanted.keys).size
       else
         0
       end

@@ -250,7 +250,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
     waits for a send too. The Brain a restore brings would not know the Doc, and would make another. A copy, an Auto-sync, the
     memory's work and connecting an agent are no obstacle.
   - **After a restore, a send that would make a new Doc says so first** (ADR-0029 item 32): the copy's date, and that the folder may
-    have a Doc this Brain does not know.
+    have a Doc this Brain does not know. In a Brain made from Brain 2 it says so of what was sent before the import, from Brain 2 or from
+    another Brain that was here; an import is no copy, and is not said to be one.
   - **The page says a text is on Drive only while no send since is unconfirmed.** An export made again, even with the same text, is a
     new look at the Doc: that is how he puts back one he changed or trashed there.
   - **What the door or the agent lacks is said before his yes** (`Doors::AgentRun.refuse_unready`): consent, tools, a connected agent.
@@ -358,6 +359,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - The copies newer than the restored one stay until the owner deletes them. The page marks them and says what they take.
     Those made before a restore are outside the owner's number: of the tries that failed the newest stays, and the next backup
     takes the others.
+  - An import from Brain 2 into a Brain that has records is the same act from another origin ([`09`](09-import-from-v2.md), P9-01c).
   - The way back is the same, from the kept folder. It never runs beside an update or a step of a backup, nor they beside it.
   - What a cut leaves, and what the next start does, before a database opens:
 

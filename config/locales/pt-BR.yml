@@ -511,6 +511,8 @@ pt-BR:
         decider_not_running: "O decisor local já está parado: nada havia para fazer."
     unfinished: "Nada foi enviado: a troca para uma memória nova parou no meio. “Tentar de novo” ou “Continuar”, no job dela, termina, e o conserto da memória, em Configurações › Saúde, também."
     withheld: "Nada foi enviado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
+    another: "Nada foi enviado: o servidor de memória ainda tem o que era de outro Brain, o de antes da troca, e o Brain não pergunta nada a ele até a memória ser refeita com os registros daqui. Ela se refaz sozinha."
+    untold: "Nada foi enviado: o Brain não conseguiu ler o que o servidor de memória tem do Brain de antes da troca, e não pergunta nada a ele. Para a memória voltar a responder: “Reconstruir…”, em Configurações › Memória."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"
@@ -563,6 +565,8 @@ pt-BR:
       empty: "Não consta nada na memória sobre %{subject}."
       unavailable: "O servidor de memória não respondeu."
       held: "O servidor de memória ainda está configurado com um provedor que você não escolhe mais, e o Brain não perguntou nada a ele. Para recriá-lo: “Reparar”, em Configurações › Memória."
+      another: "O servidor de memória ainda tem o que era de outro Brain, o de antes da troca, e o Brain não pergunta nada a ele até a memória ser refeita com os registros daqui. Ela se refaz sozinha."
+      untold: "O Brain não conseguiu ler o que o servidor de memória tem do Brain de antes da troca, e não pergunta nada a ele. Para a memória voltar a responder: “Reconstruir…”, em Configurações › Memória."
       kinds:
         person: "esta pessoa"
         project: "este projeto"
@@ -576,6 +580,8 @@ pt-BR:
       empty: "Não consta: a memória não tem o que responder a isso."
       unavailable: "O servidor de memória não respondeu: sem reflexão agora. A busca e o dossiê ainda respondem pelos registros."
       held: "Nada foi perguntado: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
+      another: "Nada foi perguntado: o servidor de memória ainda tem o que era de outro Brain, o de antes da troca, e o Brain não pergunta nada a ele até a memória ser refeita com os registros daqui. Ela se refaz sozinha."
+      untold: "Nada foi perguntado: o Brain não conseguiu ler o que o servidor de memória tem do Brain de antes da troca, e não pergunta nada a ele. Para a memória voltar a responder: “Reconstruir…”, em Configurações › Memória."
     mental_models:
       name: "%{title} — leitura atual"
       queries:
@@ -674,6 +680,12 @@ pt-BR:
         held:
           title: "O Brain não perguntou à memória."
           detail: "O servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
+        another:
+          title: "O Brain não perguntou à memória."
+          detail: "O servidor de memória ainda tem o que era de outro Brain, o de antes da troca. A memória se refaz sozinha com os registros daqui, e só então responde."
+        untold:
+          title: "O Brain não perguntou à memória."
+          detail: "O Brain não conseguiu ler o que o servidor de memória tem do Brain de antes da troca. Para a memória voltar a responder: “Reconstruir…”, em Configurações › Memória."
       status:
         vale: "vale"
         supercedado: "substituído por %{code}"
@@ -685,6 +697,8 @@ pt-BR:
         skipped: "Não consultada: os registros respondem a esta pergunta."
         unread: "Não consegui ler os registros com esta pergunta. Escreva de outro jeito."
         held: "Não consultada: o servidor de memória ainda está configurado com um provedor que você não escolhe mais. Para recriá-lo: “Reparar”, em Configurações › Memória."
+        another: "Não consultada: o servidor de memória ainda tem o que era de outro Brain, o de antes da troca, e o Brain não pergunta nada a ele até a memória ser refeita com os registros daqui. Ela se refaz sozinha."
+        untold: "Não consultada: o Brain não conseguiu ler o que o servidor de memória tem do Brain de antes da troca, e não pergunta nada a ele. Para a memória voltar a responder: “Reconstruir…”, em Configurações › Memória."
     sessions:
       intro: "Suas conversas com o Brain ficam guardadas aqui. Abra uma para continuar de onde parou."
       count:
@@ -2050,6 +2064,7 @@ pt-BR:
       nothing: "Marque pelo menos um item."
       service_needed: "Para remover as versões ou apagar os dados, remova também o serviço: ele abriria um Brain sem nada para rodar."
       service_unreadable: "O Brain não consegue ler o arquivo do serviço de login, então não se desinstala: o sistema poderia ligar este Brain de novo. Peça ao seu agente para reinstalar o Brain, que refaz esse arquivo, e tente de novo."
+      restoring: "Uma restauração ou importação está em andamento e troca os dados deste Brain. Espere ela terminar para desinstalar."
       folder_name: "Para apagar os dados, digite o nome da pasta de dados: %{name}."
     unavailable: "Este Brain não foi instalado nesta máquina: não há serviço, ícone ou versões a remover."
     refusals:
@@ -4954,6 +4969,8 @@ pt-BR:
         "off": "A memória está desligada: o teste percorre só os registros."
         unprovided: "Sem provedor de memória no ar: o teste percorre só os registros."
         down: "Sem servidor no ar: o teste percorre só os registros até ele voltar."
+        another: "O servidor de memória ainda tem o que era de outro Brain, o de antes da troca: o teste percorre só os registros até a memória se refazer sozinha com os daqui."
+        untold: "O Brain não conseguiu ler o que o servidor de memória tem do Brain de antes da troca: o teste percorre só os registros até você apertar “Reconstruir…”, no cartão Bancos."
         note: "Primeiro os registros, depois o banco de memória, depois o de conhecimento; cada resultado com a fonte. O teste não grava nada."
       recall_test_form:
         placeholder: "Pergunte como o agente perguntaria."

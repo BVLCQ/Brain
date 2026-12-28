@@ -347,6 +347,26 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - What the page keeps of a copy's list is kept with the formats this Brain reads, so a list an older Brain could not read is read
       again after the update.
     - *Fallback:* the switch of the whole folder, which would lose a package he made since the copy.
+31. **An import into a Brain that has records is a restore from another origin** (P9-01c; `Backup::Restore::FromImport`). One engine and
+    one switch: the copy first, the staging folder, the journal, the kept Brain and the way back are the restore's.
+    - **A process of its own makes it**, whose data folder is the staging one: the migrations on empty databases, then the import of P9-01b as it
+      is. What to import goes to it by its standard input. It works only in a folder this engine is making, for the owner in person.
+      It is judged as any other, and has to have the run of this import with its report.
+    - **What he read is what is done:** the folder's fingerprint is compared when the job starts, by the import before it writes and before it
+      commits.
+    - **What comes on.** Item 25's rule closes what was not running here. An import is his yes to what holds it, so the extensions it turned on
+      stay on. A source is Brain 2's, with its target: a yes to read one thing is no yes to read another, so one that is off here, or on here for
+      another target, stays off. The backup's schedule is today's, or the import's where he never chose one: not chosen is not the same as equal to
+      the default. Auto-sync's times are the import's.
+    - **No copy is of its past,** so none is pruned for it.
+    - **The memory.** A restored Brain is this one at another day; an imported one shares no event with it. By that they are told apart, and
+      then every document the server has from the other is marked and answers nothing until it was replaced (spec/05 §3), on the way back too.
+      What this Brain had stored itself, and the other never touched, is its own at once. Until that was looked at, and until he rebuilds the memory
+      when the kept database cannot be read, the server is asked nothing: after a restore from a copy too, as it may be of before an import.
+    - **The process that makes it stops when it is alone:** the Brain that asked is gone, or its database is (its folder says nothing: the next document makes it again). Every look at the last restore sweeps
+      what such a one left, and never while one is at work.
+    - **Desinstalar waits** for any restore: it would stop the service and take folders the switch is moving.
+    - *Fallback:* the import refuses a Brain that has records, as in P9-01b.
 
 ## Consequences
 

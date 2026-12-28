@@ -7,6 +7,10 @@ class Backup::Restore::Told
     @state = state
   end
 
+  # Whether it was of an import (FromImport), which has a page of its own; and the Brain that one took the place of, while it is kept.
+  def import? = state&.dig("plan", "import").present?
+  def kept_by_this = (kept.find { it.name == "kept-#{state["id"]}" } if state["status"] == "succeeded")
+
   def available? = Backup::Restore.availability.call
   def running? = state.present? && Backup::Restore.under_way?
   # How long after it ended the page still waits for it to be told: two of the five-minute looks that do it.

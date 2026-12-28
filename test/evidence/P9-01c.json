@@ -1,0 +1,47 @@
+{
+  "name": "P9-01c",
+  "description": "Importar do Brain 2 into a Brain that already has records (P9-01c): the page that says this one is kept, the gate with what goes, stays and how to go back, the live job through Brain's restart, the report with the kept Brain, and Voltar para a anterior.",
+  "seed": "A scratch Brain as installed (production, a data folder with its own keys and service.env on a free port, an app folder with versions/ and current holding this branch with its assets built, stand-ins for launchctl and systemctl that answer nothing first on its PATH), in a folder with no home folder in its name, with the demo (demo:reset run once with BRAIN_PREVIEW=1, then the server without it), the extension Importar do Brain 2 on. Made anew before each of the two scenarios: a checkout only refuses, and an import takes the scratch Brain's place. The folder is the fictional one, written by `rm -rf /tmp/brain-p9-01-demo && ruby test/support/brain2_folder.rb /tmp/brain-p9-01-demo/padaria`; never point it at another. And the text evidencia-p9-01c in the data folder's launch-code (mode 0600), which signs in once.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": true,
+  "steps": [
+    {"goto": "/session/new?code=evidencia-p9-01c"},
+    {"goto": "/configuracoes/instancia/importar"},
+    {"wait_for": "[data-import-replaces]"},
+    {"expect_text": "Conferir e trocar"},
+    {"screenshot": "p9-01c-origem"},
+    {"fill": "#import-folder", "value": "/tmp/brain-p9-01-demo/padaria"},
+    {"click": "[data-command=brain2-import]"},
+    {"wait_for": "dialog[open] [data-gate-preview]"},
+    {"expect_text": "Tudo o que está neste Brain é trocado de uma vez pelo Brain importado."},
+    {"expect_text": "Para voltar: antes da troca, o Brain faz uma cópia do de hoje"},
+    {"expect_text": "Continuam como estão hoje: a sua entrada neste computador"},
+    {"screenshot": "p9-01c-portao"},
+    {"click": "dialog[open] button[type=submit].btn-primary"},
+    {"expect_url": "/configuracoes/instancia/importar/relatorio"},
+    {"wait_for": "[data-restore-job]", "timeout": 30000},
+    {"screenshot": "p9-01c-andamento"},
+    {"wait_for": "[data-import-replaced=done]", "timeout": 240000},
+    {"expect_text": "está guardado inteiro"},
+    {"expect_text": "Voltar para a anterior"},
+    {"screenshot": "p9-01c-relatorio"},
+    {"goto": "/tarefas"},
+    {"expect_text": "Pedir orçamento do forno"},
+    {"screenshot": "p9-01c-importado"},
+    {"goto": "/configuracoes/instancia/importar/relatorio"},
+    {"click": "[data-command=restore-back]"},
+    {"wait_for": "dialog[open] [data-gate-preview]"},
+    {"screenshot": "p9-01c-voltar"},
+    {"click": "dialog[open] button[type=submit].btn-primary"},
+    {"expect_url": "/configuracoes/backup"},
+    {"wait_for": "[data-restore-outcome]", "timeout": 240000},
+    {"screenshot": "p9-01c-voltou"},
+    {"goto": "/tarefas"},
+    {"expect_text": "Comprar bancada fria da confeitaria"}
+  ]
+}

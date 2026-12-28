@@ -31,6 +31,15 @@ class Brain2::ImportTest < ActiveSupport::TestCase
     assert_empty Brain2::Import::Journal.all
   end
 
+  test "says until when something may have gone out that this Brain does not know, of what was there by then" do
+    assert_nil Brain2::Import.came_since(nil)
+    import
+
+    said = Brain2::Import.report.at.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M")
+    assert_equal [ said, said ], [ nil, Goal.first.created_at ].map { Brain2::Import.came_since(it) }
+    assert_nil Brain2::Import.came_since(1.minute.from_now)
+  end
+
   test "says what does not match, and what was adjusted" do
     @folder.join("vault/PROCESSED/_ledger/events.jsonl").open("a") do |ledger|
       ledger.puts event(10, "artifact.added", id: "PROCESSED/2026/11/sumiu.md", data: { "title" => "Sumiu", "kind" => "reuniao", "raw" => "RAW/2026/11/meetings/sumiu.md" }).to_json
