@@ -701,3 +701,27 @@ runs the three probes before the push.
      #422). Leave out those with no name.
 151. **A mutant caught by a syntax error.** A mutant that does not parse is caught by every test (P9-02). Read why the
      test failed, and not only that it did.
+152. **An answer drawn for the wrong question.** The answer to an earlier press, or one Turbo asked for as the pointer
+     passed over a link, arrives after he moved on (P7-01g). Have the answer carry its own address, and draw it only when it
+     is to the last thing asked.
+153. **A click taken for "he opened this".** A click handler also hears ⌘-click, which opens another tab (P7-01g). Note it on
+     the event that says the page is loading it.
+154. **A submit cut off by the next click.** Nobody knows whether it was saved, so neither an empty form nor a filled one is
+     honest without a word (P7-01g). Keep his text, say so beside it, and make what he is sent to look at fresh.
+155. **History read as "the last one before it".** It also claims what he did later, and is wrong again once undos can be
+     undone (P3-16). Tie the part to its act by a link, and follow `undoes_event_id`.
+156. **A yes that comes back to life.** One that ends by comparing its terms stands again when the terms do (P6-06b). Read
+     what ended it from the events since.
+157. **An exception makes other sentences false.** Every text that states the rule is wrong once the rule has an exception
+     (P6-06b). Search the locales for the sentence, not for the feature.
+158. **A gate that checked more than it said.** A `reason` gate also held the relay's quote to the literal yes, and its dialog
+     also stopped a held key (Q-38). Before taking one off, list all it checked, and say what becomes of each.
+159. **A test's memo that outlives its rollback.** `@folder ||=` inside a transaction that is rolled back says "ready" to the
+     next example, and nothing is there (P3-16 with P6-06b). Forget it with the rest.
+160. **`\S` in a Ruby heredoc of JavaScript** reaches the browser as `S`, and the check never fails (#427). Quote the heredoc,
+     and try the check on a page that must fail.
+161. **A scenario only ever run in a checkout.** `install-wizard.json` began on a page an installed Brain answers with a 401
+     (P8-08). Run it once where it is meant to run.
+162. **What a public job prints is published.** Playwright's error quotes the address it was opening, the one-time code
+     included (P8-08). Cut it where the message is made, and search the folder before it is uploaded.
+163. **A locale key named `on`** is `true` to YAML, so its text is missing (P6-06b). Quote the key, and assert the sentence.
