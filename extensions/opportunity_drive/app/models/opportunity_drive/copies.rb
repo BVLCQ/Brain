@@ -27,6 +27,9 @@ module OpportunityDrive
     # Whether he may ask for this one now: the folder is there, the opportunity did not end, and the document goes up.
     def offered?(copy) = entry.there? && !ended? && copy.refusal.nil?
 
+    # Whether Desfazer is offered: not for a copy that somebody edited, which stays.
+    def undone?(copy) = copy.mine && copy.as_left != false
+
     def making(original)
       copy = find(original)
       plan(Brain::Extensions::DriveCopies.making(Entry::DOOR, code:, original: copy.original)) if copy && offered?(copy)
@@ -49,6 +52,7 @@ module OpportunityDrive
     def note(copy)
       if copy.unsure then "unsure"
       elsif copy.state.in?(%w[ many moved ]) then copy.state
+      elsif copy.unconfirmed then copy.unconfirmed
       elsif copy.mine && copy.as_left == false then "changed"
       elsif copy.differs then "differs"
       end

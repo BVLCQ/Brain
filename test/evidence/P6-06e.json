@@ -10,7 +10,7 @@
     {"goto": "/portfolio/pastas/OPP-0003"},
     {"wait_for": "[data-copies] [data-copy-state=there]"},
     {"expect_text": "só consegue copiar arquivo de texto"},
-    {"expect_text": "só no Brain: reunião"},
+    {"expect_text": "só no Brain: só documentos sobem"},
     {"screenshot": "P6-06e-fontes"},
     {"click": "[data-copy-state=none] [data-command=drive-copy-make]"},
     {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},

@@ -23,7 +23,7 @@ module OpportunityDrive
         # What would go is said by `opportunity_drive.copy_make` and `opportunity_drive.copy_remove`, with its digest.
         def sources(copies)
           { "state" => copies.state, "url" => copies.url, "never_go" => copies.kept, "documents" => copies.all.map do |copy|
-            { "code" => copy.original, "file" => copy.label, "state" => copy.state, "made_by_brain" => copy.mine, "as_left" => copy.as_left, "differs" => copy.differs, "unsure" => copy.unsure, "url" => copy.url, "seen_at" => copy.seen_at&.iso8601,
+            { "code" => copy.original, "file" => copy.label, "state" => copy.state, "made_by_brain" => copy.mine, "as_left" => copy.as_left, "differs" => copy.differs, "unsure" => copy.unsure, "unconfirmed" => copy.unconfirmed, "url" => copy.url, "seen_at" => copy.seen_at&.iso8601,
               "may_be_copied" => copies.offered?(copy), "why_not" => copy.refusal }
           end }
         end

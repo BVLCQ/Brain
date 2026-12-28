@@ -23,7 +23,8 @@ class Doors::CopyTest < ActiveSupport::TestCase
 
   test "gives each turn the tools it needs and no other" do
     reads = %w[ search_files get_file_metadata download_file_content ]
-    { [ payload, LOOK ] => reads, [ payload, SHELF ] => reads + %w[ create_file ], [ payload, KIND ] => reads + %w[ create_file ], [ trash, KIND ] => reads + %w[ trash_file ] }.each do |(asked, kind), tools|
+    finds = reads - %w[ download_file_content ]
+    { [ payload, LOOK ] => reads, [ payload, SHELF ] => finds + %w[ create_file ], [ payload, KIND ] => finds + %w[ create_file ], [ trash, KIND ] => finds + %w[ trash_file ] }.each do |(asked, kind), tools|
       assert_equal tools.sort, Doors::Copy.tools(TOOLS, asked, kind:).map { it.split("__").last }.sort
     end
   end
@@ -62,6 +63,17 @@ class Doors::CopyTest < ActiveSupport::TestCase
   test "knows a document's copy by its code, however it is written, and not another's" do
     { "SRC-0902 — planta.md" => true, " src_902.pdf" => true, "Planta-da-Reforma.md" => true, "SRC-09020.md" => false, "SRC-0903 — planta-da-reforma.md" => false, "sobre SRC-0902.md" => false }.each do |name, coded|
       assert_equal coded, judge(answer.merge("files" => [ file.merge("name" => name) ], "found_files" => 0)).dig(:report, "files", 0, "coded"), name
+    end
+  end
+
+  test "takes a name for the same whether its accents come apart from their letters or not" do
+    asked = { "title" => "orçamento.md", "name" => "SRC-0902 — orçamento.md", "shelf" => "fontes-da-encomenda" }
+    [ [ :nfc, :nfd ], [ :nfd, :nfc ] ].each do |brains, theirs|
+      sent = payload(asked.transform_values { it.unicode_normalize(brains) })
+      made = file.merge("id" => "copia-nova-demo", "name" => asked["name"].unicode_normalize(theirs))
+      assert_equal "ok", judge({ "status" => "ok", "file" => made }, sent, kind: KIND)[:status]
+      assert judge(answer.merge("files" => [ made ]), sent).dig(:report, "files", 0, "same_name")
+      assert judge(answer.merge("files" => [ made.merge("name" => asked["title"].unicode_normalize(theirs)) ]), sent).dig(:report, "files", 0, "coded")
     end
   end
 

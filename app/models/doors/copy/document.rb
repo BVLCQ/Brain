@@ -37,8 +37,13 @@ class Doors::Copy::Document
     end
   end
 
-  def title = AgentText::Cleaning.line(original.file.filename.to_s)
-  def name = "#{original.code} — #{title}".truncate(Doors::Folder::NAME_MAX)
+  # With each accent and its letter as one, however the computer it came from wrote them: the agent compares names too.
+  def title = AgentText::Cleaning.line(original.file.filename.to_s).unicode_normalize(:nfc)
+  # A long one is cut before its extension, which says what the file is.
+  def name
+    code, ending = "#{original.code} — ", File.extname(title)
+    "#{code}#{title.delete_suffix(ending).truncate(Doors::Folder::NAME_MAX - code.length - ending.length)}#{ending}"
+  end
   def type = Doors::Copy::TYPES[File.extname(title).downcase]
   def text = @text ||= File.binread(Original::InFolder.new(original).path).force_encoding(Encoding::UTF_8)
 

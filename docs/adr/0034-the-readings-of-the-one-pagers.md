@@ -65,10 +65,10 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    same kind of file (`disableConversionToGoogleType`). One of another type, one that does not fit in one request (item 5), and one with characters nobody sees are refused before his yes, each with the reason. Nothing is cut or converted (Q-129).
    - *Fallback:* Q-129's options B or C.
 13. **A document is an original of the kind `documents` that was processed and is no snapshot**, linked to the opportunity or in its evidence. J-05 keeps meetings, conversations, notes, videos and snapshots in Brain, and the Core refuses them whoever asks, before his yes and again before the agent
-   starts. One in the inbox waits, since its kind comes from its file's name alone. An original processed under the wrong kind still goes, if he says yes to its text.
+   starts. It also refuses a name, a type or a text that is not that very original's: the extension only says which one. One in the inbox waits, since its kind comes from its file's name alone. An original processed under the wrong kind still goes, if he says yes to its text.
    - *Fallback:* he confirms the kind of each.
 14. **One `Fontes`, and one copy of each document.** The first copy makes `Fontes`, under the same yes, whose gate says so. A file there whose name begins with the original's code, or is its file's name, is its copy, whoever put it there. The look after reads the file back, and a text whose size is not the one
-   Drive says is no reading. When the agent wrote another text he is told, and Desfazer takes that file out. Desfazer takes only a file Brain made, with the name and the text it was left with; `Fontes` stays, and so does the original.
+   Drive says is no reading. When the agent wrote another text he is told, and Desfazer takes that file out. A file that turns up after one was asked for, and that no answer says the agent created, is not said to have been there before: he is told that nobody confirmed who made it, and whether its text is the one he approved, and Brain does not trash it. Desfazer takes only a file Brain made, with the name and the text it was left with; `Fontes` stays, and so does the original.
    What is known is of that folder: when the opportunity has another, its documents may be copied there, and the copies in the one of before are left as they are.
    - *Fallback:* `Fontes` made with the folder.
 

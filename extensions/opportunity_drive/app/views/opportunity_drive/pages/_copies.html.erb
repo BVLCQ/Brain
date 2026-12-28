@@ -21,14 +21,14 @@
               <p class="text-muted" data-copy-refusal><%= copy.refusal %></p>
             <% end %>
             <% unless page.trouble || page.sending? %>
-              <% if copies.offered?(copy) || copy.mine %>
+              <% if copies.offered?(copy) || copies.undone?(copy) %>
                 <div class="flex flex-wrap gap-2">
                   <% if copies.offered?(copy) %>
                     <% label, whole = copy.state == "none" && !copy.unsure ? %w[ make_copy make_copy_one ] : %w[ check_copy check_copy_one ] %>
                     <%= hotkey_button_to t(label, scope: "opportunity_drive.page.actions"), extension_command_path("opportunity_drive/copy_make"), key: nil, method: :post, params: whose,
                       class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(whole, scope: "opportunity_drive.page.actions", **whose) }, data: { command: "drive-copy-make" } %>
                   <% end %>
-                  <% if copy.mine %>
+                  <% if copies.undone?(copy) %>
                     <%= hotkey_button_to t("opportunity_drive.page.actions.remove"), extension_command_path("opportunity_drive/copy_remove"), key: nil, method: :post, params: whose,
                       class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.remove_copy", **whose) }, data: { command: "drive-copy-remove" } %>
                   <% end %>

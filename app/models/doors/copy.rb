@@ -18,7 +18,8 @@ module Doors::Copy
   COPY, TRASH = "copy", "trash"
   READS = %w[ get_file_metadata search_files download_file_content ].freeze
   CREATES, TRASHES = "create_file", "trash_file"
-  # What each kind of turn needs in the door's list, by operation.
+  FINDS = %w[ get_file_metadata search_files ].freeze
+  # What each kind of turn needs in the door's list, by operation, with the look after it, which reads the copy back.
   KINDS = { KIND => [ *READS, CREATES, TRASHES ], SHELF => [ *READS, CREATES ], LOOK => READS }.freeze
 
   # The subfolder's name (J-05), and the MIME types of the files that go up, by their extension.
@@ -58,12 +59,12 @@ module Doors::Copy
       payload["type"].in?(TYPES.values) && payload["text"].is_a?(String) && Document.plain?(payload["text"])
     end
 
-    # The tools of the door's list this turn needs, and no other: one that creates is not given the one that trashes.
+    # The tools of the door's list this turn needs, and no other: one that creates is not given the one that trashes, and only a look reads what is in a file.
     def tools(listed, payload, kind: KIND)
       needed = case kind
       when LOOK then READS
-      when SHELF then [ *READS, CREATES ]
-      else [ *READS, payload["act"] == COPY ? CREATES : TRASHES ]
+      when SHELF then [ *FINDS, CREATES ]
+      else [ *FINDS, payload["act"] == COPY ? CREATES : TRASHES ]
       end
       listed.select { it.to_s.split("__").last.in?(needed) }
     end
@@ -150,11 +151,13 @@ module Doors::Copy
       end
 
       def shelf?(item, payload) = shelf_name?(item["name"]) && item["parent"] == payload["folder"] && !item["trashed"]
+      # A Mac writes an accent apart from its letter, and what comes back may have them as one.
+      def same_name?(one, other) = one.unicode_normalize(:nfc) == other.unicode_normalize(:nfc)
       def shelf_name?(name) = AgentText::Cleaning.line(name).casecmp?(SHELF_NAME)
 
       # Whether a file's name is of this document's copy: it begins with its code, however it is written, or is its own.
       def coded?(name, payload)
-        AgentText::Cleaning.line(name).casecmp?(payload["title"]) || name.match?(/\A\s*SRC[\W_]{0,3}0*#{payload["original"][/\d+/].to_i}(?!\d)/i)
+        AgentText::Cleaning.line(name).unicode_normalize(:nfc).casecmp?(payload["title"].unicode_normalize(:nfc)) || name.match?(/\A\s*SRC[\W_]{0,3}0*#{payload["original"][/\d+/].to_i}(?!\d)/i)
       end
 
       # A file as the agent read it, in answers and not in words. A text of another size than Drive says of the file is no reading of it.
@@ -162,7 +165,7 @@ module Doors::Copy
         text, size = file["text"], Integer(file["size"].to_s, exception: false)
         read = text.is_a?(String) && size == text.bytesize
 
-        { "id" => file["id"], "shelf" => (file["parent"] if id?(file["parent"])), "trashed" => file["trashed"], "coded" => coded?(file["name"], payload), "same_name" => file["name"] == payload["name"],
+        { "id" => file["id"], "shelf" => (file["parent"] if id?(file["parent"])), "trashed" => file["trashed"], "coded" => coded?(file["name"], payload), "same_name" => same_name?(file["name"], payload["name"]),
           "size" => size, "seal" => (seal(text) if read) }
       end
 
@@ -170,7 +173,7 @@ module Doors::Copy
       def made(file, payload, known, name:, parent:, folder:)
         return failed(:unreadable) unless whole?(file)
         return failed(:not_new, id: file["id"]) if file["id"].in?(payload.values_at("root", "folder", "shelf", "file")) || known.([ file["id"] ]).any?
-        return failed(:other, id: file["id"]) unless file["name"] == name && file["parent"] == parent && file["folder"] == folder && file["trashed"] == false
+        return failed(:other, id: file["id"]) unless same_name?(file["name"], name) && file["parent"] == parent && file["folder"] == folder && file["trashed"] == false
 
         done({ "written" => [ file["id"] ] })
       end

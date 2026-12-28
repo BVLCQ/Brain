@@ -2,9 +2,10 @@
 # folder itself (Doors::Folder::Standing): only a look says what is there. An opportunity whose folder is another now has another `Fontes`.
 class Doors::Copy::Standing
   # One document's copy: `state` is Doors::Copy::Place's; `id` the file Brain knows; `seen_at` when an agent last looked; `known_at` when one last saw it, or
-  # made it. `places` and `left` are where Brain created each file, with its name, and the digest of what it left in it.
-  Copy = Struct.new(:state, :id, :seal, :asked, :seen_at, :known_at, :places, :approved, :left, :unlooked, keyword_init: true) do
-    def initialize(**) = super(state: "none", places: {}, approved: {}, left: {}, unlooked: {}, **)
+  # made it. `places` and `left` are where Brain created each file, with its name, and the digest of what it left in it. `found` are the files that were
+  # there after one was asked for and that no answer says the agent created, with the digest of the text he had approved.
+  Copy = Struct.new(:state, :id, :seal, :asked, :seen_at, :known_at, :places, :approved, :left, :unlooked, :found, keyword_init: true) do
+    def initialize(**) = super(state: "none", places: {}, approved: {}, left: {}, unlooked: {}, found: {}, **)
 
     def there? = state == "there"
     # Whether the one that is there is one Brain created: any other is not Brain's to undo.
@@ -16,6 +17,14 @@ class Doors::Copy::Standing
     def as_left? = (seal == left_seal if mine? && seal)
     # Whether the agent wrote there another text than the one he approved, as the look right after found it.
     def differs? = mine? && left_seal != approved[id]
+    # Of a file that is there and that nobody confirmed the agent made: whether its text is the one he approved, by the last look. nil for any other.
+    def unconfirmed
+      return if !there? || mine? || !found.key?(id)
+
+      if seal.nil? then "unconfirmed_unread"
+      else seal == found[id] ? "unconfirmed_same" : "unconfirmed_differs"
+      end
+    end
     # Whether one was asked for and nothing read since says whether it was created.
     def unsure? = asked.present?
   end
@@ -41,7 +50,7 @@ class Doors::Copy::Standing
     runs.each do |run, payload|
       copy = @copies[payload["original"]] ||= Copy.new
       case run.kind
-      when Doors::Copy::LOOK then look(run, copy)
+      when Doors::Copy::LOOK then look(run, payload, copy)
       when Doors::Copy::SHELF then ask_shelf(run)
       else ask(run, payload, copy) if payload["act"] == Doors::Copy::COPY
       end
@@ -53,7 +62,7 @@ class Doors::Copy::Standing
   def shelf_unsure? = @shelf_asked.present?
 
   private
-    def look(run, copy)
+    def look(run, payload, copy)
       return unless run.attempt&.ok?
 
       place = Doors::Copy.place(run.attempt.report, shelf:, file: copy.id)
@@ -65,6 +74,8 @@ class Doors::Copy::Standing
       end
       return if @shelf_state || (place.state == "none" && copy.asked == run.approval_id)
 
+      # One that turns up after it was asked for is not one that was there before.
+      copy.found[place.id] = Doors::Copy.seal(payload["text"]) if place.there? && payload["text"] && (copy.asked || payload["unsure"])
       copy.state, copy.id, copy.seal, copy.asked = place.state, place.id, place.seal, nil
       copy.known_at = copy.seen_at unless place.state == "none"
       # An agent may have written half of it: what is there right after is what Brain left.

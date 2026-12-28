@@ -462,6 +462,7 @@ puts in the trash the one Brain made, as it left it.
 - **What goes.** The file, whole, when it is `.txt`, `.md` or `.csv` and fits in one request to the agent. Any other is listed with why, and he may put it there himself (Q-129). Nothing is cut or converted.
 - **One.** `Fontes` is made once, by the first copy. A file in it whose name begins with the original's code, or is its file's name, is its copy: Brain makes no other and never changes it. With two of either, Brain picks none.
 - **Read back.** The agent reads the file after it wrote it, and Brain compares the text. When it is another, he is told, and Desfazer takes it out. When nobody could read it whole, that is what is said.
+- **Not recorded.** A file that turns up after one was asked for, with no answer that says the agent created it, is named so, with whether its text is the one he approved. Brain never trashes it.
 - **An agent that relays him** gets the whole text and its `digest` from the refusal, as for the one-pager.
 
 **The yes that stays** (P6-06b, `Doors::Folder::StandingYes`): `opportunity_drive.sync`, a gate of its own that he alone opens and presses, in his session. Its sheet says what goes

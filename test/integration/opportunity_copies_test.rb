@@ -207,6 +207,78 @@ class OpportunityCopiesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a file that turned up after it was asked for, and that nobody confirmed the agent made, is not said to have been there" do
+    half = ->(text) { text.first(20) }
+    unread = ->(document, asked) { asked["act"] ? document : document.deep_dup.tap { |it| it[:files].to_a.each { |file| file[:text] = nil } } }
+    [ [ { cuts: [ :copy, :after ] }, "concluido", "com o texto que você aprovou" ], [ { mute: true }, "concluido", "com o texto que você aprovou" ],
+      [ { cuts: [ :copy, :after ], writes: half }, "falhou", "o texto não é o que você aprovou" ], [ { cuts: [ :copy, :after ], bends: unread }, "falhou", "não conseguiu lê-lo inteiro" ] ].each do |fails, status, says|
+      drive.reject! { |_, it| it["file"] || it["name"] == "Fontes" }
+      put "Fontes", parent: folder
+      fails.each { |what, how| send(:"#{what}=", how) }
+      copy
+      assert_equal [ status, 1 ], [ sends.last.status, files.size ], says
+      assert_unconfirmed says
+
+      # Nor by the yes after it, which finds it there at once.
+      self.cuts = self.mute = self.writes = nil
+      copy
+      assert_equal [ status, 1 ], [ sends.last.status, files.size ], says
+      assert_unconfirmed says
+      self.bends = nil
+    end
+  end
+
+  test "one that Drive's search finds only later is not said to have been there either" do
+    put "Fontes", parent: folder
+    self.cuts, self.late = [ :copy, :after ], true
+    copy
+    self.cuts = self.late = nil
+    copy
+    assert_equal [ "concluido", 1 ], [ sends.last.status, files.size ]
+    assert_unconfirmed "com o texto que você aprovou"
+  end
+
+  test "a name whose accents came apart from their letters is recorded and taken out as any other" do
+    original = paper("orçamento da reforma.md".unicode_normalize(:nfd), "Orçamento da reforma")
+    self.bends = ->(document, _) { document.deep_dup.tap { |it| [ it[:file], *it[:files] ].compact.each { |file| file[:name] = file[:name].unicode_normalize(:nfd) } } }
+    copy original.code
+    assert_match "com o texto que você aprovou", outcome
+    assert_equal [ "there", true, nil ], shown(original.code).values_at("state", "made_by_brain", "unconfirmed")
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-copy='#{original.code}']", /Copiado pelo Brain, com o texto que ele deixou/
+
+    ask "copy_remove", original: original.code
+    accept
+    assert_empty files
+  end
+
+  test "a long name is cut before its extension" do
+    original = paper("#{"planta " * 33}da reforma.md", "Planta")
+    copy original.code
+    assert_equal [ "concluido", 200, ".md" ], [ sends.last.status, files.values.sole["name"].length, File.extname(files.values.sole["name"]) ]
+  end
+
+  test "the Core refuses what is not the very original, whatever the extension hands it" do
+    setting, params = drive_door, { "code" => CODE, "original" => PAPER }
+    plan = acting_as(:owner) { OpportunityDrive::MakeCopy.plan(params) }
+    { "text" => "Ata da reunião", "title" => "ata.md", "name" => "SRC-0902 — ata.md", "type" => "text/plain" }.each do |field, other|
+      refused = assert_raises(Brain::Error::Validation, field) { acting_as(:owner) { Doors::Copy::Sending.start(setting, payload: plan.payload.merge(field => other), command: "opportunity_drive.copy_make", params:) } }
+      assert_match "não é este documento", refused.message
+    end
+    assert_empty sends
+
+    # And before the agent writes: the extension still says what he approved, and the original is another now.
+    ask "copy_make"
+    accept run: false
+    originals(:planta_reforma).file.blob.update_columns(filename: "ata.md")
+    was = OpportunityDrive::MakeCopy.method(:plan)
+    OpportunityDrive::MakeCopy.define_singleton_method(:plan) { |_| plan }
+    sends.last.execute_now
+    assert_equal [ "falhou", [] ], [ sends.last.status, copy_turns ]
+  ensure
+    OpportunityDrive::MakeCopy.define_singleton_method(:plan, was) if was
+  end
+
   test "a cut before it wrote leaves nothing behind, and one after Fontes goes on in the same Fontes" do
     self.cuts = [ :copy, :before ]
     copy
@@ -245,6 +317,8 @@ class OpportunityCopiesTest < ActionDispatch::IntegrationTest
   test "does not take out one he edited, renamed or that nobody can read" do
     copy
     file = files.keys.sole
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-command=drive-copy-remove]", 1
     { { "text" => "#{TEXT}mais uma linha" } => "alguém o mudou", { "name" => "planta.md" } => "outro nome", { "text" => nil } => "não conseguiu ler a cópia" }.each do |change, why|
       was = drive[file].slice(*change.keys)
       ask "copy_remove"
@@ -253,6 +327,8 @@ class OpportunityCopiesTest < ActionDispatch::IntegrationTest
       sends.last.execute_now
       assert_equal [ "falhou", false ], [ sends.last.status, drive[file]["trashed"] ], why
       assert_match why, outcome
+      get "/portfolio/pastas/#{CODE}"
+      assert_select "[data-command=drive-copy-remove]", 0 if why == "alguém o mudou"
       drive[file].merge!(was)
       copy
     end
@@ -310,7 +386,7 @@ class OpportunityCopiesTest < ActionDispatch::IntegrationTest
     assert_select "[data-copy='SRC-0905'] [data-copy-refusal]", /caixa de entrada/
     assert_select "[data-copy='SRC-0905'] [data-command]", 0
     assert_select "[data-copy='SRC-0901']", 0
-    assert_select "[data-copies-kept]", /Mais 1 fonte fica só no Brain/
+    assert_select "[data-copies-kept]", /Mais 1 fonte fica só no Brain: só documentos sobem/
 
     acting_as(:owner) { Opportunities::Opportunity.find_by!(code: CODE).change_status("descartada", reason: "ficou para depois") }
     get "/portfolio/pastas/#{CODE}"
@@ -335,6 +411,18 @@ class OpportunityCopiesTest < ActionDispatch::IntegrationTest
     def outcome = sends.last.reload.steps.sole.message
     def sources = OpportunityDrive::ShowFolders.call("code" => CODE)["folders"].sole["sources"]
     def shown(original = PAPER) = sources["documents"].find { it["code"] == original }
+    # What the run says and what the card says of a file that is there and that Brain does not know who made.
+    def assert_unconfirmed(says)
+      assert_equal [ "there", false ], shown.values_at("state", "made_by_brain")
+      get "/portfolio/pastas/#{CODE}"
+      [ outcome, css_select("[data-copy='#{PAPER}'] [data-copy-note]").text ].each do |words|
+        assert_match(/#{says}.*nada confirma que foi (o agente|ele) quem o criou.*O Brain não o põe na lixeira/, words)
+        assert_no_match(/Já havia/, words)
+      end
+      assert_select "[data-copy='#{PAPER}'] [data-command=drive-copy-remove]", 0
+      assert_no_match(/Já havia/, response.body)
+    end
+
     def ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
     def link(original) = acting_as(:owner) { DocLink.link(target: CODE, ref: original, kind: "fonte") }
 

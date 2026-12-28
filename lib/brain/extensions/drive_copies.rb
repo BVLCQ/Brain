@@ -6,9 +6,10 @@ module Brain
     module DriveCopies
       # One original of a record: its code, its file's name, why it does not go up, in words (`refusal`), and what Brain knows of its copy: `state` (`there`,
       # `many`, `moved` or `none`), whether Brain made it (`mine`), whether it is as Brain left it (`as_left`, nil when nobody could say), whether the agent wrote
-      # another text than the one he approved (`differs`), whether one was asked for and nothing says if it was made (`unsure`), when an agent last looked,
-      # and its address.
-      Copy = Data.define(:original, :label, :refusal, :state, :mine, :as_left, :differs, :unsure, :seen_at, :url) do
+      # another text than the one he approved (`differs`), whether one was asked for and nothing says if it was made (`unsure`), of a file that turned up after
+      # one was asked for and that nobody confirmed the agent made, whether its text is the one he approved (`unconfirmed`: `unconfirmed_same`,
+      # `unconfirmed_differs` or `unconfirmed_unread`, nil for any other), when an agent last looked, and its address.
+      Copy = Data.define(:original, :label, :refusal, :state, :mine, :as_left, :differs, :unsure, :unconfirmed, :seen_at, :url) do
         def there? = state == "there"
       end
       # Those of one record. `state` is why Brain cannot tell its `Fontes` (`many_shelves`, `shelf_moved`), or nil; `kept` the codes of the originals that never go up.
@@ -85,7 +86,7 @@ module Brain
           def copy_of(original, known)
             document, copy = ::Doors::Copy::Document.new(original), known.copy(original.code)
             Copy.new(original: original.code, label: document.title.truncate(::DocLink::LABEL_MAX), refusal: document.refusal&.then { ::I18n.t(it, scope: "doors.copy.refusals") }, state: copy.state, mine: copy.mine?,
-              as_left: copy.as_left?, differs: copy.differs?, unsure: copy.unsure?, seen_at: copy.seen_at, url: (format(FILE, copy.id) if copy.there?))
+              as_left: copy.as_left?, differs: copy.differs?, unsure: copy.unsure?, unconfirmed: copy.unconfirmed, seen_at: copy.seen_at, url: (format(FILE, copy.id) if copy.there?))
           end
 
           # Whoever relays him has to show him this very text: the refusal carries it, since a page asked for by its address would leave it in the log.

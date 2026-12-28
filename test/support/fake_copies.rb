@@ -6,7 +6,7 @@ module FakeCopies
 
   COPY_TURNS = { "Olhe no Google Drive a pasta e a subpasta" => :look_copies, "Crie no Google Drive a subpasta" => :shelve, "Crie no Google Drive o arquivo de texto" => :copy, "Ponha na lixeira do Google Drive o arquivo" => :bin }.freeze
   COPY_READS = %w[ download_file_content get_file_metadata search_files ].freeze
-  COPY_NEEDS = { look_copies: COPY_READS, shelve: [ *COPY_READS, "create_file" ], copy: [ *COPY_READS, "create_file" ], bin: [ *COPY_READS, "trash_file" ] }.freeze
+  COPY_NEEDS = { look_copies: COPY_READS, shelve: %w[ get_file_metadata search_files create_file ], copy: %w[ get_file_metadata search_files create_file ], bin: %w[ get_file_metadata search_files trash_file ] }.freeze
 
   attr_accessor :writes
 

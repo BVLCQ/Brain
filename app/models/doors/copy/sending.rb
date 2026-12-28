@@ -21,6 +21,13 @@ class Doors::Copy::Sending < Doors::Sending
       # Whoever asks for it, the document itself says whether it may go.
       reason = Doors::Copy::Document.of(payload["original"]).refusal
       refuse I18n.t(reason, scope: "doors.copy.refusals") if reason
+      refuse words(:another) unless its_own?(payload)
+    end
+
+    # Whether what would go is that very original, which may go: its name, its type and all its text. The extension only says which one.
+    def its_own?(payload)
+      document = Doors::Copy::Document.of(payload["original"])
+      document.refusal.nil? && document.fields.then { payload.slice(*it.keys) == it }
     end
 
     private
@@ -36,7 +43,7 @@ class Doors::Copy::Sending < Doors::Sending
     # What Brain knows now that he did not read before this yes, and that would have been said to him, keeps it too.
     def stands?(now)
       what = %w[ act root folder code original title name ] + (copying? ? %w[ type text ] : %w[ shelf file seal ])
-      now.slice(*what) == @payload.slice(*what) && (began? || (now.slice(*Doors::Copy::WARNINGS).to_a - @payload.to_a).empty?)
+      now.slice(*what) == @payload.slice(*what) && (!copying? || self.class.its_own?(@payload)) && (began? || (now.slice(*Doors::Copy::WARNINGS).to_a - @payload.to_a).empty?)
     end
 
     # By the ids they were created under too: Drive's search may not have them yet.
@@ -77,13 +84,20 @@ class Doors::Copy::Sending < Doors::Sending
       place&.shelf || raise(Run::Failure, "#{created.message} #{words(:unknown_shelf)}")
     end
 
-    # What is there: a file that was there, or the one Brain made. Right after Brain wrote it, what is in it is what he approved, or he is told.
+    # What is there: a file that was there before, one that nobody confirmed the agent made, or the one Brain made. Right after Brain wrote it, what is in it
+    # is what he approved, or he is told.
     def finish(place)
-      return words(:already) unless self.class.created?(@door, place.id)
+      return found(Doors::Copy::Standing.of(@door, *@payload.values_at("code", "folder")).copy(@payload["original"]).unconfirmed) unless self.class.created?(@door, place.id)
       return words(:still_there) unless asked?(Doors::Copy::KIND)
 
       fail_with :unread_text if place.seal.nil?
       place.seal == Doors::Copy.seal(@payload["text"]) ? words(:made) : fail_with(:differs)
+    end
+
+    def found(unconfirmed)
+      return words(:already) if unconfirmed.nil?
+
+      unconfirmed == "unconfirmed_same" ? words(unconfirmed) : fail_with(unconfirmed)
     end
 
     def trash(seen)
