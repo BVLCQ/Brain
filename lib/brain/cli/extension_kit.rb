@@ -96,8 +96,8 @@ module Brain
         def ask(folder, scratch, copy)
           answer, data = File.join(scratch, "answer.json"), File.join(scratch, "data")
           Dir.mkdir(data, 0o700)
-          environment = Demo::Environment.passed.merge("HOME" => scratch, "TMPDIR" => scratch, "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => data, "BOOTSNAP_CACHE_DIR" => File.join(scratch, "cache"), "SECRET_KEY_BASE_DUMMY" => "1")
-          child = Process.spawn(environment, @ruby, File.join(@release, "bin/brain-extension-check"), folder, answer, *copy, chdir: @release,
+          environment = Brain::Demo::Environment.passed.merge("HOME" => scratch, "TMPDIR" => scratch, "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => data, "BOOTSNAP_CACHE_DIR" => File.join(scratch, "cache"), "SECRET_KEY_BASE_DUMMY" => "1")
+          child = Process.spawn(environment, *program("brain-extension-check", folder, answer, *copy), chdir: @release,
             unsetenv_others: true, close_others: true, in: File::NULL, out: File::NULL, err: File::NULL)
           wait_for(child)
           JSON.parse(File.read(answer, encoding: Encoding::UTF_8))
@@ -117,7 +117,7 @@ module Brain
 
         def show(package, folder, lock)
           stdin, held = IO.pipe
-          @child = Process.spawn(Demo::Environment.supervisor(folder), @ruby, File.join(@release, "bin/brain-demo"), "preview", folder.path.to_s, chdir: @release,
+          @child = Process.spawn(Brain::Demo::Environment.supervisor(folder), *program("brain-demo", "preview", folder.path.to_s), chdir: @release,
             unsetenv_others: true, close_others: true, pgroup: true, in: stdin, out: [ folder.log.to_s, File::WRONLY | File::CREAT | File::APPEND, 0o600 ], err: [ :child, :out ], Demo::Leash::LOCK_FD => lock)
           [ stdin, lock ].each(&:close)
           watch(folder, package) { yield it }
@@ -156,8 +156,11 @@ module Brain
 
         # What a preview that failed left, by the one program that deletes a demo's folder.
         def sweep
-          system(Demo::Environment.passed, @ruby, File.join(@release, "bin/brain-demo"), "sweep", @base, KEY, unsetenv_others: true, close_others: true, in: File::NULL, out: File::NULL, err: File::NULL)
+          system(Brain::Demo::Environment.passed, *program("brain-demo", "sweep", @base, KEY), unsetenv_others: true, close_others: true, in: File::NULL, out: File::NULL, err: File::NULL)
         end
+
+        # One of the release's own programs, as a list of words: no shell reads it.
+        def program(name, *words) = [ @ruby, File.join(@release, "bin", name), *words.map(&:to_s) ]
 
         def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
