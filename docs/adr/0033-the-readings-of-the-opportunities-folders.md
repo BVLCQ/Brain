@@ -1,8 +1,8 @@
 # 0033 — The readings of the opportunities' folders
 
 **Status:** accepted (interpretation of J-05, J-08, D-08, H-06, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06). The
-owner may overrule any item; each names its fallback. Items 1 to 10 are built with P6-06a. Items 11 to 16 are P6-06b's
-and hold only if the owner answers A to [Q-123](../plan/QUESTIONS.md); until then item 1 stands alone, each folder with its own yes.
+owner may overrule any item; each names its fallback. Items 1 to 10 are built with P6-06a. Items 11 to 16 are P6-06b's,
+under the owner's answer A to [Q-123](../plan/QUESTIONS.md) (2026-12-28, "Criar sozinha").
 
 ## Context
 
@@ -10,7 +10,7 @@ The door that keeps the opportunities on Drive may be approved once. J-05's own 
 writes what in them. The words are [ADR-0003](0003-autonomy-approvals-and-undo.md)'s, in the row of class 4: "**refused** for Auto-sync, except door 6 (approved once, J-05)", there since its first
 version (2026-11-30), which the owner accepted on 2026-12-15 (P-04: "ADR-0003 stands as accepted by the owner"); and [ADR-0007](0007-google-through-the-agents-connector.md) §7's: "the opportunity door is the
 only one that acts unattended, because it is approved once (J-05)". P-04 sums the ADR up as "anything that leaves the machine wait for the owner", and D-10 names P-11 alone as its exception. A ruling wins over an ADR, so
-whether this door may act with nobody there is asked of him (Q-123). Items 11 to 15 are the narrow yes that would answer it: nothing goes until he, in person, said that these may. "The approval of J-05" below is that one. The pick draws one card for each request, with exactly what
+whether this door may act with nobody there was asked of him (Q-123), and he said that it may. Items 11 to 15 are the narrow yes he answered with: nothing goes until he, in person, said that these may. "The approval of J-05" below is that one. The pick draws one card for each request, with exactly what
 goes and its own button. The rulings leave open what the first part may do before that one approval exists, how Brain tells an
 opportunity's folder from any other, and what an undo may take away. Brain does not see his Drive: it knows what his agent says of
 it. The options are in the task's checklist ([`P6-06`](../plan/checklists/P6-06.md)).

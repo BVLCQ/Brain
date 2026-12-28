@@ -90,8 +90,9 @@ It needs Python 3.11 or later. Never push to it: Brain 2's own work is tracked i
    unforgivable error.
 4. **Provenance on every fact.** An agent fact needs a source.
 5. **Presence comes from the token, never from a variable** (D-10):
-   - Auto-sync never approves, sends, publishes or writes the calendar, except the one declared action: it removes
-     the future, marked focus blocks of closed tasks, each with an undo (P-11).
+   - Auto-sync never approves, sends, publishes or writes the calendar, except two declared actions, each with an
+     undo: it removes the future, marked focus blocks of closed tasks (P-11), and it makes the missing folders of
+     open opportunities on his Drive, only under the standing yes he gave in person and can take back (Q-123).
    - Silence never approves.
    - Door approvals are bound to the exact payload.
    - An agent may relay the owner's approval only with his words, as `quote`.
@@ -349,7 +350,7 @@ stop when: every task is merged and ticked, and the report is merged; or an OWNE
 ```text
 /goal Complete Phase 6 of Brain 3 (P6-01 to P6-09) exactly as docs/plan/phases/phase-6-doors.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/06-doors.md.
 verify: the phase's Exit is shown with real output: every door works on the demo against fakes; each door is approved on the exact payload, logged in the egress register, and undoable or marked irreversible with a reason; the privacy suite is complete (with every door closed and memory local, zero outside requests); a manual run against the owner's real accounts is recorded, with counts only and no data; docs/reports/phase-6.md is merged; bin/ci is green on main.
-constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, spec/06 and ADR-0007. Every Google read and write goes through the agent's own connector, one approved door run at a time, with only that door's tools allowed; Brain holds no Google credential. Auto-sync never approves, sends, publishes or writes the calendar (D-10), except focus's declared remove_closed: the future, marked blocks of closed tasks, each with an undo (P-11). Every door starts off. The P0-07 report sets each door's tools and its fallback. Brain 3 ships complete (N-13). One PR per scope, at most four in flight (A-16), and the pipeline merges. Use the bakery demo only.
+constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, spec/06 and ADR-0007. Every Google read and write goes through the agent's own connector, one approved door run at a time, with only that door's tools allowed; Brain holds no Google credential. Auto-sync never approves, sends, publishes or writes the calendar (D-10), except focus's declared remove_closed: the future, marked blocks of closed tasks, each with an undo (P-11), and the missing folders of open opportunities, only under his standing yes (Q-123). Every door starts off. The P0-07 report sets each door's tools and its fallback. Brain 3 ships complete (N-13). One PR per scope, at most four in flight (A-16), and the pipeline merges. Use the bakery demo only.
 boundaries: P6-01 to P6-09.
 stop when: every task is merged and ticked, and the report is merged; or his manual door run is the only work left. (P6-07, the feedback door, was dropped by P-07 on 2026-12-15: skip it.) In that case, tell him in PT-BR exactly what to do.
 ```
