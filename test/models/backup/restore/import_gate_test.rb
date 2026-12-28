@@ -55,8 +55,7 @@ class Backup::Restore::ImportGateTest < ActiveSupport::TestCase
   end
 
   test "of a Brain configured whole" do
-    own, @packages = @packages, data.join("extensions").tap { it.join("forno_demo").mkpath }
-    Brain::Extensions::Declarative.root = @packages
+    Brain::Extensions::Declarative.root = data.join("extensions").tap { it.join("forno_demo").mkpath }
     make_copy(at: 40.days.ago)
     in_person do
       choose folder
@@ -87,7 +86,7 @@ class Backup::Restore::ImportGateTest < ActiveSupport::TestCase
     assert_equal "“agente-demo”", said[:reconnect]
     assert_empty said.keys & %i[ copies_as_there sources_off sources_apart reads ]
   ensure
-    Brain::Extensions::Declarative.root = @packages = own if own
+    Brain::Extensions::Declarative.root = nil
   end
 
   test "of Auto-sync only turned on, with a time in Brain 2" do

@@ -121,7 +121,7 @@ class Brain::Demo::SupervisorTest < ActiveSupport::TestCase
     File.rename(folder.path, @base.join("levada"))
     wait_until("the supervisor to end") { !supervisor.alive? }
 
-    assert_equal [ false ] * 2, pids.map { running?(it) }
+    wait_until("its processes to be gone") { pids.none? { running?(it) } }
     assert @base.join("levada/data").exist?, "and deletes nothing of a folder that is not at its place"
   end
 

@@ -7,6 +7,7 @@ class Backup::CopyTest < ActiveSupport::TestCase
   setup do
     source
     add_file("um")
+    @asked = Time.current.floor
     @copy = make_copy
   end
 
@@ -14,7 +15,7 @@ class Backup::CopyTest < ActiveSupport::TestCase
     assert_predicate @copy, :ok?
     assert_predicate @copy, :own?
     assert_equal Backup::ASKED, @copy.why
-    assert_in_delta Time.current, @copy.moment, 5
+    assert_operator @asked..Time.current, :cover?, @copy.moment
     assert_equal picture(@copy.path).except("manifest.json").keys.sum { @copy.path.join(it).size }, @copy.bytes
     assert_equal 1, @copy.files
   end

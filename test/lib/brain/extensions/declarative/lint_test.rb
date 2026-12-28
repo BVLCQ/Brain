@@ -99,7 +99,9 @@ class Brain::Extensions::Declarative::LintTest < ActiveSupport::TestCase
 
   # Brain's own skills speak of gates, rules and sources all the time: a lint that stopped at them would stop at good packages.
   test "finds nothing in the sample, nor in the skills of the extensions that ship with Brain" do
-    sample = Brain::Extensions::Declarative::Files.read(Rails.root.join("samples/encomendas"))
+    # A copy of it: a checkout may be writable by its group, and the reader judges modes.
+    FileUtils.cp_r(DemoContent::SAMPLE, @packages)
+    sample = Brain::Extensions::Declarative::Files.read(@packages.join("encomendas"))
     assert_operator sample.size, :>, 4
     sample.each { |file, text| assert_empty Brain::Extensions::Declarative::Lint.file(text), file }
     Brain::SkillPack.official_skills.values.flatten.each { assert_empty Brain::Extensions::Declarative::Lint.skill(it.body), it.name }
