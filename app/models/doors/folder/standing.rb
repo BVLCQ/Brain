@@ -31,7 +31,7 @@ class Doors::Folder::Standing
   end
 
   def initialize(runs)
-    @state, @names, @rounds, @seen = "none", {}, {}, []
+    @state, @names, @rounds, @seen, @gone = "none", {}, {}, [], []
     runs.each { |run, payload| run.kind == Doors::Folder::LOOK ? look(run) : ask(run, payload) }
   end
 
@@ -44,6 +44,15 @@ class Doors::Folder::Standing
   def unsure? = @asked.present?
   # The rounds of Auto-sync that made a folder for it which a look then saw there, whatever became of it since.
   def made_in_rounds = @rounds.slice(*@seen).values
+  # What is left to undo of the folder that round made: `:elsewhere`, by the page's Desfazer, while it is there as Brain left it; `:undone`
+  # since a look did not find it; and nil when it is his, or in a root of before.
+  def left_of(round)
+    made = @rounds.key(round)
+    if made.in?(@gone) then :undone
+    elsif made && made == id && mine? then :elsewhere
+    end
+  end
+
   # Whether the door ever asked for one, or an agent ever saw one: a round leaves it to him (Doors::Folder::Round).
   def touched? = @touched == true || known_at.present?
 
@@ -57,6 +66,7 @@ class Doors::Folder::Standing
       # his standing yes no look of a round says so, and his own press does (Doors::Folder::Round).
       return if place.state == "none" && @asked == run.approval_id
 
+      place.state == "none" ? @gone |= [ id ].compact : @gone -= [ place.id ]
       @state, @id, @asked = place.state, place.id, nil
       @known_at = @seen_at unless place.state == "none"
       @seen << place.id

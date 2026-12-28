@@ -24,12 +24,16 @@ class DoorSetting < ApplicationRecord
 
   # The folder on his Drive a door works in, which he names in person; and his yes to a folder in it (Doors::Folder::Sending).
   acts :root_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_root(event.particulars["before"], prov:, source:) }
-  acts :folder_asked, :folder_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page"
+  # What undoes any of these is an act of its own on the extension's page, so none is said to have no undo (`elsewhere:`).
+  acts :folder_asked, :folder_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page",
+    elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
   # His standing yes to the folders a round makes (Doors::Folder::StandingYes), and each one that a round made under it.
-  acts :folders_let, as: :door, beside: true, irreversible: "Parar, on the extension's page, or the Desfazer of the approval itself, takes it back"
+  acts :folders_let, as: :door, beside: true, irreversible: "Parar, on the extension's page, or the Desfazer of the approval itself, takes it back",
+    elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
   acts :folders_ended, as: :fact, beside: true, irreversible: "a yes that ended stays ended: he gives another, on the extension's page"
-  acts :folder_made, as: :fact, beside: true, alone: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page"
+  acts :folder_made, as: :fact, beside: true, alone: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page",
+    elsewhere: ->(events) { Doors::Folder::WayBack.of(events) }
 
   # A door is checked against the doors loaded now when its setting is first saved. A saved one stays valid when its
   # extension is no longer loaded, so turning it off, and undoing that, still work.
@@ -53,6 +57,14 @@ class DoorSetting < ApplicationRecord
     def listed
       of(LISTED | declared.select { |_door, extension| Brain::Extensions.on?(extension) }.keys)
     end
+
+    # The page of the extension that declares the door, where what it did is undone, or its record's; nil for one of the Core's.
+    def page(door, code = nil)
+      Brain::Extensions.registry.entries(:page).find { it.extension == declared[door] }&.then { ExtensionPage.new(it, code) }
+    end
+
+    # Where an event of a door is undone (Event.undone_elsewhere): there.
+    def undone_at(event, of: nil) = page(event.particulars["door"], of)&.path
 
     # The settings of these doors, in their order, saved or the default one.
     def of(doors)

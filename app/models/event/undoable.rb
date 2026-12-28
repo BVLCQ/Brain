@@ -105,17 +105,26 @@ module Event::Undoable
       later = later_changes(open, ignoring:)
       undoers, holds = undo_chains([ *open.map(&:id), *later.values.flatten ])
       gone = without_record(open, ignoring:).to_set
+      elsewhere = undone_elsewhere(events)
 
       events.to_h do |event|
         act = acts[event.id]
         state =
-          if act&.irreversible || spent.include?(event)
+          if elsewhere.key?(event.id)
+            elsewhere[event.id]
+          elsif act&.irreversible || spent.include?(event)
             :irreversible
           elsif act&.undo && !parts.key?(event.id)
             if undoers[event.id].any? && !holds.(event.id) then :undone elsif later[event.id].none?(&holds) && !gone.include?(event) then :undoable end
           end
         [ event.id, state ]
       end
+    end
+
+    # Of these events, what is offered of those whose undo is an act of its own, which another page has (`elsewhere:`, Eventable.acts):
+    # `:elsewhere` where that act may be asked for, `:undone` once it was, and `:told` where only that page can say.
+    def undone_elsewhere(events)
+      events.group_by(&:declared_act).select { |act, _| act&.elsewhere }.reduce({}) { |states, (act, group)| states.merge(act.elsewhere.call(group)) }
     end
 
     # Of these events, those whose record is gone and whose inverse would act on it (issue 391): only a removal's puts one back.
@@ -252,7 +261,7 @@ module Event::Undoable
   end
 
   # What the drawer offers on the event: `:undoable` (Desfazer), `:undone`, `:irreversible` (with its reason; a spent
-  # approval too), or nil for one with nothing to say: no inverse, or a record that changed since or is gone. Event.undo_states
+  # approval too), `:elsewhere` or `:told` (Event.undone_elsewhere), or nil for one with nothing to say: no inverse, or a record that changed since or is gone. Event.undo_states
   # answers it for many at once.
   def undo_state(ignoring: [])
     Event.undo_states([ self ], ignoring:).fetch(id)

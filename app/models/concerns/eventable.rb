@@ -29,7 +29,8 @@
 # blocks in the calendar): no event but its own undo stands in the way of undoing one, nor does one in the way of another's. `beside: true` is a verb on another side of the record than the rest (where an export stands on Drive,
 # beside its files): neither side's later change stands in the way of undoing the other's (Event::Undoable.later_changes). `alone: true` is what a round of
 # Auto-sync did outside Brain by what the owner let it do: it rests on no evidence, and "O que o agente fez sozinho" lists it
-# all the same (Event.done_alone).
+# all the same (Event.done_alone). `elsewhere:` is for a verb whose undo is an act of its own on another page: its event has no inverse
+# (`irreversible:` says why), and what its line offers instead is worked out here, for all of them at once (Event.undone_elsewhere).
 module Eventable
   extend ActiveSupport::Concern
 
@@ -38,8 +39,8 @@ module Eventable
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
   # A verb's class, and its undo: the inverse, or why there is none; and what of the owner's it could take back.
-  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back, :beside, :apart, :alone) do
-    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false, brings_back: false, beside: false, apart: false, alone: false) = super
+  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back, :beside, :apart, :alone, :elsewhere) do
+    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false, brings_back: false, beside: false, apart: false, alone: false, elsewhere: nil) = super
   end
 
   included do
@@ -66,7 +67,7 @@ module Eventable
     end
 
     def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false,
-      brings_back: false, beside: false, apart: false, alone: false)
+      brings_back: false, beside: false, apart: false, alone: false, elsewhere: nil)
       kind = as.to_s
       unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
           (kind == "fact" || undo || irreversible.present?)
@@ -75,10 +76,11 @@ module Eventable
       raise ArgumentError, "#{name}: only an undoable owner act is decided by the decider (G-08)" if decided && !(kind == "owner_act" && undo)
       raise ArgumentError, "#{name}: only a verb with an inverse withdraws a consent by it" if withdraws && undo.nil?
       raise ArgumentError, "#{name}: only a verb with an inverse brings a record back by it" if brings_back && undo.nil?
+      raise ArgumentError, "#{name}: a verb undone elsewhere says why its event is not (`irreversible:`)" if elsewhere && irreversible.blank?
 
       owner_acts(*verbs) if kind.in?(%w[ owner_act door ])
       act = Act.new(kind:, undo:, irreversible: irreversible.presence, decided:, opposite: Array(opposite).map(&:to_s).presence,
-        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:, brings_back:, beside:, apart:, alone:)
+        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:, brings_back:, beside:, apart:, alone:, elsewhere:)
       self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, act ] }).freeze
     end
 

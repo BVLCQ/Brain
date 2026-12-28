@@ -134,6 +134,21 @@ class AutoSync::ScheduleTest < ActiveSupport::TestCase
     end
   end
 
+  test "starts the round though what else the look writes down fails, and that failure is told" do
+    with_zone("UTC") do
+      travel_to at(MONDAY, "03:40") do
+        acting_as(:owner) { Preference.current.change_auto_sync(enabled: true) }
+        looks = Doors::Folder::StandingYes.method(:record_ends)
+        Doors::Folder::StandingYes.define_singleton_method(:record_ends) { raise "the disk is full" }
+        assert_raises(RuntimeError) { AutoSync::TickJob.perform_now }
+
+        assert_equal "03:40", Run.where(kind: AutoSync::KIND).sole.arguments["slot"]
+      ensure
+        Doors::Folder::StandingYes.define_singleton_method(:record_ends, looks)
+      end
+    end
+  end
+
   test "keeps the default never before the day itself, for a shift that starts before dawn" do
     with_zone("UTC") do
       shifts = [ Shift.new(weekday: 1, start_time: "00:10", end_time: "04:00") ]

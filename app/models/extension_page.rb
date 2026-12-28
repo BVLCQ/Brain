@@ -49,8 +49,11 @@ class ExtensionPage
   # Whether one of the records its pages are about has the code the address names, read from its table by name without
   # running the extension, so the page can say so while it is off.
   def holds?(code)
-    (code = Codes.parse(code)).present? && record_types.select { shows?(it) }.any? { Extension::RecordTable.new(it).holds?(code) }
+    (code = Codes.parse(code)).present? && among([ code ]).any?
   end
+
+  # Those of the codes that are of its records.
+  def among(codes) = record_types.select { shows?(it) }.flat_map { Extension::RecordTable.new(it).among(codes) }
 
   # Whether a record of the type has its page here: the page of a package is of one type, whatever others it brings (P7-01f).
   def shows?(record_type)
@@ -62,6 +65,8 @@ class ExtensionPage
   def stored
     Extension::RecordTable.of(extension).sum(&:count)
   end
+
+  def path = [ entry.attributes[:path], id ].compact.join("/")
 
   def title
     entry.attributes[:title]

@@ -115,7 +115,7 @@ class Cockpit
   # How many changes an agent or Auto-sync made alone today that still hold (D-03): the count on the link to "O que o
   # agente fez sozinho", which is the page's "em vigor". An undo that was itself undone gives the change back.
   def done_alone
-    Event.standing(Event.done_alone.ids).size
+    Event.undo_states(Event.done_alone.to_a).values.count { it != :undone }
   end
 
   def to_h

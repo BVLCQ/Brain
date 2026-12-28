@@ -70,7 +70,7 @@ it. The options are in the task's checklist ([`P6-06`](../plan/checklists/P6-06.
     names and its list, as seen on 2026-12-27, does not have. A tool the door declares and the connector lacks keeps the door shut for everyone. The looks before and after stay what keeps a second one from being made.
     - *Fallback:* the tool is declared once the connector lists it, which asks his consent again.
 
-The undo of a folder a round made is on Pastas no Drive, with his yes, as for any other (item 4), and Atividade's line points there: P-13 lets Foco's Desfazer be the yes to put a block back, and gives this door nothing. "O que o agente fez sozinho" lists each folder a round made, beside Foco's removals (D-03): neither rests on a signal, and the list says that he let it.
+The undo of a folder a round made is on Pastas no Drive, with his yes, as for any other (item 4), and its line in Atividade and in "O que o agente fez sozinho" has a Desfazer that leads there, where he gives it: the sheet of the one yes says that each folder has one, so no line says that there is none. P-13 lets Foco's Desfazer be the yes to put a block back, and gives this door nothing. "O que o agente fez sozinho" lists each folder a round made, beside Foco's removals (D-03): neither rests on a signal, and the list says that he let it.
 
 ## Consequences
 

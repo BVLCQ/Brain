@@ -6,8 +6,9 @@ class AutoSync::TickJob < ApplicationJob
 
   def perform
     Current.set(presence: "system") do
-      Doors::Folder::StandingYes.record_ends
+      # First, so that nothing it does not need keeps a round from running: a round writes the ends down before it works (Doors::Folder::Round).
       AutoSync::Schedule.tick
+      Doors::Folder::StandingYes.record_ends
     end
   end
 end

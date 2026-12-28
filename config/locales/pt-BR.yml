@@ -3713,6 +3713,8 @@ pt-BR:
           evidence: "Evidência"
           undo: "Desfazer"
         undo: "Desfazer"
+        # A folder's, which its own page does with his yes.
+        undo_of: "Desfazer a pasta de %{code}, em Pastas no Drive"
         undone: "desfeito"
         irreversible: "Não se desfaz: %{why}."
         all_undone: "Você desfez tudo o que o agente fez sozinho hoje. Cada desfazer está em Atividade."

@@ -2,7 +2,7 @@
     the live update an event sends once it commits (Event::Broadcastable). In the drawer's live list each row carries
     the event's id, so an entry that arrives twice shows once, and one that was undone is replaced in place. Its columns
     are the time, who acted, what was done, the record's code, which opens it, and Desfazer when its event takes one
-    (E-11), with what it would leave out said over it, "desfeito" once undone, or why it never is: the list answers that
+    (E-11), a link when that is an act of its own on another page (Event.undone_elsewhere), with what it would leave out said over it, "desfeito" once undone, or why it never is: the list answers that
     for all its entries at once (`undo_states`), a live entry for itself. The Desfazer of an approval, a door's still in
     force, says that it takes back nothing that already left. An autonomous change says, under what was done, the hard signal it rested
     on (spec/04 §3): the list preloads the signals (`evidences`), a live entry reads its own. The row says whose it is
@@ -41,6 +41,10 @@
       <% if event.action.approval_granted? %>
         <span class="block min-w-40 text-left text-xs text-muted" data-undo-note><%= t(".only_ahead") %></span>
       <% end %>
+    <% when :elsewhere %>
+      <%= link_to t(".undo"), undo_elsewhere_path(event, of: event.particulars["code"]), class: "btn btn-xs", aria: { label: t("activities.done_alone.show.undo_of", code: event.particulars["code"]) }, data: { turbo_frame: "_top", undo_elsewhere: "undo" } %>
+    <% when :told %>
+      <span class="block min-w-40 text-left text-xs text-muted" data-undo-elsewhere="told"><%= link_to_if undo_elsewhere_path(event), undo_elsewhere_words(event), undo_elsewhere_path(event), class: "link link-hover", data: { turbo_frame: "_top" } %></span>
     <% when :undone %>
       <span class="badge badge-sm badge-ghost" data-undone><%= t(".undone") %></span>
     <% when :irreversible %>

@@ -67,6 +67,10 @@
                 <% case state %>
                 <% when :undoable %>
                   <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs max-sm:px-1 sm:btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
+                <% when :elsewhere %>
+                  <%= link_to t(".undo"), undo_elsewhere_path(event, of: event.particulars["code"]), class: "btn btn-xs max-sm:px-1 sm:btn-sm", aria: { label: t(".undo_of", code: event.particulars["code"]) }, data: { undo_elsewhere: "undo" } %>
+                <% when :told %>
+                  <span class="text-xs text-muted" data-undo-elsewhere="told"><%= link_to_if undo_elsewhere_path(event), undo_elsewhere_words(event), undo_elsewhere_path(event), class: "link link-hover" %></span>
                 <% when :undone %>
                   <span class="badge badge-sm badge-ghost max-sm:px-1" data-undone><%= t(".undone") %></span>
                 <% when :irreversible %>

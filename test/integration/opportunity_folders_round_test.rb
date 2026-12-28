@@ -3,7 +3,7 @@ require "test_helper"
 # The one yes of his that stays (J-05: "approved once") and the folders a round of Auto-sync makes under it (P6-06b, ADR-0033 items 11 to 15), with nobody present.
 # The agent and the Drive are fake.
 class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
-  include FakeDrive
+  include FakeDrive, QueryCounting
 
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/pastas" }.freeze
   LOOKS, MAKES = %w[ get_file_metadata search_files ], %w[ create_file get_file_metadata search_files ]
@@ -489,9 +489,7 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
 
   test "a round cut between the look and the line leaves it to the next, which writes it once" do
     let_sync
-    DoorSetting.class_eval { alias_method :really_record_folder_made, :record_folder_made; def record_folder_made(...) = raise(Interrupt) }
-    assert_raises(Interrupt) { round }
-    DoorSetting.class_eval { alias_method :record_folder_made, :really_record_folder_made }
+    without_lines { assert_raises(Interrupt) { round } }
     cut = @round.code
     assert_equal [ 1, 0 ], [ folders.size, made_lines.size ]
     # Whatever became of it since: he moved it.
@@ -501,8 +499,6 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     assert_equal [ [ "OPP-0091", cut ], [ "OPP-0092", @round.code ] ], made_lines
     round
     assert_equal 2, made_lines.size
-  ensure
-    DoorSetting.class_eval { alias_method :record_folder_made, :really_record_folder_made; remove_method :really_record_folder_made }
   end
 
   test "Início counts what a round made, and the day's list has it, with what it rests on" do
@@ -516,11 +512,118 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     get activity_done_alone_path
     assert_select "tr[data-done-alone]", 2
     assert_select "tr[data-done-alone] [data-evidence]", text: "o que você deixou o Auto-sync fazer", count: 2
-    assert_select "tr[data-done-alone] [data-irreversible]", text: /Pastas no Drive tem o Desfazer dessa pasta/, count: 2
     assert_no_broken_text
   end
 
+  test "each line of a folder a round made offers its Desfazer, which leads to the act that asks his yes, and never says there is none" do
+    get dev_session_path
+    let_sync
+    round
+    day, drawer = lines(activity_done_alone_path), lines(activity_path)
+    assert_equal [ [ "Desfazer", "/portfolio/pastas/OPP-0091" ], [ "Desfazer", "/portfolio/pastas/OPP-0092" ] ], day.sort
+    assert_equal day.sort, drawer.select { |said,| said == "Desfazer" }.sort
+    get day.first.last
+    assert_select "button[data-command=drive-folder-remove]", text: /Desfazer/, count: 1
+
+    # Taken back there, the line says so, and Início and the page count what is left.
+    remove "OPP-0091"
+    get activity_done_alone_path
+    assert_select "tr[data-done-alone] [data-undone]", text: "desfeito", count: 1
+    assert_select "p", text: /2 ações · 1 em vigor/
+    get "/"
+    assert_select "[data-done-alone='1']", /fez 1 coisa sozinho hoje · ver e desfazer/
+
+    # He takes it out of Drive's trash, and his press sees it there: it is his to undo again.
+    drive.each_value { it["trashed"] = false }
+    make "OPP-0091"
+    assert_equal day.sort, lines(activity_done_alone_path).sort
+
+    # Made again by his own press, the round's is still taken back.
+    remove "OPP-0091"
+    drive.delete_if { |_, folder| folder["trashed"] }
+    make "OPP-0091"
+    assert_equal [ [ "Desfazer", "/portfolio/pastas/OPP-0092" ] ], lines(activity_done_alone_path)
+    assert_select "[data-undone]", 1
+  end
+
+  test "a line whose folder is his now, or whose page cannot act, says where to see it, and what else asked for a yes too" do
+    get dev_session_path
+    let_sync
+    round
+    acting_as(:owner) { Extension.find_by!(name: "opportunity_drive").turn_off }
+    assert_equal [ [ "Pastas no Drive diz como a pasta está agora", "/portfolio/pastas" ] ] * 2, lines(activity_done_alone_path)
+
+    acting_as(:owner) { Extension.find_by!(name: "opportunity_drive").turn_on }
+    folders.each_value { it["parent"] = "outra-pasta-da-padaria" }
+    remove "OPP-0091"
+    assert_includes lines(activity_done_alone_path), [ "Pastas no Drive diz como a pasta está agora", "/portfolio/pastas" ]
+
+    said = lines(activity_path).map(&:first)
+    assert_includes said, "Pastas no Drive cria a pasta de novo, com outro sim; a que saiu fica 30 dias na lixeira do Drive"
+    assert_includes said, "Pastas no Drive diz se esse sim ainda vale e, enquanto vale, tem o Parar"
+    assert_select "tr", text: /Pastas no Drive|no Drive a pasta/ do |rows|
+      assert_empty rows.map { it.text.squish }.grep(/Não se desfaz: (o Drive|Pastas)/)
+    end
+
+    # In another root, what a round made in the one before is no longer the page's to take back.
+    acting_as(:owner) { drive_door.set_root("outra-pasta-da-padaria") }
+    assert_equal [ "Pastas no Drive diz como a pasta está agora" ], lines(activity_done_alone_path).map(&:first).uniq
+  end
+
+  test "a line never offers to take back another folder than the one its round made" do
+    get dev_session_path
+    let_sync
+    round
+    # With a second one there nobody knows which is which. He deletes both, and his own press makes another.
+    put "OPP-0091: outra"
+    make "OPP-0091"
+    folders.each_value { it["trashed"] = true if it["name"].start_with?("OPP-0091") }
+    make "OPP-0091"
+    get "/portfolio/pastas/OPP-0091"
+    assert_select "button[data-command=drive-folder-remove]", 1
+    assert_equal [ [ "Desfazer", "/portfolio/pastas/OPP-0092" ], [ "Pastas no Drive diz como a pasta está agora", "/portfolio/pastas" ] ], lines(activity_done_alone_path).sort
+  end
+
+  test "reads what each line offers in as many queries however many folders the rounds made" do
+    get dev_session_path
+    let_sync
+    round
+    get activity_done_alone_path
+    two = queries_in { get activity_done_alone_path }
+    more 5
+    round
+    get activity_done_alone_path
+    assert_select "[data-undo-elsewhere=undo]", 7
+    assert_equal two, queries_in { get activity_done_alone_path }
+  end
+
+  test "the line a cut round left is written once though the yes ended meanwhile" do
+    let_sync
+    without_lines { assert_raises(Interrupt) { round } }
+    cut = @round.code
+    acting_as(:owner) { Approval.standing.last.withdraw }
+    assert_empty made_lines
+
+    assert_equal ENDED, round
+    assert_equal [ [ "OPP-0091", cut ] ], made_lines
+    round
+    assert_equal 1, made_lines.size
+  end
+
   private
+    # What the page's lines offer, and where it leads.
+    def lines(path)
+      get path
+      css_select("[data-undo-elsewhere=undo], [data-undo-elsewhere=told] a").map { [ it.text.squish, it["href"] ] }
+    end
+
+    def without_lines
+      DoorSetting.class_eval { alias_method :really_record_folder_made, :record_folder_made; def record_folder_made(...) = raise(Interrupt) }
+      yield
+    ensure
+      DoorSetting.class_eval { alias_method :record_folder_made, :really_record_folder_made; remove_method :really_record_folder_made }
+    end
+
     def state = acting_as(:owner) { OpportunityDrive::Sync.new.state }
     def names = folders.values.pluck("name").sort
     def sends = Run.where(kind: "folder_send").order(:id)

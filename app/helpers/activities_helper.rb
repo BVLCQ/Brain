@@ -55,6 +55,12 @@ module ActivitiesHelper
     end.strip.upcase_first
   end
 
+  # The page with what undoes it, for an event whose undo is an act of its own (Event.undone_elsewhere), or its record's (`of`); nil when its
+  # extension is not here.
+  def undo_elsewhere_path(event, of: nil) = event.eventable_type.constantize.undone_at(event, of:)
+
+  def undo_elsewhere_words(event) = t(event.action, scope: "events.undo.elsewhere")
+
   # Whose an entry is, for the filter by who acted: an agent's whether or not it relayed the owner (the agent wrote
   # it), and the system's for Brain's own and for a Brain 2 import, which Brain ran.
   def activity_filter(event)

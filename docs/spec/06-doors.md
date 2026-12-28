@@ -436,7 +436,7 @@ takes it back.
 - **Which are missing** is less than what he may ask for: only an opportunity the door never asked a folder for nor saw one of, in any root. One he deleted, moved, renamed or undid waits
   for his own yes, and so does one whose yes would have to say something first (`unsure`, `elsewhere`, `restored`, `imported`).
 - **How each goes.** One send of its own (`folder_send`), with its payload (which names the round), its rows in the egress register, its look before, its one write and its look after, its line
-  in Atividade, and its Desfazer on the page. `Doors::AgentRun.standing` is the one way in, and only from an unattended run of the Core's. A send of a round writes in that round or not at all: taken up again
+  in Atividade and in "O que o agente fez sozinho", whose Desfazer leads to the folder's own on the page, where it asks his yes (`Doors::Folder::WayBack`): "desfeito" once a look did not find it, and where to see it once it is his, or while the extension is off. `Doors::AgentRun.standing` is the one way in, and only from an unattended run of the Core's. A send of a round writes in that round or not at all: taken up again
   later it only looks.
 - **What ends it, for good:** Parar; another root; the door or the extension turned off (or on again); an agent connected or disconnected since; another agent, or a declaration that changed; a copy restored. The same terms coming back do
   not bring it back: what changes with no event of its own (the declaration, or which agent the doors have) is written down as `door_setting_folders_ended` by the first round, or the first look of the
@@ -445,7 +445,8 @@ takes it back.
 - **What nobody knows stops the rest.** The round ends asking him, once for each folder, in Revisão, and no round makes another until his own press settles it; the page says so. A round that was cut asks in the next,
   and a folder it made with no line in Atividade yet has it then, once, with the round that made it as its source.
 - **Where it is said.** Each sentence of the product that says he approves every send has another for a door with such a yes (`DoorSetting#approved`): Portas, its switch, the dialog that turns the extension on, the
-  permissions and the overview. Rotina's list of what Auto-sync may do names it, and where Parar is. `DoorWordsTest` reads every text and every page for one that does not.
+  permissions and the overview. Rotina's list of what Auto-sync may do names it, and where Parar is. `DoorWordsTest` reads every text and every page for one that does
+  not. It is a check of known wordings, sentence by sentence: one that says it in other words passes, and is for whoever reads the diff.
 
 Switching the door on lets nothing go by itself: each act waits for his yes to it, and Auto-sync makes the missing folders only under the yes
 above. The rest of what parts c to f build has no standing yes yet; ADR-0003's "door 6 (approved once, J-05)" is where theirs would come from. The door works inside one root folder the owner gives:

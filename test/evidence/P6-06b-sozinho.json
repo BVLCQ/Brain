@@ -1,0 +1,22 @@
+{
+  "name": "P6-06b-sozinho",
+  "description": "O que o agente fez sozinho after a round of Auto-sync made the folders that were missing, each with its Desfazer, and the folder's page that Desfazer leads to.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner '%w[ harness_machine drive ].each { require \"./test/support/fake_#{it}\" }; Class.new { include FakeDrive; def initialize = @harness_machine = Harness.machine = FakeHarnessMachine.new; def acting_as(who) = Current.set(presence: who.to_s, via: \"ui\") { yield }; def connect_agent = Harness.of(\"claude-code\").update!(mcp_registered: true); def fill = (open_the_drive; acting_as(:owner) { ExtensionCommand.served.find { it.name == \"opportunity_drive.sync\" }.call({}) }; round; @harness_machine.remove) }.new.fill'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The seed turns it on, gives the yes that stays and runs one round's step, with the tests' fake agent on the tests' fake Drive, in a home folder of its own that it removes; no agent runs and nothing is sent.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/atividade/hoje"},
+    {"wait_for": "[data-undo-elsewhere=undo]"},
+    {"expect_text": "criou no Drive a pasta de"},
+    {"screenshot": "P6-06b-sozinho"},
+    {"click": "[data-undo-elsewhere=undo]"},
+    {"wait_for": "[data-command=drive-folder-remove]"},
+    {"screenshot": "P6-06b-sozinho-desfazer"}
+  ]
+}

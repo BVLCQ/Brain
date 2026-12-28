@@ -2,12 +2,18 @@ require "test_helper"
 
 # What Brain says of how a door's sends are approved. Most doors ask him each time; the opportunities' folders may go under one yes of his that stays
 # (J-05, P6-06b), so a sentence that says "each" is false of that one, wherever it is. Nothing here is a list of pages: the sentences are read from
-# every text Brain has, and the pages from the routes (RoutePages).
+# every text Brain has, and the pages from the routes (RoutePages). It is a check of known wordings (`RULE`, `PARAPHRASES`): one that says it in
+# other words passes, and is for whoever reads the diff.
 class DoorWordsTest < ActionDispatch::IntegrationTest
   include FakeDrive
 
-  # A sentence that states the rule, and one that also tells the exception.
-  RULE = /\bcada (envio|pasta|execução|vez)\b.*\b(passa por você|sim|aprova\w*|pede|espera)\b|conteúdo exato|só age sozinho|nada vai ao drive sem|\bseu sim a cada\b|\bprecisam do dono\b/i
+  # A sentence that states the rule, and one that also tells the exception. Each sentence answers for itself: another one beside it excuses nothing.
+  RULE = Regexp.union(
+    /(?<!de )\b(cada|tod[oa]s?|nenhum\w*)( [oa]s?)? (envios?|pastas?|execuç\w+|vez(es)?|pedidos?)\b.*\b(passa\w* por você|sim|aprova\w*|pede\w*|espera\w*)\b/i,
+    /\b(nada|nunca|nenhum\w*)\b.*\bsem (o (seu )?sim|a (sua )?aprovação|pedir|perguntar)\b/i,
+    /\b(auto-sync (nunca|não)|(brain|agente) nunca) (cria|faz|escreve|envia|manda|põe|mexe)\b.*\b(drive|google|pastas?)\b/i,
+    /\bsó\b.*\b(drive|google|pastas?|envi\w+)\b.*\bseu sim\b/i,
+    /conteúdo exato|só age sozinho|\bseu sim a cada\b|\bprecisam do dono\b/i)
   EXCEPTION = /um sim (só|à parte|valendo|que você deixa valendo)|pelo sim que você deixa valendo|Auto-sync só faz o que você deixou|Você não deixou o Auto-sync/i
 
   # The texts that state the rule and say nothing of the exception, each with why it is true.
@@ -19,15 +25,39 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
     "reviews.gates.door_page" => "of one item that waits for him",
     "mcp.contract.gates.exact_payload" => "the gate of one command, which the standing yes itself has",
     "mcp.instructions" => "what an agent may do, and no agent gives that yes nor sends under it",
-    "focus.doors.focus.does" => "of Foco's, with its own exception in the sentence (P-11)"
+    "focus.doors.focus.does" => "of Foco's, with its own exception in the sentence (P-11)",
+    "focus.review.why" => "of Foco's plan",
+    "app/mcp/prompts/focus.md" => "the same",
+    "exports.panel.link_hint" => "of an export, which no such yes covers",
+    "configurations.imports.keys.submit_note" => "of the keys of an import",
+    "opportunity_drive.page.sync.states.none" => "while he gave none, and the next sentence offers it",
+    "opportunity_drive.page.sync.states.ended" => "of one that ended",
+    "forms.opportunity_drive.sync_stop.done" => "of one he took back",
+    "activities.done_alone.show.rule" => "of what changes inside Brain: the next sentence says what a round does outside it",
+    "activities.done_alone.show.empty.text" => "the same"
   }.freeze
+
+  # Of those, the ones a page says while such a yes stands.
+  TRUE_ON_A_PAGE = %w[ focus.doors.focus.does focus.review.why exports.panel.link_hint activities.done_alone.show.rule activities.done_alone.show.empty.text ].freeze
+
+  # Ways of saying it that the rule knows, each of which was once missed.
+  PARAPHRASES = [
+    "Cada envio ainda espera a sua aprovação.", "Cada pasta passa por você.", "Todo envio ao Drive passa por você.", "Todas as pastas esperam o seu sim.",
+    "Nada sai desta máquina sem o seu sim.", "Nenhuma pasta é criada sem a sua aprovação.", "O Auto-sync nunca cria nada no seu Drive.",
+    "O Brain só escreve no Google com o seu sim, a cada pedido.", "Você deixa um sim só. Cada envio ainda espera a sua aprovação."
+  ].freeze
+
+  test "knows the wordings it was given, each sentence by itself" do
+    assert_empty PARAPHRASES.reject { silent(it).one? }
+    assert_empty silent("Cada envio ainda passa por você, a não ser que você deixe um sim valendo, na página dela.")
+  end
 
   test "every text that says he approves each send tells of the one yes that stays, or is of what has none" do
     stated = texts.select { |_, text| sentences(text).any? { |it| it.match?(RULE) } }
-    silent = stated.reject { |key, text| text.match?(EXCEPTION) || (key.end_with?(".each") && texts.key?(key.sub(/each\z/, "one_yes"))) }.keys
+    silent = stated.reject { |key, text| silent(text).empty? || (key.end_with?(".each") && texts.key?(key.sub(/each\z/, "one_yes"))) }.keys
 
     assert_operator stated.size, :>, 15, "the rule is read"
-    assert_equal TRUE_AS_IT_IS.keys.sort, silent.sort
+    assert_equal TRUE_AS_IT_IS.keys.sort, silent.sort, (silent - TRUE_AS_IT_IS.keys).map { "#{it}: #{texts[it]}" }.join("\n")
     assert_empty texts.select { |key, text| key.end_with?(".one_yes") && !text.match?(EXCEPTION) }.keys
   end
 
@@ -41,12 +71,13 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
       get path
       next unless response.media_type == "text/html"
 
-      said = Nokogiri::HTML5(response.body).tap { it.css("script, style, template").remove }.css("p, li, dd, td, span, h1, h2, h3").map { it.text.squish }.uniq.select { |text| sentences(text).any? { it.match?(RULE) } }
+      said = Nokogiri::HTML5(response.body).tap { it.css("script, style, template").remove }.css("p, li, dd, td, span, h1, h2, h3").flat_map { sentences(it.text.squish) }.uniq.select { it.match?(RULE) }
       [ path, said ] if said.any?
     end.to_h
 
     assert_includes stating.keys, PORTAS
-    assert_empty stating.transform_values { |said| said.reject { it.match?(EXCEPTION) || it.include?("menos uma: o Auto-sync tira sozinho") } }.reject { |_, said| said.empty? }
+    known = TRUE_ON_A_PAGE.flat_map { sentences(texts.fetch(it)) }
+    assert_empty stating.transform_values { |said| said.reject { |sentence| sentence.match?(EXCEPTION) || known.any? { sentence.include?(it) } } }.reject { |_, said| said.empty? }
 
     get "/configuracoes/rotina"
     assert_select "li", text: /Criar no seu Drive a pasta das oportunidades que ainda não têm uma, só enquanto vale o sim que você deixou, à parte; para parar, aperte Parar em Pastas no Drive/
@@ -99,5 +130,7 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
       end
     end
 
+    # The sentences of a text that state the rule and say nothing of the exception.
+    def silent(text) = sentences(text).select { it.match?(RULE) && !it.match?(EXCEPTION) }
     def sentences(text) = Array(text).flat_map { it.split(/(?<=[.!?])\s+/) }.uniq
 end

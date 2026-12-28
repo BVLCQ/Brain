@@ -123,7 +123,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     followed down the chain, so the history reads both ways. Whatever the chain (e1, e2, undo e2, undo e1, then the
     undo of either undo), each undo applies only to the newest standing state, and what the history says stands is what
     the record holds. An event of another record never supersedes, nor does one of a verb declared `apart:`, whose events
-    each stand for a thing of their own (the blocks of one plan that left the calendar). `Event.undo_together` takes what one request recorded
+    each stand for a thing of their own (the blocks of one plan that left the calendar). A verb declared `elsewhere:` has no inverse, for its undo is an act of its own
+    on another page, and its line leads there (`Event.undone_elsewhere`; the folders on Drive, J-05). `Event.undo_together` takes what one request recorded
     back as one change, the newest first, all or none; the events of a request do not supersede each other. It asks
     every event before any inverse runs, because an inverse may write outside the database (a moved file goes back),
     where no rollback reaches. One that still fails once a file is back says which are and which are not
@@ -886,7 +887,7 @@ by their codes (spec/11 §5.4).
 - **"O que o agente fez sozinho"** (D-03) is `Event.done_alone(on: Current.today)`: the events of an agent alone or an
   unattended run that carry an `evidence_id`, and what a round did outside Brain by what the owner let it do (a verb declared `alone: true`: Foco's
   `focus_removed`, P-11, and `door_setting_folder_made`, J-05), recorded that day in the machine's zone, in order, undone or not
-  (`Event#undone?`).
+  (`Event#undone?`). Início counts those that `Event.undo_states` does not call undone, as the page does.
 - `AccessToken` has: harness, name, presence (`agent` or `unattended`), scopes (`read`, `write`, `relay`; at least
   one), digest, last used, expiry, revoked. Only the SHA-256 digest is stored; the token exists once, on the record that
   issued it. Issuing and revoking record `access_token_issued` and `access_token_revoked` (with the scopes, never the

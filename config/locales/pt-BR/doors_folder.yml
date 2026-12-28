@@ -182,6 +182,12 @@ pt-BR:
           drive_folder_look: "não conseguiu conferir uma pasta do seu Drive pela porta"
   events:
     undo:
+      # Of what is undone by an act of its own on the page the words name, and what the line says while there is nothing to press for it.
+      elsewhere:
+        door_setting_folder_asked: "Pastas no Drive diz como a pasta está, e tem o Desfazer da que o Brain criou"
+        door_setting_folder_trash_asked: "Pastas no Drive cria a pasta de novo, com outro sim; a que saiu fica 30 dias na lixeira do Drive"
+        door_setting_folders_let: "Pastas no Drive diz se esse sim ainda vale e, enquanto vale, tem o Parar"
+        door_setting_folder_made: "Pastas no Drive diz como a pasta está agora"
       irreversible:
         door_setting_folder_asked: "o Drive só muda com outro sim: Pastas no Drive tem o Desfazer da pasta que o Brain criou"
         door_setting_folders_let: "Pastas no Drive tem o Parar, que retira esse sim na hora"
