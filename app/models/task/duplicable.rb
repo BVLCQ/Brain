@@ -21,7 +21,7 @@ module Task::Duplicable
 
   included do
     acts :merged, as: :owner_act, decided: true,
-      undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(reason: event.undo_reason, **provenance) }
+      undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(from: self, reason: event.undo_reason, **provenance) }
     acts :unmerged, as: :owner_act, undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).merge(into: self, **provenance) }
     acts :not_duplicate, as: :fact, undo: ->(event, **provenance) { retract_not_duplicate(event.particulars["other"], **provenance) }
     acts :not_duplicate_retracted, as: :fact,
@@ -156,12 +156,14 @@ module Task::Duplicable
 
   # Undoes the merge into the task this one is a duplicate of, and reopens this one. What was edited since the merge
   # stays as it was edited: a field comes back only while it still holds what the merge wrote. The status is the one the drop that
-  # stands took: the merge's, or his own since.
-  def unmerge(reason: nil, prov: nil, source: nil, occurred_on: nil)
+  # stands took: the merge's, or his own since. A merge's Desfazer says which merge (`from:`, the task that stayed), and is refused
+  # when this one has since become a duplicate of another.
+  def unmerge(from: duplicate_of, reason: nil, prov: nil, source: nil, occurred_on: nil)
     require_merge_voice(:unmerged)
     keep = duplicate_of
     merging = keep && keep.events.where(action: "task_merged").order(id: :desc).find { it.particulars["from"] == code }
     refuse_to(:unmerged, :not_merged) unless merged? && merging
+    refuse_to(:unmerged, :merged_elsewhere, into: from.code, now: keep.code) unless from == keep
     drop = events.where(action: "task_dropped").order(:id).last
     merging = merging.particulars
 

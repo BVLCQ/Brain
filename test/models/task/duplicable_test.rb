@@ -195,6 +195,23 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     assert_equal %w[ link ], keep.events.find_by(action: "task_unmerged").particulars["kept"]
   end
 
+  test "refuses to undo a merge once the task is merged into another, and changes neither" do
+    dup, first, second = open_duplicate, tasks(:forno), tasks(:das)
+    acting_as(:owner) { dup.merge(into: first) }
+    acting_as(:owner) { dup.reload.reopen(reason: "não era a mesma") }
+    acting_as(:owner) { dup.merge(into: second) }
+    held = [ first, second ].map { [ it.reload.attributes, it.notes.pluck(:body) ] }
+
+    error = assert_no_difference -> { Event.count } do
+      assert_raises(Brain::Error::Validation) { acting_as(:owner) { first.events.find_by!(action: "task_merged").undo } }
+    end
+    assert_equal "task_unmerged: #{dup.code} já não está unificada em TASK-0901, e sim em TASK-0904", error.message
+    assert_equal [ second, held ], [ dup.reload.duplicate_of, [ first, second ].map { [ it.reload.attributes, it.notes.pluck(:body) ] } ]
+
+    acting_as(:owner) { second.events.find_by!(action: "task_merged").undo }
+    assert dup.reload.open?
+  end
+
   test "refuses to undo a merge that did not happen" do
     acting_as(:owner) do
       assert_refused("task_unmerged: TASK-0901 não foi unificada em outra tarefa") { tasks(:forno).unmerge }

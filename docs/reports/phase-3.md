@@ -13,7 +13,7 @@ the daily pages has its form, its gate, its key and its Desfazer, and is a comma
 is left has a row: ten writes of Configurações that are not commands (P3-16b), the edit of a quick note (P3-16c), and three places where
 what Brain says of Desfazer is not what Desfazer does (P3-16d).
 
-The parity pass and its review found six faults an owner would have met, all fixed here (§5). The worst: undoing the close of a task he was doing gave
+The parity pass and its review found seven faults an owner would have met, all fixed here (§5). The worst: undoing the close of a task he was doing gave
 it back as "A fazer", so the undo lost what it promised to keep.
 
 ## 2. What shipped
@@ -91,10 +91,11 @@ Início was 37–38 ms with 79 queries at the end of Phase 2, and is still insid
 | A form opened by its key | the focus was on the ✕: what he typed went nowhere, and ↵ threw the form away | fixed |
 | Enviar on Documentos' drop zone | no key and no name, so no sweep counted it | fixed: ⌘↵ sends, and the list says so |
 | Undoing half of a merge | after a merge, the drawer also offered Desfazer on the line "Descartou" of the duplicate. Pressed there, the duplicate came back alone: the task that stayed kept its date, people and note, and the merge's own Desfazer refused | fixed: only the merge's line offers it, and a drop he makes later keeps its own. A pair an older Brain left so comes back with Desfazer on "Desfez: descartou …", then on the merge's line |
-| Undoing a merge after Reabrir | Reabrir on the duplicate, taken back, and then the merge's Desfazer: a task "Fazendo" came back as "A fazer" | fixed |
+| Undoing a merge after Reabrir | Reabrir on the duplicate, taken back, and then the merge's Desfazer: a task "Fazendo" came back as "A fazer" | fixed, also when he dropped the duplicate again in between and took each line back, the newest first |
+| Undoing the first of two merges of one task | A merged into B, reopened, then merged into C: Desfazer on B's line undid C's merge, and B kept what it got | fixed: it is refused and nothing changes |
 | Undoing a close that unblocked another task | the other one kept the note "desbloqueada (TASK-… fechada)" while it was blocked again | fixed: the note goes with the close |
 | ↵ twice, or held, on Concluir | this PR's own: once the form opened on its first field, the second ↵ closed the task with nothing said | fixed: in a dialog's field, ↵ submits only after another key, a press or some text |
-| Reabrir on a unified duplicate | the task that stayed keeps what the merge gave it, and the merge's Desfazer refuses without saying why. Desfazer on "Reabriu …" and then on the merge's line takes both back (clicked on the demo) | open: P3-16d |
+| Reabrir on a unified duplicate | the task that stayed keeps what the merge gave it, and the merge's line still offers a Desfazer, which refuses without saying why. Desfazer on "Reabriu …" and then on the merge's line takes both back (clicked on the demo). Merged into a third task after that Reabrir, the first merge cannot be undone any more, not even once the second is | open: P3-16d |
 | Two merges in a chain | A merged into B, then B into C, with the second undone, leaves the first impossible to undo ("o registro mudou depois disso") | open: P3-16d |
 | Three commands say "irreversible" and offer Desfazer | on `questions.resume`, `memory.update` and `memory.rebuild` the toast cancels the queued run, which the catalog does not say | open: P3-16d |
 
@@ -173,6 +174,6 @@ Each task's evidence is on its PR. This one's is `test/evidence/P3-16.json`: a f
 > **Fase 3 — O app, escrevendo: concluída.** O dia inteiro cabe no navegador: criar, concluir e adiar tarefas, limpar a Revisão, responder
 > perguntas, declarar progresso, registrar decisões e conquistas, trazer documentos e cuidar do portfólio e das configurações. Cada ação tem
 > botão, tecla e Desfazer, e é também um comando que um agente pode chamar, com as mesmas regras: 126 no Brain e mais os das extensões. A
-> passada de paridade fez e desfez cada ação e comparou o banco inteiro; achou e corrigiu seis defeitos, entre eles o Desfazer que devolvia
+> passada de paridade fez e desfez cada ação e comparou o banco inteiro; achou e corrigiu sete defeitos, entre eles o Desfazer que devolvia
 > uma tarefa "Fazendo" como "A fazer". Pendências, cada uma com sua linha no plano: dez ações de Configurações que ainda não são comandos, a
 > edição de uma nota rápida e três lugares em que o que o Brain diz do Desfazer não bate com o que ele faz.

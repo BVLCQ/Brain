@@ -1334,6 +1334,7 @@ pt-BR:
       watching_accepted: "%{action}: o dono aceitou %{proposal}, que só registra o sim dele: para tirar %{code} de Observando, peça e repasse a fala literal dele (quote)"
       title_his: "%{action}: o título de %{into} é do dono: una sem o seu título, ou pergunte a ele (questions.ask) e repasse a resposta (quote)"
       not_merged: "%{action}: %{code} não foi unificada em outra tarefa"
+      merged_elsewhere: "%{action}: %{code} já não está unificada em %{into}, e sim em %{now}"
       judge_pair: "%{action}: %{code} não se compara com ela mesma"
       already_judged: "%{action}: %{code} já foi julgada diferente de %{other}"
       not_judged: "%{action}: %{code} não foi julgada diferente de %{other}"
