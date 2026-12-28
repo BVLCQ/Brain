@@ -1,7 +1,7 @@
 # A kind of source on Fontes (spec/07 §7), as the extension that reads it registered it (N-02, spec/11 §3): the words
 # for it, the read tools each agent starts with, the hard signal it feeds (G-07), and how it is read. Fontes knows a kind
 # only through here, whether its extension is on or off: off, its rows stay and nothing new is taken (O-05, R14).
-class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample, :read_tools, :signal, :on_change, :quiet)
+class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample, :read_tools, :write_tools, :signal, :on_change, :quiet)
   class << self
     def all = from(Brain::Extensions.registry.entries(:source_kind))
 
@@ -16,6 +16,13 @@ class Source::Kind < Data.define(:key, :extension, :label, :target_hint, :sample
     # The agents of his that reach Brain, by kind; one Brain does not connect by itself, which has only a token, is nil.
     def agents
       Harness.connected.order(:id).pluck(:agent_kind) + (AccessToken.active.for_other_agent.exists? ? [ nil ] : [])
+    end
+
+    # The tools known to write (Q-70 B), by their own names, with no server: those each kind's extension lists, on or off, since the
+    # agent loads his connectors whole, and those of the doors that do not read.
+    def write_tools
+      doors = Brain::Extensions.registry.entries(:door).flat_map { it.attributes[:tools].to_a }.filter_map { it[Brain::Extensions::ReadTool::FORM, :tool] }
+      (all.flat_map(&:write_tools) + doors.select { Brain::Extensions::ReadTool.writes?(it) }).uniq.sort
     end
 
     # The hard signals (G-07) his stopped sources would bring, each with the titles of their extensions, unless another

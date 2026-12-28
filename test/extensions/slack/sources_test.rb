@@ -12,6 +12,13 @@ class Slack::SourcesTest < ActiveSupport::TestCase
     assert kind.toolless?
   end
 
+  test "names what its connector is known to write with, for a round to be refused" do
+    writes = Source::Kind.find("slack").write_tools
+
+    %w[ slack_send_message slack_send_message_draft slack_schedule_message slack_create_canvas slack_update_canvas slack_add_reaction slack_complete_file_upload ].each { assert_includes writes, it }
+    assert writes.all? { it.start_with?("slack_") }
+  end
+
   test "declares no door, no host and no routine" do
     manifest = Brain::Extensions.registry.manifest("slack")
 

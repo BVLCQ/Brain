@@ -72,6 +72,29 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
     assert_equal({ "mcpServers" => {} }, JSON.parse(File.read(restriction.config_path)), "no way into Brain beside the door's tools")
   end
 
+  test "hands a run that reads by his connectors those tools beside Brain's, with no allow rule, and never one that writes, to another agent or beside a door's" do
+    @machine.install_program("claude-code")
+    @harness.rules_file.write(%w[ Read ])
+    reads = %w[ mcp__claude_ai_Gmail__get_thread ]
+    restriction = Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, connectors: reads, session: SESSION)
+
+    assert_equal [ "mcp__brain3__brain_query", *reads ], restriction.allowed_tools.last(2)
+    assert_not_includes restriction.argv, "Read"
+    assert_not_includes restriction.argv, "--strict-mcp-config"
+    assert_equal [ "--permission-mode", "dontAsk", "--resume", SESSION ], restriction.argv.last(4)
+    restriction.write_config
+    assert_equal [ "brain3" ], JSON.parse(File.read(restriction.config_path))["mcpServers"].keys
+
+    hermes = Harness.of("hermes").tap { it.mcp_registered = true }
+    [ [ @harness, %w[ mcp__claude_ai_Gmail__get_thread mcp__claude_ai_Gmail__send_message ], nil ], [ @harness, %w[ mcp__web__fetch ], nil ], [ @harness, %w[ Bash ], nil ], [ @harness, %w[ mcp__claude_ai_Gmail ], nil ],
+      [ @harness, %w[ mcp__brain3__brain_read ], nil ], [ hermes, reads, nil ], [ @harness, reads, reads ], [ @harness, reads, Harness::Restriction::NO_TOOLS ] ].each do |harness, connectors, allowed|
+      refused = assert_raises(Harness::Refused, [ harness.slug, connectors, allowed ].inspect) do
+        Harness::Restriction.new(harness, prompt: "x", url: URL, work_dir: @work_dir, connectors:, allowed:)
+      end
+      assert_equal [ :connector_tools, I18n.t("harnesses.refusals.connector_tools") ], [ refused.reason, Harness::Kinds.message_for(refused) ]
+    end
+  end
+
   test "refuses a door run on an agent whose toolset would be Brain's whole" do
     @machine.install_program("hermes")
     harness = Harness.of("hermes").tap { it.mcp_registered = true }

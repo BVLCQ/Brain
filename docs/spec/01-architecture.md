@@ -208,6 +208,8 @@ and the usage fold do:
     starts is not, so a row no attempt names is an agent that started and never answered. The runner never starts inside
     a transaction, which would take the row back with it. `door.<name>` is no `Outbound` purpose: no call carries it,
     and no manifest declares it.
+  - What an agent asks its own connectors when it reads a source is not in the register, with the owner there or in a round
+    ([`07`](07-agents-and-pipeline.md) §5; no round does it before P4-13g): it is the agent's connection, and Brain sees none of it.
   - The register is read on **Privacidade** and, for a connection's doors, on **Conexões › Google** (the newest ten
     door runs), each page bounded with the agent and the approval read at once; and as the catalog command
     `settings.egress` (CLI and MCP), which answers the **100 newest rows, newest first**, never the register whole and

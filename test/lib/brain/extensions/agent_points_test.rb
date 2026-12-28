@@ -53,14 +53,16 @@ class Brain::Extensions::AgentPointsTest < ActiveSupport::TestCase
   end
 
   test "registers the kind it adds to Fontes: its words, each agent's read tools, how it is read and a signal of the closed list" do
-    source_kind "forno-log", read_tools: { "claude-code": %w[ mcp__claude_ai_Forno__list_events ] }, signal: "meeting_happened", on_change: true, quiet: true
+    source_kind "forno-log", read_tools: { "claude-code": %w[ mcp__claude_ai_Forno__list_events ] }, write_tools: %w[ create_event forno-acende ],
+      signal: "meeting_happened", on_change: true, quiet: true
 
     kind = @registry.entries(:source_kind).sole
     assert_equal [ "batches", "forno-log" ], [ kind.extension, kind.key ]
-    assert_equal({ **WORDS, read_tools: { "claude-code" => %w[ mcp__claude_ai_Forno__list_events ] }, signal: "meeting_happened", on_change: true, quiet: true },
+    assert_equal({ **WORDS, read_tools: { "claude-code" => %w[ mcp__claude_ai_Forno__list_events ] }, write_tools: %w[ create_event forno-acende ],
+      signal: "meeting_happened", on_change: true, quiet: true },
       kind.attributes)
     source_kind :forno_log
-    assert_equal [ {}, nil, false, false ], @registry.entries(:source_kind).last.attributes.values_at(:read_tools, :signal, :on_change, :quiet)
+    assert_equal [ {}, [], nil, false, false ], @registry.entries(:source_kind).last.attributes.values_at(:read_tools, :write_tools, :signal, :on_change, :quiet)
 
     assert_refused(:point_taken) { source_kind "forno-log" }
     assert_refused(:point_taken) { points_for("rolls").source_kind "forno-log", **WORDS }
@@ -82,6 +84,26 @@ class Brain::Extensions::AgentPointsTest < ActiveSupport::TestCase
       push commit transfer reset get_and_label search_and_copy run_query list-then-purge getThreadAndMark get__delete list_everything_sql
       thread everything ].each do |tool|
       assert_refused(:read_tool_writes, tool) { source_kind :forno_log, read_tools: { "claude-code" => [ "mcp__claude_ai_Forno__#{tool}" ] } }
+    end
+    assert_empty @registry.entries(:source_kind)
+  end
+
+  test "tells the tool that reads whatever address it is given from the one that reads what is in its connector" do
+    %w[ fetch get download read view show web_fetch fetch_url readUrl search_web get_website browser_view fetch-http ].each do |tool|
+      assert Brain::Extensions::ReadTool.anywhere?("mcp__web__#{tool}"), tool
+    end
+    %w[ get_thread search_threads search list_events download_file_content getJiraIssue getConfluencePage slack_read_channel query_granola_meetings ].each do |tool|
+      assert_not Brain::Extensions::ReadTool.anywhere?("mcp__web__#{tool}"), tool
+    end
+  end
+
+  test "refuses, on the list of what writes, a name that reads, one with its server, a pattern, one of Brain's and a list that is not one" do
+    [ "get_thread", "mcp__claude_ai_Forno__create_event", "mcp__*", "*", "create_*", "brain_tasks", "Brain_Tasks", "create event", "create_event\n", "", nil, 7,
+      *BrainMcp::Group::READ_TOOLS, "Process" ].each do |tool|
+      assert_refused(:write_tool_invalid, tool.inspect) { source_kind :forno_log, write_tools: [ tool ] }
+    end
+    [ nil, "create_event", { "claude-code" => %w[ create_event ] }, %w[ create_event create_event ] ].each do |wrong|
+      assert_refused(:point_invalid, wrong.inspect) { source_kind :forno_log, write_tools: wrong }
     end
     assert_empty @registry.entries(:source_kind)
   end

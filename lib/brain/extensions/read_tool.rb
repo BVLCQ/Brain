@@ -21,6 +21,14 @@ module Brain
         unarchive unblock undo unfollow uninstall unlabel unlock unmark unmute unpin unshare unstar unsubscribe
         untrash update upload upsert vote watch wipe write ].to_set.freeze
 
+      # What says that a tool reads any address it is given, and not what is in its connector (`fetch_url`, `web_fetch`).
+      ADDRESSES = %w[ browser html http https internet uri url urls web webpage website ].freeze
+      # The verbs that, alone, say no more than that (`fetch`).
+      TAKES = %w[ download fetch get read show view ].freeze
+
+      # A tool's own name, with no server before it, as an extension lists the ones of its connector that write.
+      OWN_NAME = /\A(?!brain_|mcp__)[A-Za-z][A-Za-z0-9_-]{0,63}\z/i
+
       # Why the name is refused, or nil when it reads.
       def self.refusal(name)
         if !name.is_a?(String) || !Manifest::TOOL.match?(name) then :read_tool_invalid
@@ -30,11 +38,28 @@ module Brain
         end
       end
 
+      # Whether a round may be handed it, with nobody there: it reads, and reads what is in its connector.
+      def self.for_round?(name) = refusal(name).nil? && !anywhere?(name)
+
+      # Whether the name says that it reads any address, by which what the agent knows could go to anyone.
+      def self.anywhere?(name)
+        words = words_of(name[FORM, :tool])
+        words.intersect?(ADDRESSES) || (words - TAKES).empty?
+      end
+
+      # Whether it may stand on the list of tools that write, which a round is refused on any server: a name that reads there is a
+      # slip, and one of Brain's own would take Brain's tool from every such round (`process`).
+      def self.writes?(name)
+        name.is_a?(String) && OWN_NAME.match?(name) && !reads?(name) && BrainMcp::Group::READ_TOOLS.exclude?(name.downcase)
+      end
+
       # Every word of the tool is judged, however they are joined; its server's name is not (`mcp__post_office__get_letter`).
       def self.reads?(tool)
-        words = tool.underscore.split("_")
+        words = words_of(tool)
         words.intersect?(READS) && words.none? { ACTS.include?(it) }
       end
+
+      def self.words_of(tool) = tool.underscore.split("_")
     end
   end
 end

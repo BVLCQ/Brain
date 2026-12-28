@@ -195,9 +195,17 @@ class Question < ApplicationRecord
 
   # Whether \"Responder e retomar\" can resume the agent (spec/07 §4, the P0-06 matrix): the question's run is one of
   # Brain's whose agent gave a session, and that agent is connected and can be restricted. Anything else keeps the step-0
-  # outcome: the agent applies the answer on its next round.
+  # outcome: the agent applies the answer on its next round. So does a question of a round that read others' text.
   def resumable?
-    (record = run_record) && record.session.present? && (agent = record.harness) && agent.connected? && agent.agent.restrictable?
+    !from_reading? && (record = run_record) && record.session.present? && (agent = record.harness) && agent.connected? && agent.agent.restrictable?
+  end
+
+  # Whether a round that read by his connectors asked it (AutoSync::Connectors): by the run it names, and by the round whose token asked,
+  # since the agent writes the first. The session, or the question itself, may hold an order somebody else wrote, and a resume has the
+  # agent's own token, which may relay him, and his allow rules (ADR-0019 item 45).
+  def from_reading?
+    asked_by = events.where(action: "question_asked").order(:id).pick(:actor_name).to_s[/\brun-(\d+)\z/, 1]
+    [ run_record, (Run.find_by(id: asked_by) if asked_by) ].compact.any? { it.connectors.any? }
   end
 
   # What keeps the agent's session from being resumed now, in words, or nil: a resume of it at work, whatever the question.
@@ -208,6 +216,7 @@ class Question < ApplicationRecord
   # The refusal `resume` raises when the question cannot be resumed, in the owner's words.
   def refuse_resumable(verb)
     refuse_to(verb, :not_resumable, status:) unless status.in?(%w[ aberta respondida ])
+    refuse_to(verb, :from_reading) if from_reading?
     refuse_to(verb, :no_session) unless resumable?
   end
 

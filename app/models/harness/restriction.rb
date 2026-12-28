@@ -12,6 +12,12 @@
 # - Hermes: `chat -Q --oneshot --ignore-rules -t mcp-brain3 -q <prompt>`, the toolset of Brain's server alone, and
 #   `--resume <id>`. Its server is the one Conectar registered in its config (P4-08).
 #
+# A round that reads by his connectors (`connectors`, Q-70 B; AutoSync::Connectors, off until P4-13g) is Claude Code's alone, and
+# the one run without `--strict-mcp-config`, which hides them. In its place `--setting-sources=` keeps his own settings out, with
+# the permissions he gave for when he is there; `--allowedTools` is Brain's tools and those read tools, with no allow rule; and
+# `--disallowedTools` refuses the tools known to write, which beats any permission. That the second does what its
+# documentation says, and that the connectors still come, nobody has seen yet.
+#
 # Whose token the agent reaches Brain with: the harness's own (its token file, Harness::TokenFile), or, for an Auto-sync
 # round, the round's `unattended` token in a file of Brain's inside the working folder (`token_file`), which goes with it.
 # The owner's token is never handed to a round. A door's run, like one with no tool, reaches no Brain at all (`apart?`).
@@ -46,16 +52,23 @@ class Harness::Restriction
   NO_TOOLS = :none
   NO_HOOKS = JSON.generate(disableAllHooks: true).freeze
 
+  # What publishes and comes with Claude Code with nobody having added it: its artifacts, which load even under the strict flag,
+  # and Claude Docs. A deny rule may name a whole server.
+  PUBLISHERS = %w[ mcp__claude-artifacts__* mcp__claude_ai_Claude_Docs__* ].freeze
+
   attr_reader :harness, :prompt, :session, :work_dir, :url, :token_file
 
   # `session` is the id a former run learned (`--resume`); nil starts a session. `token_file` is the file Brain's server
   # reads the agent's token from; nil is the harness's own. `allowed` is the tool list a door run hands the agent
   # (P4-12, spec/06 §2: only that door's tools); nil is Brain's own tool list, what every run but a door's gets.
-  def initialize(harness, prompt:, url:, work_dir:, session: nil, token_file: nil, allowed: nil)
+  # `connectors` are the read tools of his own connectors, beside Brain's: a run with tools of its own takes none, and each is
+  # judged here again.
+  def initialize(harness, prompt:, url:, work_dir:, session: nil, token_file: nil, allowed: nil, connectors: [])
     raise Harness::Refused.new(:cannot_restrict) unless harness.agent.restrictable?
     raise Harness::Refused.new(:not_connected) unless harness.connected?
     raise Harness::Refused.new(:session_invalid) if session.present? && !SESSION.match?(session.to_s)
     raise Harness::Refused.new(:door_tools) if allowed.is_a?(Array) && allowed.blank?
+    raise Harness::Refused.new(:connector_tools) unless connectors.empty? || (allowed.nil? && harness.agent.toolless? && connectors.all? { Brain::Extensions::ReadTool.for_round?(it) })
 
     @harness, @url, @work_dir = harness, url, work_dir
     @prompt = prompt.to_s
@@ -64,7 +77,7 @@ class Harness::Restriction
     raise Harness::Refused.new(:door_unsupported) if allowed.is_a?(Array) && !harness.agent.toolless?
     @session = session.presence
     @token_file = token_file&.to_s
-    @allowed = allowed
+    @allowed, @connectors = allowed, connectors
   end
 
   # The agent's program, by its absolute path, on the PATH Brain reads; nil when it is not on this machine.
@@ -81,8 +94,8 @@ class Harness::Restriction
     program = executable or raise Harness::Refused.new(:program_missing)
 
     case harness.agent_kind
-    when "claude-code" then [ program, "-p", prompt, "--output-format", "json", "--strict-mcp-config", "--mcp-config", config_path,
-      "--tools", "", *allowed_flags, *hook_flags, "--permission-mode", "dontAsk", *resume_flags ]
+    when "claude-code" then [ program, "-p", prompt, "--output-format", "json", *server_flags, "--mcp-config", config_path,
+      "--tools", "", *allowed_flags, *refused_flags, *hook_flags, "--permission-mode", "dontAsk", *resume_flags ]
     when "hermes" then [ program, "chat", "-Q", "--oneshot", "--ignore-rules", "-t", "mcp-#{Harness::Registration::NAME}", *resume_flags, "-q", prompt ]
     end
   end
@@ -103,7 +116,8 @@ class Harness::Restriction
   # (spec/06 §2: only that door's tools). `NO_TOOLS` (P6-01a): the flag is omitted whole, so `dontAsk` denies every
   # call. Every other restricted run: Brain's tools by their MCP names, and the harness's allow rules
   # (Harness::RulesFile). A door is never among them: a restricted run never applies one (spec/07 §5), and the
-  # opportunity door's closing tool is never in an unattended allow-list.
+  # opportunity door's closing tool is never in an unattended allow-list. A run that reads by his connectors leaves the allow
+  # rules out: under the strict flag one that names a connector's tool reaches nothing, and here it would, whatever Fontes says.
   def allowed_tools
     if toolless?
       []
@@ -114,12 +128,18 @@ class Harness::Restriction
       tools
     else
       tools = BrainMcp::Group.all.map(&:name) + BrainMcp::Group::READ_TOOLS - %w[ brain_doors ]
-      tools.map { "mcp__#{Harness::Registration::NAME}__#{it}" } + harness.allow_rules
+      tools.map { "mcp__#{Harness::Registration::NAME}__#{it}" } + (reading? ? @connectors : harness.allow_rules)
     end
+  end
+
+  # What a run that reads by his connectors is refused by name, on whatever server it is.
+  def refused_tools
+    reading? ? Source::Kind.write_tools.map { "mcp__*__#{it}" } + PUBLISHERS : []
   end
 
   private
     def toolless? = @allowed == NO_TOOLS
+    def reading? = @connectors.any?
 
     # A run that never reaches Brain: one with no tool, and a door's. What a door's agent did is read from its answer
     # (Doors::Attempt), so Brain's server would only give an agent that reads the owner's Drive a way into his records, and
@@ -131,8 +151,17 @@ class Harness::Restriction
       Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: file)
     end
 
+    def server_flags
+      reading? ? [ "--setting-sources=" ] : [ "--strict-mcp-config" ]
+    end
+
+    def refused_flags
+      reading? ? [ "--disallowedTools", *refused_tools ] : []
+    end
+
+    # His hooks are commands of his shell, and Brain's own answers with his memory: neither runs beside what others wrote.
     def hook_flags
-      apart? ? [ "--settings", NO_HOOKS ] : []
+      apart? || reading? ? [ "--settings", NO_HOOKS ] : []
     end
 
     def resume_flags

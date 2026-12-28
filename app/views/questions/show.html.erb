@@ -234,5 +234,5 @@
     <% end %>
   </div>
 
-  <p class="mt-2 text-xs text-muted" data-note><%= @resumable ? t(".note_resume") : t(".note") %></p>
+  <p class="mt-2 text-xs text-muted" data-note><%= @resumable ? t(".note_resume") : t(@from_reading ? ".note_reading" : ".note") %></p>
 </div>

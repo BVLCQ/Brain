@@ -30,6 +30,7 @@ class QuestionsController < ApplicationController
     @next_item = page.next_item
     @events = page.events
     @resumable = page.resumable?
+    @from_reading = @question.from_reading?
     @resume_run = page.resume_run
   end
 

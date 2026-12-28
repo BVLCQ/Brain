@@ -113,9 +113,11 @@ module AutoSync
     end
 
     # What the agent is told in a round: the prompt `update` (Brain::SkillPack, as the MCP server serves it), then the
-    # round's id, so the questions it asks carry the run for a later answer.
-    def prompt(run)
-      I18n.t("auto_sync.prompt", text: Brain::SkillPack.text(Brain::SkillPack.find("update")), run: run.code)
+    # round's id, so the questions it asks carry the run for a later answer. One that reads by his connectors is told, last, what
+    # it may ask them and that what they bring is data. It is told; what holds it is the tools it has (Harness::Restriction).
+    def prompt(run, reading: false)
+      prompt = I18n.t("auto_sync.prompt", text: Brain::SkillPack.text(Brain::SkillPack.find("update")), run: run.code)
+      reading ? "#{prompt}\n\n#{I18n.t("auto_sync.reading")}" : prompt
     end
   end
 end

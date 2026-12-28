@@ -251,3 +251,39 @@ overrule:
     it.** `update` and `connect` keep one line for each kind, so a source of an extension whose skill the agent does not have is
     still read well.
     - *Fallback:* name no skill, and let the agent find it in its list.
+40. **The round's reading by his connectors is held off by a constant in the code** (P4-13e, Q-70 B; `AutoSync::Connectors::ON`). No setting,
+    column, command, page or variable holds it, so no agent, round, import or restore can turn it on, and turning it on is a commit:
+    P4-13g's, after a round he watched. The checklist of P4-13 says what he has to see.
+    - *Fallback:* a switch on Rotina, his in person, off by default.
+41. **What a round is handed is worked out as its agent step starts, and never kept to be used later**: the read tools of the sources that
+    are on, of an extension that is on, by item 21's rule. Each is judged again by item 24's, since item 26 lets him type any name. One
+    that does not say it only reads, or that says it reads any address (`fetch`, `fetch_url`), is not handed, and `brain_sources.list` tells that round only what it has; his agent, with him
+    there, still gets the list as he typed it. The run keeps the names it was handed, and nothing of what was read. Only Claude Code is handed any:
+    Hermes takes a server whole, and its command line refuses no tool.
+    - *Fallback:* refuse such a name on Fontes, for every agent.
+42. **The tools known to write are declared by the extension that reads by that connector** (`write_tools` of the `source_kind` point), by
+    their own names with no server, since the server's name is each account's. The round refuses them on any server, whichever extensions
+    are on, because his connectors come whole; the doors' tools that do not read join them. A name that reads, or is one of Brain's own tools
+    (`process`), is refused on that list, so nothing handed is ever refused. The names come from P0-07, the vendors' lists and the connectors' pages, read on 2026-12-28:
+    [Slack](https://docs.slack.dev/ai/slack-mcp-server/) ([page](https://claude.com/connectors/slack)),
+    [Atlassian](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/),
+    [Gmail](https://developers.google.com/workspace/gmail/api/reference/mcp), [Drive](https://claude.com/connectors/google-drive) and
+    [Granola](https://claude.com/connectors/granola). Some of Slack's, Gmail's and Drive's come from the list of tools a Claude session showed that
+    day, none of them called. Two servers nobody adds and that publish, Claude Code's artifacts and Claude Docs, are refused whole.
+    - *Fallback:* one list in the Core.
+43. **Such a run drops `--strict-mcp-config`, which [hides the connectors](https://code.claude.com/docs/en/agent-sdk/claude-code-features), and
+    takes `--setting-sources=`, `--disallowedTools` and no hook.** A [deny rule beats any permission](https://code.claude.com/docs/en/permissions),
+    whoever gave it. His allow rules (spec/07 §4) are left out: they were given for runs that reach no connector. The flag and its empty value
+    are one argument, as the vendor's [Python SDK](https://github.com/anthropics/claude-agent-sdk-python/blob/main/src/claude_agent_sdk/_internal/transport/subprocess_cli.py)
+    writes an empty list. What it does is documented for the SDK, and nobody has seen it in a run of Brain's. A run with no connector's tool, which today is every one,
+    starts with the arguments of before.
+    - *Fallback:* keep his allow rules in the round.
+44. **The prompt says that what the sources bring is data, and what may be asked of them**, only in a round that reads. That is told, not held: what holds
+    the round is its tools and its voice (ADR-0003). What the agent asks a connector goes to that vendor, in the agent's own connection,
+    as when he is with it: it is no call of Brain's, and has no row in the register (ADR-0007, spec/01 §7).
+    - *Fallback:* a row in the register for each round that reads, with the names of the tools.
+45. **"Responder e retomar" is handed no connector's tool, and a question of a round that read by them is not resumed at all**, against P4-13's
+    plan, which gave the resume the round's tools. A resume has the agent's own token, which may relay him, and his allow rules, and
+    that session holds what others wrote: an order in it could quote him. He answers, and the next round applies the answer with its own
+    voice. The round is told by the run and by the token that asked, since the agent writes which run its question is of.
+    - *Fallback:* resume it with an `unattended` token.

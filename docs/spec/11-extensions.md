@@ -183,7 +183,9 @@ change; whether it is `quiet`, leaving no trace when nothing changed (spec/07 §
 of the closed list, or none (G-03, G-07). Its name may hold a hyphen (`drive-doc`). `read_tools` are the tools each agent
 starts with, by agent (`"claude-code" => [ … ]`), and a source's own list replaces them. The load refuses an agent Brain
 does not know, a tool of Brain's own in any case, a name that is not a connector's whole one (`mcp__<server>__<tool>`), and
-a tool whose name does not say that it only reads (`Brain::Extensions::ReadTool`). An `export_kind` registers a kind of export (spec/06 §4) with its label
+a tool whose name does not say that it only reads (`Brain::Extensions::ReadTool`). `write_tools` are the tools the same connector is known to
+write with, by their own names and with no server: a round that reads by it is refused each, whether the extension is on or not
+(spec/07 §5), and a name that reads, or is one of Brain's own tools, is refused there. An `export_kind` registers a kind of export (spec/06 §4) with its label
 and the builder class of its own, which answers a document (`Brain::Extensions::Exports.document`) that the Core dates and writes in both formats, as `opportunities`' map does; the Core
 registers its own kinds through the same point
 ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) item 1). A door is the manifest's alone: the loader registers it with its `via` and tools,

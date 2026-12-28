@@ -228,6 +228,15 @@ class Run < ApplicationRecord
     update!(arguments: arguments.merge("harness" => harness.id))
   end
 
+  # Keeps the names of the read tools of his connectors the agent was handed (AutoSync::Connectors), and nothing of what they
+  # read. A start that hands none takes none off: what this run asked may still come from what it read before (Question#resumable?).
+  # The run's own bookkeeping (record_session).
+  def record_connectors(tools)
+    update!(arguments: arguments.merge("connectors" => connectors | tools)) if tools.any?
+  end
+
+  def connectors = arguments["connectors"].to_a
+
   # Keeps what the agent step's accounting read (AutoSync::Reading): the keys it pulled and the ones it missed, so
   # Saúde words the round that read nothing by what it missed. The run's own bookkeeping (record_session).
   def record_reading(pulled:, missed:)

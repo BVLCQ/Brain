@@ -313,19 +313,22 @@ module Brain
 
       # A kind on Fontes (G-03, N-02), with three keys of the extension's locale: its name, a hint of what to read in it and
       # a sample of what would arrive (the setup wizard's). `read_tools` are the tools each agent starts with, by the agent
-      # (`"claude-code" => [ … ]`), judged by ReadTool: a source's own list replaces them. `on_change` says it is read when it
+      # (`"claude-code" => [ … ]`), judged by ReadTool: a source's own list replaces them. `write_tools` are the tools of the same
+      # connector known to write, by their own names: a round that reads by it is refused each (Q-70). `on_change` says it is read when it
       # changes instead of by window (spec/07 §7), `quiet` that a read with nothing new leaves no report, so a round never
       # names it as unread, and `signal` the hard signal it feeds, one of the closed list (G-07). Its name is never
       # another extension's kind (R13): the Core has none.
-      def source_kind(key, label:, target_hint:, sample:, read_tools: {}, signal: nil, on_change: false, quiet: false)
+      def source_kind(key, label:, target_hint:, sample:, read_tools: {}, write_tools: [], signal: nil, on_change: false, quiet: false)
         unless SOURCE_KIND.match?(key.to_s) && [ label, target_hint, sample ].all? { LOCALE_KEY.match?(it.to_s) } && tools_by_agent?(read_tools) &&
             (signal.nil? || ::Evidence::KINDS.include?(signal.to_s)) && [ on_change, quiet ].all? { it.in?([ true, false ]) }
           refuse :point_invalid, field: "source_kind", key: key.to_s, point: point_name(:source_kind)
         end
         refuse_read_tools key, read_tools
+        refuse_write_tools key, write_tools
 
         register :source_kind, key.to_s, label: label.to_s, target_hint: target_hint.to_s, sample: sample.to_s,
-          read_tools: read_tools.to_h { |agent, tools| [ agent.to_s, tools.dup.freeze ] }.freeze, signal: signal&.to_s, on_change:, quiet:
+          read_tools: read_tools.to_h { |agent, tools| [ agent.to_s, tools.dup.freeze ] }.freeze, write_tools: write_tools.dup.freeze,
+          signal: signal&.to_s, on_change:, quiet:
       end
 
       # A kind of export (spec/06 §4): its label in the extension's locale and the class of its own that builds it.
@@ -432,6 +435,15 @@ module Brain
                 refuse reason, field: "read_tools", key: key.to_s, tool: name.to_s
               end
             end
+          end
+        end
+
+        # Each by its own name, with no server: a round refuses it on any (Harness::Restriction).
+        def refuse_write_tools(key, names)
+          refuse :point_invalid, field: "source_kind", key: key.to_s, point: point_name(:source_kind) unless names.is_a?(Array) && names.uniq.size == names.size
+
+          names.each do |name|
+            refuse :write_tool_invalid, field: "write_tools", key: key.to_s, tool: name.to_s unless ReadTool.writes?(name)
           end
         end
 

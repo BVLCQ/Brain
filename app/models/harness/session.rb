@@ -38,9 +38,11 @@ class Harness::Session
     #
     # `lock` is an open file somebody holds a lock on: the agent holds it too, so whoever looks for the lock knows of an agent that went on
     # working after the Brain that started it died, which nothing else tells.
-    def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil, lock: nil)
+    #
+    # `connectors` are the read tools of his own connectors a round hands the agent (AutoSync::Connectors); none is today's run.
+    def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil, connectors: [], lock: nil)
       work_dir = Harness.machine.work_dir
-      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token), allowed: tools)
+      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token), allowed: tools, connectors:)
 
       begin
         restriction.write_config

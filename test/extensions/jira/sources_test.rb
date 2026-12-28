@@ -12,6 +12,13 @@ class Jira::SourcesTest < ActiveSupport::TestCase
     assert kind.toolless?
   end
 
+  test "names what its connector is known to write with, Confluence and the rest of its server too, for a round to be refused" do
+    writes = Source::Kind.find("jira").write_tools
+
+    %w[ createJiraIssue editJiraIssue transitionJiraIssue addOrEditJiraIssueComment addCommentToJiraIssue deleteJiraIssue executeWrite executeDestructive
+      updateConfluenceContent mergeBitbucketRepoPullRequest ].each { assert_includes writes, it }
+  end
+
   test "declares no door, no host and no routine" do
     manifest = Brain::Extensions.registry.manifest("jira")
 

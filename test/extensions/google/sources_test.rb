@@ -18,6 +18,18 @@ class Google::SourcesTest < ActiveSupport::TestCase
     end
   end
 
+  test "names what its connectors are known to write with, its doors' own writing tools among them, on or off" do
+    kinds = Source::Kind.all.select { it.extension == "google" }.index_by(&:key)
+    doors = Brain::Extensions.registry.entries(:door).flat_map { it.attributes[:tools].to_a }.map { it.split("__").last }.reject { Brain::Extensions::ReadTool.reads?(it) }
+
+    %w[ send_message reply forward create_draft trash_thread create_filter ].each { assert_includes kinds["gmail"].write_tools, it }
+    assert_equal %w[ create_event update_event delete_event respond_to_event ], kinds["gcal"].write_tools
+    assert_equal [ *kinds["drive"].write_tools, "update_doc" ], kinds["drive-doc"].write_tools
+    turn_off "google"
+    assert_empty doors - Source::Kind.write_tools
+    assert_empty kinds.values.flat_map(&:write_tools) - Source::Kind.write_tools
+  end
+
   test "names no read tool that is one of its doors' writing ones" do
     doors = Brain::Extensions.registry.manifest("google").doors.values.flat_map { it["tools"] }
     reads = Source::Kind.all.select { it.extension == "google" }.flat_map { it.tools_for("claude-code") }

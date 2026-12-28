@@ -9,7 +9,8 @@
 # `asked`); the failures are its kind's.
 #
 # With `tools: Harness::Restriction::NO_TOOLS` the agent only answers: the prompt has all it may read, no token is made, it can
-# call nothing, and a tool it asked for anyway is no question for the owner.
+# call nothing, and a tool it asked for anyway is no question for the owner. `connectors` are the read tools of his own connectors,
+# which only a round hands over (AutoSync::Agent): the inbox's step and the setup's never do.
 class Harness::AgentStep
   # Why no agent can run now, or nil when one can: nothing connected, or the first connected one Brain cannot restrict, with
   # its own reason.
@@ -45,14 +46,14 @@ class Harness::AgentStep
 
   # Runs the agent on `prompt`. Once it exited cleanly and left no question, the block judges what it did, and its words
   # are the step's; it is given the session's result, for a step whose work is the answer itself.
-  def perform(prompt, tools: nil)
+  def perform(prompt, tools: nil, connectors: [])
     harness = self.class.agent(tools:) or raise Run::Warning, I18n.t("#{@scope}.unavailable", reason: self.class.unavailable_reason(tools:))
 
     toolless = tools == Harness::Restriction::NO_TOOLS
     token = AccessToken.issue_run(name: signer, expires_at: AccessToken::RUN_LIFETIME.from_now) unless toolless
     begin
       @run.record_harness(harness)
-      result = Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, token: token&.token, run: @run, tools:)
+      result = Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, token: token&.token, run: @run, tools:, connectors:)
       raise Run::Failure, failure_of(result, harness) unless result.ok
 
       @run.record_session(result.session)

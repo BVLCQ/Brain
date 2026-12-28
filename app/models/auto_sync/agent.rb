@@ -2,11 +2,15 @@
 # runs the prompt `update`, with the round's own `unattended` token (Harness::AgentStep, which says how it starts, what it
 # leaves on record and how it fails). The round itself never answers a question the agent left. What the run read is the
 # step's own report (AutoSync::Reading, spec/07 §5): a clean exit that pulled nothing from any enabled source fails the
-# step, and Saúde repeats it in plain words. With no agent available every other step runs (G-06).
+# step, and Saúde repeats it in plain words. The read tools of his connectors (AutoSync::Connectors) are worked out here, as
+# the step starts, so what he turned off while the round waited is out of it. With no agent available every other step
+# runs (G-06).
 module AutoSync::Agent
   class << self
     def run(run)
-      Harness::AgentStep.new(run, scope: "auto_sync.agent").perform(AutoSync.prompt(run)) { judge_reading(run) }
+      connectors = AutoSync::Connectors.tools_for(AutoSync.agent)
+      run.record_connectors(connectors)
+      Harness::AgentStep.new(run, scope: "auto_sync.agent").perform(AutoSync.prompt(run, reading: connectors.any?), connectors:) { judge_reading(run) }
     end
 
     private

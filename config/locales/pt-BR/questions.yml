@@ -14,6 +14,7 @@ pt-BR:
       not_resumable: "%{action}: %{code} está '%{status}': só pergunta aberta ou respondida pode ser retomada"
       resuming: "O agente já está retomando esta conversa com uma resposta sua: espere ele terminar."
       no_session: "%{action}: %{code} não tem uma sessão do agente para retomar; o agente aplica a resposta na próxima rodada"
+      from_reading: "%{action}: %{code} veio de uma rodada que leu mensagens e documentos de outras pessoas, e essa conversa não se retoma: responda, e o agente aplica a resposta na próxima rodada"
     resumptions:
       create:
         started: "%{code} respondida. O %{agent} retoma a sessão e aplica a resposta; o andamento fica na página da pergunta."
@@ -23,6 +24,7 @@ pt-BR:
     resume:
       prompt: "O dono está presente e acabou de responder, na Revisão do Brain, a pergunta %{code}: \"%{question}\". A resposta dele: \"%{answer}\". Id desta rodada: %{run}. Aplique a resposta agora com as ferramentas do Brain e registre como aplicou com brain_review.applied (how: o que você fez). Depois, aplique as outras perguntas respondidas que brain_review.queue listar, como no passo 0 de toda rodada, registrando cada uma. Uma dúvida nova vira brain_review.ask, com run %{run}. Você nunca responde uma pergunta nem aprova nada no lugar do dono: numa retomada você só aplica o que ele disse."
     show:
+      note_reading: "Esta pergunta veio de uma rodada que leu mensagens e documentos de outras pessoas, então a conversa não se retoma. Responda aqui: o agente aplica a resposta na próxima rodada e grava como aplicou. Se ela pedir um ato que é só seu, faça você mesmo no Brain."
       resumed: "Retomou a sessão · aplicando"
       resumed_applied: "Retomou a sessão e aplicou"
       resumed_text: "O agente retomou a sessão com a sua resposta e aplica agora; o que fez fica registrado em Atividade."

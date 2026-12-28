@@ -12,6 +12,10 @@ class Granola::SourcesTest < ActiveSupport::TestCase
     assert kind.toolless?
   end
 
+  test "names what its connector is known to write with, for a round to be refused" do
+    %w[ update_private_notes update_summary create_folder sign_out ].each { assert_includes Source::Kind.find("granola").write_tools, it }
+  end
+
   test "declares no door, no host and no routine" do
     manifest = Brain::Extensions.registry.manifest("granola")
 
