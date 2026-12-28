@@ -99,7 +99,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   `undoes_event_id`, so "undone" is derived and never stored.
   - **The undo registry.** Each model declares every verb it records, next to the method, with its class
     ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)) and its inverse:
-    `acts :closed, as: :autonomous, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }`.
+    `acts :closed, as: :autonomous, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, as: status_before(event), **provenance) }`.
     An autonomous change, an owner act or a door declares its inverse or `irreversible:` with a reason (the
     declaration refuses otherwise); a fact may declare its inverse. `test/static/undo_declared_test.rb` reads every
     `track_event` verb of `app/models` and fails on one without its declaration.
@@ -220,7 +220,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     `edit`. A deliverable brings its project; a project given beside it must be the same one (a validation keeps it
     so). Moving a task to another project, or out of the plan, takes it off a deliverable of another project.
   - Statuses are Brain 2's: `aberta`, `fazendo` and `aguardando` are set by `edit`; `fechada` and `descartada` come
-    only from `close` and `drop`, and `reopen` goes back to `aberta`.
+    only from `close` and `drop`, and `reopen` goes back to `aberta`. The undo of a close, a drop or a merge goes back to
+    the status the task had, which their events keep (P3-16).
 - The concerns are `Task::Closeable` (`has_one :closure`: how, defaulting to "concluída", outcome and `closed_on`),
   `Task::Droppable` (reason, and the task it duplicates), `Task::Reopenable` (reason; forgets the closure, the drop
   reason and `duplicate_of`, which the history keeps), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving` (people, through

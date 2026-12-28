@@ -4,7 +4,7 @@ module Task::Droppable
   extend ActiveSupport::Concern
 
   included do
-    acts :dropped, as: :owner_act, decided: true, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+    acts :dropped, as: :owner_act, decided: true, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, as: status_before(event), **provenance) }
   end
 
   def drop(reason:, duplicate_of: nil, prov: nil, source: nil, occurred_on: nil, verdict: nil)

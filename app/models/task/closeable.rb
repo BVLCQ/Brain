@@ -19,7 +19,7 @@ module Task::Closeable
 
   included do
     acts :closed, as: :autonomous, undo: ->(event, **provenance) {
-      reopen(reason: event.undo_reason, **provenance)
+      reopen(reason: event.undo_reason, as: status_before(event), **provenance)
       take_back_win(event, **provenance)
     }
 

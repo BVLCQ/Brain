@@ -161,7 +161,8 @@ module Task::Duplicable
       keep.notes.where(body: merging["note"]).order(:id).last&.destroy!
 
       keep.track_event :unmerged, prov:, source:, occurred_on:, particulars: { from: code, restored:, kept: }.compact_blank
-      reopen reason: reason.presence || I18n.t("tasks.duplicates.unmerged_reason", code: keep.code), prov:, source:, occurred_on:
+      reopen reason: reason.presence || I18n.t("tasks.duplicates.unmerged_reason", code: keep.code),
+        as: status_before(events.where(action: "task_dropped").order(:id).last), prov:, source:, occurred_on:
     end
   end
 

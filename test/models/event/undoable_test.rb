@@ -5,11 +5,16 @@ require "test_helper"
 class Event::UndoableTest < ActiveSupport::TestCase
   include TaskTestHelper
 
-  # change => [ the record, the change ]. The undone event is the change's last on the record.
+  # change => [ the record, the change, the event to undo ]. The undone event is the change's last on the record, but where it names one.
   CHANGES = {
     edit: [ -> { tasks(:forno) }, ->(task) { task.edit(title: "Outro", priority: "baixa", list: "watching", owner: "marina-demo") } ],
     close: [ -> { tasks(:forno) }, ->(task) { task.close(how: "feito", outcome: "forno a 250 °C") } ],
     drop: [ -> { tasks(:forno) }, ->(task) { task.drop(reason: "não precisa") } ],
+    # A task he was doing, or waiting on, is that again (P3-16).
+    close_doing: [ -> { tasks(:cardapio) }, ->(task) { task.close(how: "feito") } ],
+    close_waiting: [ -> { tasks(:orcamento_forno) }, ->(task) { task.close(how: "feito") } ],
+    drop_doing: [ -> { tasks(:cardapio) }, ->(task) { task.drop(reason: "não precisa") } ],
+    merge_doing: [ -> { tasks(:cardapio) }, ->(task) { task.merge(into: tasks(:forno)) }, -> { tasks(:forno).events.find_by!(action: "task_merged") } ],
     reopen_dropped: [ -> { tasks(:vitrine) }, ->(task) { task.reopen(reason: "voltou") } ],
     park: [ -> { tasks(:forno) }, ->(task) { task.park } ],
     unpark: [ -> { tasks(:centeio) }, ->(task) { task.unpark } ],
@@ -30,13 +35,13 @@ class Event::UndoableTest < ActiveSupport::TestCase
     reclassify: [ -> { originals(:manual_forno) }, ->(original) { original.reclassify(kind: "misc", reference: false) } ]
   }.freeze
 
-  CHANGES.each do |name, (record, change)|
+  CHANGES.each do |name, (record, change, event)|
     test "undoes #{name} with its inverse" do
       record = instance_exec(&record)
       before = state_of(record)
 
       acting_as(:owner) { instance_exec(record, &change) }
-      done = record.events.order(:id).last
+      done = event ? instance_exec(&event) : record.events.order(:id).last
       assert_not_equal before, state_of(record.reload), "#{name} changed nothing"
 
       undoing = acting_as(:owner) { done.undo }
