@@ -436,7 +436,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
 uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. The rest of this
-section is parts d to f.
+section is parts e to g.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
@@ -448,6 +448,11 @@ puts in the trash the one Brain made, as it left it.
   When Brain was sent to write and no look read the text since, an empty one may be one he emptied: only the revision of before the writing says that nothing went in. Otherwise the gate, of the text and of Desfazer, says that nobody knows (`unsettled`).
 - **A link of his.** A `one-pager` link counts by the Drive file it certainly points at, however its address is written (`DocLink::Ref`). One that is not on Drive (a path, a page) keeps none from being made, and the page names it.
 - **What does not fit** in one request to the agent (24,000 characters with the instructions, or 25,000 as a Windows command line writes it, each quotation mark counting twice) is refused before his yes. Nothing is cut.
+- **The Resumo in step** (P6-06d, ADR-0034 items 9 to 11). `opportunity_drive.page_sync` (Atualizar o Resumo) puts what Brain has now in the lines that changed, the title included, each time with his yes to those lines, before and after. It is offered for
+  the one Brain created and wrote, and writes only inside the ranges it named that the look finds as it left them (`replaceNamedRangeContent`, by the revision just read). A line somebody edited, moved, unmarked or commented on is his: nothing is written, and the outcome names it and says why. One that reads what Brain has now already is left alone, and the others go.
+  All the lines he approved go, or none. When none changed it is Conferir o Resumo, which only looks. After half a writing, or one nobody could check, the outcome says of each line what became of it. This has no Desfazer, and the gate says so. Nothing of it happens by itself (Q-125).
+- **When the two disagree**, the page names each line that is his, why, and what Brain has for it, and what he can do. Of the problem and the suggestion it asks which counts: he puts Brain's text in the document, or corrects the opportunity. The lines Brain builds from the fields he corrects there, or leaves as they are. Once a look finds that the two agree, the line is kept in step again,
+  unless its mark is gone: that one he keeps by hand. Brain overwrites neither.
 - **An agent that relays him** sends the text and his words; with no digest, or another's, the refusal brings the whole text that would go (`shows`) and its `digest`, to show him.
 - **Its sources.** Once it is seen there, the root and the one-pager are listed on Fontes, which the gate says. One he turned off or took off stays so. Desfazer leaves the one-pager on Fontes, which its gate says.
 
@@ -480,17 +485,17 @@ above. The rest of what parts c to f build has no standing yes yet; ADR-0003's "
 - **`Fontes`** holds copies of document originals only. Meetings, chats, notes, videos and connector snapshots never
   go up. The one-pager mentions them as day plus participants.
 - **Resumo: owned by Brain.** Two tables derived from the database, written into named ranges `brain:*`. When Brain
-  changes, the tables are rewritten. If someone edited a table and it now disagrees with Brain, Brain does not
-  overwrite it. Instead it opens a question (`o Brain vale` / `o doc vale`), and the agent applies the answer.
-  - Reading the tables back ignores Markdown separator rows of any alignment (`---`, `:--`, `--:`, `:-:`, with or
-    without spaces). A separator is never a value, so it never opens a question (Brain 2 2.67.1).
-  - **Evolução da solução** (Brain 2 2.69.0) is a Resumo row computed from the opportunity's history: the reworded
+  changes, the lines that changed are rewritten, with his yes. If someone edited a line and it now disagrees with Brain, Brain does not
+  overwrite it. Instead it asks which one counts (`o Brain vale` / `o doc vale`), and he applies the answer himself (built: "The Resumo in step", above).
+  - Brain compares the named ranges, and never a table exported as Markdown. Whatever reads one back ignores
+    Markdown separator rows of any alignment (`---`, `:--`, `--:`, `:-:`, with or without spaces). A separator is never a value, so it never opens a question (Brain 2 2.67.1).
+  - **Evolução da solução** (P6-06g, not built; Brain 2 2.69.0) is a Resumo row computed from the opportunity's history: the reworded
     title, each status change with its reason, the project or deliverable that took it over, and the owner's
     notes. Opportunities it cites appear as `ID: Título`, linked to their one-pager when they have one. When the
     opportunity joined a project after the one-pager was written, the row's first line says the Detalhamento
     describes the earlier idea.
   - The doc's title is a named range too, and follows the opportunity's title.
-  - **Upgrade.** A one-pager written with an older layout (from Brain 2, or an earlier Brain 3) is upgraded in
+  - **Upgrade** (P6-06g, not built: it writes outside the ranges Brain named, which ADR-0034 item 9 rules out until the owner answers Q-126). A one-pager written with an older layout (from Brain 2, or an earlier Brain 3) is upgraded in
     place: the missing rows and ranges are inserted without touching the Detalhamento, and the links written are
     recorded, so the next sync finds nothing to do. Until a doc is upgraded, sync writes only the ranges it has,
     and does not fail.

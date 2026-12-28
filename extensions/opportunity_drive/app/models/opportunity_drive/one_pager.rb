@@ -2,19 +2,24 @@ module OpportunityDrive
   # One opportunity's one-pager: what Brain knows of it, what his yes would do now, and why it would lead nowhere. The Resumo is Brain's, from the
   # opportunity; the Detalhamento comes with the request, and is kept nowhere before his yes.
   class OnePager
-    # What his yes would do now, as Entry::Plan.
+    # What his yes would do now, as Entry::Plan. `changes` are the lines a sync would write, `[label, text]`.
     Plan = Data.define(:payload) do
       def to_h = payload
+      def changes = Brain::Extensions::OnePagers.changes(payload)
       def trouble = Brain::Extensions::OnePagers.trouble(Entry::DOOR, payload)
       def lines = Brain::Extensions::OnePagers.lines(payload)
       def digest = Brain::Extensions::OnePagers.digest(payload)
     end
 
-    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, unsettled: false, seen_at: nil, url: nil)
+    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, unsettled: false, in_doubt: false, apart: {}, seen_at: nil, url: nil, known: nil)
+    # The rows that are a field of the opportunity as he wrote it: Brain can come to say what is in the document. Any other it builds itself.
+    WORDS = %w[ problema sugestao ].freeze
+    TITLE = "titulo"
     # The address of any file on Drive: what he linked may be no Google Doc.
     ADDRESS = "https://drive.google.com/open?id=%s"
 
     attr_reader :entry, :page, :last
+    attr_writer :around
 
     delegate :code, :title, :opportunity, :ended?, to: :entry
     delegate :state, :mine, :unsure, :detailed, :same, :writable, :unsettled, to: :page
@@ -39,14 +44,34 @@ module OpportunityDrive
     # Whether he may ask for one now: the folder is there, the opportunity did not end, and there is no other one-pager.
     def offered? = entry.there? && !ended? && linked.nil?
 
+    # What his yes to keep its Resumo in step would do: it is the one Brain wrote, and he linked no other. An opportunity that ended has its last stage to say.
+    def syncing
+      return @syncing if defined?(@syncing)
+
+      @syncing = @around.syncing(code)&.then { Plan.new(payload: it) }
+    end
+
+    # With another one linked it is only looked at, and only while nobody knows if the last writing went in: the Desfazer waits for that look.
+    def to_sync
+      { page:, code:, title:, head: summary.head, body: summary.body, look: linked.present? } if page.there? && mine && (linked.nil? || page.in_doubt)
+    end
+
+    # The lines of the Resumo that are his now: each with its label, why, what Brain has for it, and what he can do.
+    Apart = Data.define(:row, :label, :why, :text, :way)
+    def apart
+      page.apart.filter_map do |row, why|
+        _, label, _, text = syncing&.payload.to_h["rows"]&.assoc(row)
+        Apart.new(row:, label:, why: why.words, text:, way: way(row, why.reason)) if label
+      end
+    end
+
     def making(detail)
       return unless offered?
 
-      summary = Summary.new(opportunity)
       Brain::Extensions::OnePagers.making(Entry::DOOR, code:, title:, head: summary.head, body: summary.body, detail:)&.then { Plan.new(payload: it) }
     end
 
-    def removing = @removing ||= Brain::Extensions::OnePagers.trashing(Entry::DOOR, code:)&.then { Plan.new(payload: it) }
+    def removing = @removing ||= Brain::Extensions::OnePagers.trashing(page, code:)&.then { Plan.new(payload: it) }
 
     # Why there is nothing to make, while there is not.
     def unmade(detail)
@@ -68,7 +93,18 @@ module OpportunityDrive
     end
 
     private
-      def links = @links ||= Brain::Extensions::Docs.of(code).select { it.kind == "one-pager" }
+      def summary = @summary ||= Summary.new(opportunity, @around)
+      def links = @links ||= @around.links(code).select { it.kind == "one-pager" }
+
+      # He is asked which one counts only where Brain can come to say his.
+      def way(row, reason)
+        key = case reason
+        when "edited" then row.in?(WORDS) ? "edited" : "built"
+        when "misplaced" then row == TITLE ? "misplaced_title" : "misplaced"
+        else reason
+        end
+        I18n.t(key, scope: "opportunity_drive.page.one_pager.apart.ways")
+      end
 
       # Brain writes in the empty one it made, and in no other: one it has no record of, or one that had a text already.
       def empty_note

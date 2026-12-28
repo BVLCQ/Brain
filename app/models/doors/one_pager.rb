@@ -6,34 +6,40 @@
 #     "detail" => the Detalhamento, lines of [kind, text], "doc" => the id of the one Brain knows, if any, "unsure" => true, "unsettled" => true, "restored" and "imported" =>
 #     as a folder's say; and, to the trash, "seal" => the digest of the text Brain left in it, in place of the texts }
 #
+# The Resumo of one that is there is kept in step by an act of its own, `sync`: in place of the texts, "rows" => every line Brain wrote there, `[key, label, [what
+# Brain left there, one or two], what Brain has now]`, and "watched" => the keys of those that are only read.
+#
 # It takes turns under one yes. `LOOK` only reads. `KIND` creates an empty Doc, or puts one in the trash. `TEXT` writes in the empty Doc Brain
 # created, all at once: the Docs API applies the whole list of requests or none of it, so a Doc is empty or whole, and the requests are Brain's own
-# (Doors::OnePager::Layout), never the agent's.
+# (Doors::OnePager::Layout), never the agent's. `ROWS` puts a new text in the places Brain named, and nowhere else, by the revision the look read.
 #
 # A Doc in the opportunity's folder that is called a one-pager and has its code is its one-pager, whoever made it: Brain makes no other, and
 # writes nothing in it.
 #
 # What comes back is kept as ids and answers to Brain's questions, never a title or a text: what is in his documents is not Brain's to keep.
 module Doors::OnePager
-  KIND, TEXT, LOOK = "one_pager", "one_pager_text", "one_pager_look"
-  MAKE, TRASH = "make", "trash"
+  KIND, TEXT, ROWS, LOOK = "one_pager", "one_pager_text", "one_pager_rows", "one_pager_look"
+  MAKE, SYNC, TRASH = "make", "sync", "trash"
   READS = %w[ get_file_metadata search_files read_doc ].freeze
   CREATES, WRITES, TRASHES = "create_file", "update_doc", "trash_file"
   # What each kind of turn needs in the door's list, by operation.
-  KINDS = { KIND => [ *READS, CREATES, WRITES, TRASHES ], TEXT => [ *READS, WRITES ], LOOK => READS }.freeze
+  KINDS = { KIND => [ *READS, CREATES, WRITES, TRASHES ], TEXT => [ *READS, WRITES ], ROWS => [ *READS, WRITES ], LOOK => READS }.freeze
 
   PLACE = %w[ kind act agent root folder code name doc ].freeze
   CONTENT = %w[ title head body detail ].freeze
   # What may make it a second one, said before his yes, as a folder's.
   WARNINGS = %w[ restored imported ].freeze
-  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", "unsettled", *WARNINGS ], TRASH => [ *PLACE, "seal", "unsettled" ] }.freeze
-  # Every range Brain names in the Doc, so that it can find there what is its own (P6-06d).
+  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", "unsettled", *WARNINGS ], SYNC => [ *PLACE, "rows", "watched" ], TRASH => [ *PLACE, "seal", "unsettled" ] }.freeze
+  # Every range Brain names in the Doc, so that it can find there what is its own.
   RANGE = "brain:"
   TITLE = "titulo"
   KEY = /\A[a-z]{2,20}\z/
   LINES = %w[ h3 h4 p ul ol ].freeze
   # The first columns are one table and the rest another: a Doc's page has room for this many.
   HEAD_MAX, BODY_MAX = 3, 12
+  # Why a line of the Resumo is his now, by a look. `UNREAD` is none of these: nobody knows.
+  APART = %w[ edited misplaced unmarked remarked ].freeze
+  UNREAD = "unread"
   DOCS_MAX = 50
   # What the Docs API calls a state of a Doc's text, and nothing reads but the agent that compares it.
   REVISION = /\A[[:graph:]]{1,200}\z/
@@ -62,6 +68,7 @@ module Doors::OnePager
       return false unless !payload.key?("doc") || (id?(payload["doc"]) && payload.values_at("root", "folder").exclude?(payload["doc"]))
       return false unless !payload.key?("unsettled") || payload["unsettled"] == true
       return payload.key?("doc") && payload["seal"].to_s.match?(/\A\h{64}\z/) if payload["act"] == TRASH
+      return payload.key?("doc") && steps?(payload["rows"], payload["watched"]) if payload["act"] == SYNC
 
       return false unless payload.values_at(*WARNINGS).compact.all? { it.is_a?(String) && it.match?(Doors::Folder::MOMENT) } && payload["unsure"].in?([ nil, true ])
       text?(payload["title"]) && rows?(payload["head"], HEAD_MAX) && rows?(payload["body"], BODY_MAX) && (payload["head"] + payload["body"]).map(&:first).uniq!.nil? && lines?(payload["detail"])
@@ -71,7 +78,7 @@ module Doors::OnePager
     def tools(listed, payload, kind: KIND)
       needed = case kind
       when LOOK then READS
-      when TEXT then [ *READS, WRITES ]
+      when TEXT, ROWS then [ *READS, WRITES ]
       else [ *READS, payload["act"] == MAKE ? CREATES : TRASHES ]
       end
       listed.select { it.to_s.split("__").last.in?(needed) }
@@ -80,11 +87,24 @@ module Doors::OnePager
     # What the agent is handed: to look, where and for which code; to create, that and the name; to write, the Doc and Brain's own requests.
     def handed(payload, kind: KIND)
       case kind
-      when LOOK then payload.slice("root", "folder", "code", "doc")
+      when LOOK then payload.slice("root", "folder", "code", "doc").merge(payload["act"] == SYNC ? { "ranges" => payload["rows"].map { "#{RANGE}#{it[0]}" } } : {})
       when TEXT then payload.slice("doc", "name").merge("requests" => Layout.new(payload).requests)
+      when ROWS then payload.slice("doc", "revision").merge("requests" => written(payload).map { |key, _, _, now| { "replaceNamedRangeContent" => { "namedRangeName" => "#{RANGE}#{key}", "text" => now } } })
       else payload.slice("act", "folder", "code", "name", *(%w[ doc revision ] if payload["act"] == TRASH))
       end
     end
+
+    # The words an agent is given for a turn.
+    def prompt(payload, kind:)
+      case kind
+      when KIND then "#{KIND}.#{payload["act"]}"
+      when LOOK then payload["act"] == SYNC ? "one_pager_rows_look" : LOOK
+      else kind
+      end
+    end
+
+    # The lines a sync writes.
+    def written(payload) = payload["rows"].reject { it[0].in?(payload["watched"]) }
 
     # The digest of all the text in a Doc, its spacing apart: how a table is read back line by line is the agent's to choose.
     def seal(text) = Approval.digest(AgentText::Cleaning.text(text).gsub(AgentText::Cleaning::SPACES, ""))
@@ -96,6 +116,7 @@ module Doors::OnePager
       elsif document.nil? then failed(:unreadable)
       elsif document["status"] != "ok" then failed(document["reason"].in?(%w[ existe mudou ]) ? document["reason"] : :stopped)
       elsif kind == TEXT then document["doc"] == payload["doc"] ? done({ "filled" => payload["doc"] }) : failed(:beyond_text)
+      elsif kind == ROWS then document["doc"] == payload["doc"] ? done({ "synced" => payload["doc"] }) : failed(:beyond_text)
       elsif payload["act"] == MAKE then made(document["file"], payload, known)
       else document["trashed"] == payload["doc"] ? done({ "trashed" => payload["doc"] }) : failed(:beyond)
       end
@@ -137,6 +158,13 @@ module Doors::OnePager
       # What goes in the Doc goes as it is read: one line with something in it, and nothing nobody sees.
       def text?(value) = value.is_a?(String) && value.present? && value == Layout.plain(value)
       def rows?(rows, max) = rows.is_a?(Array) && rows.size.between?(1, max) && rows.all? { |row| row.is_a?(Array) && row.size == 3 && row[0].to_s.match?(KEY) && row[0] != TITLE && text?(row[1]) && cell?(row[2]) }
+      def steps?(rows, watched)
+        return false unless rows.is_a?(Array) && rows.size.between?(1, 1 + HEAD_MAX + BODY_MAX) && watched.is_a?(Array)
+        return false unless rows.all? { |row| row.is_a?(Array) && row.size == 4 && row[0].to_s.match?(KEY) && text?(row[1]) && row[2].is_a?(Array) && row[2].size.between?(1, 2) && [ *row[2], row[3] ].all? { row[0] == TITLE ? text?(it) : cell?(it) } }
+        keys = rows.map(&:first)
+        keys.uniq.size == keys.size && watched.uniq.size == watched.size && (watched - keys).empty?
+      end
+
       def cell?(value) = value.is_a?(String) && value.present? && value.split("\n", -1).all? { text?(it) }
       def lines?(lines) = lines.is_a?(Array) && lines.any? && lines.all? { |line| line.is_a?(Array) && line.size == 2 && line[0].in?(LINES) && text?(line[1]) }
 
@@ -154,6 +182,7 @@ module Doors::OnePager
         return failed(:not_doc) if files.any? { it["id"] == payload["doc"] }
 
         docs = docs.map { answered(it, payload) }
+        return failed(:unsaid) if payload["act"] == SYNC && docs.any? { it["id"] == payload["doc"] && !it["trashed"] && it["rows"].nil? }
         unsaid = payload["doc"] && docs.pluck("id").exclude?(payload["doc"]) && document["gone"] != payload["doc"]
         return failed(:unsaid) if unsaid || document["found"] > files.size + docs.count { it["here"] && it["paged"] && !it["trashed"] }
 
@@ -168,11 +197,35 @@ module Doors::OnePager
       def answered(doc, payload)
         text, ranges = doc["text"], doc["ranges"]
         left = payload["seal"] || seal(Layout.new(payload).text)
-        same = text.is_a?(String) && seal(text) == left && ranges.is_a?(Array) && (ranges_of(payload) - ranges).empty?
+        same = payload["act"] != SYNC && text.is_a?(String) && seal(text) == left && ranges.is_a?(Array) && (ranges_of(payload) - ranges).empty?
         remarks = doc["comments"].is_a?(Integer) && doc["suggestions"].in?([ true, false ]) ? doc["comments"] != 0 || doc["suggestions"] : nil
 
         { "id" => doc["id"], "here" => doc["parent"] == payload["folder"], "trashed" => doc["trashed"], "paged" => paged?(doc["name"], payload["code"]), "named" => doc["name"] == payload["name"],
-          "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => revision(doc) }
+          "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => revision(doc), **(payload["act"] == SYNC && doc["id"] == payload["doc"] ? { "rows" => lines_of(doc, payload) } : {}) }
+      end
+
+      # Each line of the Resumo by its key: the place of its text among those Brain left there and the one it has now, or why it is not Brain's to change. nil when
+      # the agent said nothing of them. A comment nobody could place may be on any of them.
+      def lines_of(doc, payload)
+        marked = doc["marked"]
+        return unless marked.is_a?(Array) && marked.all? { it.is_a?(Hash) && it["name"].is_a?(String) }
+
+        payload["rows"].to_h { |row| [ row[0], line_of(marked.select { it["name"] == "#{RANGE}#{row[0]}" }, *row, placed: doc["unplaced"] == 0) ] }
+      end
+
+      def line_of(marks, key, label, left, now, placed:)
+        return "unmarked" if marks.empty?
+        return "misplaced" if marks.many?
+
+        text, whole, beside, comments, suggestions = marks.sole.values_at("text", "whole", "label", "comments", "suggestions")
+        return UNREAD unless text.is_a?(String) && whole.in?([ true, false ]) && comments.is_a?(Integer) && suggestions.in?([ true, false ])
+        return "misplaced" unless whole && (key == TITLE || seal(beside.to_s) == seal(label))
+        return left.size if seal(text) == seal(now)
+
+        found = left.index { seal(it) == seal(text) } or return "edited"
+        if comments != 0 || suggestions then "remarked"
+        else placed ? found : UNREAD
+        end
       end
 
       # To the trash goes what Brain left, by its seal alone: a mark somebody took out is told by no text.

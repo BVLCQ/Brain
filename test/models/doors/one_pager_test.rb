@@ -10,6 +10,9 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
   TEXT = "OPP-0091: Encomendas\nResumo\n\nÁrea\nAtendimento\n\nProblema\nPedidos\nse perdem\n\nDetalhamento\nUm caderno\n\n"
   TRASH = MAKE.slice("kind", "agent", "root", "folder", "code", "name").merge("act" => "trash", "doc" => ID, "seal" => Doors::OnePager.seal(TEXT)).freeze
   THERE = { "id" => ID, "name" => MAKE["name"], "parent" => FOLDER, "doc" => true, "trashed" => false, "text" => TEXT, "ranges" => %w[ brain:titulo brain:area brain:problema ], "comments" => 0, "suggestions" => false, "revision" => "r7" }.freeze
+  SYNC = TRASH.except("seal").merge("act" => "sync", "rows" => [ [ "titulo", "Título", [ "OPP-0091: Encomendas" ], "OPP-0091: Encomendas" ], [ "problema", "Problema", [ "Pedidos\nse perdem" ], "Pedidos somem" ] ], "watched" => %w[ titulo ]).freeze
+  MARKED = [ { "name" => "brain:titulo", "text" => "OPP-0091: Encomendas", "whole" => true, "label" => nil, "comments" => 0, "suggestions" => false },
+    { "name" => "brain:problema", "text" => "Pedidos se\nperdem", "whole" => true, "label" => "Problema", "comments" => 0, "suggestions" => false } ].freeze
   LOOK, WRITE = "one_pager_look", "one_pager_text"
 
   test "hands over one act on one Doc, in the opportunity's folder, and nothing else" do
@@ -26,6 +29,50 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     [ TRASH.except("doc"), TRASH.except("seal"), TRASH.merge("seal" => "x"), TRASH.merge("unsettled" => false), TRASH.merge("detail" => MAKE["detail"]), TRASH.merge("doc" => FOLDER) ].each { assert_not Doors::OnePager.shaped?(it), it.inspect }
   end
 
+  test "hands over, to keep the Resumo in step, the lines Brain wrote alone, each with one text or two before and one after" do
+    assert Doors::OnePager.shaped?(SYNC)
+    { "no document" => { "doc" => nil }, "no line" => { "rows" => [] }, "a line of another shape" => { "rows" => [ %w[ problema Problema antes depois ] ] }, "nothing before" => { "rows" => [ [ "problema", "Problema", [], "a" ] ] },
+      "three before" => { "rows" => [ [ "problema", "Problema", %w[ a b c ], "d" ] ] }, "nothing after" => { "rows" => [ [ "problema", "Problema", [ "a" ], "" ] ] }, "a title of two lines" => { "rows" => [ [ "titulo", "Título", [ "a" ], "a\nb" ] ] },
+      "a line twice" => { "rows" => SYNC["rows"] + [ SYNC["rows"].first ] }, "another range" => { "rows" => [ [ "de outro", "x", [ "a" ], "b" ] ], "watched" => [] }, "one watched that is not there" => { "watched" => %w[ area ] }, "none said" => { "watched" => nil },
+      "a Detalhamento" => { "detail" => MAKE["detail"] }, "a doubt" => { "unsettled" => true } }.each { |what, change| assert_not Doors::OnePager.shaped?(SYNC.merge(change)), what }
+
+    assert_equal %w[ code doc folder ranges root ], Doors::OnePager.handed(SYNC, kind: LOOK).keys.sort
+    assert_equal({ "doc" => ID, "revision" => "r7", "requests" => [ { "replaceNamedRangeContent" => { "namedRangeName" => "brain:problema", "text" => "Pedidos somem" } } ] }, Doors::OnePager.handed(SYNC.merge("revision" => "r7"), kind: "one_pager_rows"))
+  end
+
+  test "says of each line whether it is as Brain left it, and why it is not Brain's to change" do
+    line = ->(change = {}, **doc) { look([ THERE.merge("marked" => [ MARKED[0], MARKED[1].merge(change) ], "unplaced" => 0, **doc.stringify_keys) ], SYNC)[:report]["docs"].sole["rows"]["problema"] }
+
+    assert_equal 0, line.(), "spacing is the agent's to choose"
+    assert_equal 1, line.({ "text" => "Pedidos somem", "comments" => 1 }), "it says what Brain has: nothing to write"
+    assert_equal "edited", line.({ "text" => "Pedidos somem todo dia" })
+    [ { "whole" => false }, { "label" => "Sugestão" }, { "label" => nil } ].each { assert_equal "misplaced", line.(it), it.inspect }
+    assert_equal "misplaced", line.({}, marked: MARKED + [ MARKED[1] ]), "the name in two places"
+    assert_equal "unmarked", line.({}, marked: [ MARKED[0] ])
+    [ { "comments" => 1 }, { "suggestions" => true } ].each { assert_equal "remarked", line.(it) }
+    [ { "text" => nil }, { "whole" => nil }, { "comments" => nil }, { "suggestions" => nil } ].each { assert_equal "unread", line.(it), it.inspect }
+    [ 1, nil ].each { assert_equal "unread", line.({}, unplaced: it), "a comment nobody could place may be on it" }
+
+    [ nil, "x", [ "x" ] ].each { assert_equal "falhou", look([ THERE.merge("marked" => it, "unplaced" => 0) ], SYNC)[:status] }
+    assert_no_match(/Pedidos/, look([ THERE.merge("marked" => MARKED, "unplaced" => 0) ], SYNC)[:report].to_json)
+  end
+
+  test "asks for the marks of every tab, and writes only the lines that are not watched" do
+    assert_match "em qualquer aba do documento", I18n.t("doors.agent_run.prompts.one_pager_rows_look", payload: "{}")
+    both = SYNC.merge("revision" => "r7", "watched" => SYNC["rows"].map(&:first))
+    assert_empty Doors::OnePager.handed(both, kind: "one_pager_rows")["requests"]
+  end
+
+  test "a turn may write fewer lines than he approved, never one more, nor another text" do
+    part = ->(rest) { Doors::AgentRun.send(:with_what_was_seen, SYNC, rest) }
+    fewer = SYNC.merge("revision" => "r7", "watched" => SYNC["watched"] | %w[ problema ])
+    assert_equal fewer, part.(fewer)
+
+    watching = SYNC.merge("watched" => %w[ problema ])
+    assert_raises(ArgumentError) { Doors::AgentRun.send(:with_what_was_seen, watching, watching.merge("revision" => "r7", "watched" => [])) }
+    assert_raises(ArgumentError) { part.(SYNC.merge("revision" => "r7", "rows" => [ [ "problema", "Problema", [ "a" ], "outro" ] ])) }
+  end
+
   test "gives each turn the tools it needs and no other" do
     listed = %w[ search_files get_file_metadata create_file trash_file read_doc update_doc share_file ].map { "mcp__claude_ai_Google__#{it}" }
     given = ->(payload, kind) { Doors::OnePager.tools(listed, payload, kind:).map { it.split("__").last }.sort }
@@ -33,6 +80,7 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     assert_equal %w[ get_file_metadata read_doc search_files ], given.(MAKE, LOOK)
     assert_equal %w[ create_file get_file_metadata read_doc search_files ], given.(MAKE, "one_pager")
     assert_equal %w[ get_file_metadata read_doc search_files update_doc ], given.(MAKE, WRITE)
+    assert_equal %w[ get_file_metadata read_doc search_files update_doc ], given.(SYNC, "one_pager_rows")
     assert_equal %w[ get_file_metadata read_doc search_files trash_file ], given.(TRASH, "one_pager")
   end
 

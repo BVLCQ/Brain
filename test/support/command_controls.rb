@@ -95,7 +95,8 @@ module CommandControls
     "opportunity_drive.make" => "/portfolio/pastas", "opportunity_drive.remove" => "/portfolio/pastas", "opportunity_drive.root" => "/opportunity_drive/root",
     "opportunity_drive.sync" => "/portfolio/pastas", "opportunity_drive.sync_stop" => "/portfolio/pastas",
     # Its one-pager (P6-06c): the form that takes the Detalhamento, and a button on the opportunity's card.
-    "opportunity_drive.page_make" => "/opportunity_drive/page_make?code=OPP-0091", "opportunity_drive.page_remove" => "/portfolio/pastas",
+    "opportunity_drive.page_make" => "/opportunity_drive/page_make?code=OPP-0091", "opportunity_drive.page_sync" => "/portfolio/pastas",
+    "opportunity_drive.page_remove" => "/portfolio/pastas",
     # Relatórios' (P7-02): Gerar on the page, and the comment's form at the command's own address.
     "reports.generate" => "/relatorios", "reports.comment" => "/reports/comment?code=REL-0001",
     # The doc links' (P3-11c): the Core command's forms over the processes' record page; the Desligar needs the link

@@ -1,4 +1,4 @@
-<%# An opportunity's one-pager, in its folder: whose it is, the form that asks for one (what goes is read in its gate), and the way back of the one Brain made. %>
+<%# An opportunity's one-pager, in its folder: whose it is, the form that asks for one (what goes is read in its gate), what changed in its Resumo and which lines are his now, each with what he can do, and the way back of the one Brain made. %>
 <% if one_pager.offered? || one_pager.there? || one_pager.mine || one_pager.note %>
   <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-one-pager="<%= one_pager.unsure ? "unsure" : (one_pager.linked ? "linked" : one_pager.state) %>">
     <p class="font-medium"><%= t("opportunity_drive.page.one_pager.title") %>
@@ -12,12 +12,33 @@
     <% if one_pager.linked.nil? && one_pager.linked_elsewhere %>
       <p class="text-muted" data-one-pager-elsewhere><%= t("opportunity_drive.page.one_pager.elsewhere", title: one_pager.linked_elsewhere) %></p>
     <% end %>
+    <% if one_pager.syncing&.changes&.any? %>
+      <p data-one-pager-changes><%= t("opportunity_drive.page.one_pager.changes", rows: one_pager.syncing.changes.map(&:first).to_sentence) %></p>
+    <% end %>
+    <% if one_pager.apart.any? %>
+      <div class="flex w-full flex-col gap-1" data-one-pager-apart>
+        <p><%= t("opportunity_drive.page.one_pager.apart.title") %></p>
+        <% one_pager.apart.group_by(&:way).each do |way, lines| %>
+          <ul class="list-disc pl-5">
+            <% lines.each do |line| %>
+              <li><span class="font-medium"><%= line.label %></span>: <%= line.why %>. <%= t("opportunity_drive.page.one_pager.apart.brain") %> <span class="whitespace-pre-line break-words"><%= line.text %></span></li>
+            <% end %>
+          </ul>
+          <p class="text-muted"><%= way %></p>
+        <% end %>
+      </div>
+    <% end %>
     <% unless page.trouble || page.sending? %>
       <div class="flex flex-wrap gap-2">
         <% if one_pager.offered? %>
           <% label, name = one_pager.next_writes? ? %w[ write_page write_page_one ] : %w[ check_page check_page_one ] %>
           <%= hotkey_link_to t(label, scope: "opportunity_drive.page.actions"), extension_command_form_path("opportunity_drive/page_make", code: one_pager.code), key: ("o" if page.one?),
             class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(name, scope: "opportunity_drive.page.actions", code: one_pager.code) }, data: { command: "drive-page-make" } %>
+        <% end %>
+        <% if one_pager.syncing %>
+          <% label, name = one_pager.syncing.changes.any? ? %w[ sync_page sync_page_one ] : %w[ read_page read_page_one ] %>
+          <%= hotkey_button_to t(label, scope: "opportunity_drive.page.actions"), extension_command_path("opportunity_drive/page_sync"), key: ("u" if page.one?), method: :post, params: { code: one_pager.code },
+            class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(name, scope: "opportunity_drive.page.actions", code: one_pager.code) }, data: { command: "drive-page-sync" } %>
         <% end %>
         <% if one_pager.mine %>
           <%= hotkey_button_to t("opportunity_drive.page.actions.remove"), extension_command_path("opportunity_drive/page_remove"), key: ("z" if page.one?), method: :post, params: { code: one_pager.code },

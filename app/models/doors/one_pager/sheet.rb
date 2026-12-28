@@ -1,5 +1,5 @@
 # A one-pager's payload as he reads it before his yes (Doors::OnePager): what happens, in which folder, what the agent does first, and, to be made, all
-# the text of it, a line of the Doc a line (`text`, which Gate::Document draws in a box of its own).
+# the text of it, a line of the Doc a line (`text`, which Gate::Document draws in a box of its own). Of a sync, the text is each line that changes, before and after.
 class Doors::OnePager::Sheet
   def initialize(payload)
     @payload = payload
@@ -7,7 +7,13 @@ class Doors::OnePager::Sheet
 
   def make? = @payload["act"] == Doors::OnePager::MAKE
 
+  def sync? = @payload["act"] == Doors::OnePager::SYNC
+  # Whether it has a text to read apart: one to write, whole or some lines of it.
+  def text? = make? || (sync? && writing.any?)
+
   def lines
+    return sync_lines if sync?
+
     first = make? ? (@payload["doc"] ? "check" : "make") : "trash"
     said = make? ? [ *("unsure" if @payload["unsure"]), *("unsettled" if @payload["unsettled"]), *Doors::OnePager::WARNINGS.select { @payload[it] }, "looks_first", "yours_after", "sources" ] : [ *("unsettled_trash" if @payload["unsettled"]), *%w[ only_as_left for_30_days still_a_source ] ]
     [ say(first), *said.map { say(it) }, say("never"), say("knows") ]
@@ -15,6 +21,8 @@ class Doors::OnePager::Sheet
 
   # Each line of the Doc, in the order it is read: a row of the Resumo with its label, an item with its mark or its number.
   def text
+    return changes if sync?
+
     title, head, body, detail = @payload.values_at(*Doors::OnePager::CONTENT)
     rows = (head + body).map { |_key, label, text| "#{label}: #{text}" }
 
@@ -27,6 +35,23 @@ class Doors::OnePager::Sheet
   end
 
   private
+    def writing = @writing ||= Doors::OnePager.written(@payload)
+
+    def sync_lines
+      said = writing.any? ? %w[ sync only_marked all_or_none old_text ] : %w[ sync_reads ]
+      [ *said.map { say(it) }, *([ say("watched") ] if writing.any? && @payload["watched"].any?), say("never"), say("knows") ]
+    end
+
+    def changes
+      writing.flat_map.with_index do |(_key, label, left, now), at|
+        before = left.many? ? I18n.t("doors.one_pager.sheet.either", one: flat(left[0]), other: flat(left[1])) : flat(left[0])
+        [ *("" if at.positive?), label, I18n.t("doors.one_pager.sheet.before", text: before), I18n.t("doors.one_pager.sheet.after", text: flat(now)) ]
+      end
+    end
+
+    # A line of the Resumo with several of its own is read in one.
+    def flat(text) = text.split("\n").join(" / ")
+
     # The Doc numbers each run of numbered lines from 1, whatever number he typed.
     def marked(detail)
       number = 0

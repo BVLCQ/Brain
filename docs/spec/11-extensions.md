@@ -141,7 +141,7 @@ answer), `Brain::Extensions::ImportRecord`
 (the frozen Brain 2 record an import entry receives), `Brain::Extensions.request` (the extension's one way to a
 host) and `Brain::Extensions::Refused`. An extension reads the Core
 through it too: `Brain::Extensions.on?` (whether an extension is on), `Brain::Extensions.find_record` (another
-extension's record by its code, as the frozen fields its manifest exports, or nothing while that extension is off),
+extension's record by its code, as the frozen fields its manifest exports, or nothing while that extension is off; `find_records`, many at once, in one query per type),
 `Brain::Extensions.records` (every record of another extension's type, `processes.process`, the same way, or none
 while it is off), `Brain::Extensions.minutes` (a duration as people type it) and `Brain::Extensions.duration` (minutes as people type them back, for a form), `Brain::Extensions.code` (a code in its
 current form, from any accepted form, legacy ones included), `Brain::Extensions::Areas` (slugs from
@@ -161,7 +161,7 @@ read in words, never as JSON. Since P6-06a a folder on his Drive goes the same w
 payload, worked out by the Core from what it knows, `folders` and `last` what stands there and how the last send went, `root` and `set_root` the folder the
 door works in, which he alone names; `trouble`, `digest` and `send_out` are the ones of the calendar. His yes that stays (P6-06b) is `standing`, `standing_payload`, `let` and `stop`, and its routine calls `make_missing`,
 which asks the extension which records may have a folder and does the rest by itself. A record's one-pager (P6-06c) is `Brain::Extensions::OnePagers`: `making` takes the
-rows of its two tables and the Detalhamento and answers the payload, laid out and spelled by the Core, `trashing` the one Brain made, `pages` and `last` what stands there; the refusal of a relay's yes carries the text he has to be shown. `brain2_import` alone also calls
+rows of its two tables and the Detalhamento and answers the payload, laid out and spelled by the Core, `trashing` the one Brain made, `syncing` the Resumos to keep in step, many at once, `changes` the lines one of them would write, `pages` and `last` what stands there (a page is handed back whole to `syncing` and `trashing`), and `Brain::Extensions::Docs.of_each` the links of many records; the refusal of a relay's yes carries the text he has to be shown. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
 `source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),
 `known` (a person or an area that is not found stops the import by the record and the field) and `refuse_broken`. Since P4-07 part B,

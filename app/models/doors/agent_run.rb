@@ -87,7 +87,7 @@ class Doors::AgentRun
     end
 
     # How long a prompt of this kind may be.
-    def room(kind) = kind == Doors::OnePager::TEXT ? Harness::Restriction::DOOR_PROMPT_MAX : Harness::Restriction::PROMPT_MAX
+    def room(kind) = kind.in?([ Doors::OnePager::TEXT, Doors::OnePager::ROWS ]) ? Harness::Restriction::DOOR_PROMPT_MAX : Harness::Restriction::PROMPT_MAX
 
     # What would refuse a run of this kind now, whatever its payload, for whoever asks for the owner's yes: he is not to give
     # it to a run that cannot start.
@@ -269,19 +269,24 @@ class Doors::AgentRun
         look && rest.except("folder") == payload.except("folder") ? rest : raise(ArgumentError, "a folder is made or taken out whole, as he approved it")
       end
 
-      # A one-pager's payload is one act too: a turn only learns the id of the Doc created since, or, to put it in the trash, the revision just looked at.
+      # A one-pager's payload is one act too: a turn only learns the id of the Doc created since, or, to change it or put it in the trash, the revision just looked at.
+      # A line the look found as he approved it is only watched: he may write fewer lines, never one more.
       def with_what_was_seen(payload, rest)
-        learned = payload["act"] == Doors::OnePager::MAKE ? "doc" : "revision"
-        rest.except(learned) == payload.except(learned) ? rest : raise(ArgumentError, "a one-pager is what he approved, whole")
+        learned = { Doors::OnePager::MAKE => %w[ doc ], Doors::OnePager::SYNC => %w[ revision watched ] }.fetch(payload["act"], %w[ revision ])
+        same = rest.except(*learned) == payload.except(*learned) && (payload["watched"].to_a - rest["watched"].to_a).empty?
+        same ? rest : raise(ArgumentError, "a one-pager is what he approved, whole")
       end
 
       # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before
       # them, for a retry, what the failed attempt left.
       def prompt_for(payload, kind:, retry_of:)
-        prompt = kind.in?([ Doors::Folder::KIND, Doors::OnePager::KIND ]) ? "#{kind}.#{payload["act"]}" : kind
-        payload = Doors::Attempt.in_turns(kind)&.handed(payload, kind:) || payload
+        in_turns = Doors::Attempt.in_turns(kind)
+        prompt = if in_turns == Doors::OnePager then in_turns.prompt(payload, kind:)
+        else kind == Doors::Folder::KIND ? "#{kind}.#{payload["act"]}" : kind
+        end
+        payload = in_turns&.handed(payload, kind:) || payload
         # The requests of a one-pager are many and small: on one line they take a third of the room.
-        json = kind == Doors::OnePager::TEXT ? JSON.generate(payload) : JSON.pretty_generate(payload)
+        json = room(kind) == Harness::Restriction::DOOR_PROMPT_MAX ? JSON.generate(payload) : JSON.pretty_generate(payload)
         instructions = I18n.t("doors.agent_run.prompts.#{prompt}", payload: json, fields: I18n.t("doors.calendar.fields"))
         retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
       end

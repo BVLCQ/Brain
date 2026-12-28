@@ -1,11 +1,12 @@
 # The one-pagers on the fake Drive (P6-06c): the agent does what the prompts of Doors::OnePager ask, on Docs that take the Docs API's own requests
-# (FakeDocBody). `cuts` stops it `[turn, :before]` it does that turn's work, or `[turn, :after]` it did: `:create`, `:write` or `:trash`.
+# (FakeDocBody). `cuts` stops it `[turn, :before]` it does that turn's work, or `[turn, :after]` it did: `:create`, `:write`, `:sync` or `:trash`.
 module FakeOnePagers
   include FakeDrive
 
-  PAGE_TURNS = { "Olhe no Google Drive a pasta e os documentos" => :look, "Crie no Google Drive o Documento" => :create, "Ponha na lixeira do Google Drive o Documento" => :trash,
+  PAGE_TURNS = { "Olhe no Google Drive a pasta e o one-pager" => :look_rows, "Troque no Documento do Google" => :sync,
+    "Olhe no Google Drive a pasta e os documentos" => :look, "Crie no Google Drive o Documento" => :create, "Ponha na lixeira do Google Drive o Documento" => :trash,
     "Escreva no Documento do Google" => :write }.freeze
-  NEEDS = { look: %w[ get_file_metadata read_doc search_files ], create: %w[ create_file get_file_metadata read_doc search_files ],
+  NEEDS = { look_rows: %w[ get_file_metadata read_doc search_files ], sync: %w[ get_file_metadata read_doc search_files update_doc ], look: %w[ get_file_metadata read_doc search_files ], create: %w[ create_file get_file_metadata read_doc search_files ],
     trash: %w[ get_file_metadata read_doc search_files trash_file ], write: %w[ get_file_metadata read_doc search_files update_doc ] }.freeze
 
   attr_accessor :cuts
@@ -31,7 +32,7 @@ module FakeOnePagers
       return stopped if cuts == [ turn, :after ]
 
       document = bends.call(document, asked) if bends
-      out = mute && turn != :look ? "Pronto!" : JSON.generate(document)
+      out = mute && !turn.in?(%i[ look look_rows ]) ? "Pronto!" : JSON.generate(document)
       FakeHarnessMachine::Result.new(ok: true, out: JSON.generate({ type: "result", subtype: "success", session_id: SecureRandom.uuid, is_error: false, permission_denials: [], result: out }), code: 0, timed_out: false)
     end
 
@@ -43,6 +44,26 @@ module FakeOnePagers
       ids = found | [ asked["doc"] ].compact.select { drive.key?(it) }
       { status: "ok", folder: folder && { id: asked["folder"], parent: folder["parent"], folder: !folder["body"], trashed: folder["trashed"] }, found: found.size, docs: ids.map { read_page(it) },
         gone: (asked["doc"] if asked["doc"] && !drive.key?(asked["doc"])) }
+    end
+
+    # What the look at the Resumo adds, for the very one it was asked for: each marked place, and the comments that are at none of them nor elsewhere in the text.
+    def look_rows_page(asked, prompt)
+      look_page(asked, prompt).tap do |document|
+        doc = document[:docs].find { it[:id] == asked["doc"] } or next
+        item = drive[doc[:id]]
+        doc[:marked] = item["body"].marked.select { it[:name].in?(asked["ranges"]) }.map { { comments: 0, suggestions: false, **it, **item.dig("marks", it[:name]).to_h } }
+        # In another tab of the same Doc, which a look that is not asked for all of them leaves out.
+        doc[:marked] += item["other_tab"].to_a.map { { name: it, text: "", whole: true, label: nil, comments: 0, suggestions: false } } if prompt.include?("em qualquer aba do documento")
+        doc[:unplaced] = item["unplaced"].to_i
+      end
+    end
+
+    def sync_page(asked, prompt)
+      raise "a write names the revision it was looked at" unless prompt.include?('writeControl {"requiredRevisionId": o revision') && asked["requests"].all? { it.keys == %w[ replaceNamedRangeContent ] }
+      return { status: "falhou", reason: "mudou" } if read_page(asked["doc"])[:revision] != asked["revision"]
+
+      drive.fetch(asked["doc"])["body"].apply(asked["requests"])
+      { status: "ok", doc: asked["doc"] }
     end
 
     def paged(asked)

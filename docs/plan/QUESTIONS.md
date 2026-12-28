@@ -57,7 +57,9 @@ building the import in the app (P9-01) and was answered on 2026-12-28 (under "An
 Q-121 came up building the sources' skills (P4-13f), is the owner's, and blocks no row: it decides whether
 turning an extension on also writes its skill in the folder of an agent already connected. Q-122 (may the repair of a red
 `main` merge into it) was answered on 2026-12-28 (under "Answered"). Q-123 (may Auto-sync make the folders
-of the opportunities on Drive by itself) was answered the same day.
+of the opportunities on Drive by itself) was answered the same day. Q-125 came up building the one-pagers (P6-06d), is the
+owner's, and blocks no row: it decides whether Auto-sync may keep their Resumo up to date by itself. Q-126 came up there too, and
+is the owner's: it decides whether Brain may add the missing rows to a one-pager that is already made, which P6-06g's `upgrade` waits for.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -94,6 +96,42 @@ may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync mu
 | **D** The Core calls `Hindsight::Client` directly | the smallest change; the Core names a vendor, against N-02 |
 
 **Default until the owner answers:** A. Work continues on the default.
+
+### Q-125 May Auto-sync keep the Resumo of your one-pagers up to date by itself? (2026-12-28)
+
+The one-pager of an opportunity has two parts: the Resumo, which comes from Brain, and the Detalhamento, which is yours. When the opportunity
+changes in Brain, the Resumo on your Drive gets old. Brain can rewrite the lines that changed. It writes only in the lines it wrote itself and that
+nobody edited, moved or commented on; any other is yours, and Brain leaves it and tells you.
+
+What is open is who starts it. J-05 says that Brain "keeps it in sync". D-10 says that nothing is sent with nobody there, and the yes you gave
+in Q-123 covers the missing folders alone.
+
+| Option | Trade-off |
+|---|---|
+| **A** Your yes each time: the page shows what changed, before and after, and you press | nothing changes in a document of yours without your reading it; a Resumo stays old until you come ← **recommended** |
+| **B** One yes that stays, as for the folders: Auto-sync updates those lines in each round, and lists what it changed | the Resumo is always up to date; whoever reads the document sees texts that you did not read first, some written by an agent with nobody there |
+| **C** Auto-sync looks and leaves the changes ready, and you press | it also finds what somebody edited there, without your asking; an agent goes to your Drive in each round, and nothing changes until you press |
+| **D** Never: once made, the document stays as it is | the simplest to trust; the Resumo gets old, and J-05's "keeps it in sync" is dropped |
+
+**Recommendation: A.** Other people read these documents, and a text that went by itself cannot be unread. **Default until the owner answers: A, built in P6-06d.** If B or C: a row of its own, with a yes
+apart from the folders'. If D: the button goes.
+
+### Q-126 May Brain add missing rows to a one-pager that is already made? (2026-12-28)
+
+The Resumo of a one-pager is a table that Brain fills. When a new version of Brain gives it one more row, such as "Evolução da solução",
+a one-pager made before does not have it. The ones Brain 2 made have an older table, and this Brain does not know what it last wrote there.
+
+Today Brain writes only in the lines it marked when it made the document. A new row goes in a place with no mark, which the agent finds by
+counting, in a document that you and others may have edited. A mistake there puts a row in the wrong place.
+
+| Option | Trade-off |
+|---|---|
+| **A** No: the ones already made stay as they are | nothing goes wrong in a document of yours; the older ones never get the new rows, unless you put one in the trash and have another made |
+| **B** Only in the ones this Brain made and whose text nobody changed, each time with your yes | the document is as Brain left it, so the place is known; the ones Brain 2 made, and any that somebody edited, stay as they are ← **recommended** |
+| **C** In any of them, the ones Brain 2 made too, each time with your yes | every one gets the new rows; in an edited document the row may go in the wrong place, and there is no Desfazer |
+| **D** Never in the old one: Brain makes a new one beside it, with your yes | nothing changes in what people wrote; there are two one-pagers of the same opportunity, and you choose which one stays |
+
+**Recommendation: B.** It is the only case where Brain can check the place before it writes. **Default until the owner answers: B, in P6-06g;** nothing of it is built yet. If A: `upgrade` leaves P6-06g. If C or D: P6-06g says at the gate what may go wrong.
 
 ## Interpretations waiting for the owner's nod
 

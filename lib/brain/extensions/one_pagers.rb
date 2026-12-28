@@ -7,10 +7,14 @@ module Brain
       # What Brain knows of a record's one-pager: `state` (`there`, `empty`, `many`, `moved` or `none`), whether Brain created it (`mine`), whether one was
       # asked for and nothing says if it was made (`unsure`), whether he approved a Detalhamento for it (`detailed`), whether the last look read there the text
       # he approved (`same`), whether Brain may still write in one that is empty (`writable`),
-      # whether it was sent to and nothing says if the text went in (`unsettled`), when an agent last looked, and its address.
-      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :unsettled, :seen_at, :url) do
+      # whether it was sent to and nothing says if the text went in (`unsettled`), whether it was sent to change the Resumo and nothing says if it did (`in_doubt`), the lines of the Resumo that are his now, by their keys, each with why (`apart`),
+      # when an agent last looked, and its address. `known` is the Core's own, read once and handed back whole: an extension reads nothing in it.
+      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :unsettled, :in_doubt, :apart, :seen_at, :url, :known) do
         def there? = state == "there"
       end
+
+      # Why a line is his: the reason (`edited`, `misplaced`, `unmarked` or `remarked`), and the same in words.
+      Why = Data.define(:reason, :words)
 
       ADDRESS = "https://docs.google.com/document/d/%s/edit"
 
@@ -24,19 +28,32 @@ module Brain
           folder = ::Doors::Folder::Standing.of(door, setting.root, code) if setting.root
           return unless folder&.there? && (named = ::Doors::OnePager.titles_for(code, title))
 
-          rows, lines = laid(head, body), layout.lines(detail)
-          spelling = ::Doors::OnePager::Spelling.new([ *rows.flatten(1).map(&:last), *lines.map(&:last) ])
-          head, body = rows.map { |table| table.map { |key, label, text| [ key, label, spelling.of(text) ] } }
+          lines = layout.lines(detail)
+          (head, body), spelling = laid(head, body, beside: lines.map(&:last))
           lines = lines.map { |kind, text| [ kind, spelling.of(text) ] }.presence || known.detail or return
 
           { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::MAKE, "agent" => ::Doors::AgentRun.agent&.slug, "root" => setting.root, "folder" => folder.id,
             "code" => code, **named, "head" => head, "body" => body, "detail" => lines, "doc" => known.id, "unsure" => (true if known.unsure?), "unsettled" => (true if known.unsettled?), **came_back(code, known.known_at) }.compact
         end
 
+        # The Resumos of the ones Brain created and wrote, to keep in step with what Brain has now, by the record's code: every line it left there, and of those the ones that
+        # change. A line that is his now is only read, and so is every line of one asked to be only looked at (`look`). Each is asked for with its Page, `{ page:, code:, title:,
+        # head:, body:, look: }`, and any other one-pager is left out. They are read together: a list of them costs what one does.
+        def syncing(asked)
+          asked = asked.select { it[:page].known&.lines.present? }
+          tables, = laid(*asked.flat_map { it.values_at(:head, :body) })
+          agent = ::Doors::AgentRun.agent&.slug if asked.any?
+
+          asked.zip(tables.each_slice(2)).to_h { |one, laid| [ one[:code], in_step(one, laid, agent) ] }.compact
+        end
+
+        # The lines a sync would write, `[label, what Brain has now]`.
+        def changes(payload) = ::Doors::OnePager.written(payload).map { it.values_at(1, 3) }
+
         # The one Brain created, to put in the trash as Brain left it, or nil for any other.
-        def trashing(door, code:)
-          known = standing(door, code)
-          return unless known.mine?
+        def trashing(page, code:)
+          known = page.known
+          return unless known&.mine?
 
           { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::TRASH, "agent" => ::Doors::AgentRun.agent&.slug, **known.place, "code" => code, "doc" => known.id, "seal" => known.seal, "unsettled" => (true if known.unsettled?) }.compact
         end
@@ -45,8 +62,8 @@ module Brain
         def pages(door)
           setting_of(door)
           ::Doors::OnePager::Standing.all(door).transform_values do |known|
-            Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, unsettled: known.unsettled?, seen_at: known.seen_at,
-              url: (format(ADDRESS, known.id) if known.there? || known.empty?))
+            Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, unsettled: known.unsettled?, in_doubt: known.in_doubt?,
+              apart: known.apart.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), known:)
           end
         end
 
@@ -59,7 +76,7 @@ module Brain
         # The payload in words, for whoever shows it to him: what happens, and to be made the whole text.
         def lines(payload)
           sheet = ::Doors::OnePager::Sheet.new(payload)
-          sheet.make? ? sheet.lines + ::Gate::Line.payload(sheet.text) : sheet.lines
+          sheet.text? ? sheet.lines + ::Gate::Line.payload(sheet.text) : sheet.lines
         end
 
         private
@@ -67,8 +84,23 @@ module Brain
           def layout = ::Doors::OnePager::Layout
           def standing(door, code) = ::Doors::OnePager::Standing.of(door, code)
 
-          # A row with nothing to read in it says so.
-          def laid(*tables) = tables.map { |table| table.map { |key, label, text| [ key, layout.plain(label), layout.cell(text) || ::I18n.t("doors.one_pager.layout.none") ] } }
+          def in_step(asked, tables, agent)
+            page, code, title, look = asked.values_at(:page, :code, :title, :look)
+            known, named = page.known, ::Doors::OnePager.titles_for(code, title)
+            return unless named
+
+            rows = [ [ ::Doors::OnePager::TITLE, ::I18n.t("doors.one_pager.layout.title"), named["title"] ], *tables.flatten(1) ].filter_map { |key, label, now| [ key, label, known.lines[key], now ] if known.lines[key] }
+            watched = rows.select { |key, _, left, now| look || left == [ now ] || known.apart.key?(key) }.map(&:first)
+
+            { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::SYNC, "agent" => agent, **known.place, "code" => code, "doc" => known.id, "rows" => rows, "watched" => watched }.compact
+          end
+
+          # The tables as they are written, and what spelled their codes: a row with nothing to read in it says so. `beside` are the other texts that go with them.
+          def laid(*tables, beside: [])
+            tables = tables.map { |table| table.map { |key, label, text| [ key, layout.plain(label), layout.cell(text) || ::I18n.t("doors.one_pager.layout.none") ] } }
+            spelling = ::Doors::OnePager::Spelling.new([ *tables.flatten(1).map(&:last), *beside ])
+            [ tables.map { |table| table.map { |key, label, text| [ key, label, spelling.of(text) ] } }, spelling ]
+          end
 
           # Whoever relays him has to show him this very text: the refusal carries it, since a page asked for by its address would leave it in the log.
           def unseen(payload) = { digest: digest(payload), shows: lines(payload).map(&:to_s) }

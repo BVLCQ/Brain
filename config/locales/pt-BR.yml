@@ -5607,6 +5607,7 @@ pt-BR:
           drive_folder_look: "uma conferida no Drive"
           one_pager: "um one-pager no Drive"
           one_pager_text: "o texto de um one-pager no Drive"
+          one_pager_rows: "o Resumo de um one-pager no Drive"
           one_pager_look: "uma conferida num one-pager no Drive"
         approved_by:
           owner: "você"

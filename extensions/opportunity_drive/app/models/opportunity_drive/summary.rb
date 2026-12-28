@@ -5,7 +5,10 @@ module OpportunityDrive
     # The links that are no file of his to name: the folder, the one-pager itself and the sources (P6-06e).
     UNNAMED = %w[ pasta one-pager fontes fonte ].freeze
 
-    def initialize(opportunity) = @opportunity = opportunity
+    # `around` has what is read for many of them at once (Around).
+    def initialize(opportunity, around)
+      @opportunity, @around = opportunity, around
+    end
 
     def head = [ row("area", area), row("tipo", word("kinds", "kind")), row("status", word("stages", "status")) ]
     def body = [ row("problema", @opportunity["problem"]), row("sugestao", @opportunity["suggestion"]), row("ganho", gain), row("prioridade", priority), row("relacionado", related), row("arquivos", files) ]
@@ -14,7 +17,7 @@ module OpportunityDrive
       def row(key, text) = [ key, say(key, scope: "opportunity_drive.one_pager.labels"), text.to_s ]
       def say(key, scope: "opportunity_drive.one_pager", **values) = I18n.t(key, scope:, **values)
       def word(list, field) = I18n.t(@opportunity[field], scope: "opportunities.#{list}")
-      def area = Brain::Extensions::Areas.all.find { it.slug == @opportunity["area_slug"] }&.name || @opportunity["area_slug"]
+      def area = @around.area(@opportunity["area_slug"]) || @opportunity["area_slug"]
 
       def gain
         hours = @opportunity["hours_saved"]
@@ -29,9 +32,8 @@ module OpportunityDrive
 
       # Each code once: what it became in the plan, or the goal it aims at, and the process it would improve.
       def related
-        nodes = Brain::Extensions::Planning.nodes(@opportunity.values_at("goal_code", "project_code", "deliverable_code")).transform_values { "#{it.code}: #{it.title}" }
-        process = Brain::Extensions.find_record(@opportunity["process_code"]) if @opportunity["process_code"]
-        goal, project, deliverable = nodes.values_at(*@opportunity.values_at("goal_code", "project_code", "deliverable_code"))
+        goal, project, deliverable = @opportunity.values_at("goal_code", "project_code", "deliverable_code").map { |code| @around.nodes[code]&.then { "#{it.code}: #{it.title}" } }
+        process = @around.process(@opportunity["process_code"])
 
         plan = if deliverable then project ? say("deliverable_in", deliverable:, project:) : say("deliverable", deliverable:)
         elsif project then say("project", project:)
@@ -40,6 +42,6 @@ module OpportunityDrive
         [ plan, (say("process", process: "#{process["code"]}: #{process["title"]}") if process) ].compact.join("\n")
       end
 
-      def files = Brain::Extensions::Docs.of(@opportunity["code"]).reject { it.kind.in?(UNNAMED) }.map { "#{it.kind_label}: #{it.label}" }.join("\n")
+      def files = @around.links(@opportunity["code"]).reject { it.kind.in?(UNNAMED) }.map { "#{it.kind_label}: #{it.label}" }.join("\n")
   end
 end

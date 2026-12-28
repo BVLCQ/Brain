@@ -8,14 +8,14 @@ class Gate::Document < Data.define(:destination, :lines, :fields, :notes)
 
   # Nil for a payload that carries no document, which keeps the form it had. The text comes one line of it a line.
   def self.of(payload, destination:)
-    return of_one_pager(payload) if payload.values_at("kind", "act") == [ Doors::OnePager::KIND, Doors::OnePager::MAKE ]
+    return of_one_pager(payload) if payload["kind"] == Doors::OnePager::KIND && Doors::OnePager.sheet(payload).text?
 
     if payload["kind"] == Doors::Attempt::DRIVE_DOC && payload["content"].is_a?(Array)
       new(destination:, lines: Gate::Line.payload(payload["content"]), fields: payload.except("content").map { |key, value| [ label(key), key == "kind" ? kind_of(value) : worded(value) ] })
     end
   end
 
-  # What Doors::OnePager::Sheet says, and the text of the Doc apart from it. The Resumo's keys and the like are in the digest alone.
+  # What Doors::OnePager::Sheet says, and the text of the Doc, or the lines of it that change, apart from it. The Resumo's keys and the like are in the digest alone.
   def self.of_one_pager(payload)
     sheet = Doors::OnePager.sheet(payload)
     new(destination: sheet.destination, notes: sheet.lines, lines: Gate::Line.payload(sheet.text), fields: [ [ label("title"), worded(payload["name"]) ] ])

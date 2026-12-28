@@ -12,15 +12,20 @@ module Brain
       Link = Data.define(:ref, :kind, :kind_label, :title, :label, :watch, :linked_on, :drive_id)
 
       # The links of one record, in the order they were made, by any form of its code.
-      def self.of(code)
-        record = ::Brain::Extensions.find_record(code)
-        return [].freeze unless record
+      def self.of(code) = of_each([ code ]).values.first || [].freeze
 
-        ::DocLink.of(record["code"]).order(:linked_on, :id).map do |link|
-          Link.new(ref: link.ref, kind: link.kind, kind_label: ::I18n.t(link.kind, scope: "documents.doc_kinds", default: link.kind),
-            title: link.title, label: link.label, watch: link.watched_source_id.present?, linked_on: link.linked_on,
-            drive_id: ::DocLink::Ref.drive_id(link.ref)).freeze
-        end.freeze
+      # Those of many records at once, by each one's code in the current form: what a page with the links of every row reads.
+      def self.of_each(codes)
+        found = ::Brain::Extensions.find_records(codes).keys
+        links = ::DocLink.where(target_code: found).order(:linked_on, :id).group_by(&:target_code)
+
+        found.index_with do |code|
+          links[code].to_a.map do |link|
+            Link.new(ref: link.ref, kind: link.kind, kind_label: ::I18n.t(link.kind, scope: "documents.doc_kinds", default: link.kind),
+              title: link.title, label: link.label, watch: link.watched_source_id.present?, linked_on: link.linked_on,
+              drive_id: ::DocLink::Ref.drive_id(link.ref)).freeze
+          end.freeze
+        end
       end
     end
   end

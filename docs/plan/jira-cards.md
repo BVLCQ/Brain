@@ -159,9 +159,10 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P6-06a | Pastas de oportunidade: a extensão, a porta e uma pasta por vez | cada pasta com o seu sim; nenhuma repetida; Desfazer só da pasta vazia que o Brain criou |
 | P6-06b | Pastas de oportunidade: o sim que fica valendo | o Auto-sync cria as que faltam só com ele, e para quando você o retira |
 | P6-06c | One-pager: o documento | criado uma vez, na pasta da oportunidade, com o seu sim ao texto inteiro; Desfazer só do que o Brain criou e ninguém mexeu |
-| P6-06d | One-pager: o Resumo sincronizado | divergência vira pergunta |
+| P6-06d | One-pager: o Resumo sincronizado | só as linhas que o Brain escreveu e ninguém mudou, com o seu sim a cada vez; divergência vira pergunta |
 | P6-06e | One-pager: Fontes e sugestões | só originais que são documento; o Detalhamento só recebe sugestão |
 | P6-06f | Fechar e renomear pastas | uma por vez, com o seu sim, e com volta |
+| P6-06g | One-pager: Evolução da solução, links e documentos de layout antigo | nada muda no que alguém escreveu; o que falta entra só com o seu sim |
 | ~~P6-07~~ | ~~Sugestões e bugs como issues no GitHub (GitHub App)~~ — removida pelo dono em 2026-12-15 (P-07) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |
 | P6-09 | Relatório da fase 6 | rodada manual com contas reais registrada |

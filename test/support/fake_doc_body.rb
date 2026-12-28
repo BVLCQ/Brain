@@ -2,7 +2,8 @@
 # and one for a table, each row and each cell), where text and a table may go, and the ranges that follow what they name. A request it does not know, or that
 # lands where the API takes none, raises, and then nothing of the list is applied.
 class FakeDocBody
-  Unit = Struct.new(:value, :style, :bold, :bullet)
+  # `closes` is on the line end of a table's last cell, after which there is no table.
+  Unit = Struct.new(:value, :style, :bold, :bullet, :closes)
 
   attr_reader :revision
 
@@ -17,6 +18,31 @@ class FakeDocBody
   # The lines of a style (`HEADING_1`, a bullet's preset), and the bold ones.
   def styled(style) = lines.select { |line| line.first.style == style || line.first.bullet == style }.map { read(it).chomp }
   def bold = lines.select { |line| line.any?(&:bold) }.map { read(it).chomp }
+
+  # The marked places as an agent reads them: each range's text, whether it is all there is in its cell (the title's, in its line), and the label beside or above.
+  def marked
+    @ranges.map do |name, first, last|
+      text, cell = read(@units[index_of(first)..index_of(last)]), cell_of(index_of(first))
+      around = cell ? cell_text(cell) : read(lines.find { |line| line.any? { it.equal?(first) } })
+      { name:, text:, whole: around.chomp == text, label: (label_of(cell) if cell) }
+    end
+  end
+
+  # Somebody types inside a named range, takes its name away, or has the name on the last line of the Doc.
+  def type_in(name, text) = apply([ { "insertText" => { "location" => { "index" => index_of(@ranges.assoc(name)[1]) + 2 }, "text" => text } } ])
+
+  def type_at_end(text) = apply([ { "insertText" => { "location" => { "index" => @units.size }, "text" => text } } ])
+
+  def unname(name)
+    @ranges = @ranges.reject { it.first == name }
+    @revision += 1
+  end
+
+  def displace(name)
+    line = lines.reverse.find { read(it).strip.present? }
+    unname name
+    @ranges += [ [ name, line.first, line[-2] ] ]
+  end
 
   def type(text) = apply([ { "insertText" => { "location" => { "index" => 1 }, "text" => text } } ])
 
@@ -61,7 +87,39 @@ class FakeDocBody
     def insert_table(fields)
       at = place(fields.dig("location", "index"))
       cells = Array.new(fields["rows"]) { [ Unit.new(:row), *Array.new(fields["columns"]) { [ Unit.new(:cell), Unit.new(10) ] }.flatten ] }.flatten
+      cells.last.closes = true
       @units.insert(at, Unit.new(10, @units[at].style), Unit.new(:table), *cells)
+    end
+
+    # The cell a unit is in, by its marker, or nil outside a table.
+    def cell_of(at)
+      marker = at.downto(0).find { !@units[it].value.is_a?(Integer) }
+      marker if marker && @units[marker].value == :cell && @units[marker...at].none?(&:closes)
+    end
+
+    def cell_text(cell) = read(@units[(cell + 1)..].slice_when { |one, other| one.closes || !other.value.is_a?(Integer) }.first)
+    def row_of(cell) = cell.downto(0).find { @units[it].value == :row }
+    def cells_of(row) = @units.each_index.drop(row + 1).take_while { !@units[it].value.in?(%i[ row table ]) }.select { @units[it].value == :cell }
+
+    # At the left in a row of two, above in a row of more.
+    def label_of(cell)
+      row = row_of(cell)
+      across = cells_of(row)
+      named = across.size == 2 ? across.first : cells_of(row_of(row - 1))[across.index(cell)]
+      cell_text(named).chomp
+    end
+
+    # What takes the place of a range keeps its name and its style.
+    def replace_named_range_content(fields)
+      raise "an empty text" if fields["text"].empty?
+      held = @ranges.select { it.first == fields["namedRangeName"] }.presence || raise("no range #{fields["namedRangeName"]}")
+
+      held.each do |range|
+        from, to = range.last(2).map { index_of(it) }
+        written = units(fields["text"]).each { it.style = @units[from].style }
+        @units[from..to] = written
+        range[1], range[2] = written.first, written.last
+      end
     end
 
     # The whole of every paragraph it touches.

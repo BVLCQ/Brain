@@ -3,8 +3,8 @@
 class Doors::OnePager::Spelling
   def initialize(texts)
     codes = texts.flat_map { it.gsub(Export::Prose::ADDRESS, "").scan(Export::Prose.codes) }.filter_map { Codes.parse(it) }.uniq
-    tagged = AgentText::Tags.new(codes).to_h
-    @titles = codes.index_with { |code| Doors::OnePager::Layout.plain(tagged[code]&.title || Brain::Extensions.find_record(code)&.fetch("title", nil)).presence }.compact
+    tagged, others = AgentText::Tags.new(codes).to_h, Brain::Extensions.find_records(codes)
+    @titles = codes.index_with { |code| Doors::OnePager::Layout.plain(tagged[code]&.title || others[code]&.fetch("title", nil)).presence }.compact
   end
 
   def of(text)

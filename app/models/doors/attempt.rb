@@ -26,7 +26,7 @@ class Doors::Attempt < ApplicationRecord
   # `calendar_events`, `calendar_look` and `calendar_removal` are the calendar's (Doors::Calendar): a turn that writes, one that only looks, and
   # one with nobody present that only takes out.
   # `drive_folder` and `drive_folder_look` are an opportunity's folder's (Doors::Folder), in turns too.
-  # `one_pager`, `one_pager_text` and `one_pager_look` are an opportunity's one-pager's (Doors::OnePager): created empty, then written.
+  # `one_pager`, `one_pager_text`, `one_pager_rows` and `one_pager_look` are an opportunity's one-pager's (Doors::OnePager): created empty, then written, and its Resumo kept in step.
   IN_TURNS = [ Doors::Calendar, Doors::Folder, Doors::OnePager ].freeze
   KINDS = { DRIVE_FILE => %w[ get_file_metadata download_file_content ],
     DRIVE_DOC => %w[ get_file_metadata read_doc update_doc create_file ] }.merge(*IN_TURNS.map { it::KINDS }).freeze

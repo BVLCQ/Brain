@@ -65,11 +65,14 @@ module Brain
       # Another extension's record by any form of its code, as that extension's contract shows it (spec/11 §5.1, §5.4): a
       # frozen hash of the fields its manifest exports for the record type. Nil when no record has the code, when the code
       # is the Core's, or while the extension that owns it is off (O-05).
-      def find_record(code)
-        if (code = ::Codes.parse(code)) && (entry = registry.record_type_with_prefix(::Codes.split(code).first)) && !entry.declared? && on?(entry.extension)
-          if (record = entry.attributes[:model].constantize.find_by(code:))
-            exported(entry, record)
-          end
+      def find_record(code) = find_records([ code ]).values.first
+
+      # Many of them at once, each under its code in the current form, in one query per type: what a page that names one on every row reads.
+      def find_records(codes)
+        codes.filter_map { ::Codes.parse(it) }.uniq.group_by { registry.record_type_with_prefix(::Codes.split(it).first) }.reduce({}) do |found, (entry, same)|
+          next found unless entry && !entry.declared? && on?(entry.extension)
+
+          found.merge(entry.attributes[:model].constantize.where(code: same).to_h { [ it.code, exported(entry, it) ] })
         end
       end
 

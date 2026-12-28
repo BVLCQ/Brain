@@ -3,6 +3,8 @@
 #
 # One yes asks for the Doc once, and for its text once. One that was created and is still empty is finished by the same run taken up again, when
 # nobody was asked to write in it yet, or by his next yes. Once a look saw a text in it, an empty one was emptied by him, and Brain writes nothing back.
+#
+# The Resumo of one that is there changes by a yes of its own (Doors::OnePager::SYNC), once under it, and all its lines or none.
 class Doors::OnePager::Sending
   RUN = "page_send"
   # A folder's: neither goes while the other's agent is on his Drive.
@@ -37,7 +39,7 @@ class Doors::OnePager::Sending
 
       ApplicationRecord.transaction do
         # The act's own event comes first: his yes in the gate is to it (Gateable).
-        setting.record_page_asked(payload["code"], trash: payload["act"] == Doors::OnePager::TRASH, prov:, source:)
+        setting.record_page_asked(payload["code"], act: payload["act"], prov:, source:)
         approval = Approval.grant(setting, payload:, prov:, source:)
         Run.start(RUN, arguments: { door: setting.door, approval: approval.id, command:, params:, payload: }, prov:, source:)
       end
@@ -48,8 +50,13 @@ class Doors::OnePager::Sending
       known = Doors::OnePager::Standing.of(setting.door, payload["code"])
       refuse busy if busy
       Doors::AgentRun.refuse_unready(setting, Doors::OnePager::KIND)
-      if payload["act"] == Doors::OnePager::TRASH
+      case payload["act"]
+      when Doors::OnePager::TRASH
         refuse words(:unrecorded) unless created?(setting.door, payload["doc"])
+        refuse words(:rows_first) if known.in_doubt?
+      when Doors::OnePager::SYNC
+        refuse words(:rows_unrecorded) unless created?(setting.door, payload["doc"])
+        refuse words(:rows_too_long) unless Doors::AgentRun.fits?(payload.merge("revision" => "x" * 200), kind: Doors::OnePager::ROWS)
       else
         # The longest of its turns, with an id as long as any.
         refuse words(:too_long) unless Doors::AgentRun.fits?(payload.merge("doc" => "x" * 64), kind: Doors::OnePager::TEXT)
@@ -72,7 +79,11 @@ class Doors::OnePager::Sending
     refuse_what_changed
     Doors::Apart.hold(LOCK) do |lock|
       @lock = lock
-      making? ? make(look) : trash(look)
+      case @payload["act"]
+      when Doors::OnePager::MAKE then make(look)
+      when Doors::OnePager::SYNC then sync(look)
+      else trash(look)
+      end
     end
   rescue Doors::Apart::Held
     raise Run::Failure, self.class.busy(but: @run) || words(:at_work)
@@ -89,23 +100,28 @@ class Doors::OnePager::Sending
       fail_with :later if self.class.runs(@door, @payload["code"]).exists?(id: @run.id.succ..)
       command = ExtensionCommand.served.find { it.name == @command } || stop(:extension_off)
       now = command.plan(@params).rests_on
-      stop :changed unless now.slice(*what_stands) == @payload.slice(*what_stands) && (began? || untold(now).empty?)
+      stop :changed unless now.slice(*what_stands) == @payload.slice(*what_stands) && (began? || (untold(now).empty? && said(now) == said(@payload)))
     end
 
     def what_stands
+      return %w[ act root folder code name doc ] if syncing?
       return %w[ act root folder code name doc seal ] unless making?
 
       began? ? %w[ act root folder code ] : [ *%w[ act root folder code name ], *Doors::OnePager::CONTENT ]
     end
 
+    # What each line of the Resumo is to say: which of Brain's own texts is there now, the look tells.
+    def said(payload) = payload["rows"]&.map { it.values_at(0, 1, 3) }
+
     # What Brain knows now that he did not read before this yes, and that would have been said to him.
     def untold(now) = now.slice(*Doors::OnePager::WARNINGS).to_a - @payload.to_a
 
     def making? = @payload["act"] == Doors::OnePager::MAKE
+    def syncing? = @payload["act"] == Doors::OnePager::SYNC
     # Whether this send's agent was already sent to write: from then on nobody may say that nothing went.
-    def began? = asked?(Doors::OnePager::KIND) || asked?(Doors::OnePager::TEXT)
+    def began? = [ Doors::OnePager::KIND, Doors::OnePager::TEXT, Doors::OnePager::ROWS ].any? { asked?(it) }
     def asked?(kind) = EgressEntry.door_runs.exists?(approval: @approval, kind:)
-    def in_doubt = making? ? :cut_short : :trash_unknown
+    def in_doubt = making? ? :cut_short : (syncing? ? :rows_unknown : :trash_unknown)
     def stop(reason) = fail_with(began? ? in_doubt : reason)
 
     def look = look_again.tap { raise Run::Failure, it.message unless it.ok? }
@@ -189,6 +205,70 @@ class Doors::OnePager::Sending
         Source.list_for_door(@door, kind:, key:, extension:) unless Source.taken_off?(kind, key)
       end
     end
+
+    # Every line he said yes to is still as Brain left it, or nothing is written: his yes was to all of them. One that reads what he approved already is not
+    # written again: what somebody commented on it stays.
+    def sync(seen)
+      lines = lines_in(seen)
+      return told(lines) if in_step?(lines)
+      # It was asked for once under this yes: what the look says is what became of it.
+      raise Run::Failure, part_way(lines) if began?
+
+      kept = lines.slice(*writing).reject { |_, found| found.is_a?(Integer) }
+      raise Run::Failure, [ words(:rows_kept), *not_as_left(kept) ].join(" ") if kept.any?
+      revision = seen.report["docs"].find { it["id"] == @payload["doc"] }["revision"] || fail_with(:rows_no_revision)
+
+      refuse_what_changed
+      written = run(turn: Doors::OnePager::ROWS, rest: @payload.merge("revision" => revision, "watched" => @payload["watched"] + writing.select { now?(it, lines) }), more: true)
+      seen = look_again
+      fail_with :rows_unknown unless seen.ok?
+
+      lines = lines_in(seen)
+      return told(lines) if in_step?(lines)
+      raise Run::Failure, [ (written.message unless written.ok?), part_way(lines) ].compact.join(" ")
+    end
+
+    # What a look says of each line, once the one-pager is the very one, where it was, and has a text.
+    def lines_in(seen)
+      place = place_in(seen)
+      out_of_reach place.state == "none" ? :rows_gone : place.state unless place.state.in?(%w[ there empty ])
+      out_of_reach :rows_another unless place.id == @payload["doc"]
+      out_of_reach :emptied if place.state == "empty"
+
+      seen.report["docs"].find { it["id"] == @payload["doc"] }["rows"]
+    end
+
+    def out_of_reach(reason) = raise(Run::Failure, [ words(reason), (words(:rows_asked) if began?) ].compact.join(" "))
+
+    def writing = @writing ||= Doors::OnePager.written(@payload).map(&:first)
+    def now?(key, lines) = lines[key] == @payload["rows"].assoc(key)[2].size
+    def in_step?(lines) = writing.all? { now?(it, lines) }
+
+    # That it is as he approved, or was only looked at, and the lines he was not asked about that are his now, or that nobody could read.
+    def told(lines)
+      fail_with :rows_unread, rows: named(lines) if lines.values.all?(Doors::OnePager::UNREAD)
+
+      [ words(writing.empty? ? :rows_checked : :rows_synced), *not_as_left(lines) ].join(" ")
+    end
+
+    # What became of each line, once an agent was sent to write: nothing here denies a writing the look does not deny.
+    def part_way(lines)
+      read = lines.slice(*writing).select { |_, found| found.is_a?(Integer) }
+      into, out = read.partition { |key, _| now?(key, lines) }.map(&:to_h)
+      return words(:rows_unwritten) if out.size == writing.size
+
+      [ *(words(:rows_in, rows: labels(into)) if into.any?), *(words(:rows_out, rows: labels(out)) if out.any?), *not_as_left(lines) ].join(" ")
+    end
+
+    # Of these lines, those that are his now, and those nobody could read, each with why.
+    def not_as_left(lines)
+      his, unread = lines.select { |_, found| found.in?(Doors::OnePager::APART) }, lines.select { |_, found| found == Doors::OnePager::UNREAD }
+      [ *(words(:rows_apart, rows: named(his)) if his.any?), *(words(:rows_unread, rows: named(unread)) if unread.any?) ]
+    end
+
+    def labels(lines) = lines.keys.map { label_of(it) }.to_sentence
+    def named(lines) = lines.map { |key, why| "#{label_of(key)} (#{I18n.t(why, scope: "doors.one_pager.apart")})" }.to_sentence
+    def label_of(key) = @payload["rows"].assoc(key)[1]
 
     def trash(seen)
       reason = staying(seen)

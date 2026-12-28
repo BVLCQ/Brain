@@ -5,6 +5,29 @@ class Doors::OnePager::Standing
   # `known_at` when one last saw a Doc, or created one.
   attr_reader :state, :id, :detail, :seen_at, :known_at
 
+  # What Brain wrote in a Doc: the payload it came from, the text it left in each line of the Resumo, by its key, the ones it was sent to put there since
+  # and no look read, and the lines that are his now, with why (Doors::OnePager::APART).
+  Written = Struct.new(:content, :lines, :sent, :apart, keyword_init: true) do
+    def text
+      title, head, body, detail = content.values_at(*Doors::OnePager::CONTENT)
+      head, body = [ head, body ].map { |table| table.map { |key, label, _| [ key, label, lines[key] ] } }
+      Doors::OnePager::Layout.new("title" => lines[Doors::OnePager::TITLE] || title, "head" => head, "body" => body, "detail" => detail).text
+    end
+
+    # A line whose text is one of Brain's is Brain's again, whoever wrote it there. What nobody could read stays as it was known.
+    def read((key, _label, left, now), found)
+      return if found == Doors::OnePager::UNREAD
+
+      sent.delete(key)
+      if found.is_a?(Integer)
+        lines[key] = [ *left, now ][found]
+        apart.delete(key)
+      else
+        apart[key] = found
+      end
+    end
+  end
+
   class << self
     # Each opportunity's, by its code: of the ones the door ever had to do with, whatever the folder.
     def all(door, runs: Doors::OnePager::Sending.runs(door))
@@ -19,12 +42,14 @@ class Doors::OnePager::Standing
   end
 
   def initialize(runs)
-    @state, @seals, @places, @texts = "none", {}, {}, Set.new
+    @state, @created, @places, @texts = "none", Set.new, {}, Set.new
     @empties, @asked_to_write, @unsettled = {}, {}, Set.new
+    @written = {}
     runs.each do |run, payload|
       case run.kind
-      when Doors::OnePager::LOOK then look(run)
+      when Doors::OnePager::LOOK then look(run, payload)
       when Doors::OnePager::TEXT then wrote(run, payload)
+      when Doors::OnePager::ROWS then @written[payload["doc"]]&.sent = Doors::OnePager.written(payload).to_h { |key, _, _, now| [ key, now ] }
       else ask(run, payload) if payload["act"] == Doors::OnePager::MAKE
       end
     end
@@ -33,9 +58,17 @@ class Doors::OnePager::Standing
   def there? = state == "there"
   def empty? = state == "empty"
   # Whether the one that is there is one Brain created: any other is not Brain's to undo, nor to write in.
-  def mine? = (there? || empty?) && @seals.key?(id)
+  def mine? = (there? || empty?) && @created.include?(id)
   # The digest of what Brain left in it, and of nothing while no look ever saw a text there: the one asked for may not have gone in.
-  def seal = empty? && !texted?(id) ? Doors::OnePager.empty_seal : @seals[id]
+  def seal
+    empty? && !texted?(id) || @written[id].nil? ? Doors::OnePager.empty_seal : Doors::OnePager.seal(@written[id].text)
+  end
+  # The lines of the Resumo Brain wrote in the one that is there: what it left in each, one text, or two while nobody knows if the last writing went in.
+  def lines = there? && mine? && texted?(id) && @written[id] ? @written[id].lines.to_h { |key, text| [ key, [ text, @written[id].sent[key] ].compact.uniq ] } : {}
+  # The lines of it that are his now, and why.
+  def apart = lines.any? ? @written[id].apart : {}
+  # Whether Brain was sent to change the Resumo and no look says since if it did.
+  def in_doubt? = lines.values.any?(&:many?)
   # Whether a look ever saw a text in this Doc: one that is empty since then was emptied by somebody, and is his.
   def texted?(doc) = @texts.include?(doc)
   # Whether Brain may still write in the empty one that is there.
@@ -51,7 +84,7 @@ class Doors::OnePager::Standing
   def unsure? = @asked.present?
 
   private
-    def look(run)
+    def look(run, payload)
       return unless run.attempt&.ok?
 
       place = Doors::OnePager.place(run.attempt.report, id)
@@ -62,6 +95,7 @@ class Doors::OnePager::Standing
 
       @state, @id, @same, @asked = place.state, place.id, place.same, nil
       @known_at = @seen_at unless place.state == "none"
+      run.attempt.report["docs"].each { |doc| doc["rows"]&.each { |key, found| @written[doc["id"]]&.read(payload["rows"].assoc(key), found) } }
     end
 
     def settle(doc)
@@ -78,7 +112,8 @@ class Doors::OnePager::Standing
       @asked, @detail = run.approval_id, payload["detail"]
       return unless (made = run.attempt&.report.to_h["written"]&.first)
 
-      @seals[made], @empties[made] = Doors::OnePager.empty_seal, run.attempt.report["revision"]
+      @created << made
+      @empties[made] = run.attempt.report["revision"]
       @places[made] = payload.slice("root", "folder", "name")
       @id, @known_at = made, run.attempt.created_at
     end
@@ -89,6 +124,9 @@ class Doors::OnePager::Standing
       doc = run.attempt&.report.to_h["filled"] || id
       @unsettled << doc if @asked_to_write.key?(doc)
       @asked_to_write[doc] = @empties[doc]
-      @seals[doc] = Doors::OnePager.seal(Doors::OnePager::Layout.new(payload).text) if @seals.key?(doc)
+      return unless @created.include?(doc)
+
+      lines = (payload["head"] + payload["body"]).to_h { |key, _, text| [ key, text ] }
+      @written[doc] = Written.new(content: payload.slice(*Doors::OnePager::CONTENT), lines: { Doors::OnePager::TITLE => payload["title"], **lines }, sent: {}, apart: {})
     end
 end

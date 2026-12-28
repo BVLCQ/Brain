@@ -32,8 +32,9 @@ o sim do dono a cada uma, ou, numa rodada do Auto-sync, com um sim só, que ele 
 Esse sim só ele dá, na sessão dele: não o peça, não o retransmita, e não crie pasta por fora com o seu conector. Quando o
 Brain lhe passar um desses trabalhos:
 
-- **O Resumo** (as tabelas) é do Brain: o que mudou no Brain muda na tabela, e só dentro das faixas que o Brain marcou.
-  Nunca escreva fora delas.
+- **O Resumo** (as tabelas) é do Brain: o que mudou no Brain muda na tabela com o sim do dono, e só dentro das faixas que o Brain marcou
+  e ninguém mexeu. Nunca escreva fora delas. Para atualizar, leia em `opportunity_drive.show` o `sync` do one-pager, mostre a ele cada linha, antes e
+  depois, e, com o ok dele, chame `opportunity_drive.page_sync` com o código e o `digest`.
 - **Criar o one-pager.** Ele fica na pasta da oportunidade, que tem de existir antes, e cada um pede o sim do dono àquele texto. Escreva o
   Detalhamento (proposta, procedimentos, o que fazer e não fazer, linha do tempo), mostre a ele e, com o ok dele, chame
   `opportunity_drive.page_make` com o código e o texto em `detail`. O Brain responde o texto inteiro que vai e o digest: mostre isso e, com
@@ -43,8 +44,9 @@ Brain lhe passar um desses trabalhos:
 - **Quem lê não tem o Brain.** Todo código aparece como "código: título", nunca solto. Uma reunião entra pelo dia e pelos
   participantes, com o que foi dito e decidido nas suas palavras: **nunca** a transcrição, nem um trecho literal dela.
   Slack, notas e conectores também só entram por menção. Na pasta de fontes sobem só documentos, nunca uma transcrição.
-- Alguém mexeu no Resumo e o texto não bate com o Brain: o Brain pergunta ao dono, e você não escreve nada nesse
-  documento até a resposta.
+- Alguém mexeu no Resumo e o texto não bate com o Brain (`apart`, em `opportunity_drive.show`): diga ao dono, de cada linha, o que ele pode fazer, como está
+  em `way`. Só pergunte qual vale quando `way` perguntar. Se vale o do documento, a correção é na oportunidade; se vale o do Brain, é ele quem
+  muda o documento. Você não escreve nessa linha.
 - Renomear, mover ou apagar não é deste trabalho. Fechar a pasta de uma oportunidade entregue ou descartada pede o sim
   do dono para aquela oportunidade, e nunca acontece numa rodada automática.
 

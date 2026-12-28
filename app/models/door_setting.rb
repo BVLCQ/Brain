@@ -29,7 +29,7 @@ class DoorSetting < ApplicationRecord
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
   # His yes to a record's one-pager in its folder (Doors::OnePager::Sending).
-  acts :page_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
+  acts :page_asked, :page_sync_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
   # His standing yes to the folders a round makes (Doors::Folder::StandingYes), and each one that a round made under it.
@@ -245,12 +245,12 @@ class DoorSetting < ApplicationRecord
     end
   end
 
-  # The same, to its one-pager, made in the record's folder or put in the trash (Doors::OnePager::Sending).
-  def record_page_asked(code, trash:, prov: nil, source: nil)
-    if trash
-      track_event :page_trash_asked, prov:, source:, particulars: { door:, code: }
-    else
-      track_event :page_asked, prov:, source:, particulars: { door:, code: }
+  # The same, to its one-pager, made in the record's folder, its Resumo kept in step, or put in the trash (Doors::OnePager::Sending).
+  def record_page_asked(code, act:, prov: nil, source: nil)
+    case act
+    when Doors::OnePager::TRASH then track_event :page_trash_asked, prov:, source:, particulars: { door:, code: }
+    when Doors::OnePager::SYNC then track_event :page_sync_asked, prov:, source:, particulars: { door:, code: }
+    else track_event :page_asked, prov:, source:, particulars: { door:, code: }
     end
   end
 

@@ -25,8 +25,18 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     assert_nil Brain::Extensions.find_record("não é código")
   end
 
+  test "finds many records at once, each under its code in the current form, in as many queries as one" do
+    acting_as(:owner) { extensions(:processes).turn_on }
+
+    found = Brain::Extensions.find_records([ "proc-92", "PROC-0091", "PROC-0404", "TASK-0901", "não é código", nil ])
+    assert_equal %w[ PROC-0091 PROC-0092 ], found.keys.sort
+    assert_equal Brain::Extensions.find_record("PROC-0092"), found["PROC-0092"]
+    assert_empty Brain::Extensions.find_records([])
+  end
+
   test "finds nothing of an extension that is off" do
     assert_nil Brain::Extensions.find_record("PROC-0091")
+    assert_empty Brain::Extensions.find_records(%w[ PROC-0091 ])
     assert_empty Brain::Extensions.records("processes.process")
   end
 
@@ -111,8 +121,12 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     assert_equal "documento-do-forno-demo", Brain::Extensions::Docs.of("PROC-0091").last.drive_id
     assert_equal [ "playbook", "apresentação", "playbook" ], Brain::Extensions::Docs.of("PROC-0091").map(&:kind_label), "the kind comes worded, never the enum's name"
 
+    each = Brain::Extensions::Docs.of_each(%w[ PROC-0091 PROC-0092 PROC-0404 ])
+    assert_equal({ "PROC-0091" => Brain::Extensions::Docs.of("PROC-0091"), "PROC-0092" => [] }, each)
+
     acting_as(:owner) { extensions(:processes).turn_off }
     assert_empty Brain::Extensions::Docs.of("PROC-0091")
+    assert_empty Brain::Extensions::Docs.of_each(%w[ PROC-0091 ])
     assert_empty Brain::Extensions::Docs.of("TASK-0901"), "a Core record is no target"
     assert_empty Brain::Extensions::Docs.of("não é código")
   end

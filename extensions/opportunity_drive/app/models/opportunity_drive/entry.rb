@@ -31,7 +31,7 @@ module OpportunityDrive
         Brain::Extensions.records("opportunities.opportunity").map do |opportunity|
           code = opportunity["code"]
           new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code])
-        end.select(&:listed?)
+        end.select(&:listed?).then { together(it) }
       end
 
       # Those a folder may be made for: the ones that did not end.
@@ -42,7 +42,13 @@ module OpportunityDrive
         refuse(:opportunity_folder_unknown) unless opportunity && opportunity["code"].start_with?("OPP-")
 
         code = opportunity["code"]
-        new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code])
+        together([ new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code]) ]).sole
+      end
+
+      # What their one-pagers read is read once for all of them.
+      def together(entries)
+        around = Around.new(entries.map(&:opportunity)).tap { it.one_pagers = entries.map(&:one_pager) }
+        entries.each { it.one_pager.around = around }
       end
 
       # No field is named: the code is a hidden one, and a form shows a named field's refusal beside it.

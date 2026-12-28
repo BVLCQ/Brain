@@ -88,7 +88,7 @@ module CatalogSamples
     "focus.apply" => -> { sends_to_the_calendar }, "focus.remove" => -> { sends_to_the_calendar },
     # A folder to make, and one Brain made to take out (P6-06a).
     "opportunity_drive.make" => -> { folders_on_drive }, "opportunity_drive.remove" => -> { folders_on_drive },
-    "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
+    "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_sync" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
     "opportunity_drive.sync" => -> { folders_on_drive }, "opportunity_drive.sync_stop" => -> { folders_on_drive && let_the_rounds },
     "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
     # The report the examples name (P7-02): one Brain made, of the whole.
@@ -124,7 +124,7 @@ module CatalogSamples
     "focus.move" => -> { shown_block.merge("end" => (shown_block["end"].to_time - 15.minutes).strftime("%H:%M")) }, "focus.take_out" => -> { shown_block.slice("plan", "block", "seal") },
     "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] },
     "opportunity_drive.make" => -> { folders_on_drive[:make] }, "opportunity_drive.remove" => -> { folders_on_drive[:remove] },
-    "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] }
+    "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_sync" => -> { folders_on_drive[:page_sync] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] }
   }.freeze
 
   # The official extensions with commands to serve, from the registry: a new one is asked the day it is there. The tests' own stay out.
@@ -236,7 +236,7 @@ module CatalogSamples
         end
         one_pager = OpportunityDrive::Entry.find!("OPP-0091").one_pager
 
-        { page_make: { **page, digest: one_pager.making(page[:detail]).digest }, page_remove: { code: "OPP-0091", digest: one_pager.removing.digest },
+        { page_make: { **page, digest: one_pager.making(page[:detail]).digest }, page_sync: { code: "OPP-0091", digest: one_pager.syncing.digest }, page_remove: { code: "OPP-0091", digest: one_pager.removing.digest },
           make: { code: "OPP-0092", digest: OpportunityDrive::Entry.find!("OPP-0092").making.digest }, remove: { code: "OPP-0091", digest: OpportunityDrive::Entry.find!("OPP-0091").removing.digest } }
       end
     end

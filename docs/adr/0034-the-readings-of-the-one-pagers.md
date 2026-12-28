@@ -1,6 +1,6 @@
 # 0034 — The readings of the opportunities' one-pagers
 
-**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c). The owner may
+**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c and P6-06d). The owner may
 overrule any item; each names its fallback. None of them rests on the one yes that stays (Q-123): each document has his yes to exactly that text.
 
 ## Context
@@ -28,7 +28,7 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 5. **What does not fit in one request to the agent is refused before his yes**, and nothing is cut. A door's prompt may be 24,000 characters where every other is 10,000, because each line of a document
    costs several more in the API's own requests; Windows takes 32,767 in a command line.
    - *Fallback:* 10,000, which holds a Resumo and about a page.
-6. **After it is made, the document is his.** The undo takes only the one Brain created, in its folder, with the name and the text Brain left, no comment and no suggestion. What the agent could not
+6. **After it is made, the document is his.** With no other yes of his, Brain changes nothing in it; items 9 to 11 say what another yes may change. The undo takes only the one Brain created, in its folder, with the name and the text Brain left, no comment and no suggestion. What the agent could not
    read counts as his. One a look ever saw with a text and that is empty now was emptied by him: Brain writes nothing back in it, and no undo takes it. When a writing was asked for and
    nobody read the text since, an empty one with another revision than before may be his too: his next yes says so first. The trash is asked for by the revision just looked at. A picture he put in, or a change of format alone, is not seen, and the gate says so. It goes to Drive's trash. The folder's undo still wants an empty folder, so the one-pager's comes first.
    - *Fallback:* the undo takes it whatever was written since.
@@ -37,6 +37,29 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 8. **The door lists its two sources** (the root folder and the one-pager) once a one-pager Brain made was seen there, and says so in the gate. One he turned off stays off, and one he took off Fontes does not come back.
    The undo leaves the one-pager on Fontes and its gate says so: taking a source off is his alone.
    - *Fallback:* listed when the root is chosen.
+9. **The Resumo is kept in step only where Brain wrote and nobody touched.** J-05 gives Brain the Resumo, and he may write in the document too. So Brain writes only inside a range it named (`brain:<key>`, and
+   `brain:titulo`), in the one document it created and wrote, and only while the look finds that range once, alone in the cell beside or under its label, with the very text Brain left there or was sent to put there, and with no open comment and no suggestion on it.
+   Any other line is his. It is refused, by name and with the reason. A comment the agent cannot place may be on any line, so then nothing is written. The Detalhamento, and a comment there, stop nothing. Spacing and format are not compared, and the gate says so.
+   A line that reads what Brain has now is not sent again, whoever wrote it there: what somebody commented on it stays. The other lines he approved go.
+   No row is put in, moved or taken out: a line outside a mark is not Brain's to write (Q-126 asks about the missing ones).
+   Not everything here is guarded in the same way:
+   - *By Brain's code:* the text of each line against the ones Brain knows, and the mark found once; that only the lines he approved are sent, and of those only the ones the look did not find done; one writing for each yes; no writing with no revision, and none once Brain has
+     changed since his yes.
+   - *By Google:* a writing by a revision that is no longer the Doc's is refused (`requiredRevisionId`), and the requests of one call go in all together or not at all.
+   - *Only by the agent's word:* that it read the text as it is, in every tab; that the range is all there is in its cell (`whole`); the label beside it; which line a comment or a suggestion is on, and how many it could not place; and that it sent the requests as they were given.
+     A comment or a suggestion made after the look may not change the revision, so then the writing goes, over a line somebody just commented on.
+   - *Fallback:* nothing in a document that was made, as item 6 had it before.
+10. **Each time with his yes, to those very lines, before and after.** All go, or none: one that is his by now stops them all, and his next yes is to the others. The writing names the revision the look read, so what is typed in between
+   keeps it out. While nobody knows whether a writing went in, the gate says both texts, and Desfazer waits for a look; so a one-pager he links meanwhile leaves Conferir o Resumo, which then only looks. Auto-sync does none of it (Q-125); Q-123's yes is to the folders that are missing, and to nothing else.
+   It is irreversible in Brain, which writes there only what it has now and keeps no copy of what he had. Google has a version history, but it may merge the revisions of a Doc, so the exact text of before may not be there: the gate says that this has no Desfazer, and shows
+   the text of before, to be copied. When a writing went in by half, or nobody could check it, the outcome names the lines that are as he approved, those that are as before, those that are his, and those nobody could read. An opportunity that ended may still have it, since its last stage is what the document lacks.
+   - *Fallback:* Q-125's option B, a yes that stays.
+11. **When the two disagree, he settles it, and Brain overwrites neither.** The page names each line that is his, why, what Brain has for it, and what he can do. It asks which one counts only of the problem and the suggestion, which Brain has as he wrote them: if Brain's does, he puts that text in the document; if the document's does, he corrects the opportunity.
+   The title and the other lines Brain builds from the opportunity's fields, so it cannot always come to say his: he corrects the field, or leaves the line, which stays listed (an answer that takes it off the list is P6-06f's). A line whose mark is gone is never Brain's again: he keeps it by hand,
+   or puts the document in the trash and has another made.
+   Once a look finds that the two agree, the line is Brain's again, unless its mark is gone: a line somebody erased whole loses the range, and stays his. Brain keeps no text of his, so it cannot show him what a "Brain's counts" button would erase, and there is none.
+   An edit in a line that did not change in Brain is seen at the next look he asks for (Conferir o Resumo), and not before.
+   - *Fallback:* spec/06's first wording, where the agent applies his answer over the edited line.
 
 ## Consequences
 
@@ -44,4 +67,7 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 - The answer of a look carries the text of the document through this computer. Brain compares it and keeps ids and answers to its own questions, never a name or a text.
 - The declaration of the door changed (two tools, two acts), so his consent to it is asked again.
 - A creation whose answer was lost leaves an empty Doc that Brain does not write in: nothing proves it is Brain's. He puts it in the trash, or writes in it.
-- Left to the next parts: Evolução da solução, the links between one-pagers, the title and the Resumo in sync, `upgrade` (P6-06d); Fontes and the suggestions (P6-06e).
+- What Brain knows of each line comes from the looks too: they keep, for each, which of Brain's own texts it had, or why it is his, and never his text.
+- The name of the file on Drive does not follow the title: that is a rename, and P6-06f's. The title in the document does.
+- Left to the next parts: Fontes and the suggestions (P6-06e); Evolução da solução, the links between one-pagers and `upgrade` (P6-06g). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
+  and whose last text it does not know. Item 9 rules that out until the owner answers Q-126.
