@@ -51,14 +51,14 @@ class DemoGuardsTest < ActiveSupport::TestCase
   test "turns on the one package it is a preview of, and still no other" do
     folder = left_folder
     folder.data.mkpath
-    folder.package.join("processes").mkpath
+    folder.package.join("focus").mkpath
     @health_machine.data_dir = folder.data
 
     acting_as(:owner) do
-      extensions(:processes).turn_on
-      assert_refused("focus") { extensions(:focus).turn_on }
+      extensions(:focus).turn_on
+      assert_refused("reports") { extensions(:reports).turn_on }
     end
-    assert_equal [ true, false ], [ extensions(:processes), extensions(:focus) ].map { it.reload.enabled? }
+    assert_equal [ true, false ], [ extensions(:focus), extensions(:reports) ].map { it.reload.enabled? }
   end
 
   test "turns on no extension but the bakery's own, and no developer mode" do

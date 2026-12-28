@@ -37,7 +37,7 @@ class Brain::Extensions::Declarative::CheckTest < ActiveSupport::TestCase
   end
 
   test "refuses what only the catalog would, and says which rule" do
-    { "version" => [ "01.0.0", /version.*três números/ ], "title" => [ "Fornadas para o Brain", /title|Brain/ ], "requires_brain" => [ ">=3.0#{" " * 60}<4", /requires_brain/ ],
+    { "version" => [ "01.0.0", /version.*três números/ ], "title" => [ "Fornadas oficial", /title/ ], "requires_brain" => [ ">=3.0#{" " * 60}<4", /requires_brain/ ],
       "reads" => [ %w[ tasks tasks ], /reads/ ] }.each_with_index do |(key, (value, why)), index|
       assert_match why, check(write_package("caso#{index}_demo", manifest: { key => value })).refusal, key
     end
@@ -69,7 +69,7 @@ class Brain::Extensions::Declarative::CheckTest < ActiveSupport::TestCase
   end
 
   test "refuses a name that is kept for the catalog or that reads as an extension that comes with Brain" do
-    %w[ timeline brain_padaria bra1n_x granoia siack ].each { assert_match(/nome “#{it}”|já é/, check(write_package(it, skill: nil, manifest: { "title" => "Forno", "declarative" => {} })).refusal, it) }
+    %w[ timeline catalogo brain_padaria bra1n_x granoia siack ].each { assert_match(/nome “#{it}”|já é/, check(write_package(it, skill: nil, manifest: { "title" => "Forno", "declarative" => {} })).refusal, it) }
     assert_nil check(write_package("brainstorm", skill: nil, manifest: { "title" => "Forno", "declarative" => {} })).refusal
   end
 
@@ -80,9 +80,10 @@ class Brain::Extensions::Declarative::CheckTest < ActiveSupport::TestCase
   end
 
   test "answers of the folder alone, whatever stands beside it, and says so when it is no folder" do
-    write_package("vizinha_demo").join("lib.rb").write("x")
+    write_package("antes_demo", manifest: { "requires_brain" => ">=98" })
 
     assert_nil check(write_package).refusal
+    assert_match(/>=99/, check(write_package("futuro_demo", manifest: { "requires_brain" => ">=99" })).refusal, "its own reason, and not its neighbour's")
     assert check(@packages.join("nada_demo")).refusal
   end
 
