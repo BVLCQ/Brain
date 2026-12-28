@@ -193,7 +193,8 @@ the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific nee
 - **The shell's partials** live in `app/views/layouts/shell/`: the sidebar (one markup for the open sidebar and the
   drawer, from `lib/nav.rb`), the top bar below 900 px (the owner's pick A of `mobile`: ☰ and the page title), the
   page header (`render "layouts/shell/page_header", title:, purpose:`, with `content_for :page_actions` and
-  `content_for :banner`), the activity drawer and the toasts. The controller builds a `Shell` for the layout, so the
+  `content_for :banner`; the actions go under a title they would leave less than 16rem, so no word of it is split), the activity
+  drawer and the toasts. The controller builds a `Shell` for the layout, so the
   layout never queries.
 
 ## 6. The `b-*` layer (Brain-specific CSS)

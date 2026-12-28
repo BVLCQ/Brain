@@ -36,4 +36,17 @@ class TextFitMobileTest < MobileSystemTestCase
     assert_match "a word is split across lines", error.message
     assert_match "Desenvolvimento", error.message
   end
+
+  # The actions go under a title they would squeeze, and the clock alone stays beside it.
+  test "gives a page's title its room before its actions, and splits no word of it" do
+    visit dev_session_path
+    tasks(:vitrine).update_columns(title: "Pedir três orçamentos de exaustão")
+    visit task_path(tasks(:vitrine))
+    assert_text_fits "main header h1", "main header"
+    assert_selector "main header", text: "Reabrir"
+
+    visit root_path
+    title, clock = evaluate_script("[ 'h1', 'button[data-activity-target=opener]' ].map((it) => document.querySelector(`main header ${it}`).getBoundingClientRect().top)")
+    assert_in_delta title, clock, 24
+  end
 end
