@@ -124,6 +124,43 @@ class Event::UndoableTest < ActiveSupport::TestCase
     assert_equal before, [ keep, dup ].map { state_of(it.reload) }
   end
 
+  # Merged, reopened by him, set to Aguardando and dropped by him as a duplicate of the same task: that drop is his.
+  test "undoes on its own the drop he made after a merge he had reopened, which gives back the status he had set" do
+    keep, dup = tasks(:forno), tasks(:cardapio)
+    his = drop_again_after_a_merge(dup, keep)
+
+    assert_equal :undoable, his.undo_state
+    acting_as(:owner) { his.undo }
+    assert_equal [ "aguardando", nil ], [ dup.reload.status, dup.duplicate_of ]
+
+    acting_as(:owner) { last_event(dup, "task_reopened").undo }
+    assert_equal :undoable, last_event(dup, "task_dropped").undo_state, "the redo of his drop is his"
+  end
+
+  test "undoes a merge under his own later drop, taken back and made again included, to the status he had set" do
+    keep, dup = tasks(:forno), tasks(:cardapio)
+    before = state_of(keep)
+    drop_again_after_a_merge(dup, keep)
+    acting_as(:owner) { dup.reload.reopen(reason: "não era") }
+    acting_as(:owner) { last_event(dup, "task_reopened").undo }
+
+    acting_as(:owner) { last_event(keep, "task_merged").undo }
+    assert_equal [ "aguardando", nil, before ], [ dup.reload.status, dup.duplicate_of, state_of(keep.reload) ]
+    assert_nil Event.where(action: "task_dropped").order(:id).second.undo_state
+  end
+
+  test "gives each merge of a pair merged twice its own drop, and leaves him the one between" do
+    keep, dup = tasks(:forno), tasks(:cardapio)
+    his = drop_again_after_a_merge(dup, keep)
+    acting_as(:owner) { dup.reload.reopen(reason: "não era") }
+    acting_as(:owner) { dup.reload.merge(into: keep.reload) }
+
+    first, second = keep.events.where(action: "task_merged").order(:id).to_a
+    drops = dup.events.where(action: "task_dropped").order(:id).to_a
+    assert_equal [ drops.first.id, his.id, drops.last.id ], drops.map(&:id)
+    assert_equal({ drops.first.id => first, drops.last.id => second }, Event.undone_through(drops))
+  end
+
   test "undoes on its own a drop as a duplicate that no merge made, one of a pair since taken apart included" do
     keep, dup = tasks(:forno), tasks(:cardapio)
     acting_as(:owner) { dup.merge(into: keep) }
@@ -441,6 +478,14 @@ class Event::UndoableTest < ActiveSupport::TestCase
     end
 
     def last_event(task, action) = task.events.where(action:).order(:id).last
+
+    def drop_again_after_a_merge(dup, keep)
+      acting_as(:owner) { dup.merge(into: keep) }
+      acting_as(:owner) { dup.reload.reopen(reason: "não era a mesma") }
+      acting_as(:owner) { dup.edit(status: "aguardando") }
+      acting_as(:owner) { dup.drop(reason: "é a mesma, sim", duplicate_of: keep) }
+      last_event(dup, "task_dropped")
+    end
 
     def assert_part_of(whole, part)
       assert_nil part.undo_state

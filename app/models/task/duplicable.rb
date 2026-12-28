@@ -34,22 +34,13 @@ module Task::Duplicable
   end
 
   class_methods do
-    # The drop a merge made on the duplicate, and the reopening its undo made, each with the event of the pair on the task that
-    # stays: that one's Desfazer takes both back, and on its own either would leave the pair half undone. Read from what the
-    # events say, so the older ones answer the same: a drop as a duplicate of the task it is merged into then, and a reopening
-    # that took back what the pair's own undo did.
+    # Of these events, the parts of a merge or of its undo, each with the event of the pair that takes it back (Task::MergeParts).
     def undone_through(events)
-      drops = events.select { it.action == "task_dropped" && it.particulars["duplicate_of"] }
-      reopenings = events.select { it.action == "task_reopened" && it.undoes_event_id && it.particulars.dig("before", "duplicate_of") }
-      return {} if drops.none? && reopenings.none?
+      candidates = events.select { it.action.in?(Task::MergeParts::OWN) }
+      return {} if candidates.none?
 
-      pairs = Event.where(eventable_type: "Task", action: %w[ task_merged task_unmerged ])
-        .where("json_extract(particulars, '$.from') IN (?)", [ *drops, *reopenings ].map(&:code)).order(:id)
-        .group_by { [ it.particulars["from"], it.code ] }
-      merges = drops.to_h { |drop| [ drop.id, pairs.fetch([ drop.code, drop.particulars["duplicate_of"] ], []).select { it.id < drop.id }.last ] }
-      unmerges = reopenings.to_h { |reopening| [ reopening.id, pairs.fetch([ reopening.code, reopening.particulars.dig("before", "duplicate_of") ], []).find { it.undoes_event_id == reopening.undoes_event_id } ] }
-
-      merges.select { |_, pair| pair&.action.to_s == "task_merged" }.merge(unmerges.compact)
+      parts = Task::MergeParts.of(candidates)
+      candidates.to_h { [ it.id, parts.whole(it) ] }.compact
     end
 
     # Tasks like one about to be opened, best first: the open ones and those closed (not dropped) in the last 30 days.
@@ -164,13 +155,14 @@ module Task::Duplicable
   end
 
   # Undoes the merge into the task this one is a duplicate of, and reopens this one. What was edited since the merge
-  # stays as it was edited: a field comes back only while it still holds what the merge wrote.
+  # stays as it was edited: a field comes back only while it still holds what the merge wrote. The status is the one the drop that
+  # stands took: the merge's, or his own since.
   def unmerge(reason: nil, prov: nil, source: nil, occurred_on: nil)
     require_merge_voice(:unmerged)
     keep = duplicate_of
     merging = keep && keep.events.where(action: "task_merged").order(id: :desc).find { it.particulars["from"] == code }
     refuse_to(:unmerged, :not_merged) unless merged? && merging
-    dropped = events.where(action: "task_dropped", id: merging.id..).order(:id).first
+    drop = events.where(action: "task_dropped").order(:id).last
     merging = merging.particulars
 
     transaction do
@@ -181,7 +173,7 @@ module Task::Duplicable
 
       keep.track_event :unmerged, prov:, source:, occurred_on:, particulars: { from: code, restored:, kept: }.compact_blank
       reopen reason: reason.presence || I18n.t("tasks.duplicates.unmerged_reason", code: keep.code),
-        as: status_before(dropped), prov:, source:, occurred_on:
+        as: status_before(drop && Task::MergeParts.of([ drop ]).first_said(drop)), prov:, source:, occurred_on:
     end
   end
 

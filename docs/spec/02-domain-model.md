@@ -131,7 +131,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - **A part of another record's act has no undo of its own** (`undone_through`, asked of the model). The drop a merge makes on
     the duplicate comes back with the merge, and the reopening its undo makes with that undo: alone, either would leave the two
     tasks half unified. Its line offers no Desfazer, and a call to undo it is refused (`validation`, `part_of_merge`) in words
-    that name the merge. It is read from the events, so the older ones answer the same.
+    that name the merge. It is read from the events (`Task::MergeParts`), so the older ones answer the same: the drop is the
+    merge's when it comes right after it, or when it only takes back his reopening of that one. A drop he made later is his,
+    with its own Desfazer, and the merge's undo then gives back the status that drop took.
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
     undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts
     allow, with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an
@@ -375,7 +377,8 @@ What the owner said of the pair comes first, before the decider is asked and aga
     what was edited since stays, and the event lists it as `kept`. Reopening clears `duplicate_of`.
 - Closing a task marks the tasks it unblocks, but never closes them: each open one gets a note from the system,
   `desbloqueada (TASK-0903 fechada)`, or `TASK-0903 fechada; ainda bloqueada por TASK-0904` when another blocker is
-  still open. Undoing the close takes that note off again, for the task is blocked again. A dropped blocker stops blocking, without a note (Brain 2 annotates only on close).
+  still open. Undoing the close takes that note off again, whatever changed on that task since, for it is
+  blocked again. A dropped blocker stops blocking, without a note (Brain 2 annotates only on close).
 - Derived values come from model methods, never from input:
   - effective status: `bloqueada` while an open task has an open blocker, else the status;
   - late (`late?`, `days_late`): open, not parked, and due before today;

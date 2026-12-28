@@ -437,6 +437,20 @@ class EventUndoTest < ActionDispatch::IntegrationTest
       "Nada mudou: desfaça aquele evento, e as duas voltam juntas" ], response.parsed_body["error"].values_at("code", "message")
   end
 
+  test "offers Desfazer on the drop of an accepted proposal, on a pair merged and reopened before" do
+    get dev_session_path
+    acting_as(:owner) { tasks(:cardapio).merge(into: tasks(:forno)) }
+    acting_as(:owner) { tasks(:cardapio).reload.reopen(reason: "não era a mesma") }
+    proposal = acting_as(:agent) { Proposal.propose(kind: "descartar-acao", summary: "é repetida", target: tasks(:cardapio), into: tasks(:forno), prov: "observado", source: "SRC-0901") }
+    acting_as(:owner) { proposal.accept }
+    drop = tasks(:cardapio).events.where(action: "task_dropped").order(:id).last
+
+    get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(drop)} form[action=?] button", event_undo_path(drop), text: "Desfazer"
+    post event_undo_path(drop), headers: { "Referer" => tasks_url }
+    assert_equal [ "aberta", nil ], [ tasks(:cardapio).reload.status, tasks(:cardapio).duplicate_of ]
+  end
+
   test "never offers Desfazer for an update, and says why in the drawer" do
     get dev_session_path
     events = %w[ update_started update_applied update_rolled_back update_failed ].map do |action|
