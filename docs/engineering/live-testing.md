@@ -93,6 +93,7 @@ at each of those viewports, in the first theme.
 | Step | Does |
 |---|---|
 | `goto` | navigate, and wait for Turbo to settle |
+| `sign_in` | become the owner and end on the page named: through `/dev/session`, or, with `--link FILE`, by the launcher's one-time link in that file, which must lead there by itself (one pass, one `sign_in`; the file is deleted as it is read, and its code is written nowhere) |
 | `click` | click a Playwright locator (prefer `role=` locators with the visible PT-BR name) |
 | `press` | press a key, for keyboard flows (desktop only; ignored on mobile) |
 | `hold` | hold a key while taking a screenshot (Shift keycaps) |
@@ -151,9 +152,13 @@ Vídeo: [flow-after-desktop.webm](https://example.test/evidence/pr-123/flow-afte
 
 The same runner drives the **setup wizard** after a clean install:
 
-- **In CI**, `install.yml` runs `script/install` in a clean container or runner, waits for `/up`, then runs
-  `test/evidence/install-wizard.json` (the first screen, and each step reachable). It uploads the video and the
-  install log as artifacts.
+- **In CI**, `install.yml` runs `script/install` in a clean container or runner and waits for `/up`. Then
+  `script/evidence/install-wizard` brings the browser and installs again, this time letting the installer open it: a
+  stand-in for the system's opener takes the link, which opens `test/evidence/install-wizard.json` (Boas-vindas, then each
+  step to Início). An installed Brain has no `/dev/session`, so the link is the only way in, as it is for a person.
+  - The jobs upload the log, the pictures and the video. On the mirror anyone can read them, so
+    `install-wizard logs` first looks in every file for a sign-in code or the instance's key, and keeps nothing if one is there.
+  - It installs for real, into the standard folders, so it refuses to run outside CI.
 - **For a human acceptance run** on a second machine (user 2, A-06), the owner installs exactly as a newcomer would.
   The video and step timings go into `docs/reports/install-<platform>-<date>.md`, with demo data only.
 

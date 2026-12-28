@@ -267,3 +267,10 @@ never moving one (platform #186). It was switched on with the owner's go (platfo
 deploy keys update `main` or create `v*` tags, and nobody force-pushes or deletes either. `mirror.yml` and
 `script/mirror` are gone (Brain #154). Phase 0's report, §16, holds the proofs.
 
+## Addendum (2026-12-28): the Windows clean install (P8-08)
+
+§5's post-merge jobs on GitHub now include the clean install on Windows with WSL2 (N-10), beside the macOS one, in the same
+`install.yml`. GitHub says that WSL2's nested virtualization is possible on its runners and not officially supported, so a
+runner that cannot start it is a red run, which holds the next release like any other. The job never falls back to WSL 1.
+Every clean-install job keeps its log, pictures and video as the run's artifact. On the mirror those are public, so they are
+checked for the launcher's code and the instance's key before they are kept.

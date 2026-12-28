@@ -11,8 +11,14 @@ class EvidenceToolchainTest < ActiveSupport::TestCase
   SETUP = EVIDENCE_DIR.join("setup").to_s
   SMOKE = Rails.root.join("test/evidence/smoke.json")
 
+  teardown do
+    @server&.close
+    @thread&.kill
+  end
+
   test "keeps Playwright isolated under script/evidence and gitignored" do
     assert File.executable?(SETUP)
+    assert EVIDENCE_DIR.join("install-wizard").executable?
     assert File.executable?(CAPTURE)
     assert File.executable?(UPLOAD)
     assert EVIDENCE_DIR.join("mise.toml").exist?
@@ -59,28 +65,9 @@ class EvidenceToolchainTest < ActiveSupport::TestCase
     _out, _err, status = Open3.capture3(CAPTURE, "/nonexistent/scenario.json", "--head", "http://127.0.0.1:1")
     refute status.success?, "capture must exit non-zero on missing scenario"
 
-    browsers_dir = ENV.fetch("PLAYWRIGHT_BROWSERS_PATH", File.expand_path("~/.local/share/brain-evidence/browsers"))
-    playwright_installed = EVIDENCE_DIR.join("node_modules/playwright").directory? && Dir.exist?(browsers_dir) && !Dir.children(browsers_dir).empty?
-    return unless playwright_installed
+    return unless playwright_installed?
 
-    server = TCPServer.new("127.0.0.1", 0)
-    port = server.addr[1]
-    thread = Thread.new do
-      loop do
-        client = server.accept
-        request_line = client.gets
-        break unless request_line
-
-        while (line = client.gets) && line != "\r\n" && line != "\n"
-        end
-        body = "<!doctype html><html><body><h1>Forno &amp; Farinha</h1></body></html>"
-        client.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
-        client.close
-      end
-    rescue IOError, Errno::EBADF
-      nil
-    end
-
+    port = serve
     Dir.mktmpdir do |dir|
       scenario_path = File.join(dir, "failing.json")
       out_dir = File.join(dir, "out")
@@ -103,8 +90,74 @@ class EvidenceToolchainTest < ActiveSupport::TestCase
       assert_equal false, report["ok"]
       assert_equal false, report.dig("runs", 0, "assertions", 0, "ok")
     end
-  ensure
-    server&.close
-    thread&.kill
   end
+
+  # The launcher's link makes whoever opens it the owner (spec/01 §8), and what capture writes is published (P8-08).
+  test "capture signs in by the launcher's link, once, and writes its code nowhere, not even when it does not open" do
+    return unless playwright_installed?
+
+    port = serve("/session/new?code=#{CODE}" => "/configuracao/inicio")
+    closed = TCPServer.new("127.0.0.1", 0).then { |server| server.addr[1].tap { server.close } }
+
+    out, status, report = capture_by_link("http://127.0.0.1:#{port}/session/new?code=#{CODE}", port)
+    assert status.success?, out
+    assert_not_includes out + report, CODE
+
+    page = Pathname(Dir.mktmpdir).join("launch-1.html").tap { it.write(%(<meta http-equiv="refresh" content="0;url=http://127.0.0.1:#{port}/session/new?code=#{CODE}">)) }
+    out, status, report = capture_by_link("file://#{page}", port)
+    assert status.success?, out
+    assert_not_includes out + report, CODE
+
+    out, status, report = capture_by_link("http://127.0.0.1:#{port}/session/new?code=outro", port)
+    assert_not status.success?
+    assert_includes report, "link ended on /session/new, not on /configuracao/inicio"
+
+    out, status, report = capture_by_link("http://127.0.0.1:#{closed}/session/new?code=#{CODE}", closed)
+    assert_not status.success?
+    assert_includes report, "[one-time code]"
+    assert_not_includes out + report, CODE
+
+    out, status, = capture_by_link("http://127.0.0.1:#{port}/session/new?code=#{CODE}", port, themes: %w[light dark])
+    assert_not status.success?
+    assert_includes out, "good for one sign-in"
+  end
+
+  private
+    CODE = "aB3" * 14 + "x"
+
+    def playwright_installed?
+      browsers = ENV.fetch("PLAYWRIGHT_BROWSERS_PATH", File.expand_path("~/.local/share/brain-evidence/browsers"))
+      EVIDENCE_DIR.join("node_modules/playwright").directory? && Dir.exist?(browsers) && !Dir.children(browsers).empty?
+    end
+
+    # A page for every address, but for those of `redirects`; it goes with the test.
+    def serve(redirects = {})
+      @server = TCPServer.new("127.0.0.1", 0)
+      @thread = Thread.new do
+        loop do
+          client = @server.accept
+          path = client.gets.to_s.split[1]
+          while (line = client.gets) && line != "\r\n" && line != "\n"
+          end
+          body = "<!doctype html><html><body><h1>Forno &amp; Farinha</h1></body></html>"
+          head = redirects[path] ? "302 Found\r\nLocation: #{redirects[path]}" : "200 OK"
+          client.write("HTTP/1.1 #{head}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
+          client.close
+        end
+      rescue IOError, SystemCallError
+        nil
+      end
+      @server.addr[1]
+    end
+
+    def capture_by_link(link, port, themes: %w[light])
+      Dir.mktmpdir do |dir|
+        scenario, file = File.join(dir, "link.json"), File.join(dir, "link")
+        File.write(file, "#{link}\n")
+        File.write(scenario, JSON.generate({ name: "link", viewports: %w[desktop], themes:, steps: [ { sign_in: "/configuracao/inicio" }, { expect_text: "Forno & Farinha" } ] }))
+        out, status = Open3.capture2e(CAPTURE, scenario, "--head", "http://127.0.0.1:#{port}", "--link", file, "--out", File.join(dir, "out"))
+        assert_not File.exist?(file), "the link outlived its use" if themes.one?
+        [ out, status, File.exist?(File.join(dir, "out/report.json")) ? File.read(File.join(dir, "out/report.json")) : "" ]
+      end
+    end
 end

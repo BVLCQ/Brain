@@ -14,6 +14,7 @@ const VALID_THEMES = new Set(["light", "dark"]);
 const SAFE_NAME_RE = /^[A-Za-z0-9._-]+$/;
 const KNOWN_STEP_KEYS = new Set([
   "goto",
+  "sign_in",
   "click",
   "press",
   "hold",
@@ -34,6 +35,7 @@ function parseArgs(argv) {
     baseUrl: null,
     headUrl: null,
     outDir: null,
+    linkFile: null,
     headed: false,
     slowMo: 0,
   };
@@ -46,6 +48,8 @@ function parseArgs(argv) {
       opts.headUrl = argv[++i];
     } else if (arg === "--out") {
       opts.outDir = argv[++i];
+    } else if (arg === "--link") {
+      opts.linkFile = argv[++i];
     } else if (arg === "--headed") {
       opts.headed = true;
     } else if (arg === "--slow-mo") {
@@ -54,7 +58,7 @@ function parseArgs(argv) {
         throw new Error("--slow-mo requires a non-negative integer");
       }
     } else if (arg === "-h" || arg === "--help") {
-      console.log("Usage: script/evidence/capture <scenario.json> [--base URL] [--head URL] [--out DIR] [--headed] [--slow-mo MS]");
+      console.log("Usage: script/evidence/capture <scenario.json> [--base URL] [--head URL] [--out DIR] [--link FILE] [--headed] [--slow-mo MS]");
       process.exit(0);
     } else if (arg.startsWith("-")) {
       throw new Error(`Unknown option: ${arg}`);
@@ -71,7 +75,42 @@ function parseArgs(argv) {
   if (!opts.baseUrl && !opts.headUrl) {
     throw new Error("Provide at least one of --base URL or --head URL.");
   }
+  if (opts.linkFile === undefined) {
+    throw new Error("--link requires the file that holds the launcher's link.");
+  }
   return opts;
+}
+
+// The launcher's one-time link (spec/01 §8) makes whoever opens it the owner, and a report, a log or a video may travel.
+// So it comes in a file, never on the command line; the file goes as it is read; and `withoutCode` keeps the code out of
+// every message, Playwright's own included, which quote the address they were opening.
+function takeLink(file) {
+  const link = fs.readFileSync(file, "utf8").trim();
+  fs.rmSync(file);
+  if (!/^(http:\/\/127\.0\.0\.1:\d+\/session\/new\?|file:\/\/\/)/.test(link)) {
+    throw new Error("--link: the file does not hold a launcher's link.");
+  }
+  return link;
+}
+
+function withoutCode(text) {
+  return String(text).replace(/([?&]code=)[^&\s"']+/g, "$1[one-time code]");
+}
+
+// `sign_in: "/page"` makes the browser the owner's and ends on that page. With the launcher's link, the link alone must
+// lead there, as it does for a newcomer: under WSL2 it is a page on disk that sends the browser on. Without one (a
+// checkout), /dev/session signs in, a route an installed Brain does not have, and the page is opened next.
+async function signIn(page, landing, { link, url }) {
+  if (link) {
+    await page.goto(link, { waitUntil: "commit", timeout: 15000 });
+    await page.waitForURL((at) => at.origin === new URL(url).origin && at.pathname === landing, { timeout: 15000 }).catch(() => {
+      const at = new URL(page.url());
+      throw new Error(`The launcher's link ended on ${at.protocol === "file:" ? "its own page" : at.pathname}, not on ${landing}`);
+    });
+  } else {
+    await page.goto(new URL("/dev/session", url).toString(), { waitUntil: "load", timeout: 15000 });
+    await page.goto(new URL(landing, url).toString(), { waitUntil: "load", timeout: 15000 });
+  }
 }
 
 function loadScenario(scenarioPath) {
@@ -142,7 +181,7 @@ async function applyTheme(page, theme) {
   }, daisyTheme);
 }
 
-async function runPass({ browser, side, url, viewportName, theme, recordVideo, outDir, steps }) {
+async function runPass({ browser, side, url, viewportName, theme, recordVideo, outDir, steps, link }) {
   const vpConfig = VIEWPORTS[viewportName];
   const videoTmpDir = recordVideo ? path.join(outDir, ".video-tmp") : null;
   if (videoTmpDir) fs.mkdirSync(videoTmpDir, { recursive: true });
@@ -183,6 +222,10 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
           const status = response ? response.status() : "no response";
           throw new Error(`Step ${index} goto ${step.goto} returned HTTP ${status}`);
         }
+        await waitForTurboSettle(page);
+        await applyTheme(page, theme);
+      } else if (step.sign_in) {
+        await signIn(page, step.sign_in, { link, url });
         await waitForTurboSettle(page);
         await applyTheme(page, theme);
       } else if (step.click) {
@@ -258,7 +301,7 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
     }
   } catch (err) {
     runRecord.ok = false;
-    runRecord.error = err instanceof Error ? err.message : String(err);
+    runRecord.error = withoutCode(err instanceof Error ? err.message : err);
   } finally {
     const video = recordVideo ? page.video() : null;
     await context.close();
@@ -275,6 +318,12 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
   }
 
   return runRecord;
+}
+
+function themesFor(scenario, viewportName) {
+  return viewportName === "mobile" && !scenario.allThemesOnMobile
+    ? [scenario.themes.includes("light") ? "light" : scenario.themes[0]]
+    : scenario.themes;
 }
 
 async function main() {
@@ -300,13 +349,17 @@ async function main() {
     files: [],
   };
 
+  const passes = targets.length * scenario.viewports.reduce((sum, name) => sum + themesFor(scenario, name).length, 0);
+  if (opts.linkFile && (passes !== 1 || scenario.steps.filter((step) => step.sign_in).length !== 1)) {
+    throw new Error(`--link is good for one sign-in: the scenario needs one pass (it has ${passes}) and one sign_in step.`);
+  }
+  const link = opts.linkFile ? takeLink(opts.linkFile) : null;
+
   const browser = await chromium.launch({ headless: !opts.headed, slowMo: opts.slowMo });
   try {
     for (const target of targets) {
       for (const viewportName of scenario.viewports) {
-        const themesForViewport = viewportName === "mobile" && !scenario.allThemesOnMobile
-          ? [scenario.themes.includes("light") ? "light" : scenario.themes[0]]
-          : scenario.themes;
+        const themesForViewport = themesFor(scenario, viewportName);
 
         for (const theme of themesForViewport) {
           const recordVideo = scenario.video.includes(viewportName)
@@ -322,6 +375,7 @@ async function main() {
             recordVideo,
             outDir,
             steps: scenario.steps,
+            link,
           });
 
           report.runs.push(runRecord);
@@ -350,6 +404,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err instanceof Error ? err.message : String(err));
+  console.error(withoutCode(err instanceof Error ? err.message : err));
   process.exit(1);
 });

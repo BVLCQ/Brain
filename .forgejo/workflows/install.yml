@@ -6,9 +6,13 @@
 # install-spike gotcha 1), `script/release` builds the tarball and its SHA256SUMS. Then the compilers are removed, and
 # the plain user runs `script/install` from that folder, with no compiler and an empty home: mise, Ruby, the keys, the
 # databases, the port and the start are all the installer's own. There is no systemd in the container, so Brain starts
-# without a login service and the installer says so. P8-08 grows this job into the full check (the wizard's first
-# screen, the log and the video). The job never needs the owner's data: `BRAIN_DATA_DIR` is a scratch folder and
-# memory is off.
+# without a login service and the installer says so.
+#
+# Then a browser goes through the setup as a newcomer does (P8-08, script/evidence/install-wizard): the installer runs
+# again, which checks and repairs, and the link it hands the browser opens the wizard. Playwright and its Node come after
+# the first install, so nothing of them helped it. The log, the pictures and the video are the run's artifact, checked
+# first for the sign-in code and the instance's key. The job never needs the owner's data: `BRAIN_DATA_DIR` is a
+# scratch folder and memory is off.
 name: Install
 
 on:
@@ -19,6 +23,10 @@ on:
       - lib/brain/**
       - lib/tasks/install.rake
       - config/**
+      - app/controllers/setup/**
+      - app/views/setup/**
+      - script/evidence/**
+      - test/evidence/install-wizard.json
       - .forgejo/workflows/install.yml
   push:
     branches: [main]
@@ -28,6 +36,10 @@ on:
       - lib/brain/**
       - lib/tasks/install.rake
       - config/**
+      - app/controllers/setup/**
+      - app/views/setup/**
+      - script/evidence/**
+      - test/evidence/install-wizard.json
       - .forgejo/workflows/install.yml
 
 concurrency:
@@ -89,7 +101,7 @@ jobs:
           chmod -R a+rX /opt/brain-dist
           ls -l /opt/brain-dist
 
-      - name: Remove the compilers
+      - name: Remove the compilers, and keep the actions' Node from the plain user
         run: |
           set -euo pipefail
           apt-get purge -y -q --auto-remove build-essential gcc g++ cpp make libyaml-dev
@@ -100,6 +112,12 @@ jobs:
               exit 1
             fi
           done
+          # The checkout and the upload run on it, as root. Brain has none, and the plain user must install without one.
+          chmod 700 "$(readlink -f "$(command -v node)")"
+          if su brain -c "node --version" >/dev/null 2>&1; then
+            echo "the plain user still runs node: the install would not be a clean one"
+            exit 1
+          fi
 
       - name: Install as a plain user, with no compiler
         run: |
@@ -111,16 +129,28 @@ jobs:
           curl -fsS -o /dev/null "http://127.0.0.1:$port/up"
           echo "/up answered on port $port"
 
-      - name: Install again, which checks and repairs
+      - name: The browser, after the install
         run: |
           set -euo pipefail
-          key="$(sha256sum /home/brain/data/master.key)"
-          su brain -c "cd '$PWD' && BRAIN_INSTALL_NO_OPEN=1 BRAIN_RELEASE_URL=file:///opt/brain-dist BRAIN_DATA_DIR=\"\$HOME/data\" sh script/install"
-          test "$key" = "$(sha256sum /home/brain/data/master.key)"
+          su brain -c "CI=true script/evidence/install-wizard tools"
+          CI=true script/evidence/install-wizard libraries
+
+      - name: Install again, and go through the setup by the link the installer gives
+        run: |
+          set -euo pipefail
+          su brain -c "CI=true BRAIN_RELEASE_URL=file:///opt/brain-dist BRAIN_DATA_DIR=\"\$HOME/data\" script/evidence/install-wizard run"
           test "$(cat /home/brain/data/port)" = 8790
 
-      - name: The install logs
+      - name: The logs, checked before they are kept
         if: always()
-        run: |
-          cat /home/brain/.local/state/brain/install-*.log 2>/dev/null || true
-          tail -n 50 /home/brain/data/log/brain.log 2>/dev/null || true
+        run: su brain -c "CI=true BRAIN_DATA_DIR=\"\$HOME/data\" script/evidence/install-wizard logs"
+
+      - name: Keep the log, the pictures and the video
+        if: always()
+        # Forgejo's own copy of the action: GitHub's refuses any server but GitHub.
+        uses: https://data.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        with:
+          name: install-ubuntu
+          path: tmp/install-evidence
+          if-no-files-found: error
+          retention-days: 14

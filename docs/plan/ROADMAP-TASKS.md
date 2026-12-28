@@ -217,7 +217,7 @@ How to change it:
 | P8-05 | 8 | Updates and Novidades | UI | Sim — cfg-atualizacao B | P8-03 | B-08, B-15 |
 | P8-06 | 8 | Native local extensions (developer mode) | UI | Sim — ext-dev D | P1-06 P8-05 | N-06, B-08 |
 | P8-07 | 8 | Health that fixes, support and uninstall | UI | Sim — cfg-saude D, inst-falha C | P8-02 P1-22 | B-07 |
-| P8-08 | 8 | Clean-install CI | code | — | P8-04a | B-06 |
+| P8-08 | 8 | [Clean-install CI](checklists/P8-08.md) | code | — | P8-04a | B-06 |
 | P8-09 | 8 | OWNER: user 2 acceptance | owner | — | P8-04k P8-04l P8-08 | A-06, L-03 |
 | P8-10 | 8 | Report | docs | — | P8-09 | — |
 | P8-11 | 8 | Intel macOS release | code | — | P8-01 P8-02 | B-08 |

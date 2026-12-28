@@ -1,15 +1,19 @@
 require "test_helper"
 require "yaml"
+require "json"
 
 # The clean-install jobs (B-06, A-12; P8-02): each builds a release from the commit under test, so it never waits on a
-# published release, then runs script/install from it with no compiler. Forgejo's runs on the PR; GitHub's runs after
-# the merge, on macOS. Their shape is held here, like release.yml's.
+# published release, then runs script/install from it with no compiler, and a browser goes through the setup by the link
+# the installer gives (P8-08). Forgejo's runs on the PR; GitHub's run after the merge, on macOS and on Windows with WSL2.
+# Their shape is held here, like release.yml's.
 class InstallWorkflowTest < ActiveSupport::TestCase
   INSTALLER = Rails.root.join("script/install").read
+  SCENARIO = JSON.parse(Rails.root.join("test/evidence/install-wizard.json").read)
 
   setup do
     @forgejo = YAML.safe_load_file(Rails.root.join(".forgejo/workflows/install.yml")).dig("jobs", "install-ubuntu")
-    @github = YAML.safe_load_file(Rails.root.join(".github/workflows/install.yml")).dig("jobs", "install-macos")
+    jobs = YAML.safe_load_file(Rails.root.join(".github/workflows/install.yml"))["jobs"]
+    @github, @release, @windows = jobs.values_at("install-macos", "release-linux", "install-windows")
   end
 
   test "Forgejo builds with the installer's own mise pins, verified by SHA-256" do
@@ -24,21 +28,18 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     assert_includes build["run"], "script/release checksums /opt/brain-dist"
   end
 
-  test "Forgejo removes the compilers, then installs as a plain user from the built release, twice" do
+  test "Forgejo removes the compilers and Node, then installs as a plain user from the built release" do
     names = @forgejo["steps"].map { it["name"] }
-    purge = step(@forgejo, "Remove the compilers")
+    purge = step(@forgejo, "Remove the compilers, and keep the actions' Node from the plain user")
     install = step(@forgejo, "Install as a plain user, with no compiler")
-    again = step(@forgejo, "Install again, which checks and repairs")
 
     assert_operator names.index(purge["name"]), :<, names.index(install["name"])
     assert_includes purge["run"], "apt-get purge"
     assert_includes purge["run"], "for tool in gcc cc g++ c++ make"
-    [ install, again ].each do |run|
-      assert_includes run["run"], "su brain -c"
-      assert_includes run["run"], "BRAIN_INSTALL_NO_OPEN=1 BRAIN_RELEASE_URL=file:///opt/brain-dist"
-      assert_includes run["run"], "sh script/install"
-    end
-    assert_includes again["run"], 'test "$key" = "$(sha256sum /home/brain/data/master.key)"'
+    assert_includes purge["run"], 'su brain -c "node --version"'
+    assert_includes install["run"], "su brain -c"
+    assert_includes install["run"], "BRAIN_INSTALL_NO_OPEN=1 BRAIN_RELEASE_URL=file:///opt/brain-dist"
+    assert_includes install["run"], "sh script/install"
   end
 
   test "GitHub builds the macOS tarball with the release's mise and installs it with no compiler" do
@@ -55,6 +56,72 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     assert_equal "/nonexistent", install.dig("env", "CC")
     assert_equal "1", install.dig("env", "BRAIN_INSTALL_NO_OPEN")
     assert_includes install["run"], 'BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist"'
+    assert_includes install["run"], "env PATH=/usr/bin:/bin:/usr/sbin:/sbin"
+  end
+
+  test "Windows installs in a WSL2 Ubuntu of its own, from a release built elsewhere, never on WSL 1" do
+    ubuntu = step(@windows, "A clean Ubuntu under WSL2, with a plain user")["run"]
+
+    assert_equal "windows-2025", @windows["runs-on"]
+    assert_equal "release-linux", @windows["needs"]
+    assert_equal "ubuntu-22.04", @release["runs-on"], "glibc 2.35 is the baseline, as in release.yml"
+    assert_includes step(@release, "Build the release tarball from this commit")["run"], "script/release build --platform linux-x86_64"
+    mise = @release["steps"].find { it["uses"].to_s.start_with?("jdx/mise-action@") }
+    assert_equal INSTALLER[/^MISE_VERSION=(\S+)$/, 1], mise.dig("with", "version")
+    assert_includes ubuntu, "wsl --install $env:DISTRO --no-launch --web-download --version 2"
+    assert_includes ubuntu, "--set-default-user brain"
+    assert_includes step(@windows, "No compiler and no Node in it")["run"], '"gcc", "cc", "g++", "c++", "make", "node"'
+    assert_includes step(@windows, "Install as a plain user, with no compiler")["run"], "BRAIN_INSTALL_NO_OPEN=1 BRAIN_RELEASE_URL=file:///home/brain/check/brain-dist sh script/install"
+    names = @windows["steps"].map { it["name"] }
+    assert_operator names.index("Keep the checkout's line ends as they are, for Linux's shell"), :<, names.index("Checkout code")
+  end
+
+  # PowerShell goes on after a program that failed, and a step ends with its last one's result.
+  test "no Windows step hides a command that failed" do
+    @windows["steps"].select { it["run"].to_s.lines.count { |line| line.strip.start_with?("wsl ") } > 1 }.each do |step|
+      assert step["run"].start_with?("$PSNativeCommandUseErrorActionPreference = $true\n"), step["name"]
+    end
+  end
+
+  test "the browser comes after the first install, then takes the installer's own link, on the three platforms" do
+    { @forgejo => "Install as a plain user, with no compiler", @github => "Install on a clean runner",
+      @windows => "Install as a plain user, with no compiler" }.each do |job, install|
+      order = [ install, "The browser, after the install", "Install again, and go through the setup by the link the installer gives",
+        "The logs, checked before they are kept", "Keep the log, the pictures and the video" ]
+      again = step(job, order[2])["run"]
+
+      assert_equal order, job["steps"].map { it["name"] }.last(order.size)
+      assert_includes step(job, order[1])["run"], "script/evidence/install-wizard tools"
+      assert_includes again, "script/evidence/install-wizard run"
+      assert_includes again, "BRAIN_RELEASE_URL="
+      assert_not_includes again, "BRAIN_INSTALL_NO_OPEN", "the installer has to open the browser here"
+      job["steps"][0...-order.size].each { |step| assert_no_match(/evidence\/(install-wizard|setup|capture) |playwright/, step["run"].to_s, step["name"]) }
+    end
+  end
+
+  # The mirror's logs and artifacts are public: what is uploaded is the folder that `logs` checked, and nothing else.
+  test "each job keeps the checked folder alone, whatever became of the run" do
+    { @forgejo => "tmp/install-evidence", @github => "tmp/install-evidence", @windows => "install-evidence" }.each do |job, folder|
+      logs, upload = job["steps"].last(2)
+
+      assert_equal %w[always() always()], [ logs["if"], upload["if"] ]
+      assert_includes logs["run"], "script/evidence/install-wizard logs"
+      assert_equal folder, upload.dig("with", "path")
+      assert_equal "error", upload.dig("with", "if-no-files-found")
+      assert_no_match(/brain\.log|install-\*|launch-code|set -x/, job["steps"].map { it["run"] }.join("\n"), "a log is printed only by `install-wizard logs`")
+      assert_empty job["steps"].select { it.key?("continue-on-error") }
+    end
+  end
+
+  test "the setup opens by the launcher's link, once, and reaches every step" do
+    steps = SCENARIO["steps"]
+    reached = steps.flat_map { [ it["sign_in"], it["expect_url"], it["goto"] ] }.compact
+
+    assert_equal({ "sign_in" => "/configuracao/inicio" }, steps.first)
+    assert_equal 1, steps.count { it.key?("sign_in") }
+    assert_equal [ 1, 1, true ], [ SCENARIO["viewports"].size, SCENARIO["themes"].size, SCENARIO["video"] ], "the link works once"
+    assert_not_includes steps.to_json, "/dev/session"
+    assert_empty Setup::CORE.map(&:path) - reached
   end
 
   test "both run when the installer, the release script or what an install is made of changes" do
@@ -62,7 +129,8 @@ class InstallWorkflowTest < ActiveSupport::TestCase
       doc = YAML.safe_load_file(Rails.root.join(path))
       paths = (doc[true] || doc["on"]).dig("push", "paths")
 
-      %w[script/install script/release lib/brain/** lib/tasks/install.rake config/**].each { assert_includes paths, it, path }
+      %w[script/install script/release lib/brain/** lib/tasks/install.rake config/** app/controllers/setup/** app/views/setup/**
+         script/evidence/** test/evidence/install-wizard.json].each { assert_includes paths, it, path }
     end
   end
 

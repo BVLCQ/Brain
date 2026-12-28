@@ -1,11 +1,16 @@
-# The macOS clean install on the public mirror (B-06, A-12, ADR-0009 §5): `script/install` on a clean runner, as the
-# plain user it gives you. After the merge, when a push to `main` touches what an install is made of, weekly, and on
-# dispatch. A red run comes back as a Forgejo issue and blocks the next release, never a merge.
+# The clean installs on the public mirror (B-06, N-10, A-12, ADR-0009 §5): `script/install` on a clean macOS runner, and
+# in a clean Ubuntu under WSL2 on a Windows runner, as a plain user. After the merge, when a push to `main` touches what
+# an install is made of, weekly, and on dispatch. A red run comes back as a Forgejo issue and blocks the next release,
+# never a merge. The clean install on Linux itself is Forgejo's, on every PR.
 #
-# The installer takes a release; this job makes one from the commit under test with the pinned mise's precompiled
-# Ruby (the ABI rule), so it never waits on a published release (P8-02). The install then runs with no compiler and a
-# minimal PATH of its own, and registers Brain as a launchd agent. P8-08 grows this job into the full check (the
-# wizard's first screen, the log and the video). The Linux clean install is Forgejo's.
+# The installer takes a release; each job installs one made from the commit under test with the pinned mise's precompiled
+# Ruby (the ABI rule), so it never waits on a published release (P8-02). The install then runs with no compiler, into the
+# standard folders, and registers Brain as the system's login service.
+#
+# Then a browser goes through the setup as a newcomer does (P8-08, script/evidence/install-wizard): the installer runs
+# again, which checks and repairs, and the link it hands the browser opens the wizard. The log, the pictures and the
+# video are the run's artifact. Anyone can read them here, so they are first checked for the sign-in code and the
+# instance's key, and a run with either keeps nothing.
 name: Install
 
 on:
@@ -17,6 +22,10 @@ on:
       - lib/brain/**
       - lib/tasks/install.rake
       - config/**
+      - app/controllers/setup/**
+      - app/views/setup/**
+      - script/evidence/**
+      - test/evidence/install-wizard.json
       - .github/workflows/install.yml
   schedule:
     - cron: "30 6 * * 1"
@@ -66,10 +75,148 @@ jobs:
         run: |
           set -euo pipefail
           # script/install waits for /up itself and exits non-zero when the app is not healthy.
-          env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist" BRAIN_DATA_DIR="$RUNNER_TEMP/brain-data" sh script/install
+          env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist" sh script/install
 
-      - name: The install log
+      - name: The browser, after the install
+        run: env PATH=/usr/bin:/bin:/usr/sbin:/sbin script/evidence/install-wizard tools
+
+      - name: Install again, and go through the setup by the link the installer gives
+        env:
+          CC: /nonexistent
+          CXX: /nonexistent
+        run: env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist" script/evidence/install-wizard run
+
+      - name: The logs, checked before they are kept
+        if: always()
+        run: script/evidence/install-wizard logs
+
+      - name: Keep the log, the pictures and the video
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: install-macos
+          path: tmp/install-evidence
+          if-no-files-found: error
+          retention-days: 14
+
+  # The release the Windows job installs, built where release.yml builds it, so no compiler ever enters the WSL2 Ubuntu.
+  release-linux:
+    name: release-linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the pinned Ruby through mise
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          MISE_RUBY_COMPILE: "false"
+        with:
+          version: 2026.10.8
+          cache: false
+
+      - name: Build the release tarball from this commit
+        run: |
+          set -euo pipefail
+          script/release build --platform linux-x86_64 --out brain-dist
+          script/release checksums brain-dist
+
+      - name: Hand the release over
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: install-release-linux-x86_64
+          path: brain-dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # Windows is WSL2 (B-05, Q-11). The runner's image has WSL2 but no distribution, so the job installs Ubuntu as the
+  # setup guide says to, with Microsoft's own `wsl --install`, which checks the image's SHA-256. GitHub calls a virtual
+  # machine inside its runners possible, and not officially supported: a runner that cannot start WSL2 is a red run here,
+  # never a quiet pass on WSL 1, which the installer refuses.
+  #
+  # Each step is one `wsl` command that ends with its work: systemd's services do not keep a WSL2 distribution running,
+  # so nothing here counts on Brain still being up from the step before. Commands go to Linux as a list (`-e`), through
+  # no shell, so PowerShell's quoting and Windows' line ends never reach one.
+  install-windows:
+    name: install-windows
+    needs: release-linux
+    if: always() && !failure() && !cancelled()
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      DISTRO: Ubuntu-24.04
+      # wsl.exe's own messages in UTF-8, not UTF-16, so the log can be read.
+      WSL_UTF8: "1"
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Keep the checkout's line ends as they are, for Linux's shell
+        run: git config --global core.autocrlf false
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: install-release-linux-x86_64
+          path: brain-dist
+
+      - name: A clean Ubuntu under WSL2, with a plain user
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          wsl --install $env:DISTRO --no-launch --web-download --version 2
+          wsl --distribution $env:DISTRO --user root -e useradd --create-home --shell /bin/bash brain
+          wsl --manage $env:DISTRO --set-default-user brain
+          wsl --terminate $env:DISTRO
+          wsl --list --verbose
+          wsl --distribution $env:DISTRO -e uname -r
+          # What the check needs of the checkout, in the user's own home: the installer, the runner, its scenario.
+          wsl --distribution $env:DISTRO -e mkdir -p /home/brain/check/test/evidence
+          wsl --distribution $env:DISTRO --cd $env:GITHUB_WORKSPACE -e cp -r script brain-dist /home/brain/check/
+          wsl --distribution $env:DISTRO --cd $env:GITHUB_WORKSPACE -e cp test/evidence/install-wizard.json /home/brain/check/test/evidence/
+
+      - name: No compiler and no Node in it
+        run: |
+          foreach ($tool in "gcc", "cc", "g++", "c++", "make", "node") {
+            wsl --distribution $env:DISTRO -e test ! -e /usr/bin/$tool
+            if ($LASTEXITCODE -ne 0) { Write-Output "the clean Ubuntu has $tool, or did not answer: it is not clean"; exit 1 }
+          }
+
+      - name: Install as a plain user, with no compiler
+        run: |
+          # script/install waits for /up itself and exits non-zero when the app is not healthy.
+          wsl --distribution $env:DISTRO --cd /home/brain/check -e env BRAIN_INSTALL_NO_OPEN=1 BRAIN_RELEASE_URL=file:///home/brain/check/brain-dist sh script/install
+
+      - name: The browser, after the install
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --distribution $env:DISTRO --cd /home/brain/check -e env CI=true script/evidence/install-wizard tools
+          wsl --distribution $env:DISTRO --user root --cd /home/brain/check -e env CI=true script/evidence/install-wizard libraries
+
+      - name: Install again, and go through the setup by the link the installer gives
+        run: |
+          wsl --distribution $env:DISTRO --cd /home/brain/check -e env CI=true BRAIN_RELEASE_URL=file:///home/brain/check/brain-dist script/evidence/install-wizard run
+
+      - name: The logs, checked before they are kept
         if: always()
         run: |
-          cat "$HOME"/Library/Logs/Brain/install-*.log 2>/dev/null || true
-          tail -n 50 "$RUNNER_TEMP/brain-data/log/brain.log" 2>/dev/null || true
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --distribution $env:DISTRO --cd /home/brain/check -e env CI=true script/evidence/install-wizard logs
+          wsl --distribution $env:DISTRO --cd $env:GITHUB_WORKSPACE -e cp -r /home/brain/check/tmp/install-evidence .
+
+      - name: Keep the log, the pictures and the video
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: install-windows
+          path: install-evidence
+          if-no-files-found: error
+          retention-days: 14

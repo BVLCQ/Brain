@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# The clean-install check after `script/install` answered /up (B-06, N-10, P8-08): the three jobs of install.yml, on
+# Forgejo and on GitHub, run it as the plain user who installed Brain, on a machine that is thrown away afterwards.
+#
+#   install-wizard tools       the browser: script/evidence/setup, with the mise the installer left. After the install,
+#                              so no Node and no browser of ours was there to help it.
+#   install-wizard libraries   what Chromium needs of a clean Ubuntu, through apt; the one part that root runs
+#   install-wizard run         installs again, which checks and repairs, and this time lets the installer open the
+#                              browser; the link it hands over opens test/evidence/install-wizard.json, with the video
+#   install-wizard logs        the installer's log and the end of Brain's, checked, then printed
+#
+# `run` writes to tmp/install-check. `logs` alone fills tmp/install-evidence, the folder the jobs upload, and only once
+# nothing in it holds a sign-in code or the instance's key: on the public mirror anyone reads the log and the artifact.
+#
+# The link is the launcher's own, taken where the system's opener would get it: a stand-in for xdg-open, wslview or
+# osascript, first on the installer's PATH. It goes from there to the browser in a file only this user reads, and it is
+# never printed. The code in it works once, for this Brain, on this machine's loopback.
+#
+# It installs into the standard folders, so it refuses to run anywhere but in CI: never on a person's machine.
+set -euo pipefail
+
+if [ "${CI:-}" != true ]; then
+  echo "install-wizard: it installs Brain for real, so it runs in CI alone (CI=true)." >&2
+  exit 1
+fi
+
+EVIDENCE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$EVIDENCE/../.." && pwd)"
+RAW="$ROOT/tmp/install-check"
+CHECKED="$ROOT/tmp/install-evidence"
+
+fail() {
+  echo "install-wizard: $*" >&2
+  exit 1
+}
+
+if [ "$(uname -s)" = Darwin ]; then
+  SYSTEM=macos
+  LOGS="$HOME/Library/Logs/Brain"
+  STANDARD_DATA="$HOME/Library/Application Support/Brain"
+else
+  SYSTEM=linux
+  case "$(uname -r)" in *[Mm]icrosoft*) SYSTEM=wsl ;; esac
+  LOGS="${XDG_STATE_HOME:-$HOME/.local/state}/brain"
+  STANDARD_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/brain"
+fi
+DATA="${BRAIN_DATA_DIR:-$STANDARD_DATA}"
+
+tools() {
+  # The repository's own mise.toml pins Ruby, which is the installer's business: only the evidence's is read here.
+  PATH="$HOME/.local/bin:$PATH" MISE_YES=1 MISE_CEILING_PATHS="$ROOT" "$EVIDENCE/setup"
+}
+
+libraries() {
+  [ "$(id -u)" = 0 ] || fail "libraries: apt needs root."
+  local owner node
+  owner="$(stat -c %U "$EVIDENCE/node_modules")"
+  node="$(su "$owner" -c "cd '$EVIDENCE' && MISE_CEILING_PATHS='$ROOT' ~/.local/bin/mise which node")"
+  "$node" "$EVIDENCE/node_modules/playwright/cli.js" install-deps chromium
+}
+
+# stand_in name: a program of that name that keeps the link it was asked to open in $PRIVATE/link and opens nothing.
+stand_in() {
+  { printf '#!/bin/sh\numask 077\n'; cat; } >"$PRIVATE/bin/$1"
+  chmod 700 "$PRIVATE/bin/$1"
+}
+
+stand_ins() {
+  mkdir "$PRIVATE/bin"
+  case "$SYSTEM" in
+    macos)
+      stand_in osascript <<SH
+script=\$(cat)
+case "\$script" in
+  *sharedWorkspace.openURL\(*)
+    printf '%s\n' "\$script" | sed -n 's/.*URLWithString("\([^"]*\)").*/\1/p' >'$PRIVATE/link'
+    echo ok ;;
+  *) printf '%s\n' "\$script" | exec /usr/bin/osascript "\$@" ;;
+esac
+SH
+      ;;
+    wsl) stand_in wslview <<<"printf 'file://%s\n' \"\$1\" >'$PRIVATE/link'" ;;
+    linux) stand_in xdg-open <<<"printf '%s\n' \"\$1\" >'$PRIVATE/link'" ;;
+  esac
+}
+
+run() {
+  local key port
+  PRIVATE="$(mktemp -d)"
+  trap 'rm -rf "$PRIVATE"' EXIT
+  stand_ins
+  key="$(cksum <"$DATA/master.key")"
+  port="$(cat "$DATA/port")"
+
+  # A Linux desktop is told by DISPLAY; the clean container has none, and the launcher opens no browser without it.
+  if [ "$SYSTEM" = linux ]; then export DISPLAY="${DISPLAY:-:0}"; fi
+  (cd "$ROOT" && PATH="$PRIVATE/bin:$PATH" sh script/install)
+
+  [ "$key" = "$(cksum <"$DATA/master.key")" ] || fail "installing again changed the master key."
+  [ "$port" = "$(cat "$DATA/port")" ] || fail "installing again changed the port."
+  [ -s "$PRIVATE/link" ] || fail "the installer handed the browser no link."
+  curl -fsS -o /dev/null "http://127.0.0.1:$port/up"
+
+  PATH="$HOME/.local/bin:$PATH" MISE_CEILING_PATHS="$ROOT" "$EVIDENCE/capture" "$ROOT/test/evidence/install-wizard.json" \
+    --head "http://127.0.0.1:$port" --link "$PRIVATE/link" --out "$RAW"
+  [ ! -e "$DATA/launch-code" ] || fail "the one-time code is still good after the browser used it."
+
+  if [ "$SYSTEM" = wsl ]; then windows_reaches "$port"; fi
+}
+
+# Under WSL2 the browser is Windows' (spec/08 §3): Windows itself has to reach Brain on its own 127.0.0.1.
+windows_reaches() {
+  local tries=0
+  until /mnt/c/Windows/System32/curl.exe -fsS -o NUL --max-time 5 "http://127.0.0.1:$1/up"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 15 ] || fail "Windows does not reach Brain on 127.0.0.1:$1."
+    sleep 2
+  done
+  echo "Windows reaches Brain on 127.0.0.1:$1"
+}
+
+logs() {
+  mkdir -p "$RAW"
+  local log
+  for log in "$LOGS"/install-*.log "$LOGS/last-install.txt"; do
+    if [ -f "$log" ]; then cp "$log" "$RAW/"; fi
+  done
+  if [ -f "$DATA/log/brain.log" ]; then tail -n 300 "$DATA/log/brain.log" >"$RAW/brain.log"; fi
+
+  refuse_secrets
+  rm -rf "$CHECKED"
+  mv "$RAW" "$CHECKED"
+  for log in "$CHECKED"/*.log "$CHECKED"/*.txt; do
+    if [ -f "$log" ]; then printf '\n== %s\n' "${log##*/}"; cat "$log"; fi
+  done
+}
+
+# A sign-in code is 43 letters and digits (Brain::Launcher::Handoff), in an address or alone. The code was spent and the
+# machine goes away, so this is the second lock: it names the file and never what it found.
+refuse_secrets() {
+  local found
+  found="$(naming -E '[?&]code=[A-Za-z0-9]|(^|[^A-Za-z0-9])[A-Za-z0-9]{43}($|[^A-Za-z0-9=])')"
+  if [ -s "$DATA/master.key" ]; then found="$found$(naming -F -f "$DATA/master.key")"; fi
+  if [ -n "$found" ]; then
+    rm -rf "$RAW" "$CHECKED"
+    fail "a sign-in code or the instance's key is in what the job would publish, so nothing is kept: ${found//$'\n'/ }"
+  fi
+}
+
+# The files grep finds something in, pictures and video included. No match is grep's 1; anything above is a check that
+# was not made, and ends the job.
+naming() {
+  LC_ALL=C grep -rla "$@" "$RAW" || [ $? -eq 1 ]
+}
+
+case "${1:-}" in
+  tools | libraries | run | logs) "$1" ;;
+  *) fail "usage: install-wizard tools|libraries|run|logs" ;;
+esac

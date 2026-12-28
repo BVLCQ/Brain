@@ -1,12 +1,12 @@
 {
   "name": "install-wizard",
   "description": "The whole setup wizard on a fresh Brain (live-testing.md §7, P8-08), from Boas-vindas to Pronto, as a newcomer goes: who he is, what he writes of himself, the extensions with Hindsight among them, two steps skipped, memory off, and what Pronto says of it all.",
-  "seed": "A Brain nobody used yet, signed in: a clean install, through the launcher's one-time link; or a checkout of this lane alone, whose development database is made again empty by `bin/rails db:drop db:prepare` (never `demo:reset`), with {\"goto\": \"/dev/session\"} put before the first step. It connects no agent and installs no memory: it only looks at Seu agente, whether an agent is there or not (a stand-in for one goes in the checkout's scratch home, tmp/agents-home, as P8-04d's seed puts it), and it picks no memory in Memória. Never press Conectar or Instalar a memória here.",
+  "seed": "A Brain nobody used yet: a clean install, opened by the link its installer hands the browser (`--link`, script/evidence/install-wizard), since an installed Brain has no /dev/session; or a checkout of this lane alone, whose development database is made again empty by `bin/rails db:drop db:prepare` (never `demo:reset`), where the same sign_in step goes through /dev/session. It connects no agent and installs no memory: it only looks at Seu agente, whether an agent is there or not (a stand-in for one goes in the checkout's scratch home, tmp/agents-home, as P8-04d's seed puts it), and it picks no memory in Memória. Never press Conectar or Instalar a memória here.",
   "viewports": ["desktop"],
   "themes": ["light"],
   "video": true,
   "steps": [
-    {"goto": "/configuracao/inicio"},
+    {"sign_in": "/configuracao/inicio"},
     {"expect_text": "Bem-vindo ao Brain"},
     {"screenshot": "install-wizard-inicio"},
     {"click": "main footer .btn-primary"},

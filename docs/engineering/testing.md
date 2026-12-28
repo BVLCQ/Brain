@@ -247,11 +247,11 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 | Forgejo | `ci.yml` | every PR and every push to `main`; `main` again by hand | on a PR, two jobs side by side: `system` runs `.forgejo/actions/system-tests` (the system tests in headless Chromium, in four processes) and `test` runs `.forgejo/actions/bin-ci` (the steps of `config/ci.rb` in order: docs, RuboCop, the audits, `actionlint`, `zizmor`, the unit suite in `Etc/GMT+3`, the extension matrix, the seeds). `test` is the name the merge check reads (ADR-0009 §10) and stands for both: its last step, `script/ci-beside`, waits for `system` and is red unless that passed. The suite takes six processes, not one per core: the two share one machine of 12 cores and 12 GB, and the runner has two slots. On `main`, `test-main`, which the deployer waits for, asks `script/ci-tested` whether this very commit passed `CI / test (pull_request)`: if so it is green in seconds, else it runs both actions (A-20). `test/static/ci_parity_test.rb` keeps the two actions equal to `bin/ci`. The runner cuts any job at 60 minutes: a run of `main` cut with no test red is started again by hand on `main`'s tip, and never merged over. A run by hand runs everything and posts no commit status, so the old `CI / test-main (push)` stays red on that commit: read the run itself |
 | Forgejo | `data-gate.yml` | every PR, from `main`'s copy; every push to `main` | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
-| Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-02) |
+| Forgejo | `install.yml` | PRs, and pushes to `main`, that touch what an install is made of: `script/install`, `lib/brain/**`, `config/**`, the setup's pages, the evidence runner | `install-ubuntu` in a clean Ubuntu arm64 container |
 | Forgejo | `intake.yml` | every 10 minutes, once `INTAKE_ENABLED` is `on` | `script/intake`: copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
 | Forgejo | `deps.yml` | weekly | `script/deps-report`: `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
 | GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones, then the extension matrix |
-| GitHub | `install.yml` | pushes to `main` that touch install files, weekly, and on dispatch | `install-macos` (clean runner) |
+| GitHub | `install.yml` | pushes to `main` that touch install files, weekly, and on dispatch | `install-macos` (clean runner); `release-linux`, then `install-windows`, which installs it in a WSL2 Ubuntu on `windows-2025` (P8-08) |
 | GitHub | `data-gate.yml` | every push to `main` | the backstop gate |
 | GitHub | `import.yml` | weekly and on dispatch | import parity on Python 3.12 |
 | GitHub | `memory.yml` | weekly (arrives with P5-01) | memory integration against the pinned Hindsight image |
@@ -262,8 +262,9 @@ beside it and an open issue that removes it, and `bundler_audit_ignore_test` kee
 CVE-2026-159134 in `pdf-reader` (#209), left with the patched release, 2.18.0. An advisory with a patch is answered by
 the bump, never by the list.
 
-`install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy; P8-08 grows it to open
-the wizard's first screen with Playwright and upload the install log and the video.
+`install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy. Only then does
+`script/evidence/install-wizard` bring Playwright, run the installer again, and take the link it hands the browser through
+the whole setup ([`live-testing.md`](live-testing.md) §7). Each job keeps the log, the pictures and the video as its artifact.
 
 `bin/ci` runs the same steps locally, in the same order ([`workflow.md`](workflow.md) §5), minus the ones the job
 container has no business with: the dev setup, and the owner-data gate, which has its own workflow because it needs
