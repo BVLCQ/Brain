@@ -1,0 +1,54 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Did the job beside this one pass, on this very commit? (A-20, ADR-0009 §10)
+#
+#   script/ci-beside "CI / system (pull_request)"
+#
+# `test` is the one status the merge check reads, and it stands for `system` too. A third job that waited for both had to
+# queue for a slot of the runner again, 25 minutes for one second of work; this is `test`'s last step instead. It waits
+# for `system` to end and exits 0 only when that is green because it ran: Forgejo gives a skipped job a green status, and
+# only its description says so. Red, skipped, missing, doubled, or no answer in time: exit 1. One bad answer of Forgejo
+# is asked again until the time is up.
+#
+# `system` comes first in ci.yml, so the runner's queue always starts it before `test`: nobody waits for a job that
+# cannot start.
+#
+# Environment: FORGEJO_URL, GIT_TOKEN (the job's own), GITHUB_REPOSITORY, HEAD_SHA (the PR's head, which holds the
+# statuses). WAIT and EVERY, in seconds, are the tests'.
+
+require "json"
+require "net/http"
+require "uri"
+
+context = ARGV.fetch(0)
+sha, repository = ENV.values_at("HEAD_SHA", "GITHUB_REPOSITORY").map(&:to_s)
+abort "ci-beside: no commit to ask about" unless sha.match?(/\A\h{40}\z/) && repository.match?(%r{\A[\w.-]+/[\w.-]+\z})
+
+uri = URI.join("#{ENV.fetch("FORGEJO_URL").chomp("/")}/", "api/v1/repos/#{repository}/commits/#{sha}/status?limit=50")
+request = Net::HTTP::Get.new(uri, "Authorization" => "token #{ENV.fetch("GIT_TOKEN")}", "Accept" => "application/json")
+clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+deadline = clock.call + Float(ENV.fetch("WAIT", 1800))
+said = nil
+
+loop do
+  begin
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 20) { it.request(request) }
+    body = response.is_a?(Net::HTTPOK) ? JSON.parse(response.body) : {}
+    found = body["sha"] == sha ? Array(body["statuses"]).select { it["context"] == context } : []
+    status, description = found.first&.values_at("status", "description") if found.one?
+    said = found.one? ? "#{status}, #{description}" : "#{found.size} statuses (HTTP #{response.code})"
+
+    if status == "success" && description.to_s.start_with?("Successful")
+      puts "ci-beside: `#{context}` passed (#{description})"
+      exit 0
+    elsif found.one? && status != "pending"
+      abort "ci-beside: `#{context}` did not pass: #{said}"
+    end
+  rescue SystemCallError, SocketError, Timeout::Error, IOError, JSON::ParserError => error
+    said = error.class.name
+  end
+
+  abort "ci-beside: `#{context}` gave no result in time: #{said}" if clock.call > deadline
+  sleep Float(ENV.fetch("EVERY", 10))
+end

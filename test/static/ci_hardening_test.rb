@@ -183,19 +183,19 @@ class CiHardeningTest < ActiveSupport::TestCase
 
     pull = "github.event_name == 'pull_request'"
     main = "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'"
-    assert_equal({ "test" => pull, "test-main" => main }, doc["jobs"].transform_values { it["if"] })
+    assert_equal({ "system" => pull, "test" => pull, "test-main" => main }, doc["jobs"].transform_values { it["if"] })
+    assert_equal "system", doc["jobs"].keys.first, "test waits for system, so the queue must start system first"
     # A run of main the runner cut at its 60 minutes is started again by hand, on main alone and never for a PR's check.
     assert_equal %w[pull_request push workflow_dispatch], triggers(doc).keys
     assert_equal %w[main], triggers(doc).dig("push", "branches")
     assert_equal %w[ci], doc["jobs"].values.map { it["runs-on"] }.uniq
 
     used = doc["jobs"].transform_values { |job| job["steps"].filter_map { it["uses"]&.then { |uses| uses[%r{\A\./\.forgejo/actions/(.+)\z}, 1] } } }
-    assert_equal({ "test" => %w[bin-ci system-tests], "test-main" => %w[bin-ci system-tests] }, used)
+    assert_equal({ "system" => %w[system-tests], "test" => %w[bin-ci], "test-main" => %w[bin-ci system-tests] }, used)
   end
 
   # A step that is skipped, or red and forgiven, leaves its job green. Main's two gates alone may be, and only by the word
-  # of script/ci-tested that this very commit passed them (A-20). A PR's system tests have the one other condition, which
-  # is true whatever came before: a red suite does not hide what they would say.
+  # of script/ci-tested that this very commit passed them (A-20).
   test "no step of the gate can be switched off or forgiven, but main's on a commit already tested" do
     ci = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml"))
     jobs = ci["jobs"].values
@@ -204,11 +204,20 @@ class CiHardeningTest < ActiveSupport::TestCase
 
     assert_empty [ ci, *jobs ].select { it.key?("continue-on-error") || it.key?("defaults") }
     assert_empty (jobs + actions).flat_map { it["steps"] }.select { it.key?("continue-on-error") }
-    assert_equal [ ci["jobs"]["test"]["steps"].last, *ci["jobs"]["test-main"]["steps"].last(2) ], conditional
-    assert_equal [ "success() || failure()", *[ "steps.tested.outputs.tested != 'true'" ] * 2 ], conditional.map { it["if"] }
+    assert_equal ci["jobs"]["test-main"]["steps"].last(2), conditional
+    assert_equal [ "steps.tested.outputs.tested != 'true'" ], conditional.map { it["if"] }.uniq
     assert_equal 'script/ci-tested | tee -a "$GITHUB_OUTPUT"', ci["jobs"]["test-main"]["steps"].find { it["id"] == "tested" }["run"]
     assert_equal [ nil ], jobs.flat_map { it["steps"] }.map { it["shell"] }.uniq
     assert_equal %w[bash], actions.flat_map { it["steps"] }.map { it["shell"] }.uniq
+  end
+
+  # The merge check reads `test` alone, so `test` is red unless `system` passed (test/lib/ci_beside_test.rb).
+  test "a PR's test ends by asking whether the system tests beside it passed, on the PR's head" do
+    step = YAML.safe_load_file(FORGEJO_DIR.join("ci.yml")).dig("jobs", "test", "steps").last
+
+    assert_equal 'script/ci-beside "CI / system (pull_request)"', step["run"]
+    assert_equal "${{ github.event.pull_request.head.sha }}", step.dig("env", "HEAD_SHA")
+    assert_equal %w[FORGEJO_URL GIT_TOKEN HEAD_SHA], step["env"].keys.sort
   end
 
   test "every dependent job waits with always() && !failure() plus its own conditions" do

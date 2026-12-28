@@ -1,5 +1,5 @@
 # The steps of config/ci.rb (bin/ci), one for one, for the job container, but the browser's: those are system-tests',
-# which the same job runs after these.
+# in a job beside this one on a PR (`system`), and after these on main when it has to run (`test-main`).
 # A red step is red in the same place everywhere. The suite runs once, in Etc/GMT+3, the owner's offset (A-20): a day
 # taken from the server's clock and one taken from the machine's differ there every evening, and never do in UTC.
 #
@@ -53,8 +53,8 @@ runs:
       shell: bash
       env:
         TZ: Etc/GMT+3
-        # Not one per core: the job machine has 12 GB and 12 cores, and the runner has two slots, so another PR's job is
-        # often beside this one. Twelve here made it swap 7 GB.
+        # Not one per core: the job machine has 12 GB and 12 cores, and the runner has two slots, so the browser's job
+        # or another PR's is beside this one. Twelve here made it swap 7 GB.
         PARALLEL_WORKERS: "6"
       run: bin/rails db:test:prepare test
 
