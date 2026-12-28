@@ -44,11 +44,18 @@ class Memory::Question
   ].join("|") + ")\\b|\"[^\"]{6,}\"", Regexp::IGNORECASE)
 
   # The documents the knowledge bank holds (spec/05 §2), as a question asks for one, folded: "o que diz o manual do forno?". "A guia"
-  # is a tax form, where "o guia" and "la guía" are a guide.
-  DOCUMENT = /(?<!\ba |\bda |\bna |\bas |\bdas |\bnas |\buma )\bguias?\b(?!-)|\b(?:documentos?|manua(?:ls?|is|les)|playbooks?|livros?|libros?|documents?|guides?|books?|handbooks?)\b(?!-)/
+  # is a tax form, where "o guia" and "la guía" are a guide. What else it takes for one is in ADR-0013's amendment.
+  DOCUMENT = Regexp.union(
+    /(?<!\ba |\bda |\bna |\bas |\bdas |\bnas |\bpela |\buma |\bessa |\bnossa |\bminha )\bguias?\b(?!-)/,
+    /\b(?:documentos?|manua(?:ls?|is|les)|playbooks?|livros?|apostilas?|cartilhas?|procedimentos?|regulamentos?)\b(?!-)/,
+    /\b(?:libros?|procedimientos?|reglamentos?|documents?|guides?|books?|handbooks?)\b(?!-)/
+  )
 
-  # A question of state asks for a document only when it says the answer is in one: "o que diz o manual sobre o prazo?".
-  SAID_IN = /\b(?:diz(?:em)?|dicen?|says?|segundo|conforme|segun|no|nos|en|in)\s+(?:(?:os?|as?|el|los|las?|the)\s+)?(?:#{DOCUMENT})/
+  # A question of state asks for a document only when it says the answer is in one: "o que diz o manual sobre o prazo?", "pelo
+  # manual, qual o prazo?", "o que o nosso manual diz sobre o prazo?".
+  SAYS = /(?:diz(?:em)?|dicen?|says?)/
+  WHOSE = /(?:(?:os?|as?|el|los|las?|the|this|est[ea]s?|ess[ea]s?)\s+)?(?:(?:noss[oa]s?|meus?|minhas?|seus?|suas?|nuestr[oa]s?|mis?|our|my)\s+)?/
+  SAID_IN = /\b(?:#{SAYS}|segundo|conforme|segun|de acordo com|de acuerdo con|according to|pel[oa]s?|n[oa]s?|nest[ea]s?|ness[ea]s?|en|in)\s+#{WHOSE}#{DOCUMENT}|#{DOCUMENT}(?:\s+\S+){0,3}\s+#{SAYS}\b/
 
   # A code in any form, current or legacy (A-0146, D-3, G1, P3.2); Codes reads it.
   CODE_TOKEN = /\b([A-Za-z]{1,8})(-?)(\d+(?:\.\d+)?)\b/

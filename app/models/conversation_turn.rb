@@ -24,12 +24,12 @@ class ConversationTurn < ApplicationRecord
     answer["text"] if reflection?
   end
 
-  # A recall with no part, or a reflection that did not answer, is "Não consta".
+  # A recall with no part, or a reflection that did not answer. What it says is `no_answer`'s, or the reflection's state's.
   def none?
     reflection? ? reflection_state != "answered" : parts.empty?
   end
 
-  # What a recall with no part says (Memory::Recall.no_answer): the records were not looked at, say, which is no "Não consta".
+  # What a recall with no part says (Memory::Recall.no_answer): a leg could not be asked, say, which is no "Não consta".
   def no_answer = Memory::Recall.no_answer(answer.fetch("legs", {}))
 
   # What the JSON face's summary says of this answer (spec/03): a recall's parts, or a reflection's state, each in the

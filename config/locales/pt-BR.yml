@@ -542,7 +542,9 @@ pt-BR:
     recall:
       none: "Não consta: nenhum registro, documento ou memória com fonte responde a isso."
       unread: "Não consegui ler os registros com esta pergunta, então não sei se consta. Escreva a pergunta de outro jeito."
-      unconfirmed: "Não consta nos registros, e a memória não trouxe resposta. Os documentos de referência não foram consultados: a busca neles traz sempre o mais próximo, responda ou não. Para procurar neles, peça pelo documento: “o que diz o manual sobre…”."
+      unreached: "Não consegui consultar a memória agora, então não sei se consta. Nenhum registro responde isso. Tente de novo; se continuar, veja Configurações › Saúde."
+      short: "Pergunta curta demais para a memória, que não foi consultada: escreva mais. Nenhum registro responde isso."
+      unconfirmed: "Não consta nos registros nem na memória. Os documentos de referência não foram consultados: a busca neles traz sempre o mais próximo, responda ou não. Para procurar neles, peça pelo documento: “o que diz o manual sobre…”."
       summary:
         one: "1 parte com fonte"
         other: "%{count} partes com fonte"
@@ -662,10 +664,14 @@ pt-BR:
     answer:
       none: "Não consta."
       unconfirmed: "Não consta."
+      unreached: "Não consegui consultar a memória agora."
+      short: "Pergunta curta demais para a memória."
       unread: "Não consegui ler os registros com esta pergunta."
       details:
         none: "Nenhum registro, documento ou memória com fonte responde isso. O Brain não completa com suposição."
-        unconfirmed: "Nenhum registro responde isso, e a memória não trouxe resposta. Os documentos de referência não foram consultados: a busca neles traz sempre o mais próximo, responda ou não. Para procurar neles, peça pelo documento: “o que diz o manual sobre…”."
+        unreached: "Nenhum registro responde isso, mas o Brain ainda não sabe se consta. Tente de novo; se continuar, veja Configurações › Saúde."
+        short: "Nenhum registro responde isso, e a memória não foi consultada: escreva mais."
+        unconfirmed: "Nada nos registros nem na memória responde isso. Os documentos de referência não foram consultados: a busca neles traz sempre o mais próximo, responda ou não. Para procurar neles, peça pelo documento: “o que diz o manual sobre…”."
         unread: "O Brain ainda não sabe se consta. Escreva a pergunta de outro jeito."
       as_of: "em %{on}"
       legs:
@@ -4253,7 +4259,7 @@ pt-BR:
         conversations_list: "Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem."
         conversation_rename: "Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15)."
         conversation_delete: "Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15)."
-        recall: "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Os documentos de referência só entram quando a memória também traz resposta, ou quando a pergunta pede um documento («o que diz o manual sobre…»). Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição."
+        recall: "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Os documentos de referência só entram quando a memória também traz resposta, ou quando a pergunta pede um documento («o que diz o manual sobre…»). Sem nada com fonte, a resposta é «Não consta», ou que o Brain não conseguiu consultar e não sabe se consta: nunca complete com suposição."
         dossier: "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados e, no modo completo, a página de leitura atual do assunto. Cada item traz o código da fonte."
         reflect: "Só no modo completo da memória: o LLM da memória responde à pergunta com o que o banco guarda. A resposta é pista [memória], não fato: confirme no documento antes de afirmar. Sem resposta, «Não consta»."
         models_list: "Só no modo completo: lista os modelos mentais do Brain (um por objetivo e projeto ativos e pelas pessoas com mais vínculos), o que o servidor guarda de cada um e quando a página foi escrita."

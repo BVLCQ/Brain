@@ -45,6 +45,18 @@ class BrainCommandsTest < ActiveSupport::TestCase
     end
   end
 
+  test "says in the summary that Brain could not ask the memory, never Não consta" do
+    extensions(:hindsight).update!(enabled: true)
+    stub_request(:post, %r{/banks/brain/memories/recall\z}).to_timeout
+
+    with_server do |url|
+      status, out, err = brain("memory", "recall", "forno a lenha conferido às 5h?", env: { "BRAIN_URL" => url, "BRAIN_TOKEN" => @token })
+
+      assert status.success?, out + err
+      assert_equal [ I18n.t("memory.recall.unreached"), "unavailable" ], JSON.parse(out).then { [ it["summary"], it.dig("data", "legs", "memory") ] }
+    end
+  end
+
   test "prints a person's view with --md, every control sequence stripped from Brain's text" do
     with_server do |url|
       CommandProbeStore.create(title: "\e]0;janela trocada\a\e[31mAlerta\e[0m de forno", note: "linha\u2028falsa\u0085 e \u009B31m fim", via: "seed")

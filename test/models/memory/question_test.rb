@@ -73,13 +73,17 @@ class Memory::QuestionTest < ActiveSupport::TestCase
   # When it does, the knowledge bank is asked with nothing in the memory bank to go by (Memory::Router).
   test "tells a question that asks for a document" do
     [ "o que diz o manual do forno?", "me mostra o guia de fermentação", "NO PLAYBOOK TEM A HIDRATAÇÃO?", "qual livro fala de levain?", "tem algum documento sobre o fermento?",
-      "¿qué dice la guía de masa madre?", "what does the sourdough guide say?", "e o\u2028manual?" ].each { assert Memory::Question.new(it).document?, it }
+      "¿qué dice la guía de masa madre?", "what does the sourdough guide say?", "e o\u2028manual?",
+      "tem apostila de confeitaria?", "qual o procedimento para abrir a loja?", "a cartilha de higiene fala de touca?", "me mostra o regulamento interno" ].each { assert Memory::Question.new(it).document?, it }
 
-    [ "como limpar o forno a lenha?", "senha do wifi", "a massa é feita manualmente?", "o livro-caixa fechou?", "já paguei a guia do INSS?", "", nil ].each { assert_not Memory::Question.new(it).document?, it.inspect }
+    [ "como limpar o forno a lenha?", "senha do wifi", "a massa é feita manualmente?", "o livro-caixa fechou?", "já paguei a guia do INSS?", "a nossa guia do INSS chegou?", "", nil ].each { assert_not Memory::Question.new(it).document?, it.inspect }
   end
 
   test "takes a document in a question of state for one only when the answer is said to be in it" do
-    [ "o que diz o manual sobre o prazo de validade?", "segundo o guia, qual o prazo da massa?", "¿qué plazo dice el manual?", "no manual, qual o prazo?" ].each { assert Memory::Question.new(it).document?, it }
+    [ "o que diz o manual sobre o prazo de validade?", "segundo o guia, qual o prazo da massa?", "¿qué plazo dice el manual?", "no manual, qual o prazo?",
+      "o que o manual diz sobre o prazo de validade?", "o que o manual do forno diz sobre o prazo?", "de acordo com o manual, qual o prazo?", "pelo manual, qual o prazo da massa?",
+      "o que diz o nosso manual sobre o prazo?", "o que diz este guia sobre o prazo?", "nesse manual, qual o prazo?", "o que diz a cartilha sobre massa vencida?",
+      "what does the manual say about o prazo?" ].each { assert Memory::Question.new(it).document?, it }
     [ "quais documentos estão pendentes?", "quando vence o contrato do manual?", "quando vence a guia do INSS?" ].each { assert_not Memory::Question.new(it).document?, it }
   end
 

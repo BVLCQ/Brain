@@ -1,6 +1,7 @@
 # What routed recall answers (spec/05 §4): the parts, in the legs' order (record, memory, knowledge), each with its leg,
-# the code it cites, its provenance label and its excerpt, and how each leg went. No part is "Não consta" (`none?`),
-# a first-class answer: Brain says so rather than complete it with a guess.
+# the code it cites, its provenance label and its excerpt, and how each leg went. No part (`none?`) is "Não consta",
+# a first-class answer, when every leg that was to be asked ran: Brain says so rather than complete it with a guess. When one
+# could not be, Brain does not know, and says that instead (`no_answer`).
 class Memory::Recall
   LEGS = %w[ record memory knowledge ].freeze
 
@@ -25,10 +26,18 @@ class Memory::Recall
     end
   end
 
-  # What an answer with no part says, by its legs: the records were not read (`unread`), the knowledge bank was not asked
-  # (`unconfirmed`), or nothing answers it (`none`). Each is the name of its sentence, on every surface.
+  # The states of a bank that was to be asked and gave no answer: whether it has one is not known.
+  UNREACHED = %w[ unavailable held another untold ].freeze
+
+  # What an answer with no part says, by its legs. The records were not read (`unread`), a bank could not be asked
+  # (`unreached`), or the question was too short to be sent to one (`short`): Brain does not know. The knowledge bank had nothing
+  # to confirm it (`unconfirmed`), or nothing answers it (`none`): "Não consta". Each is the name of its sentence, on every surface.
   def self.no_answer(legs)
+    banks = legs.values_at("memory", "knowledge")
+
     if legs["record"] == "unread" then "unread"
+    elsif banks.intersect?(UNREACHED) then "unreached"
+    elsif banks.include?("skipped") then "short"
     elsif legs["knowledge"] == "unconfirmed" then "unconfirmed"
     else "none"
     end

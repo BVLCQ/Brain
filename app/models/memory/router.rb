@@ -11,7 +11,8 @@
 #   question and gives no score, so alone it would answer what nothing answers (ADR-0013 item 5).
 # - **Abstention.** A memory result scoring under MIN_SCORE grounds nothing and is dropped; a leg whose results carry
 #   no score keeps the server's order. A result whose code names no standing record (a stale document, a discarded
-#   original) is never cited. With nothing left in any leg, the answer is "Não consta".
+#   original) is never cited. With nothing left in any leg, the answer is "Não consta", unless a leg could not be asked
+#   (Memory::Recall.no_answer).
 # - **Labels.** Every part carries its provenance label and its code; a bank part's label, date and supersession come
 #   from the record its code names, the truth, rather than from the bank.
 # - **Deadlines.** Each provider leg runs inside its own deadline (Brain::Extensions.deadline): every wait of a call to

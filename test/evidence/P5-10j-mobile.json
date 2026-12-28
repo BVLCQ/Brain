@@ -6,7 +6,7 @@
   "themes": [
     "light"
   ],
-  "seed": "The same seed as P5-10j.json, on the same demo.",
+  "seed": "The same seed and memory server as P5-10j.json, on the same demo.",
   "steps": [
     {
       "goto": "/dev/session"
@@ -54,6 +54,25 @@
     },
     {
       "screenshot": "P5-10j-mobile-lembrar-so-registros"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "senha wifi"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-recall-short]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "escreva mais"
+    },
+    {
+      "screenshot": "P5-10j-mobile-lembrar-curta"
     },
     {
       "goto": "/perguntas/nova"

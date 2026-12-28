@@ -9,7 +9,7 @@
   <% if @recall.nil? %>
     <%# No question yet: the card rests, and no answer is drawn. %>
   <% elsif @recall.none? %>
-    <div class="mt-2 rounded-box border border-base-300 bg-base-100 p-3" data-recall-<%= @recall.no_answer == "unread" ? "unread" : "none" %>>
+    <div class="mt-2 rounded-box border border-base-300 bg-base-100 p-3" data-recall-<%= @recall.no_answer == "unconfirmed" ? "none" : @recall.no_answer %>>
       <p class="font-semibold"><%= t("conversations.answer.#{@recall.no_answer}") %></p>
       <p class="text-sm text-muted"><%= @recall.no_answer == "none" ? t(".none_detail") : t("conversations.answer.details.#{@recall.no_answer}") %></p>
     </div>

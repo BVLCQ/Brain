@@ -159,15 +159,21 @@ spread, not where they end.
 
 **The knowledge bank is asked only when the memory leg answered, or when the question asks for a document.** Its search brings its
 nearest document to any question and gives no score, so it cannot say by itself that a document answers. "Answered" is after the cut and
-after each code was found to name a standing record. A memory leg that failed or ran out of time did not answer.
+after each code was found to name a standing record. A memory leg that failed or ran out of time did not answer either, so
+the knowledge bank is not asked. But Brain then says that it could not look, never "Não consta".
 
 - **Not asked is said.** The leg is `unconfirmed`, nothing is sent to the server, and where nothing else answers the words are "Não consta",
   that the reference documents were not looked at, and how to ask for one ("o que diz o manual sobre…"). The hook says nothing, as
   always. With no reference document in Brain the leg is `empty`, since there is nothing to say of it.
+- **"Não consta" is said only when every leg that was to be asked ran.** With a bank that failed, ran out of time or is asked nothing now
+  (`unavailable`, `held`, `another`, `untold`), the words are that Brain could not look and does not know. A question under 12 characters
+  naming nobody, which no bank is sent, gets its own: too short for the memory, write more.
 - **What asks for a document** is one of the names of what that bank holds (spec/05 §2), in Portuguese, Spanish or English: documento,
-  manual, guia, playbook, livro. "A guia" is a tax form in Portuguese and is not one. In a question of state ("quais documentos estão
+  manual, guia, playbook, livro, apostila, cartilha, procedimento, regulamento. "A guia" is a tax form in Portuguese and is not one. In a question of state ("quais documentos estão
   pendentes?") the word counts only when the answer is said to be in the document ("o que diz o manual sobre o prazo?", "segundo
-  o guia…"). A guide called by its title alone is not recognized.
+  o guia…", "o que o nosso manual diz sobre o prazo?"). A guide called by its title alone is not recognized.
+- **Known to be taken for one, and not:** "fermentação manual", "livro caixa", "guia de recolhimento", "o documento do Caio-demo chegou?".
+  The cost is a reference document cited beside the answer, or in place of "Não consta".
 
 On P5-10i's recordings, the right document still comes first for all 13 questions. "Não consta" goes from 0 to 4 of the 12 that nothing
 answers, and their wrong citations from 29 to 25. The options measured are in the

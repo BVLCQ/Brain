@@ -1,15 +1,15 @@
 <%# One answer (spec/05 §4): the three legs in order, each part with its source code, its provenance and, for the banks,
     the day it is as of and whether a newer fact superseded it. A leg with nothing says why; with nothing anywhere, the
-    answer is "Não consta". The excerpts are the banks' text: data, escaped like all agent text. A source opens its
+    answer is "Não consta", or that Brain could not look. The excerpts are the banks' text: data, escaped like all agent text. A source opens its
     record as the page (`_top`), not inside the panel's frame. A reflection (P5-07b) is one answer of another kind,
     drawn by its own partial. %>
 <% if turn.reflection? %>
   <%= render "conversations/reflection", turn:, reading: %>
 <% elsif turn.none? %>
-  <div class="rounded-box border border-base-300 bg-base-100 p-3" data-answer="<%= turn.no_answer == "unread" ? "unread" : "none" %>">
+  <div class="rounded-box border border-base-300 bg-base-100 p-3" data-answer="<%= turn.no_answer == "unconfirmed" ? "none" : turn.no_answer %>">
     <p class="font-semibold"><%= t("conversations.answer.#{turn.no_answer}") %></p>
     <p class="text-sm text-muted"><%= t("conversations.answer.details.#{turn.no_answer}") %></p>
-    <% if (silence = turn.leg_state("memory")).in?(%w[ held another ]) %>
+    <% if (silence = turn.leg_state("memory")).in?(%w[ held another untold ]) %>
       <p class="text-sm text-muted" data-memory-held><%= t("conversations.answer.states.#{silence}") %></p>
     <% end %>
   </div>

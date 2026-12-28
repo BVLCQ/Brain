@@ -6,7 +6,7 @@
   "themes": [
     "light"
   ],
-  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \"hindsight\") { it.version = \"1.0.0\" }.update!(enabled: true); Original.find_by!(code: \"SRC-0002\").update_columns(reference: true)'. The demo marks no document as reference, and with none the answer says nothing of them. No memory server is needed: with none the memory leg brings nothing, which is what the knowledge leg waits for (P5-10j). Run bin/rails demo:reset after, before any other scenario.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \"hindsight\") { it.version = \"1.0.0\" }.update!(enabled: true); Original.find_by!(code: \"SRC-0002\").update_columns(reference: true)'. The demo marks no document as reference, and with none the answer says nothing of them. A memory server that runs and finds nothing is needed, on the development port: beside the head server, bin/rails runner 'require \"./test/support/fake_hindsight\"; require \"puma\"; server = Puma::Server.new(FakeHindsight.new); server.add_tcp_listener(\"127.0.0.1\", 18890); server.run.join' (the tests' fake, in memory; stop it after). With none, Brain says that it could not look, which is P5-10j-fora-do-ar.json. Run bin/rails demo:reset after, before any other scenario.",
   "steps": [
     {
       "goto": "/dev/session"
@@ -54,6 +54,25 @@
     },
     {
       "screenshot": "P5-10j-lembrar-so-registros"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "senha wifi"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-recall-short]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "escreva mais"
+    },
+    {
+      "screenshot": "P5-10j-lembrar-curta"
     },
     {
       "goto": "/perguntas/nova"

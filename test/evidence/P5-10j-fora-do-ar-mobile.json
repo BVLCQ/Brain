@@ -1,0 +1,65 @@
+{
+  "name": "P5-10j-fora-do-ar-mobile",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "The same seed and memory server as P5-10j-fora-do-ar.json, on the same demo.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "qual é a senha do wifi?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-recall-unreached]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "ainda não sabe se consta"
+    },
+    {
+      "screenshot": "P5-10j-fora-do-ar-mobile-lembrar"
+    },
+    {
+      "goto": "/perguntas/nova"
+    },
+    {
+      "wait_for": "main [name=question]"
+    },
+    {
+      "fill": {
+        "selector": "main [name=question]",
+        "value": "qual é a senha do wifi?"
+      }
+    },
+    {
+      "click": "main button:has-text('Perguntar')"
+    },
+    {
+      "wait_for": "main [data-answer=unreached]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "ainda não sabe se consta"
+    },
+    {
+      "screenshot": "P5-10j-fora-do-ar-mobile-perguntar"
+    }
+  ]
+}

@@ -306,7 +306,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - One call per bank, merged in the app. Scores from different banks are never compared.
 - Every result carries its label (`[doc]`, `[observado]`, … or `[equipe · <ref>]`) and its source code, so an
   answer can cite it.
-- **"Não consta"** is a first-class result. A recall with no grounded result says so.
+- **"Não consta"** is a first-class result. A recall with no grounded result says so, but only when every leg that was to be
+  asked ran. When one could not be, Brain does not know, and says that instead (`Memory::Recall.no_answer`, below).
 - **The provider legs** (P1-07): `Memory::Router` asks the one memory provider that is on
   ([`11`](11-extensions.md) §3–§4), memory then knowledge, one `recall` per bank. With no provider on, or the mode
   `none`, it skips them; a leg that raises is reported and skipped, and a result that is not a `Recollection` of that
@@ -347,8 +348,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     keeps the server's order, its only measure of relevance: the ranking marks its results but never sorts them by date.
     Such a leg cannot abstain: it answers any question with what it holds.
   - **When the knowledge bank is asked** (P5-10j, K-04): only when the memory leg answered, or when the question asks for a document
-    ("o que diz o manual sobre…": documento, manual, guia, playbook, livro, in the three languages; in a question of state, only when
-    the answer is said to be in it). Otherwise the leg is `unconfirmed`: nothing is sent, and the answer says that the reference documents were
+    ("o que diz o manual sobre…": documento, manual, guia, playbook, livro, apostila, cartilha, procedimento, regulamento, and their
+    Spanish and English names; in a question of state, only when the answer is said to be in it: "o que o manual diz sobre o prazo"). Otherwise the leg is `unconfirmed`: nothing is sent, and the answer says that the reference documents were
     not looked at and how to ask for one. With no reference document in Brain it is `empty`. So recall says "Não consta" to the 4
     of the 12 that the memory leg abstains on. To the other 8 it still cites a wrong document, and a question that asks for
     a document gets the nearest one: both are known gaps
@@ -370,6 +371,10 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `held` (§3: the server would send the question to a provider the owner no longer chooses), `another` (§3: the server still has another Brain's documents), `untold` (§3: nobody can tell whose they are), `unavailable` (failed or out
     of time), `skipped` (not asked: the records answer, or the answer is full) or `unconfirmed` (the knowledge leg alone, above). The record leg may be `unread`: the question took longer to read than `Regexp.timeout` allows. The
     other legs still answer, and with nothing in them the answer says that the records could not be read, never "Não consta" (#368).
+  - **An answer with no part** has one sentence by its legs, the same on every surface, in this order: `unread` (the records could not
+    be read); `unreached` (the memory or the knowledge leg is `unavailable`, `held`, `another` or `untold`: "Não consegui consultar a
+    memória agora, então não sei se consta"); `short` (a question under 12 characters naming nobody, which is not sent to the banks:
+    "escreva mais"); then "Não consta", as `unconfirmed` or `none`. The first three never say "Não consta".
 - **Commands** (spec/03 `brain_memory`): `memory.recall` (`GET /memoria/recordar?question=`) and `memory.dossier`
   (`GET /memoria/dossie?ref=`), reads for every presence. A token's read writes nothing, except the egress register's
   row for each call to the memory server, which `Outbound` writes even inside a read. They have a JSON face only: any

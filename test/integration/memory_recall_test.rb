@@ -111,6 +111,35 @@ class MemoryRecallTest < ActionDispatch::IntegrationTest
     assert_equal [ "SRC-0905" ], response.parsed_body.dig("data", "parts").map { it["code"] }
   end
 
+  # A leg that could not be asked found nothing because it did not look (P5-10j): on no surface is that "Não consta".
+  test "says that Brain could not look, on every surface, when the memory failed, alone or with the knowledge bank" do
+    memory_server_with("SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
+
+    stub_request(:post, %r{/banks/brain/memories/recall\z}).to_timeout
+    assert_said_everywhere "unreached", "forno a lenha conferido às 5h?", legs: %w[ unavailable unconfirmed ]
+    stub_request(:post, %r{/knowledge-banks/brain-knowledge/search\z}).to_timeout
+    assert_said_everywhere "unreached", "o que diz o manual do forno a lenha?", legs: %w[ unavailable unavailable ]
+  end
+
+  test "says that Brain could not look, on every surface, when the server is asked nothing now" do
+    memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h")
+    silence = Memory.method(:silence)
+
+    %w[ held another untold ].each do |state|
+      Memory.define_singleton_method(:silence) { state }
+      assert_said_everywhere "unreached", "forno a lenha conferido às 5h?", legs: [ state, state ]
+      assert_select "[data-memory-held]", I18n.t("conversations.answer.states.#{state}")
+    end
+  ensure
+    Memory.define_singleton_method(:silence, silence)
+  end
+
+  test "says that a question was too short to be sent to the memory, on every surface" do
+    memory_server_with("SRC-0901" => "a senha do wifi está no quadro")
+
+    assert_said_everywhere "short", "senha wifi", legs: %w[ skipped skipped ]
+  end
+
   test "sends nothing and lists nothing for a recall or a dossier asked outside the JSON face" do
     memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
     get dev_session_path
@@ -178,6 +207,34 @@ class MemoryRecallTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # The JSON face, MCP, the recall test on both faces, /ask and the hook, each in the words of `name`, and none with "Não consta".
+    # The last page asked is /ask's.
+    def assert_said_everywhere(name, asked, legs:)
+      summary = I18n.t("memory.recall.#{name}")
+      words = [ I18n.t("conversations.answer.#{name}"), I18n.t("conversations.answer.details.#{name}") ]
+      assert_no_match(/não consta/i, [ summary, *words ].join(" "))
+
+      body, error = mcp_call("brain_memory", { action: "recall", params: { question: asked } }, token: mcp_token(:read))
+      assert_not error
+      assert_equal [ summary, *legs ], [ body["summary"], *body.dig("data", "legs").values_at("memory", "knowledge") ], asked
+
+      get dev_session_path
+      get memory_recall_path(format: :json), params: { question: asked }
+      assert_equal summary, response.parsed_body["summary"]
+      get settings_memory_recall_test_path(format: :json), params: { pergunta: asked }
+      assert response.parsed_body["summary"].end_with?(summary), response.parsed_body["summary"]
+      assert_nil Memory::Hook.frame(Memory::Hook.recall(asked))
+
+      get settings_memory_recall_test_path, params: { pergunta: asked }
+      assert_equal words, css_select("[data-recall-#{name}] p").map { it.text.squish }
+      assert_select "[data-recall-none]", 0
+      post conversations_path, params: { question: asked }
+      follow_redirect!
+      assert_equal words, css_select("[data-answer=#{name}] p").first(2).map { it.text.squish }
+      assert_select "[data-answer=none]", 0
+      assert_equal summary, ConversationTurn.last.summary
+    end
+
     def memory_server_with(documents)
       extensions(:hindsight).update!(enabled: true)
       stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)
