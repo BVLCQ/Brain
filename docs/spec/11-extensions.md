@@ -738,7 +738,7 @@ Official extensions ship in the release and update with it.
 
 ## 10. The agent kit
 
-Built by P7-04 ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030-the-declarative-package.md) items 52 to 55).
+Built by P7-04 ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030-the-declarative-package.md) items 50 to 53).
 
 - **The skill `brain-extension`** (`app/mcp/prompts/brain-extension.md`) is a prompt of `/mcp` and a file of the installed skill, as every
   other (F-07). It says how to go from what the owner described to a package: agree, skeleton, files, validate, preview, hand over. It

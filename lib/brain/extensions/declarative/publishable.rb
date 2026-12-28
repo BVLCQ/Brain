@@ -1,7 +1,7 @@
 module Brain
   module Extensions
     module Declarative
-      # What the public catalog refuses of a package that Brain itself would load (P7-04, R12, R13, ADR-0030 item 52): the rules of
+      # What the public catalog refuses of a package that Brain itself would load (P7-04, R12, R13, ADR-0030 item 50): the rules of
       # `BVLCQ/brain-extensions`, lib/catalog/package.rb and names.rb, that Package does not hold. `brain extensions validate` asks both, so
       # what it lets by, the catalog lets by. What only an entry has (its author, its commit, the names others took there) is the catalog's.
       class Publishable
