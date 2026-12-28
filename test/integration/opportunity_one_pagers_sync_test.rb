@@ -298,27 +298,33 @@ class OpportunityOnePagersSyncTest < ActionDispatch::IntegrationTest
     ways.each_value { |way| assert_select "[data-one-pager-apart]", /#{Regexp.escape(way)}/ }
   end
 
-  test "reads the list in as many queries however many one-pagers there are" do
-    others = [ "OPP-0092", *Array.new(2) { |at| another("OPP-#{9001 + at}") } ]
-    others.each do |code|
+  test "reads what the cards say of their one-pagers in as many queries however many cards and one-pagers there are" do
+    make_folder = lambda do |code|
       ask "make", code: code
       accept "folder_send"
     end
+    # Each says all there is to look up: a process, and the code of another record.
+    make_page = lambda do |code|
+      ask "page_make", detail: DETAIL, code: code
+      accept
+      Opportunities::Opportunity.find_by!(code:).update_columns(problem: "mais um, por causa de OPP-0092")
+    end
+    cards = -> { queries_in { OpportunityDrive::Entry.all.each { |entry| entry.one_pager.then { [ it.linked, it.syncing.changes, it.apart ] } } } }
     list = lambda do
       get "/portfolio/pastas"
       queries_in { get "/portfolio/pastas" }
     end
-    # Two that say all there is to look up: a process, and the code of another record.
-    change problem: "outro, por causa de #{others.first}"
-    make_page = lambda do |code|
-      ask "page_make", detail: DETAIL, code: code
-      accept
-      Opportunities::Opportunity.find_by!(code:).update_columns(problem: "outro, por causa de #{others.last}")
-    end
-    make_page.call others.first
-    two = list.call
-    others.drop(1).each(&make_page)
-    assert_equal two, list.call
+
+    change problem: "outro, por causa de OPP-0092"
+    make_folder.call "OPP-0092"
+    make_page.call "OPP-0092"
+    two = cards.call
+
+    # The folders of the others are there from here on: only the one-pagers grow.
+    others = Array.new(2) { |at| another("OPP-#{9001 + at}") }.each(&make_folder)
+    before = list.call
+    others.each(&make_page)
+    assert_equal [ two, before ], [ cards.call, list.call ]
     assert_select "[data-one-pager-changes]", 4
   end
 
