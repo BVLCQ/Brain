@@ -7,8 +7,6 @@ require "test_helper"
 class PresenceWordsTest < ActionDispatch::IntegrationTest
   include OwnerWordMatrix
 
-  EXTENSIONS = %w[ focus opportunities opportunity_drive processes ].freeze
-
   # Allowed by their class, and refused to an agent for what the example names: the record is one the owner decided on
   # (D-11), or the target is one only he may choose. The command's own summary says which. This list only shrinks.
   FOR_WHAT_IT_NAMES = {
@@ -19,7 +17,7 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
   }.freeze
 
   setup do
-    acting_as(:owner) { EXTENSIONS.each { Extension.turn_on(it) } }
+    serve_every_command
     extensions(:hindsight).update!(enabled: true)
     MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" }, consents: { "decider" => "2026-12-14T10:00:00-03:00" })
     Credential.create!(key: "memory.decider", value: "chave-decisor-demo-0004") # secret-scan: allow
@@ -49,7 +47,7 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
     wrong = writes.flat_map do |entry|
       %w[ owner relay ].filter_map do |voice|
         word = entry.presence.fetch(voice)
-        refused = voice == "owner" ? entry.declaration.refused_voice(voice).present? : answer_to(entry, voice) == "forbidden_presence"
+        refused = voice == "owner" ? entry.declaration.refused_voice(voice).present? : answer_to(entry, voice).in?(REFUSED)
         "#{entry.name}: the catalog says #{word} of #{voice}, and the model #{refused ? "refuses" : "takes"} it" unless refused ? word == "forbidden_presence" : word == "allowed"
       end
     end
@@ -57,6 +55,17 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
     assert_empty wrong
     assert_equal %w[ opportunity_drive.root ], writes.select { it.declaration.in_person? }.map(&:name), "what he alone does, in his session"
     assert_equal %w[ proposals.propose questions.applied questions.ask ], writes.select { it.presence["owner"] == "forbidden_presence" }.map(&:name)
+  end
+
+  test "lets every presence read whatever the catalog says it may" do
+    reads = Brain::Commands::Catalog.entries.select { it.kind == "read" }
+    assert_equal [ "allowed" ], reads.flat_map { it.presence.values }.uniq
+    wrong = reads.product(CALLERS.keys.map(&:to_s)).filter_map do |entry, voice|
+      answer = answer_to(entry, voice)
+      "#{entry.name}: a read, which answers #{answer} to #{voice}" unless answer == "ok"
+    end
+
+    assert_empty wrong
   end
 
   test "promises a decider's yes only for a command whose act takes one, which a no refuses" do
@@ -124,10 +133,11 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
     end
 
     def call_as(voice, verb, path, body)
-      body = body.merge("quote" => "ok") if voice == "relay"
+      read = verb == "GET"
+      body = body.merge("quote" => "ok") if voice == "relay" && !read
 
       Brain::BearerAuth.with_tokens("t" => CALLERS.fetch(voice.to_sym)) do
-        process verb.downcase, path, params: body.to_json, headers: { "Authorization" => "Bearer t", "Content-Type" => "application/json" }
+        process verb.downcase, path, params: read ? body : body.to_json, headers: { "Authorization" => "Bearer t", **({ "Content-Type" => "application/json" } unless read) }
       end
     end
 
