@@ -69,10 +69,11 @@ module AxeAssertions
   # The page as it stays, waited for on the DOM (#292, #22). A live job's card asks for the page again once its stream
   # first confirms (live_job), so a card still following waits for its stream; that refresh starts in the same task
   # that marks the stream connected, and Turbo marks <html> aria-busy until the morph renders, which axe would read.
+  # Turbo asks for a refresh only 150 ms after it hears it: failure_trace marks <html> from then on.
   # The deadline sits above that bound (pitfall 30); a flag that never clears waits it out and fails here.
   def assert_page_settled
     assert_no_selector "[data-controller~=live-job][data-live-job-following-value=true] " \
       "turbo-cable-stream-source:not([connected])", visible: :all, wait: SETTLE_WAIT
-    assert_no_selector "html[aria-busy]", visible: :all, wait: SETTLE_WAIT
+    assert_no_selector "html[aria-busy], html[data-refresh-due]", visible: :all, wait: SETTLE_WAIT
   end
 end

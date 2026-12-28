@@ -111,8 +111,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     until_drawn("submit", &press)
   end
 
-  # Another's write, waited for until the refresh it sends is drawn on this page.
+  # Another's write, waited for until the refresh it sends is drawn on this page. One heard before it is drawn first, or its
+  # visit would drop this one's (failure_trace.js).
   def until_refreshed(&write)
+    assert_no_selector page.document, "html[data-refresh-due]", visible: :all, wait: SETTLE_WAIT
     until_drawn("refresh", &write)
   end
 

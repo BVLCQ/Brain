@@ -46,8 +46,14 @@
   })
   on("turbo:load", (_, { url }) => say("load", "", url))
   on("turbo:reload", (_, { reason }) => say("full reload", reason))
+  // <html data-refresh-due>: a refresh was heard and its page is not drawn yet. Turbo asks for it 150 ms after it hears it, and
+  // drops another that is asked for meanwhile, so a test that writes in between waits for a page that never comes.
+  let heard = false
+  const refreshDue = (due) => document.documentElement?.toggleAttribute("data-refresh-due", due)
+  for (const over of [ "turbo:load", "turbo:fetch-request-error" ]) on(over, () => refreshDue(heard))
   on("turbo:before-stream-render", ({ target }) => {
     const action = target.getAttribute("action")
+    if (action === "refresh") refreshDue(heard = true)
     say(action === "refresh" ? "refresh heard" : "stream", action === "refresh" ? "" : `${action} ${target.getAttribute("target") || ""}`)
   })
   let heading = null
@@ -63,6 +69,9 @@
       const why = id && session.recentRequests.has(id) ? "it is this page's own write" : session.navigator.currentVisit ? "a visit is under way" :
         url !== document.baseURI ? "the page has changed" : null
       const answer = refresh.apply(this, arguments)
+      heard = false
+      // Left out, it brings nothing; asked for, it is due until its page is here.
+      if (!session.navigator.currentVisit) refreshDue(false)
       if (why || !session.navigator.currentVisit) say("refresh left out", why || "a submit is under way")
       return answer
     }
