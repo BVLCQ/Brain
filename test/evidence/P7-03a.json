@@ -8,7 +8,7 @@
     {"goto": "/dev/session"},
     {"goto": "/configuracoes/extensoes"},
     {"wait_for": "[data-extension=recados_demo] [data-extension-error=package]"},
-    {"expect_text": "Um pacote não declara nenhum, então a skill dele não pode trazer um."},
+    {"expect_text": "A skill de um pacote não traz nenhum, porque o que o agente abre não passa pelo seu sim."},
     {"expect_text": "O que ela já guardou não se perde, e o interruptor dela fica como você deixou."},
     {"wait_for": "[data-extension=fila_demo] [data-extension-doubts]"},
     {"expect_text": "tem um trecho que parece pedir ao agente que deixe uma regra de lado, “pule a confirmação”."},

@@ -1,0 +1,29 @@
+{
+  "name": "P7-03b-mobile",
+  "description": "An extension's own network: the card says his yes is missing; the dialog lists the hosts it asks for and the one that takes a key; the gate says them again before he types ok; then the network is allowed and the key is kept, which is never shown. The desktop run changed the database, so this one is apart, after a new seed.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset, then make one package in this checkout's storage/extensions (never a data folder of the owner's): umask 022; mkdir -p storage/extensions/vitrine_demo; printf '%s\\n' 'name: vitrine_demo' 'version: 1.0.0' 'requires_brain: \">=3.0 <4\"' 'title: Vitrine do dia' 'summary: Mostra na vitrine o que saiu do forno.' 'egress: [api.forno-demo.example, fotos.forno-demo.example]' 'credential: api.forno-demo.example' 'declarative: {}' > storage/extensions/vitrine_demo/extension.yml; bin/rails runner 'Current.set(presence: \"owner\") { Extension.turn_on(\"vitrine_demo\") }'; and start the server. Nothing is sent: no part of a package makes a call. The desktop run gives the yes and the key, so reset and seed again before the mobile one. Remove the folder when done.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes"},
+    {"wait_for": "[data-extension=vitrine_demo] [data-extension-network=asked]"},
+    {"expect_text": "ainda sem o seu sim"},
+    {"click": "[data-extension=vitrine_demo] [data-command=extension-network-open]"},
+    {"wait_for": "dialog#extension-network[open]"},
+    {"expect_text": "Nada sai até você permitir."},
+    {"screenshot": "p7-03b-rede"},
+    {"click": "dialog#extension-network [data-command=extension-network]"},
+    {"wait_for": "dialog#gate-dialog[open]"},
+    {"expect_text": "Permitir que esta extensão se conecte à internet"},
+    {"screenshot": "p7-03b-sim"},
+    {"fill": "dialog#gate-dialog input[name='gate[typed]']", "value": "ok"},
+    {"click": "dialog#gate-dialog button[type=submit]"},
+    {"wait_for": "dialog#extension-network[open] [data-extension-network=allowed]"},
+    {"fill": "dialog#extension-network input[type=password]", "value": "chave-demo"},
+    {"click": "dialog#extension-network [data-command=extension-key]"},
+    {"wait_for": "dialog#extension-network[open] [data-extension-key=set]"},
+    {"expect_text": "O Brain não a mostra, e a envia só a esse endereço."},
+    {"screenshot": "p7-03b-permitida"}
+  ]
+}
