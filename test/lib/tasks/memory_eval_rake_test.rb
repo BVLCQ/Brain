@@ -1,7 +1,7 @@
 require "test_helper"
 require "rake"
 
-# `bin/rails memory:eval` (P5-10i) asks only a development server that is up, and never makes LM Studio load a model.
+# `bin/rails memory:eval` (P5-10i) asks only a development server that is up, and refuses to start while the model is not loaded.
 class MemoryEvalRakeTest < ActiveSupport::TestCase
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("memory:eval")

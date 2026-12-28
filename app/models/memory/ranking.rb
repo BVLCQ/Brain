@@ -30,7 +30,8 @@ module Memory::Ranking
   # close two results are was gone with enough days, and an unrelated decision came before the document that answered (#367).
   # Taken away instead, and bounded, age never puts a result before one that is closer to the question by more than this.
   # It is under the least that a right document was ahead of the nearest wrong one in the 13 recorded answers (from 0.007 to
-  # 0.161, P5-10i), so it settles only what the question itself does not. With 0.05, three of those 13 were lost to age.
+  # 0.161, P5-10i), so it settles only what the question itself does not. With 0.05, three of
+  # those 13 were lost as the documents aged, to two that never do, since their words read as decisions (class_of_words).
   AGE_WEIGHT = 0.005
 
   PROVENANCES = %w[ doc observado declarado ].freeze

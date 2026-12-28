@@ -62,7 +62,8 @@ class MemoryEvalTest < ActiveSupport::TestCase
       [ true, false ].flat_map { Hindsight::Client.new.search_knowledge("brain-knowledge", unanswerable.last.question, enable_reranking: it)["results"] }
     end
 
-    assert_equal [ MemoryEval::REFERENCE ] * 2, results.map { it["document_id"] }
+    # The text comes back as it was sent, which is how the live run tells its own document from another's.
+    assert_equal [ [ MemoryEval::REFERENCE, MemoryEval.documents.last.content ] ] * 2, results.map { it.values_at("document_id", "text") }
     assert_empty results.flat_map(&:keys).grep(/score/)
   end
 

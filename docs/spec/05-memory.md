@@ -564,7 +564,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   It guards Brain's routing, cut and ranking, not the server's or the embedding model's quality: that takes a live run,
   `bin/rails memory:eval`, which asks the same of the Hindsight `bin/memory-dev` started and prints the scores, how close each
   document lands and what each cut would do. It asks no other server (a development port only), refuses one that holds another
-  memory, never makes LM Studio load the model, and empties the server when it ends. `memory:eval[record]` also writes the
+  memory, refuses to start while the model is not loaded, and empties the server when it ends. `memory:eval[record]` also writes the
   cassette CI replays.
 
 ## 7. The Memória screen

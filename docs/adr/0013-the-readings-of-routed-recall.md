@@ -124,13 +124,32 @@ questions with the one document it holds, and gives no score, with `enable_reran
 reranker is `rrf`). There is nothing to cut on. So with one reference document in the knowledge bank, recall as a whole says "Não consta" to
 **none of the 12**, though the memory leg alone does to 4. Every part still cites a standing record. This item's own follow-up is
 what is left: ask the knowledge bank only for a question the memory leg answered, or one asking for a document. It changes what the
-router answers, so it is not built here and needs a task of its own.
+router answers, so it is not built here: it is P5-10j.
 
 **Item 7, the most age takes is 0.005, not 0.05.** Over the 13 questions the right document leads the nearest wrong one by 0.007,
-0.017, 0.024, 0.039, and from 0.076 to 0.161. The 0.05 was read from three questions, and it lost three of the 13: "aprovando receitas" cited a
-decision about ovens first from the 22nd day on, "reunion produccion" from the 27th and "panaderia artesanal" from the 43rd. The rule stands (no result comes before one that is closer by more
-than age may take), and the size follows the numbers: under the least lead. Age now settles only what is as good as a tie; the date is on
-every result, and a fact that replaces another is still marked as such. *Fallback:* 0.05, with those three questions answered by the wrong document first once the right one is old.
+0.017, 0.024, 0.039, and from 0.076 to 0.161. Asked of the recording again, with the documents from 13 days to five years old:
+
+| Most that age takes | Lost as all the documents age together | Lost when the right one alone is old |
+|---|---|---|
+| 0.05 | 3, or 0 with one class for all | 3, or 4 with one class for all |
+| 0.02 | 2, or 0 | 2 |
+| 0.01 | 0 | 1 |
+| 0.005 | 0 | 0 |
+
+- **The first column is a guessed class, not the weight alone.** SRC-0001 ("decidimos renegociar") and SRC-0002 ("Decisão registrada")
+  are plain originals, and `Ranking.class_of_words` reads both as decisions, which never age. With 0.05, "aprovando receitas" cited
+  SRC-0002 first from the 22nd day on, "reunion produccion" SRC-0001 from the 27th and "panaderia artesanal" SRC-0002 from the 43rd.
+  With every original aging alike, none of the 13 is lost at any weight up to 0.05.
+- **The second column is the weight.** There one class for all changes nothing for the better: SRC-0002 then ages too, and "decisao
+  fermentacao paes" is the fourth.
+- **0.005 is chosen on the same 13 questions**, 0.0016 under the smallest lead. The gold set has no pair where a newer document should
+  win, so what age is good for was not measured, only what it costs.
+- **What it does to him:** an outdated version that is slightly closer in its words comes before the newer one, unless it is marked as
+  superseded. Its date is shown.
+
+The rule stands: no result comes before one that is closer by more than age may take. *Fallback:* 0.05, with the losses above. *The other way to
+get the weight back up:* an original's class is not read from its words, which ends the first column's losses and leaves the second's to weigh.
+*For the next recording:* one pair of an old and a new version of the same document, whose question the newer one answers.
 
 Not measured: a bank of hundreds of documents, where the nearest one to any question lies closer. The nine documents say how the scores
 spread, not where they end.

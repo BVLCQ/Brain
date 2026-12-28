@@ -12,9 +12,8 @@ class MemoryEval::Server
   end
 
   def with_documents
-    refuse_another_memory
+    empty
     begin
-      empty
       fill
       yield
     ensure
@@ -23,16 +22,28 @@ class MemoryEval::Server
   end
 
   private
+    # Before anything is deleted, at the start and again at the end: a development Brain may have written meanwhile.
     def refuse_another_memory
-      others = @provider.bank_documents("memory").reject { sent?(it) } +
-        @provider.knowledge_listing("knowledge").map { it["document_id"] }.excluding(MemoryEval::REFERENCE)
-      raise Occupied, "The development Hindsight holds a memory that is not the eval's (#{others.first(3).join(", ")}…): nothing was changed." if others.any?
+      others = other_documents + @provider.mental_models.map(&:id) + other_references
+      others << "a fact of no document" if others.empty? && @provider.facts("memory") > memory.size
+      raise Occupied, "The development Hindsight holds a memory that is not the eval's (#{others.first(3).join(", ")}): it was left as it is." if others.any?
     end
 
     # The demo gives the same codes to other documents, so a code says nothing: the text does.
-    def sent?(code)
-      memory.any? { it.code == code && it.content == @client.document("brain", code)&.fetch("original_text", nil) }
+    def other_documents
+      @provider.bank_documents("memory").reject { |code| sent?(memory, code, @client.document("brain", code)&.fetch("original_text", nil)) }
     end
+
+    # The knowledge bank lists no text, and its search answers with it. What the search does not answer with is not known to be the eval's.
+    def other_references
+      held = @provider.knowledge_listing("knowledge").map { it["document_id"] }
+      return [] if held.empty?
+
+      texts = @client.search_knowledge("brain-knowledge", reference.sole.content.lines.first.strip)["results"].to_h { [ it["document_id"], it["text"] ] }
+      held.reject { sent?(reference, it, texts[it]) }
+    end
+
+    def sent?(documents, code, text) = documents.any? { it.code == code && it.content == text }
 
     # As P0-05 sent them: the same bank settings, bodies and tags, stored before the answer comes back.
     def fill
@@ -43,6 +54,7 @@ class MemoryEval::Server
     end
 
     def empty
+      refuse_another_memory
       @provider.delete_bank("memory")
       reference.each { @provider.forget(it.code, bank: "knowledge") }
     end

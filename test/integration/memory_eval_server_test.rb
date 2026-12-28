@@ -43,8 +43,36 @@ class MemoryEvalServerTest < ActiveSupport::TestCase
     assert_equal %w[ SRC-0011 ], @hindsight.knowledge_banks["brain-knowledge"].keys
   end
 
+  test "refuses a knowledge bank that holds another document under the eval's own code" do
+    client.create_knowledge_bank("brain-knowledge")
+    client.ingest_knowledge("brain-knowledge", [ { document_id: "SRC-0010", filename: "manual.md", text: "Playbook de vendas do balcão" } ])
+
+    assert_raises(MemoryEval::Server::Occupied) { server.with_documents { flunk "asked" } }
+    assert_equal "Playbook de vendas do balcão", @hindsight.knowledge_banks["brain-knowledge"]["SRC-0010"][:text]
+  end
+
+  test "refuses a bank that holds a mental model, or a fact of no document" do
+    store "SRC-0001", MemoryEval.documents.first.content
+    client.create_mental_model("brain", id: "projeto-proj-1", name: "PROJ-1", source_query: "Como vai o projeto?", tags: [], trigger: {})
+    assert_raises(MemoryEval::Server::Occupied) { server.with_documents { flunk "asked" } }
+    assert_equal %w[ projeto-proj-1 ], @hindsight.banks["brain"][:mental_models].keys
+
+    client.delete_mental_model("brain", "projeto-proj-1")
+    @hindsight.define_singleton_method(:stats) { |id| answer(200, bank_id: id, nodes_by_fact_type: { "world" => 10 }) }
+    assert_raises(MemoryEval::Server::Occupied) { server.with_documents { flunk "asked" } }
+    assert_equal %w[ SRC-0001 ], held
+  end
+
+  test "leaves the bank when something else was written to it during the eval" do
+    assert_raises(MemoryEval::Server::Occupied) { server.with_documents { store "SRC-0011", "Ata da obra, com caio-demo." } }
+
+    assert_includes held, "SRC-0011"
+  end
+
   test "starts over on what a killed run left" do
     store "SRC-0001", MemoryEval.documents.first.content
+    client.create_knowledge_bank("brain-knowledge")
+    client.ingest_knowledge("brain-knowledge", [ { document_id: "SRC-0010", filename: "SRC-0010.md", text: MemoryEval.documents.last.content } ])
 
     server.with_documents { assert_equal 9, held.size }
   end
