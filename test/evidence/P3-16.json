@@ -1,0 +1,14 @@
+{
+  "name": "P3-16",
+  "description": "A form opened by its key has the focus on its first field, so what he types next goes there: Nova tarefa on the bakery demo. A phone has no keys, and its form opens as before.",
+  "seed": "bin/rails demo:reset, before the head server starts.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/tarefas/nova" },
+    { "wait_for": "dialog[open] #task_title" },
+    { "screenshot": "nova-tarefa-abre-no-titulo" }
+  ]
+}

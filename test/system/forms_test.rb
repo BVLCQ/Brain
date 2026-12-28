@@ -55,6 +55,15 @@ class FormsTest < ApplicationSystemTestCase
     assert_equal %w[ heitor-demo marina-demo ], task.people.map(&:slug).sort
   end
 
+  test "opens a form on its first field, so what he types next goes there" do
+    visit tasks_path
+    focus_page
+    press "n"
+    assert_selector "dialog[open] input[name='task[title]']:focus"
+    page.driver.browser.action.send_keys("Pesar a farinha").perform
+    assert_field "Título", with: "Pesar a farinha"
+  end
+
   test "creates a person from the combobox without leaving the form, and picks them" do
     visit new_task_path
 

@@ -269,7 +269,8 @@ control (P-01), over this table and over `E-forms-map`. A page may not reuse a g
 - **Ignore typing.** Keys never fire inside inputs, textareas, selects, contenteditable or IME composition. The
   exceptions are Esc and ⌘↵, which have meaning in forms.
 - **A form's dialog** (`forms/_dialog`) is the extensions' dialog with fields: Esc presses its visible Cancelar and
-  ⌘↵ (Ctrl+↵) its submit button, from a field too. A combobox in it keeps its own keys while its box has the focus
+  ⌘↵ (Ctrl+↵) its submit button, from a field too. It opens with the focus on its first field that is not a combobox
+  (whose list would open with it). A combobox in it keeps its own keys while its box has the focus
   (the second exception to "ignore typing", with Esc and ⌘↵): **↓ ↑** move through the options and open the list,
   **↵** picks the highlighted one (and does not submit the form), **Esc** closes the list and only the list (a second
   Esc cancels the dialog), **Backspace** in an empty box takes the last chip back. "Nova pessoa" is the people list's
@@ -283,9 +284,10 @@ control (P-01), over this table and over `E-forms-map`. A page may not reuse a g
 ## 5. Tests (M-02)
 
 1. **Every key has a visible control.** On every page of the demo, at the desktop viewport, every element with
-   `aria-keyshortcuts` is visible, enabled and unique.
-2. **Every action has a key.** Every command control (`data-command`) has a key, or is listed in
-   `test/system/keyboard_allowlist.yml` with a reason. Destructive actions in menus may stay mouse-only only if the
+   `aria-keyshortcuts` is visible, enabled and unique, and its key lands on it.
+2. **Every action has a key.** Every control that sends something, named (`data-command`) or not, has a key, or is listed in
+   `test/system/keyboard_allowlist.yml` with a reason; a button that only a script answers is in
+   `KeysEqualControlsTest::GESTURES`, with its own. That test reads the markup of every page and every form. Destructive actions in menus may stay mouse-only only if the
    menu itself has a key.
 3. **Key equals click.** For a sample per command family, pressing the key produces the same request, event and
    DOM as clicking.
