@@ -7,7 +7,7 @@ name: opportunity_drive
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Pastas no Drive"
-summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma, ou com um sim só, que você deixa valendo. Nela, o one-pager da oportunidade, com o seu sim ao texto inteiro, e cópias dos documentos dela, com o seu sim a cada uma. Quando a oportunidade termina, a pasta é fechada, também com o seu sim."
+summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma, ou com um sim só, que você deixa valendo. Nela, o one-pager da oportunidade, com o seu sim ao texto inteiro, e cópias dos documentos dela, cada cópia com o seu sim. Quando a oportunidade termina, a pasta é fechada, também com o seu sim."
 category: portfolio
 requires:
   opportunities: ">=1.0 <2"

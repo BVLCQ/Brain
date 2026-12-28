@@ -76,7 +76,9 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
     end.to_h
 
     assert_includes stating.keys, PORTAS
-    known = TRUE_ON_A_PAGE.flat_map { sentences(texts.fetch(it)) }
+    # The store says of each extension what its own door asks: only that of the folders has a yes that stays.
+    others = Brain::Extensions.registry.manifests.reject { it.name.to_s == "opportunity_drive" }
+    known = TRUE_ON_A_PAGE.flat_map { sentences(texts.fetch(it)) } + others.flat_map { Extension::Permissions.new([ it ]).lines.grep(/\APorta/) }
     assert_empty stating.transform_values { |said| said.reject { |sentence| sentence.match?(EXCEPTION) || known.any? { sentence.include?(it) } } }.reject { |_, said| said.empty? }
 
     get "/configuracoes/rotina"
