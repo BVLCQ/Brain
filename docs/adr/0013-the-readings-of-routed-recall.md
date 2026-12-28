@@ -1,7 +1,7 @@
 # 0013 — The readings of routed recall
 
 **Status:** accepted (interpretation of K-04, I-07, spec/05 §4 and §6, spec/11 §4, P5-05). The owner may overrule any
-item; each names its fallback.
+item; each names its fallback. **Amended** on 2026-12-28 with what P5-10i measured live (items 1, 5 and 7).
 
 ## Context
 
@@ -93,3 +93,44 @@ asks every part to cite its source; inventing memory is the one error Brain may 
   the follow-up lands; every such part still cites a standing record, labelled from it.
 - The recall hook (P5-06) passes shorter deadlines through the same `Brain::Extensions.deadline`.
 - The threshold, the deadlines and item 5 are measured again on a live server once P5-01's real-machine checks run.
+
+## Amendment (2026-12-28, P5-10i): items 1, 5 and 7 measured on a live server
+
+`bin/rails memory:eval` asked the pinned Hindsight 1.3.0, with `bge-m3`, P0-05's 13 questions and 12 that nothing in the
+bank answers, written before any score was seen: some near the bakery and some far from it, in few words or as a whole question,
+in three languages. The memory bank held P0-05's nine documents, and the knowledge bank its playbook. The answers are in
+`test/vcr_cassettes/hindsight/recall_eval.yml`; two runs in a row gave the same scores, and the three questions recorded on
+2026-12-01 score as they did then.
+
+**Item 1, the cut stays at 0.40.** The right document scores from 0.411 to 0.648. The nearest document to a question nothing
+answers scores 0.450, 0.432 (three times), 0.416, 0.414, 0.405, 0.401, 0.347, 0.342 and 0.314, and one question got no document,
+since the server leaves out what is under about 0.30. The two ranges overlap, so no cut tells them all apart:
+
+| Cut | Right document kept, of 13 | Memory leg answers nothing, of 12 |
+|---|---|---|
+| 0.35 to 0.40 | 13 | 4 |
+| 0.41 | 13 | 6 |
+| 0.42 and 0.43 | 11 | 8 |
+| 0.44 | 10 | 11 |
+| 0.45 to 0.47 | 10 | 12 |
+| 0.62 (Brain 2's) | 1 | 12 |
+
+0.41 looks better by two questions, but it stands 0.0006 under a right answer ("coracao manteiga"), on the same 25 questions it
+would be chosen by: that is a fit to them, not a measure. From 0.42 on, Brain says "Não consta" of what a document does say.
+*Fallback:* 0.45, if the owner prefers silence to a near miss: nothing for all 12, and 3 of the 13 right answers lost.
+
+**Item 5, the gap is the knowledge leg, and it is wider than was thought.** The knowledge search answered every one of the 25
+questions with the one document it holds, and gives no score, with `enable_reranking` or without it (the slim image's
+reranker is `rrf`). There is nothing to cut on. So with one reference document in the knowledge bank, recall as a whole says "Não consta" to
+**none of the 12**, though the memory leg alone does to 4. Every part still cites a standing record. This item's own follow-up is
+what is left: ask the knowledge bank only for a question the memory leg answered, or one asking for a document. It changes what the
+router answers, so it is not built here and needs a task of its own.
+
+**Item 7, the most age takes is 0.005, not 0.05.** Over the 13 questions the right document leads the nearest wrong one by 0.007,
+0.017, 0.024, 0.039, and from 0.076 to 0.161. The 0.05 was read from three questions, and it lost three of the 13: "aprovando receitas" cited a
+decision about ovens first from the 22nd day on, "reunion produccion" from the 27th and "panaderia artesanal" from the 43rd. The rule stands (no result comes before one that is closer by more
+than age may take), and the size follows the numbers: under the least lead. Age now settles only what is as good as a tie; the date is on
+every result, and a fact that replaces another is still marked as such. *Fallback:* 0.05, with those three questions answered by the wrong document first once the right one is old.
+
+Not measured: a bank of hundreds of documents, where the nearest one to any question lies closer. The nine documents say how the scores
+spread, not where they end.

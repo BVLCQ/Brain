@@ -25,7 +25,10 @@ class Memory::Runtime
   # never names, recreates or talks to the installed Brain's server (bin/memory-dev). Tests run the installed shape, on
   # a fake machine.
   # The local decider (Mlx) has its own ports, below the server's span.
-  Profile = Data.define(:project, :default_port, :files, :decider_port)
+  Profile = Data.define(:project, :default_port, :files, :decider_port) do
+    # Where its server may be: the default port, or the next free one.
+    def ports = default_port...default_port + PORT_SPAN
+  end
   INSTALLED = Profile.new(project: "brain3-memory", default_port: 8890, files: [ Compose::FILE ], decider_port: 8870)
   DEVELOPMENT = Profile.new(project: "brain-dev", default_port: 18890, files: [ Compose::FILE, Compose::DEV_FILE ], decider_port: 18870)
 
@@ -567,7 +570,7 @@ class Memory::Runtime
     end
 
     def free_port(except: nil)
-      (profile.default_port...profile.default_port + PORT_SPAN).find { it != except && Compose.port_allowed?(it) && machine.port_free?(it) } ||
+      profile.ports.find { it != except && Compose.port_allowed?(it) && machine.port_free?(it) } ||
         raise(Run::Failure, I18n.t("memory.runtime.failures.port_busy"))
     end
 

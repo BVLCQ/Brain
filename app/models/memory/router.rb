@@ -26,9 +26,10 @@ class Memory::Router
   LITERAL_LIMIT = 2
   CONTEXT_LIMIT = 3
 
-  # The semantic similarity under which a memory result grounds nothing. Brain 2 cut at 0.62, for its server; measured
-  # again on Hindsight 1.3 with bge-m3 over the P0-05 corpus (test/vcr_cassettes/hindsight/bank_lifecycle.yml), the right
-  # first result scores 0.411, 0.578 and 0.648 on the three recorded questions, so 0.62 would abstain on two of them.
+  # The semantic similarity under which a memory result grounds nothing. Brain 2 cut at 0.62, for its server. Measured on
+  # Hindsight 1.3 with bge-m3 (P5-10i, test/vcr_cassettes/hindsight/recall_eval.yml), the right document of 13 questions
+  # scores from 0.411 to 0.648, and the nearest one of 12 questions nothing answers up to 0.450: no cut tells them all
+  # apart. This one keeps the 13 and leaves nothing for 4 of the 12; the table is in ADR-0013's amendment.
   MIN_SCORE = 0.40
 
   # Seconds each provider leg may take. P0-05 measured a recall at 20–38 ms and a knowledge search at 23 ms on a warm

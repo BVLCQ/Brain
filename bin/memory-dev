@@ -28,9 +28,7 @@ when "up"
 
   # Hindsight embeds as it starts and on every store: with bge-m3 not loaded, LM Studio would load it just in time.
   # Loading models is the developer's own act, in LM Studio, never this script's: it only reads `lms ps`.
-  lms = runtime.lm_studio
-  loaded = lms.installed? && runtime.run(lms.lms, "ps", timeout: 30)
-  unless loaded&.ok? && loaded.out.include?(Memory::Runtime::LmStudio::MODEL)
+  unless runtime.lm_studio.loaded?
     abort "LM Studio does not have #{Memory::Runtime::LmStudio::MODEL} loaded (lms ps). Load it in LM Studio yourself, " \
       "then run bin/memory-dev again: it never loads, unloads, starts or stops anything in LM Studio."
   end

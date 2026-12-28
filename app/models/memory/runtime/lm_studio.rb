@@ -45,6 +45,11 @@ class Memory::Runtime::LmStudio
     installed? && (listed = @runtime.run(lms, "ls", timeout: 60)).ok? && listed.out.include?(MODEL)
   end
 
+  # Whether the model is in memory now, read from `lms ps`: asking the server for an embedding would load it.
+  def loaded?
+    installed? && (listed = @runtime.run(lms, "ps", timeout: 30)).ok? && listed.out.include?(MODEL)
+  end
+
   def install
     @runtime.run! "/bin/bash", "-s", "--", "--no-modify-path", stdin: @runtime.installer.script("lm_studio"), timeout: 1_800,
       failure: :lm_studio_missing

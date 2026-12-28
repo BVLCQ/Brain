@@ -29,9 +29,9 @@ module Memory::Ranking
   # The most a result's age takes from its score, however old it is. Brain 2 multiplied the two, so any difference in how
   # close two results are was gone with enough days, and an unrelated decision came before the document that answered (#367).
   # Taken away instead, and bounded, age never puts a result before one that is closer to the question by more than this.
-  # It is under the least that a right document was ahead of the nearest wrong one in every recorded answer (0.080, 0.089 and
-  # 0.091), and over what mostly tells one wrong document from the next (about 0.01).
-  AGE_WEIGHT = 0.05
+  # It is under the least that a right document was ahead of the nearest wrong one in the 13 recorded answers (from 0.007 to
+  # 0.161, P5-10i), so it settles only what the question itself does not. With 0.05, three of those 13 were lost to age.
+  AGE_WEIGHT = 0.005
 
   PROVENANCES = %w[ doc observado declarado ].freeze
 

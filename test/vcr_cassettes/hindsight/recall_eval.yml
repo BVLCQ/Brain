@@ -1,0 +1,1557 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: http://127.0.0.1:8890/version
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      Accept:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"api_version":"1.3.0","features":{"observations":true,"mcp":true,"worker":true,"bank_config_api":true,"bank_llm_health":true,"file_upload_api":true,"document_export_api":true,"document_import_api":true,"knowledge_banks":true,"audit_log":false,"llm_trace":true,"store_document_text":true}}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"¿a qué hora abre la tienda los domingos?","budget":"mid","enable_reranking":true}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"coracao manteiga","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":1.0999999931334792,"reranker":null,"semantic":0.41057602261686543,"keyword":0.10000000149011612},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.9019999944235008,"reranker":null,"semantic":0.33099884781238,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7039999955973294,"reranker":null,"semantic":0.31433590139960654,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.5059999968419896,"reranker":null,"semantic":0.3136276696213387,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.3079999986672778,"reranker":null,"semantic":0.31002337664435453,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.10999999931299338,"reranker":null,"semantic":0.3010097235742131,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"coracao manteiga","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"renegociando contratos","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.099999991377321,"reranker":null,"semantic":0.5780525882793203,"keyword":0.20000000298023224},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499923609935,"reranker":null,"semantic":0.4889494796485647,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.8524999933783112,"reranker":null,"semantic":0.46612471745911965,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.7287499942935087,"reranker":null,"semantic":0.4652619999334846,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.6049999952644854,"reranker":null,"semantic":0.43591872239597995,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.48124999715483774,"reranker":null,"semantic":0.4295315230451229,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.357499997210699,"reranker":null,"semantic":0.42185680009641946,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.23374999816928987,"reranker":null,"semantic":0.4116908434537452,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.1099999991391254,"reranker":null,"semantic":0.39588998009086174,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"renegociando contratos","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"scheduling deliveries","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999899735857,"reranker":null,"semantic":0.6484831008047293,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.976249991157662,"reranker":null,"semantic":0.5573780468251689,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.8524999922246925,"reranker":null,"semantic":0.543850476282782,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7287499933473328,"reranker":null,"semantic":0.5128174561723418,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.6049999944991489,"reranker":null,"semantic":0.5119075760951584,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.481249996533989,"reranker":null,"semantic":0.4970148209315788,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.3574999967388884,"reranker":null,"semantic":0.49615754175657445,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.23374999786908648,"reranker":null,"semantic":0.4741237790437042,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.10999999899708901,"reranker":null,"semantic":0.4502891033715617,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"scheduling deliveries","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"reuniao organica","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999888641934,"reranker":null,"semantic":0.4732657843888648,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.9762499901866971,"reranker":null,"semantic":0.36908392678691093,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.8524999913768078,"reranker":null,"semantic":0.3408313285313478,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.7287499926491701,"reranker":null,"semantic":0.34009565829090627,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6049999950410042,"reranker":null,"semantic":0.3393890751136476,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.48124999513418043,"reranker":null,"semantic":0.3362793521548113,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.35749999638332375,"reranker":null,"semantic":0.3345885972556174,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.2337499976363297,"reranker":null,"semantic":0.316159408321421,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999888795406,"reranker":null,"semantic":0.3096317691269339,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"reuniao organica","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"decisao fermentacao paes","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":1.0999999880054476,"reranker":null,"semantic":0.48930591089866504,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499893604802,"reranker":null,"semantic":0.44984499661728883,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8524999923409279,"reranker":null,"semantic":0.44785974453625954,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7287499920485925,"reranker":null,"semantic":0.42141126649514105,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.6049999934420419,"reranker":null,"semantic":0.38264653527556836,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.48124999475460584,"reranker":null,"semantic":0.362139696201637,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.3574999961123791,"reranker":null,"semantic":0.3489604606295058,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.23374999745148378,"reranker":null,"semantic":0.3200437116662018,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999880132227,"reranker":null,"semantic":0.3179607784140377,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"decisao fermentacao paes","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"fornos eletricos","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":1.099999986220586,"reranker":null,"semantic":0.5430549868692565,"keyword":0.20000000298023224},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499877640496,"reranker":null,"semantic":0.4378125239070516,"keyword":0.10000000149011612},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.8524999893462518,"reranker":null,"semantic":0.4515453009876438,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.728749990872155,"reranker":null,"semantic":0.42692563373293746,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.604999992460368,"reranker":null,"semantic":0.41064379151798613,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.4812499948954532,"reranker":null,"semantic":0.38172040094611703,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.3574999955233414,"reranker":null,"semantic":0.38125711679458885,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.23374999707322625,"reranker":null,"semantic":0.36952555957284283,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999862283609,"reranker":null,"semantic":0.36176769593147085,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"fornos eletricos","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"entregavel eletrico","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":1.099999985273129,"reranker":null,"semantic":0.5302934962686009,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.9349999874808553,"reranker":null,"semantic":0.4099292418213114,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7699999896955587,"reranker":null,"semantic":0.3971235156059294,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.60499999191733,"reranker":null,"semantic":0.36297985094665663,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.4399999941370345,"reranker":null,"semantic":0.3512271852032659,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.2749999963160055,"reranker":null,"semantic":0.3421469934714134,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999873834727,"reranker":null,"semantic":0.30538399847650566,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"entregavel eletrico","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"aprovando receitas","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.099999984348313,"reranker":null,"semantic":0.547931432723999,"keyword":0.20000000298023224},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.9762499861048446,"reranker":null,"semantic":0.4606180787086487,"keyword":0.10000000149011612},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8524999895017187,"reranker":null,"semantic":0.5413017272949219,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.7287499896265432,"reranker":null,"semantic":0.5336156686567826,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.6049999914271192,"reranker":null,"semantic":0.5247250199317932,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.48124999316388495,"reranker":null,"semantic":0.5004293322563171,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.35749999490867335,"reranker":null,"semantic":0.49172686015745604,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.23374999667431706,"reranker":null,"semantic":0.47343188682604587,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.10999999843470318,"reranker":null,"semantic":0.4467944769140775,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"aprovando receitas","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"quadro trifasico","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":1.0999999834570269,"reranker":null,"semantic":0.43914401168489603,"keyword":0.10000000149011612},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.6049999909005207,"reranker":null,"semantic":0.30780989392606317,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999855673703,"reranker":null,"semantic":0.30362220428122355,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"quadro trifasico","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"baking sourdough oven","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":1.09999998271172,"reranker":null,"semantic":0.6162431974700968,"keyword":0.20000000298023224},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.9762499846276815,"reranker":null,"semantic":0.45487189572593767,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8524999865704169,"reranker":null,"semantic":0.41006729156781774,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.7287499885719212,"reranker":null,"semantic":0.40690754734367984,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6049999904769914,"reranker":null,"semantic":0.4047357326430985,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.48124999242431904,"reranker":null,"semantic":0.3981174644441846,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.3574999943732272,"reranker":null,"semantic":0.3964831469347032,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.23374999676807823,"reranker":null,"semantic":0.3840702633941515,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.10999999826806124,"reranker":null,"semantic":0.31916938056581023,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"baking sourdough oven","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"reunion produccion","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":1.0999999819819952,"reranker":null,"semantic":0.4168671320001569,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7699999873324016,"reranker":null,"semantic":0.4000537157106743,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.43999999360915276,"reranker":null,"semantic":0.33453541007849097,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999819187782,"reranker":null,"semantic":0.31910654902458413,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"reunion produccion","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"corazon fermentacion","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.099999983247292,"reranker":null,"semantic":0.5460467338562012,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.9349999839694194,"reranker":null,"semantic":0.4703216237021468,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7699999867992421,"reranker":null,"semantic":0.4391945004463196,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.6049999896244775,"reranker":null,"semantic":0.38630491291060176,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.43999999246722227,"reranker":null,"semantic":0.3659728169441223,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.2749999952819603,"reranker":null,"semantic":0.3482529028729471,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.10999999812064051,"reranker":null,"semantic":0.3330785036087036,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"corazon fermentacion","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"panaderia artesanal","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":1.0999999803751839,"reranker":null,"semantic":0.5218425393104553,"keyword":0.10000000149011612},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.9585714114079388,"reranker":null,"semantic":0.4977528598536398,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8171428425060605,"reranker":null,"semantic":0.4393804502302545,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6757142736193398,"reranker":null,"semantic":0.4020007848739624,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.5342857057449484,"reranker":null,"semantic":0.3959946036338806,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.39285713583458354,"reranker":null,"semantic":0.3806454539299011,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.25142856692783355,"reranker":null,"semantic":0.3705307466108059,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999803119671,"reranker":null,"semantic":0.33993796468150883,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"panaderia artesanal","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"senha do wifi","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.099999979038039,"reranker":null,"semantic":0.3467852576609034,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.8524999837615383,"reranker":null,"semantic":0.3401843309402466,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6049999884785848,"reranker":null,"semantic":0.32712939381599426,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.3574999931898237,"reranker":null,"semantic":0.3173009629996101,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.1099999979050691,"reranker":null,"semantic":0.30750860616616105,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"senha do wifi","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"campeonato de futebol","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.099999980376928,"reranker":null,"semantic":0.3421308398246765,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9349999815188555,"reranker":null,"semantic":0.3396816354895127,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.7699999847890905,"reranker":null,"semantic":0.33501185983490167,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.6049999880457771,"reranker":null,"semantic":0.3268016765716226,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.43999999131907663,"reranker":null,"semantic":0.3194953203201294,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.2749999945678526,"reranker":null,"semantic":0.30211737751960754,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999782728244,"reranker":null,"semantic":0.30171976675273426,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"campeonato de futebol","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"declaracao imposto renda","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":1.0999999774130644,"reranker":null,"semantic":0.4324413199687799,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.9762499799509483,"reranker":null,"semantic":0.38853150606155396,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.852499982491188,"reranker":null,"semantic":0.38384011147024333,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.728749985027773,"reranker":null,"semantic":0.3656347502957211,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6049999887359246,"reranker":null,"semantic":0.3636534512042999,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.4812499901187761,"reranker":null,"semantic":0.36153677105903625,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.3574999926682036,"reranker":null,"semantic":0.34411394596099854,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.233749995200849,"reranker":null,"semantic":0.34108821504782405,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.10999999774789761,"reranker":null,"semantic":0.33489227294921875,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"declaracao imposto renda","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"previsao do tempo","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":1.0999999765930302,"reranker":null,"semantic":0.4317646920681,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499810992442,"reranker":null,"semantic":0.42613595724105835,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8524999818525405,"reranker":null,"semantic":0.42363224696017066,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7287499844960798,"reranker":null,"semantic":0.4184446334838867,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.6049999871432756,"reranker":null,"semantic":0.41028887033462524,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.4812499897621809,"reranker":null,"semantic":0.40874511547415837,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.3574999923938869,"reranker":null,"semantic":0.40714033884646605,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.23374999504077856,"reranker":null,"semantic":0.4040026366710663,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.10999999765914951,"reranker":null,"semantic":0.39727225859050275,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"previsao do tempo","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"car insurance renewal","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999757021817,"reranker":null,"semantic":0.4136477462263266,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499784220653,"reranker":null,"semantic":0.4060594560521681,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.8524999811643543,"reranker":null,"semantic":0.40263986587524414,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7287499852966637,"reranker":null,"semantic":0.36110156774520874,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.6049999866498766,"reranker":null,"semantic":0.3577273488044739,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.48124998939736174,"reranker":null,"semantic":0.34156936407089233,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.357499992100682,"reranker":null,"semantic":0.34053029723917283,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.23374999483614087,"reranker":null,"semantic":0.3342912098342907,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999757007672,"reranker":null,"semantic":0.3265361189842224,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"car insurance renewal","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"vacaciones empleados","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":1.0999999748119547,"reranker":null,"semantic":0.40469858050346375,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.9585714066552653,"reranker":null,"semantic":0.38682106137275696,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8171428384132653,"reranker":null,"semantic":0.35045347509065483,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6757142715188745,"reranker":null,"semantic":0.3489953279495239,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.534285702031988,"reranker":null,"semantic":0.34093833985740973,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.3928571338497544,"reranker":null,"semantic":0.32892494334652533,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.25142856566419364,"reranker":null,"semantic":0.3286638557910919,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.10999999747843922,"reranker":null,"semantic":0.3284135656603322,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"vacaciones empleados","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"qual é a receita do bolo de cenoura?","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999739369737,"reranker":null,"semantic":0.40127661235789214,"keyword":0.10000000149011612},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.9019999786272679,"reranker":null,"semantic":0.3719735588995885,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7039999846671944,"reranker":null,"semantic":0.34354271552221327,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.5059999880230971,"reranker":null,"semantic":0.33821340431054914,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.30799999270057155,"reranker":null,"semantic":0.3142275869725093,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999739230401,"reranker":null,"semantic":0.30593335383534637,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"qual é a receita do bolo de cenoura?","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"quem é o veterinário do gato do vizinho?","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"quem é o veterinário do gato do vizinho?","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"a padaria tem seguro contra incêndio?","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999720929732,"reranker":null,"semantic":0.4208454019083204,"keyword":0.10000000149011612},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.9585714042590466,"reranker":null,"semantic":0.4324844527966507,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.8171428364702849,"reranker":null,"semantic":0.38905462622642517,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.675714268596101,"reranker":null,"semantic":0.38226282596588135,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.534285700737018,"reranker":null,"semantic":0.3608237123980358,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.39285713289582874,"reranker":null,"semantic":0.3401952183130259,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.25142856505300715,"reranker":null,"semantic":0.3091238737106323,"keyword":null},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999742124238,"reranker":null,"semantic":0.3089844882488251,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"a padaria tem seguro contra incêndio?","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"what is the capital of Australia?","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999731864916,"reranker":null,"semantic":0.3139454126358032,"keyword":null},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6049999840953137,"reranker":null,"semantic":null,"keyword":0.20000000298023224},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.1099999971107255,"reranker":null,"semantic":null,"keyword":0.10000000149011612},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"what is the capital of Australia?","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"how do I reset the card machine?","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":1.0999999702798644,"reranker":null,"semantic":0.403198313331808,"keyword":0.10000000149011612},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499736013102,"reranker":null,"semantic":0.3449524024214031,"keyword":0.20000000298023224},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8524999785783031,"reranker":null,"semantic":0.41572059205525314,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.7287499802887848,"reranker":null,"semantic":0.4148642246384837,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.6049999836368164,"reranker":null,"semantic":0.4001788019920852,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.48124998698538224,"reranker":null,"semantic":0.3622512303441088,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.35749999032788615,"reranker":null,"semantic":0.3549699465957371,"keyword":null},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.23374999367888646,"reranker":null,"semantic":0.33793111587392144,"keyword":null},"attachments":null},{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.1099999970318214,"reranker":null,"semantic":0.31749137431486185,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"how do I reset the card machine?","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"¿a qué hora abre la tienda los domingos?","budget":"mid","max_tokens":2048,"trace":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"b2262661-a4b8-4b87-abbc-b142aa58b6b9","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.899444+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":1.0999999693162228,"reranker":null,"semantic":0.4054084234942914,"keyword":0.30000001192092896},"attachments":null},{"id":"7d68d661-cb98-4891-a029-6919d3e8c8de","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:51.221251+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499745794345,"reranker":null,"semantic":0.36903990876199166,"keyword":0.10000000149011612},"attachments":null},{"id":"a1b4eccd-07b2-49aa-af77-f8e0eb847a89","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889253+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.8524999761699837,"reranker":null,"semantic":0.34392334891279597,"keyword":0.10000000149011612},"attachments":null},{"id":"b8a9199a-4cd1-44c6-9547-a57a1b5254a5","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889476+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7287499796301165,"reranker":null,"semantic":0.44969765251320926,"keyword":null},"attachments":null},{"id":"388019f1-76d3-49b6-be11-5ec94176ca2f","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.887056+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.6049999830807122,"reranker":null,"semantic":0.4178278072630386,"keyword":null},"attachments":null},{"id":"9edefbbd-3c0a-465d-8db6-103e346db2a8","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.893397+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.4812499865590695,"reranker":null,"semantic":0.380080147972092,"keyword":null},"attachments":null},{"id":"c5ad6479-ea7d-482f-a62c-93b19358724a","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.889051+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.35749999000635097,"reranker":null,"semantic":0.37633237979815726,"keyword":null},"attachments":null},{"id":"aa95a16e-f829-44f2-8fd2-a7e467bfd69f","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888492+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.23374999346493774,"reranker":null,"semantic":0.3751748353034481,"keyword":null},"attachments":null},{"id":"4f43b01f-52c9-4c1e-bb0e-9e902de9dc6a","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-28T21:14:50.888250+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.10999999692452307,"reranker":null,"semantic":0.36420760644102235,"keyword":null},"attachments":null}],"trace":null,"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"¿a qué hora abre la tienda los domingos?","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - application/json
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"SRC-0010","filename":"SRC-0010.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/SRC-0010/file"}],"trace":null}'
+  recorded_at: Mon, 28 Dec 2026 21:14:55 GMT
+recorded_with: VCR 6.4.1

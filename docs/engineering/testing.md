@@ -190,16 +190,19 @@ Brain 3 keeps.
     `Memory::Sync` through the hindsight provider against the fake. A stored file planted as a symlink is made in the
     test's own original (never a fixture's blob, which parallel workers share) and removed in `ensure`.
 - The **recall eval** (`test/integration/memory_eval_test.rb`, the gold set in `test/fixtures/files/memory_gold.yml`,
-  the scoring in `test/support/memory_eval.rb`) runs in CI with the suite and prints its numbers. It scores 3 of the 13
-  questions P0-05 asked live, on their recorded answers; **10 are not scored**, with no recording. A question goes from
-  `no_recording` to `recording` only with its answer in a cassette (a test compares them). The live run
-  (`bin/rails memory:eval`) is **not built yet**: P5-10i.
+  the scoring in `test/support/memory_eval.rb`) runs in CI with the suite and prints its numbers: P0-05's 13 questions and 12
+  that nothing answers, on the answers recorded in `test/vcr_cassettes/hindsight/recall_eval.yml`, and the questions about the
+  records. A question is `recording` only with its answer in that cassette (a test compares them).
+  - **Live:** `bin/memory-dev`, then `bin/rails memory:eval`, then `bin/memory-dev down`. It runs `test/live/memory_eval.rb`, which
+    the suite never loads, with Brain's side in the test database. The server must hold no other memory, and is emptied after.
+  - **After a new question, a new pin or another embedding model:** `bin/rails "memory:eval[record]"` writes the cassette again,
+    whole. Read the scores before changing a limit in the test, and the cut and the age's weight in ADR-0013's amendment.
 - A scheduled CI job (weekly) runs the memory integration tests against a real Hindsight container at the pinned
   digest. It catches API drift before an image upgrade.
-- **Live memory work** (`bin/memory-dev`) needs `bge-m3` loaded in the machine's LM Studio, and `bin/memory-dev`
-  refuses while it is not. The server loads a model on the first embeddings request and unloads it after a few idle
-  minutes: send one request, wait for `lms ps` to list the model, and start `bin/memory-dev` at once. An agent never
-  loads or unloads a model by hand (`lms load`, `lms unload`).
+- **Live memory work** (`bin/memory-dev`, `bin/rails memory:eval`) needs `bge-m3` loaded in the machine's LM Studio, and both
+  refuse while `lms ps` does not list it. Loading it is the owner's act, in LM Studio, best with no idle limit, since one may
+  unload it in the middle of the work. An agent never loads or unloads a model: not with `lms load` or `lms unload`, and not
+  by sending a request, which makes the server load the model by itself. With the model not loaded, stop and ask.
 
 ## 7. Performance
 

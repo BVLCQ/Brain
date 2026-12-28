@@ -1,8 +1,15 @@
 # The recall eval's scoring (P5-10d, spec/05 §6), in the place of Brain 2's memory_eval.py: a gold set of questions, each
 # with the codes that answer it, judged against the codes an answer cites, in order. Deterministic: no LLM judges anything. The
-# block given to `run` asks the question and answers with a Memory::Recall.
+# block given to `run` asks the question and answers with a Memory::Recall. `nearness` reads how close the memory bank says
+# each document is to a question, which is what the abstention cut is measured on (P5-10i, ADR-0013).
 class MemoryEval
   GOLD = Rails.root.join("test/fixtures/files/memory_gold.yml")
+  CASSETTES = Rails.root.join("test/vcr_cassettes")
+
+  # What the server holds while the eval asks it: P0-05's nine documents in the memory bank, and its playbook in the
+  # knowledge bank, under the code Brain gives the tenth original captured. Each is read from the recording that sent it.
+  Document = Data.define(:code, :content, :tags, :reference)
+  REFERENCE = "SRC-0010"
 
   Question = Data.define(:question, :expects, :answered_by, :gap) do
     def initialize(question:, expects:, answered_by:, gap: nil) = super
@@ -38,14 +45,52 @@ class MemoryEval
     end
   end
 
+  # How close the memory bank says each document is to one question: its code and its semantic similarity, whatever the cut.
+  Nearness = Data.define(:question, :similarities) do
+    # One the server left out of its answer is at no distance it says: 0.
+    def right = similarities.values_at(*question.expects).compact.max || 0.0
+    def wrong = similarities.except(*question.expects).values.max || 0.0
+    # How far the right document is ahead of the nearest wrong one.
+    def lead = right - wrong
+    def to_s = format("%-42s %s", question.question, question.answerable? ? format("right %.3f, nearest wrong %.3f, lead %+.3f", right, wrong, lead) : format("nothing answers it, nearest %.3f", wrong))
+  end
+
+  # What an abstention cut would do to those answers: the right documents it keeps, and the questions nothing answers for
+  # which it leaves nothing.
+  Cut = Data.define(:at, :nearness) do
+    def kept = answerable.count { it.right >= at }
+    def abstained = unanswerable.count { it.wrong < at }
+    def answerable = nearness.select { it.question.answerable? }
+    def unanswerable = nearness - answerable
+    def to_s = format("cut %.2f: right document kept %d/%d, Não consta %d/%d", at, kept, answerable.size, abstained, unanswerable.size)
+  end
+
   class << self
     def gold = YAML.load_file(GOLD).map { Question.new(**it.symbolize_keys) }
+
+    def documents
+      sent("bank_lifecycle", "/banks/brain/memories").map { Document.new(code: it["document_id"], content: it["content"], tags: it["tags"], reference: false) } +
+        sent("knowledge_bank", "/ingest").map { Document.new(code: REFERENCE, content: it["text"], tags: it["tags"], reference: true) }
+    end
+
+    def nearness(questions)
+      questions.map do |question|
+        found = Hindsight::Provider.recall(question.question, bank: "memory", limit: Memory::Router::FETCH)
+        # The server says no similarity of a document only a word of the question found: it is under the server's own floor.
+        Nearness.new(question:, similarities: found.to_h { [ it.code, it.score ] }.compact)
+      end
+    end
 
     def run(questions, unscored: 0, why: nil)
       Score.new(answers: questions.map { |question| answer(question, yield(question.question)) }, unscored:, why:)
     end
 
     private
+      def sent(cassette, path)
+        interactions = YAML.load_file(CASSETTES.join("hindsight/#{cassette}.yml"))["http_interactions"]
+        JSON.parse(interactions.find { it.dig("request", "uri").end_with?(path) }.dig("request", "body", "string"))["items"]
+      end
+
       def answer(question, recall)
         Answer.new(question:, codes: recall.parts.map(&:code).uniq, failed_legs: recall.legs.select { |_, state| state == "unavailable" }.keys)
       end

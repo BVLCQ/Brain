@@ -339,19 +339,20 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     each bank twice: as typed, and with their other names.
   - **Caps.** 3 record lines; 2 memory excerpts for a literal question ("o que foi dito", quotes), 3 for any other; 5
     parts in all, in leg order.
-  - **Abstention.** A memory result under 0.40 semantic similarity grounds nothing. Brain 2 cut at 0.62; measured again
-    on Hindsight 1.3 with `bge-m3` over the P0-05 corpus, the right first result scores 0.411, 0.578 and 0.648, so
-    0.62 would abstain on two of three. A leg whose results carry no score (the knowledge bank's search) keeps the
-    server's order, its only measure of relevance: the ranking marks its results but never sorts them by date. Such a
-    leg cannot abstain yet, and a wrong memory result has scored 0.557 on the same recordings, so on a real server
-    recall may cite the nearest documents for a question nothing answers until the live re-measure
-    ([ADR-0013](../adr/0013-the-readings-of-routed-recall.md) items 1 and 5). A result whose code names no standing
+  - **Abstention.** A memory result under 0.40 semantic similarity grounds nothing. Brain 2 cut at 0.62. Measured live on
+    Hindsight 1.3 with `bge-m3` (P5-10i), the right document of 13 questions scores from 0.411 to 0.648 and the nearest one
+    to 12 questions nothing answers up to 0.450, so no cut tells them all apart: 0.40 keeps the 13 right ones, and the memory
+    leg answers nothing to 4 of the 12. A leg whose results carry no score (the knowledge bank's search, reranked or not)
+    keeps the server's order, its only measure of relevance: the ranking marks its results but never sorts them by date.
+    Such a leg cannot abstain: it answers any question with what it holds, so with one reference document in the knowledge
+    bank recall says "Não consta" to none of the 12, a known gap
+    ([ADR-0013](../adr/0013-the-readings-of-routed-recall.md) items 1 and 5, and its amendment). A result whose code names no standing
     record (a stale document, a discarded original) is never cited.
   - **Labels from the truth** (`Memory::Source`): a bank result's label, date and supersession come from the record
     its code names (an original's artifact, a decision, a win), not from the bank, whose date is when Brain sent it.
     `Memory::Ranking` ports `recall_rank` (selective decay with a 45-day half-life, contradictions without an LLM,
     explicit supersession, where a decision another replaced is `supercedado`). **Age only orders results about equally
-    close to the question**: it takes at most 0.05 from a similarity, however old the fact, where Brain 2 multiplied the two
+    close to the question**: it takes at most 0.005 from a similarity, however old the fact, where Brain 2 multiplied the two
     and 16 days were enough to put an unrelated decision before the document that answered (#367,
     [ADR-0013](../adr/0013-the-readings-of-routed-recall.md) item 7).
   - **Deadlines.** 2 s for each provider leg, through `Brain::Extensions.deadline` (spec/11 §4): each wait of a call
@@ -556,13 +557,15 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     evidence says why (the error, worded in PT-BR). The autonomy policy lets an agent alone make an owner act only with
     a decider's yes, for the verbs that declare it (`merged`, and the duplicate's `dropped`); an unattended run never
     merges.
-- **Eval** (P5-10d): a gold set of questions about the bakery, each with the codes that answer it, or none for "Não
-  consta", scored deterministically (hit@1, hit@3, MRR, wrong citations, abstentions) in CI. Of the 13 questions asked
-  live in P0-05, **3 are scored, on their recorded answers, and 10 are not scored**, as their answers were not kept;
-  the questions about the records need no recording and are asked with no memory bank, so whether a real server
-  abstains is not measured (ADR-0013 item 5). Every scored question must cite the right document first. It
-  guards Brain's routing, cut and ranking, not the server's or the embedding model's quality: that takes a live run,
-  which is not built yet (P5-10i).
+- **Eval** (P5-10d, P5-10i): a gold set of questions about the bakery, each with the codes that answer it, or none for "Não
+  consta", scored deterministically (hit@1, hit@3, MRR, wrong citations, abstentions) in CI. P0-05's 13 questions and 12 that
+  nothing answers are scored on answers recorded live, both banks asked; the questions about the records need no recording
+  and are asked with no memory bank. Every answerable question must cite the right document first, at any age of the documents.
+  It guards Brain's routing, cut and ranking, not the server's or the embedding model's quality: that takes a live run,
+  `bin/rails memory:eval`, which asks the same of the Hindsight `bin/memory-dev` started and prints the scores, how close each
+  document lands and what each cut would do. It asks no other server (a development port only), refuses one that holds another
+  memory, never makes LM Studio load the model, and empties the server when it ends. `memory:eval[record]` also writes the
+  cassette CI replays.
 
 ## 7. The Memória screen
 

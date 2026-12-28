@@ -85,10 +85,9 @@ mode.
 - [ ] Left to the owner's real-machine checks, issue #295 (P5-01
   real-machine checks): the manual run on a clean macOS VM and a clean Ubuntu or WSL2, recorded, which also confirms
   OrbStack's first-start prompts, `pkexec` from a login service, and whether get.docker.com's and LM Studio's scripts
-  still match P0-05's checksums (a mismatch is refused, by design); `bin/memory-dev` live with `bge-m3` loaded; from
-  P5-05 ([ADR-0013](../../adr/0013-the-readings-of-routed-recall.md)), on that live server: the recall legs' 2 s
-  deadlines and the 0.40 threshold measured again, where a question nothing answers lands, and whether the knowledge
-  search with reranking gives a score. The
+  still match P0-05's checksums (a mismatch is refused, by design); from P5-05 ([ADR-0013](../../adr/0013-the-readings-of-routed-recall.md)), the recall legs' 2 s
+  deadlines measured on a live server (the 0.40 threshold, where a question nothing answers lands and the reranked
+  knowledge search were measured in P5-10i, on `bin/memory-dev` with `bge-m3` loaded). The
   Reparar buttons on the Memória screen (P5-10b) and the setup wizard's step (P8-04) start these same jobs.
 
 **P5-02 checklist** (the decisions are Q-27 … Q-32, on their recommended defaults):

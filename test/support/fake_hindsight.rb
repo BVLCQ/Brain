@@ -29,8 +29,8 @@ class FakeHindsight
   # With `nearest:`, the fake searches as the real server's embeddings do: every document is a nearest neighbour of any
   # question, so a question sharing no word with the bank still gets them all, the most shared first. Such a document
   # scores no less than NEAREST_FLOOR, the highest a wrong document scored in bank_lifecycle.yml (SRC-0008 for
-  # "scheduling deliveries", whose right one scored 0.648): how close an unrelated question lands is not recorded, so
-  # the fake takes the worst case it has. The knowledge search gives no score at all, as the real one.
+  # "scheduling deliveries", whose right one scored 0.648). A question nothing answers landed at 0.450 at most
+  # (recall_eval.yml, P5-10i), so the fake stays on the worse side. The knowledge search gives no score at all, as the real one.
   NEAREST_FLOOR = 0.557
 
   # When the fake writes a mental model's page.

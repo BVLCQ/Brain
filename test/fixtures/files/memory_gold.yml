@@ -3,11 +3,10 @@
 # them of the real router and MemoryEval scores the answers.
 #
 # `answered_by` says where the answer comes from:
-#   recording    a live answer of Hindsight 1.3 with bge-m3, replayed from test/vcr_cassettes/hindsight/bank_lifecycle.yml
+#   recording    a live answer of Hindsight 1.3 with bge-m3, replayed from test/vcr_cassettes/hindsight/recall_eval.yml
+#                (P5-10i, `bin/rails memory:eval[record]`)
 #   records      Brain's own rows (the fixtures), with a memory server that holds no bank: nothing of recall's quality
 #                on a real server is measured here, only the record leg and its routing
-#   no_recording asked live once in P0-05 (docs/reports/hindsight.md §5), its answer never kept: NOT scored, and
-#                counted as not scored, until P5-10i records it
 #
 # A question the router gets wrong today stays here with its `gap`, outside the score.
 
@@ -23,34 +22,73 @@
   answered_by: recording
 - question: reuniao organica
   expects: [ SRC-0001 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: decisao fermentacao paes
   expects: [ SRC-0002 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: fornos eletricos
   expects: [ SRC-0002 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: entregavel eletrico
   expects: [ SRC-0003 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: aprovando receitas
   expects: [ SRC-0005 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: quadro trifasico
   expects: [ SRC-0003 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: baking sourdough oven
   expects: [ SRC-0007 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: reunion produccion
   expects: [ SRC-0008 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: corazon fermentacion
   expects: [ SRC-0009 ]
-  answered_by: no_recording
+  answered_by: recording
 - question: panaderia artesanal
   expects: [ SRC-0008 ]
-  answered_by: no_recording
+  answered_by: recording
+
+# Asked of the same documents, which answer none of them: some near the bakery, some far from it, as few words or as a
+# whole question, in the three languages. They were written before anyone saw how close they land.
+- question: "senha do wifi"
+  expects: []
+  answered_by: recording
+- question: "campeonato de futebol"
+  expects: []
+  answered_by: recording
+- question: "declaracao imposto renda"
+  expects: []
+  answered_by: recording
+- question: "previsao do tempo"
+  expects: []
+  answered_by: recording
+- question: "car insurance renewal"
+  expects: []
+  answered_by: recording
+- question: "vacaciones empleados"
+  expects: []
+  answered_by: recording
+- question: "qual é a receita do bolo de cenoura?"
+  expects: []
+  answered_by: recording
+- question: "quem é o veterinário do gato do vizinho?"
+  expects: []
+  answered_by: recording
+- question: "a padaria tem seguro contra incêndio?"
+  expects: []
+  answered_by: recording
+- question: "what is the capital of Australia?"
+  expects: []
+  answered_by: recording
+- question: "how do I reset the card machine?"
+  expects: []
+  answered_by: recording
+- question: "¿a qué hora abre la tienda los domingos?"
+  expects: []
+  answered_by: recording
 
 # The records: a code, a legacy code, the words of state (PT and ES), a title, the exact words, a due date asked by the thing
 # or by its person (#368), and what does not exist or cannot be told.
