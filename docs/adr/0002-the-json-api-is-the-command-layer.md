@@ -126,8 +126,8 @@ with, and its `P3-11` reads as the task's id before the split.
    with what was typed and the refusal beside its field (`Form::Definition#refused`), in the owner's words (pitfall 9);
    the JSON face keeps the whole message with the action in it.
 5. **The inverses live in the model.** `Event#undo` reads the record's `acts` (Eventable), so an extension's record type
-   declares each verb's class and inverse as a Core model does; the catalog's `inverse:` names the command, and P3-16
-   walks every pair.
+   declares each verb's class and inverse as a Core model does; the catalog's `inverse:` names the command, and
+   `UndoRoundTripTest` (P3-16) walks every pair.
 
 
 ## Amendment: the document links as Core commands over an extension's page (2026-12-22)

@@ -472,11 +472,14 @@ and an unattended run or the system never acts on a door's.
 - **Catalog parity.** Every command has a route, an HTML control (or a `ui` reason), a JSON success on
   demo fixtures, a CLI resolution (`--dry-run`) and an MCP `describe` entry with the same schema. The writes the owner's
   pages make before they are commands are listed (`CatalogParityTest::NOT_YET_COMMANDS`), so a write that is neither
-  fails the test; each Phase 3 task takes its own off. The parity test runs with the test extension on, so its
-  commands take every check the Core's do, and a test lists them only while it is on. The extension commands that are
+  fails the test; each Phase 3 task takes its own off, and the ten left are P3-16b's, each with its reason. The parity test runs
+  with the test extension on, and every official extension with commands, so theirs take every check the Core's do. The extension commands that are
   registered and not served yet (`CatalogParityTest::NOT_YET_SERVED`) are named, and the list only shrinks.
 - **Undo declared.** Every command that writes names an inverse that is a command, or why it has none
   (`test/static/undo_declared_test.rb`, with the model's verbs).
+- **Undo round trip.** Every writing command's example is undone and redone: undone, every row of the database is what it was;
+  redone, what the command left (`test/integration/undo_round_trip_test.rb`). An act no example reaches has its row there, and what an
+  undo rightly leaves is listed with its reason.
 - **Contract snapshots.** The Core's catalog is snapshotted whole (`test/snapshots/command_catalog.json`; the
   extensions' commands are not in it, so the diff does not depend on which are on), so a change to a
   command's path, schema, presence, gate, inverse, summary or example shows up in the diff.
@@ -490,7 +493,7 @@ and an unattended run or the system never acts on a door's.
   read). Every tool's
   `describe` gives each entry exactly as the catalog does.
 - **Presence table.** Every command × presence (`owner`, `agent` without `relay`, `agent` with `relay` and `quote`,
-  `unattended`) gives the allowed or refused result its class says. Its rows for the extension actor (an extension
+  `unattended`) gives the allowed or refused result its class says, and every read the presences its declaration names. Its rows for the extension actor (an extension
   acting for itself under each presence, [`11`](11-extensions.md) §5.4) are in
   `test/lib/brain/extensions/identity_test.rb`.
 - **Error shapes.** Every error code is produced by at least one request test.
