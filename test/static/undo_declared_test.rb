@@ -34,7 +34,7 @@ class UndoDeclaredTest < ActiveSupport::TestCase
 
   # The same rule for the commands (spec/03 §1, R11, D-07): a command that writes names its inverse, a command of the
   # catalog, or says why it has none. Declaration refuses one that does neither; this reads the catalog as served. P3-05
-  # adds the link to the model's `acts`, and P3-16 the round trip through `Event#undo` for every inverse.
+  # adds the link to the model's `acts`; UndoRoundTripTest takes every inverse there and back.
   test "declares, for every command that writes, an inverse that is a command that writes, or why it has none" do
     entries = Brain::Commands::Catalog.entries.reject { it.kind == "read" }
     names = entries.map(&:name)

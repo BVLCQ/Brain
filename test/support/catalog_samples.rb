@@ -81,8 +81,9 @@ module CatalogSamples
     # linking the same ref again is the same link, so the order of the examples never matters.
     "docs.link" => -> { Extension.turn_on("processes") },
     "docs.unlink" => -> { Extension.turn_on("processes"); DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://docs.google.com/document/d/1AbCdEfGhI/edit") },
-    # The plan whose first block the two examples name (P6-02b): the bakery's Monday shift and its two tasks with an effort.
+    # The plan the examples name, by its first block or whole (P6-02b): the bakery's Monday shift and its two tasks with an effort.
     "focus.move" => -> { Focus::Plan.make }, "focus.take_out" => -> { Focus::Plan.make },
+    "focus.show" => -> { Focus::Plan.proposed || Focus::Plan.make }, "focus.file" => -> { Focus::Plan.proposed || Focus::Plan.make },
     # What there is to send, and to take out (P6-02e).
     "focus.apply" => -> { sends_to_the_calendar }, "focus.remove" => -> { sends_to_the_calendar },
     # A folder to make, and one Brain made to take out (P6-06a).
@@ -113,11 +114,23 @@ module CatalogSamples
     "inbox.capture" => -> { { paths: [ sample_file("amostra-captura.txt") ] } },
     "inbox.move" => -> { { paths: [ sample_file("amostra-movimento.txt") ] } },
     "doors.export_send" => -> { { digest: Export.last.drive.digest } },
+    # A change names the plan as he saw it, and a block goes where he works.
+    "focus.move" => -> { shown_block.merge("end" => (shown_block["end"].to_time - 15.minutes).strftime("%H:%M")) }, "focus.take_out" => -> { shown_block.slice("plan", "block", "seal") },
     "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] },
     "opportunity_drive.make" => -> { folders_on_drive[:make] }, "opportunity_drive.remove" => -> { folders_on_drive[:remove] }
   }.freeze
 
+  # The official extensions with commands to serve, from the registry: a new one is asked the day it is there. The tests' own stay out.
+  def self.extensions
+    Brain::Extensions.registry.entries(:command).select { it.attributes[:with] }.map(&:extension).uniq.select { Rails.root.join("extensions", it).directory? }.sort
+  end
+
   private
+    # Every command there is to call is in the catalog.
+    def serve_every_command
+      acting_as(:owner) { CatalogSamples.extensions.each { Extension.turn_on(it) } }
+    end
+
     def example_for(entry)
       (body = BODIES[entry.name]) ? instance_exec(&body) : entry.example
     end
@@ -139,6 +152,8 @@ module CatalogSamples
 
       { gate: { ticket:, tickets:, typed: Gate::TYPED_CONSENT }.compact_blank }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
     end
+
+    def shown_block = Focus::MoveBlock.form_values("plan" => Focus::Plan.proposed.code, "block" => Focus::Plan.proposed.blocks.first.number)
 
     # A file on this machine for a drop's example, with bytes of its own. One per name for the whole test: the gate's
     # two posts must name the very same file (the ticket binds it), so the example cannot make a new one on each call.
@@ -204,6 +219,11 @@ module CatalogSamples
 
         { make: { code: "OPP-0092", digest: OpportunityDrive::Entry.find!("OPP-0092").making.digest }, remove: { code: "OPP-0091", digest: OpportunityDrive::Entry.find!("OPP-0091").removing.digest } }
       end
+    end
+
+    # One send at a time, and a queued job never runs in tests: a walk of the commands takes the last one out before the next.
+    def drain_calendar_sends
+      acting_as(:owner) { Run.where(kind: "calendar_send", status: Run::STATUSES.values_at(:queued, :running)).find_each(&:cancel) }
     end
 
     def followed_clone

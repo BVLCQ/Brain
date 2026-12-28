@@ -1,12 +1,12 @@
 require "test_helper"
 
-# Catalog parity (F-01, M-02, spec/03 §7), as a skeleton Phase 3 grows: every command has a route, a summary, an HTML
-# control (or the reason it has none) and a JSON success on the demo fixtures, and every write the owner's pages make is
-# either a command or on the list of those still to become one, so a new write cannot slip in uncounted. P3-16 completes
-# it; the CLI's `--dry-run` and MCP's `describe` entries join it with Phase 4. The test-only extension is on, so its
-# commands (P3-02) take every check the Core's do.
+# Catalog parity (F-01, M-02, spec/03 §7): every command has a route, a summary, an HTML control (or the reason it has none) and a
+# JSON success on the demo fixtures, and every write the owner's pages make is either a command or on a list that says why it is
+# not, so a new write cannot slip in uncounted. The official extensions with commands are on, whichever they are, and the
+# test-only one too, so their commands take every check the Core's do. What each command undoes is UndoRoundTripTest's, who may
+# call it PresenceWordsTest's, and its key KeysEqualControlsTest's.
 class CatalogParityTest < ActionDispatch::IntegrationTest
-  include TestExtension, CatalogSamples, SweepMemoryRuns
+  include TestExtension, CommandControls, SweepMemoryRuns
 
   # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face.
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
@@ -14,15 +14,16 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # P5-10b took the screen's new writes (`memory.sync`, `memory.rebuild`, `memory.repair`) and P5-10f the three
   # P5-10a left (`memory.mode_set`, `memory.provider_set` with the pasted key, `memory.slot_test` —
   # docs/plan/checklists/P5-10.md); P5-10h took Atualizar (`memory.update`): every write of the screen is a command.
-  NOT_YET_COMMANDS = %w[
-    configurations/native_extensions#create configurations/native_extensions#destroy
-    configurations/extensions/activations#create configurations/extensions/deactivations#create
-    configurations/uninstalls#create
-    configurations/update_checks#create configurations/update_installations#create
-    configurations/health_checks#create configurations/health_fixes#create configurations/safe_health_fixes#create
-    configurations/support_bundles#create
-    documents/reveals#create
-  ].freeze
+  # The ones left are the row P3-16b of the plan, each with who may do it today.
+  NOT_YET_COMMANDS = {
+    "configurations/extensions/activations#create" => "an extension's switch, with its doors' consent: an owner act",
+    "configurations/extensions/deactivations#create" => "an extension's switch: an owner act",
+    "configurations/native_extensions#create" => "a native local extension's switch, on Modo desenvolvedor: an owner act",
+    "configurations/native_extensions#destroy" => "a native local extension's switch, on Modo desenvolvedor: an owner act",
+    "configurations/update_checks#create" => "Procurar atualização: it only looks", "configurations/update_installations#create" => "Atualizar agora: an owner act",
+    "configurations/health_checks#create" => "Checar de novo: it only looks", "configurations/health_fixes#create" => "one check's fix: an owner act, with its undo",
+    "configurations/safe_health_fixes#create" => "the fixes marked safe: an owner act", "configurations/support_bundles#create" => "a file the browser downloads, with no data in it"
+  }.freeze
 
   # The one action every served extension command goes through (ExtensionCommandsController): a write route the catalog
   # lists as many commands, one per extension command that is on (P3-02), so it stands for them below.
@@ -60,6 +61,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Continuar on Seu agente and on O que você quer usar, whose switches are Extensões' own, and the tree of his goals, approved
   # whole (it has `plan.add_goal`, `plan.add_project` and `plan.add_deliverable`, each with his words). So are Memória's Continuar and
   # Instalar a memória, which may make the system ask for his password on his screen (it has `memory.mode_set` and its kin).
+  # Showing an original in its folder opens a window on his screen as a copy of the backup does, and Desinstalar has no other
+  # face by its own rule (spec/08 §9).
   # Whether Brain opens at login, and the wizard's check of the computer, are his at the screen as well (P8-04f, ADR-0031): the
   # first changes the computer, and both speak of one that an agent elsewhere cannot see.
   # So is the folder a goal's exports go to (P6-04): an agent names no folder of his computer.
@@ -69,7 +72,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy configurations/imports#create configurations/import_keys#create
-    documents/rereadings#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
+    documents/rereadings#create documents/reveals#create configurations/uninstalls#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create
     setup/demos#create setup/demos#destroy setup/demo_entries#create
     setup/memories#create setup/memory_installs#create goals/export_folders#update
@@ -86,100 +89,11 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # stays a route: the test below holds each to both.
   TOKEN_DOORS = %w[ hooks/recalls#create ].freeze
 
-  # A command whose page has one form for two, and a choice beside it that says where the form posts: Documentos' Copiar
-  # and Mover (DocumentsWritesSystemTest presses each).
-  CHOSEN = %w[ inbox.move ].freeze
-
-  # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
-  CONTROLS = {
-    "probes.create" => "/command_probes",
-    "actions.open" => "/tarefas/nova",
-    "actions.update" => "/tarefas/TASK-0902/editar",
-    "people.add" => "/pessoas/nova",
-    "people.update" => "/pessoas/sonia-demo/editar",
-    "people.alias" => "/pessoas/caio-demo/apelidos/editar",
-    "people.merge" => "/pessoas/heitor-demo-2/unificacao/nova",
-    "decisions.add" => "/decisoes/nova",
-    "decisions.supersede" => "/decisoes/DEC-0903/substituicao/nova",
-    "deliveries.revise" => "/conquistas/WIN-0901/editar",
-    "plan.add_deliverable" => "/planejamento/PROJ-91/entregaveis/novo",
-    "plan.revise_deliverable" => "/planejamento/PROJ-91.2/editar", "plan.set_deliverable" => "/planejamento/PROJ-92.1/estado/mudar",
-    "plan.add_goal" => "/planejamento/novo-objetivo", "plan.revise_goal" => "/planejamento/GOAL-92/editar",
-    "plan.close_goal" => "/planejamento/GOAL-91", "plan.remove_goal" => "/planejamento/GOAL-93",
-    "plan.add_project" => "/planejamento/GOAL-92/projetos/novo", "plan.revise_project" => "/planejamento/PROJ-92/editar",
-    "plan.close_project" => "/planejamento/PROJ-93",
-    "plan.remove_project" => -> { "/planejamento/#{sample(Brain::Commands::Catalog.find("plan.remove_project"), "id")}" },
-    "plan.declare_progress" => "/planejamento/GOAL-92/progresso/declarar", "plan.retract_progress" => "/planejamento/GOAL-91/progresso/declarar",
-    "deliveries.record" => "/conquistas/nova",
-    "events.undo" => "/atividade",
-    "runs.retry" => "/execucoes/9101", "runs.resume" => "/execucoes/9103", "runs.cancel" => "/execucoes/9104",
-    "settings.developer_mode_on" => "/configuracoes/extensoes/modo-desenvolvedor",
-    "actions.close" => -> { "#{path_for(Brain::Commands::Catalog.find("actions.close"))}/nova" }, "actions.reopen" => "/tarefas/TASK-0906", "actions.drop" => "/tarefas/TASK-0904",
-    "actions.park" => -> { path_for(Brain::Commands::Catalog.find("actions.park")).delete_suffix("/depois") },
-    "actions.unpark" => "/tarefas/TASK-0905", "actions.confirm_due" => "/tarefas/TASK-0903",
-    "actions.move" => "/tarefas",
-    "inbox.capture" => "/documentos", "inbox.move" => "/documentos",
-    # The writes of P3-12b: the note's form over Documentos, the marks on the reader and the caixa, the discard on the reader.
-    "inbox.note" => "/documentos/notas/nova",
-    "inbox.seen" => -> { "/documentos/#{sample(Brain::Commands::Catalog.find("inbox.seen"), "document_id")}" },
-    "inbox.seen_all" => "/documentos", "inbox.discard" => -> { "/documentos/#{sample(Brain::Commands::Catalog.find("inbox.discard"), "document_id")}" },
-    "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); "/configuracoes/agentes?agente=claude-code" },
-    "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes/modo-desenvolvedor" },
-    # Revisão's (P3-08): the open item's decision, a question's own page, and a duplicate pair, which a task like
-    # TASK-0908 makes (the newer code leaves, the older stays).
-    "actions.merge" => -> { duplicate_pair_page }, "actions.not_dup" => -> { duplicate_pair_page },
-    "proposals.accept" => "/revisao/PROP-0901",
-    "proposals.reject" => -> { "/revisao/#{sample(Brain::Commands::Catalog.find("proposals.reject"), "proposal_id")}" },
-    "doors.export" => -> { acting_as(:owner) { extensions(:opportunities).turn_on }; "/portfolio?aba=mapa" },
-    **%w[ doors.export_send doors.export_drop ].index_with { |name| -> { "/exportacoes/#{sample(Brain::Commands::Catalog.find(name), "export_id")}" } },
-    "questions.answer" => "/revisao/ASK-0901", "questions.drop" => "/revisao/ASK-0902", "questions.reply" => "/revisao/ASK-0901",
-    "questions.resume" => "/revisao/ASK-0904",
-    "questions.retract_answer" => -> { acting_as(:owner) { questions(:empreiteiro).respond(answer: "caio-demo") }; "/revisao/ASK-0901" },
-    "review.accept_batch" => "/revisao",
-    "memory.ask" => "/perguntas/nova", "memory.conversation_rename" => "/perguntas/9101/renomear", "memory.conversation_delete" => "/perguntas/9102",
-    # The Memória screen's writes (P5-10b, P5-10f, P5-10h): the mode cards' and the slots' forms, and the banks' and
-    # server's buttons, on the screen; the rebuild's form is the dialog the preview frame draws (its own URL is where
-    # the form is), and the update's is the gate's dialog over the screen (its button on the Servidor card).
-    "memory.mode_set" => "/configuracoes/memoria", "memory.provider_set" => "/configuracoes/memoria",
-    "memory.slot_test" => "/configuracoes/memoria",
-    "memory.sync" => "/configuracoes/memoria",
-    "memory.rebuild" => "/configuracoes/memoria/reconstrucao", "memory.repair" => "/configuracoes/memoria",
-    "memory.update" => "/configuracoes/memoria",
-    "settings.profile_update" => "/configuracoes/perfil/editar",
-    "settings.profile_apply" => "/configuracoes/perfil",
-    "settings.profile_discard" => "/configuracoes/perfil",
-    "settings.area_add" => "/configuracoes/perfil/areas/nova",
-    "settings.area_update" => "/configuracoes/perfil/areas/producao/editar",
-    "settings.number_key_set" => "/configuracoes/atalhos",
-    "settings.number_key_reset" => "/configuracoes/atalhos",
-    "settings.credential_set" => "/configuracoes/memoria",
-    "settings.shift_add" => "/configuracoes/rotina", "settings.shift_remove" => "/configuracoes/rotina",
-    "settings.auto_sync_update" => "/configuracoes/rotina", "settings.auto_sync_time_add" => "/configuracoes/rotina", "settings.auto_sync_run" => "/configuracoes/rotina",
-    "settings.auto_sync_time_remove" => -> { acting_as(:owner) { Preference.current.add_auto_sync_time("07:40") } unless AutoSync::Settings.current.times.include?("07:40"); "/configuracoes/rotina" },
-    "settings.source_add" => "/configuracoes/fontes/nova", "settings.source_update" => "/configuracoes/fontes", "settings.source_remove" => "/configuracoes/fontes",
-    "settings.repository_add" => "/configuracoes/repositorios", "settings.repository_remove" => "/configuracoes/repositorios",
-    "inbox.agent_run" => "/documentos",
-    "settings.door_on" => "/configuracoes/portas?porta=backup", "settings.door_off" => "/configuracoes/portas?porta=exports",
-    "settings.theme_set" => "/configuracoes/aparencia",
-    "doors.backup" => "/configuracoes/backup",
-    # The `processes` extension's (P3-11a): each form over the extension's page, and the buttons of a process's page.
-    "processes.add" => "/processes/add", "processes.update" => "/processes/update?code=PROC-0092",
-    "processes.retire" => "/portfolio/processos/PROC-0091",
-    "processes.reinstate" => -> { acting_as(:owner) { processes_processes(:caixa).retire(reason: "virou máquina") }; "/portfolio/processos/PROC-0092" },
-    # The doc links' (P3-11c): the Core command's forms over the processes' record page; the Desligar needs the link
-    # it lifts, made there once as the owner.
-    "docs.link" => "/documentos/ligar/PROC-0091",
-    "docs.unlink" => -> {
-      acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://example.com/amostra-do-desligar") }
-      documents_doc_unlink_form_path(target: "PROC-0091", ref: "https://example.com/amostra-do-desligar")
-    }
-  }.freeze
-
   setup do
     CommandProbeStore.reset!
     turn_on_test_extension
-    # The processes' commands are served while the extension is on (P3-11a), so they take every check below too.
-    acting_as(:owner) { extensions(:processes).turn_on }
+    # An extension's commands are served while it is on, so they take every check below too.
+    serve_every_command
   end
 
   # The CLI's resolution (spec/03 §7, P4-02): the example `--help --agent` prints for each command, read back by the CLI
@@ -251,11 +165,11 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     commands = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }
     writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - DEVELOPMENT - [ EXTENSION_DOOR ] - TOKEN_DOORS
 
-    assert_empty writes - commands - NOT_YET_COMMANDS - OWNER_IN_PERSON, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
+    assert_empty writes - commands - NOT_YET_COMMANDS.keys - OWNER_IN_PERSON, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
     assert_empty OWNER_IN_PERSON - writes, "listed in OWNER_IN_PERSON but not a route any more"
     assert_empty OWNER_IN_PERSON & commands, "a write the owner makes in person only became a command"
-    assert_empty NOT_YET_COMMANDS - writes, "listed in NOT_YET_COMMANDS but not a route any more"
-    assert_empty NOT_YET_COMMANDS & commands, "a command still listed in NOT_YET_COMMANDS: take it off"
+    assert_empty NOT_YET_COMMANDS.keys - writes, "listed in NOT_YET_COMMANDS but not a route any more"
+    assert_empty NOT_YET_COMMANDS.keys & commands, "a command still listed in NOT_YET_COMMANDS: take it off"
     assert_empty TOKEN_DOORS - app_routes.map { endpoint(it) }, "listed in TOKEN_DOORS but not a route any more"
     assert_empty TOKEN_DOORS & commands, "a program's door became a command: take it off TOKEN_DOORS"
   end
@@ -303,11 +217,12 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       next unless entry.ui == true
 
       if entry.declaration.read?
-        get path_for(entry)
+        path_for(entry)
+        get READ_ELSEWHERE.fetch(entry.name) { path_for(entry) }
         assert_response :success, "#{entry.name} promises an HTML face"
+        assert_select "a[download][data-command=?]", entry.name.tr(".", "-") if READ_ELSEWHERE.key?(entry.name)
       else
-        page = CONTROLS.fetch(entry.name) { flunk "#{entry.name} promises a control: say where in CONTROLS" }
-        page = instance_exec(&page) if page.respond_to?(:call)
+        page = page_with_control(entry)
         action = path_for(entry)
         get page
         if CHOSEN.include?(entry.name)
@@ -352,6 +267,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       acting_as(:owner) do
         drain_memory_runs(started_before)
       end
+      drain_calendar_sends
     end
   end
 
@@ -364,13 +280,6 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   end
 
   private
-    # Revisão with a duplicate pair open: a task like TASK-0908, opened once, makes it, and TASK-0908, the newer code,
-    # is the one its Unir and Manter as duas act on.
-    def duplicate_pair_page
-      task = Task.find_by(title: "Imprimir o cardápio de Natal") || acting_as(:owner) { Task.open(title: "Imprimir o cardápio de Natal") }
-      "/revisao?item=DUPE:#{task.code}:TASK-0908"
-    end
-
     def app_routes
       Rails.application.routes.routes.select do |route|
         route.defaults[:controller] && "#{route.defaults[:controller].camelize}Controller".safe_constantize.then { it && it < ApplicationController }
