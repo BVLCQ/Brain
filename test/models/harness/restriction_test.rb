@@ -208,5 +208,8 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
     assert door.(24_000)
     assert_equal :prompt_invalid, assert_raises(Harness::Refused) { door.(24_001) }.reason
     assert_operator Harness::Restriction::DOOR_PROMPT_MAX, :<, 32_767 - 4_000
+    { "x" * 30_000 => true, "x" * 30_001 => false, '"' * 15_000 => true, '"' * 15_001 => false, '\"' * 7_500 => true, '\"' * 7_501 => false, "\\" * 30_000 => true }.each do |prompt, taken|
+      assert_equal taken, Harness::Restriction.line_takes?(prompt), prompt.first(4)
+    end
   end
 end

@@ -217,7 +217,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
   - `--dry-run` prints the call it would make (command, method, path, params, quote) and sends nothing but the
     catalog's read. The token is never part of it.
 - Output is JSON by default, in the envelope of §2. `--md` prints a human view. `--quiet` prints `data` only. A refusal
-  is the envelope on stdout by default, and goes to stderr with `--md` (code and message) and `--quiet` (the message).
+  is the envelope on stdout by default, and goes to stderr with `--md` (code and message, and what a relay has to show the owner with its digest, when it brings them) and `--quiet` (the message).
   The JSON it prints writes C1 controls, U+2028/U+2029 and the bidirectional marks as `\uXXXX` escapes, so the data is intact and a terminal
   acts on none of it.
 - Discovery:

@@ -9,16 +9,16 @@ class Doors::OnePager::Sheet
 
   def lines
     first = make? ? (@payload["doc"] ? "check" : "make") : "trash"
-    said = make? ? [ *("unsure" if @payload["unsure"]), *Doors::OnePager::WARNINGS.select { @payload[it] }, "looks_first", "yours_after", "sources" ] : %w[ only_as_left for_30_days ]
+    said = make? ? [ *("unsure" if @payload["unsure"]), *Doors::OnePager::WARNINGS.select { @payload[it] }, "looks_first", "yours_after", "sources" ] : %w[ only_as_left for_30_days still_a_source ]
     [ say(first), *said.map { say(it) }, say("never"), say("knows") ]
   end
 
-  # Each line of the Doc, in the order it is read: a row of the Resumo with its label, an item with its mark.
+  # Each line of the Doc, in the order it is read: a row of the Resumo with its label, an item with its mark or its number.
   def text
     title, head, body, detail = @payload.values_at(*Doors::OnePager::CONTENT)
     rows = (head + body).map { |_key, label, text| "#{label}: #{text}" }
 
-    [ title, "", heading("summary"), *rows.flat_map { it.split("\n") }, "", heading("detail"), *detail.map { |kind, line| kind.in?(%w[ ul ol ]) ? "• #{line}" : line } ]
+    [ title, "", heading("summary"), *rows.flat_map { it.split("\n") }, "", heading("detail"), *marked(detail) ]
   end
 
   def destination
@@ -27,6 +27,19 @@ class Doors::OnePager::Sheet
   end
 
   private
+    # The Doc numbers each run of numbered lines from 1, whatever number he typed.
+    def marked(detail)
+      number = 0
+      detail.map do |kind, line|
+        number = kind == "ol" ? number + 1 : 0
+        case kind
+        when "ol" then "#{number}. #{line}"
+        when "ul" then "• #{line}"
+        else line
+        end
+      end
+    end
+
     def heading(key) = I18n.t(key, scope: "doors.one_pager.layout")
 
     def say(key)

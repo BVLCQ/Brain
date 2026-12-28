@@ -35,6 +35,10 @@ module Brain
         lines << "Campo: #{inline(error["field"])}" unless blank?(error["field"])
         Array(error["candidates"]).each { lines << "- #{record_line(it)}" }
         lines << "Aprovar em: #{inline(error["review_url"])}" unless blank?(error["review_url"])
+        # What a relay has to show the owner before his yes. Each line of it is set in, so none passes for one of Brain's.
+        shown = Array(error["shows"])
+        lines.push("Mostrar ao dono:", *shown.map { "  #{inline(it)}" }) if shown.any?
+        lines << "Digest: #{inline(error["digest"])}" unless blank?(error["digest"])
         lines.join("\n")
       end
 

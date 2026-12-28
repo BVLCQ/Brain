@@ -33,6 +33,8 @@ class Harness::Restriction
   # A door's, when Brain laid out a document in it as the Docs API's own requests (Doors::OnePager::Layout), which take several characters for
   # each of his. Windows takes 32,767 in a whole command line, where each quotation mark counts twice.
   DOOR_PROMPT_MAX = 24_000
+  # What of that line is left for the prompt as it is written there, the rest of the arguments apart.
+  LINE_MAX = 30_000
   # The tool names a door's list may never carry: Brain's own, by this Brain's prefix, or by the `brain_*` shape Brain
   # 2's read tools carry behind another server's name. The run's config names no server of Brain's, so none would resolve; a
   # door that asks for one is refused all the same. The match is case-insensitive: a capital changes no letter of the name
@@ -58,6 +60,9 @@ class Harness::Restriction
   # What publishes and comes with Claude Code with nobody having added it: its artifacts, which load even under the strict flag,
   # and Claude Docs. A deny rule may name a whole server.
   PUBLISHERS = %w[ mcp__claude-artifacts__* mcp__claude_ai_Claude_Docs__* ].freeze
+  # Whether a command line has room for this prompt, on any machine: Windows writes one more character for each quotation mark, and for each
+  # backslash right before one.
+  def self.line_takes?(prompt) = prompt.length + prompt.scan(/\\*"/).sum(&:length) <= LINE_MAX
 
   attr_reader :harness, :prompt, :session, :work_dir, :url, :token_file
 

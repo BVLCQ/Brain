@@ -9,7 +9,7 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     "title" => "OPP-0091: Encomendas", "head" => [ [ "area", "Área", "Atendimento" ] ], "body" => [ [ "problema", "Problema", "Pedidos\nse perdem" ] ], "detail" => [ [ "p", "Um caderno" ] ] }.freeze
   TEXT = "OPP-0091: Encomendas\nResumo\n\nÁrea\nAtendimento\n\nProblema\nPedidos\nse perdem\n\nDetalhamento\nUm caderno\n\n"
   TRASH = MAKE.slice("kind", "agent", "root", "folder", "code", "name").merge("act" => "trash", "doc" => ID, "seal" => Doors::OnePager.seal(TEXT)).freeze
-  THERE = { "id" => ID, "name" => MAKE["name"], "parent" => FOLDER, "doc" => true, "trashed" => false, "text" => TEXT, "ranges" => %w[ brain:titulo brain:area brain:problema ], "comments" => 0, "suggestions" => false }.freeze
+  THERE = { "id" => ID, "name" => MAKE["name"], "parent" => FOLDER, "doc" => true, "trashed" => false, "text" => TEXT, "ranges" => %w[ brain:titulo brain:area brain:problema ], "comments" => 0, "suggestions" => false, "revision" => "r7" }.freeze
   LOOK, WRITE = "one_pager_look", "one_pager_text"
 
   test "hands over one act on one Doc, in the opportunity's folder, and nothing else" do
@@ -39,12 +39,12 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
   test "hands each turn only what it needs: the texts go in the requests alone" do
     assert_equal %w[ code doc folder root ], Doors::OnePager.handed(MAKE.merge("doc" => ID), kind: LOOK).keys.sort
     assert_equal %w[ act code folder name ], Doors::OnePager.handed(MAKE.merge("doc" => ID)).keys.sort
-    assert_equal %w[ act code doc folder name ], Doors::OnePager.handed(TRASH).keys.sort
+    assert_equal %w[ act code doc folder name revision ], Doors::OnePager.handed(TRASH.merge("revision" => "r7")).keys.sort
     assert_equal %w[ doc name requests ], Doors::OnePager.handed(MAKE.merge("doc" => ID), kind: WRITE).keys.sort
   end
 
   test "knows a one-pager by its name and its code, however they are written" do
-    [ "One-pager — OPP-0091: x", "one pager opp 91", "ONEPAGER OPP91", "[Done] One‑Pager OPP-0091" ].each { assert Doors::OnePager.paged?(it, "OPP-0091"), it }
+    [ "One-pager — OPP-0091: x", "one pager opp 91", "ONEPAGER OPP91", "[Done] One‑Pager OPP-0091", "one_pager_OPP_0091", "One - pager OPP_91" ].each { assert Doors::OnePager.paged?(it, "OPP-0091"), it }
     [ "One-pager — OPP-0910: x", "One-pager — OPP-1091", "OPP-0091: x", "One-pager", "One-pager TOPP-0091", nil ].each { assert_not Doors::OnePager.paged?(it, "OPP-0091"), it.inspect }
     assert_equal 200, Doors::OnePager.titles_for("OPP-0091", "ã" * 500)["name"].length
     assert_nil Doors::OnePager.titles_for("OPP-0091", "\u200B")
@@ -52,9 +52,11 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
 
   test "keeps of a look the ids and the answers, never a name nor a text" do
     looked = look([ THERE ])
-    assert_equal [ { "id" => ID, "here" => true, "trashed" => false, "paged" => true, "named" => true, "empty" => false, "same" => true, "remarks" => false } ], looked[:report]["docs"]
-    assert_equal [ "there", ID, true ], Doors::OnePager.place(looked[:report], nil).to_h.values
+    assert_equal [ { "id" => ID, "here" => true, "trashed" => false, "paged" => true, "named" => true, "empty" => false, "same" => true, "remarks" => false, "revision" => "r7" } ], looked[:report]["docs"]
+    assert_equal [ "there", ID, true, false ], Doors::OnePager.place(looked[:report], nil).to_h.values
     assert_equal "empty", Doors::OnePager.place(look([ THERE.merge("text" => "\n", "ranges" => []) ])[:report], nil).state
+
+    assert_nil look([ THERE.merge("text" => nil) ])[:report]["docs"].sole["empty"], "a text it could not read is not said to be there"
 
     { "another text" => { "text" => "#{TEXT}mais" }, "no text" => { "text" => nil }, "a range short" => { "ranges" => %w[ brain:titulo ] }, "no ranges" => { "ranges" => nil } }.each do |what, change|
       place = Doors::OnePager.place(look([ THERE.merge(change) ])[:report], nil)
@@ -83,6 +85,7 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     assert_equal :remarked, Doors::OnePager.staying(look([ THERE.merge("suggestions" => true) ], TRASH)[:report], ID)
     assert_equal :uncounted, Doors::OnePager.staying(look([ THERE.merge("suggestions" => nil) ], TRASH)[:report], ID)
     assert_nil Doors::OnePager.staying(look([ THERE.merge("ranges" => []) ], TRASH)[:report], ID)
+    [ nil, "", 7, "r" * 201, "r 7\n" ].each { |revision| assert_equal :edited, Doors::OnePager.staying(look([ THERE.merge("revision" => revision) ], TRASH)[:report], ID), revision.inspect }
     assert_equal :gone, Doors::OnePager.staying(look([ THERE.merge("trashed" => true) ], TRASH, found: 0)[:report], ID)
   end
 
@@ -104,6 +107,9 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     assert_includes sheet.lines.map(&:to_s).first, "“#{MAKE["name"]}”"
     assert_match "cópia de “99/99/2026 10:00”", sheet.lines.map(&:to_s).join("\n")
     assert_equal [ "OPP-0091: Encomendas", "", "Resumo", "Área: Atendimento", "Problema: Pedidos", "se perdem", "", "Detalhamento", "Um caderno" ], sheet.text
+
+    numbered = Doors::OnePager.sheet(MAKE.merge("detail" => [ %w[ ol um ], %w[ ol dois ], %w[ ul ponto ], %w[ ol outra ], %w[ p fim ] ]))
+    assert_equal [ "1. um", "2. dois", "• ponto", "1. outra", "fim" ], numbered.text.last(5), "as the Doc numbers them"
 
     document = Gate::Document.of(MAKE, destination: "x")
     assert_equal [ sheet.text, sheet.destination ], [ document.lines.map(&:plain), document.destination ]

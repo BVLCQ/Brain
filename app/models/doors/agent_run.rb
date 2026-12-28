@@ -64,8 +64,11 @@ class Doors::AgentRun
       start(setting, payload, look:, rest:, more:, lock:, prov: "sistema") { |_tools, payload| Doors::Folder::StandingYes.verify(setting, payload, only: approval, look:) }
     end
 
-    # Whether the agent can be handed this payload whole: its prompt is within what Brain sends (Harness::Restriction).
-    def fits?(payload, kind: payload["kind"]) = prompt_for(payload, kind:, retry_of: nil).length <= room(kind)
+    # Whether the agent can be handed this payload whole: its prompt is within what Brain sends, and a command line takes it (Harness::Restriction).
+    def fits?(payload, kind: payload["kind"])
+      prompt = prompt_for(payload, kind:, retry_of: nil)
+      prompt.length <= room(kind) && Harness::Restriction.line_takes?(prompt)
+    end
 
     # How long a prompt of this kind may be.
     def room(kind) = kind == Doors::OnePager::TEXT ? Harness::Restriction::DOOR_PROMPT_MAX : Harness::Restriction::PROMPT_MAX
@@ -238,7 +241,7 @@ class Doors::AgentRun
         raise ArgumentError, "only a payload that goes in turns is looked at, or done in part" unless in_turns
         return payload unless rest
         return looked_for(payload, rest, look:) if in_turns == Doors::Folder
-        return with_its_doc(payload, rest) if in_turns == Doors::OnePager
+        return with_what_was_seen(payload, rest) if in_turns == Doors::OnePager
 
         written = [ rest, payload ].map { |asked| asked["create"].map { it.except("id", "unsure") } }
         same = payload.except("create", "delete") == rest.except("create", "delete") && written.reduce(:-).empty? && (rest["delete"] - payload["delete"]).empty?
@@ -250,9 +253,10 @@ class Doors::AgentRun
         look && rest.except("folder") == payload.except("folder") ? rest : raise(ArgumentError, "a folder is made or taken out whole, as he approved it")
       end
 
-      # A one-pager's payload is one act too: a turn only learns the id of the Doc created since.
-      def with_its_doc(payload, rest)
-        rest.except("doc") == payload.except("doc") ? rest : raise(ArgumentError, "a one-pager is what he approved, whole")
+      # A one-pager's payload is one act too: a turn only learns the id of the Doc created since, or, to put it in the trash, the revision just looked at.
+      def with_what_was_seen(payload, rest)
+        learned = payload["act"] == Doors::OnePager::MAKE ? "doc" : "revision"
+        rest.except(learned) == payload.except(learned) ? rest : raise(ArgumentError, "a one-pager is what he approved, whole")
       end
 
       # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before

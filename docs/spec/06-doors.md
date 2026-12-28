@@ -116,7 +116,8 @@ back from the trash stays.
 the whole text: the title, the Resumo as rows of key, label and text, and the Detalhamento as lines. It has `doc`, `unsure`, `restored` and `imported` as a folder's payload has its own; to the trash it carries the
 digest of the text Brain left (`seal`) in place of the texts. It takes turns under one yes: a look (`one_pager_look`), the creation of an empty Doc, the writing (`one_pager_text`), and a look that decides. Each turn has the tools of its own act
 alone, and only the writing is handed the text, as the Docs API's own requests, which Brain works out from the payload (`Doors::OnePager::Layout`) and the agent passes on whole, with the revision it read. The API applies all of them or none. A look brings the text of the
-Doc back, and Brain keeps ids and answers to its own questions (is it here, is it called a one-pager, is it empty, is it what Brain left, did anybody comment). The live job is `page_send`, one at a time with a folder's.
+Doc back, and Brain keeps ids and answers to its own questions (is it here, is it called a one-pager, is it empty, is it what Brain left, did anybody comment), and the revision the look read: the turn that puts it in the trash is handed it,
+and leaves a Doc of another revision, or with a comment, where it is. The live job is `page_send`, one at a time with a folder's.
 
 **What one yes covers** (#374). A run that ended `ok` spends the approval, and the runner refuses another under it: each
 run is approved on its exact payload (O-07), and only a failed one is taken up again, under its attempt's own yes and
@@ -439,10 +440,11 @@ puts in the trash the one Brain made, as it left it.
 - **What it says.** The Resumo is Brain's: area, kind and stage; problem, suggestion, expected gain, priority (a suggested score says so), what it became in the plan and the process it improves, and the files linked to it, by name. Each value is in a named range
   (`brain:<key>`), and so is the title. The Detalhamento comes with the request, in simple Markdown (titles, items, paragraphs); blank, it is the last he approved. A code of Brain's has its title beside it.
 - **One.** A Google Doc in the folder that is called a one-pager and has the code, or one linked to the opportunity as its `one-pager` (Brain 2's come so), is its one-pager: Brain makes no other and writes nothing in it. An empty one that Brain created is
-  written by his next yes; an empty one of anybody else's is not.
-- **What does not fit** in one request to the agent (24,000 characters with the instructions) is refused before his yes. Nothing is cut.
+  written by his next yes, while no look ever saw a text in it and nobody commented on it: one he emptied is his, and neither a yes nor Desfazer touches it. An empty one of anybody else's is not written in.
+- **A link of his.** A `one-pager` link counts by the Drive file it certainly points at, however its address is written (`DocLink::Ref`). One that is not on Drive (a path, a page) keeps none from being made, and the page names it.
+- **What does not fit** in one request to the agent (24,000 characters with the instructions, or 30,000 as a Windows command line writes it, each quotation mark counting twice) is refused before his yes. Nothing is cut.
 - **An agent that relays him** sends the text and his words; with no digest, or another's, the refusal brings the whole text that would go (`shows`) and its `digest`, to show him.
-- **Its sources.** Once it is seen there, the root and the one-pager are listed on Fontes, which the gate says. One he turned off or took off stays so.
+- **Its sources.** Once it is seen there, the root and the one-pager are listed on Fontes, which the gate says. One he turned off or took off stays so. Desfazer leaves the one-pager on Fontes, which its gate says.
 
 **The yes that stays** (P6-06b, `Doors::Folder::StandingYes`): `opportunity_drive.sync`, a gate of its own that he alone opens and presses, in his session. Its sheet says what goes
 out with nobody asked, a record an agent wrote with nobody there included, to which folder and who may see it there, by which agent, how many in a round and when, what never happens by itself, and how to stop it. `opportunity_drive.sync_stop` (Parar)

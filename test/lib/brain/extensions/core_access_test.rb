@@ -104,9 +104,12 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     docs = Brain::Extensions::Docs.of("proc-91")
     assert_equal [ "SRC-0901", "playbook", "playbook", "O manual do forno" ], docs.sole.to_h.values_at(:ref, :kind, :kind_label, :title)
     assert docs.sole.frozen? && docs.frozen?
+    assert_nil docs.sole.drive_id
 
     acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "apresentacao", ref: "SRC-0902") }
-    assert_equal [ "playbook", "apresentação" ], Brain::Extensions::Docs.of("PROC-0091").map(&:kind_label), "the kind comes worded, never the enum's name"
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "playbook", ref: "docs.google.com/document/u/0/d/documento-do-forno-demo/edit") }
+    assert_equal "documento-do-forno-demo", Brain::Extensions::Docs.of("PROC-0091").last.drive_id
+    assert_equal [ "playbook", "apresentação", "playbook" ], Brain::Extensions::Docs.of("PROC-0091").map(&:kind_label), "the kind comes worded, never the enum's name"
 
     acting_as(:owner) { extensions(:processes).turn_off }
     assert_empty Brain::Extensions::Docs.of("PROC-0091")

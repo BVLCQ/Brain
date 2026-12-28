@@ -10,14 +10,14 @@ module OpportunityDrive
       def digest = Brain::Extensions::OnePagers.digest(payload)
     end
 
-    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, seen_at: nil, url: nil)
-    # A link to a file of his that is no Google Doc's id, or its address.
-    DOC = %r{\A(?:https://docs\.google\.com/document/d/)?(?<id>[A-Za-z0-9_-]{10,})(?:[/?#]|\z)}
+    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, seen_at: nil, url: nil)
+    # The address of any file on Drive: what he linked may be no Google Doc.
+    ADDRESS = "https://drive.google.com/open?id=%s"
 
     attr_reader :entry, :page, :last
 
     delegate :code, :title, :opportunity, :ended?, to: :entry
-    delegate :state, :mine, :unsure, :detailed, to: :page
+    delegate :state, :mine, :unsure, :detailed, :same, :writable, to: :page
 
     def initialize(entry, page = nil, last = nil)
       @entry, @page, @last = entry, page || NONE, last
@@ -27,10 +27,11 @@ module OpportunityDrive
     def linked
       return @linked if defined?(@linked)
 
-      @linked = Brain::Extensions::Docs.of(code).select { it.kind == "one-pager" }.filter_map { DOC.match(it.ref) }.first&.then { format(Brain::Extensions::OnePagers::ADDRESS, it[:id]) }
-      @linked = nil if page.id && @linked&.include?(page.id)
-      @linked
+      @linked = links.filter_map(&:drive_id).without(page.id).first&.then { format(ADDRESS, it) }
     end
+
+    # One he linked that is not on Drive, by its name: no agent finds it there, so it is no reason to make none, and the page says so.
+    def linked_elsewhere = links.find { it.drive_id.nil? }&.label
 
     def url = linked || page.url
     def there? = linked.present? || page.there?
@@ -57,10 +58,25 @@ module OpportunityDrive
       end
     end
 
+    # Whether his next yes writes one: the one that is there, or was, is looked at again first, and may be all there is to do.
+    def next_writes? = state == "none" || writable
+
     # What the page says of it when it is not simply there or missing.
     def note
-      doubt = unsure ? "unsure" : state.presence_in(%w[ empty many moved ])
+      doubt = unsure ? "unsure" : (empty_note || state.presence_in(%w[ many moved ]))
       ended? ? ("ended" if doubt) : doubt
     end
+
+    private
+      def links = @links ||= Brain::Extensions::Docs.of(code).select { it.kind == "one-pager" }
+
+      # Brain writes in the empty one it made, and in no other: one it has no record of, or one that had a text already.
+      def empty_note
+        return unless state == "empty"
+
+        if writable then "empty"
+        else mine ? "emptied" : "empty_unrecorded"
+        end
+      end
   end
 end

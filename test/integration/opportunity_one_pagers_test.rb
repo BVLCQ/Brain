@@ -41,6 +41,7 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     assert_match "Põe na lixeira do Drive o one-pager", response.body
     assert_match "sem comentário nem sugestão", response.body
     assert_match "não vê uma imagem que você pôs", response.body, "what the comparison misses is said before his yes"
+    assert_match "Se ele estiver em Fontes, continua lá", response.body
     accept
     assert_empty docs
     assert_equal [ :look, :trash, :look ], page_turns.last(3)
@@ -178,6 +179,130 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "one he emptied stays his: no Desfazer takes it, however often he asks" do
+    make
+    id = docs.keys.sole
+    drive[id]["body"] = FakeDocBody.new
+    2.times do
+      remove
+      assert_equal [ "falhou", false ], [ sends.last.status, drive[id]["trashed"] ]
+      assert_match "não é o que o Brain deixou", outcome
+    end
+  end
+
+  test "writes nothing back in one he emptied, and makes another once it is gone" do
+    make
+    id = docs.keys.sole
+    drive[id].merge!("body" => FakeDocBody.new, "comments" => 3)
+    writes = page_turns.count(:write)
+    2.times do
+      make
+      assert_equal [ "falhou", "\n", writes ], [ sends.last.status, body.text, page_turns.count(:write) ]
+      assert_match "já teve texto", outcome
+    end
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager-note]", /já teve texto/
+    assert_select "[data-command=drive-page-make]", "Conferir e repor"
+
+    drive.delete(id)
+    make
+    assert_equal [ "concluido", 1 ], [ sends.last.status, docs.size ]
+  end
+
+  test "a send taken up again writes nothing in one he emptied after it" do
+    self.bends = ->(document, asked) { body.type("Outra coisa. ") if asked["requests"]; document }
+    make
+    assert_match "o texto não é o que você aprovou", outcome
+    self.bends = nil
+    drive[docs.keys.sole]["body"] = FakeDocBody.new
+    again
+    assert_match "já teve texto", outcome
+    assert_equal "\n", body.text
+  end
+
+  test "writes in an empty one of its own only while nobody commented on it" do
+    self.cuts = [ :write, :before ]
+    make
+    self.cuts = nil
+    { 1 => "Há comentários", nil => "não conseguiu dizer" }.each do |comments, words|
+      drive[docs.keys.sole]["comments"] = comments
+      make
+      assert_equal [ "falhou", "\n" ], [ sends.last.status, body.text ]
+      assert_match words, outcome
+    end
+    drive[docs.keys.sole]["comments"] = 0
+    make
+    assert_equal "concluido", sends.last.status
+  end
+
+  test "what he typed, or a comment made, between the look and the trash keeps it" do
+    make
+    id = docs.keys.sole
+    [ -> { body.type("Minha linha. ") }, -> { drive[id]["comments"] = 1 } ].each do |meanwhile|
+      was = drive[id].dup
+      looked = false
+      self.bends = lambda do |document, asked|
+        meanwhile.call unless looked || asked["act"]
+        looked = true
+        document
+      end
+      remove
+      assert_equal [ "falhou", false ], [ sends.last.status, drive[id]["trashed"] ]
+      assert_match "viu que o documento mudou", outcome
+      self.bends = nil
+      drive[id] = was.merge("body" => FakeDocBody.new.tap { |fresh| fresh.apply(turns.reverse.find { it[:turn] == :write }[:asked]["requests"]) })
+      make detail: nil
+    end
+  end
+
+  test "an empty one nobody saw Brain create has its way out on the page, and it works" do
+    self.mute = true
+    make
+    self.mute = nil
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager-note]", /não tem registro de ter criado.*Escreva nele você, ou ponha-o na lixeira do Drive e use Conferir e repor/
+    assert_select "[data-command=drive-page-make]", "Conferir e repor"
+    assert_select "[data-command=drive-page-remove]", 0
+
+    drive[docs.keys.sole]["trashed"] = true
+    make
+    assert_equal [ "concluido", 1 ], [ sends.last.status, docs.size ]
+
+    drive.delete(docs.keys.sole)
+    self.cuts = [ :write, :before ]
+    make
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager-note]", /escreve nele com o seu sim/
+    assert_select "[data-command=drive-page-make]", "Escrever o one-pager"
+  end
+
+  test "an empty one that took the place of Brain's is not promised a text" do
+    self.bends = lambda do |document, asked|
+      if asked["requests"]
+        drive[asked["doc"]]["parent"] = "meu-drive-demo"
+        put_doc(NAME, parent: folder)
+      end
+      document
+    end
+    make
+    assert_equal "falhou", sends.last.status
+    assert_match "não tem registro de ter criado", outcome
+    assert_no_match "o Brain escreve nele", outcome
+  end
+
+  test "the page says the text is the one he approved only while the last look said so" do
+    make
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager=there]", /Criado pelo Brain, com o texto que você aprovou/
+
+    drive.delete(docs.keys.sole)
+    self.bends = ->(document, asked) { body.type("Outra coisa. ") if asked["requests"]; document }
+    make
+    assert_match "o texto não é o que você aprovou", outcome
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager=there]", /Criado pelo Brain\. Agora ele é seu/
+  end
+
   test "makes no other while the one it knew is somewhere else, and another once it is gone" do
     make
     id = docs.keys.sole
@@ -209,9 +334,9 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     link = acting_as(:owner) { DocLink.link(target: "OPP-0091", ref: "https://docs.google.com/document/d/documento-do-dono-demo/edit", kind: "one-pager") }
     ask "page_make"
     assert_match "já tem um one-pager ligado", response.body
-    assert_equal "https://docs.google.com/document/d/documento-do-dono-demo/edit", shown["linked"]
+    assert_equal "https://drive.google.com/open?id=documento-do-dono-demo", shown["linked"]
     get "/portfolio/pastas/OPP-0091"
-    assert_select "[data-one-pager=linked] a[href='https://docs.google.com/document/d/documento-do-dono-demo/edit']"
+    assert_select "[data-one-pager=linked] a[href='https://drive.google.com/open?id=documento-do-dono-demo']"
     assert_select "[data-command=drive-page-make]", 0
     link.destroy!
 
@@ -219,6 +344,105 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     ask "page_make"
     assert_match "já terminou", response.body
     assert_empty page_turns
+  end
+
+  test "takes one he linked for the one-pager however its address is written" do
+    id = "documento-do-dono-demo"
+    [ "https://docs.google.com/document/u/0/d/#{id}/edit", "https://drive.google.com/open?id=#{id}", "https://drive.google.com/file/d/#{id}/view", "docs.google.com/document/d/#{id}", "HTTPS://docs.google.com/document/d/#{id}/edit", id ].each do |ref|
+      link = link_page(ref)
+      ask "page_make"
+      assert_match "já tem um one-pager ligado", response.body, ref
+      assert_equal "https://drive.google.com/open?id=#{id}", shown["linked"], ref
+      link.destroy!
+    end
+  end
+
+  test "one he linked that is not on Drive is named on the page, and keeps none from being made" do
+    [ "oportunidades-2026/one-pager.md", "https://padaria.example/one-pager" ].each do |ref|
+      link = link_page(ref)
+      assert_equal [ nil, ref ], shown.values_at("linked", "linked_elsewhere")
+      get "/portfolio/pastas/#{CODE}"
+      assert_select "[data-one-pager-elsewhere]", /#{Regexp.escape(ref)}.*não está no Drive.*não impede/
+      assert_select "[data-command=drive-page-make]", 1
+      link.destroy!
+    end
+    link_page "oportunidades-2026/one-pager.md"
+    make
+    assert_equal [ "concluido", 1 ], [ sends.last.status, docs.size ]
+  end
+
+  test "one of his linked beside Brain's own is the one that counts" do
+    make
+    link_page "https://docs.google.com/document/d/#{docs.keys.sole}/edit"
+    assert_nil shown["linked"]
+    link_page "https://drive.google.com/open?id=documento-do-dono-demo"
+    assert_match "documento-do-dono-demo", shown["linked"]
+  end
+
+  test "a turn learns only the id of the Doc made, or the revision looked at" do
+    make
+    remove
+    refused = lambda do |send, change, **turn|
+      payload, approval = send.arguments.values_at("payload", "approval")
+      assert_raises(ArgumentError, change.inspect) { acting_as(:owner) { Doors::AgentRun.call("opportunity_drive", payload:, approval: Approval.find(approval), rest: payload.merge(change), **turn) } }
+    end
+    made, removed = sends.first, sends.last
+    [ { "name" => "One-pager — OPP-0091: Outro" }, { "folder" => "outra-pasta-demo" }, { "detail" => [ %w[ p outro ] ] }, { "revision" => "r1" } ].each do |change|
+      refused.(made, change)
+      refused.(made, change, turn: "one_pager_text")
+      refused.(made, change, look: true)
+    end
+    [ { "doc" => "documento-do-dono-demo" }, { "seal" => "0" * 64 }, { "name" => "outro" } ].each { refused.(removed, it) }
+  end
+
+  test "what Brain learned since his yes, and would have said to him, stops it" do
+    ask "page_make"
+    accept run: false
+    travel 1.minute
+    restore_came_back
+    travel 1.minute
+    sends.last.execute_now
+    assert_match "O que você aprovou mudou", outcome
+    assert_empty page_turns
+  end
+
+  test "says before his yes that this Brain came back from a copy, or from Brain 2" do
+    travel 1.minute
+    restore_came_back
+    ask "page_make"
+    assert_match "voltou de uma cópia de 27/12/2026 10:00", response.body
+    travel 1.minute
+    accept
+    ask "page_make"
+    assert_no_match "voltou de uma cópia", response.body, "a look since saw it there"
+
+    travel 1.minute
+    Run.create!(kind: Brain2::Import::KIND, status: Run::STATUSES[:succeeded], arguments: { report: { "counts" => {} } }, **Run.last.slice(:presence, :actor_kind))
+    ask "page_make"
+    assert_match "importado do Brain 2 em #{Time.current.in_time_zone(Current.zone).strftime("%d/%m/%Y")}", response.body
+  end
+
+  test "asks whether his yes still stands before each write, after the look" do
+    meanwhile = ->(on, &change) { self.bends = ->(document, asked) { change.call if on.(asked); document } }
+    look = ->(asked) { !asked["act"] && !asked["requests"] }
+
+    meanwhile.(look) { Opportunities::Opportunity.find_by!(code: CODE).update_columns(problem: "mudou no meio") }
+    make
+    assert_match "O que você aprovou mudou", outcome
+    assert_equal [ :look ], page_turns
+
+    meanwhile.(->(asked) { asked["act"] == "make" }) { acting_as(:owner) { drive_door.set_root(put("Outra", parent: "meu-drive-demo")) } }
+    make
+    assert_match "O pedido parou no meio", outcome
+    assert_not_includes page_turns, :write
+    acting_as(:owner) { drive_door.set_root(FakeDrive::ROOT) }
+
+    self.bends = nil
+    make
+    meanwhile.(look) { acting_as(:owner) { Extension.find_by!(name: "opportunity_drive").turn_off } if Brain::Extensions.on?("opportunity_drive") }
+    remove
+    assert_match "A extensão desta porta está desligada", outcome
+    assert_not_includes page_turns, :trash
   end
 
   test "stops when the opportunity changed after his yes, and once the Doc is there writes what he approved" do
@@ -260,6 +484,14 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_no_match "gate[ticket]", response.body
     assert_select("textarea[name=detail]") { |field| assert_equal "é" * 10_001, field.text.strip }
+  end
+
+  test "a text heavy in quotation marks, which a Windows command line has no room for, is refused before his yes" do
+    ask "page_make", detail: "é" * 8_000
+    assert_match "gate[ticket]", response.body
+    ask "page_make", detail: '"' * 8_000
+    assert_match "não cabe num pedido só", response.body
+    assert_no_match "gate[ticket]", response.body
   end
 
   test "takes a relay with his literal words and the digest of the text he saw, which the refusal of any other brings" do
@@ -308,6 +540,11 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     make
     assert_not Source.exists?(kind: "drive")
     assert_equal 2, Source.where(kind: "drive-doc").count
+
+    page = Source.find_by!(kind: "drive-doc", key: docs.keys.sole)
+    acting_as(:owner) { page.revise(enabled: false) }
+    make
+    assert_equal [ "concluido", false ], [ sends.last.status, page.reload.enabled ]
   end
 
   private
@@ -317,6 +554,9 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     def outcome = sends.last.reload.steps.sole.message
     def shown(code = CODE) = OpportunityDrive::ShowFolders.call("code" => code)["folders"].sole["one_pager"]
     def ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
+
+    def link_page(ref) = acting_as(:owner) { DocLink.link(target: CODE, ref:, kind: "one-pager") }
+    def restore_came_back = Event.create!(action: "restore_applied", eventable_type: "Backup::Restore", presence: "system", actor_kind: "system", occurred_on: Current.today, particulars: { "at" => "27/12/2026 10:00" })
 
     def ask(act, code: CODE, detail: DETAIL)
       get dev_session_path

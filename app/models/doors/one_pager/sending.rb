@@ -2,7 +2,7 @@
 # goes as a folder's does (Doors::Folder::Sending), one at a time with them: the look before, always, and the look after, which decides.
 #
 # One yes asks for the Doc once, and for its text once. One that was created and is still empty is finished by the same run taken up again, when
-# nobody was asked to write in it yet, or by his next yes.
+# nobody was asked to write in it yet, or by his next yes. Once a look saw a text in it, an empty one was emptied by him, and Brain writes nothing back.
 class Doors::OnePager::Sending
   RUN = "page_send"
   # A folder's: neither goes while the other's agent is on his Drive.
@@ -119,7 +119,20 @@ class Doors::OnePager::Sending
       return finish(place) if place.there?
 
       fail_with place.state unless place.state.in?(%w[ none empty ])
-      write(place.state == "empty" ? place.id : create)
+      return write(create) if place.state == "none"
+
+      reason = closed(place)
+      fail_with reason if reason
+      write(place.id)
+    end
+
+    # Why Brain does not write in the empty one that is there, or nil.
+    def closed(place)
+      if !self.class.created?(@door, place.id) then :empty_unknown
+      elsif Doors::OnePager::Standing.of(@door, @payload["code"]).texted?(place.id) then :emptied
+      elsif place.remarks.nil? then :uncounted
+      elsif place.remarks then :remarked
+      end
     end
 
     # The one creation under this yes: the id of the Doc, empty.
@@ -150,7 +163,7 @@ class Doors::OnePager::Sending
       place = place_in(seen)
       return finish(place) if place.there?
       fail_with place.state unless place.state == "empty"
-      raise Run::Failure, [ (written.message unless written.ok?), words(:unwritten) ].compact.join(" ")
+      raise Run::Failure, [ (written.message unless written.ok?), words(closed(place) || :unwritten) ].compact.join(" ")
     end
 
     # What is there: the one Brain made, which goes on Fontes, or one that was there. Right after Brain wrote, its text is what he approved, or he is told.
@@ -179,7 +192,8 @@ class Doors::OnePager::Sending
       fail_with :trash_unknown if began?
 
       refuse_what_changed
-      written = run(more: true)
+      # The agent takes out the very text that was looked at: one typed since keeps it there.
+      written = run(more: true, rest: @payload.merge("revision" => seen.report["docs"].find { it["id"] == @payload["doc"] }["revision"]))
       seen = look_again
       fail_with :trash_unknown unless seen.ok?
 

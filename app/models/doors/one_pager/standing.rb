@@ -19,7 +19,7 @@ class Doors::OnePager::Standing
   end
 
   def initialize(runs)
-    @state, @seals, @places = "none", {}, {}
+    @state, @seals, @places, @texts = "none", {}, {}, Set.new
     runs.each do |run, payload|
       case run.kind
       when Doors::OnePager::LOOK then look(run)
@@ -33,8 +33,14 @@ class Doors::OnePager::Standing
   def empty? = state == "empty"
   # Whether the one that is there is one Brain created: any other is not Brain's to undo, nor to write in.
   def mine? = (there? || empty?) && @seals.key?(id)
-  # The digest of what Brain left in it, and of nothing while it is empty.
-  def seal = empty? ? Doors::OnePager.empty_seal : @seals[id]
+  # The digest of what Brain left in it, and of nothing while no look ever saw a text there: the one asked for may not have gone in.
+  def seal = empty? && !texted?(id) ? Doors::OnePager.empty_seal : @seals[id]
+  # Whether a look ever saw a text in this Doc: one that is empty since then was emptied by somebody, and is his.
+  def texted?(doc) = @texts.include?(doc)
+  # Whether Brain may still write in the empty one that is there.
+  def writable? = empty? && mine? && !texted?(id)
+  # Whether the last look read there the text his yes was to.
+  def same? = there? && @same == true
   # Where Brain created it, and what it called it.
   def place = @places[id]
   # Whether one was asked for and nothing read since says whether it was created.
@@ -45,11 +51,12 @@ class Doors::OnePager::Standing
       return unless run.attempt&.ok?
 
       place = Doors::OnePager.place(run.attempt.report, id)
+      @texts.merge(run.attempt.report["docs"].select { it["empty"] == false }.pluck("id"))
       @seen_at = run.attempt.created_at
       # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late.
       return if place.state == "none" && @asked == run.approval_id
 
-      @state, @id, @asked = place.state, place.id, nil
+      @state, @id, @same, @asked = place.state, place.id, place.same, nil
       @known_at = @seen_at unless place.state == "none"
     end
 

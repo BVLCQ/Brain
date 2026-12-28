@@ -5,8 +5,9 @@ module Brain
     # he is shown and whether it goes are the Core's. Nothing here opens a door or gives a yes.
     module OnePagers
       # What Brain knows of a record's one-pager: `state` (`there`, `empty`, `many`, `moved` or `none`), whether Brain created it (`mine`), whether one was
-      # asked for and nothing says if it was made (`unsure`), whether he approved a Detalhamento for it (`detailed`), when an agent last looked, and its address.
-      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :seen_at, :url) do
+      # asked for and nothing says if it was made (`unsure`), whether he approved a Detalhamento for it (`detailed`), whether the last look read there the text
+      # he approved (`same`), whether Brain may still write in one that is empty (`writable`), when an agent last looked, and its address.
+      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :seen_at, :url) do
         def there? = state == "there"
       end
 
@@ -43,7 +44,7 @@ module Brain
         def pages(door)
           setting_of(door)
           ::Doors::OnePager::Standing.all(door).transform_values do |known|
-            Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, seen_at: known.seen_at,
+            Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, seen_at: known.seen_at,
               url: (format(ADDRESS, known.id) if known.there? || known.empty?))
           end
         end

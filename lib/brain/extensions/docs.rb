@@ -7,8 +7,9 @@ module Brain
     module Docs
       # A link as a page shows it: what it points at (a URL, a Drive id or an original's code), its kind and the
       # owner's word for it, its title, whether a source on Fontes re-reads it now, the day it was linked, and its `label`: the title,
-      # or the ref when it has none, as one clean line (an agent may have written either).
-      Link = Data.define(:ref, :kind, :kind_label, :title, :label, :watch, :linked_on)
+      # or the ref when it has none, as one clean line (an agent may have written either). `drive_id` is the id of the file on Google Drive it
+      # certainly points at, however its address was written, or nil.
+      Link = Data.define(:ref, :kind, :kind_label, :title, :label, :watch, :linked_on, :drive_id)
 
       # The links of one record, in the order they were made, by any form of its code.
       def self.of(code)
@@ -17,7 +18,8 @@ module Brain
 
         ::DocLink.of(record["code"]).order(:linked_on, :id).map do |link|
           Link.new(ref: link.ref, kind: link.kind, kind_label: ::I18n.t(link.kind, scope: "documents.doc_kinds", default: link.kind),
-            title: link.title, label: link.label, watch: link.watched_source_id.present?, linked_on: link.linked_on).freeze
+            title: link.title, label: link.label, watch: link.watched_source_id.present?, linked_on: link.linked_on,
+            drive_id: ::DocLink::Ref.drive_id(link.ref)).freeze
         end.freeze
       end
     end

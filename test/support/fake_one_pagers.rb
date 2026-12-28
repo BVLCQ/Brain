@@ -47,7 +47,7 @@ module FakeOnePagers
 
     def paged(asked)
       number = asked["code"][/\d+/].to_i
-      drive.select { |id, it| it["parent"] == asked["folder"] && !it["trashed"] && !(late && @made_page == id) && it["name"].match?(/one.?pager/i) && it["name"].match?(/opp\s*-?\s*0*#{number}(?!\d)/i) }.keys
+      drive.select { |id, it| it["parent"] == asked["folder"] && !it["trashed"] && !(late && @made_page == id) && it["name"].match?(/one[\s_–—‑-]*pager/i) && it["name"].match?(/opp[\s_-]*0*#{number}(?!\d)/i) }.keys
     end
 
     def create_page(asked, prompt)
@@ -55,7 +55,7 @@ module FakeOnePagers
       return { status: "falhou", reason: "existe" } if prompt.include?("veja se já há") && paged(asked).any? { drive[it]["body"] }
 
       @made_page = put_doc(asked["name"], parent: asked["folder"])
-      { status: "ok", file: read_page(@made_page).except(:text, :ranges, :comments, :suggestions) }
+      { status: "ok", file: read_page(@made_page).except(:text, :ranges, :revision, :comments, :suggestions) }
     end
 
     def write_page(asked, prompt)
@@ -71,6 +71,8 @@ module FakeOnePagers
       doc = drive[asked["doc"]]
       as_left = doc && doc["name"] == asked["name"] && doc["parent"] == asked["folder"]
       return { status: "falhou", reason: "mudou" } if doc && !doc["trashed"] && !as_left && prompt.include?("se o nome for exatamente o name")
+      return { status: "falhou", reason: "mudou" } if doc && !doc["trashed"] && read_page(asked["doc"])[:revision] != asked["revision"] && prompt.include?("revisionId for exatamente o revision")
+      return { status: "falhou", reason: "mudou" } if doc && !doc["trashed"] && doc.values_at("comments", "suggestions") != [ 0, false ] && prompt.include?("não houver nenhum comentário nem sugestão")
 
       doc&.store("trashed", true)
       { status: "ok", trashed: asked["doc"] }
@@ -78,7 +80,7 @@ module FakeOnePagers
 
     def read_page(id)
       item = drive.fetch(id)
-      { id:, name: item["name"], parent: item["parent"], doc: item["body"].present?, trashed: item["trashed"], text: item["body"]&.text, ranges: item["body"]&.ranges,
+      { id:, name: item["name"], parent: item["parent"], doc: item["body"].present?, trashed: item["trashed"], text: item["body"]&.text, ranges: item["body"]&.ranges, revision: item["body"] && "revisao-#{item["body"].object_id}-#{item["body"].revision}",
         comments: item["comments"], suggestions: item["suggestions"] }
     end
 end

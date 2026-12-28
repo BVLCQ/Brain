@@ -19,7 +19,8 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    The Docs API takes all of a list or none of it, so a Doc is empty or whole. One left empty by a cut is written by his next yes, in the same Doc.
    - *Fallback:* `create_file` with the text in it, and no named ranges, which part d needs.
 3. **A Google Doc in the opportunity's folder that is called a one-pager and has the code is its one-pager**, whoever made it. Brain makes no other and writes nothing in it, an empty one
-   included, unless the door recorded it as Brain created it. A `one-pager` linked to the opportunity, by him or by Brain 2, is its one-pager too. With two or more, none is made and none is picked.
+   included, unless the door recorded it as Brain created it. A `one-pager` linked to the opportunity, by him or by Brain 2, is its one-pager too,
+   when the link certainly points at a file on Drive. One that points elsewhere (a path of Brain 2's, a page) is named on the page and keeps none from being made: no agent finds it on Drive. With two or more, none is made and none is picked.
    - *Fallback:* only the one Brain created counts.
 4. **The Detalhamento is kept nowhere before his yes.** It comes with the request; after it, the run keeps it, and a blank one means the last he approved. A page asked for by its address would leave the text in the log,
    so an agent learns the whole text and its digest from the refusal of a request with no digest, and shows him that.
@@ -28,11 +29,12 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    costs several more in the API's own requests; Windows takes 32,767 in a command line.
    - *Fallback:* 10,000, which holds a Resumo and about a page.
 6. **After it is made, the document is his.** The undo takes only the one Brain created, in its folder, with the name and the text Brain left, no comment and no suggestion. What the agent could not
-   read counts as his. A picture he put in, or a change of format alone, is not seen, and the gate says so. It goes to Drive's trash. The folder's undo still wants an empty folder, so the one-pager's comes first.
+   read counts as his. One a look ever saw with a text and that is empty now was emptied by him: Brain writes nothing back in it, and no undo takes it. The trash is asked for by the revision just looked at. A picture he put in, or a change of format alone, is not seen, and the gate says so. It goes to Drive's trash. The folder's undo still wants an empty folder, so the one-pager's comes first.
    - *Fallback:* the undo takes it whatever was written since.
 7. **Its codes are written with their titles** (`TASK-0146: Trocar o forno`), what is unknown says "não consta", and a suggested score says it is one: who reads it has no Brain. A file linked to the opportunity goes by its name.
    - *Fallback:* the title alone, as in the exports.
 8. **The door lists its two sources** (the root folder and the one-pager) once a one-pager Brain made was seen there, and says so in the gate. One he turned off stays off, and one he took off Fontes does not come back.
+   The undo leaves the one-pager on Fontes and its gate says so: taking a source off is his alone.
    - *Fallback:* listed when the root is chosen.
 
 ## Consequences

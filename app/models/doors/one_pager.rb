@@ -35,9 +35,14 @@ module Doors::OnePager
   # The first columns are one table and the rest another: a Doc's page has room for this many.
   HEAD_MAX, BODY_MAX = 3, 12
   DOCS_MAX = 50
+  # What the Docs API calls a state of a Doc's text, and nothing reads but the agent that compares it.
+  REVISION = /\A[[:graph:]]{1,200}\z/
 
-  # Where the one-pager is, by a look: `there` (with its `id`), `empty`, `many`, `moved` or `none`; and whether what is in it is what Brain left (`same`).
-  Place = Data.define(:state, :id, :same) do
+  # Where the one-pager is, by a look: `there` (with its `id`), `empty`, `many`, `moved` or `none`; whether what is in it is what Brain left (`same`), and
+  # whether anybody commented on it or suggested something (`remarks`, nil when nobody could say).
+  Place = Data.define(:state, :id, :same, :remarks) do
+    def initialize(state:, id: nil, same: nil, remarks: nil) = super
+
     def there? = state == "there"
   end
 
@@ -76,7 +81,7 @@ module Doors::OnePager
       case kind
       when LOOK then payload.slice("root", "folder", "code", "doc")
       when TEXT then payload.slice("doc", "name").merge("requests" => Layout.new(payload).requests)
-      else payload.slice("act", "folder", "code", "name", *("doc" if payload["act"] == TRASH))
+      else payload.slice("act", "folder", "code", "name", *(%w[ doc revision ] if payload["act"] == TRASH))
       end
     end
 
@@ -102,10 +107,10 @@ module Doors::OnePager
     # The Doc Brain knew (`id`) that is somewhere else, or is called a one-pager no more, is his now: it is `moved`, not gone.
     def place(report, id)
       there = report["docs"].select { it["here"] && it["paged"] && !it["trashed"] }
-      return Place.new("many", nil, nil) if there.many?
-      return there.sole.then { Place.new(it["empty"] ? "empty" : "there", it["id"], it["same"]) } if there.any?
+      return Place.new("many") if there.many?
+      return there.sole.then { Place.new(it["empty"] ? "empty" : "there", *it.values_at("id", "same", "remarks")) } if there.any?
 
-      report["docs"].any? { it["id"] == id && !it["trashed"] } ? Place.new("moved", id, nil) : Place.new("none", nil, nil)
+      report["docs"].any? { it["id"] == id && !it["trashed"] } ? Place.new("moved", id) : Place.new("none")
     end
 
     # Why a Doc to put in the trash stays, by a look, or nil: `gone` is there no more, and the others are his now.
@@ -114,16 +119,16 @@ module Doors::OnePager
       if doc.nil? || doc["trashed"] then :gone
       elsif !doc["here"] then :moved
       elsif !doc["named"] then :renamed
-      elsif !doc["same"] then :edited
+      elsif !doc["same"] || doc["revision"].nil? then :edited
       elsif doc["remarks"].nil? then :uncounted
       elsif doc["remarks"] then :remarked
       end
     end
 
-    # Whether a name is of this opportunity's one-pager, however it is written: `One-pager — OPP-0001: …`, `one pager opp 1`, `[Done] One-pager…`.
+    # Whether a name is of this opportunity's one-pager, however it is written: `One-pager — OPP-0001: …`, `one_pager_opp_1`, `[Done] One-pager…`.
     def paged?(name, code)
       prefix, number = code.split("-")
-      name.to_s.match?(/one\W{0,3}pager/i) && name.to_s.match?(/(?<!\p{Alnum})#{prefix}\W{0,3}0*#{number.to_i}(?!\d)/i)
+      name.to_s.match?(/one[\W_]{0,3}pager/i) && name.to_s.match?(/(?<!\p{Alnum})#{prefix}[\W_]{0,3}0*#{number.to_i}(?!\d)/i)
     end
 
     private
@@ -158,7 +163,7 @@ module Doors::OnePager
         doc.is_a?(Hash) && id?(doc["id"]) && doc["name"].is_a?(String) && (doc["parent"].nil? || doc["parent"].is_a?(String)) && doc.key?("parent") && doc["trashed"].in?([ true, false ]) && doc["doc"].in?([ true, false ])
       end
 
-      # One Doc as the agent read it, in answers and not in words. What it could not read is in no answer: it is not empty, and not as Brain left it.
+      # One Doc as the agent read it, in answers and not in words. What it could not read is in no answer: nobody says that it is empty, nor that it has a text.
       def answered(doc, payload)
         text, ranges = doc["text"], doc["ranges"]
         left = payload["seal"] || seal(Layout.new(payload).text)
@@ -166,7 +171,7 @@ module Doors::OnePager
         remarks = doc["comments"].is_a?(Integer) && doc["suggestions"].in?([ true, false ]) ? doc["comments"] != 0 || doc["suggestions"] : nil
 
         { "id" => doc["id"], "here" => doc["parent"] == payload["folder"], "trashed" => doc["trashed"], "paged" => paged?(doc["name"], payload["code"]), "named" => doc["name"] == payload["name"],
-          "empty" => text.is_a?(String) && seal(text) == empty_seal, "same" => same, "remarks" => remarks }
+          "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => (doc["revision"] if doc["revision"].is_a?(String) && doc["revision"].match?(REVISION)) }
       end
 
       # To the trash goes what Brain left, by its seal alone: a mark somebody took out is told by no text.

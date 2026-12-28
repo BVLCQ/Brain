@@ -6,13 +6,16 @@
     <% if one_pager.note %>
       <p data-one-pager-note><%= t(one_pager.note, scope: "opportunity_drive.page.one_pager.notes") %></p>
     <% else %>
-      <p class="text-muted"><%= t(one_pager.linked ? "linked" : (one_pager.there? ? (one_pager.mine ? "mine" : "his") : "none"), scope: "opportunity_drive.page.one_pager") %>
+      <p class="text-muted"><%= t(one_pager.linked ? "linked" : (one_pager.there? ? (one_pager.mine ? (one_pager.same ? "mine_as_approved" : "mine") : "his") : "none"), scope: "opportunity_drive.page.one_pager") %>
         <% if one_pager.page.there? && one_pager.page.seen_at %><%= t("opportunity_drive.page.one_pager.seen", at: page.local(one_pager.page.seen_at).strftime("%d/%m, %H:%M")) %><% end %></p>
+    <% end %>
+    <% if one_pager.linked.nil? && one_pager.linked_elsewhere %>
+      <p class="text-muted" data-one-pager-elsewhere><%= t("opportunity_drive.page.one_pager.elsewhere", title: one_pager.linked_elsewhere) %></p>
     <% end %>
     <% unless page.trouble || page.sending? %>
       <div class="flex flex-wrap gap-2">
         <% if one_pager.offered? %>
-          <% label, name = one_pager.there? ? %w[ check_page check_page_one ] : %w[ write_page write_page_one ] %>
+          <% label, name = one_pager.next_writes? ? %w[ write_page write_page_one ] : %w[ check_page check_page_one ] %>
           <%= hotkey_link_to t(label, scope: "opportunity_drive.page.actions"), extension_command_form_path("opportunity_drive/page_make", code: one_pager.code), key: ("o" if page.one?),
             class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(name, scope: "opportunity_drive.page.actions", code: one_pager.code) }, data: { command: "drive-page-make" } %>
         <% end %>

@@ -94,6 +94,8 @@ module CommandControls
     # The folders on Drive (P6-06a): a button on each opportunity's card, and the form of the folder they go in.
     "opportunity_drive.make" => "/portfolio/pastas", "opportunity_drive.remove" => "/portfolio/pastas", "opportunity_drive.root" => "/opportunity_drive/root",
     "opportunity_drive.sync" => "/portfolio/pastas", "opportunity_drive.sync_stop" => "/portfolio/pastas",
+    # Its one-pager (P6-06c): the form that takes the Detalhamento, and a button on the opportunity's card.
+    "opportunity_drive.page_make" => "/opportunity_drive/page_make?code=OPP-0091", "opportunity_drive.page_remove" => "/portfolio/pastas",
     # The doc links' (P3-11c): the Core command's forms over the processes' record page; the Desligar needs the link
     # it lifts, made there once as the owner.
     "docs.link" => "/documentos/ligar/PROC-0091",
