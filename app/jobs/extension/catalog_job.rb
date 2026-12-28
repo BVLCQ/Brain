@@ -5,5 +5,6 @@ class Extension::CatalogJob < ApplicationJob
 
   def perform
     Extension::Catalog.tick
+    Extension::Shelf.catch_up
   end
 end

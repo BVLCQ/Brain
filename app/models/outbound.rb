@@ -12,7 +12,7 @@ module Outbound
     door.github
     update.check update.download
     install.runtime
-    extensions.catalog
+    extensions.catalog extensions.package
   ].freeze
 
   # `extension.<name>`: an extension's own declared `https` hosts (spec/11 §6, R4; Extension::Network). The name follows the

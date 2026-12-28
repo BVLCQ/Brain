@@ -30,6 +30,21 @@ module Brain
           end
         end
 
+        # Why a package that is to come would not hold together with what is loaded now, in the owner's words; nil when it would.
+        def misfit(package)
+          (unmet([ package ]).presence || clash([ package ]) || cycle([ package ]))&.fetch(package.name)
+        end
+
+        # Loads one now, or leaves it out with its reason, as a start would.
+        def register(package)
+          attempt(package.name) do
+            @registry.add_package(package)
+          rescue StandardError
+            @registry.forget(package.name)
+            raise
+          end
+        end
+
         private
           # One whose files are not those that were admitted does not run (R2), whoever changed them.
           def pinned(package)
@@ -50,15 +65,6 @@ module Brain
           rescue StandardError, SystemStackError => error
             ::Rails.logger.warn("extensions: a package was left out: #{error.class}")
             leave_out(folder, I18n.t("extensions.refusals.package_failed"))
-          end
-
-          def register(package)
-            attempt(package.name) do
-              @registry.add_package(package)
-            rescue StandardError
-              @registry.forget(package.name)
-              raise
-            end
           end
 
           # The card of a package whose folder's name is no name (not even UTF-8, perhaps), or is taken, has a name of its

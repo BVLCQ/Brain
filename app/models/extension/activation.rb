@@ -98,9 +98,12 @@ class Extension::Activation
     @doubts ||= turning_on.filter_map { registry.packages[it] }.reject { it.doubts.empty? }.to_h { [ it.manifest.title, it.doubts.map(&:message) ] }
   end
 
-  def immediate?
-    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none? && doubts.none? && summary.sensitive.nil? && !summary.network?
+  # Whether turning it on moves nothing else and has no text or door for him to answer.
+  def by_itself?
+    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none? && doubts.none?
   end
+
+  def immediate? = by_itself? && summary.sensitive.nil? && !summary.network?
 
   def title_of(other)
     registry.manifest(other)&.title || other

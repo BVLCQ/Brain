@@ -1,0 +1,91 @@
+{
+  "name": "P7-06-mobile",
+  "description": "Loja: before anything was read it says so and offers to read; his press reads the catalog, and the cards say whose each extension is and what it asks for; one category; the dialog that says what an extension reads, writes, connects to and runs, with and without a skill; the tab beside. The desktop run reads the catalog, so this one is apart, after the state files are deleted.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset; rm -f storage/update/extensions-*.json; put a test catalog on this machine, never the real one: a folder with main/removed.yaml (\"format: 1\", \"removed: []\") and index/index.json with three entries of the bakery's: encomendas_demo (reads tasks and people.read, routine conferir, skill encomendas, operations), vitrine_demo (hosts api.forno-demo.example and fotos.forno-demo.example, credential the first, operations) and atas_demo (reads transcripts and decisions, reports), each with a repo of github.com/<slug>-demo, a sha of 40 hex and a digest, served by python3 -m http.server 3303 --bind 127.0.0.1 from it; start the server with BRAIN_CATALOG_URL=http://127.0.0.1:3303. Do not press Instalar in the dialog: it would ask GitHub for a repository that is not there.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/extensoes/loja"
+    },
+    {
+      "wait_for": "[data-store-empty=unread]"
+    },
+    {
+      "expect_text": "O Brain ainda não leu o catálogo da comunidade"
+    },
+    {
+      "screenshot": "p7-06-nao-lida"
+    },
+    {
+      "click": "[data-command=store-read]"
+    },
+    {
+      "wait_for": "[data-store-card=encomendas_demo]"
+    },
+    {
+      "expect_text": "Catálogo lido: 3 extensões."
+    },
+    {
+      "screenshot": "p7-06-loja"
+    },
+    {
+      "click": "[data-store-category=reports]"
+    },
+    {
+      "wait_for": "[data-store-category=reports][aria-current=true]"
+    },
+    {
+      "expect_text": "Atas da cozinha"
+    },
+    {
+      "screenshot": "p7-06-categoria"
+    },
+    {
+      "goto": "/configuracoes/extensoes/loja"
+    },
+    {
+      "wait_for": "[data-store-card=vitrine_demo]"
+    },
+    {
+      "click": "[data-store-card=vitrine_demo] [data-command=store-install]"
+    },
+    {
+      "wait_for": "dialog#extension-installation[open]"
+    },
+    {
+      "expect_text": "Instalar não abre a rede"
+    },
+    {
+      "screenshot": "p7-06-instalar"
+    },
+    {
+      "goto": "/configuracoes/extensoes/encomendas_demo/instalar/confirmar"
+    },
+    {
+      "wait_for": "dialog#extension-installation[open] [data-store-skills]"
+    },
+    {
+      "expect_text": "Você pode lê-lo inteiro antes de ligar."
+    },
+    {
+      "screenshot": "p7-06-com-skill"
+    },
+    {
+      "goto": "/configuracoes/extensoes"
+    },
+    {
+      "wait_for": "[aria-label='Partes de Extensões']"
+    },
+    {
+      "screenshot": "p7-06-instaladas"
+    }
+  ]
+}

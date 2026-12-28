@@ -1,0 +1,128 @@
+# The store of extensions (P7-06, spec/11 §9): what the catalog has, installing one of it, and why Brain does not. What the catalog or a
+# package says of itself is never here: a page prints it in quotation marks.
+pt-BR:
+  activities:
+    actions:
+      extension_installed: "instalou %{record}"
+  extensions:
+    refusals:
+      install_owner: "Só o dono, na página do Brain, lê o catálogo na hora ou instala uma extensão."
+      install_unread: "Nada foi instalado: o Brain não conseguiu ler o catálogo agora, e sem a lista das retiradas ele não instala. Tente de novo daqui a pouco."
+      install_removed: "Nada foi instalado. %{words}"
+      install_unlisted: "Nada foi instalado: %{extension} não está mais no catálogo."
+      install_moved: "Nada foi instalado: o catálogo mudou esta extensão depois que você abriu a tela. Abra de novo e leia o que ela pede agora."
+      install_already: "%{extension} já está instalada."
+      install_folder_taken: "Nada foi instalado: já existe algo com o nome %{extension} na pasta de extensões do Brain, e ele não apaga o que não instalou."
+      install_busy: "Outra instalação está em andamento. Espere ela acabar e tente de novo."
+      install_missing: "Nada foi instalado: o repositório dela não entregou este commit. Ele pode ter sido apagado, movido ou fechado."
+      install_unreachable: "Nada foi instalado: o repositório dela não respondeu a tempo. Confira a conexão e tente de novo."
+      install_unreadable: "Nada foi instalado: o que o repositório mandou não é o commit fixado, inteiro."
+      install_too_large: "Nada foi instalado: o repositório mandou mais do que uma extensão pode ter."
+      install_folder: "Nada foi instalado: o commit fixado não tem a pasta que o catálogo diz."
+      install_digest: "Nada foi instalado: os arquivos não são os que o catálogo admitiu."
+      install_differs: "Nada foi instalado: o que a extensão diz de si não é o que o catálogo diz dela."
+      install_unfit: "Nada foi instalado. %{why}"
+  configurations:
+    privacy:
+      show:
+        purposes:
+          extensions:
+            package: "baixar uma extensão que você instalou"
+    extension_stores:
+      tabs:
+        label: "Partes de Extensões"
+        installed: "Instaladas"
+        store: "Loja"
+      origins:
+        catalog: "da comunidade"
+        local: "local, não listada"
+      show:
+        title: "Loja de extensões"
+        search: "Buscar"
+        search_label: "Buscar extensões"
+        search_placeholder: "buscar extensões…"
+        categories: "Categorias"
+        all: "Todas"
+        community: "Da comunidade"
+        officials: "Vêm com o Brain"
+        read_at: "catálogo lido em %{at}"
+        never_read: "catálogo ainda não lido"
+        read: "Ler o catálogo agora"
+        reading: "Lendo…"
+        unread: "O Brain ainda não leu o catálogo da comunidade, então não sabe o que há nele."
+        empty: "Na última leitura, o catálogo não tinha nenhuma extensão para mostrar. As que vêm com o Brain estão logo abaixo."
+        asking: "Ler o catálogo é um pedido ao GitHub, que vê o endereço da sua conexão, como qualquer site. Nada seu vai junto, e o pedido fica no registro de Privacidade."
+        nothing: "Nada da comunidade nesta categoria."
+        nothing_for: "Nada encontrado para “%{query}” na comunidade."
+        clear: "Limpar a busca"
+        about: "O catálogo é o repositório público BVLCQ/brain-extensions, no GitHub. Uma extensão entra nele quando passa na validação automática, sem que uma pessoa a aprove. O que cada cartão diz que ela pede é escrito pela validação, a partir do manifesto. O título e a descrição são de quem a fez."
+      read:
+        done:
+          zero: "Catálogo lido. Ainda não há nenhuma extensão nele."
+          one: "Catálogo lido: 1 extensão."
+          other: "Catálogo lido: %{count} extensões."
+        turned_off:
+          one: "O catálogo retirou %{titles}, que foi desligada."
+          other: "O catálogo retirou %{titles}, que foram desligadas."
+        errors:
+          offline: "O catálogo não respondeu na última tentativa. O que aparece aqui é da leitura anterior, se houve uma."
+          refused: "Na última tentativa, o Brain não deixou o pedido ao catálogo sair."
+          unreadable: "Na última tentativa, o catálogo respondeu algo que o Brain não entendeu. O que aparece aqui é da leitura anterior, se houve uma."
+          index: "Na última tentativa, veio a lista das extensões retiradas, mas não a das que há. O que aparece aqui é da leitura anterior, se houve uma."
+      asks:
+        reads: "lê %{what}"
+        nothing: "nada seu"
+        hosts: "rede: %{what}"
+        none: "nenhuma"
+        routines:
+          zero: "sem rotina"
+          one: "1 rotina"
+          other: "%{count} rotinas"
+        skills:
+          one: "1 skill"
+          other: "%{count} skills"
+        needs: "precisa de %{what}"
+      card:
+        line: "%{author} · v%{version} · %{category}"
+        asks: "Pede:"
+        install: "Instalar"
+        install_of: "Instalar %{title}"
+        installed: "Instalada · ver"
+        installed_of: "%{title} já está instalada: ver em Instaladas"
+        ships: "Vem com o Brain"
+        turn_on: "Ligar"
+      install:
+        title: "Instalar %{title} · v%{version} · da comunidade"
+        title_gone: "Instalar"
+        gone: "Esta extensão não está no catálogo, como o Brain o leu por último. Leia o catálogo de novo na Loja."
+        already: "Você já tem uma extensão com este nome."
+        whose: "De %{author}, no GitHub, e não do Brain."
+        pin: "commit %{sha} · digest %{digest}"
+        reads: "O que ela lê"
+        reads_nothing: "Nada seu."
+        reads_no_more: "Nada mais."
+        writes: "O que ela escreve"
+        writes_own: "Só registros dela, à parte dos seus. O catálogo não diz quais são."
+        network: "Rede"
+        network_none: "Nenhuma. Ela não se conecta a nada."
+        network_asked: "Instalar não abre a rede: ela só se conecta depois do seu “ok”, dado à parte, em Instaladas."
+        network_asked_key: "Instalar não abre a rede: ela só se conecta depois do seu “ok”, dado à parte, em Instaladas. Um destes endereços pede uma chave sua."
+        runs: "Rotinas e portas"
+        routines:
+          one: "1 rotina, no Auto-sync:"
+          other: "%{count} rotinas, no Auto-sync:"
+        routines_none: "Nenhuma rotina."
+        doors_none: "Nenhuma porta: extensões da comunidade não podem ter."
+        skills:
+          one: "1 skill, um texto que seus agentes seguem. Você pode lê-lo inteiro antes de ligar."
+          other: "%{count} skills, textos que seus agentes seguem. Você pode lê-los inteiros antes de ligar."
+        needs: "Precisa de: %{what}."
+        checks: "Ao instalar, o Brain lê o catálogo de novo, baixa do GitHub só este commit e confere que os arquivos são os que o catálogo admitiu e que pedem o que está escrito aqui. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
+        missing: "Ela precisa de %{what}, que não está instalada. Instale essa antes."
+        other_brain: "Ela não serve para esta versão do Brain."
+        submit: "Instalar"
+        submit_on: "Instalar e ligar"
+        submitting: "Instalando…"
+      installed:
+        "on": "%{title} instalada e ligada."
+        "off": "%{title} instalada, ainda desligada. Leia antes de ligar."

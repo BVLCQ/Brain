@@ -5875,7 +5875,7 @@ pt-BR:
         purpose: "Ligue só o que você usa. Ligar e desligar nunca apaga dados."
         create: "Criar com seu agente"
         others: "Da comunidade e locais"
-        others_empty: "Nada da comunidade ou local ainda. A loja de extensões chega numa próxima versão."
+        others_empty: "Nada da comunidade ou local ainda. O que a comunidade publicou está na Loja."
       card:
         kinds:
           official: "oficial"

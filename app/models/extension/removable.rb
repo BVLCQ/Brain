@@ -1,6 +1,6 @@
 # Removing an extension (N-07, spec/11 §5.6): refused while installed extensions depend on it, unless the owner removes
-# them with it ("remover os dois"), dependents first. Only the installed row goes, with its key and his yes to its network: the extension's records stay (R14),
-# and offering their export before removal is the Extensões screen's.
+# them with it ("remover os dois"), dependents first. The installed row goes, with its key and his yes to its network, and a package's folder once that is
+# told: the extension's records stay (R14), and offering their export before removal is the Extensões screen's (P7-06c).
 module Extension::Removable
   extend ActiveSupport::Concern
 
@@ -18,6 +18,8 @@ module Extension::Removable
       end
 
       installed(removal).each { it.uninstall(dependency: name, prov:, source:) }
+      packages = Brain::Extensions.registry.packages.keys & removal
+      ActiveRecord.after_all_transactions_commit { packages.each { Extension::Shelf.take_away(it) } }
       removal
     end
   end

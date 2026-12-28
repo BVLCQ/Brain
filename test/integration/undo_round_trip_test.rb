@@ -102,6 +102,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     "export_redone" => "test/models/export_test.rb", "export_refreshed" => "test/models/export/refresh_test.rb",
     **%w[ extension_record_moved extension_record_settled ].index_with { "test/models/extension_record_test.rb" },
     "extension_egress_allowed" => "test/models/extension/network_test.rb",
+    "extension_installed" => "test/models/extension/installation_test.rb",
     "focus_removed" => "test/integration/focus_remove_closed_test.rb",
     "harness_connected" => "test/models/harness/connectable_test.rb", "harness_scopes_changed" => "test/models/harness/connectable_test.rb"
   }.freeze

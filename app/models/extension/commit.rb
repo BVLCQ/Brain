@@ -1,0 +1,68 @@
+# The files of one folder of a public repository at one exact commit, asked for over git's own `https` protocol, through Outbound like
+# everything else (P7-06, R2, ADR-0030 item 46). No `git` runs, here or by it: Brain asks for that commit alone, reads the answer in
+# memory and takes out of it the texts of a package. So there is no checkout, hook, filter, submodule or link to follow, and no name of a
+# stranger's reaches the disk before it is one of a package's own (Declarative::Files::LAYOUT).
+#
+# What comes back is what was asked for or nothing: every object goes by the digest of its own content, from the commit down, so an
+# answer cut short, changed on the way or of another commit has no such commit in it.
+class Extension::Commit
+  PURPOSE = "extensions.package"
+  HOSTS = %w[ github.com ].freeze
+
+  # What it may take: bytes, and seconds for each wait and for the whole answer. A larger file than a package may have is not even sent.
+  MAX_BYTES = 32.megabytes
+  WAIT = 15
+  WHOLE = 60
+
+  Files = Brain::Extensions::Declarative::Files
+
+  def initialize(repo:, sha:, subdir:)
+    @repo, @sha, @subdir = repo, sha, subdir
+  end
+
+  # { "extension.yml" => text, … }, as they are in the commit, each a plain file of a package's layout. What they say is judged later.
+  def texts
+    @pack = Pack.new(Wire.pack(answer))
+    folder = @subdir.split("/").reduce(@pack.tree_of(@sha)) do |tree, part|
+      entry = @pack.entries(tree).find { |mode, name, _| mode == Pack::FOLDER && name == part }
+      entry ? entry.last : refuse(:install_folder)
+    end
+
+    @texts = {}
+    take(folder)
+    @texts
+  rescue Pack::TooLarge, Outbound::TooLarge
+    refuse :install_too_large
+  rescue Pack::Unreadable, Wire::Unreadable
+    refuse :install_unreadable
+  rescue Outbound::Overdue, *Outbound::NETWORK_ERRORS
+    refuse :install_unreachable
+  end
+
+  private
+    def answer
+      into = StringIO.new(+"".b)
+      response = Outbound.request(PURPOSE, "#{@repo}.git/git-upload-pack", method: :post, body: Wire.asking(@sha), payload_class: "none", headers: Wire::HEADERS, into:, limit: MAX_BYTES,
+        deadline: Process.clock_gettime(Process::CLOCK_MONOTONIC) + WHOLE, timeout: WAIT)
+      refuse :install_missing unless response.code == "200"
+
+      into.string
+    end
+
+    def take(tree, within = nil)
+      @pack.entries(tree).each do |mode, name, sha|
+        path = [ within, name ].compact.join("/")
+        refuse :package_link, file: path if mode == Pack::LINK
+        next take(sha, path) if mode == Pack::FOLDER && Files::FOLDERS.include?(path)
+
+        refuse :package_stray, file: path unless mode == Pack::FILE && Files::LAYOUT.match?(path) && !@texts.key?(path)
+        refuse :package_too_many, limit: Files::MAX_FILES if @texts.size == Files::MAX_FILES
+        @texts[path] = @pack.blob(sha) || refuse(:package_file_too_big, file: path, limit: Files::LIMITS.fetch(path, Files::MAX_FILE_BYTES) / 1.kilobyte)
+      end
+    end
+
+    def refuse(reason, **values)
+      values[:file] = Brain::Extensions::Declarative.quote(values[:file].dup.force_encoding(Encoding::UTF_8).scrub("?")) if values.key?(:file)
+      Brain::Extensions::Declarative.refuse(reason, **values)
+    end
+end

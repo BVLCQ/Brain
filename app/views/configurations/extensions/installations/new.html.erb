@@ -1,0 +1,67 @@
+<%# Installing one, over the store (the owner's pick A of `ext-instalar`, "Quatro quadros"): what it reads, what it writes, where it connects
+    and what it runs, from the catalog's entry, before anything of it comes. The form has back the commit and the digest shown here. %>
+<%= render template: "configurations/extension_stores/show" %>
+
+<%= render layout: "application/dialog", locals: { id: "extension-installation", width: "sm:max-w-3xl", back: settings_extension_store_path,
+  title: @card ? gate_line(Gate::Line.say("configurations.extension_stores.install.title", title: Gate::Line.theirs(@card.title), version: Gate::Line.id(@card.version))) : t("configurations.extension_stores.install.title_gone") } do %>
+  <% if @card.nil? %>
+    <div role="status" class="alert alert-soft alert-warning text-sm"><span><%= t("configurations.extension_stores.install.gone") %></span></div>
+    <%= render "application/dialog_actions", back: settings_extension_store_path %>
+  <% elsif @card.installed %>
+    <div role="status" class="alert alert-soft alert-success text-sm"><span><%= t("configurations.extension_stores.install.already") %></span></div>
+    <%= render "application/dialog_actions", back: settings_extension_store_path %>
+  <% else %>
+    <p class="text-sm"><%= theirs(@card.summary) %></p>
+    <p class="text-xs text-muted wrap-anywhere"><%= t("configurations.extension_stores.install.whose", author: @card.author) %>
+      <span class="font-mono" data-store-pin><%= t("configurations.extension_stores.install.pin", sha: @card.sha.first(12), digest: @card.digest.delete_prefix("sha256:").first(12)) %></span></p>
+
+    <div class="grid gap-3 sm:grid-cols-2" data-store-boxes>
+      <section class="rounded-box bg-base-200 p-3" data-store-box="reads">
+        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.reads") %></h3>
+        <ul class="flex flex-col gap-1 text-sm">
+          <% if @card.sensitive.any? %><li class="font-medium"><%= t("extensions.permissions.sensitive", scopes: Extension::Permissions.names_of(@card.sensitive)) %></li><% end %>
+          <li><%= @card.reads.any? ? t("extensions.permissions.reads", scopes: store_reads(@card.reads)) : t(@card.sensitive.any? ? "configurations.extension_stores.install.reads_no_more" : "configurations.extension_stores.install.reads_nothing") %></li>
+        </ul>
+      </section>
+      <section class="rounded-box bg-base-200 p-3" data-store-box="writes">
+        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.writes") %></h3>
+        <p class="text-sm"><%= t("configurations.extension_stores.install.writes_own") %></p>
+      </section>
+      <section class="rounded-box bg-base-200 p-3" data-store-box="network">
+        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.network") %></h3>
+        <% if @card.of("hosts").any? %>
+          <ul class="flex flex-col gap-1 text-sm">
+            <% @card.of("hosts").each do |host| %><li class="wrap-anywhere"><%= theirs(host) %></li><% end %>
+          </ul>
+          <p class="mt-1 text-xs text-muted"><%= t(@card.of("credential").any? ? "configurations.extension_stores.install.network_asked_key" : "configurations.extension_stores.install.network_asked") %></p>
+        <% else %>
+          <p class="text-sm"><%= t("configurations.extension_stores.install.network_none") %></p>
+        <% end %>
+      </section>
+      <section class="rounded-box bg-base-200 p-3" data-store-box="runs">
+        <h3 class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_stores.install.runs") %></h3>
+        <ul class="flex flex-col gap-1 text-sm">
+          <li><%= @card.of("routines").any? ? safe_join([ t("configurations.extension_stores.install.routines", count: @card.of("routines").size), " ", *@card.of("routines").map { theirs(it) } ]) : t("configurations.extension_stores.install.routines_none") %></li>
+          <li><%= t("configurations.extension_stores.install.doors_none") %></li>
+          <% if @card.of("skills").any? %><li data-store-skills><%= t("configurations.extension_stores.install.skills", count: @card.of("skills").size) %></li><% end %>
+        </ul>
+      </section>
+    </div>
+
+    <% if store_needs(@card) %><p class="text-sm"><%= t("configurations.extension_stores.install.needs", what: store_needs(@card)) %></p><% end %>
+    <p class="text-xs text-muted" data-store-checks><%= t("configurations.extension_stores.install.checks") %></p>
+
+    <% if @card.installable? %>
+      <%= form_with url: settings_extension_installation_path(@card.name), method: :post, class: "contents" do %>
+        <%= hidden_field_tag :sha, @card.sha, id: nil %>
+        <%= hidden_field_tag :digest, @card.digest, id: nil %>
+        <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? %>
+        <%= render "application/dialog_actions", back: settings_extension_store_path, command: "store-confirm", data: { turbo_submits_with: t("configurations.extension_stores.install.submitting") },
+          submit: t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit") %>
+      <% end %>
+    <% else %>
+      <div role="alert" class="alert alert-soft alert-warning text-sm" data-store-unfit><span><%= @card.fits_brain? ? t("configurations.extension_stores.install.missing", what: store_words(@card.missing)) : t("configurations.extension_stores.install.other_brain") %></span></div>
+      <%= render "application/dialog_actions", back: settings_extension_store_path %>
+    <% end %>
+  <% end %>
+<% end %>

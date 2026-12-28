@@ -71,6 +71,7 @@ module RoutePages
     "reviews/queues#show" => "the queue as the agent reads it, with the answered questions step 0 applies (spec/07 §4, `review.queue`): JSON for agents, which answers an HTML request 406; the owner reads Revisão",
     "people/resolutions#show" => "who a name is, as a command (spec/03 §5, `people.resolve`): JSON for agents, which answers an HTML request 406; the owner reads Pessoas",
     "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",
+    "configurations/extensions/installations#new" => "the dialog that installs an extension of the catalog (P7-06), open over Loja, which takes the keys while it is open; extension_store_test checks it with axe in both themes",
     "configurations/extensions/activations#new" => "the dialog that turns an extension on, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "configurations/extensions/deactivations#new" => "the dialog that turns an extension off, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "configurations/extensions/networks#show" => "the dialog of an extension's own network (P7-03b), open over Extensões, or over Modo desenvolvedor for a native's, which takes the keys while it is open; extensions_test checks it with axe in both themes",

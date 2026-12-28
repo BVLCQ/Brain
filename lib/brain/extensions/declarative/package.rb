@@ -63,11 +63,14 @@ module Brain
             new(folder, Files.read(dir, shipped: official), reserved, official, known)
           end
           private :new
+
+          # The fingerprint of a package's texts, by path: the catalog's own (R2).
+          def digest_of(texts) = "sha256:#{Digest::SHA256.hexdigest(texts.sort.flatten.map { "#{it.bytesize}:#{it}" }.join)}"
         end
 
         def initialize(folder, texts, reserved, official, known)
           @files, @official = texts, official
-          @digest = "sha256:#{Digest::SHA256.hexdigest(texts.sort.flatten.map { "#{it.bytesize}:#{it}" }.join)}"
+          @digest = self.class.digest_of(texts)
           document = StrictYaml.load(texts.fetch(MANIFEST) { refuse :package_manifest_missing }, file: MANIFEST)
           refuse :manifest_not_mapping unless document.is_a?(Hash)
 

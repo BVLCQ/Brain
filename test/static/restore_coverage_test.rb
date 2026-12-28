@@ -6,7 +6,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
   PLAN = Backup::Restore::Plan
 
   # The kind of opening (Backup::Restore::Side#openings) each event changes. By its start: every event of that record.
-  OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_removed extension_skills_accepted extension_reads_accepted ].index_with("extension"),
+  OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_installed extension_removed extension_skills_accepted extension_reads_accepted ].index_with("extension"),
     **%w[ extension_egress_ extension_credential_ ].index_with("network"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze

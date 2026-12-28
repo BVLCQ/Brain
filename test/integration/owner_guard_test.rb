@@ -94,6 +94,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "documents_doc_link_form" => { target: "PROC-0091" },
     "documents_doc_unlink_form" => -> { doc_link_sample.then { { target: "PROC-0091", ref: it.ref } } },
     "settings_panel" => { panel: "fornadas" },
+    "new_settings_extension_installation" => { extension_name: "processes" },
+    "settings_extension_installation" => { extension_name: "processes" },
     "new_settings_extension_activation" => { extension_name: "processes" },
     "settings_extension_activation" => { extension_name: "processes" },
     "new_settings_extension_deactivation" => { extension_name: "processes" },

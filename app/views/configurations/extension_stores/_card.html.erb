@@ -1,0 +1,23 @@
+<%# One extension of the catalog: whose it is, its version, what it says of itself, and what it asks for, which the catalog's validation wrote
+    from its manifest. %>
+<article id="store-<%= card.name %>" class="card card-sm border border-base-300 bg-base-100 data-selected:bg-base-200" data-store-card="<%= card.name %>"
+  data-navigable-list-target="item" tabindex="-1" aria-labelledby="store-<%= card.name %>-title">
+  <div class="card-body gap-2">
+    <div class="flex items-start gap-2">
+      <h3 id="store-<%= card.name %>-title" class="min-w-0 flex-1 font-semibold"><%= theirs(card.title) %></h3>
+      <span class="badge badge-sm badge-ghost"><%= t("configurations.extension_stores.origins.catalog") %></span>
+    </div>
+    <p class="grow-0 text-xs text-muted"><%= t("configurations.extension_stores.card.line", author: card.author, version: card.version, category: t(card.category, scope: "extensions.categories")) %></p>
+    <p class="text-sm"><%= theirs(card.summary) %></p>
+    <p class="grow-0 text-xs" data-store-asks><span class="text-muted"><%= t("configurations.extension_stores.card.asks") %></span> <%= store_asks(card) %></p>
+    <div class="card-actions mt-1 items-center">
+      <% if card.installed %>
+        <%= link_to t("configurations.extension_stores.card.installed"), settings_extensions_path(anchor: "extension-#{card.name}"), class: "btn btn-sm btn-ghost", data: { command: "store-open" },
+          aria: { label: t("configurations.extension_stores.card.installed_of", title: card.title) } %>
+      <% else %>
+        <%= link_to t("configurations.extension_stores.card.install"), new_settings_extension_installation_path(card.name), class: "btn btn-sm btn-primary", data: { command: "store-install" },
+          aria: { label: t("configurations.extension_stores.card.install_of", title: card.title) } %>
+      <% end %>
+    </div>
+  </div>
+</article>

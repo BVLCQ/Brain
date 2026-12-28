@@ -23,6 +23,18 @@ module Extension::Catalog::Index
       raise Extension::Catalog::Unreadable, "not JSON"
     end
 
+    # Whether an entry says of a package what the package says of itself, all he read before his press. A kind of thing it asks for that
+    # the entry does not have is asked for by nobody he told.
+    def says?(entry, package)
+      manifest = package.manifest
+      asks = { "reads" => manifest.reads, "hosts" => manifest.egress, "credential" => [ manifest.credential ].compact, "routines" => manifest.routines.map { it["name"] },
+        "requires" => manifest.requires.keys, "requires_capability" => manifest.requires_capability, "skills" => package.skills.map(&:name) }
+
+      entry.slice("name", "version", "title", "summary", "category", "requires_brain") == { "name" => manifest.name, "version" => manifest.version, "title" => manifest.title,
+        "summary" => manifest.summary, "category" => manifest.category || "other", "requires_brain" => manifest.requires_brain } &&
+        asks.all? { |kind, words| Array(entry["asks"][kind]).sort == words.sort }
+    end
+
     private
       def sound?(entry)
         entry.is_a?(Hash) && SHAPES.all? { |field, shape| entry[field].is_a?(String) && shape.match?(entry[field]) } && LINES.all? { line?(entry[it]) } && asks?(entry["asks"])

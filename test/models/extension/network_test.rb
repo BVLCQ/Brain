@@ -137,6 +137,8 @@ class Extension::NetworkTest < ActiveSupport::TestCase
       acting_as(:owner) { extension.remove }
       assert_equal [ kept ], Credential.all.to_a
 
+      write_connected
+      read_packages
       turn_on_package
       assert_equal "asked", Extension.find_by!(name: "pedidos_demo").network_state
     end

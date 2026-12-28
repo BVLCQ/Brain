@@ -27,7 +27,11 @@
 #   (Outbound::Address);
 #
 # - `extensions.catalog` (P7-05, R15): the public catalog's one host (Extension::Catalog::Source), over `https`, or on this machine at the
-#   very port a test catalog is at, and only while an extension that is not Brain's is switched on, or was turned off by its list. With none, nothing leaves (R4).
+#   very port a test catalog is at, and only while an extension that is not Brain's is switched on, or was turned off by its list. With none, nothing leaves (R4)
+#   but by his own press in the store (P7-06);
+#
+# - `extensions.package` (P7-06, R2): the files of a package he is installing, from the repository's own host (Extension::Commit::HOSTS), over
+#   `https` on its own port, and only in his voice: no agent, routine or schedule has one. This machine is no way round it.
 #
 # Any other purpose stays closed until the task that builds its flow adds its rule here.
 class Outbound::Policy
@@ -42,13 +46,13 @@ class Outbound::Policy
 
   INSTALLS = %w[ install.runtime ].freeze
 
-  CATALOG = "extensions.catalog"
+  CATALOG, PACKAGE = "extensions.catalog", "extensions.package"
 
   # Purposes that only ever reach this machine.
   LOCAL_ONLY = %w[ memory.server ].freeze
 
   # Purposes that leave the machine over `https` only, even to a private local network.
-  HTTPS_ONLY = ([ "memory.decider", CATALOG ] + UPDATES + INSTALLS).freeze
+  HTTPS_ONLY = ([ "memory.decider", CATALOG, PACKAGE ] + UPDATES + INSTALLS).freeze
 
   # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals). The demo makes none, to this machine
   # either: the owner's memory server and LM Studio answer there.
@@ -57,8 +61,8 @@ class Outbound::Policy
       :demo
     elsif Outbound::EXTENSION_PURPOSE.match?(purpose)
       extension_refusal(purpose, destination)
-    elsif destination.local? && INSTALLS.include?(purpose)
-      # An installer never comes from this machine: a redirect to loopback is refused.
+    elsif destination.local? && [ *INSTALLS, PACKAGE ].include?(purpose)
+      # An installer never comes from this machine, nor does a package's download: a redirect to loopback is refused.
       :purpose_off
     elsif destination.local? && UPDATES.include?(purpose)
       # Loopback is not a way round the feed: only the feed itself may be there, so a redirect cannot reach Brain's other services.
@@ -83,7 +87,8 @@ class Outbound::Policy
     when "memory.models_catalog" then MEMORY_SLOTS.values.any? { slot_open?(it) }
     when *DOORS.keys then DoorSetting.find_by(door: DOORS.fetch(purpose))&.open? || false
     when *UPDATES, *INSTALLS then true
-    when CATALOG then Extension::Catalog.wanted?
+    when CATALOG then Extension::Catalog.wanted? || Current.voice == "owner"
+    when PACKAGE then Current.voice == "owner"
     else false
     end
   end
@@ -114,6 +119,8 @@ class Outbound::Policy
         Memory::Runtime::Installer.hosts.include?(destination.host)
       elsif purpose == CATALOG
         Extension::Catalog::Source.at?(destination.uri)
+      elsif purpose == PACKAGE
+        Extension::Commit::HOSTS.include?(destination.host) && destination.uri.port == URI::HTTPS.default_port
       else
         true
       end

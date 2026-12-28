@@ -67,6 +67,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Whether Brain opens at login, and the wizard's check of the computer, are his at the screen as well (P8-04f, ADR-0031): the
   # first changes the computer, and both speak of one that an agent elsewhere cannot see.
   # So is an extension's own network, with its key (P7-03b, ADR-0030 item 31): a skill of the package may be what asks the agent.
+  # So are installing an extension and reading the catalog for it (P7-06): what a stranger wrote comes in by his own press on what he read.
   # So is the folder a goal's exports go to (P6-04): an agent names no folder of his computer.
   # So is the temporary copy of his Brain 2 that an import kept (P9-01d): an agent neither reads where it is nor takes it away.
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
@@ -75,6 +76,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy configurations/imports#create configurations/import_keys#create configurations/import_copies#destroy
+    configurations/extension_store_readings#create configurations/extensions/installations#create
     configurations/extensions/networks#create configurations/extensions/networks#destroy configurations/extensions/credentials#update configurations/extensions/credentials#destroy
     documents/rereadings#create documents/reveals#create configurations/uninstalls#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create

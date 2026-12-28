@@ -699,7 +699,7 @@ Official extensions ship in the release and update with it.
   `index.json` on the branch `index`, which the catalog makes of its entries and the store shows (P7-06). Once a day, looked at every
   5 minutes so that a day the computer slept through is made up for, and again 3 hours after a failure of either file; Auto-sync's step 9 looks too.
   Only while an extension of others that is a package (§7) is on, or one he has is off because the list names it. With neither,
-  nothing is asked (R4). The request names none of his extensions, nor Brain's version. That it is made does tell GitHub, and who
+  nothing is asked (R4), but when he presses **Ler o catálogo agora** or installs one in the store: both files, then. The request names none of his extensions, nor Brain's version. That it is made does tell GitHub, and who
   watches the network, that this address runs Brain and has a package of others, or had one that the list turned off.
 - **Why not this repository:** Brain's pull requests go through the owner's private Forgejo (A-11), which outside
   contributors cannot reach.
@@ -714,9 +714,22 @@ Official extensions ship in the release and update with it.
   by category: each one's switch, state, chain, doors' consent, pending Revisão items and errors, every error with
   the control that fixes it: Tentar de novo, Saúde or Atualização), the dialogs that show first what turning one on
   (pick A of `ext-cadeia`) or off (pick B of `ext-desligar`) does when it does more than switch that one, developer
-  mode's switch (§8), **Ver a rede** on the card of an extension with hosts of its own (P7-03b: a dialog with the hosts, his typed yes and the key), the catalog with search and categories, install from the catalog at the pinned commit, install of a declarative
-  extension from a local folder or Git URL (marked "local, não listada"), update to a new pin, and remove. Official
-  extensions appear in the store but install from the release.
+  mode's switch (§8), **Ver a rede** on the card of an extension with hosts of its own (P7-03b: a dialog with the hosts, his typed yes and the key), and **Loja**. Install of a declarative
+  extension from a local folder or Git URL (P7-06b), and update to a new pin and removal with an export (P7-06c), come after.
+- **Loja** (P7-06; the owner's pick A of `ext-loja`, "Cartões com capacidades"; `/configuracoes/extensoes/loja`): the catalog's extensions as the index was last read, and when; then
+  the officials, which ship with Brain and are only turned on. Search and one category at a time. A card has the author's words in quotation
+  marks, the author's login, the version and what it asks for, as the validator wrote it. An entry by the name of an official or a native extension is not shown. Opening the page asks nothing of the network: with nothing
+  read yet, it says so and offers the press that reads.
+- **Installing** (P7-06; pick A of `ext-instalar`, "Quatro quadros"; [ADR-0030](../adr/0030-the-declarative-package.md) items 46 to 48) is the owner's act, in person: no agent, with his words or not, and no run.
+  1. The dialog says what it reads, writes, connects to and runs, and its commit and digest, before anything of it comes.
+  2. The press has back that commit and digest. Brain reads the catalog again, the removed list first: with either file unread, or the entry changed, gone or removed, nothing is installed.
+  3. Brain asks the repository for that commit alone, over git's own `https` protocol through `Outbound` (`extensions.package`). It runs no `git` and checks nothing out: it reads the pack in
+     memory, each object by its digest, and takes only plain files of the package's layout (§7). A redirect, a link, a program, a submodule, more than 32 MB or 60 seconds ends it.
+  4. The files' digest must be the pinned one, the package passes the judge of every start (§7) and holds together with what is loaded, and it says of itself what the entry says of it: words, version, reads, hosts, key, routines, needs and skills.
+  5. It is written whole beside the packages' folder, and takes its place by one rename, last in the transaction of its row and event. One that dies after it leaves a folder with no row, off; pressing again takes it as it is. One install at a time.
+  6. It comes off. When nothing is left for him to answer, the same press turns it on, with the reads he was shown; with a skill, the dialog that has its text whole follows. Its network stays closed until his typed yes (§6, R4).
+  - **Desfazer** takes the row and the folder away. Records it wrote stay.
+  - The page's process has it at once. The process that runs the jobs reads packages at a start, so Brain starts again by itself within 5 minutes, once, when nothing is at work and no update is running.
 
 ## 10. The agent kit
 

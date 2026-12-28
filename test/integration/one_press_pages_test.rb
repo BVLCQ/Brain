@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/catalog_read"
 require_relative "../support/one_press"
 require_relative "../support/route_pages"
 require_relative "../support/package_fixtures"
@@ -6,7 +7,7 @@ require_relative "../support/package_fixtures"
 # Wherever he decides with one press, and not only in a dialog, what somebody else wrote is told from Brain's words (#72):
 # an agent's reason, padded until it wraps, read "Se aceitar: nada muda" right above Aceitar.
 class OnePressPagesTest < ActionDispatch::IntegrationTest
-  include GateLines, McpCalls, CatalogSamples, PackageFixtures
+  include GateLines, McpCalls, CatalogSamples, PackageFixtures, CatalogRead
 
   PROV = { prov: "observado", source: "SRC-0901" }.freeze
   # Texts kept and shown on no page, or only in an open form's own field.
@@ -209,6 +210,8 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
         Original.all.map { document_path(it, aba: "resumo") } + [ edit_task_path(tasks(:forno)), new_progress_declaration_path(goals(:sem_sustos).code), "/portfolio/OPP-0091",
           "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001", "/pedidos_demo?coluna=0", settings_extension_network_path("pedidos_demo"), "/relatorios/REL-0001",
           -> { write_screens(screens: PackageFixtures::TIMELINE) && read_packages && "/pedidos_demo/PED-0001" },
+          -> { catalog_has(title: hostile("store.title"), summary: hostile("store.summary"), asks: %w[ reads hosts routines skills requires ].index_with { [ hostile("store.#{it}") ] }) && settings_extension_store_path },
+          new_settings_extension_installation_path("encomendas_demo"),
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },

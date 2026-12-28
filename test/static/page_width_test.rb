@@ -21,6 +21,7 @@ class PageWidthTest < ActiveSupport::TestCase
     app/views/styleguides/show.html.erb
     app/views/exports/page.html.erb
     app/views/configurations/extensions/deactivations/new.html.erb
+    app/views/configurations/extensions/installations/new.html.erb
   ].freeze
   PAGE_CAP = /(?<![\w-])(?:[\w-]+:)*max-w-(?:[3-7]xl|screen(?:-[\w]+)?)(?![\w-])/
 

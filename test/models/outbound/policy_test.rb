@@ -10,8 +10,8 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
   test "lets every purpose reach loopback, whatever the settings" do
     MemorySetup.create!(mode: "none")
 
-    # The feeds and the installers have rules of their own for this machine (UpdatePolicyTest, Extension::CatalogTest).
-    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS - [ Outbound::Policy::CATALOG ]).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
+    # The feeds and the installers have rules of their own for this machine (UpdatePolicyTest, Extension::CatalogTest, StoreTest).
+    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS - [ Outbound::Policy::CATALOG, Outbound::Policy::PACKAGE ]).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
   end
 
   test "refuses every purpose to a remote host with no settings saved" do
@@ -149,6 +149,17 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     assert_equal :purpose_off, policy.refusal_for("install.runtime", Outbound::Destination.new(URI("https://download.docker.com/linux")))
     assert_equal :purpose_off, policy.refusal_for("install.runtime", LOOPBACK), "an installer never comes from this machine"
     assert_equal :purpose_off, policy.refusal_for("install.runtime", Outbound::Destination.new(URI("https://localhost/install.sh")))
+  end
+
+  test "takes a package from the repositories' host alone, over https on its own port, and only for him" do
+    package = ->(address) { policy.refusal_for("extensions.package", Outbound::Destination.new(URI(address))) }
+
+    assert_equal :purpose_off, package.("https://github.com/padaria-demo/encomendas.git/git-upload-pack")
+    acting_as(:owner) do
+      assert_nil package.("https://github.com/padaria-demo/encomendas.git/git-upload-pack")
+      %w[ https://github.com:8443/ https://codeload.github.com/ https://github.com.forno-demo.com/ https://localhost/ http://localhost:3000/ ].each { assert_equal :purpose_off, package.(it), it }
+      assert_equal :https_required, package.("http://github.com/")
+    end
   end
 
   test "reads the settings afresh for each policy" do

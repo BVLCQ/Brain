@@ -7,9 +7,10 @@
 class Extension::InstalledList
   # `immediate` says whether its switch acts at once, or opens the dialog that shows first what turning it on or off
   # does (`ext-cadeia`, `ext-desligar`). `doubts` are what the lint guessed at in one he has already, on or off. `network` is where his yes to its
-  # own hosts stands (`allowed`, `changed` or `asked`), or nil with none, or before it was ever turned on.
+  # own hosts stands (`allowed`, `changed` or `asked`), or nil with none, or before it was ever turned on. `origin` is where a package came
+  # from, `catalog` or `local`, and nil for an official.
   Card = Data.define(:name, :title, :summary, :category, :kind, :on, :turned_off_with, :requires, :enhances, :dependents,
-    :doors, :errors, :doubts, :waiting, :immediate, :skills, :network) do
+    :doors, :errors, :doubts, :waiting, :immediate, :skills, :network, :origin) do
     def official?
       kind == "official"
     end
@@ -63,7 +64,7 @@ class Extension::InstalledList
         dependents: links(@manifests.values.select { it.requires.key?(name) }.map(&:name)),
         doors: doors.select { it.extension == name }, errors: errors_of(name, manifest, row), doubts: doubts_of(name), waiting: waiting[name].to_i,
         immediate: @on.include?(name) ? Extension::Deactivation.new(name, queue:).immediate? : Extension::Activation.new(name).immediate?,
-        skills: (Extension::Permissions.new([ manifest ]).skills if manifest), network: row&.network_state)
+        skills: (Extension::Permissions.new([ manifest ]).skills if manifest), network: row&.network_state, origin: (row&.source == "catalog" ? "catalog" : "local" if kind_of(name, row) == "declarative"))
     end
 
     def title_of(name)

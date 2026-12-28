@@ -1,0 +1,6 @@
+<%# The parts of Extensões, as the owner's picks number them. Criar com seu agente is P7-04's, and developer mode has its card. %>
+<nav class="tabs tabs-border flex-wrap" aria-label="<%= t("configurations.extension_stores.tabs.label") %>">
+  <% { installed: [ settings_extensions_path, "i" ], store: [ settings_extension_store_path, "l" ] }.each do |tab, (path, key)| %>
+    <%= hotkey_link_to t(tab, scope: "configurations.extension_stores.tabs"), path, key:, class: class_names("tab", "tab-active": here == tab, "text-muted": here != tab), aria: { current: ("page" if here == tab) } %>
+  <% end %>
+</nav>

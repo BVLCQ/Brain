@@ -1,0 +1,68 @@
+<%# Loja (P7-06; the owner's pick A of `ext-loja`, "Cartões com capacidades"): the search and the categories, the catalog's extensions as it
+    was last read, then those that ship with Brain. j/k walk the cards and ↵ presses the focused card's control. What the catalog says
+    of an extension is its author's word, and stands marked. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t("configurations.extensions.index.title"), purpose: t("configurations.extensions.index.purpose") %>
+<%= render "configurations/extensions/tabs", here: :store %>
+<%= render "configurations/extensions/suspended", names: @running, link: true %>
+
+<div class="flex flex-col gap-2">
+  <%= form_with url: settings_extension_store_path, method: :get, class: "join w-full max-w-md", role: "search" do |form| %>
+    <%= form.hidden_field :categoria, value: @store.category, id: nil if @store.category %>
+    <%= form.search_field :q, value: @store.query, id: "store-search", class: "input input-sm join-item min-w-0 flex-1", placeholder: t(".search_placeholder"), aria: { label: t(".search_label") } %>
+    <%= form.button t(".search"), name: nil, class: "btn btn-sm join-item", data: { command: "store-search" } %>
+  <% end %>
+  <nav class="flex flex-wrap gap-1" aria-label="<%= t(".categories") %>">
+    <% [ nil, *@store.categories ].each do |category| %>
+      <% here = category == @store.category %>
+      <%= link_to category ? t(category, scope: "extensions.categories") : t(".all"), settings_extension_store_path({ q: @store.query.presence, categoria: category }.compact),
+        class: class_names("badge", here ? "badge-primary" : "badge-ghost"), aria: { current: ("true" if here) }, data: { store_category: category || "all" } %>
+    <% end %>
+  </nav>
+</div>
+
+<div class="flex flex-col gap-5" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+  data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+  <section aria-labelledby="store-community" data-store="community">
+    <div class="mb-1 flex flex-wrap items-center gap-2">
+      <h2 id="store-community" class="text-xs uppercase tracking-wider text-muted"><%= t(".community") %></h2>
+      <span class="min-w-0 flex-1 text-xs text-muted max-sm:order-last max-sm:basis-full" data-store-read><%= @store.read_at ? t(".read_at", at: settings_time(@store.read_at)) : t(".never_read") %></span>
+      <%= render "configurations/extension_stores/read" if @store.community.any? || @store.filtered? %>
+    </div>
+    <% if @store.error %>
+      <div role="status" class="alert alert-soft alert-warning mb-3 text-sm" data-store-error="<%= @store.error %>"><span><%= t(@store.error, scope: "configurations.extension_stores.read.errors") %></span></div>
+    <% end %>
+    <% if @store.community.any? %>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <%= render partial: "configurations/extension_stores/card", collection: @store.community %>
+      </div>
+    <% elsif !@store.filtered? || @store.empty? %>
+      <div class="card border border-base-300 bg-base-100" data-store-empty="<%= @store.read_at ? "read" : "unread" %>">
+        <div class="card-body items-start gap-3 p-4 text-sm">
+          <p><%= @store.read_at ? t(".empty") : t(".unread") %></p>
+          <p class="text-muted"><%= t(".asking") %></p>
+          <%= render "configurations/extension_stores/read" unless @store.filtered? %>
+        </div>
+      </div>
+    <% end %>
+    <% if @store.nothing? || (@store.community.none? && @store.filtered? && !@store.empty?) %>
+      <div class="card mt-3 border border-base-300 bg-base-100" data-store-nothing>
+        <div class="card-body items-start gap-2 p-4 text-sm">
+          <p><%= @store.query.present? ? t(".nothing_for", query: @store.query) : t(".nothing") %></p>
+          <%= link_to t(".clear"), settings_extension_store_path, class: "link" %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+
+  <% if @store.officials.any? %>
+    <section aria-labelledby="store-officials" data-store="officials">
+      <h2 id="store-officials" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t(".officials") %></h2>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <%= render partial: "configurations/extension_stores/official", collection: @store.officials, as: :card %>
+      </div>
+    </section>
+  <% end %>
+</div>
+
+<p class="max-w-prose text-sm text-muted"><%= t(".about") %></p>

@@ -168,7 +168,7 @@ and the usage fold do:
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
   - installs: `install.runtime`;
-  - extensions: `extensions.catalog` (the catalog and its removed list) and `extension.<name>` (an
+  - extensions: `extensions.catalog` (the catalog and its removed list), `extensions.package` (the files of a package he installs) and `extension.<name>` (an
     extension's own declared `https` hosts, after the owner's typed consent; [`11`](11-extensions.md) §4 and §6, R4).
 - The current settings decide whether a purpose is allowed **before** any byte leaves. Loopback destinations
   (Hindsight, LM Studio, a local decider) are classified `local`.
@@ -180,7 +180,7 @@ and the usage fold do:
     `::1`, and IPv4 written as IPv6) are `local`; every other host is `remote`, a private local network included.
     Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,
     link-local, `fc00::/7`, `*.local`); anything else needs `https`.
-  - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes, but for an installer's, a release's, the catalog's and an extension's own purpose. A `remote` one
+  - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes, but for an installer's, a release's, the catalog's, a package's and an extension's own purpose. A `remote` one
     goes only when its setting is on: a memory slot needs memory on and the owner's choice of that slot (the choice is the consent, P-10)
     ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
     `door.github` is gone with the feedback door (P-07). `memory.server` never goes to a remote host, in any mode and whatever
@@ -188,7 +188,8 @@ and the usage fold do:
     own rule. `install.runtime` (P5-01) reaches only the memory runtime's pinned installers' hosts
     (`Memory::Runtime::Installer`), over `https`, never loopback, with no setting: the owner starts the install, and
     each file is checked against its pin before anything runs it. `extensions.catalog` (P7-05) reaches only the catalog's own host, over `https`, or a test
-    catalog's on this machine, and only while there is a package it could turn off or let on ([`11`](11-extensions.md) §9). Every other purpose stays closed until the task that
+    catalog's on this machine, and only while there is a package it could turn off or let on, or by his own press in the store ([`11`](11-extensions.md) §9).
+    `extensions.package` (P7-06) reaches only `github.com`, over `https` on its own port, and only in the owner's voice. Every other purpose stays closed until the task that
     builds its flow adds its rule.
   - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
     `outbound`, or its own when it declares `egress`, and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,

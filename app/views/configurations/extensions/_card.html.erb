@@ -11,6 +11,9 @@
 
     <div class="flex flex-wrap gap-1">
       <span class="badge badge-sm badge-ghost"><%= t(card.kind, scope: "configurations.extensions.card.kinds") %></span>
+      <% if card.origin %>
+        <span class="badge badge-sm badge-ghost" data-extension-origin="<%= card.origin %>"><%= t(card.origin, scope: "configurations.extension_stores.origins") %></span>
+      <% end %>
       <% if card.on %>
         <span class="badge badge-sm badge-soft badge-success" data-extension-state="on"><%= t("configurations.extensions.card.on") %></span>
       <% elsif card.turned_off_with %>

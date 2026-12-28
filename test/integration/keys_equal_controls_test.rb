@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/catalog_read"
 
 # Every action has a key (E-02, docs/design/keyboard.md §5, test 2), asked of the markup of every page there is: RoutePages' list
 # from the routes, the page with the control of each command that writes (CommandControls), and each form the browser's sweep
@@ -7,12 +8,13 @@ require "test_helper"
 # allowlist or in GESTURES, with its reason. A link that only goes to another page is not counted: Tab reaches it, and nothing here
 # says it has no key. What a key does in the browser is KeyboardTest's.
 class KeysEqualControlsTest < ActionDispatch::IntegrationTest
-  include CommandControls
+  include CommandControls, CatalogRead
 
   ALLOWLIST = Rails.root.join("test/system/keyboard_allowlist.yml")
 
   # The forms no command's control opens: an extension's switch, which is no command (P3-16b), and a source's edit.
   FORMS = {
+    "configurations/extensions/installations#new" => -> { new_settings_extension_installation_path(catalog_has["name"]) },
     "configurations/extensions/activations#new" => -> { new_settings_extension_activation_path("slack") },
     "configurations/extensions/deactivations#new" => -> { new_settings_extension_deactivation_path("processes") },
     "configurations/source_entries#edit" => -> { edit_settings_source_entry_path(acting_as(:owner) { slack_source }) }

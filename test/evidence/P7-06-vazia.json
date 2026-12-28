@@ -1,0 +1,38 @@
+{
+  "name": "P7-06-vazia",
+  "description": "Loja with the catalog read and empty, as the real one is today: it says so, when it was read, and has the extensions that ship with Brain below.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset; rm -f storage/update/extensions-*.json; put a test catalog on this machine, never the real one: a folder with main/removed.yaml (\"format: 1\", \"removed: []\") and index/index.json with no entry, served by python3 -m http.server 3303 --bind 127.0.0.1 from it; start the server with BRAIN_CATALOG_URL=http://127.0.0.1:3303. Do not press Instalar in the dialog: it would ask GitHub for a repository that is not there.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/extensoes/loja"
+    },
+    {
+      "click": "[data-command=store-read]"
+    },
+    {
+      "wait_for": "[data-store-empty=read]"
+    },
+    {
+      "expect_text": "Catálogo lido. Ainda não há nenhuma extensão nele."
+    },
+    {
+      "wait_for": "[data-command=store-read]:not([disabled])"
+    },
+    {
+      "expect_text": "o catálogo não tinha nenhuma extensão"
+    },
+    {
+      "screenshot": "p7-06-vazia"
+    }
+  ]
+}

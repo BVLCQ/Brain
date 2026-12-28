@@ -213,8 +213,13 @@ Rails.application.routes.draw do
     # Native local extensions (N-06, spec/11 §8), on Modo desenvolvedor: turning one on (after its check) and off.
     resources :native_extensions, only: %i[ create destroy ], path: "extensoes/modo-desenvolvedor/nativas", param: :name,
       constraints: { name: /[a-z][a-z0-9_]{1,39}/ }
+    # The store (N-04, P7-06): what the catalog has, and his press that reads it now.
+    resource :extension_store, only: :show, path: "extensoes/loja" do
+      resource :reading, only: :create, path: "leitura", controller: "extension_store_readings"
+    end
     resources :extensions, only: :index, path: "extensoes", param: :name, constraints: { name: /[a-z][a-z0-9_]{1,39}/ } do
       scope module: :extensions do
+        resource :installation, only: %i[ new create ], path: "instalar", path_names: { new: "confirmar" }
         resource :activation, only: %i[ new create ], path: "ligar", path_names: { new: "confirmar" }
         resource :deactivation, only: %i[ new create ], path: "desligar", path_names: { new: "confirmar" }
         # Its own hosts, his typed yes to them, and its key (R4, R8).

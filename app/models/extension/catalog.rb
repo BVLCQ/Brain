@@ -37,6 +37,15 @@ module Extension::Catalog
       Current.set(presence: "system") { turn_off_removed + (wanted? && due? ? look : []) }
     end
 
+    # The store's press (P7-06): both files now, whatever the day, by him alone. What the list turns off goes off as at any look, by the
+    # catalog's word. Answers the names that went off; `error` says what was not read.
+    def read_now
+      raise Brain::Error::ForbiddenPresence, I18n.t("extensions.refusals.install_owner") unless Current.voice == "owner"
+
+      Demo.refuse_inside
+      look
+    end
+
     # Of these extensions, those the last good list removed, each with the catalog's reason, or nil when it gave none that can be
     # shown. Never an official, which leaves by a release of Brain's, nor a native, which nobody distributes.
     def removed_among(names)
@@ -61,8 +70,15 @@ module Extension::Catalog
     def read_at = time(state.read["checked_at"])
     def error = state.read["error"]
 
-    # What the index has, as it was last read (Index).
-    def entries = Array(index.read["entries"])
+    # What the index has, as it was last read (Index), but for what the list has removed since.
+    def entries = removals.then { |removed| Array(index.read["entries"]).reject { removed.key?(it["name"]) } }
+    def entry(name) = entries.find { it["name"] == name }
+    def index_read_at = time(index.read["read_at"])
+
+    # A name on the list is installed by nobody, whether or not he had it.
+    def refuse_listed(name)
+      raise Brain::Extensions::Refused.new(:install_removed, field: "name", extension: name, words: words(removals[name])) if removals.key?(name)
+    end
 
     private
       def packages = Extension.where(kind: "declarative")
@@ -82,7 +98,7 @@ module Extension::Catalog
 
       # The list first, by itself: nothing about the index keeps an extension from going off.
       def look
-        read_list ? turn_off_removed.tap { read_index } : []
+        read_list ? Current.set(presence: "system") { turn_off_removed }.tap { read_index } : []
       end
 
       def read_list
