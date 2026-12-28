@@ -6,6 +6,8 @@ module OpportunityDrive
 
     # An opportunity, and the digest of what an agent that relays him showed him.
     ASKED = { code: { type: :string, max: 20, required: true, input: :hidden }, digest: { type: :string, max: 64, input: :none } }.freeze
+    # The same, with one of its documents.
+    COPY = { **ASKED, original: { type: :string, max: 20, required: true, input: :hidden } }.freeze
 
     def self.register_points(ext)
       ext.command "opportunity_drive.show", summary: "opportunity_drive.commands.show", kind: "read", with: "OpportunityDrive::ShowFolders", path: "/opportunity_drive/show",
@@ -21,6 +23,10 @@ module OpportunityDrive
         with: "OpportunityDrive::SyncPage", path: "/opportunity_drive/page_sync", params: ASKED, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.page_remove", summary: "opportunity_drive.commands.page_remove", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.page_make",
         with: "OpportunityDrive::RemovePage", path: "/opportunity_drive/page_remove", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.copy_make", summary: "opportunity_drive.commands.copy_make", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.copy_remove",
+        with: "OpportunityDrive::MakeCopy", path: "/opportunity_drive/copy_make", params: COPY, example: { code: "OPP-0091", original: "SRC-0902" }, ui: true
+      ext.command "opportunity_drive.copy_remove", summary: "opportunity_drive.commands.copy_remove", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.copy_make",
+        with: "OpportunityDrive::RemoveCopy", path: "/opportunity_drive/copy_remove", params: COPY, example: { code: "OPP-0091", original: "SRC-0902" }, ui: true
       ext.command "opportunity_drive.root", summary: "opportunity_drive.commands.root", kind: "owner_act", in_person: true, inverse: "events.undo",
         with: "OpportunityDrive::ChooseRoot", path: "/opportunity_drive/root", params: { folder: { type: :string, max: 500, required: true } },
         example: { folder: "https://drive.google.com/drive/folders/pasta-da-padaria-demo" }, ui: true

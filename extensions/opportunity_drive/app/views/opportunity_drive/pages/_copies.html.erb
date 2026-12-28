@@ -1,0 +1,47 @@
+<%# The Fontes of an opportunity's folder: each document of its, whether a copy is there, why one does not go up, the button that opens its gate, and the way back of the one Brain made. %>
+<% if copies.any? %>
+  <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-copies="<%= copies.state || "known" %>">
+    <p class="font-medium"><%= t("opportunity_drive.page.copies.title") %>
+      <% if copies.url %><%= link_to t("opportunity_drive.page.actions.open"), copies.url, class: "link font-normal", target: "_blank", rel: "noopener noreferrer", aria: { label: t("opportunity_drive.page.actions.open_shelf", code: copies.code) } %><% end %></p>
+    <p class="text-muted"><%= t("opportunity_drive.page.copies.text") %></p>
+    <% if copies.state %><p data-copies-note><%= t(copies.state, scope: "opportunity_drive.page.copies.notes") %></p><% end %>
+    <% if copies.all.any? %>
+      <ul class="flex w-full flex-col divide-y divide-base-300">
+        <% copies.all.each do |copy| %>
+          <% whose = { original: copy.original, code: copies.code } %>
+          <li class="flex flex-col items-start gap-2 py-2" data-copy="<%= copy.original %>" data-copy-state="<%= copy.unsure ? "unsure" : copy.state %>">
+            <p class="max-w-full break-words"><%= record_code copy.original %> <%= copy.label %>
+              <% if copy.url %><%= link_to t("opportunity_drive.page.actions.open"), copy.url, class: "link", target: "_blank", rel: "noopener noreferrer", aria: { label: t("opportunity_drive.page.actions.open_copy", **whose) } %><% end %></p>
+            <% if (note = copies.note(copy)) %>
+              <p data-copy-note><%= t(note, scope: "opportunity_drive.page.copies.notes") %></p>
+            <% elsif copy.there? %>
+              <p class="text-muted"><%= t(copy.mine ? (copy.as_left ? "mine" : "mine_unread") : "his", scope: "opportunity_drive.page.copies") %>
+                <%= t("opportunity_drive.page.copies.seen", at: page.local(copy.seen_at).strftime("%d/%m, %H:%M")) %></p>
+            <% elsif copy.refusal %>
+              <p class="text-muted" data-copy-refusal><%= copy.refusal %></p>
+            <% end %>
+            <% unless page.trouble || page.sending? %>
+              <% if copies.offered?(copy) || copy.mine %>
+                <div class="flex flex-wrap gap-2">
+                  <% if copies.offered?(copy) %>
+                    <% label, whole = copy.state == "none" && !copy.unsure ? %w[ make_copy make_copy_one ] : %w[ check_copy check_copy_one ] %>
+                    <%= hotkey_button_to t(label, scope: "opportunity_drive.page.actions"), extension_command_path("opportunity_drive/copy_make"), key: nil, method: :post, params: whose,
+                      class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(whole, scope: "opportunity_drive.page.actions", **whose) }, data: { command: "drive-copy-make" } %>
+                  <% end %>
+                  <% if copy.mine %>
+                    <%= hotkey_button_to t("opportunity_drive.page.actions.remove"), extension_command_path("opportunity_drive/copy_remove"), key: nil, method: :post, params: whose,
+                      class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.remove_copy", **whose) }, data: { command: "drive-copy-remove" } %>
+                  <% end %>
+                </div>
+              <% end %>
+            <% end %>
+            <% if (last = copies.last(copy)) && (last.cut? || last.words) %>
+              <p class="text-muted" data-copy-last><%= t("opportunity_drive.page.last") %> <%= last.cut? ? t("opportunity_drive.page.cut") : last.words %> <%= link_to t("opportunity_drive.page.run"), last.path, class: "link" %></p>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if copies.kept.any? %><p class="text-muted" data-copies-kept><%= t("opportunity_drive.page.copies.kept", count: copies.kept.size) %></p><% end %>
+  </div>
+<% end %>

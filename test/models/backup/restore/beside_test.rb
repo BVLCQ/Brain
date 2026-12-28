@@ -243,7 +243,7 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     copy = other_copy
     start = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }
 
-    %i[ export_send calendar_send folder_send page_send ].each do |kind|
+    %i[ export_send calendar_send folder_send page_send copy_send ].each do |kind|
       sending = acting_as(:owner) { Run.start(kind) }
       assert_equal I18n.t("restores.refusals.sending"), assert_raises(Brain::Error::Validation, &start).message
       assert_nil Backup::Restore.job.read

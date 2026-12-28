@@ -29,6 +29,7 @@ records:
   - confidence
   - ease
   - ice_suggested
+  - evidence
 slots:
   record_tab:
   - opportunity

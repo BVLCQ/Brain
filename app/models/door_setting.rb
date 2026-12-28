@@ -32,6 +32,10 @@ class DoorSetting < ApplicationRecord
   acts :page_asked, :page_sync_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
+  # His yes to the copy of a record's document in its folder's Fontes (Doors::Copy::Sending).
+  acts :copy_asked, :copy_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the copy's own Desfazer, on the extension's page",
+    elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
+
   # His standing yes to the folders a round makes (Doors::Folder::StandingYes), and each one that a round made under it.
   acts :folders_let, as: :door, beside: true, irreversible: "Parar, on the extension's page, or the Desfazer of the approval itself, takes it back",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
@@ -251,6 +255,15 @@ class DoorSetting < ApplicationRecord
     when Doors::OnePager::TRASH then track_event :page_trash_asked, prov:, source:, particulars: { door:, code: }
     when Doors::OnePager::SYNC then track_event :page_sync_asked, prov:, source:, particulars: { door:, code: }
     else track_event :page_asked, prov:, source:, particulars: { door:, code: }
+    end
+  end
+
+  # The same, to the copy of one of its documents in the folder's Fontes, made or put in the trash (Doors::Copy::Sending).
+  def record_copy_asked(code, original, trash:, prov: nil, source: nil)
+    if trash
+      track_event :copy_trash_asked, prov:, source:, particulars: { door:, code:, original: }
+    else
+      track_event :copy_asked, prov:, source:, particulars: { door:, code:, original: }
     end
   end
 

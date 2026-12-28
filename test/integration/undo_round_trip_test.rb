@@ -51,6 +51,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     "events.undo" => "a redo is the drawer's, on the undo's own line",
     "focus.apply" => "what is on his calendar comes out by a send of its own, with his yes", "focus.remove" => "what left his calendar goes back by a send of its own, with his yes",
     "opportunity_drive.make" => "the folder comes out by a send of its own, with his yes", "opportunity_drive.remove" => "the folder goes back by a send of its own, with his yes",
+    "opportunity_drive.copy_make" => "the copy comes out by a send of its own, with his yes", "opportunity_drive.copy_remove" => "the copy goes back by a send of its own, with his yes to its text",
     "opportunity_drive.page_make" => "the one-pager comes out by a send of its own, with his yes", "opportunity_drive.page_remove" => "the one-pager goes back by a send of its own, with his yes to its text",
     "opportunity_drive.sync" => "Parar, on the page he lands on, takes the yes back", "opportunity_drive.sync_stop" => "the yes he took back is given again on its own sheet, by him in person",
     "memory.rebuild" => "it cancels the job that is still to run", "memory.update" => "it cancels the job that is still to run",
@@ -258,8 +259,9 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     end
 
     def apart
-      result = nil
+      result, queued = nil, enqueued_jobs.size
       Event.transaction(requires_new: true, joinable: false) { result = yield; raise ActiveRecord::Rollback }
+      enqueued_jobs.slice!(queued..) # a job of a run that was taken back finds none
       @folders_on_drive = @sends_to_the_calendar = nil # what an example put there was taken back with the rest
       result
     end

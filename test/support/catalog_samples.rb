@@ -89,6 +89,7 @@ module CatalogSamples
     # A folder to make, and one Brain made to take out (P6-06a).
     "opportunity_drive.make" => -> { folders_on_drive }, "opportunity_drive.remove" => -> { folders_on_drive },
     "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_sync" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
+    "opportunity_drive.copy_make" => -> { folders_on_drive }, "opportunity_drive.copy_remove" => -> { folders_on_drive },
     "opportunity_drive.sync" => -> { folders_on_drive }, "opportunity_drive.sync_stop" => -> { folders_on_drive && let_the_rounds },
     "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
     # The report the examples name (P7-02): one Brain made, of the whole.
@@ -124,7 +125,8 @@ module CatalogSamples
     "focus.move" => -> { shown_block.merge("end" => (shown_block["end"].to_time - 15.minutes).strftime("%H:%M")) }, "focus.take_out" => -> { shown_block.slice("plan", "block", "seal") },
     "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] },
     "opportunity_drive.make" => -> { folders_on_drive[:make] }, "opportunity_drive.remove" => -> { folders_on_drive[:remove] },
-    "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_sync" => -> { folders_on_drive[:page_sync] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] }
+    "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_sync" => -> { folders_on_drive[:page_sync] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] },
+    "opportunity_drive.copy_make" => -> { folders_on_drive[:copy_make] }, "opportunity_drive.copy_remove" => -> { folders_on_drive[:copy_remove] }
   }.freeze
 
   # The official extensions with commands to serve, from the registry: a new one is asked the day it is there. The tests' own stay out.
@@ -224,26 +226,30 @@ module CatalogSamples
       end
     end
 
-    # One opportunity's folder on the fake Drive and the one-pager in it, by a yes of his to each, and another's folder to make: each send's body, with
+    # One opportunity's folder on the fake Drive with the one-pager and the copy of a document in it, by a yes of his to each, and another's folder to make: each send's body, with
     # the digest an agent names.
     def folders_on_drive
       @folders_on_drive ||= acting_as(:owner) do
-        OnePagersApart.new(self, @harness_machine).open_the_drive
+        CopiesApart.new(self, @harness_machine).open_the_drive
         page = { code: "OPP-0091", detail: "Um caderno de encomendas no balcão." }
-        { "make" => page.slice(:code), "page_make" => page }.each do |act, body|
+        copies = %w[ SRC-0902 SRC-0903 ].map { { code: "OPP-0091", original: it } }
+        copies.each { DocLink.link(target: it[:code], kind: "fonte", ref: it[:original]) }
+        [ [ "make", page.slice(:code) ], [ "page_make", page ], [ "copy_make", copies.first ] ].each do |act, body|
           Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.#{act}" }.call(body.stringify_keys) }
           Run.order(:id).last.execute_now
         end
         one_pager = OpportunityDrive::Entry.find!("OPP-0091").one_pager
+        papers = OpportunityDrive::Entry.find!("OPP-0091").copies
 
         { page_make: { **page, digest: one_pager.making(page[:detail]).digest }, page_sync: { code: "OPP-0091", digest: one_pager.syncing.digest }, page_remove: { code: "OPP-0091", digest: one_pager.removing.digest },
+          copy_make: { **copies.last, digest: papers.making("SRC-0903").digest }, copy_remove: { **copies.first, digest: papers.removing("SRC-0902").digest },
           make: { code: "OPP-0092", digest: OpportunityDrive::Entry.find!("OPP-0092").making.digest }, remove: { code: "OPP-0091", digest: OpportunityDrive::Entry.find!("OPP-0091").removing.digest } }
       end
     end
 
     # One send at a time, and a queued job never runs in tests: a walk of the commands takes the last one out before the next.
     def drain_sends
-      acting_as(:owner) { Run.where(kind: %w[ calendar_send folder_send page_send ], status: Run::STATUSES.values_at(:queued, :running)).find_each(&:cancel) }
+      acting_as(:owner) { Run.where(kind: %w[ calendar_send folder_send page_send copy_send ], status: Run::STATUSES.values_at(:queued, :running)).find_each(&:cancel) }
     end
 
     # His one yes to the folders a round makes, for there to be one to take back: a walk of the commands may have given it already.

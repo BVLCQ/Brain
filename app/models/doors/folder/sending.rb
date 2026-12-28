@@ -7,6 +7,8 @@ class Doors::Folder::Sending
   RUN = "folder_send"
   # The file a send holds while its agent is at work, and the agent too, which a restore looks for before it switches (Original::MoveLock).
   LOCK = "envio-de-pasta"
+  # Every send of an extension on his Drive: they go one at a time.
+  TOGETHER = [ RUN, "page_send", "copy_send" ].freeze
 
   class << self
     def define
@@ -15,9 +17,9 @@ class Doors::Folder::Sending
       end
     end
 
-    # What a send may not work beside, in words, or nil: another one, a one-pager's too, a restore, an update, an import, or an agent that outlived its Brain.
+    # What a send may not work beside, in words, or nil: another one, a one-pager's or a copy's too, a restore, an update, an import, or an agent that outlived its Brain.
     def busy(but: nil)
-      reason = Run.at_work([ RUN, Doors::OnePager::Sending::RUN ], but:) ? :at_work : Doors::Apart.trouble
+      reason = Run.at_work(TOGETHER, but:) ? :at_work : Doors::Apart.trouble
       reason ||= :left_working if Original::MoveLock.held?(LOCK)
       words(reason) if reason
     end

@@ -15,6 +15,11 @@ class Doors::AgentRun
   CONNECTORS_ALONE = false
   # For how long the rounds believe that their agent does not see his connector, before one asks again.
   HIDDEN_FOR = 7.days
+  # What a turn may add to the payload he approved, by its act: only what the turns before it learned.
+  LEARNED = {
+    Doors::OnePager => { Doors::OnePager::MAKE => %w[ doc ], Doors::OnePager::SYNC => %w[ revision watched ], Doors::OnePager::TRASH => %w[ revision ] },
+    Doors::Copy => { Doors::Copy::COPY => %w[ shelf file ], Doors::Copy::TRASH => %w[ size ] }
+  }.freeze
 
   class << self
     # The agent that runs the doors: the first connected one Brain can hold to a door's tools alone, or nil. The check of the
@@ -87,7 +92,7 @@ class Doors::AgentRun
     end
 
     # How long a prompt of this kind may be.
-    def room(kind) = kind.in?([ Doors::OnePager::TEXT, Doors::OnePager::ROWS ]) ? Harness::Restriction::DOOR_PROMPT_MAX : Harness::Restriction::PROMPT_MAX
+    def room(kind) = kind.in?([ Doors::OnePager::TEXT, Doors::OnePager::ROWS, Doors::Copy::KIND ]) ? Harness::Restriction::DOOR_PROMPT_MAX : Harness::Restriction::PROMPT_MAX
 
     # What would refuse a run of this kind now, whatever its payload, for whoever asks for the owner's yes: he is not to give
     # it to a run that cannot start.
@@ -257,7 +262,7 @@ class Doors::AgentRun
         raise ArgumentError, "only a payload that goes in turns is looked at, or done in part" unless in_turns
         return payload unless rest
         return looked_for(payload, rest, look:) if in_turns == Doors::Folder
-        return with_what_was_seen(payload, rest) if in_turns == Doors::OnePager
+        return with_what_was_seen(payload, rest, LEARNED.fetch(in_turns)) if in_turns.in?(LEARNED.keys)
 
         written = [ rest, payload ].map { |asked| asked["create"].map { it.except("id", "unsure") } }
         same = payload.except("create", "delete") == rest.except("create", "delete") && written.reduce(:-).empty? && (rest["delete"] - payload["delete"]).empty?
@@ -269,19 +274,19 @@ class Doors::AgentRun
         look && rest.except("folder") == payload.except("folder") ? rest : raise(ArgumentError, "a folder is made or taken out whole, as he approved it")
       end
 
-      # A one-pager's payload is one act too: a turn only learns the id of the Doc created since, or, to change it or put it in the trash, the revision just looked at.
+      # A one-pager's payload is one act too, and a copy's: a turn only learns the ids of what was created since, or, to change it or put it in the trash, the revision or the size just looked at.
       # A line the look found as he approved it is only watched: he may write fewer lines, never one more.
-      def with_what_was_seen(payload, rest)
-        learned = { Doors::OnePager::MAKE => %w[ doc ], Doors::OnePager::SYNC => %w[ revision watched ] }.fetch(payload["act"], %w[ revision ])
+      def with_what_was_seen(payload, rest, learned)
+        learned = learned.fetch(payload["act"])
         same = rest.except(*learned) == payload.except(*learned) && (payload["watched"].to_a - rest["watched"].to_a).empty?
-        same ? rest : raise(ArgumentError, "a one-pager is what he approved, whole")
+        same ? rest : raise(ArgumentError, "it is what he approved, whole")
       end
 
       # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before
       # them, for a retry, what the failed attempt left.
       def prompt_for(payload, kind:, retry_of:)
         in_turns = Doors::Attempt.in_turns(kind)
-        prompt = if in_turns == Doors::OnePager then in_turns.prompt(payload, kind:)
+        prompt = if in_turns.in?(LEARNED.keys) then in_turns.prompt(payload, kind:)
         else kind == Doors::Folder::KIND ? "#{kind}.#{payload["act"]}" : kind
         end
         payload = in_turns&.handed(payload, kind:) || payload

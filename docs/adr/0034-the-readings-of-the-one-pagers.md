@@ -1,6 +1,6 @@
 # 0034 — The readings of the opportunities' one-pagers
 
-**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c and P6-06d). The owner may
+**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c, P6-06d and P6-06e). The owner may
 overrule any item; each names its fallback. None of them rests on the one yes that stays (Q-123): each document has his yes to exactly that text.
 
 ## Context
@@ -61,6 +61,17 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    An edit in a line that did not change in Brain is seen at the next look he asks for (Conferir o Resumo), and not before.
    - *Fallback:* spec/06's first wording, where the agent applies his answer over the edited line.
 
+12. **`Fontes` holds the files themselves, and only those the agent can write whole.** What goes through the connector passes through the model, which writes text and nothing else (P0-07). So a `.txt`, `.md` or `.csv` document goes, with his yes to all its text, as the
+   same kind of file (`disableConversionToGoogleType`). One of another type, one that does not fit in one request (item 5), and one with characters nobody sees are refused before his yes, each with the reason. Nothing is cut or converted (Q-129).
+   - *Fallback:* Q-129's options B or C.
+13. **A document is an original of the kind `documents` that was processed and is no snapshot**, linked to the opportunity or in its evidence. J-05 keeps meetings, conversations, notes, videos and snapshots in Brain, and the Core refuses them whoever asks, before his yes and again before the agent
+   starts. One in the inbox waits, since its kind comes from its file's name alone. An original processed under the wrong kind still goes, if he says yes to its text.
+   - *Fallback:* he confirms the kind of each.
+14. **One `Fontes`, and one copy of each document.** The first copy makes `Fontes`, under the same yes, whose gate says so. A file there whose name begins with the original's code, or is its file's name, is its copy, whoever put it there. The look after reads the file back, and a text whose size is not the one
+   Drive says is no reading. When the agent wrote another text he is told, and Desfazer takes that file out. Desfazer takes only a file Brain made, with the name and the text it was left with; `Fontes` stays, and so does the original.
+   What is known is of that folder: when the opportunity has another, its documents may be copied there, and the copies in the one of before are left as they are.
+   - *Fallback:* `Fontes` made with the folder.
+
 ## Consequences
 
 - No table: what Brain knows is worked out from the door's runs (`Doors::OnePager::Standing`), as for the folder.
@@ -69,5 +80,6 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 - A creation whose answer was lost leaves an empty Doc that Brain does not write in: nothing proves it is Brain's. He puts it in the trash, or writes in it.
 - What Brain knows of each line comes from the looks too: they keep, for each, which of Brain's own texts it had, or why it is his, and never his text.
 - The name of the file on Drive does not follow the title: that is a rename, and P6-06f's. The title in the document does.
-- Left to the next parts: Fontes and the suggestions (P6-06e); Evolução da solução, the links between one-pagers and `upgrade` (P6-06g). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
+- `Fontes` keeps the folder's own Desfazer from working, also when it is empty: he puts it in the trash himself, or P6-06f closes the folder.
+- Left to the next parts: the suggestions (P6-06h); Evolução da solução, the links between one-pagers and `upgrade` (P6-06g). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
   and whose last text it does not know. Item 9 rules that out until the owner answers Q-126.

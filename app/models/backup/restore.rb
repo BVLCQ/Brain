@@ -143,7 +143,7 @@ class Backup::Restore
           refuse_for_now :copying if Run.at_work(Backup::KIND)
           refuse_for_now :importing if Brain2::Import.at_work?
           # What it writes on Drive, or in his calendar, would be known to the Brain that leaves alone (Doors::Apart).
-          refuse_for_now :sending if Run.at_work([ Export::Drive::RUN, Doors::Calendar::Sending::RUN, Doors::Folder::Sending::RUN, Doors::OnePager::Sending::RUN ])
+          refuse_for_now :sending if Run.at_work([ Export::Drive::RUN, Doors::Calendar::Sending::RUN, *Doors::Folder::Sending::TOGETHER ])
           refuse_for_now :removing if Doors::Calendar::Removal.at_work?
 
           open_job(origin, owner)

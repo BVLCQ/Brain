@@ -3,7 +3,7 @@ pt-BR:
     doors:
       opportunity_drive:
         name: "Pastas de oportunidade"
-        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. Ela não compartilha nada nem muda permissões."
+        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. E copia para a subpasta Fontes um documento da oportunidade, cada um com o seu sim ao texto dele. Ela não compartilha nada nem muda permissões."
     commands:
       show: "Mostra o que o Brain sabe da pasta de cada oportunidade no Drive, e o que cada sim do dono faria agora, com o digest."
       show_no_ui: "A página Pastas no Drive já mostra isso na tela."
@@ -12,6 +12,8 @@ pt-BR:
       page_make: "Cria no Drive do dono, na pasta da oportunidade, o one-pager dela, um Documento do Google: o Resumo sai do Brain, e detail é o Detalhamento, em Markdown simples (em branco, o último que ele aprovou). Só com o sim dele a esse texto: sem o digest certo a resposta traz o texto inteiro que vai e o digest, para mostrar a ele."
       page_sync: "Atualiza, no one-pager que o Brain criou no Drive, as linhas do Resumo que mudaram no Brain e que ninguém mexeu no documento. Só com o sim do dono a essas linhas: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
       page_remove: "Põe na lixeira do Drive o one-pager que o Brain criou, se estiver como ele o deixou. Só com o sim do dono: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
+      copy_make: "Copia para a subpasta Fontes da pasta da oportunidade, no Drive do dono, um documento de texto ligado a ela ou que é evidência dela (original é o código dele, SRC-0000). Reunião, conversa, nota, vídeo e leitura de conector nunca sobem. Só com o sim do dono a esse documento: sem o digest certo a resposta traz o texto inteiro que vai e o digest, para mostrar a ele."
+      copy_remove: "Põe na lixeira do Drive a cópia de um documento que o Brain criou, se estiver como ele a deixou. Só com o sim do dono: sem o digest certo a resposta traz o que sai e o digest, para mostrar a ele."
       root: "Escolhe a pasta do Drive em que ficam as pastas das oportunidades. Só o dono, na sessão dele."
       sync: "Deixa o Auto-sync criar, em cada rodada, as pastas das oportunidades que ainda não têm uma, com um sim só, que fica valendo. Só o dono, na sessão dele."
       sync_stop: "Retira o sim que deixa o Auto-sync criar pastas de oportunidades. Vale na hora, também para uma rodada em andamento; só a pasta que o agente já estiver criando ainda pode aparecer."
@@ -76,6 +78,24 @@ pt-BR:
           moved: "O one-pager que o Brain conhecia está em outro lugar, ou com outro nome. Ele é seu, e o Brain não cria outro enquanto ele existir."
           unsure: "O Brain já pediu este one-pager e não sabe se ele foi criado. Veja o seu Drive antes de aprovar outro pedido."
           ended: "O Brain não tem o one-pager como certo. A oportunidade já terminou, e ele o deixa como está."
+      copies:
+        title: "Fontes"
+        text: "Os documentos desta oportunidade, cada um com o seu sim. O agente lê o texto e o escreve no Drive."
+        mine: "Copiado pelo Brain, com o texto que ele deixou."
+        mine_unread: "Copiado pelo Brain. O agente não conseguiu ler a cópia inteira."
+        his: "Já havia um arquivo dele em Fontes: o Brain o usa e não mexe nele."
+        seen: "Visto pela última vez em %{at}."
+        kept:
+          one: "Mais 1 fonte fica só no Brain: reunião, conversa, nota, vídeo e leitura de conector não sobem."
+          other: "Mais %{count} fontes ficam só no Brain: reunião, conversa, nota, vídeo e leitura de conector não sobem."
+        notes:
+          unsure: "O Brain já pediu esta cópia e não sabe se ela foi criada. Veja o seu Drive antes de aprovar outro pedido."
+          many: "O seu agente viu mais de um arquivo deste documento em Fontes. O Brain não escolhe entre eles: deixe só um."
+          moved: "A cópia que o Brain conhecia está em outro lugar, ou com outro nome. Ela é sua, e o Brain não cria outra enquanto ela existir."
+          differs: "O agente escreveu na cópia um texto diferente do que você aprovou. Use Desfazer, que a põe na lixeira, e copie de novo."
+          changed: "O texto da cópia não é mais o que o Brain deixou. Ela é sua, e o Brain não mexe nela."
+          many_shelves: "O seu agente viu mais de uma subpasta Fontes na pasta desta oportunidade. O Brain não escolhe entre elas: deixe só uma."
+          shelf_moved: "A subpasta Fontes que o Brain conhecia está em outro lugar, ou com outro nome. Ela é sua, e o Brain não cria outra enquanto ela existir."
       root:
         title: "Pasta de oportunidades"
         text: "Se você escolher outra, o que já foi criado nesta fica onde está."
@@ -132,6 +152,13 @@ pt-BR:
         read_page_one: "Conferir o Resumo do one-pager de %{code}"
         remove_page: "Desfazer o one-pager de %{code}"
         open_page: "Abrir no Drive o one-pager de %{code}"
+        make_copy: "Copiar para Fontes"
+        make_copy_one: "Copiar %{original} para Fontes, na pasta de %{code}"
+        check_copy: "Conferir e repor"
+        check_copy_one: "Conferir e repor a cópia de %{original}, na pasta de %{code}"
+        remove_copy: "Desfazer a cópia de %{original}, na pasta de %{code}"
+        open_copy: "Abrir no Drive a cópia de %{original}, na pasta de %{code}"
+        open_shelf: "Abrir no Drive a subpasta Fontes de %{code}"
         open: "Abrir no Drive"
         open_one: "Abrir no Drive a pasta de %{code}"
         doors: "Abrir Portas"
@@ -165,6 +192,12 @@ pt-BR:
       opportunity_page_unreadable: "O Detalhamento, ou o título desta oportunidade, não tem nada que se leia."
       opportunity_page_not_written: "O Brain só atualiza o one-pager que ele mesmo criou e escreveu, e não há um assim desta oportunidade."
       opportunity_page_not_brains: "O Brain só desfaz o one-pager que ele mesmo criou, e não há um assim desta oportunidade."
+      opportunity_copy_ended: "Esta oportunidade já terminou: o Brain não copia mais nada para a pasta dela."
+      opportunity_copy_no_folder: "As cópias ficam na pasta da oportunidade, e o Brain não sabe de uma. Crie a pasta em Pastas no Drive primeiro."
+      opportunity_copy_not_a_source: "Este original não está ligado a esta oportunidade nem é evidência dela, ou foi descartado: ligue-o em Oportunidades primeiro."
+      opportunity_copy_never: "Só documentos sobem para o Drive: reunião, conversa, nota, vídeo e leitura de conector ficam no Brain."
+      opportunity_copy_does_not_go: "Este documento não vai para o Drive. %{why}"
+      opportunity_copy_not_brains: "O Brain só desfaz a cópia que ele mesmo criou, e não há uma assim deste documento."
       opportunity_folder_unknown: "Não há oportunidade com este código."
       opportunity_folder_ended: "Esta oportunidade já terminou: o Brain não cria pasta para ela."
       opportunity_folder_untitled: "O título desta oportunidade não tem nada que se leia: mude o título em Oportunidades e peça a pasta de novo."
@@ -181,6 +214,8 @@ pt-BR:
         page_make: "criar o one-pager de uma oportunidade no Drive"
         page_sync: "atualizar o Resumo de um one-pager no Drive"
         page_remove: "pôr na lixeira do Drive o one-pager de uma oportunidade"
+        copy_make: "copiar um documento de uma oportunidade para o Drive"
+        copy_remove: "pôr na lixeira do Drive a cópia de um documento"
   forms:
     opportunity_drive:
       root:
@@ -225,12 +260,22 @@ pt-BR:
         title: "Desfazer o one-pager"
         submit: "Ver o que sai"
         done: "Aprovado: o seu agente está desfazendo o one-pager."
+      copy_make:
+        title: "Copiar para Fontes"
+        submit: "Ver o que vai"
+        done: "Aprovado: o seu agente está cuidando da cópia."
+      copy_remove:
+        title: "Desfazer a cópia"
+        submit: "Ver o que sai"
+        done: "Aprovado: o seu agente está desfazendo a cópia."
   gates:
     acts:
       opportunity_drive:
         page_make: "Criar no seu Drive o one-pager desta oportunidade"
         page_sync: "Atualizar o Resumo do one-pager desta oportunidade"
         page_remove: "Pôr na lixeira do seu Drive o one-pager desta oportunidade"
+        copy_make: "Copiar este documento para a pasta desta oportunidade no seu Drive"
+        copy_remove: "Pôr na lixeira do seu Drive a cópia deste documento"
         make: "Criar no seu Drive a pasta desta oportunidade"
         remove: "Pôr na lixeira do seu Drive a pasta desta oportunidade"
         sync: "Deixar o Auto-sync criar as pastas que faltam"
@@ -239,6 +284,8 @@ pt-BR:
         page_make: "Criar o one-pager"
         page_sync: "Atualizar o Resumo"
         page_remove: "Pôr na lixeira"
+        copy_make: "Copiar o documento"
+        copy_remove: "Pôr na lixeira"
         make: "Criar a pasta"
         remove: "Pôr na lixeira"
         sync: "Deixar criar"

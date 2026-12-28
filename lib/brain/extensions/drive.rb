@@ -120,8 +120,8 @@ module Brain
           end
         end
 
-        # A folder's send or a one-pager's: they go one at a time.
-        def at_work? = ::Run.at_work([ ::Doors::Folder::Sending::RUN, ::Doors::OnePager::Sending::RUN ]).present?
+        # A folder's send, a one-pager's or a copy's: they go one at a time.
+        def at_work? = ::Run.at_work(::Doors::Folder::Sending::TOGETHER).present?
 
         # The last send of each record's folder in the root of now, by the record's code: what one said of another root is not of this one.
         def last(door)

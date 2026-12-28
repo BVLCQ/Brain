@@ -11,13 +11,21 @@ module OpportunityDrive
       private
         def shown(entry)
           { "code" => entry.code, "title" => entry.title, "state" => entry.state, "made_by_brain" => entry.mine, "unsure" => entry.unsure, "url" => entry.folder.url,
-            "seen_at" => entry.folder.seen_at&.iso8601, "make" => yes(entry.making), "remove" => yes(entry.removing), "one_pager" => page(entry.one_pager) }
+            "seen_at" => entry.folder.seen_at&.iso8601, "make" => yes(entry.making), "remove" => yes(entry.removing), "one_pager" => page(entry.one_pager), "sources" => sources(entry.copies) }
         end
 
         # What would be written comes with the Detalhamento, so `opportunity_drive.page_make` says it, and its digest.
         def page(one_pager)
           { "state" => one_pager.state, "linked" => one_pager.linked, "linked_elsewhere" => one_pager.linked_elsewhere, "made_by_brain" => one_pager.mine, "unsure" => one_pager.unsure, "url" => one_pager.url,
             "seen_at" => one_pager.page.seen_at&.iso8601, "may_be_made" => one_pager.offered?, "sync" => yes(one_pager.syncing), "apart" => one_pager.apart.map { it.to_h.stringify_keys }, "remove" => yes(one_pager.removing) }
+        end
+
+        # What would go is said by `opportunity_drive.copy_make` and `opportunity_drive.copy_remove`, with its digest.
+        def sources(copies)
+          { "state" => copies.state, "url" => copies.url, "never_go" => copies.kept, "documents" => copies.all.map do |copy|
+            { "code" => copy.original, "file" => copy.label, "state" => copy.state, "made_by_brain" => copy.mine, "as_left" => copy.as_left, "differs" => copy.differs, "unsure" => copy.unsure, "url" => copy.url, "seen_at" => copy.seen_at&.iso8601,
+              "may_be_copied" => copies.offered?(copy), "why_not" => copy.refusal }
+          end }
         end
 
         def yes(plan)

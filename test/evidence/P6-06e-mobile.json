@@ -1,0 +1,21 @@
+{
+  "name": "P6-06e-mobile",
+  "description": "Pastas no Drive on the phone, one opportunity's Fontes: a document that is there, one that may go, a PDF that the agent cannot copy and a meeting that stays in Brain; and the gate with the document's whole text.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner '%w[ harness_machine drive doc_body one_pagers copies ].each { require \"./test/support/fake_#{it}\" }; Class.new { include FakeCopies; def initialize = @harness_machine = Harness.machine = FakeHarnessMachine.new; def acting_as(_) = Current.set(presence: \"owner\", via: \"ui\") { yield }; def connect_agent = Harness.of(\"claude-code\").update!(mcp_registered: true); def ask(act, body) = acting_as(:owner) { ExtensionCommand.served.find { it.name == \"opportunity_drive.#{act}\" }.call(body); Run.order(:id).last.execute_now }; def named(name) = Original.all.find { it.file.filename.to_s.start_with?(name) }.code; def paper(name, text) = acting_as(:owner) { Original.capture(io: StringIO.new(text), filename: name, kind: \"documents\") }.then { it.update_columns(status: \"processed\"); it.code }; def fill = (open_the_drive; ask(\"make\", { \"code\" => \"OPP-0003\" }); papers = [ named(\"fornos-pesquisa\"), paper(\"conferencia-do-caixa.md\", \"# Conferência do caixa (demo)\\n\\nTodo dia, na abertura:\\n\\n1. Somar as vendas do caderno.\\n2. Comparar com o extrato.\\n3. Anotar a diferença, mesmo que seja pequena.\\n\"), paper(\"extrato-de-novembro.pdf\", \"%PDF-1.7 demo\"), named(\"vistoria-imovel\") ]; acting_as(:owner) { papers.each { DocLink.link(target: \"OPP-0003\", ref: it, kind: \"fonte\") } }; ask(\"copy_make\", { \"code\" => \"OPP-0003\", \"original\" => papers.first }); @harness_machine.remove) }.new.fill'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The seed turns it on, makes one opportunity's folder, links it three documents and a meeting, and copies one of them, with the tests' fake agent on the tests' fake Drive, in a home folder of its own that it removes; no agent runs and nothing is sent. The agent is marked as connected in the demo's row alone, and the capture opens the dialogs and never says yes. What the page says after a send is in opportunity_copies_test.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas/OPP-0003"},
+    {"wait_for": "[data-copies] [data-copy-state=there]"},
+    {"expect_text": "só consegue copiar arquivo de texto"},
+    {"expect_text": "só no Brain: reunião"},
+    {"screenshot": "P6-06e-fontes-mobile"},
+    {"click": "[data-copy-state=none] [data-command=drive-copy-make]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "Anotar a diferença, mesmo que seja pequena."},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06e-sim-mobile"}
+  ]
+}

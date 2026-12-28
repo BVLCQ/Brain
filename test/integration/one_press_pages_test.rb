@@ -213,7 +213,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
           -> { a_plan_for_his_calendar && "/foco" },
-          -> { folders_on_drive && "/portfolio/pastas" },
+          -> { papers_that_may_go && folders_on_drive && "/portfolio/pastas" },
           -> { goals(:sem_sustos).update_columns(export_folder: nil) && acting_as(:owner) { "/exportacoes/#{export_to_drive.code}" } },
           -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
     end
@@ -225,6 +225,11 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       block = { number: 1, task: "TASK-0901", starts_at: from.utc.iso8601, ends_at: (from + 45.minutes).utc.iso8601, moved: true }
       Focus::Plan.find_by!(code: "FOCUS-0901").update_columns(status: "proposto", starts_on: Current.today, ends_on: Current.today + 6, zone: from.time_zone.tzinfo.name, blocks: [ block ], left_out: [],
         basis: { tasks: {}, shifts: [], busy: [], agenda: "none", zone: from.time_zone.tzinfo.name })
+    end
+
+    # Only a text file goes up to Fontes (P6-06e), and its name says that it is one: the hostile name ends as one does.
+    def papers_that_may_go
+      Original.where(code: %w[ SRC-0902 SRC-0903 ]).each { |paper| paper.file.blob.then { it.update_columns(filename: "#{it.filename}.md") } }
     end
 
     # The setup's Memória, there while a memory extension is on, with its failure's card (P8-04e).

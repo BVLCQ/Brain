@@ -4012,6 +4012,7 @@ pt-BR:
       extension: "que estava aqui"
       from: "versão anterior"
       into: "outra pessoa"
+      original: "um documento"
       other: "outra tarefa"
       person: "alguém"
       rules: "o que havia"
@@ -5620,6 +5621,9 @@ pt-BR:
           one_pager_text: "o texto de um one-pager no Drive"
           one_pager_rows: "o Resumo de um one-pager no Drive"
           one_pager_look: "uma conferida num one-pager no Drive"
+          source_copy: "a cópia de um documento no Drive"
+          source_copy_shelf: "uma subpasta Fontes no Drive"
+          source_copy_look: "uma conferida numa subpasta Fontes no Drive"
         approved_by:
           owner: "você"
           agent: "o agente, com o seu sim"

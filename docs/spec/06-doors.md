@@ -436,7 +436,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
 uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. The rest of this
-section is parts e to g.
+section is parts e to h.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
@@ -455,6 +455,14 @@ puts in the trash the one Brain made, as it left it.
   unless its mark is gone: that one he keeps by hand. Brain overwrites neither.
 - **An agent that relays him** sends the text and his words; with no digest, or another's, the refusal brings the whole text that would go (`shows`) and its `digest`, to show him.
 - **Its sources.** Once it is seen there, the root and the one-pager are listed on Fontes, which the gate says. One he turned off or took off stays so. Desfazer leaves the one-pager on Fontes, which its gate says.
+
+**`Fontes`** (P6-06e, ADR-0034 items 12 to 14): `opportunity_drive.copy_make` copies one document to the `Fontes` subfolder of a folder that is there, each with his yes to its whole text, and `opportunity_drive.copy_remove` puts in the trash the copy Brain made, as it left it.
+
+- **Which.** The originals linked to the opportunity, and its evidence. Of these, a processed one of the kind `documents` that is no snapshot. The page counts the others and says that they stay in Brain; the Core refuses them whoever asks.
+- **What goes.** The file, whole, when it is `.txt`, `.md` or `.csv` and fits in one request to the agent. Any other is listed with why, and he may put it there himself (Q-129). Nothing is cut or converted.
+- **One.** `Fontes` is made once, by the first copy. A file in it whose name begins with the original's code, or is its file's name, is its copy: Brain makes no other and never changes it. With two of either, Brain picks none.
+- **Read back.** The agent reads the file after it wrote it, and Brain compares the text. When it is another, he is told, and Desfazer takes it out. When nobody could read it whole, that is what is said.
+- **An agent that relays him** gets the whole text and its `digest` from the refusal, as for the one-pager.
 
 **The yes that stays** (P6-06b, `Doors::Folder::StandingYes`): `opportunity_drive.sync`, a gate of its own that he alone opens and presses, in his session. Its sheet says what goes
 out with nobody asked, a record an agent wrote with nobody there included, to which folder and who may see it there, by which agent, how many in a round and when, what never happens by itself, and how to stop it. `opportunity_drive.sync_stop` (Parar)
@@ -478,7 +486,7 @@ takes it back.
   not. It is a check of known wordings, sentence by sentence: one that says it in other words passes, and is for whoever reads the diff.
 
 Switching the door on lets nothing go by itself: each act waits for his yes to it, and Auto-sync makes the missing folders only under the yes
-above. The rest of what parts c to f build has no standing yes yet; ADR-0003's "door 6 (approved once, J-05)" is where theirs would come from. The door works inside one root folder the owner gives:
+above. The rest of what parts c to h build has no standing yes yet; ADR-0003's "door 6 (approved once, J-05)" is where theirs would come from. The door works inside one root folder the owner gives:
 
 - **Folders.** One subfolder per opportunity (`OPP-####: título`), containing the one-pager (a Google Doc) and a
   `Fontes` subfolder.

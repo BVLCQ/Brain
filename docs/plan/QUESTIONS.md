@@ -60,6 +60,7 @@ turning an extension on also writes its skill in the folder of an agent already 
 of the opportunities on Drive by itself) was answered the same day. Q-125 came up building the one-pagers (P6-06d), is the
 owner's, and blocks no row: it decides whether Auto-sync may keep their Resumo up to date by itself. Q-126 came up there too, and
 is the owner's: it decides whether Brain may add the missing rows to a one-pager that is already made, which P6-06g's `upgrade` waits for.
+Q-129 came up building the copies in Fontes (P6-06e), is the owner's, and blocks no row: it decides what Brain does with the documents its agent cannot copy.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -132,6 +133,20 @@ counting, in a document that you and others may have edited. A mistake there put
 | **D** Never in the old one: Brain makes a new one beside it, with your yes | nothing changes in what people wrote; there are two one-pagers of the same opportunity, and you choose which one stays |
 
 **Recommendation: B.** It is the only case where Brain can check the place before it writes. **Default until the owner answers: B, in P6-06g;** nothing of it is built yet. If A: `upgrade` leaves P6-06g. If C or D: P6-06g says at the gate what may go wrong.
+
+### Q-129 What should Brain do with the documents its agent cannot copy to Fontes? (2026-12-28)
+
+Brain copies the documents of an opportunity to the `Fontes` folder on your Drive, each with your yes. The copy is written by your agent, and an agent can
+only write text. So a `.txt`, `.md` or `.csv` file goes, if it is not too long (about ten pages). A PDF, a Word or Excel file, and a long text do not.
+
+| Option | Trade-off |
+|---|---|
+| **A** Brain lists them, says why, and you put them in the folder yourself | what is in `Fontes` is always the real document; you do it by hand for each PDF you want there ← **recommended** |
+| **B** Brain writes the text it read from the document, in a file that says it is only the text | nothing for you to do; tables, pictures and layout are lost, and somebody may take it for the document |
+| **C** Brain writes a short note with the document's name and date | whoever opens the folder knows it exists, and has to ask you for it |
+| **D** `Fontes` holds nothing that Brain copies: you put everything there | one rule for all; you do by hand what the agent can do for the text files |
+
+**Recommendation: A.** **Default until the owner answers: A, built in P6-06e.** If B or C: a second kind of file, with its own words at the gate. If D: the button leaves, and the list stays.
 
 ## Interpretations waiting for the owner's nod
 

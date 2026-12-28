@@ -8,6 +8,7 @@ class Gate::Document < Data.define(:destination, :lines, :fields, :notes)
 
   # Nil for a payload that carries no document, which keeps the form it had. The text comes one line of it a line.
   def self.of(payload, destination:)
+    return of_copy(payload) if payload["kind"] == Doors::Copy::KIND && payload["act"] == Doors::Copy::COPY
     return of_one_pager(payload) if payload["kind"] == Doors::OnePager::KIND && Doors::OnePager.sheet(payload).text?
 
     if payload["kind"] == Doors::Attempt::DRIVE_DOC && payload["content"].is_a?(Array)
@@ -21,6 +22,12 @@ class Gate::Document < Data.define(:destination, :lines, :fields, :notes)
     new(destination: sheet.destination, notes: sheet.lines, lines: Gate::Line.payload(sheet.text), fields: [ [ label("title"), worded(payload["name"]) ] ])
   end
 
+  # What Doors::Copy::Sheet says, and the text of the file apart from it.
+  def self.of_copy(payload)
+    sheet = Doors::Copy.sheet(payload)
+    new(destination: sheet.destination, notes: sheet.lines, lines: Gate::Line.payload(payload["text"]), fields: [ [ label("title"), worded(payload["name"]) ] ])
+  end
+
   # One with no words yet is named by its key: never left out.
   def self.label(key) = I18n.t(key, scope: "gates.document.fields", default: key.to_s)
 
@@ -32,5 +39,5 @@ class Gate::Document < Data.define(:destination, :lines, :fields, :notes)
     else Gate::Line.payload([ value.is_a?(String) ? value : value.to_json ]).sole
     end
   end
-  private_class_method :label, :kind_of, :worded, :of_one_pager
+  private_class_method :label, :kind_of, :worded, :of_one_pager, :of_copy
 end

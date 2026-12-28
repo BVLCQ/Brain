@@ -44,6 +44,9 @@ Brain lhe passar um desses trabalhos:
 - **Quem lê não tem o Brain.** Todo código aparece como "código: título", nunca solto. Uma reunião entra pelo dia e pelos
   participantes, com o que foi dito e decidido nas suas palavras: **nunca** a transcrição, nem um trecho literal dela.
   Slack, notas e conectores também só entram por menção. Na pasta de fontes sobem só documentos, nunca uma transcrição.
+- **Fontes.** Para copiar um documento ligado à oportunidade, veja em `opportunity_drive.show` os `sources` com `may_be_copied`. Chame
+  `opportunity_drive.copy_make` com o código e o `original`: o Brain responde o texto inteiro que vai e o digest. Mostre isso ao dono e, com o ok dele,
+  chame de novo com o `digest`. Se `why_not` disser que o documento não vai, diga o motivo a ele, e não tente por outro caminho.
 - Alguém mexeu no Resumo e o texto não bate com o Brain (`apart`, em `opportunity_drive.show`): diga ao dono, de cada linha, o que ele pode fazer, como está
   em `way`. Só pergunte qual vale quando `way` perguntar. Se vale o do documento, a correção é na oportunidade; se vale o do Brain, é ele quem
   muda o documento. Você não escreve nessa linha.

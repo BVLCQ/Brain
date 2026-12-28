@@ -37,6 +37,7 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
     "export_send" => "the same",
     "folder_send" => "a door's, on his yes to the exact item, sent by his agent: OpportunityFoldersTest; ZeroEgressTest has every door off",
     "page_send" => "the same: OpportunityOnePagersTest",
+    "copy_send" => "the same: OpportunityCopiesTest",
     "harness_connect" => "his own press on Agentes, which writes the agent's own files and starts it",
     "harness_test" => "the same press, on an agent connected before",
     "setup_draft" => "his own press in the setup, which hands his text to the agent he connected"

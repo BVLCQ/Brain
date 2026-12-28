@@ -19,7 +19,7 @@ module OpportunityDrive
       def digest = Brain::Extensions::Drive.digest(payload)
     end
 
-    attr_reader :opportunity, :folder, :last, :one_pager
+    attr_reader :opportunity, :folder, :last, :one_pager, :copies
 
     delegate :state, :there?, :mine, :unsure, to: :folder
 
@@ -28,9 +28,10 @@ module OpportunityDrive
       def all
         folders, sent = Brain::Extensions::Drive.folders(DOOR), Brain::Extensions::Drive.last(DOOR)
         pages, asked = Brain::Extensions::OnePagers.pages(DOOR), Brain::Extensions::OnePagers.last(DOOR)
+        copied = Brain::Extensions::DriveCopies.last(DOOR)
         Brain::Extensions.records("opportunities.opportunity").map do |opportunity|
           code = opportunity["code"]
-          new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code])
+          new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code], copied:)
         end.select(&:listed?).then { together(it) }
       end
 
@@ -45,19 +46,20 @@ module OpportunityDrive
         together([ new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code]) ]).sole
       end
 
-      # What their one-pagers read is read once for all of them.
+      # What their one-pagers and their copies read is read once for all of them.
       def together(entries)
         around = Around.new(entries.map(&:opportunity)).tap { it.one_pagers = entries.map(&:one_pager) }
-        entries.each { it.one_pager.around = around }
+        around.with_folder = entries.select(&:there?)
+        entries.each { it.one_pager.around = it.copies.around = around }
       end
 
       # No field is named: the code is a hidden one, and a form shows a named field's refusal beside it.
-      def refuse(reason) = raise(Brain::Extensions::Refused.new(reason))
+      def refuse(reason, **values) = raise(Brain::Extensions::Refused.new(reason, **values))
     end
 
-    def initialize(opportunity, folder, last = nil, page: nil, page_sent: nil)
+    def initialize(opportunity, folder, last = nil, page: nil, page_sent: nil, copied: {})
       @opportunity, @folder, @last = opportunity, folder, last
-      @one_pager = OnePager.new(self, page, page_sent)
+      @one_pager, @copies = OnePager.new(self, page, page_sent), Copies.new(self, copied)
     end
 
     def code = opportunity["code"]

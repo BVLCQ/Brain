@@ -64,4 +64,6 @@ drive-folder-remove: "Desfazer for each folder of Pastas no Drive that Brain mad
 drive-page-make: "Escrever o one-pager, or Conferir e repor, for each folder of Pastas no Drive: one per folder, so no one key; Tab reaches each, and the opportunity's own page there has o."
 drive-page-sync: "Atualizar o Resumo, or Conferir o Resumo, for each one-pager of Pastas no Drive that Brain wrote: one per one-pager, so no one key; Tab reaches each, and the opportunity's own page there has u."
 drive-page-remove: "Desfazer for each one-pager of Pastas no Drive that Brain made: one per one-pager, so no one key; Tab reaches each, and the opportunity's own page there has z."
+drive-copy-make: "Copiar para Fontes, or Conferir e repor, for each document of each opportunity of Pastas no Drive: one per document, on the opportunity's own page too, so no one key; Tab reaches each."
+drive-copy-remove: "Desfazer for each copy of a document that Brain made: one per copy, so no one key; Tab reaches each."
 jump-ask: "Perguntar ao Brain… among the results of Ir para…: in the menu ↑, ↓ and ↵ walk the list; on the list's own page Tab reaches it, as it does each result."

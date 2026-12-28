@@ -88,6 +88,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
     "door_setting_root_changed" => "only he in person names a door's folder or undoes that, stricter than this table: OpportunityFoldersTest",
     "door_setting_folder_asked" => "a yes to one send, spent by it, and only his yes sends another", "door_setting_folder_trash_asked" => "the same",
     "door_setting_page_asked" => "the same, to a one-pager", "door_setting_page_sync_asked" => "the same", "door_setting_page_trash_asked" => "the same",
+    "door_setting_copy_asked" => "the same, to the copy of a document", "door_setting_copy_trash_asked" => "the same",
     "door_setting_folders_let" => "his yes that stays, given by him in person; taking it back is an owner act, as withdrawing any yes: OpportunityFoldersRoundTest",
     "door_setting_folders_ended" => "Brain's own record that what that yes was to changed: it stands no more either way",
     "door_setting_folder_made" => "Brain's own record of a folder a round made, and no word of his",
