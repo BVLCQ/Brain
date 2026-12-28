@@ -63,7 +63,8 @@ class Brain::Demo::SupervisorTest < ActiveSupport::TestCase
 
     Process.kill("KILL", supervisor.pid)
     wait_until("the demo's Brain to end") { !folder.held? }
-    assert_equal [ false ] * 2, pids.map { running?(it) }
+    # The system frees a dying process's lock a moment before the process is gone.
+    wait_until("its processes to be gone") { pids.none? { running?(it) } }
     assert folder.proven?
 
     sweep
