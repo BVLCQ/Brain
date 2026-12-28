@@ -456,6 +456,16 @@ class Event::UndoableTest < ActiveSupport::TestCase
     assert_empty I18n.t("events.undo.irreversible", locale: :"pt-BR").keys.map(&:to_s) - declared, "a reason in the locale for no declaration"
   end
 
+  test "words every declaration that is undone on another page, and no other" do
+    Rails.application.eager_load!
+    declared = ApplicationRecord.descendants.select { it.include?(Eventable) && it.name }.flat_map do |model|
+      model.declared_acts.filter_map { |verb, act| "#{model.event_prefix}_#{verb}" if act.elsewhere }
+    end
+
+    assert_includes declared, "door_setting_folder_made"
+    assert_equal declared.sort, I18n.t("events.undo.elsewhere", locale: :"pt-BR").keys.map(&:to_s).sort
+  end
+
   test "knows every model that answers act_of by hand, and each of its events" do
     hand = Rails.root.join("app/models").glob("**/*.rb").filter_map do |path|
       path.relative_path_from(Rails.root.join("app/models")).to_s.delete_suffix(".rb").camelize if path.read.match?(/def (self\.)?act_of\b/)
