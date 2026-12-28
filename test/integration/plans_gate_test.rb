@@ -71,20 +71,6 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       changes: { "the one that replaces it was renamed" => [ -> { Decision.find_by_code!("DEC-0901").update_column(:title, "Título do agente") }, /DEC-0901 “Título do agente”/ ],
         "the one replaced was renamed" => [ -> { Decision.find_by_code!("DEC-0903").update_column(:title, "Título do agente") }, /Deixa de valer: DEC-0903 “Título do agente”/ ] },
       unrelated: -> { propose("TASK-0901") } },
-    "actions.drop" => { path: "/tarefas/TASK-0904/descarte", scope: :task, params: { duplicate_of: "TASK-0901" }, reason: true, tool: [ "brain_tasks", "drop", { task_id: "TASK-0904" } ],
-      done: -> { tasks(:das).reload.dropped? },
-      shown: [ /\ATASK-0904 · “Conferir o DAS de novembro” sai do quadro/, "Fica como duplicada de TASK-0901 · “Conferir o forno a lenha”." ],
-      changes: { "an agent renamed it" => [ -> { agent { tasks(:das).revise({ title: "Título do agente" }, **PROV) } }, /TASK-0904 · “Título do agente”/ ],
-        "an agent renamed the other" => [ -> { agent { tasks(:forno).revise({ title: "Título do agente" }, **PROV) } }, /duplicada de TASK-0901 · “Título do agente”/ ],
-        "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) },
-      unrelated: -> { agent { tasks(:das).edit(effort: "2h", **PROV) } } },
-    "actions.reopen" => { path: "/tarefas/TASK-0906/reabertura", scope: :task, params: {}, reason: true, tool: [ "brain_tasks", "reopen", { task_id: "TASK-0906" } ],
-      done: -> { Task.find_by_code!("TASK-0906").open? }, shown: [ /\ATASK-0906 · .* volta a ficar aberta/ ],
-      changes: {}, stands: { "an agent proposed a change to it" => PROPOSED.("TASK-0906", :applied).first }, unrelated: -> { propose("TASK-0901") } },
-    "actions.not_dup" => { path: "/tarefas/TASK-0904/nao-duplicada", params: { other: "TASK-0901" }, reason: true, tool: [ "brain_tasks", "not_dup", { task_id: "TASK-0904" } ],
-      done: -> { tasks(:das).duplicate_pairs.exists? }, shown: [ /TASK-0904.*Conferir o DAS.*TASK-0901.*Conferir o forno/ ],
-      changes: { "an agent renamed one of the two" => [ -> { agent { tasks(:forno).revise({ title: "Título do agente" }, **PROV) } }, /Título do agente/ ] },
-      stands: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :applied).first }, unrelated: -> { propose("TASK-0901") } },
     "proposals.accept, a closing" => { path: "/revisao/PROP-0990/aceite", params: { how: "pago hoje" }, asks: "fechar-acao", tool: [ "brain_review", "accept", { proposal_id: "PROP-0990" } ],
       done: -> { tasks(:das).reload.closed? }, shown: [ /\ASe aceitar: Fechar TASK-0904/, /pago hoje/ ],
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) }, unrelated: -> { propose("TASK-0901") } },
@@ -151,7 +137,7 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       tool, action, record = command[:tool]
       params = record.merge(command[:params]).merge(command[:reason] ? { reason: REASON } : {})
 
-      unless name.in?(%w[ actions.not_dup decisions.supersede ]) # a fact, which anyone may record
+      unless name == "decisions.supersede" # a fact, which anyone may record
         assert_nothing_done(command) { mcp_call(tool, { action:, params: params.merge(@answer) }, token: write) }
         assert_nothing_done(command) { mcp_call(tool, { action:, params: }, token: write) }
       end

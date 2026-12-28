@@ -883,6 +883,7 @@ pt-BR:
     show:
       title: "Aprovação"
     acts:
+      # The last three open no gate since Q-38: these name the approvals given before it (Atividade).
       actions:
         merge: "Unir as duas tarefas"
         not_dup: "Manter as duas tarefas, julgadas diferentes"
@@ -921,9 +922,6 @@ pt-BR:
     submits:
       actions:
         merge: "Unir"
-        not_dup: "Manter as duas"
-        drop: "Descartar"
-        reopen: "Reabrir"
       inbox:
         discard: "Descartar"
       decisions:
@@ -1106,7 +1104,6 @@ pt-BR:
     not_duplicates:
       create:
         kept: "%{code} × %{other}: par julgado como tarefas diferentes; não volta na varredura."
-        preview: "%{code} (%{title}) e %{other} (%{other_title}) ficam as duas: o par sai da varredura de duplicadas."
     board:
       title: "Tarefas"
       back: "← Tarefas"
@@ -1209,8 +1206,8 @@ pt-BR:
       blocked_by: "bloqueada por %{codes}"
       blocked_by_title: "Bloqueada por"
       in_project: "projeto %{code}"
-      dropped: "Descartada. Motivo: %{reason}."
-      not_recorded: "não consta"
+      dropped: "Descartada."
+      dropped_because: "Descartada. Motivo: %{reason}."
       due_proposed: "o agente sugere %{day}"
       duplicate_of: "Duplicada de"
       link_closed: "feita"
@@ -1272,7 +1269,8 @@ pt-BR:
       unblocked: "desbloqueada (%{code} fechada)"
       still_blocked: "%{code} fechada; ainda bloqueada por %{blockers}"
       merged: "unificada com %{code}: %{title}"
-      not_duplicate: "não é duplicada de %{code}: %{reason}"
+      not_duplicate: "não é duplicada de %{code}"
+      not_duplicate_because: "não é duplicada de %{code}: %{reason}"
       block_moved: "bloqueio passou de %{from} para %{to} (unificadas)"
       block_moved_back: "bloqueio voltou de %{from} para %{to} (unificação desfeita)"
     warnings:
@@ -1290,14 +1288,9 @@ pt-BR:
       due_confirmed: "Prazo de %{code} confirmado: %{day}."
       moved: "Tarefa %{code} em %{column}."
       not_moved: "Tarefa %{code} já está em %{column}."
-    gates:
-      drop: "%{code} · %{title} sai do quadro e das contagens. O motivo fica no histórico, e Desfazer a traz de volta."
-      drop_duplicate: "Fica como duplicada de %{code} · %{title}."
-      reopen: "%{code} · %{title} volta a ficar aberta. O motivo fica no histórico."
     refusals:
       mine_is_yours: "%{action}: lista mine é sua (%{me}), mas o dono é %{person} — o que outra pessoa deve a você é lista waiting"
       hand_off_needs_list: "%{action}: %{code} está na lista mine (sua); para dar a %{person} mude a lista junto, para waiting"
-      reason_required: "%{action}: motivo obrigatório"
       not_open: "%{action}: %{code} não está aberta (%{status})"
       watching_never_alone: "%{action}: %{code} está em Observando, que nunca se fecha sozinha — proponha o fechamento ao dono"
       too_many_documents: "%{action}: no máximo %{max} documentos por fechamento"
@@ -1340,7 +1333,7 @@ pt-BR:
       not_judged: "%{action}: %{code} não foi julgada diferente de %{other}"
       column_unknown: "%{action}: coluna '%{column}' não existe — as colunas são %{columns}"
       move_not_mine: "%{action}: só as tarefas da lista Minhas mudam de coluna — %{code} está em %{list}"
-      move_not_open: "%{action}: %{code} não está aberta (%{status}) — reabrir pede um motivo"
+      move_not_open: "%{action}: %{code} não está aberta (%{status}) — reabra antes de mover"
       still_blocked: "%{action}: %{code} segue bloqueada por %{blockers} — resolva o bloqueio para movê-la"
     # What merging two tasks writes, as the gate and Revisão's open item show it (Task::Merge).
     merge_plan:
@@ -3478,7 +3471,7 @@ pt-BR:
       exact_payload: "Sai da máquina: uma porta nunca é aceita com um clique nem em lote; aqui ela só pode ser rejeitada."
       door_page: "Sai da máquina: você decide na página dela, sobre o conteúdo exato."
       answer: "Responda com uma das opções ou com as suas palavras."
-      merge: "Unificar as duas tarefas, ou manter as duas com um motivo."
+      merge: "Unificar as duas tarefas, ou manter as duas."
     index:
       batch:
         selected: "Aceitar selecionadas"
@@ -4140,12 +4133,12 @@ pt-BR:
         accept_batch: "Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras."
       actions:
         merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono, e nunca une as que o dono disse que são duas."
-        not_dup: "Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas."
+        not_dup: "Julga duas tarefas diferentes: o par sai da varredura de duplicadas. O motivo é opcional."
         open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
         update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita."
         close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem uma que o dono reabriu ou não quis fechar (essa ele propõe). O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
-        reopen: "Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele."
-        drop: "Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele."
+        reopen: "Reabre uma tarefa concluída ou descartada; o motivo é opcional. Só o dono, ou o agente repassando as palavras dele."
+        drop: "Descarta uma tarefa aberta; pode dizer de qual ela é duplicada, e o motivo é opcional. Só o dono, ou o agente repassando as palavras dele."
         park: "Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele."
         unpark: "Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele."
         confirm_due: "Confirma o prazo que o agente sugeriu, dito em due (se já é outro, é recusado): deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele."

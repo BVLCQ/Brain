@@ -28,7 +28,7 @@ class GateLinesTest < ActiveSupport::TestCase
   end
 
   test "refuses a dialog, and an extension's plan, whose lines are bare texts" do
-    declaration = Brain::Commands::Catalog.find("actions.drop").declaration
+    declaration = Brain::Commands::Catalog.find("questions.drop").declaration
     gate = Gate.new(declaration, payload: {}, destination: "POST /x")
 
     assert_raises(ArgumentError) { Gate::Dialog.new(gate, ticket: "", params: {}, scope: nil, url: "/", method: "POST", back: "/", preview: [ "TASK-0901 sai" ]) }

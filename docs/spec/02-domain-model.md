@@ -230,8 +230,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     only from `close` and `drop`, and `reopen` goes back to `aberta`. The undo of a close, a drop or a merge goes back to
     the status the task had, which their events keep (P3-16).
 - The concerns are `Task::Closeable` (`has_one :closure`: how, defaulting to "concluída", outcome and `closed_on`),
-  `Task::Droppable` (reason, and the task it duplicates), `Task::Reopenable` (reason; forgets the closure, the drop
-  reason and `duplicate_of`, which the history keeps), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving` (people, through
+  `Task::Droppable` (a reason if one is given, and the task it duplicates), `Task::Reopenable` (a reason if one is given;
+  forgets the closure, the drop reason and `duplicate_of`, which the history keeps), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving` (people, through
   `Involvement`), `Task::Notable` (`TaskNote`, signed with the actor kind), `Task::Parkable`, `Task::Dueable`,
   `Task::Listable`, `Task::Estimable` (effort and priority), from P1-08 `Task::Duplicable`, and from P3-07
   `Task::Movable` (the board's columns, below).
@@ -239,6 +239,10 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     Brain 2, the two lists cannot disagree. A task never blocks itself (a check constraint backs it).
   - People, owners included, are given by any name the resolver takes ("eu" is the owner); blockers by any form of
     their code.
+- **No act on a task requires a reason** (Q-38), whoever may do it: `drop`, `reopen`, `not_duplicate` and `merge` take an
+  optional `reason:`, kept in the event and shown when given. A blank one is none, and then no page, note or event speaks
+  of a reason. An undo keeps its own word, "desfeito", and the undo of a reopening puts the drop back with the reason it
+  had, or with none.
 - **Domain methods.** Each records one event (`task_<verb>`) and has its inverse (E-11, D-07):
 
   | Method | Event | Inverse |
@@ -254,7 +258,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `involve` / `uninvolve` | `task_involved` / `task_uninvolved` | each other |
   | `add_note` / `remove_note` | `task_noted` / `task_note_removed` | each other |
   | `merge(into:)` / `unmerge` (on the duplicate) | `task_merged` / `task_unmerged` on the task that stays, plus `task_dropped` / `task_reopened` on the duplicate | each other |
-  | `not_duplicate(other, reason:)` / `retract_not_duplicate(other)` | `task_not_duplicate` / `task_not_duplicate_retracted` | each other |
+  | `not_duplicate(other)` / `retract_not_duplicate(other)` | `task_not_duplicate` / `task_not_duplicate_retracted` | each other |
   | `revise(changes)` (P3-03, P3-07: `edit` with the due date, the people and the blockers, as Editar sends them) | `edit`'s, `set_due`'s, `clear_due`'s or, from an agent alone, `suggest_due`'s, and one `involve` / `uninvolve` / `add_blocker` / `remove_blocker` per person or blocker that comes or goes, in one transaction; an empty list takes them all off | each event's own |
   | `move_to(column)` (P3-07, the board's drag; Brain 2's dropPlan) | to `depois` a `park` (and a doing task's `edit` back to `aberta`); out of it an `unpark`; then the column's status by `edit` (`aguardando` for Bloqueada / aguardando); a move to the column the task is in records nothing. Refused for a task off the owner's list, a closed or dropped one, a column that is not `depois`, `aberta`, `fazendo` or `aguardando`, and for `aberta` or `fazendo` while a blocker is open ("segue bloqueada por") | each event's own |
 
@@ -358,10 +362,11 @@ What the owner said of the pair comes first, before the decider is asked and aga
     agent gives no record such a title by an edit or a merge, and does not rename the one he dropped. A title still in
     use on another record is not ended, and his yes is used up by the next record that takes it. What he decided in
     Brain 2 counts on every type: each declares how its events there read (`brain2_words`).
-  - **Judged pairs.** A `DuplicatePair` row (`task`, `other`, a required `reason`; unique per direction; never a task
+  - **Judged pairs.** A `DuplicatePair` row (`task`, `other`, `reason`, an empty text when none was given; unique per direction; never a task
     with itself) says the two were judged different, either way round. `DuplicatePair.unjudged` scores the pairs of
     open tasks from 0.3 that no row judges, best first, as unsaved pairs with `score` and `why`: the review queue
-    reads it. `not_duplicate(other, reason:)` records a pair and the note `não é duplicada de TASK-…: <reason>`.
+    reads it. `not_duplicate(other)` records a pair and the note `não é duplicada de TASK-…`, with `: <reason>` when one
+    was given.
     As in Brain 2, a pair a duplicate proposal (`descartar-acao`, `unificar-acao`) of any status names counts as
     judged too. The scan scores only the pairs that can reach its threshold (`Task::Similarity#pairs`, P2-15): with no
     title stem and no link in common, and neither citing the other, a pair scores at most 0.2 (`APART`: the same

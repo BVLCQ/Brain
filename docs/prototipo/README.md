@@ -45,7 +45,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
   (spec/04 §4).
 - **Controls the spec requires** are added in the version's style:
   - Descartar, with a reason dialog, in the question card's footer;
-  - the reasons for Rejeitar, "Manter as duas" and "Desfazer a resposta";
+  - the reasons for Rejeitar and "Desfazer a resposta" ("Manter as duas" acts at one press: a task's act asks no reason, D-12);
   - "Desfazer a resposta" is hidden once the question is `aplicada`;
   - a door item shows "Ver payload", never a one-click Aceitar;
   - Início's "nota rápida" is a header button, "Nota rápida (n)".

@@ -99,12 +99,12 @@ Slack e Jira, e a mesma coisa não vira duas tarefas:
 
 - é a mesma: não abra; acrescente o que veio de novo na que existe (`brain_tasks.update`), com a fonte;
 - é outra: abra (`brain_tasks.open`). Se o Brain recusar por parecida demais e você julgou que é outra, diga isso na
-  chamada, com o seu motivo.
+  chamada.
 
 No fim, `brain_tasks.dupes` sem título lista os pares abertos que ninguém julgou. Julgue cada par pelo sentido (o Brain
 só aponta palavras em comum):
 
-- não são a mesma: `brain_tasks.not_dup`, com o motivo;
+- não são a mesma: `brain_tasks.not_dup` (o motivo é opcional);
 - uma já cobre a outra, ou as duas têm pedaços: `brain_review.propose`, dizendo qual sai, qual fica e por quê (fica a
   mais antiga, a mais completa ou a que tem link e projeto).
 

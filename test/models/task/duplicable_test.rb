@@ -240,11 +240,25 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     assert_equal({ "other" => "TASK-0904", "reason" => "o DAS é da Sônia-demo" }, tasks(:forno).events.sole.particulars)
   end
 
-  test "refuses a judgement without a reason, on itself, or twice" do
+  # Q-38: nobody is asked why. The pair's row keeps an empty text, and neither the note nor the event speaks of a reason.
+  test "judges a pair different without a reason, whoever judges, and takes it back with its note" do
+    { owner: nil, relay: "", agent: " \u2028\u0085\u2029 ", unattended: nil }.each do |who, reason|
+      task, pair = acting_as(:owner) { Task.open(title: "Lavar as assadeiras de #{who}") }, -> { task.duplicate_pairs.find_by(other: tasks(:das)) }
+      acting_as(who) { task.not_duplicate(tasks(:das), reason:, **provenance_of(who)) }
+      judged = task.events.order(:id).last
+
+      assert_equal "", pair.().reason, who.to_s
+      assert_equal [ [ "não é duplicada de TASK-0904" ], { "other" => "TASK-0904" } ], [ task.notes.reload.map(&:body), judged.particulars ], who.to_s
+
+      acting_as(:owner) { judged.undo }
+      assert_equal [ nil, [], { "other" => "TASK-0904" } ], [ pair.(), task.notes.reload.to_a, task.events.order(:id).last.particulars ], who.to_s
+      acting_as(:owner) { task.events.order(:id).last.undo }
+      assert_equal "", pair.().reason, "the redo, #{who}"
+    end
+  end
+
+  test "refuses a judgement on itself, or twice" do
     acting_as(:owner) do
-      [ nil, "", " \u2028\u0085\u2029 " ].each do |reason|
-        assert_refused("task_not_duplicate: motivo obrigatório") { tasks(:forno).not_duplicate(tasks(:das), reason:) }
-      end
       assert_refused("task_not_duplicate: TASK-0901 não se compara com ela mesma") { tasks(:forno).not_duplicate("TASK-0901", reason: "x") }
       assert_refused("task_not_duplicate: TASK-0902 já foi julgada diferente de TASK-0903") do
         tasks(:forno_novo).not_duplicate(tasks(:orcamento_forno), reason: "de novo")

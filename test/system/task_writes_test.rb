@@ -38,7 +38,7 @@ class TaskWritesTest < ApplicationSystemTestCase
     assert_empty Event.where(eventable: Task.find_by_code!("TASK-0902"))
   end
 
-  test "opens Concluir for a card dropped on Feita, and Reabrir's reason for a done card dropped elsewhere" do
+  test "opens Concluir for a card dropped on Feita, and reopens at once a done card dropped elsewhere" do
     visit tasks_path
 
     find("[data-card=TASK-0901]").drag_to find("[data-column=fechada]")
@@ -51,11 +51,9 @@ class TaskWritesTest < ApplicationSystemTestCase
 
     visit tasks_path
     find("[data-card=TASK-0901]").drag_to find("[data-column=aberta]")
-    within("dialog#gate-dialog[open][data-gate=reason]") do
-      fill_in "Motivo (obrigatório)", with: "o forno ainda falha"
-      find_field("Motivo (obrigatório)").send_keys [ :control, :enter ]
-    end
     assert_selector "#toasts .alert", text: "Tarefa TASK-0901 reaberta."
+    assert_selector "[data-column=aberta] [data-card=TASK-0901]"
+    assert_no_selector "dialog[open]"
     assert Task.find_by_code!("TASK-0901").open?
   end
 
@@ -106,22 +104,28 @@ class TaskWritesTest < ApplicationSystemTestCase
     assert Task.find_by_code!("TASK-0908").open?
   end
 
-  test "drops a task with x and its reason, and Desfazer brings it back" do
+  # Q-38: one press each, no dialog and no reason.
+  test "drops a task with x and reopens it with o, at one press each, and Desfazer takes each back" do
     visit task_path("TASK-0901")
 
-    send_keys "x"
-    within("dialog#gate-dialog[open][data-gate=reason]") do
-      assert_selector "[data-gate-preview]", text: "TASK-0901 · “Conferir o forno a lenha” sai do quadro e das contagens."
-      fill_in "Motivo (obrigatório)", with: "a reforma troca o forno"
-      find_field("Motivo (obrigatório)").send_keys [ :control, :enter ]
-    end
-
+    until_answered { send_keys "x" }
     assert_selector "#toasts .alert", text: "Tarefa TASK-0901 descartada."
-    assert_selector "[data-dropped]", text: "Motivo: a reforma troca o forno."
+    assert_selector "[data-dropped]", exact_text: "Descartada."
+    assert_no_selector "dialog[open]"
 
-    within("#toasts") { click_button "Desfazer" }
+    until_answered { within("#toasts") { click_button "Desfazer" } }
     assert_no_selector "[data-dropped]"
     assert Task.find_by_code!("TASK-0901").open?
+
+    visit task_path("TASK-0906")
+    until_answered { send_keys "o" }
+    assert_selector "#toasts .alert", text: "Tarefa TASK-0906 reaberta."
+    assert_selector "[aria-keyshortcuts=d]", text: "Concluir"
+    assert_no_selector "dialog[open]"
+
+    until_answered { within("#toasts") { click_button "Desfazer" } }
+    assert_selector "[aria-keyshortcuts=o]", text: "Reabrir"
+    assert Task.find_by_code!("TASK-0906").closed?
   end
 
   test "parks and unparks with z, confirms a suggested due date with c, and brings a watched task to his list with m" do
@@ -153,7 +157,7 @@ class TaskWritesTest < ApplicationSystemTestCase
   end
 
   %w[ light dark ].each do |scheme|
-    test "passes axe-core WCAG 2.2 AA over the board's card controls, a task's controls, Concluir and Descartar's gate in the #{scheme} theme" do
+    test "passes axe-core WCAG 2.2 AA over the board's card controls, a task's controls, Concluir and a dropped task in the #{scheme} theme" do
       emulate_color_scheme(scheme)
 
       visit tasks_path
@@ -170,7 +174,7 @@ class TaskWritesTest < ApplicationSystemTestCase
 
       visit task_path("TASK-0901")
       send_keys "x"
-      assert_selector "dialog#gate-dialog[open]"
+      assert_selector "[data-dropped]"
       assert_no_axe_violations
     end
   end

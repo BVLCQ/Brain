@@ -176,18 +176,40 @@ class ReviewWritesTest < ApplicationSystemTestCase
     assert tasks(:forno).reload.open?
   end
 
-  test "keeps the two tasks of a pair with the reason its dialog asks, and the pair leaves the queue" do
+  test "keeps the two tasks of a pair at one press, and the pair leaves the queue" do
     keep = Current.set(presence: "owner") { Task.open(title: "Limpar o forno a lenha") }
     visit reviews_path(tipo: "duplicadas")
 
     within("li[aria-current=true]") { click_on "Manter as duas" }
-    within("dialog#gate-dialog[open][data-gate=reason]") do
-      fill_in "Motivo (obrigatório)", with: "uma é a limpeza, a outra a vistoria"
-      click_on "Manter as duas"
-    end
 
     assert_selector "#toasts", text: "TASK-0901 × #{keep.code}: par julgado como tarefas diferentes"
     assert_selector "[data-reviews-none]"
+    assert_no_selector "dialog[open]"
+  end
+
+  # A dialog used to stop a held key. Three pairs wait: the repeats judge none of the two nobody read (keyboard.md §1).
+  test "judges one pair for a held x, and one for a held a, while a held j goes on moving" do
+    Current.set(presence: "owner") { [ "Conferir o forno a lenha da esquina", "Conferir o forno a lenha da galeria" ].each { Task.open(title: it) } }
+    visit reviews_path(tipo: "duplicadas")
+    assert_selector "li[data-review^='DUPE:']", count: 3
+    focus_page
+    judged = DuplicatePair.count
+    dropped = Task.where(status: "descartada").count
+
+    hold "x"
+    assert_selector "li[data-review^='DUPE:']", count: 2
+    assert_equal judged + 1, DuplicatePair.count
+
+    hold "a"
+    assert_selector "#toasts", text: /entrou em TASK-\d+, que fica/
+    assert_equal [ judged + 1, dropped + 1 ], [ DuplicatePair.count, Task.where(status: "descartada").count ]
+
+    visit tasks_path(vista: "lista")
+    assert_selector "tr[data-selected=true]"
+    rows = all("tr[data-navigable-list-target~=item]").size
+    hold "j"
+    assert_operator rows, :>, 2
+    assert_equal rows - 1, all("tr[data-navigable-list-target~=item]").find_index { it["data-selected"] == "true" }, "the repeats of j walk to the last row"
   end
 
   test "answers the first item inline on Início, confirmed in the dialog" do
@@ -243,6 +265,17 @@ class ReviewWritesTest < ApplicationSystemTestCase
   end
 
   private
+    # The key as a person holds it: down once, then the repeats the keyboard sends (event.repeat), for more than a second.
+    def hold(key)
+      stroke = { key:, code: "Key#{key.upcase}", text: key, windowsVirtualKeyCode: key.upcase.ord }
+      page.driver.browser.execute_cdp("Input.dispatchKeyEvent", type: "keyDown", **stroke)
+      20.times do
+        sleep 0.06
+        page.driver.browser.execute_cdp("Input.dispatchKeyEvent", type: "keyDown", autoRepeat: true, **stroke)
+      end
+      page.driver.browser.execute_cdp("Input.dispatchKeyEvent", type: "keyUp", **stroke.except(:text))
+    end
+
     def focus_page
       find("main h1").click
     end

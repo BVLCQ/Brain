@@ -19,15 +19,15 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
   setup { get dev_session_path }
 
   test "offers no Desfazer on the approval of an act that has run, says why, and names what was approved" do
-    drop_the_task
+    drop_the_question
 
-    assert_equal "Aprovou “Descartar a tarefa” (TASK-0901)", what_of(granted)
+    assert_equal "Aprovou “Descartar a pergunta” (ASK-0901)", what_of(granted)
     assert_row granted, irreversible: "Não se desfaz: #{WHY}."
-    assert_row Event.find_by!(action: "task_dropped"), undo: true
+    assert_row Event.find_by!(action: "question_dropped"), undo: true
   end
 
   test "refuses to undo a used approval to everyone, over JSON and over MCP, with the same reason and nothing written" do
-    drop_the_task
+    drop_the_question
 
     CALLERS.each do |token, body|
       assert_no_difference("Event.count", token.inspect) { undo_over_json(granted, token, body) }
@@ -46,7 +46,7 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
   end
 
   test "answers the owner's press on a page left open in a toast that says why" do
-    drop_the_task
+    drop_the_question
 
     post event_undo_path(granted), headers: { "Referer" => tasks_url }
     follow_redirect!
@@ -56,18 +56,18 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
   end
 
   test "keeps the toast's Desfazer of the act, which takes the act back and leaves the approval as it is" do
-    drop_the_task
+    drop_the_question
     follow_redirect!
     button = css_select("#toasts form[action^='/eventos/']").sole
     together = css_select("#toasts form input[name='together[]']").map { it["value"] }
-    assert_equal [ event_undo_path(Event.find_by!(action: "task_dropped")), [] ], [ button["action"], together ]
+    assert_equal [ event_undo_path(Event.find_by!(action: "question_dropped")), [] ], [ button["action"], together ]
 
     post button["action"], headers: { "Referer" => tasks_url }
     follow_redirect!
 
-    assert_predicate tasks(:forno).reload, :open?
+    assert_predicate questions(:empreiteiro).reload, :pending?
     assert_not_predicate Approval.sole, :withdrawn?
-    assert_select "#toasts .alert", text: /Desfeito: descartou TASK-0901\./
+    assert_select "#toasts .alert", text: /Desfeito: descartou ASK-0901\./
   end
 
   # An undo takes 51 changes back at most: the approvals are no part of it, so they do not count.
@@ -76,11 +76,11 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
       just_before(Approval, :grant) do
         others.times { |n| Approval.grant(Win.record(title: "Fornada #{others}/#{n}").events.sole, command: "deliveries.record") }
       end
-      drop_the_task
+      drop_the_question
 
       assert_equal offered, flash[:undo].to_a.size, "#{others + 1} changes"
       follow_redirect!
-      acting_as(:owner) { tasks(:forno).reload.events.where(action: "task_dropped").last.undo }
+      acting_as(:owner) { questions(:empreiteiro).reload.events.where(action: "question_dropped").last.undo }
     end
   end
 
@@ -104,12 +104,12 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
 
   # An event written before this rule, as the press of the old button left it: read by the new one, never rewritten.
   test "reads an older approval that was withdrawn after its act ran as what it is, never as an act undone" do
-    drop_the_task
+    drop_the_question
     acting_as(:owner) { Current.set(undoing: granted) { Approval.sole.withdraw } }
     rows = Event.order(:id).map(&:attributes)
 
     assert_row granted, irreversible: "Não se desfaz: #{WHY}."
-    assert_equal "Retirou a aprovação de “Descartar a tarefa” (TASK-0901)", what_of(Event.find_by!(action: "approval_withdrawn"))
+    assert_equal "Retirou a aprovação de “Descartar a pergunta” (ASK-0901)", what_of(Event.find_by!(action: "approval_withdrawn"))
     assert_equal rows, Event.order(:id).map(&:attributes)
   end
 
@@ -140,13 +140,13 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
 
   private
     # Descartar, as the owner's page does it: the gate's dialog, then his reason.
-    def drop_the_task
-      path, body = "/tarefas/TASK-0901/descarte", { task: { reason: "o forno novo chega antes" } }
+    def drop_the_question
+      path, body = "/revisao/ASK-0901/descarte", { reason: "a obra já tem quem faça" }
       page = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => tasks_url }
       post path, params: {}, headers: page
       ticket = css_select("input[name='gate[ticket]']").first["value"]
       post path, params: { **body, gate: { ticket: } }, headers: page
-      assert_predicate tasks(:forno).reload, :dropped?
+      assert_equal "descartada", questions(:empreiteiro).reload.status
     end
 
     def door = DoorSetting.find_or_create_by!(door: "exports")

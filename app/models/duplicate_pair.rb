@@ -1,5 +1,6 @@
-# A pair of tasks judged different (G-08): `task` is not a duplicate of `other`, for the reason given, and the pair
-# leaves the scan. A pair without a row, and without a duplicate proposal, is not judged yet: `unjudged` scores those
+# A pair of tasks judged different (G-08): `task` is not a duplicate of `other`, for the reason given, if one was (Q-38;
+# an empty text when none), and the pair leaves the scan. A pair without a row, and without a duplicate
+# proposal, is not judged yet: `unjudged` scores those
 # among the open tasks on demand, for the review queue.
 class DuplicatePair < ApplicationRecord
   belongs_to :task
@@ -8,7 +9,6 @@ class DuplicatePair < ApplicationRecord
   # What the scan found, on the unsaved pairs `unjudged` returns.
   attr_accessor :score, :why
 
-  validates :reason, presence: true
   validates :other_id, uniqueness: { scope: :task_id }
   validate :not_itself
 
@@ -40,6 +40,15 @@ class DuplicatePair < ApplicationRecord
   # stays.
   def leaving_and_staying
     [ task, other ].sort_by { Codes.split(it.code).last }.reverse
+  end
+
+  # The note the judgement leaves on the task, by which taking it back finds it.
+  def note
+    if reason.present?
+      I18n.t("tasks.notes.not_duplicate_because", code: other.code, reason:)
+    else
+      I18n.t("tasks.notes.not_duplicate", code: other.code)
+    end
   end
 
   # What Unir writes (Task::Merge), as the owner's act.

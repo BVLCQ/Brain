@@ -1080,9 +1080,9 @@ Confirma o prazo que o agente sugeriu, dito em due (se já é outro, é recusado
 
 ### `brain_tasks.drop`
 
-Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele.
+Descarta uma tarefa aberta; pode dizer de qual ela é duplicada, e o motivo é opcional. Só o dono, ou o agente repassando as palavras dele.
 
-- escopo write · ato do dono · portão: com o motivo
+- escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `reason` (texto), `duplicate_of` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
@@ -1104,9 +1104,9 @@ Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardan
 
 ### `brain_tasks.not_dup`
 
-Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.
+Julga duas tarefas diferentes: o par sai da varredura de duplicadas. O motivo é opcional.
 
-- escopo write · fato, com fonte · portão: com o motivo
+- escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `other` (texto, obrigatório), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
@@ -1128,9 +1128,9 @@ Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só 
 
 ### `brain_tasks.reopen`
 
-Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele.
+Reabre uma tarefa concluída ou descartada; o motivo é opcional. Só o dono, ou o agente repassando as palavras dele.
 
-- escopo write · ato do dono · portão: com o motivo
+- escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 

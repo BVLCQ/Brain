@@ -1,5 +1,6 @@
-# Dropping (Brain 2's `action drop`) always says why, and may name the task this one duplicates. Its inverse is
-# reopening. A duplicate an agent merges on the decider's yes is dropped with the verdict (Task::Duplicable, G-08).
+# Dropping (Brain 2's `action drop`): a reason only when somebody gives one (Q-38), and the task this one duplicates, when
+# it does. Its inverse is reopening. A duplicate an agent merges on the decider's yes is dropped with the verdict
+# (Task::Duplicable, G-08).
 module Task::Droppable
   extend ActiveSupport::Concern
 
@@ -7,11 +8,11 @@ module Task::Droppable
     acts :dropped, as: :owner_act, decided: true, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, as: status_before(event), **provenance) }
   end
 
-  def drop(reason:, duplicate_of: nil, prov: nil, source: nil, occurred_on: nil, verdict: nil)
+  def drop(reason: nil, duplicate_of: nil, prov: nil, source: nil, occurred_on: nil, verdict: nil)
     raise ArgumentError, "task_dropped: a verdict backs only a duplicate's drop" if verdict && duplicate_of.nil?
-    refuse_to(:dropped, :reason_required, field: :reason) if reason.blank?
     refuse_to(:dropped, :not_open, status:) unless open?
     duplicate_of = self.class.find_task(duplicate_of) if duplicate_of
+    reason = reason.presence
 
     transaction do
       before = status

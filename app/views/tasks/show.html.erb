@@ -3,7 +3,7 @@
     first); its provenance and what it unblocks on the right. One column below `lg`. Its controls, as pick A's header
     has them (P3-07): Concluir (d; Chegou for what someone owes him) opens its dialog, Para mim (m) brings a task of
     another list to his own, Editar (e) and Prazo (t) are P3-03's forms, Depois (z) and back, Descartar (x) and Reabrir
-    (o) open the reason gate, and a suggested due date has Confirmar prazo (c) beside it. Foco arrives with the focus
+    (o) act at one press, with Desfazer, and a suggested due date has Confirmar prazo (c) beside it. Foco arrives with the focus
     extension (P6). %>
 <% heading = "#{@task.code} · #{@task.title}" %>
 <% content_for :title, heading %>
@@ -55,7 +55,7 @@
 <% if @task.status == "descartada" %>
   <div class="alert alert-soft alert-warning mb-4" data-dropped>
     <span>
-      <%= t(".dropped", reason: @task.drop_reason.presence || t(".not_recorded")) %>
+      <%= @task.drop_reason.present? ? t(".dropped_because", reason: @task.drop_reason) : t(".dropped") %>
       <% if @task.duplicate_of %>
         <%= t(".duplicate_of") %> <%= record_code(@task.duplicate_of.code, @task.duplicate_of.title) %>
       <% end %>

@@ -14,11 +14,22 @@ class Task::DroppableTest < ActiveSupport::TestCase
       task.events.sole.particulars)
   end
 
-  test "refuses to drop without a reason" do
-    [ nil, "", " \u2028 " ].each do |reason|
-      error = assert_raises(Brain::Error::Validation, reason.inspect) { acting_as(:owner) { tasks(:das).drop(reason:) } }
+  # Q-38: nobody is asked why, whoever may drop, and a blank is no reason.
+  test "drops without a reason, and keeps none" do
+    { owner: nil, relay: " \u2028\u0085 " }.each do |who, reason|
+      task = acting_as(:owner) { Task.open(title: "Lavar as assadeiras de #{who}") }
+      acting_as(who) { reason ? task.drop(reason:) : task.drop }
 
-      assert_equal "task_dropped: motivo obrigatório", error.message
+      assert_equal [ "descartada", nil ], [ task.status, task.drop_reason ], who.to_s
+      assert_equal({ "before" => { "status" => "aberta" } }, task.events.order(:id).last.particulars, who.to_s)
+    end
+  end
+
+  test "keeps an agent alone and an unattended run from dropping, with a reason or without" do
+    { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
+      [ {}, { reason: "não faz mais sentido" } ].each do |given|
+        assert_raises(refusal, "#{who} #{given}") { acting_as(who) { Task.find(tasks(:das).id).drop(**given, **provenance_of(who)) } }
+      end
     end
     assert tasks(:das).reload.open?
   end

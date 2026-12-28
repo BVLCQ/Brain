@@ -8,7 +8,7 @@
 #
 # A task whose blocker is still open moves only to Depois or to Bloqueada / aguardando (Brain 2's "segue bloqueada por",
 # extra.js:903-904 and tui/app.py:1564). Feita is closing, which says how (Closeable), and a closed or dropped task comes
-# back by reopening, which says why (Reopenable): the board opens those forms, and a move refuses both. Only the owner's
+# back by reopening (Reopenable): the board presses those controls, and a move refuses both. Only the owner's
 # own list has columns (G-10). Parking is the owner's (Parkable), so a move to or from Depois is too.
 module Task::Movable
   extend ActiveSupport::Concern

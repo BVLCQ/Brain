@@ -2,13 +2,13 @@ require "test_helper"
 
 # Tarefas' writes through the command layer (P3-07; spec/03, spec/04 §4, G-09, G-10, L-21): every command × every presence
 # on its real route, the owner's page answering each with a toast or with the model's reason, and the rules the board and
-# the forms rest on. The gated two (Descartar and Reabrir) take their gate's rows in GatesTest as well; here they are tried
-# as an agent relays the owner's literal yes.
+# the forms rest on. None has a gate: Descartar and Reabrir ask no
+# reason (Q-38), and act at one press.
 class TaskCommandsTest < ActionDispatch::IntegrationTest
   include TaskTestHelper, MachineZone
 
-  # The owner's literal yes (Approval::WORDS), which a gated command needs from a relaying agent and any other takes.
-  QUOTE = "ok"
+  # The owner's words, as a relaying agent quotes them: no gate asks for his literal yes here.
+  QUOTE = "pode fazer isso"
   # What an agent alone or an unattended run says about where a fact came from (C-05).
   PROVENANCE = { prov: "observado", source: "SRC-0001" }.freeze
 
@@ -20,18 +20,15 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
     unattended: { scopes: %w[ read write ], presence: "unattended" }
   }.freeze
 
-  # A command's call, whether it happened, and per caller the voice its event speaks with, or the exact refusal. A gated
-  # command's owner row is its JSON face, which only the dialog of his page answers (GatesTest has the dialog).
+  # A command's call, whether it happened, and per caller the voice its event speaks with, or the exact refusal.
   ROWS = {
     "actions.close" => { path: "/tarefas/TASK-0901/conclusao", body: { how: "conferido com o Heitor-demo", outcome: "forno pronto" },
       done: -> { Task.find_by_code!("TASK-0901").closed? },
       callers: { owner: "owner", relay: "agent", agent: "gate_required", unattended: "gate_required" } },
-    "actions.reopen" => { path: "/tarefas/TASK-0906/reabertura", body: { reason: "faltou o centeio" },
-      done: -> { Task.find_by_code!("TASK-0906").open? },
-      callers: { owner: "gate_required", relay: "agent", agent: "gate_required", unattended: "forbidden_presence" } },
-    "actions.drop" => { path: "/tarefas/TASK-0901/descarte", body: { reason: "a reforma já resolve" },
-      done: -> { Task.find_by_code!("TASK-0901").dropped? },
-      callers: { owner: "gate_required", relay: "agent", agent: "gate_required", unattended: "forbidden_presence" } },
+    "actions.reopen" => { path: "/tarefas/TASK-0906/reabertura", body: {}, done: -> { Task.find_by_code!("TASK-0906").open? },
+      callers: { owner: "owner", relay: "agent", agent: "gate_required", unattended: "forbidden_presence" } },
+    "actions.drop" => { path: "/tarefas/TASK-0901/descarte", body: {}, done: -> { Task.find_by_code!("TASK-0901").dropped? },
+      callers: { owner: "owner", relay: "agent", agent: "gate_required", unattended: "forbidden_presence" } },
     "actions.park" => { path: "/tarefas/TASK-0901/depois", body: {}, done: -> { Task.find_by_code!("TASK-0901").parked? },
       callers: { owner: "owner", relay: "agent", agent: "validation", unattended: "forbidden_presence" } },
     "actions.unpark" => { verb: :delete, path: "/tarefas/TASK-0905/depois", body: {}, done: -> { !Task.find_by_code!("TASK-0905").parked? },
@@ -164,6 +161,48 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
     assert_not task.reload.parked?
     follow_redirect!
     assert_select "#toasts", text: /saiu de Depois/
+  end
+
+  # Q-38: no dialog and no reason. What the drop settled comes back with it.
+  test "drops and reopens a task at one press, with Desfazer, and says nothing of a reason nobody gave" do
+    proposal = acting_as(:agent) { Proposal.propose(kind: "fechar-acao", summary: "Fechar", target: tasks(:forno), **PROVENANCE) }
+    get "/dev/session"
+    get "/tarefas/TASK-0901"
+    assert_select "form[action='/tarefas/TASK-0901/descarte'] button[aria-keyshortcuts=x]", text: "Descartar"
+
+    post "/tarefas/TASK-0901/descarte", headers: { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/tarefas/TASK-0901" }
+    assert_redirected_to "http://127.0.0.1/tarefas/TASK-0901"
+    follow_redirect!
+    assert_select "#toasts .alert > span", text: "Tarefa TASK-0901 descartada."
+    assert_equal "Descartada.", css_select("[data-dropped]").sole.text.squish
+    assert_select "[data-history-entry=task_dropped]", text: /motivo|·/i, count: 0
+    assert_not_predicate proposal.reload, :pending?
+
+    post css_select("#toasts form[action^='/eventos/']").sole["action"], params: { together: css_select("#toasts input[name='together[]']").map { it["value"] } }
+    assert_equal [ true, true ], [ tasks(:forno).reload.open?, proposal.reload.pending? ], flash[:alert]
+
+    post "/tarefas/TASK-0906/reabertura", headers: { "Referer" => "http://127.0.0.1/tarefas" }
+    assert_redirected_to "http://127.0.0.1/tarefas"
+    follow_redirect!
+    assert_select "#toasts .alert > span", text: "Tarefa TASK-0906 reaberta."
+    post css_select("#toasts form[action^='/eventos/']").sole["action"]
+    assert_predicate tasks(:farinha).reload, :closed?
+    assert_equal 0, Approval.count, "no gate, so no approval of one"
+  end
+
+  test "keeps and shows the reason an agent brings with the owner's words" do
+    call({ path: "/tarefas/TASK-0901/descarte", body: { reason: "a reforma já resolve", duplicate_of: "TASK-0902" } }, :relay)
+    assert_response :success
+    get "/dev/session"
+    get "/tarefas/TASK-0901"
+    assert_match(/\ADescartada\. Motivo: a reforma já resolve\. Duplicada de TASK-0902/, css_select("[data-dropped]").sole.text.squish)
+    assert_select "[data-history-entry=task_dropped]", text: /a reforma já resolve/
+
+    call({ path: "/tarefas/TASK-0901/reabertura", body: { reason: "a reforma atrasou" } }, :relay)
+    get "/dev/session"
+    get "/tarefas/TASK-0901"
+    assert_select "[data-dropped]", count: 0
+    assert_select "[data-history-entry=task_reopened]", text: /a reforma atrasou/
   end
 
   test "closes with how and outcome from Concluir's dialog, says «concluída» when how is left blank, and notes what it unblocks" do

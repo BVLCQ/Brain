@@ -179,18 +179,18 @@ module Task::Duplicable
     end
   end
 
-  # Brain 2's `action not-dup`: this task and `other` were judged different, for a reason, and the pair leaves the scan.
-  def not_duplicate(other, reason:, prov: nil, source: nil, occurred_on: nil)
+  # Brain 2's `action not-dup`: this task and `other` were judged different, and the pair leaves the scan. The reason is
+  # kept when somebody gives one (Q-38); the row of a pair judged without one keeps an empty text, never words of Brain's.
+  def not_duplicate(other, reason: nil, prov: nil, source: nil, occurred_on: nil)
     other = self.class.find_task(other)
-    refuse_to(:not_duplicate, :reason_required, field: :reason) if reason.blank?
     refuse_to(:not_duplicate, :judge_pair) if other == self
     refuse_to(:not_duplicate, :already_judged, other: other.code) if duplicate_pairs.exists?(other:)
     refuse_over_owner(:not_duplicate, :judged_together, other: other.code) if Current.agent_voice? && Task::PairRuling.new(self, other).together?
 
     transaction do
-      duplicate_pairs.create!(other:, reason:)
-      notes.create!(body: I18n.t("tasks.notes.not_duplicate", code: other.code, reason:), author: Current.actor_kind)
-      track_event :not_duplicate, particulars: { other: other.code, reason: }, prov:, source:, occurred_on:
+      pair = duplicate_pairs.create!(other:, reason: reason.presence.to_s)
+      notes.create!(body: pair.note, author: Current.actor_kind)
+      track_event :not_duplicate, particulars: { other: other.code, reason: reason.presence }.compact, prov:, source:, occurred_on:
     end
   end
 
@@ -202,8 +202,8 @@ module Task::Duplicable
 
     transaction do
       pair.destroy!
-      notes.where(body: I18n.t("tasks.notes.not_duplicate", code: other.code, reason: pair.reason)).order(:id).last&.destroy!
-      track_event :not_duplicate_retracted, particulars: { other: other.code, reason: pair.reason }, prov:, source:, occurred_on:
+      notes.where(body: pair.note).order(:id).last&.destroy!
+      track_event :not_duplicate_retracted, particulars: { other: other.code, reason: pair.reason.presence }.compact, prov:, source:, occurred_on:
     end
   end
 

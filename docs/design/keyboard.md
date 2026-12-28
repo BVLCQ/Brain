@@ -27,7 +27,7 @@ and `contenteditable`:
 click(event) {
   if (this.#isClickable && !this.#shouldIgnore(event)) {
     event.preventDefault()
-    this.element.click()
+    if (!event.repeat) this.element.click()
   }
 }
 #shouldIgnore(event) {
@@ -40,6 +40,8 @@ get #isClickable() { return getComputedStyle(this.element).pointerEvents !== "no
 Consequences:
 
 - A shortcut **can never do something the screen cannot**. There are no JS-only actions.
+- **A held key presses once.** The repeats a keyboard sends while a key is down press nothing, so holding `x` in Revisão judges
+  the pair on screen and not the ones after it, which nobody read. What only moves (`j`, `k`, the arrows) goes on repeating.
 - **Gates still apply.** A key that triggers a gated action opens the same confirmation the click opens.
 - **A gate never accepts on the key that opened it.** `a` is Aceitar on every confirm gate, so it is never a control's
   that opens one: the page's keys are inert while a dialog is open, and a second press of the opener would land on
@@ -114,7 +116,8 @@ composer ↵ sends the message and Shift+↵ breaks the line; the free answer's 
 A task's page (P3-03) has `e` (Editar) and `t` (Prazo); `d` stays Concluir's, which P3-07 builds, because the owner's
 pick of `tarefa` (A) shows "Concluir d" (P-01). P3-07 adds `o` (Reabrir, the TUI's), `x` (Descartar, the map's free key
 once `d` is Concluir), `z` (Depois and Tirar de Depois, the TUI's), `c` (Confirmar prazo; on a firm date with an agent's other date waiting beside it, Decidir, which opens its proposal, #69)
-and `m` (Para mim). On the
+and `m` (Para mim). `x` and `o` act at one press, with no dialog and with Desfazer (`⌘Z`), as Revisão's `x` on a duplicate
+pair does: nobody is asked why (Q-38). On the
 board, the selected card's own controls take `[` and `]` (move it a column left or right, the TUI's previous and next),
 `d` (Concluir) and `o` (Reabrir on a done card); every other card keeps its buttons with no key (card_keys). `E-forms-map` gives Concluir `x` and Prazo `d` (rows 14 and 15), but a
 pick wins over the map, so Prazo takes `t`, Brain 2's own key for it (the TUI's `t` prazo). Pessoas and Conquistas have

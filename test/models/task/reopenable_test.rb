@@ -21,11 +21,39 @@ class Task::ReopenableTest < ActiveSupport::TestCase
     assert_equal [ "aberta", nil ], [ task.status, task.drop_reason ]
   end
 
-  test "refuses to reopen without a reason" do
-    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { tasks(:farinha).reopen(reason: " ") } }
+  # Q-38: nobody is asked why, whoever may reopen, and a blank is no reason.
+  test "reopens without a reason, and keeps none" do
+    { farinha: [ :owner, nil ], vitrine: [ :relay, " \u2028\u0085 " ] }.each do |name, (who, reason)|
+      task = tasks(name)
+      acting_as(who) { reason ? task.reopen(reason:) : task.reopen }
 
-    assert_equal "task_reopened: motivo obrigatório", error.message
+      assert task.open?, who.to_s
+      assert_equal %w[ before ], task.events.sole.particulars.keys, who.to_s
+    end
+  end
+
+  test "keeps an agent alone and an unattended run from reopening, with a reason or without" do
+    { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
+      [ {}, { reason: "veio farinha errada" } ].each do |given|
+        assert_raises(refusal, "#{who} #{given}") { acting_as(who) { Task.find(tasks(:farinha).id).reopen(**given, **provenance_of(who)) } }
+      end
+    end
     assert tasks(:farinha).reload.closed?
+  end
+
+  # The undo of a reopening puts back what was there: a task dropped with no reason has none, not Brain's word for one.
+  test "puts a task back dropped as it was when its reopening is undone, with its reason or with none" do
+    { nil => nil, "a reforma já resolve" => "a reforma já resolve" }.each do |given, kept|
+      task = acting_as(:owner) { Task.open(title: "Limpar a coifa #{given}") }
+      acting_as(:owner) do
+        task.drop(reason: given)
+        task.reopen
+        task.events.order(:id).last.undo
+      end
+
+      assert_equal [ "descartada", kept ], task.reload.then { [ it.status, it.drop_reason ] }
+      assert_equal [ kept ], task.events.order(:id).last.particulars.values_at("reason")
+    end
   end
 
   test "refuses to reopen an open task" do

@@ -34,8 +34,8 @@ class Gate::LineTest < ActiveSupport::TestCase
     test "shows #{name} inside a quotation it cannot end, and binds all of it" do
       line = say(title)
 
-      assert_equal "TASK-0904 · #{shown} volta a ficar aberta. O motivo fica no histórico.", line.to_s
-      assert_equal "TASK-0904 · #{title} volta a ficar aberta. O motivo fica no histórico.", line.plain
+      assert_equal "TASK-0904 #{shown} (aberta)", line.to_s
+      assert_equal "TASK-0904 #{title} (aberta)", line.plain
       assert_includes line.as_json, { "value" => title }
       assert_equal 1, line.to_s.lines.size
       assert_not_includes words_of_brain(line.to_s), FALSE_LINE
@@ -77,10 +77,10 @@ class Gate::LineTest < ActiveSupport::TestCase
   end
 
   test "refuses what it does not know how to show, and a sentence no locale has" do
-    assert_raises(ArgumentError) { Gate::Line.say("tasks.gates.reopen", code: :x, title: "a") }
-    assert_raises(I18n::MissingTranslationData) { Gate::Line.say("tasks.gates.nada") }
+    assert_raises(ArgumentError) { Gate::Line.say("tasks.merge_plan.blocker", code: :x, title: "a") }
+    assert_raises(I18n::MissingTranslationData) { Gate::Line.say("tasks.merge_plan.nada") }
   end
 
   private
-    def say(title) = Gate::Line.say("tasks.gates.reopen", code: Gate::Line.id("TASK-0904"), title:)
+    def say(title) = Gate::Line.say("tasks.merge_plan.closed_blocker", code: Gate::Line.id("TASK-0904"), title:, status: Gate::Line.id("aberta"))
 end

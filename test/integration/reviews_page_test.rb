@@ -167,7 +167,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
       assert_select ".badge", text: "duplicata"
       assert_select ".b-code", count: 0
       assert_select "p", text: "título: forno, lenha"
-      assert_select "[data-gate-rule]", text: "Unificar as duas tarefas, ou manter as duas com um motivo."
+      assert_select "[data-gate-rule]", text: "Unificar as duas tarefas, ou manter as duas."
       assert_select "[data-merge-effect]", text: /TASK-0901 entra em TASK-0001/
       assert_select "form[action=?] input[name=into][value=TASK-0001]", "/tarefas/TASK-0901/unificacao"
       assert_select "form[action=?] input[name='gate[ticket]']", "/tarefas/TASK-0901/unificacao"

@@ -82,8 +82,8 @@ class Task::MovableTest < ActiveSupport::TestCase
     {
       tasks(:orcamento_forno) => [ "fazendo", "só as tarefas da lista Minhas mudam de coluna — TASK-0903 está em Aguardando de outros" ],
       tasks(:das) => [ "aberta", "só as tarefas da lista Minhas mudam de coluna — TASK-0904 está em Observando" ],
-      tasks(:farinha) => [ "aberta", "TASK-0906 não está aberta (Feita) — reabrir pede um motivo" ],
-      tasks(:vitrine) => [ "depois", "TASK-0907 não está aberta (Descartada) — reabrir pede um motivo" ],
+      tasks(:farinha) => [ "aberta", "TASK-0906 não está aberta (Feita) — reabra antes de mover" ],
+      tasks(:vitrine) => [ "depois", "TASK-0907 não está aberta (Descartada) — reabra antes de mover" ],
       tasks(:forno) => [ "fechada", "coluna 'fechada' não existe — as colunas são depois, aberta, fazendo, aguardando" ]
     }.each do |task, (column, message)|
       error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { task.move_to(column) } }

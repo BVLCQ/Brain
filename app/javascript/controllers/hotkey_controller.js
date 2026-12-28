@@ -5,6 +5,8 @@ import { keyboardOff, openModal, openDrawer, isTyping } from "helpers/keyboard_h
 // composition, selects and contenteditable, and a control behind an open dialog (the dialog owns the keys while it is
 // open). Esc closes an open drawer, when no dialog is over it, and does nothing else, so a control that Esc presses
 // (Voltar) waits for the next one.
+// A held key presses once (keyboard.md §1): the repeats the keyboard sends are swallowed, so nothing acts on what the owner has
+// not read yet. What only moves the selection (j/k, navigable_list) goes on repeating.
 // No keys on mobile (E-21): the control stays, the key goes.
 export default class extends Controller {
   static get shouldLoad() {
@@ -14,7 +16,7 @@ export default class extends Controller {
   click(event) {
     if (this.#isClickable && !this.#shouldIgnore(event)) {
       event.preventDefault()
-      this.element.click()
+      if (!event.repeat) this.element.click()
     }
   }
 

@@ -479,15 +479,16 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
   end
 
-  test "keeps the two with the reason the dialog asks: the pair leaves the scan, and Desfazer puts it back" do
+  test "keeps the two at one press, with no reason: the pair leaves the scan, and Desfazer puts it back" do
     keep = acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
     sign_in_as_owner
-    post task_not_duplicate_path("TASK-0901"), params: { other: keep.code }, headers: PAGE
-    assert_select "dialog[data-gate=reason] [data-gate-preview]", text: /ficam as duas/
+    get reviews_path(item: "DUPE:#{keep.code}:TASK-0901")
+    assert_select "[data-review-item]", text: /Unificar as duas tarefas, ou manter as duas\./
 
-    post task_not_duplicate_path("TASK-0901"), params: { other: keep.code, reason: "uma é a limpeza, a outra a vistoria", gate: { ticket: ticket_in } }, headers: PAGE
+    post task_not_duplicate_path("TASK-0901"), params: { other: keep.code }, headers: PAGE
     assert_match(/par julgado como tarefas diferentes/, flash[:notice])
     assert_empty DuplicatePair.unjudged.map { it.review_item.code }
+    assert_equal "não é duplicada de #{keep.code}", tasks(:forno).notes.order(:id).last.body
 
     post event_undo_path(flash[:undo].sole)
     assert_equal [ "DUPE:#{keep.code}:TASK-0901" ], DuplicatePair.unjudged.map { it.review_item.code }

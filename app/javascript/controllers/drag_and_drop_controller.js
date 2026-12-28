@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // Brain does not pin). The card goes into the column at once, and the move is posted with the board's own form, which
 // Turbo submits as any form; the page the server sends back is the truth. A move the model refuses comes back with the
 // card where it was and the model's reason in a toast, so the card snaps back. Onto Feita, or a done card onto another
-// column, the drop presses the card's own Concluir or Reabrir, which ask how it went or why. A drop decides nothing: the
+// column, the drop presses the card's own Concluir, which asks how it went, or Reabrir, which acts at once. A drop decides nothing: the
 // model does (Task::Movable), and the card's ← and → buttons post the same command for a phone and for the keys.
 export default class extends Controller {
   static targets = [ "item", "container", "form" ]

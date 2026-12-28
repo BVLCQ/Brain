@@ -5,8 +5,8 @@
 # invisible character, a run of blanks and a pile of accents are written out between [ ], and a long value is cut in the
 # middle. What was marked or cut is said after the quotation, in Brain's words, where no value reaches.
 #
-#   Gate::Line.say("tasks.gates.drop", code: Gate::Line.id(task.code), title: task.title).to_s
-#   # => TASK-0901 · “Trocar a luz↵de casa” sai do quadro…
+#   Gate::Line.say("tasks.merge_plan.blocker", code: Gate::Line.id(task.code), title: task.title).to_s
+#   # => TASK-0901 “Trocar a luz↵de casa”
 #
 # `to_s` is what every reader gets: the dialog, Revisão, the JSON, an agent that relays it. `as_json` is what a ticket
 # binds, each value whole. `plain` is the same sentence with the values as they are, for the plan's history and events.

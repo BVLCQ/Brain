@@ -2,7 +2,7 @@
     due (late in red, a suggested date in its own colour, U15) and how long it takes, its project, and what holds it.
     An open card is dragged to another column (drag_and_drop), and its controls do the same with the mouse, a finger or
     the keys: ← and → move it a column (`[` and `]` on the selected card), ✓ opens Concluir (d); a done card has
-    Reabrir (o), which asks why. Every one posts the command the model judges (P3-07). %>
+    Reabrir (o). Every one posts the command the model judges (P3-07). %>
 <% left, right = Task::Board.neighbours(column) %>
 <article id="task-card-<%= card.id %>" class="card card-border card-sm bg-base-100 data-selected:border-primary data-moving:opacity-60"
   aria-labelledby="card-<%= card.id %>" data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1"

@@ -13,7 +13,8 @@ module Task::Proposable
     super.tap { Proposal.sweep(Proposal.about(self)) }
   end
 
-  # What each act on this task will settle (Proposal::Settlement), for its gate to say. Closing also writes a note on each
+  # What each act on this task will settle (Proposal::Settlement), for the gate of the proposal that asks it to say.
+  # Closing also writes a note on each
   # open task this one blocks, which sweeps that task's proposals.
   def settled_by_closing(**act)
     Proposal::Settlement.of([ self, *unblocks.active ], leaving: { self => "fechada" }, **act)

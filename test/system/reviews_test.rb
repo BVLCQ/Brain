@@ -90,7 +90,7 @@ class ReviewsTest < ApplicationSystemTestCase
     within("li[aria-current=true]") do
       assert_selector "article[data-gate=merge]"
       assert_text "TASK-0001 (“Limpar o forno a lenha”) ↔ TASK-0901 (“Conferir o forno a lenha”)"
-      assert_text "Unificar as duas tarefas, ou manter as duas com um motivo."
+      assert_text "Unificar as duas tarefas, ou manter as duas."
     end
   end
 

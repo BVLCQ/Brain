@@ -78,13 +78,6 @@ class GatesTest < ActionDispatch::IntegrationTest
         end
         ok
       } },
-    "actions.not_dup" => { command: "actions.not_dup", gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" },
-      real: true, provenance: true, alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } },
-    # Tarefas (P3-07): Descartar and Reabrir ask the reason gate; each is an owner act an agent alone meets in the model.
-    "actions.drop" => { command: "actions.drop", gate: "reason", alone: "gate_required", scope: :task, path: "/tarefas/TASK-0901/descarte",
-      body: {}, provenance: true, done: -> { Task.find_by_code!("TASK-0901").dropped? }, real: true },
-    "actions.reopen" => { command: "actions.reopen", gate: "reason", alone: "gate_required", scope: :task, path: "/tarefas/TASK-0906/reabertura",
-      body: {}, provenance: true, done: -> { Task.find_by_code!("TASK-0906").open? }, real: true },
     # The structural gate's real commands (P3-09), each with the scope its form nests the params under and its verb.
     "plan.add_goal" => { command: "plan.add_goal", gate: "structural", alone: "gate_required", scope: :goal, path: "/planejamento",
       body: { title: "Encomendas para festas" }, done: -> { Goal.exists?(title: "Encomendas para festas") }, real: true },
@@ -150,7 +143,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   #
   # `plan`: it writes, settles or rests on more than its params, so its `gate_plan` works that out: shown and bound as one.
   PLANNED = %w[
-    actions.merge actions.not_dup actions.drop actions.reopen proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
+    actions.merge proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
     decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove opportunity_drive.make opportunity_drive.remove
   ].freeze

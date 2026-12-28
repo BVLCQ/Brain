@@ -5,10 +5,10 @@ require "test_helper"
 class DuplicatePairTest < ActiveSupport::TestCase
   include TaskTestHelper
 
-  test "needs a reason, another task, and one judgement per pair and direction" do
+  test "needs another task and one judgement per pair and direction, and no reason" do
     pair = duplicate_pairs(:encomenda_not_orcamento)
 
-    assert_not DuplicatePair.new(task: tasks(:forno), other: tasks(:das), reason: " ").valid?
+    assert DuplicatePair.new(task: tasks(:forno), other: tasks(:das), reason: "").save
     assert_not DuplicatePair.new(task: tasks(:forno), other: tasks(:forno), reason: "x").valid?
     assert_not DuplicatePair.new(task: pair.task, other: pair.other, reason: "de novo").valid?
     assert DuplicatePair.new(task: pair.other, other: pair.task, reason: "do outro lado").valid?
