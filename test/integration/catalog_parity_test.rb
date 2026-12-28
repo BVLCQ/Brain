@@ -364,21 +364,6 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   end
 
   private
-    # What the owner answers a gated command's gate with (P3-04): the ticket of the dialog his page gets for the same
-    # call, the typed "ok" and a reason. Every gated command takes them; test/integration/gates_test.rb tries each
-    # refused without them.
-    # The gate's two posts answer on the same payload: the ticket is minted from the body the act will carry, which
-    # for a command whose example names this machine's things is the test's own sample (P3-12c).
-    def gate_answer(entry)
-      process entry.verb.downcase.to_sym, path_for(entry), params: example_for(entry), headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
-      assert_response :unprocessable_content, "#{entry.name}: the gate's dialog"
-      ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
-      # A batch's dialog carries one ticket per item (P3-08), each under its code.
-      tickets = response.body.scan(/name="gate\[tickets\]\[([^\]]+)\]" value="([^"]+)"/).to_h
-
-      { gate: { ticket:, tickets:, typed: Gate::TYPED_CONSENT }.compact_blank }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
-    end
-
     # Revisão with a duplicate pair open: a task like TASK-0908, opened once, makes it, and TASK-0908, the newer code,
     # is the one its Unir and Manter as duas act on.
     def duplicate_pair_page
