@@ -138,7 +138,7 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 |---|---|---|
 | 1 | serviços | Hindsight up? Apply safe repairs (B-04); never install anything unattended |
 | 2 | repositórios | fetch the local repositories |
-| 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools and, once P4-13g turns it on, the read tools of the sources on Fontes (below); it never holds a door's tools, the opportunities' folders being step 4's, made by the Core (P6-06b, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md) item 14, [ADR-0007](../adr/0007-google-through-the-agents-connector.md)), with no shell and no file edits (F-08); prompt `update` |
+| 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools and, once P4-13i turns it on, the read tools of the sources on Fontes (below); it never holds a door's tools, the opportunities' folders being step 4's, made by the Core (P6-06b, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md) item 14, [ADR-0007](../adr/0007-google-through-the-agents-connector.md)), with no shell and no file edits (F-08); prompt `update` |
 | 4 | foco | remove future focus blocks of closed tasks, only Brain's marked events, never past ones (P-11, the one exception to D-10; [`06`](06-doors.md) §3); skipped, with the reason, while Foco, its door or this action is off, or no agent is there |
 | 4 | pastas no Drive | make the folders of the open opportunities that have none, at most five, while the owner's standing yes stands (J-05, P6-06b, [`06`](06-doors.md) §7); skipped, with the reason, without that yes, or while the extension or its door is off, or no agent is there |
 | 5 | memória | sync the banks |
@@ -159,7 +159,7 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   The one send is the opportunities' folders', under the yes of his that stays (J-05): the round's own code starts it too (`Doors::Folder::Round`).
   It cannot answer questions. A refused step becomes a question for later.
 - **Reading by his connectors** (F-08, Q-70 B; `AutoSync::Connectors`, [ADR-0019](../adr/0019-the-readings-of-sources.md) items 40 to 45). **It is
-  built and off**: a constant in the code holds it, nothing that runs changes it, and P4-13g turns it on after a round he watched. Until
+  built and off**: a constant in the code holds it, nothing that runs changes it, and P4-13i turns it on after a round he watched. Until
   then a round holds Brain's tools alone. On, a Claude Code round is also handed the read tools of the sources that are on, of an
   extension that is on, worked out as the step starts and each judged again by its name: one that reads any address (`fetch`) stays out. The tools those connectors are known to write
   with are refused by name; his own settings, allow rules and hooks stay out of the run; and there is no shell. Its voice does not

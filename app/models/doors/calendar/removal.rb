@@ -154,7 +154,7 @@ class Doors::Calendar::Removal
       end
     end
 
-    # Nothing of his to put right: until P4-13g, Brain itself keeps his connector from a run with nobody present.
+    # Nothing of his to put right: until P4-13i, Brain itself keeps his connector from a run with nobody present.
     def hidden? = Doors::AgentRun.hidden?(@setting)
 
     # Turn by turn, as a send does, each one of what is still listed when it starts, until one does not go well.

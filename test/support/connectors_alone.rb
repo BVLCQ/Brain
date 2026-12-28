@@ -1,4 +1,4 @@
-# What a run with nobody present is once P4-13g's commit gives it his connectors (Doors::AgentRun::CONNECTORS_ALONE), for the block alone.
+# What a run with nobody present is once P4-13i's commit gives it his connectors (Doors::AgentRun::CONNECTORS_ALONE), for the block alone.
 module ConnectorsAlone
   def with_connectors_alone
     set_connectors_alone true

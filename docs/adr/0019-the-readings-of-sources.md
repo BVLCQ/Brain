@@ -253,7 +253,7 @@ overrule:
     - *Fallback:* name no skill, and let the agent find it in its list.
 40. **The round's reading by his connectors is held off by a constant in the code** (P4-13e, Q-70 B; `AutoSync::Connectors::ON`). No setting,
     column, command, page or variable holds it, so no agent, round, import or restore can turn it on, and turning it on is a commit:
-    P4-13g's, after a round he watched. The checklist of P4-13 says what he has to see.
+    P4-13i's, after a round he watched. The checklist of P4-13 says what he has to see.
     - *Fallback:* a switch on Rotina, his in person, off by default.
 41. **What a round is handed is worked out as its agent step starts, and never kept to be used later**: the read tools of the sources that
     are on, of an extension that is on, by item 21's rule. Each is judged again by item 24's, since item 26 lets him type any name. One

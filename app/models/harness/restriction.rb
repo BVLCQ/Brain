@@ -12,7 +12,7 @@
 # - Hermes: `chat -Q --oneshot --ignore-rules -t mcp-brain3 -q <prompt>`, the toolset of Brain's server alone, and
 #   `--resume <id>`. Its server is the one Conectar registered in its config (P4-08).
 #
-# A round that reads by his connectors (`connectors`, Q-70 B; AutoSync::Connectors, off until P4-13g) is Claude Code's alone, and
+# A round that reads by his connectors (`connectors`, Q-70 B; AutoSync::Connectors, off until P4-13i) is Claude Code's alone, and
 # goes without `--strict-mcp-config`, which hides them. In its place `--setting-sources=` keeps his own settings out, with
 # the permissions he gave for when he is there; `--allowedTools` is Brain's tools and those read tools, with no allow rule; and
 # `--disallowedTools` refuses the tools known to write, which beats any permission. That the second does what its

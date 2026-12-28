@@ -109,7 +109,7 @@ class Doors::Folder::Round
       raise Run::Warning, said(:interrupted)
     end
 
-    # Nothing of his to put right: until P4-13g, Brain itself keeps his connector from a run with nobody present.
+    # Nothing of his to put right: until P4-13i, Brain itself keeps his connector from a run with nobody present.
     def hidden? = Doors::AgentRun.hidden?(@setting)
 
     def missing = self.class.missing(@setting, @listed.call, &@making).reject { it["code"].in?(@tried) }.map { it.merge("round" => @round.code) }

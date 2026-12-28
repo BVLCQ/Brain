@@ -10,7 +10,7 @@
 class Doors::AgentRun
   # What the autonomy policy's refusal names: the run of an attempt, as its events do (`attempt_succeeded`).
   ACTION = "attempt_run"
-  # Whether a run with nobody present loads his connectors, as one he approved does. Off until P4-13g has shown him what holds such a run
+  # Whether a run with nobody present loads his connectors, as one he approved does. Off until P4-13i has shown him what holds such a run
   # (Q-70 B): only a commit changes it, and until then the strict flag of before probably hides from it the connector it needs.
   CONNECTORS_ALONE = false
   # For how long the rounds believe that their agent does not see his connector, before one asks again.

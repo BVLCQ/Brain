@@ -1,7 +1,7 @@
 require "test_helper"
 
 # What a door's run holds of his connector (P4-13h; ADR-0007's amendment, Q-70 B). One he approved loads it, with that door's tools alone;
-# one with nobody present keeps the strict flag of before until P4-13g, and says so plainly. The agent, the calendar and the Drive are
+# one with nobody present keeps the strict flag of before until P4-13i, and says so plainly. The agent, the calendar and the Drive are
 # fake: no connector was seen by any of these runs.
 class DoorConnectorTest < ActionDispatch::IntegrationTest
   include MachineZone, ConnectedAgent, ConnectorsAlone
@@ -16,7 +16,7 @@ class DoorConnectorTest < ActionDispatch::IntegrationTest
   end
 
   test "ships with nobody present kept apart from his connector, in one line of code that nothing running can change" do
-    assert_equal false, Doors::AgentRun::CONNECTORS_ALONE, "turning it on is P4-13g's, after he watched: docs/plan/checklists/P4-13.md, part h"
+    assert_equal false, Doors::AgentRun::CONNECTORS_ALONE, "turning it on is P4-13i's, after he watched: docs/plan/checklists/P4-13.md, part h"
     assert_not Doors::AgentRun.connectors_alone?
 
     sources = Dir[Rails.root.join("{app,lib,extensions,config,bin,db}/**/*.{rb,rake,yml,erb,jbuilder}")].to_h { [ Pathname(it).relative_path_from(Rails.root).to_s, File.read(it).lines.grep_v(/\A\s*#/).join ] }
@@ -109,7 +109,7 @@ class DoorConnectorTest < ActionDispatch::IntegrationTest
     @harness_machine.calls.clear
     close_a_task
     with_connectors_alone { assert_match(/tirados? da agenda/, calendar.round) }
-    assert_equal [ true ], calls.map { loads?(it) }.uniq, "as P4-13g would make it"
+    assert_equal [ true ], calls.map { loads?(it) }.uniq, "as P4-13i would make it"
   end
 
   test "a round whose agent does not see the calendar skips its step, says why once, on the page too, and asks no agent again for a week" do

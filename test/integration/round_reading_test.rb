@@ -1,7 +1,7 @@
 require "test_helper"
 
 # The read tools of his own connectors a round's agent is handed (P4-13e; F-08 as Q-70's answer B amended it; ADR-0019 items 40 to 45).
-# Off, as it ships, a round starts exactly as before. On, which only P4-13g may make it, the agent gets the read tools of the sources on
+# Off, as it ships, a round starts exactly as before. On, which only P4-13i may make it, the agent gets the read tools of the sources on
 # Fontes and is refused by name what is known to write, and what it reads there opens nothing the round may not do (ADR-0003, D-10).
 # The agent is the fake one: no connector was read here.
 class RoundReadingTest < ActionDispatch::IntegrationTest
@@ -27,7 +27,7 @@ class RoundReadingTest < ActionDispatch::IntegrationTest
   end
 
   test "ships off, in one line of code that nothing running can change" do
-    assert_equal false, AutoSync::Connectors::ON, "turning it on is P4-13g's, after a round he watched: docs/plan/checklists/P4-13.md, part e"
+    assert_equal false, AutoSync::Connectors::ON, "turning it on is P4-13i's, after a round he watched: docs/plan/checklists/P4-13.md, part e"
     assert_not AutoSync::Connectors.on?
 
     sources = Dir[Rails.root.join("{app,lib,extensions,config,bin,db}/**/*.{rb,rake,yml,erb,jbuilder}")].to_h { [ Pathname(it).relative_path_from(Rails.root).to_s, File.read(it).lines.grep_v(/\A\s*#/).join ] }
@@ -207,7 +207,7 @@ class RoundReadingTest < ActionDispatch::IntegrationTest
   end
 
   private
-    # On as P4-13g would make it, for the block alone.
+    # On as P4-13i would make it, for the block alone.
     def reading
       set_on true
       yield

@@ -98,7 +98,7 @@ module Brain
         # Why no round makes one for now, in words, or nil: Brain does not hand his connector yet to an agent with nobody present.
         def hidden(door) = (::Doors::Folder::Round.words(:hidden) if ::Doors::AgentRun.hidden?(setting_of(door)))
 
-        # Whether Brain hands his connector to the agent of a round: until it does (P4-13g), nobody may promise him what a round would make.
+        # Whether Brain hands his connector to the agent of a round: until it does (P4-13i), nobody may promise him what a round would make.
         def in_rounds? = ::Doors::AgentRun.connectors_alone?
 
         def per_round = ::Doors::Folder::StandingYes::PER_ROUND

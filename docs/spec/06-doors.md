@@ -57,7 +57,7 @@ Every door has the following:
    loads his connectors, and keeps his own settings out by an empty list of setting sources (Q-70 B; ADR-0007, amendment of P4-13h): a turn
    is handed what its own act needs, and the other tools known to write are refused by name. A tool not allowed is denied, which is all that holds
    another server's tool with the name of one the turn was handed. A run with nobody present (§3
-   Sync, §7) still has the strict flag, which by the vendor's documentation hides the connector, until P4-13g: its step then says so once, as skipped. An agent that cannot be held
+   Sync, §7) still has the strict flag, which by the vendor's documentation hides the connector, until P4-13i: its step then says so once, as skipped. An agent that cannot be held
    to the door's tools alone (Hermes, whose toolset is Brain's whole) runs no door. One rule says who runs them
    (`Doors::AgentRun.agent`: the first connected agent that can be held so), Sondar asks that same agent, with its connectors loaded and no tool allowed; an answer
    that names no tool of Google's is no answer, and one of another agent offers and refuses nothing. The gate names the agent, and his yes is to that one: when another would run it, the

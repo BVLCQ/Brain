@@ -273,7 +273,7 @@ of P4-13 do not wait.
 
 **Answer: B (owner, 2026-12-28):** "B", to "Sim, bloqueando as ferramentas de escrita conhecidas. Antes, precisa de um teste com você olhando,
 porque a proteção ainda não foi provada." F-08 is amended. P4-13e is built on B with the fake agent, and no round reads by a connector
-until P4-13g, a run with him watching, has shown both unproven points. It decides the repair of the door runs and of the connection check too.
+until P4-13i, a run with him watching, has shown both unproven points. It decides the repair of the door runs and of the connection check too.
 
 ### Q-111 May Brain run Brain 2's program to compare the goals? (2026-12-26)
 

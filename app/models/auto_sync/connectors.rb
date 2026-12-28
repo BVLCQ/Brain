@@ -3,7 +3,7 @@
 # Harness::Restriction's.
 #
 # It is off, and nothing that runs turns it on: no setting, column, command, page or variable holds it, so no agent, round, import or
-# restore can. `ON` changes in a commit, and that commit is P4-13g's, after a round read with the owner watching
+# restore can. `ON` changes in a commit, and that commit is P4-13i's, after a round read with the owner watching
 # (docs/plan/checklists/P4-13.md, part e, says what he has to see and what changes with it).
 module AutoSync::Connectors
   ON = false

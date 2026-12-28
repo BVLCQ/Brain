@@ -135,7 +135,7 @@ flag. Q-70's answer B decides the repair, which the owner can overrule item by i
    approval still runs, and not which of a connector's tools that may be. So the check is not proven unable to call one.
 4. **An answer with no tool of Google's, Gmail's included, is no answer.** It fails and says what to do. One kept as good before this is read the
    same way.
-5. **What runs with nobody there keeps the strict flag until P4-13g** (D-10, Q-70), held by a constant in the code
+5. **What runs with nobody there keeps the strict flag until P4-13i** (D-10, Q-70), held by a constant in the code
    (`Doors::AgentRun::CONNECTORS_ALONE`). Once its agent answered a look and none ended well in the last 7 days, the step is skipped and says
    both that the look failed and that in a round Brain does not free the connector yet. No agent is asked until those days are over.
    - *Fallback:* no agent is asked at all until then.
@@ -149,4 +149,4 @@ Brain runs on. macOS takes 1 MiB in all; Linux takes [128 KiB for each argument]
 [32,767 characters for the whole line](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw)
 would count only if the `claude` found under WSL2 were a Windows program.
 
-**Not seen by anyone yet:** a run of Brain's with a real connector, started like this. P4-13g is where the owner sees it, the check first.
+**Not seen by anyone yet:** a run of Brain's with a real connector, started like this. P4-13i is where the owner sees it, the check first.
