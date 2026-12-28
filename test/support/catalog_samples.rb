@@ -227,8 +227,10 @@ module CatalogSamples
       acting_as(:owner) { Run.where(kind: %w[ calendar_send folder_send ], status: Run::STATUSES.values_at(:queued, :running)).find_each(&:cancel) }
     end
 
-    # His one yes to the folders a round makes, for there to be one to take back.
+    # His one yes to the folders a round makes, for there to be one to take back: a walk of the commands may have given it already.
     def let_the_rounds
+      return if Approval.standing.exists?
+
       acting_as(:owner) { Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.sync" }.call({}) } }
     end
 
