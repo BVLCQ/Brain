@@ -341,7 +341,7 @@ class Event::UndoableTest < ActiveSupport::TestCase
 
   test "words every irreversible declaration in the locale" do
     Rails.application.eager_load!
-    declared = ApplicationRecord.descendants.select { it.respond_to?(:declared_acts) && it.include?(Eventable) }.flat_map do |model|
+    declared = ApplicationRecord.descendants.select { it.respond_to?(:declared_acts) && it.include?(Eventable) && it.name }.flat_map do |model|
       model.declared_acts.filter_map { |verb, act| "#{model.event_prefix}_#{verb}" if act.irreversible }
     end
     declared += Health::Fix.registry.filter_map { |check, fix| "health_#{check}_repaired" if fix.act.irreversible }
