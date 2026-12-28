@@ -17,8 +17,8 @@ import { pageUnderWay } from "helpers/turbo_helpers"
 //
 // And the page catches up with what it missed. A broadcast sent before its stream confirms, while the socket is down or while the
 // tab sleeps never reaches it, and Turbo drops a refresh that lands while a visit or his submit is under way. So the page, which
-// carries the last event it was drawn with, names it on the socket once the stream confirms, a page is drawn, his submit is over
-// or the tab is shown, and is told to refresh if there is a newer one (OwnerPagesChannel). That refresh is like any other: it is
+// carries the last event it was drawn with, names it on the socket once the stream confirms, a page is drawn, his submit is over,
+// the tab is shown or this controller, loaded late, is here, and is told to refresh if there is a newer one (OwnerPagesChannel). That refresh is like any other: it is
 // gathered with the ones that arrive beside it, and never drawn over his submit. It never polls.
 const OPEN_STATE = [ "open", "aria-expanded", "aria-selected", "data-selected" ]
 const FIELD_STATE = [ "value", "checked" ]
@@ -39,6 +39,7 @@ export default class extends Controller {
   connect() {
     this.confirmed = new MutationObserver((changes) => { if (changes.some(({ target }) => target === this.#stream)) this.#catchUp() })
     this.confirmed.observe(this.element, { subtree: true, attributes: true, attributeFilter: [ "connected" ] })
+    this.#catchUp()
   }
 
   disconnect() {

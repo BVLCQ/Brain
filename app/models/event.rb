@@ -22,6 +22,7 @@ class Event < ApplicationRecord
   }
 
   after_create { Current.recorded_event_ids << id }
+  after_rollback(on: :create) { Current.recorded_event_ids.delete(id) }
   after_create_commit :deliver_to_extensions
 
   def action

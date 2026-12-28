@@ -79,6 +79,20 @@ class LiveCatchUpTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  # A slow first load: the stream confirmed and `turbo:load` went by before the page's controller was there to hear them.
+  test "draws what was committed before its controller was there" do
+    visit tasks_path
+    assert_stream_open
+    page.execute_script("document.body.dataset.controller = document.body.dataset.controller.replace(/ ?\\blive\\b/, '')")
+    task = unheard { open_a_task }
+    assert_page_settled
+    assert_no_selector "[data-card=#{task.code}]"
+
+    page.execute_script("document.body.dataset.controller += ' live'")
+
+    assert_selector "[data-card=#{task.code}]", **CAUGHT_UP
+  end
+
   test "draws what it did not hear when the tab is shown, and leaves what he is typing and what he opened" do
     visit new_task_path
     assert_stream_open

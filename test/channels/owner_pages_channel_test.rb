@@ -87,6 +87,21 @@ class OwnerPagesChannelTest < ActionCable::Channel::TestCase
     assert_equal 1, told(shell.seen).size
   end
 
+  # SQLite gives the number of a row rolled back to the next one, whoever writes it.
+  test "a request's own events leave out one that was rolled back, whose number another's takes" do
+    shell = Shell.new(path: "/tarefas")
+    mine = nil
+    Event.transaction(requires_new: true) do
+      mine = history("task_opened").id
+      raise ActiveRecord::Rollback
+    end
+    assert_empty Current.recorded_event_ids
+
+    assert_equal mine, history("task_closed").id
+    Current.recorded_event_ids.pop # another's
+    assert_equal 1, told(shell.seen).size
+  end
+
   private
     def told(seen)
       before = transmissions.size
