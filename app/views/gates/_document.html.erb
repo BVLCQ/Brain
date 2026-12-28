@@ -3,7 +3,11 @@
     the dialog's. %>
 <div class="flex min-w-0 flex-col gap-2" data-document>
   <p class="text-sm wrap-anywhere" data-document-destination><%= t("gates.dialog.destination", destination: document.destination) %></p>
-  <%= tag.ul class: "b-more max-h-[min(24rem,45dvh)] overflow-auto rounded-box border border-base-300 p-3 text-sm", tabindex: 0,
+  <% if document.notes.any? %>
+    <%= render "gates/lines", lines: document.notes, tabindex: 0, data: { document_notes: true },
+      class: "b-more flex max-h-[min(16rem,26dvh)] flex-col gap-1 overflow-auto rounded-field px-3 py-2 text-sm" %>
+  <% end %>
+  <%= tag.ul class: "b-more #{document.notes.any? ? "max-h-[min(24rem,30dvh)]" : "max-h-[min(24rem,45dvh)]"} overflow-auto rounded-box border border-base-300 p-3 text-sm", tabindex: 0,
     aria: { label: t("gates.document.text") }, data: local_assigns.fetch(:data, {}) do %>
     <% document.lines.each do |line| %><li class="b-line min-h-5 whitespace-pre-wrap"><%= gate_line(line) %></li>
 <% end %><% end %>

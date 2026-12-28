@@ -15,6 +15,8 @@ module Brain
       # (`cut?`) ended with none.
       Sending = Data.define(:state, :words, :path) do
         def cut? = state == ::Run::INTERRUPTED
+
+        def self.of(run) = new(state: run.state, words: run.steps.first&.message.presence, path: ::Rails.application.routes.url_helpers.run_path(run))
       end
 
       # His standing yes: `state` is `on`, `ended` (`why`, a word of Doors::Folder::StandingYes's) or `none`, when he gave the last one, and whether rounds come by themselves.
@@ -112,14 +114,13 @@ module Brain
           end
         end
 
-        def at_work? = ::Run.at_work(::Doors::Folder::Sending::RUN).present?
+        # A folder's send or a one-pager's: they go one at a time.
+        def at_work? = ::Run.at_work([ ::Doors::Folder::Sending::RUN, ::Doors::OnePager::Sending::RUN ]).present?
 
         # The last send of each record's folder in the root of now, by the record's code: what one said of another root is not of this one.
         def last(door)
           root = setting_of(door).root or return {}
-          sending.runs(door, root:).includes(:steps).order(:id).index_by { it.arguments.dig("payload", "code") }.transform_values do |run|
-            Sending.new(state: run.state, words: run.steps.first&.message.presence, path: ::Rails.application.routes.url_helpers.run_path(run))
-          end
+          sending.runs(door, root:).includes(:steps).order(:id).index_by { it.arguments.dig("payload", "code") }.transform_values { Sending.of(it) }
         end
 
         private
@@ -136,14 +137,8 @@ module Brain
               **(act == ::Doors::Folder::MAKE ? warnings(door, root, code, known) : {}) }.compact
           end
 
-          # What may make it a second folder: one in the root of before, and one this Brain may not know, since it came back from a copy, or from
-          # Brain 2, after it last knew of any. A record made here since has none that it does not know.
-          def warnings(door, root, code, known)
-            since = known.known_at || born_at(code)
-            { "elsewhere" => ::Doors::Folder::Standing.elsewhere(door, root, code), "restored" => ::Backup::Restore.came_back_from(since:), "imported" => ::Brain2::Import.came_since(since) }
-          end
-
-          def born_at(code) = ::Brain::Extensions.registry.record_type_with_prefix(::Codes.split(code).first)&.attributes&.fetch(:model)&.constantize&.find_by(code:)&.created_at
+          # What may make it a second folder, said before his yes: one in the root of before, and what this Brain may not know of (`came_back`).
+          def warnings(door, root, code, known) = { "elsewhere" => ::Doors::Folder::Standing.elsewhere(door, root, code), **came_back(code, known.known_at) }
       end
     end
   end

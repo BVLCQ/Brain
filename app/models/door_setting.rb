@@ -28,6 +28,10 @@ class DoorSetting < ApplicationRecord
   acts :folder_asked, :folder_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
+  # His yes to a record's one-pager in its folder (Doors::OnePager::Sending).
+  acts :page_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
+    elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
+
   # His standing yes to the folders a round makes (Doors::Folder::StandingYes), and each one that a round made under it.
   acts :folders_let, as: :door, beside: true, irreversible: "Parar, on the extension's page, or the Desfazer of the approval itself, takes it back",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
@@ -238,6 +242,15 @@ class DoorSetting < ApplicationRecord
       track_event :folder_trash_asked, prov:, source:, particulars: { door:, code: }
     else
       track_event :folder_asked, prov:, source:, particulars: { door:, code: }
+    end
+  end
+
+  # The same, to its one-pager, made in the record's folder or put in the trash (Doors::OnePager::Sending).
+  def record_page_asked(code, trash:, prov: nil, source: nil)
+    if trash
+      track_event :page_trash_asked, prov:, source:, particulars: { door:, code: }
+    else
+      track_event :page_asked, prov:, source:, particulars: { door:, code: }
     end
   end
 

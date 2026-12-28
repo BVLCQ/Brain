@@ -5595,6 +5595,9 @@ pt-BR:
           calendar_removal: "blocos de tarefas fechadas, para tirar da agenda"
           drive_folder: "uma pasta no Drive"
           drive_folder_look: "uma conferida no Drive"
+          one_pager: "um one-pager no Drive"
+          one_pager_text: "o texto de um one-pager no Drive"
+          one_pager_look: "uma conferida num one-pager no Drive"
         approved_by:
           owner: "você"
           agent: "o agente, com o seu sim"

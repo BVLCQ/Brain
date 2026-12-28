@@ -88,6 +88,7 @@ module CatalogSamples
     "focus.apply" => -> { sends_to_the_calendar }, "focus.remove" => -> { sends_to_the_calendar },
     # A folder to make, and one Brain made to take out (P6-06a).
     "opportunity_drive.make" => -> { folders_on_drive }, "opportunity_drive.remove" => -> { folders_on_drive },
+    "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
     "opportunity_drive.sync" => -> { folders_on_drive }, "opportunity_drive.sync_stop" => -> { folders_on_drive && let_the_rounds },
     "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
     "settings.profile_apply" => -> { proposed_profile },
@@ -118,7 +119,8 @@ module CatalogSamples
     # A change names the plan as he saw it, and a block goes where he works.
     "focus.move" => -> { shown_block.merge("end" => (shown_block["end"].to_time - 15.minutes).strftime("%H:%M")) }, "focus.take_out" => -> { shown_block.slice("plan", "block", "seal") },
     "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] },
-    "opportunity_drive.make" => -> { folders_on_drive[:make] }, "opportunity_drive.remove" => -> { folders_on_drive[:remove] }
+    "opportunity_drive.make" => -> { folders_on_drive[:make] }, "opportunity_drive.remove" => -> { folders_on_drive[:remove] },
+    "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] }
   }.freeze
 
   # The official extensions with commands to serve, from the registry: a new one is asked the day it is there. The tests' own stay out.
@@ -211,14 +213,20 @@ module CatalogSamples
       end
     end
 
-    # One opportunity's folder on the fake Drive, by a yes of his, and another's to make: each send's body, with the digest an agent names.
+    # One opportunity's folder on the fake Drive and the one-pager in it, by a yes of his to each, and another's folder to make: each send's body, with
+    # the digest an agent names.
     def folders_on_drive
       @folders_on_drive ||= acting_as(:owner) do
-        DriveApart.new(self, @harness_machine).open_the_drive
-        Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.make" }.call("code" => "OPP-0091") }
-        Run.where(kind: "folder_send").sole.execute_now
+        OnePagersApart.new(self, @harness_machine).open_the_drive
+        page = { code: "OPP-0091", detail: "Um caderno de encomendas no balcão." }
+        { "make" => page.slice(:code), "page_make" => page }.each do |act, body|
+          Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.#{act}" }.call(body.stringify_keys) }
+          Run.order(:id).last.execute_now
+        end
+        one_pager = OpportunityDrive::Entry.find!("OPP-0091").one_pager
 
-        { make: { code: "OPP-0092", digest: OpportunityDrive::Entry.find!("OPP-0092").making.digest }, remove: { code: "OPP-0091", digest: OpportunityDrive::Entry.find!("OPP-0091").removing.digest } }
+        { page_make: { **page, digest: one_pager.making(page[:detail]).digest }, page_remove: { code: "OPP-0091", digest: one_pager.removing.digest },
+          make: { code: "OPP-0092", digest: OpportunityDrive::Entry.find!("OPP-0092").making.digest }, remove: { code: "OPP-0091", digest: OpportunityDrive::Entry.find!("OPP-0091").removing.digest } }
       end
     end
 

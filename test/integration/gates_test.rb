@@ -114,6 +114,9 @@ class GatesTest < ActionDispatch::IntegrationTest
     # An opportunity's folder on his Drive (P6-06a): one to make, and one Brain made to put in the trash.
     "opportunity_drive.make" => { command: "opportunity_drive.make", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/make", body: {}, done: -> { Run.exists?(kind: "folder_send", status: "na-fila") }, real: true, approvals: 2 },
     "opportunity_drive.remove" => { command: "opportunity_drive.remove", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/remove", body: {}, done: -> { Run.exists?(kind: "folder_send", status: "na-fila") }, real: true, approvals: 2 },
+    # Its one-pager, the same way (P6-06c).
+    "opportunity_drive.page_make" => { command: "opportunity_drive.page_make", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/page_make", body: {}, done: -> { Run.exists?(kind: "page_send", status: "na-fila") }, real: true, approvals: 2 },
+    "opportunity_drive.page_remove" => { command: "opportunity_drive.page_remove", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/page_remove", body: {}, done: -> { Run.exists?(kind: "page_send", status: "na-fila") }, real: true, approvals: 2 },
     # And his one yes to the folders a round of Auto-sync makes (P6-06b): it starts no run, and stays.
     "opportunity_drive.sync" => { command: "opportunity_drive.sync", gate: "exact_payload", alone: "forbidden_presence", path: "/opportunity_drive/sync", body: {}, done: -> { Approval.standing.exists? }, real: true, approvals: 2, in_person: true },
     # Documentos (P3-12c): the drop's move, confirmed on the very files it takes from their place. Each test's setup makes
@@ -147,7 +150,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   PLANNED = %w[
     actions.merge proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
-    decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove opportunity_drive.make opportunity_drive.remove opportunity_drive.sync
+    decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove opportunity_drive.make opportunity_drive.remove opportunity_drive.page_make opportunity_drive.page_remove opportunity_drive.sync
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
   OWN = { "inbox.move" => "files", "settings.door_on" => "declaration", "doors.export_send" => %w[ kind export title folder document expects create_if_gone content ] }.freeze

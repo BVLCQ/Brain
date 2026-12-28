@@ -16,10 +16,19 @@ records:
   - status
   - kind
   - area_slug
+  - process_code
   - goal_code
   - project_code
   - deliverable_code
+  - problem
+  - suggestion
+  - gain
+  - hours_saved
   - score
+  - impact
+  - confidence
+  - ease
+  - ice_suggested
 slots:
   record_tab:
   - opportunity

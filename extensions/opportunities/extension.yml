@@ -12,7 +12,8 @@ enhances:
   processes: ">=1.0 <2"
 exports:
   records:
-    opportunity: [code, title, status, kind, area_slug, goal_code, project_code, deliverable_code, score]
+    opportunity: [code, title, status, kind, area_slug, process_code, goal_code, project_code, deliverable_code, problem, suggestion, gain, hours_saved,
+      score, impact, confidence, ease, ice_suggested]
   events: [opportunity_added, opportunity_revised, opportunity_renamed, opportunity_status_changed, opportunity_scored,
     opportunity_evidenced, opportunity_promoted]
   commands: [opportunities.update]

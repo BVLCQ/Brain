@@ -1044,7 +1044,7 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 |---|---|---|
 | `processes` | `Process` | `PROC-` |
 | `opportunities` | `Opportunity`, `Opportunity::Rubric` | `OPP-` |
-| `opportunity_drive` | none: a folder's state is worked out from the door's runs (`Doors::Folder::Standing`, P6-06a) | — |
+| `opportunity_drive` | none: a folder's state is worked out from the door's runs (`Doors::Folder::Standing`, P6-06a), and so is a one-pager's (`Doors::OnePager::Standing`, P6-06c) | — |
 | `focus` | `Focus::Plan` | `FOCUS-` (the extension registers it since P6-02b; the legacy `F-` resolves while it is on) |
 | `git_repos` | `Repository` | — |
 | `reports` | the `week` and `recap` kinds of `Narrative` (the brief stays Core) | — |

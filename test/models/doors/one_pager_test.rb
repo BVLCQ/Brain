@@ -1,0 +1,117 @@
+require "test_helper"
+
+# What one opportunity's one-pager is as a door hands it over, and what an agent's answer says of it (P6-06c, Doors::OnePager).
+class Doors::OnePagerTest < ActiveSupport::TestCase
+  ROOT = "pasta-das-oportunidades-demo"
+  FOLDER = "pasta-da-encomenda-demo"
+  ID = "documento-da-encomenda-demo"
+  MAKE = { "kind" => "one_pager", "act" => "make", "agent" => "claude-code", "root" => ROOT, "folder" => FOLDER, "code" => "OPP-0091", "name" => "One-pager — OPP-0091: Encomendas",
+    "title" => "OPP-0091: Encomendas", "head" => [ [ "area", "Área", "Atendimento" ] ], "body" => [ [ "problema", "Problema", "Pedidos\nse perdem" ] ], "detail" => [ [ "p", "Um caderno" ] ] }.freeze
+  TEXT = "OPP-0091: Encomendas\nResumo\n\nÁrea\nAtendimento\n\nProblema\nPedidos\nse perdem\n\nDetalhamento\nUm caderno\n\n"
+  TRASH = MAKE.slice("kind", "agent", "root", "folder", "code", "name").merge("act" => "trash", "doc" => ID, "seal" => Doors::OnePager.seal(TEXT)).freeze
+  THERE = { "id" => ID, "name" => MAKE["name"], "parent" => FOLDER, "doc" => true, "trashed" => false, "text" => TEXT, "ranges" => %w[ brain:titulo brain:area brain:problema ], "comments" => 0, "suggestions" => false }.freeze
+  LOOK, WRITE = "one_pager_look", "one_pager_text"
+
+  test "hands over one act on one Doc, in the opportunity's folder, and nothing else" do
+    [ MAKE, TRASH, MAKE.merge("doc" => ID, "unsure" => true, "restored" => "27/12/2026 10:00", "imported" => "26/12/2026 09:00") ].each { assert Doors::OnePager.shaped?(it), it.inspect }
+
+    { "another act" => { "act" => "share" }, "a name of another code" => { "name" => "One-pager — OPP-0092: Outra" }, "a name of no one-pager" => { "name" => "OPP-0091: Encomendas" }, "no folder" => { "folder" => nil },
+      "the folder itself" => { "doc" => FOLDER }, "the root itself" => { "doc" => ROOT }, "more" => { "share" => "sonia-demo" }, "a yes that is no yes" => { "unsure" => "sim" }, "no date" => { "restored" => "ontem" },
+      "two lines of title" => { "title" => "a\nb" }, "what nobody sees" => { "title" => "a\u200Bb" }, "no title" => { "title" => "" }, "no Resumo" => { "body" => [] }, "a row short" => { "head" => [ %w[ area Área ] ] },
+      "an empty cell" => { "head" => [ [ "area", "Área", "" ] ] }, "an empty line in a cell" => { "head" => [ [ "area", "Área", "a\n\nb" ] ] }, "a key twice" => { "head" => [ [ "problema", "Área", "a" ] ] },
+      "the title's key" => { "head" => [ [ "titulo", "Área", "a" ] ] }, "too many columns" => { "head" => Array.new(4) { |n| [ "chave#{("a".."d").to_a[n]}", "L", "a" ] } }, "no Detalhamento" => { "detail" => [] },
+      "another kind of line" => { "detail" => [ %w[ img a ] ] }, "a line that is two" => { "detail" => [ [ "p", "a\nb" ] ] }, "a character no Doc keeps" => { "detail" => [ [ "p", "a\uE000" ] ] } }.each do |what, change|
+      assert_not Doors::OnePager.shaped?(MAKE.merge(change)), what
+    end
+    [ TRASH.except("doc"), TRASH.except("seal"), TRASH.merge("seal" => "x"), TRASH.merge("detail" => MAKE["detail"]), TRASH.merge("doc" => FOLDER) ].each { assert_not Doors::OnePager.shaped?(it), it.inspect }
+  end
+
+  test "gives each turn the tools it needs and no other" do
+    listed = %w[ search_files get_file_metadata create_file trash_file read_doc update_doc share_file ].map { "mcp__claude_ai_Google__#{it}" }
+    given = ->(payload, kind) { Doors::OnePager.tools(listed, payload, kind:).map { it.split("__").last }.sort }
+
+    assert_equal %w[ get_file_metadata read_doc search_files ], given.(MAKE, LOOK)
+    assert_equal %w[ create_file get_file_metadata read_doc search_files ], given.(MAKE, "one_pager")
+    assert_equal %w[ get_file_metadata read_doc search_files update_doc ], given.(MAKE, WRITE)
+    assert_equal %w[ get_file_metadata read_doc search_files trash_file ], given.(TRASH, "one_pager")
+  end
+
+  test "hands each turn only what it needs: the texts go in the requests alone" do
+    assert_equal %w[ code doc folder root ], Doors::OnePager.handed(MAKE.merge("doc" => ID), kind: LOOK).keys.sort
+    assert_equal %w[ act code folder name ], Doors::OnePager.handed(MAKE.merge("doc" => ID)).keys.sort
+    assert_equal %w[ act code doc folder name ], Doors::OnePager.handed(TRASH).keys.sort
+    assert_equal %w[ doc name requests ], Doors::OnePager.handed(MAKE.merge("doc" => ID), kind: WRITE).keys.sort
+  end
+
+  test "knows a one-pager by its name and its code, however they are written" do
+    [ "One-pager — OPP-0091: x", "one pager opp 91", "ONEPAGER OPP91", "[Done] One‑Pager OPP-0091" ].each { assert Doors::OnePager.paged?(it, "OPP-0091"), it }
+    [ "One-pager — OPP-0910: x", "One-pager — OPP-1091", "OPP-0091: x", "One-pager", "One-pager TOPP-0091", nil ].each { assert_not Doors::OnePager.paged?(it, "OPP-0091"), it.inspect }
+    assert_equal 200, Doors::OnePager.titles_for("OPP-0091", "ã" * 500)["name"].length
+    assert_nil Doors::OnePager.titles_for("OPP-0091", "\u200B")
+  end
+
+  test "keeps of a look the ids and the answers, never a name nor a text" do
+    looked = look([ THERE ])
+    assert_equal [ { "id" => ID, "here" => true, "trashed" => false, "paged" => true, "named" => true, "empty" => false, "same" => true, "remarks" => false } ], looked[:report]["docs"]
+    assert_equal [ "there", ID, true ], Doors::OnePager.place(looked[:report], nil).to_h.values
+    assert_equal "empty", Doors::OnePager.place(look([ THERE.merge("text" => "\n", "ranges" => []) ])[:report], nil).state
+
+    { "another text" => { "text" => "#{TEXT}mais" }, "no text" => { "text" => nil }, "a range short" => { "ranges" => %w[ brain:titulo ] }, "no ranges" => { "ranges" => nil } }.each do |what, change|
+      place = Doors::OnePager.place(look([ THERE.merge(change) ])[:report], nil)
+      assert_equal [ "there", false ], [ place.state, place.same ], what
+    end
+  end
+
+  test "knows nothing from a look that leaves something out" do
+    { "no answer" => nil, "a failure" => { "status" => "falhou" }, "no folder" => answer([], "folder" => nil), "another folder" => answer([], "folder" => folder("id" => ID)), "one in another root" => answer([], "folder" => folder("parent" => "outra-pasta-demo")),
+      "a file" => answer([], "folder" => folder("folder" => false)), "one in the trash" => answer([], "folder" => folder("trashed" => true)), "more counted than listed" => answer([ THERE ], "found" => 2), "no count" => answer([], "found" => nil),
+      "one twice" => answer([ THERE, THERE ]), "no parent said" => answer([ THERE.except("parent") ]), "no word on what it is" => answer([ THERE.except("doc") ]), "too many" => answer(Array.new(51) { THERE.merge("id" => "#{ID}#{it}") }) }.each do |what, document|
+      assert_equal "falhou", Doors::OnePager.judge(document, MAKE, kind: LOOK)[:status], what
+    end
+
+    assert_equal "falhou", look([], TRASH)[:status], "it does not say where the Doc it was asked for is"
+    assert_equal "ok", look([], TRASH, gone: ID)[:status]
+    assert_equal "falhou", look([ THERE.merge("doc" => false) ], TRASH)[:status], "the Doc it knew is no Doc"
+    assert_equal "none", Doors::OnePager.place(look([ THERE.merge("doc" => false) ])[:report], nil).state, "a file with the name is nobody's one-pager"
+  end
+
+  test "says why a Doc stays" do
+    { gone: [ [], { gone: ID } ], moved: [ [ THERE.merge("parent" => ROOT) ], { found: 0 } ], renamed: [ [ THERE.merge("name" => "One-pager OPP-0091") ], {} ], edited: [ [ THERE.merge("text" => "outro") ], {} ],
+      uncounted: [ [ THERE.merge("comments" => nil) ], {} ], remarked: [ [ THERE.merge("comments" => 1) ], {} ] }.each do |reason, (docs, more)|
+      assert_equal reason, Doors::OnePager.staying(look(docs, TRASH, **more)[:report], ID), reason
+    end
+    assert_equal :remarked, Doors::OnePager.staying(look([ THERE.merge("suggestions" => true) ], TRASH)[:report], ID)
+    assert_equal :uncounted, Doors::OnePager.staying(look([ THERE.merge("suggestions" => nil) ], TRASH)[:report], ID)
+    assert_nil Doors::OnePager.staying(look([ THERE.merge("ranges" => []) ], TRASH)[:report], ID)
+    assert_equal :gone, Doors::OnePager.staying(look([ THERE.merge("trashed" => true) ], TRASH, found: 0)[:report], ID)
+  end
+
+  test "records as created only what is new, by its name, in its folder" do
+    made = ->(file, known: []) { Doors::OnePager.judge({ "status" => "ok", "file" => file }, MAKE, known: ->(ids) { ids & known }) }
+
+    assert_equal [ ID ], made.(THERE)[:report]["written"]
+    [ made.(THERE, known: [ ID ]), made.(THERE.merge("name" => "One-pager")), made.(THERE.merge("parent" => ROOT)), made.(THERE.merge("id" => FOLDER)), made.(THERE.merge("trashed" => true)), made.(THERE.merge("doc" => false)), made.(nil) ].each do |answer|
+      assert_equal [ "falhou", nil ], [ answer[:status], answer[:report]["written"] ]
+    end
+    assert_equal "falhou", Doors::OnePager.judge({ "status" => "ok", "trashed" => FOLDER }, TRASH)[:status]
+    assert_equal "falhou", Doors::OnePager.judge({ "status" => "ok", "doc" => FOLDER }, MAKE.merge("doc" => ID), kind: WRITE)[:status]
+    assert_equal({ "status" => "ok", "filled" => ID }, Doors::OnePager.judge({ "status" => "ok", "doc" => ID }, MAKE.merge("doc" => ID), kind: WRITE)[:report])
+  end
+
+  test "is read whole before his yes, each value of his in quotation marks among Brain's words" do
+    sheet = Doors::OnePager.sheet(MAKE.merge("doc" => ID, "unsure" => true, "restored" => "99/99/2026 10:00"))
+
+    assert_includes sheet.lines.map(&:to_s).first, "“#{MAKE["name"]}”"
+    assert_match "cópia de “99/99/2026 10:00”", sheet.lines.map(&:to_s).join("\n")
+    assert_equal [ "OPP-0091: Encomendas", "", "Resumo", "Área: Atendimento", "Problema: Pedidos", "se perdem", "", "Detalhamento", "Um caderno" ], sheet.text
+
+    document = Gate::Document.of(MAKE, destination: "x")
+    assert_equal [ sheet.text, sheet.destination ], [ document.lines.map(&:plain), document.destination ]
+    assert_nil Gate::Document.of(TRASH, destination: "x"), "what goes to the trash is read line by line"
+  end
+
+  private
+    def folder(more = {}) = { "id" => FOLDER, "parent" => ROOT, "folder" => true, "trashed" => false }.merge(more)
+    def answer(docs, more = {}) = { "status" => "ok", "folder" => folder, "found" => docs.size, "docs" => docs, "gone" => nil }.merge(more)
+    def look(docs, payload = MAKE, **more) = Doors::OnePager.judge(answer(docs, more.stringify_keys), payload, kind: LOOK)
+end

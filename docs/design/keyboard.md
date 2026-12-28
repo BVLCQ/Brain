@@ -158,7 +158,7 @@ picked block `e` (Ajustar, the keyboard's way to what dragging does) and `x` (Ti
 calendar's file (P6-02d), `p` is Pôr na agenda (or Atualizar a agenda, or Conferir e repor) and `t` is Tirar da agenda, each opening its gate (P6-02e).
 
 Pastas no Drive (P6-06a, the owner's pick B of `drive-pastas`) has `r` (Escolher a pasta, or Trocar a pasta). On one opportunity's own page there
-`p` is Criar a pasta (or Conferir e repor) and `t` is Desfazer, each opening its gate; on the list, where each card has its own, Tab reaches them. Beside them `a` is Deixar o Auto-sync criar, which
+`p` is Criar a pasta (or Conferir e repor) and `t` is Desfazer, each opening its gate; on the list, where each card has its own, Tab reaches them. Its one-pager has `o` (Escrever o one-pager, or Conferir e repor), which opens its form, and `z` (Desfazer, P6-06c). Beside them `a` is Deixar o Auto-sync criar, which
 opens its gate, and `x` is Parar, while that yes stands (P6-06b).
 
 Portfólio › Processos (P3-11a, the owner's pick C of `processos`) has `n` (Novo processo, the page header's action). A

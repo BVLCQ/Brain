@@ -1,0 +1,29 @@
+<%# An opportunity's one-pager, in its folder: whose it is, the form that asks for one (what goes is read in its gate), and the way back of the one Brain made. %>
+<% if one_pager.offered? || one_pager.there? || one_pager.mine || one_pager.note %>
+  <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-one-pager="<%= one_pager.unsure ? "unsure" : (one_pager.linked ? "linked" : one_pager.state) %>">
+    <p class="font-medium"><%= t("opportunity_drive.page.one_pager.title") %>
+      <% if one_pager.url %><%= link_to t("opportunity_drive.page.actions.open"), one_pager.url, class: "link font-normal", target: "_blank", rel: "noopener noreferrer", aria: { label: t("opportunity_drive.page.actions.open_page", code: one_pager.code) } %><% end %></p>
+    <% if one_pager.note %>
+      <p data-one-pager-note><%= t(one_pager.note, scope: "opportunity_drive.page.one_pager.notes") %></p>
+    <% else %>
+      <p class="text-muted"><%= t(one_pager.linked ? "linked" : (one_pager.there? ? (one_pager.mine ? "mine" : "his") : "none"), scope: "opportunity_drive.page.one_pager") %>
+        <% if one_pager.page.there? && one_pager.page.seen_at %><%= t("opportunity_drive.page.one_pager.seen", at: page.local(one_pager.page.seen_at).strftime("%d/%m, %H:%M")) %><% end %></p>
+    <% end %>
+    <% unless page.trouble || page.sending? %>
+      <div class="flex flex-wrap gap-2">
+        <% if one_pager.offered? %>
+          <% label, name = one_pager.there? ? %w[ check_page check_page_one ] : %w[ write_page write_page_one ] %>
+          <%= hotkey_link_to t(label, scope: "opportunity_drive.page.actions"), extension_command_form_path("opportunity_drive/page_make", code: one_pager.code), key: ("o" if page.one?),
+            class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(name, scope: "opportunity_drive.page.actions", code: one_pager.code) }, data: { command: "drive-page-make" } %>
+        <% end %>
+        <% if one_pager.mine %>
+          <%= hotkey_button_to t("opportunity_drive.page.actions.remove"), extension_command_path("opportunity_drive/page_remove"), key: ("z" if page.one?), method: :post, params: { code: one_pager.code },
+            class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.remove_page", code: one_pager.code) }, data: { command: "drive-page-remove" } %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if (last = one_pager.last) && (last.cut? || last.words) %>
+      <p class="text-muted" data-one-pager-last><%= t("opportunity_drive.page.last") %> <%= last.cut? ? t("opportunity_drive.page.cut") : last.words %> <%= link_to t("opportunity_drive.page.run"), last.path, class: "link" %></p>
+    <% end %>
+  </div>
+<% end %>

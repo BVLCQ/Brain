@@ -112,6 +112,12 @@ Brain gave, how many things are inside), never a title. The live job is `folder_
 agent was sent to write under a yes (its row in the egress register), whatever stops the job says that Brain does not know, never that nothing went, and neither act is asked for again: a folder he took
 back from the trash stays.
 
+**An opportunity's one-pager** (P6-06c, `Doors::OnePager`) is the payload kind `one_pager`: one act (`make` or `trash`), the agent, the root's and the folder's ids, the code, the Doc's name and, to make it,
+the whole text: the title, the Resumo as rows of key, label and text, and the Detalhamento as lines. It has `doc`, `unsure`, `restored` and `imported` as a folder's payload has its own; to the trash it carries the
+digest of the text Brain left (`seal`) in place of the texts. It takes turns under one yes: a look (`one_pager_look`), the creation of an empty Doc, the writing (`one_pager_text`), and a look that decides. Each turn has the tools of its own act
+alone, and only the writing is handed the text, as the Docs API's own requests, which Brain works out from the payload (`Doors::OnePager::Layout`) and the agent passes on whole, with the revision it read. The API applies all of them or none. A look brings the text of the
+Doc back, and Brain keeps ids and answers to its own questions (is it here, is it called a one-pager, is it empty, is it what Brain left, did anybody comment). The live job is `page_send`, one at a time with a folder's.
+
 **What one yes covers** (#374). A run that ended `ok` spends the approval, and the runner refuses another under it: each
 run is approved on its exact payload (O-07), and only a failed one is taken up again, under its attempt's own yes and
 no other. Until then the owner may withdraw it (spec/02 §Approval), during a run too: the withdrawal waits for nobody, the run under way ends as it
@@ -425,7 +431,18 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
 uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. The rest of this
-section is parts c to f.
+section is parts d to f.
+
+**The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
+puts in the trash the one Brain made, as it left it.
+
+- **What it says.** The Resumo is Brain's: area, kind and stage; problem, suggestion, expected gain, priority (a suggested score says so), what it became in the plan and the process it improves, and the files linked to it, by name. Each value is in a named range
+  (`brain:<key>`), and so is the title. The Detalhamento comes with the request, in simple Markdown (titles, items, paragraphs); blank, it is the last he approved. A code of Brain's has its title beside it.
+- **One.** A Google Doc in the folder that is called a one-pager and has the code, or one linked to the opportunity as its `one-pager` (Brain 2's come so), is its one-pager: Brain makes no other and writes nothing in it. An empty one that Brain created is
+  written by his next yes; an empty one of anybody else's is not.
+- **What does not fit** in one request to the agent (24,000 characters with the instructions) is refused before his yes. Nothing is cut.
+- **An agent that relays him** sends the text and his words; with no digest, or another's, the refusal brings the whole text that would go (`shows`) and its `digest`, to show him.
+- **Its sources.** Once it is seen there, the root and the one-pager are listed on Fontes, which the gate says. One he turned off or took off stays so.
 
 **The yes that stays** (P6-06b, `Doors::Folder::StandingYes`): `opportunity_drive.sync`, a gate of its own that he alone opens and presses, in his session. Its sheet says what goes
 out with nobody asked, a record an agent wrote with nobody there included, to which folder and who may see it there, by which agent, how many in a round and when, what never happens by itself, and how to stop it. `opportunity_drive.sync_stop` (Parar)

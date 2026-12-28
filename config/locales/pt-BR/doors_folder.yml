@@ -131,7 +131,7 @@ pt-BR:
         understood: "entendi"
       sending:
         round_over: "Este pedido era de uma rodada do Auto-sync que já acabou, e nada foi ao Drive. A próxima rodada cuida dela, ou peça a pasta em Pastas no Drive."
-        at_work: "Um pedido de pasta está em andamento. Espere ele terminar e veja como acabou."
+        at_work: "Um pedido ao seu Drive está em andamento. Espere ele terminar e veja como acabou."
         left_working: "O Brain parou, e o agente do pedido anterior ainda está com o seu Drive. Espere uns minutos e tente de novo; se passar de meia hora, reinicie o computador."
         restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai ao Drive. Tente de novo em alguns minutos."
         updating: "Uma atualização está em andamento, e o Brain vai parar por um instante. Nada vai ao Drive agora: tente de novo quando ela terminar."
@@ -151,7 +151,7 @@ pt-BR:
         untrue: "O agente disse que criou a pasta, mas ela não apareceu quando o Brain mandou conferir. Veja o seu Drive antes de aprovar outro pedido."
         out: "O seu agente diz que a pasta está na lixeira do Drive, ou não existe mais."
         renamed: "A pasta está com outro nome: alguém a mudou, e o Brain não mexeu nela."
-        filled: "Há coisas dentro da pasta, e elas são suas: o Brain não mexeu nela."
+        filled: "Há coisas dentro da pasta: o Brain não mexeu nela. Se for só o one-pager que ele criou, desfaça-o antes."
         uncounted: "O agente não conseguiu dizer se a pasta está vazia: o Brain não mexeu nela."
         still: "A pasta continua no Drive."
         trash_unknown: "O Brain não sabe se a pasta foi para a lixeira. Confira o seu Drive."

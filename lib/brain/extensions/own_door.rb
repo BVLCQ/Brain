@@ -22,13 +22,25 @@ module Brain
         caller = refuse_unshown(setting, payload, params)
 
         if caller.fetch(:voice) == "relay" && params["digest"] != digest(payload)
-          raise ::Brain::Error::Validation.new(sending.words(:unseen), field: "digest")
+          raise ::Brain::Error::Validation.new(sending.words(:unseen), field: "digest", **unseen(payload))
         end
 
         as_the_caller(caller) { sending.start(setting, payload:, command:, params:, **provenance_of(caller)) }.id
       end
 
       private
+        # What the refusal of an unseen payload carries, for a door whose reads do not show it (OnePagers).
+        def unseen(_payload) = {}
+
+        # What may make a record's folder, or its one-pager, a second one: this Brain came back from a copy, or from Brain 2, after it last knew of any, so it
+        # may not know one that is there. A record made here since has none that it does not know.
+        def came_back(code, known_at)
+          since = known_at || born_at(code)
+          { "restored" => ::Backup::Restore.came_back_from(since:), "imported" => ::Brain2::Import.came_since(since) }
+        end
+
+        def born_at(code) = ::Brain::Extensions.registry.record_type_with_prefix(::Codes.split(code).first)&.attributes&.fetch(:model)&.constantize&.find_by(code:)&.created_at
+
         # Whoever called the extension's own command running now, once it is a door's and what goes is what its plan shows him.
         def refuse_unshown(setting, payload, params)
           command, caller = ::Current.command, ::Brain::Extensions.command_caller

@@ -26,7 +26,8 @@ class Doors::Attempt < ApplicationRecord
   # `calendar_events`, `calendar_look` and `calendar_removal` are the calendar's (Doors::Calendar): a turn that writes, one that only looks, and
   # one with nobody present that only takes out.
   # `drive_folder` and `drive_folder_look` are an opportunity's folder's (Doors::Folder), in turns too.
-  IN_TURNS = [ Doors::Calendar, Doors::Folder ].freeze
+  # `one_pager`, `one_pager_text` and `one_pager_look` are an opportunity's one-pager's (Doors::OnePager): created empty, then written.
+  IN_TURNS = [ Doors::Calendar, Doors::Folder, Doors::OnePager ].freeze
   KINDS = { DRIVE_FILE => %w[ get_file_metadata download_file_content ],
     DRIVE_DOC => %w[ get_file_metadata read_doc update_doc create_file ] }.merge(*IN_TURNS.map { it::KINDS }).freeze
   # What each kind's payload carries, as text, for its write to be one: refused before anything starts when missing.
@@ -78,6 +79,7 @@ class Doors::Attempt < ApplicationRecord
       return false unless payload.is_a?(Hash)
       return Doors::Calendar.shaped?(payload, by_id:) if payload["kind"] == Doors::Calendar::KIND
       return Doors::Folder.shaped?(payload) if payload["kind"] == Doors::Folder::KIND
+      return Doors::OnePager.shaped?(payload) if payload["kind"] == Doors::OnePager::KIND
 
       REQUIRED.key?(payload["kind"]) && REQUIRED[payload["kind"]].all? { payload[it].is_a?(String) && payload[it].present? }
     end
@@ -114,10 +116,13 @@ class Doors::Attempt < ApplicationRecord
 
     def written_there(door, ids) = told("$.written").where(door:).where("told.value IN (?)", ids).distinct.pluck(Arel.sql("told.value"))
 
-    # Of these folders, by their ids: those some look of the door read there (Doors::Folder).
-    def folders_there(door, ids) = told("$.folders").where(door:).where("json_extract(told.value, '$.id') IN (?)", ids).distinct.pluck(Arel.sql("json_extract(told.value, '$.id')"))
+    # Of these folders, or one-pagers, by their ids: those some look of the door read there (Doors::Folder, Doors::OnePager).
+    def folders_there(door, ids) = listed_there("$.folders", door, ids)
+    def docs_there(door, ids) = listed_there("$.docs", door, ids)
 
     private
+      def listed_there(list, door, ids) = told(list).where(door:).where("json_extract(told.value, '$.id') IN (?)", ids).distinct.pluck(Arel.sql("json_extract(told.value, '$.id')"))
+
       # The runs, each with every item of this list of its report.
       def told(list) = from(sanitize_sql([ "doors_attempts, json_each(doors_attempts.report, ?) AS told", list ]))
 
@@ -152,6 +157,8 @@ class Doors::Attempt < ApplicationRecord
           document = nil unless document.is_a?(Hash) && STATUSES.include?(document["status"])
           if turns == Doors::Folder
             turns.judge(document, payload, kind:, known: ->(ids) { folders_there(door, ids) })
+          elsif turns == Doors::OnePager
+            turns.judge(document, payload, kind:, known: ->(ids) { docs_there(door, ids) })
           else
             turns.judge(document, payload, kind:, wary:, known: ->(ids) { read_there(door, ids) })
           end

@@ -5,7 +5,7 @@ require "application_system_test_case"
 # the Drive are fake.
 module DriveFolders
   extend ActiveSupport::Concern
-  include FakeDrive
+  include FakeOnePagers
 
   included do
     setup do
@@ -35,7 +35,7 @@ module DriveFolders
       run_the_send
     end
 
-    def run_the_send = Run.where(kind: "folder_send").last.execute_now
+    def run_the_send = Run.where(kind: %w[ folder_send page_send ]).last.execute_now
 end
 
 class OpportunityDriveTest < ApplicationSystemTestCase
@@ -59,7 +59,7 @@ class OpportunityDriveTest < ApplicationSystemTestCase
 
     click_button "Criar a pasta de OPP-0091"
     approve "Criar a pasta", text: "a pasta #{FakeDrive::ROOT} do seu Drive, pelo agente Claude Code"
-    assert_selector "[data-folder-sending]", text: "O seu agente está com um pedido de pasta."
+    assert_selector "[data-folder-sending]", text: "O seu agente está com um pedido seu no Drive."
     run_the_send
     assert_selector "[data-folder='OPP-0091'][data-folder-state=there]", text: "Criada pelo Brain."
     assert_equal 1, folders.size
@@ -79,6 +79,36 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     run_the_send
     assert_selector "[data-folder='OPP-0091'][data-folder-state=none]"
     assert_empty folders
+  end
+
+  test "writes a one-pager with o, whose whole text he reads before his yes, and Desfazer puts it in the trash with z" do
+    open_the_drive
+    send_folder "OPP-0091"
+    visit "/portfolio/pastas/OPP-0091"
+    assert_selector "[data-one-pager=none]", text: "Nenhum ainda."
+    find("main h1").click
+    press "o"
+    assert_selector "dialog[open] h2", text: "One-pager de OPP-0091"
+    assert_no_axe_violations
+    fill_in "Detalhamento", with: "## Proposta\nUm caderno de encomendas no balcão.\n- anotar na hora"
+    click_button "Ver o que vai"
+    approve "Criar o one-pager", text: "Problema: as encomendas de Natal chegam por telefone" do
+      assert_selector "[data-gate-payload] li", text: "Um caderno de encomendas no balcão."
+      assert_selector "[data-document-notes]", text: "One-pager — OPP-0091: Encomendas de Natal por mensagem"
+    end
+    assert_selector "[data-folder-sending]"
+    run_the_send
+    assert_selector "[data-one-pager=there]", text: "Criado pelo Brain, com o texto que você aprovou."
+    assert_match "anotar na hora", docs.values.sole["body"].text
+    each_theme { assert_selector "[data-one-pager=there]" }
+
+    visit "/portfolio/pastas/OPP-0091"
+    find("main h1").click
+    press "z"
+    approve "Pôr na lixeira", text: "Põe na lixeira do Drive o one-pager"
+    run_the_send
+    assert_selector "[data-one-pager=none]"
+    assert_empty docs
   end
 
   test "says what nobody knows, and passes axe with every state on the page" do
@@ -123,6 +153,7 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     def approve(submit, text:)
       within("dialog#gate-dialog[open][data-gate=exact_payload]") do
         assert_text text
+        yield if block_given?
         assert_no_axe_violations
         click_on submit
       end
@@ -162,6 +193,15 @@ class OpportunityDriveMobileTest < MobileSystemTestCase
     assert_no_selector "main .b-keycap"
     click_button "Desfazer a pasta de OPP-0091"
     assert_selector "dialog#gate-dialog[open]"
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    assert_no_axe_violations
+
+    visit "/portfolio/pastas/OPP-0091"
+    click_link "Escrever o one-pager de OPP-0091"
+    fill_in "Detalhamento", with: "Encomendas #{"antecipadas" * 9}\n#{"Uma linha do Detalhamento. " * 30}"
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    click_button "Ver o que vai"
+    assert_selector "dialog#gate-dialog[open] [data-gate-payload]", text: "Uma linha do Detalhamento."
     at_phone_widths { |width| with_wide_letters { assert_inside width } }
     assert_no_axe_violations
   end

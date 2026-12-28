@@ -11,7 +11,13 @@ module OpportunityDrive
       private
         def shown(entry)
           { "code" => entry.code, "title" => entry.title, "state" => entry.state, "made_by_brain" => entry.mine, "unsure" => entry.unsure, "url" => entry.folder.url,
-            "seen_at" => entry.folder.seen_at&.iso8601, "make" => yes(entry.making), "remove" => yes(entry.removing) }
+            "seen_at" => entry.folder.seen_at&.iso8601, "make" => yes(entry.making), "remove" => yes(entry.removing), "one_pager" => page(entry.one_pager) }
+        end
+
+        # What would be written comes with the Detalhamento, so `opportunity_drive.page_make` says it, and its digest.
+        def page(one_pager)
+          { "state" => one_pager.state, "linked" => one_pager.linked, "made_by_brain" => one_pager.mine, "unsure" => one_pager.unsure, "url" => one_pager.url,
+            "seen_at" => one_pager.page.seen_at&.iso8601, "may_be_made" => one_pager.offered?, "remove" => yes(one_pager.removing) }
         end
 
         def yes(plan)

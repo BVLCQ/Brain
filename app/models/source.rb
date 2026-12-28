@@ -113,6 +113,9 @@ class Source < ApplicationRecord
       record
     end
 
+    # Whether he took this one off Fontes, and nobody put it back.
+    def taken_off?(kind, key) = !exists?(kind:, key:) && last_removal(kind, key).present?
+
     # The source a watched link reads its document by (#71; Brain 2's watch.link_playbook): the one on Fontes, as it is,
     # or a new one, whose `source_added` names the record of the link that made it. Listing it is the owner's, as ever.
     # `again` is an undo: a source that went comes back on its own row, as it last stood (off stays off).

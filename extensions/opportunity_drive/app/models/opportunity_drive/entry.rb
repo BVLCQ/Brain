@@ -19,7 +19,7 @@ module OpportunityDrive
       def digest = Brain::Extensions::Drive.digest(payload)
     end
 
-    attr_reader :opportunity, :folder, :last
+    attr_reader :opportunity, :folder, :last, :one_pager
 
     delegate :state, :there?, :mine, :unsure, to: :folder
 
@@ -27,7 +27,11 @@ module OpportunityDrive
       # Every opportunity that has a folder, or may have one, in code order.
       def all
         folders, sent = Brain::Extensions::Drive.folders(DOOR), Brain::Extensions::Drive.last(DOOR)
-        Brain::Extensions.records("opportunities.opportunity").map { new(it, folders[it["code"]] || NONE, sent[it["code"]]) }.select(&:listed?)
+        pages, asked = Brain::Extensions::OnePagers.pages(DOOR), Brain::Extensions::OnePagers.last(DOOR)
+        Brain::Extensions.records("opportunities.opportunity").map do |opportunity|
+          code = opportunity["code"]
+          new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code])
+        end.select(&:listed?)
       end
 
       # Those a folder may be made for: the ones that did not end.
@@ -37,15 +41,17 @@ module OpportunityDrive
         opportunity = Brain::Extensions.find_record(code)
         refuse(:opportunity_folder_unknown) unless opportunity && opportunity["code"].start_with?("OPP-")
 
-        new(opportunity, Brain::Extensions::Drive.folders(DOOR)[opportunity["code"]] || NONE)
+        code = opportunity["code"]
+        new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code])
       end
 
       # No field is named: the code is a hidden one, and a form shows a named field's refusal beside it.
       def refuse(reason) = raise(Brain::Extensions::Refused.new(reason))
     end
 
-    def initialize(opportunity, folder, last = nil)
+    def initialize(opportunity, folder, last = nil, page: nil, page_sent: nil)
       @opportunity, @folder, @last = opportunity, folder, last
+      @one_pager = OnePager.new(self, page, page_sent)
     end
 
     def code = opportunity["code"]

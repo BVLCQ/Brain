@@ -31,6 +31,19 @@ class Gate::DocumentTest < ActiveSupport::TestCase
     assert_not_includes document(PAYLOAD).fields.map { |_, value| value.to_s }, Doors::Attempt::DRIVE_DOC
   end
 
+  test "a one-pager's says apart, above the box, what the send does, and its text is in the box alone" do
+    payload = { "kind" => "one_pager", "act" => "make", "agent" => "claude-code", "root" => "pasta-das-oportunidades-demo", "folder" => "pasta-da-encomenda-demo", "code" => "OPP-0091",
+      "name" => "One-pager — OPP-0091: Encomendas", "title" => "OPP-0091: Encomendas", "head" => [ %w[ area Área Atendimento ] ], "body" => [ [ "problema", "Problema", "Pedidos se perdem" ] ], "detail" => [ [ "p", "Um caderno" ] ] }
+    drawn = document(payload)
+
+    assert_equal Doors::OnePager.sheet(payload).text, drawn.lines.map(&:to_s)
+    assert_match(/Cria na pasta desta oportunidade/, drawn.notes.first.to_s)
+    assert_empty drawn.notes.map(&:to_s) & drawn.lines.map(&:to_s)
+    page = Nokogiri::HTML5.fragment(ApplicationController.render(partial: "gates/document", locals: { document: drawn }))
+    assert_equal [ drawn.notes.size, drawn.lines.size ], [ page.css("[data-document-notes] li").size, page.css("ul:not([data-document-notes]) > li").size ]
+    assert_nil document(payload.merge("act" => "trash")), "nothing is written: its lines are the gate's own"
+  end
+
   test "is none for a payload of another kind, or with no lines" do
     assert_nil document(PAYLOAD.merge("kind" => "drive_file"))
     assert_nil document(PAYLOAD.merge("content" => "um texto"))

@@ -15,9 +15,9 @@ class Doors::Folder::Sending
       end
     end
 
-    # What a send may not work beside, in words, or nil: another one, a restore, an update, an import, or an agent that outlived its Brain.
+    # What a send may not work beside, in words, or nil: another one, a one-pager's too, a restore, an update, an import, or an agent that outlived its Brain.
     def busy(but: nil)
-      reason = Run.at_work(RUN, but:) ? :at_work : Doors::Apart.trouble
+      reason = Run.at_work([ RUN, Doors::OnePager::Sending::RUN ], but:) ? :at_work : Doors::Apart.trouble
       reason ||= :left_working if Original::MoveLock.held?(LOCK)
       words(reason) if reason
     end

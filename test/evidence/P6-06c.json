@@ -1,0 +1,40 @@
+{
+  "name": "P6-06c",
+  "description": "Pastas no Drive: an opportunity's folder with no one-pager and one with the one-pager Brain made, the form of the Detalhamento, the whole text in the gate, the undo's gate, and what Portas says of the door.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner '%w[ harness_machine drive doc_body one_pagers ].each { require \"./test/support/fake_#{it}\" }; Class.new { include FakeOnePagers; def initialize = @harness_machine = Harness.machine = FakeHarnessMachine.new; def acting_as(_) = Current.set(presence: \"owner\", via: \"ui\") { yield }; def connect_agent = Harness.of(\"claude-code\").update!(mcp_registered: true); def ask(act, body) = acting_as(:owner) { ExtensionCommand.served.find { it.name == \"opportunity_drive.#{act}\" }.call(body); Run.order(:id).last.execute_now }; def fill = (open_the_drive; ask(\"make\", { \"code\" => \"OPP-0001\" }); ask(\"make\", { \"code\" => \"OPP-0003\" }); ask(\"page_make\", { \"code\" => \"OPP-0003\", \"detail\" => \"## Proposta\\nConferir o caixa com o extrato, todo dia.\" }); @harness_machine.remove) }.new.fill'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The seed turns it on and makes one opportunity's folder, another's too with its one-pager, with the tests' fake agent on the tests' fake Drive, in a home folder of its own that it removes; no agent runs and nothing is sent. The agent is marked as connected in the demo's row alone, and the capture opens the dialog and never says yes. What the page says after a send is in opportunity_drive_test.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas"},
+    {"wait_for": "[data-one-pager=there]"},
+    {"expect_text": "Criado pelo Brain, com o texto que você aprovou."},
+    {"screenshot": "P6-06c-pastas"},
+    {"goto": "/portfolio/pastas/OPP-0001"},
+    {"click": "[data-command=drive-page-make]"},
+    {"wait_for": "dialog[open] [data-field=detail]"},
+    {"expect_text": "o Brain só guarda este texto depois do seu sim"},
+    {"fill": "dialog[open] textarea", "value": "## Proposta\nUma folha ao lado de cada forno, com a massa que entrou e os pães que saíram.\n## O que fazer\n- anotar na hora\n- conferir à noite"},
+    {"screenshot": "P6-06c-detalhamento"},
+    {"click": "dialog[open] button[type=submit]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "Uma folha ao lado de cada forno"},
+    {"expect_text": "pelo agente Claude Code"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06c-sim"},
+    {"goto": "/portfolio/pastas/OPP-0003"},
+    {"click": "[data-command=drive-page-remove]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "Põe na lixeira do Drive o one-pager"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06c-desfazer"},
+    {"goto": "/configuracoes/portas?porta=opportunity_drive"},
+    {"expect_text": "sempre com o seu sim àquele texto"},
+    {"screenshot": "P6-06c-portas"}
+  ]
+}

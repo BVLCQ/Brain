@@ -14,6 +14,11 @@ module OpportunityDrive
         with: "OpportunityDrive::MakeFolder", path: "/opportunity_drive/make", params: ASKED, example: { code: "OPP-0092" }, ui: true
       ext.command "opportunity_drive.remove", summary: "opportunity_drive.commands.remove", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.make",
         with: "OpportunityDrive::RemoveFolder", path: "/opportunity_drive/remove", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.page_make", summary: "opportunity_drive.commands.page_make", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.page_remove",
+        with: "OpportunityDrive::MakePage", path: "/opportunity_drive/page_make", params: { **ASKED, detail: { type: :string, max: 10_000, input: :textarea, cut: false } },
+        example: { code: "OPP-0091", detail: "## Proposta\nUm caderno de encomendas no balcão." }, ui: true
+      ext.command "opportunity_drive.page_remove", summary: "opportunity_drive.commands.page_remove", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.page_make",
+        with: "OpportunityDrive::RemovePage", path: "/opportunity_drive/page_remove", params: ASKED, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.root", summary: "opportunity_drive.commands.root", kind: "owner_act", in_person: true, inverse: "events.undo",
         with: "OpportunityDrive::ChooseRoot", path: "/opportunity_drive/root", params: { folder: { type: :string, max: 500, required: true } },
         example: { folder: "https://drive.google.com/drive/folders/pasta-da-padaria-demo" }, ui: true

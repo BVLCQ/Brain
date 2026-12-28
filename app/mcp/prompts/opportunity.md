@@ -34,6 +34,10 @@ Brain lhe passar um desses trabalhos:
 
 - **O Resumo** (as tabelas) é do Brain: o que mudou no Brain muda na tabela, e só dentro das faixas que o Brain marcou.
   Nunca escreva fora delas.
+- **Criar o one-pager.** Ele fica na pasta da oportunidade, que tem de existir antes, e cada um pede o sim do dono àquele texto. Escreva o
+  Detalhamento (proposta, procedimentos, o que fazer e não fazer, linha do tempo), mostre a ele e, com o ok dele, chame
+  `opportunity_drive.page_make` com o código e o texto em `detail`. O Brain responde o texto inteiro que vai e o digest: mostre isso e, com
+  outro ok, chame de novo com o mesmo `detail` e o `digest`. O Resumo é o Brain que monta. Se já houver um one-pager, ele fica como está.
 - **O Detalhamento** você escreve na criação; depois ele é de quem edita, e você só deixa **sugestões**, curtas, com a
   fonte, no fim da subseção certa. Não reescreva seções inteiras, e não sugira de novo o que o dono já recusou.
 - **Quem lê não tem o Brain.** Todo código aparece como "código: título", nunca solto. Uma reunião entra pelo dia e pelos

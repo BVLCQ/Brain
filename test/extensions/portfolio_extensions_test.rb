@@ -36,13 +36,14 @@ class PortfolioExtensionsTest < ActiveSupport::TestCase
     assert_equal({ "processes" => ">=1.0 <2" }, opportunities.enhances)
     assert_empty opportunities.requires
     assert_empty @registry.manifest("processes").enhances
-    assert_equal [ "opportunities" ], Extension.resolver.contract_users("processes")
+    assert_equal %w[ opportunities opportunity_drive ], Extension.resolver.contract_users("processes")
+    assert_equal %w[ google opportunities ], @registry.manifest("opportunity_drive").requires.keys.sort, "a one-pager names the process when there is one, and needs none"
   end
 
   test "exports the opportunity record, its events, opportunities.update and the record-tab slot" do
     exports = @registry.manifest("opportunities").exports
 
-    assert_equal %w[ code title status kind area_slug goal_code project_code deliverable_code score ], exports.dig("records", "opportunity")
+    assert_equal %w[ code title status kind area_slug process_code goal_code project_code deliverable_code problem suggestion gain hours_saved score impact confidence ease ice_suggested ], exports.dig("records", "opportunity")
     assert_equal %w[ opportunity_added opportunity_revised opportunity_renamed opportunity_status_changed opportunity_scored
       opportunity_evidenced opportunity_promoted ], exports["events"]
     assert_equal [ "opportunities.update" ], exports["commands"]

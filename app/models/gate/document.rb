@@ -1,12 +1,24 @@
 # A text that leaves as a document, as he reads it before his yes (#402): where it goes, its lines as they will be there, and
 # whatever else the payload hands over, so that nothing of it is out of sight. Revisão, the export's page and the gate's dialog
 # draw this one (gates/_document). It only draws: what is approved, its digest and what an agent relays are the payload itself.
-class Gate::Document < Data.define(:destination, :lines, :fields)
+#
+# A one-pager's has also what the send does, in Brain's own words (`notes`), above the box and never in it.
+class Gate::Document < Data.define(:destination, :lines, :fields, :notes)
+  def initialize(notes: [], **) = super
+
   # Nil for a payload that carries no document, which keeps the form it had. The text comes one line of it a line.
   def self.of(payload, destination:)
+    return of_one_pager(payload) if payload.values_at("kind", "act") == [ Doors::OnePager::KIND, Doors::OnePager::MAKE ]
+
     if payload["kind"] == Doors::Attempt::DRIVE_DOC && payload["content"].is_a?(Array)
       new(destination:, lines: Gate::Line.payload(payload["content"]), fields: payload.except("content").map { |key, value| [ label(key), key == "kind" ? kind_of(value) : worded(value) ] })
     end
+  end
+
+  # What Doors::OnePager::Sheet says, and the text of the Doc apart from it. The Resumo's keys and the like are in the digest alone.
+  def self.of_one_pager(payload)
+    sheet = Doors::OnePager.sheet(payload)
+    new(destination: sheet.destination, notes: sheet.lines, lines: Gate::Line.payload(sheet.text), fields: [ [ label("title"), worded(payload["name"]) ] ])
   end
 
   # One with no words yet is named by its key: never left out.
@@ -20,5 +32,5 @@ class Gate::Document < Data.define(:destination, :lines, :fields)
     else Gate::Line.payload([ value.is_a?(String) ? value : value.to_json ]).sole
     end
   end
-  private_class_method :label, :kind_of, :worded
+  private_class_method :label, :kind_of, :worded, :of_one_pager
 end

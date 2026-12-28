@@ -26,8 +26,9 @@ class Doors::AgentRun
     #
     # A calendar's payload, and a folder's, take turns under their one yes (Doors::Attempt::IN_TURNS): `look` only reads, and `rest` is the part of what he
     # approved that this turn does, with `more` when others follow: only the last one spends the yes. Each turn is handed the tools it needs and no other of the door's.
+    # `turn` is the kind of the turn, where a yes has more than one that writes (Doors::OnePager::TEXT).
     # `lock` is the caller's own, an open file the agent holds too for as long as it lives (Harness::Session.run).
-    def call(door, payload:, approval: nil, harness: nil, session: nil, retry_of: nil, look: false, rest: nil, more: false, lock: nil, prov: nil, source: nil)
+    def call(door, payload:, approval: nil, harness: nil, session: nil, retry_of: nil, look: false, turn: nil, rest: nil, more: false, lock: nil, prov: nil, source: nil)
       setting = setting_of(door)
 
       # Who runs a door (spec/06 §2 step 2, D-10): ADR-0003's door row, held here and never left to the caller — the
@@ -39,7 +40,7 @@ class Doors::AgentRun
       Autonomy::Policy.authorize("door", action: ACTION)
       Approval.refuse_unless_literal(action: ACTION) if Current.voice == "relay"
 
-      start(setting, payload, look:, harness:, session:, retry_of:, rest:, more:, lock:, prov:, source:) { |tools, payload| approval_for(setting, tools, payload, retry_of, approval) }
+      start(setting, payload, look:, kind: turn, harness:, session:, retry_of:, rest:, more:, lock:, prov:, source:) { |tools, payload| approval_for(setting, tools, payload, retry_of, approval) }
     end
 
     # The one run that has no approval (P-11, ADR-0003 Amendment): Auto-sync's, of an action the door's manifest declares it does by itself, which
@@ -64,7 +65,10 @@ class Doors::AgentRun
     end
 
     # Whether the agent can be handed this payload whole: its prompt is within what Brain sends (Harness::Restriction).
-    def fits?(payload, kind: payload["kind"]) = prompt_for(payload, kind:, retry_of: nil).length <= Harness::Restriction::PROMPT_MAX
+    def fits?(payload, kind: payload["kind"]) = prompt_for(payload, kind:, retry_of: nil).length <= room(kind)
+
+    # How long a prompt of this kind may be.
+    def room(kind) = kind == Doors::OnePager::TEXT ? Harness::Restriction::DOOR_PROMPT_MAX : Harness::Restriction::PROMPT_MAX
 
     # What would refuse a run of this kind now, whatever its payload, for whoever asks for the owner's yes: he is not to give
     # it to a run that cannot start.
@@ -122,7 +126,7 @@ class Doors::AgentRun
           # attempt always means an agent that started and never answered. The attempt names the row.
           prompt = prompt_for(part, kind:, retry_of:)
           egress = nil
-          result = run_the_agent(harness, prompt, session:, tools: handed_tools, lock:) do
+          result = run_the_agent(harness, prompt, room: room(kind), session:, tools: handed_tools, lock:) do
             egress = EgressEntry.record_door_run(door: setting.door, kind:, payload_digest: digest,
               harness:, tools: handed_tools, approval:, bytes_out: prompt.bytesize)
           end
@@ -234,6 +238,7 @@ class Doors::AgentRun
         raise ArgumentError, "only a payload that goes in turns is looked at, or done in part" unless in_turns
         return payload unless rest
         return looked_for(payload, rest, look:) if in_turns == Doors::Folder
+        return with_its_doc(payload, rest) if in_turns == Doors::OnePager
 
         written = [ rest, payload ].map { |asked| asked["create"].map { it.except("id", "unsure") } }
         same = payload.except("create", "delete") == rest.except("create", "delete") && written.reduce(:-).empty? && (rest["delete"] - payload["delete"]).empty?
@@ -245,16 +250,24 @@ class Doors::AgentRun
         look && rest.except("folder") == payload.except("folder") ? rest : raise(ArgumentError, "a folder is made or taken out whole, as he approved it")
       end
 
+      # A one-pager's payload is one act too: a turn only learns the id of the Doc created since.
+      def with_its_doc(payload, rest)
+        rest.except("doc") == payload.except("doc") ? rest : raise(ArgumentError, "a one-pager is what he approved, whole")
+      end
+
       # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before
       # them, for a retry, what the failed attempt left.
       def prompt_for(payload, kind:, retry_of:)
-        prompt = kind == Doors::Folder::KIND ? "#{kind}.#{payload["act"]}" : kind
+        prompt = kind.in?([ Doors::Folder::KIND, Doors::OnePager::KIND ]) ? "#{kind}.#{payload["act"]}" : kind
         payload = Doors::Attempt.in_turns(kind)&.handed(payload, kind:) || payload
-        instructions = I18n.t("doors.agent_run.prompts.#{prompt}", payload: JSON.pretty_generate(payload), fields: I18n.t("doors.calendar.fields"))
+        # The requests of a one-pager are many and small: on one line they take a third of the room.
+        json = kind == Doors::OnePager::TEXT ? JSON.generate(payload) : JSON.pretty_generate(payload)
+        instructions = I18n.t("doors.agent_run.prompts.#{prompt}", payload: json, fields: I18n.t("doors.calendar.fields"))
         retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
       end
 
-      def run_the_agent(harness, prompt, session:, tools:, lock:, &starting)
+      def run_the_agent(harness, prompt, room:, session:, tools:, lock:, &starting)
+        raise Harness::Refused.new(:prompt_invalid) if prompt.length > room
         Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, session:, tools:, lock:, &starting)
       rescue Harness::Refused => refused
         raise Brain::Error::Validation.new(Harness::Kinds.message_for(refused), field: "door")

@@ -202,4 +202,11 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
       assert_equal :prompt_invalid, refused.reason
     end
   end
+
+  test "a door's run takes a longer one, which still fits in a command line of Windows" do
+    door = ->(size) { Harness::Restriction.new(@harness, prompt: "x" * size, url: URL, work_dir: @work_dir, allowed: %w[ mcp__claude_ai_Google_Docs__update_doc ]) }
+    assert door.(24_000)
+    assert_equal :prompt_invalid, assert_raises(Harness::Refused) { door.(24_001) }.reason
+    assert_operator Harness::Restriction::DOOR_PROMPT_MAX, :<, 32_767 - 4_000
+  end
 end

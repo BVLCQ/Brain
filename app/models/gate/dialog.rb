@@ -68,9 +68,9 @@ class Gate::Dialog
     kind == "typed_consent"
   end
 
-  # The document the payload is, for the dialog to show it as one; nil for any other payload.
+  # The document the payload is, for the dialog to show it as one, an extension's as its plan rests on it; nil for any other payload.
   def document
-    @document ||= Gate::Document.of(gate.payload, destination:) if exact_payload?
+    @document ||= Gate::Document.of(gate.payload.dig("plan", :rests_on) || gate.payload, destination:) if exact_payload?
   end
 
   # Whether a door's payload is read line by line, as its own plan words it, instead of as the JSON it is.

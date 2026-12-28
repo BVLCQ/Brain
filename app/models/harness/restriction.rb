@@ -30,6 +30,9 @@ class Harness::Restriction
   CONFIG_FILE = "brain-mcp.json"
   # A prompt Brain sends is capped as every text a command takes is (spec/03).
   PROMPT_MAX = 10_000
+  # A door's, when Brain laid out a document in it as the Docs API's own requests (Doors::OnePager::Layout), which take several characters for
+  # each of his. Windows takes 32,767 in a whole command line, where each quotation mark counts twice.
+  DOOR_PROMPT_MAX = 24_000
   # The tool names a door's list may never carry: Brain's own, by this Brain's prefix, or by the `brain_*` shape Brain
   # 2's read tools carry behind another server's name. The run's config names no server of Brain's, so none would resolve; a
   # door that asks for one is refused all the same. The match is case-insensitive: a capital changes no letter of the name
@@ -72,7 +75,7 @@ class Harness::Restriction
 
     @harness, @url, @work_dir = harness, url, work_dir
     @prompt = prompt.to_s
-    raise Harness::Refused.new(:prompt_invalid) if @prompt.blank? || @prompt.length > PROMPT_MAX
+    raise Harness::Refused.new(:prompt_invalid) if @prompt.blank? || @prompt.length > (allowed.is_a?(Array) ? DOOR_PROMPT_MAX : PROMPT_MAX)
     raise Harness::Refused.new(:no_tools_unsupported) if allowed == NO_TOOLS && !harness.agent.toolless?
     raise Harness::Refused.new(:door_unsupported) if allowed.is_a?(Array) && !harness.agent.toolless?
     @session = session.presence

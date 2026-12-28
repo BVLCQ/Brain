@@ -290,7 +290,7 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     ask "make", "OPP-0092"
     accept run: false
     turns.clear
-    assert_equal [ "skipped", "Um pedido de pasta está em andamento. Espere ele terminar e veja como acabou." ], round
+    assert_equal [ "skipped", "Um pedido ao seu Drive está em andamento. Espere ele terminar e veja como acabou." ], round
     assert_empty turns
   end
 
@@ -302,7 +302,7 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
       pressed = assert_raises(Brain::Error::Validation) { Current.set(via: "ui") { other.call("code" => "OPP-0092") } }
     end
     assert_equal "done", round.first
-    assert_match "Um pedido de pasta está em andamento", pressed.message
+    assert_match "Um pedido ao seu Drive está em andamento", pressed.message
     assert_equal 2, folders.size
 
     reset_door
