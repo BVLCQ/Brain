@@ -142,6 +142,8 @@ Brain 3 keeps.
 - **A press that submits goes in `until_answered { … }`**, and another's write that the page should show goes in
   `until_refreshed { … }` (`ApplicationSystemTestCase`, #104). They wait for the page to be drawn, by its events; the
   10 s ceiling is only for an answer that never comes. The answer has to be a page: a gate's dialog, a stream, is not.
+- **An element has 10 s to come** (`Capybara.default_max_wait_time`, the same ceiling): the tests judge what the page
+  shows, not how loaded the machine is. A test about speed gives its own `wait:`.
 - **Known driver quirks** are fixed in `ApplicationSystemTestCase`, with a comment stating the bug, the upstream link
   and the condition for removing the workaround. Fizzy's Capybara 3.40 reset workaround is the model.
 

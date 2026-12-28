@@ -36,6 +36,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Icon buttons are named by aria-label (ui-style.md §9), so tests find them by the name a screen reader reads.
   Capybara.enable_aria_label = true
 
+  # How long an element may take to come, the settled waits' own bound. With four browsers on one machine (A-20) an answer
+  # passed Capybara's 2 s on 19 tests of 606. What never comes still fails, and what comes is not waited for longer.
+  Capybara.default_max_wait_time = AxeAssertions::SETTLE_WAIT
+
   def self.browser_options(width, height)
     Selenium::WebDriver::Chrome::Options.new.tap do |opts|
       opts.add_argument("--window-size=#{width},#{height}")
