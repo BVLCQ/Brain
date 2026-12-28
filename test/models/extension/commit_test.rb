@@ -4,7 +4,7 @@ require "support/served_repository"
 
 # The files of a package out of a public repository, at one commit (P7-06, R2, ADR-0030 item 46). The answers are git's own.
 class Extension::CommitTest < ActiveSupport::TestCase
-  include PackageFixtures, ServedRepository
+  include PackageFixtures, ServedRepository, DiskFixtures
 
   setup do
     write_records(skill: "pedidosdemo")
@@ -93,11 +93,29 @@ class Extension::CommitTest < ActiveSupport::TestCase
       "one byte changed" => ->(answer) { answer.dup.tap { it.setbyte(it.index("PACK") + 60, it.getbyte(it.index("PACK") + 60) ^ 1) } },
       "a page" => ->(_) { "<html>Entre na sua conta</html>" },
       "nothing" => ->(_) { "" },
-      "git's own refusal" => ->(_) { "0010ERR not our ref" }
+      "the beginning of a pack" => ->(_) { answer_with("PACK".b + "\0" * 10) },
+      "a header with no end of its own" => ->(_) { answer_with([ "PACK", 2, 0 ].pack("a4NN")) }
     }
     cases.each do |what, change|
       serve(&change)
       assert_equal :install_unreadable, refused(what).reason, what
+    end
+  end
+
+  test "says it is missing when git says it does not give it, with a 200 as GitHub does" do
+    [ "ERR upload-pack: not our ref #{@sha}", "ERR access denied or repository not exported" ].each do |line|
+      serve { format("%04x%s", line.bytesize + 4, line) }
+      assert_equal :install_missing, refused(line).reason, line
+    end
+  end
+
+  test "opens nothing past the time it has for all of it" do
+    late = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1
+    assert_raises(Extension::Commit::Pack::Overdue) { Extension::Commit::Pack.new(pack_of([ "blob", "forno" ]), deadline: late) }
+    stub_const(Extension::Commit, :WHOLE, 3) do
+      serve
+      just_before(Extension::Commit::Pack, :new) { sleep 3.1 }
+      assert_equal :install_slow, refused.reason
     end
   end
 
@@ -134,7 +152,7 @@ class Extension::CommitTest < ActiveSupport::TestCase
   test "stops at the first byte past an object's own size, and takes no pack or change that is not of what it says" do
     unread = ->(pack, why) { assert_equal why, assert_raises(Extension::Commit::Pack::Unreadable) { Extension::Commit::Pack.new(pack) }.message }
     whole = pack_of([ "blob", "forno" ])
-    change = ->(from) { pack_of([ "blob", "forno" ]).then { |pack| signed(pack.byteslice(0...-20) + "\x74".b + [ OpenSSL::Digest.hexdigest("SHA1", "blob 5\0forno") ].pack("H*") + Zlib::Deflate.deflate([ from, 2, 0x90, 2 ].pack("C*")) + "\0" * 20) }
+    change = ->(from, copied: 2) { pack_of([ "blob", "forno" ]).then { |pack| signed(pack.byteslice(0...-20) + "\x74".b + [ OpenSSL::Digest.hexdigest("SHA1", "blob 5\0forno") ].pack("H*") + Zlib::Deflate.deflate([ from, copied, 0x90, copied ].pack("C*")) + "\0" * 20) }
       .then { |pack| signed(pack.tap { it[8, 4] = [ 2 ].pack("N") }) } }
 
     unread.(signed(pack_of([ "blob", "x" * 9 ]).tap { it.setbyte(12, it.getbyte(12) & 0xf0 | 0x8) }), "an object larger than it says")
@@ -142,6 +160,7 @@ class Extension::CommitTest < ActiveSupport::TestCase
     unread.(whole.tap { it.setbyte(-1, it.getbyte(-1) ^ 1) }, "not a pack")
     assert_equal "fo", Extension::Commit::Pack.new(change.(5)).blob(OpenSSL::Digest.hexdigest("SHA1", "blob 2\0fo"))
     unread.(change.(6), "a change of another object")
+    unread.(change.(5, copied: 9), "a change that goes past the end")
   end
 
   test "stops an answer that is too large, by what it says and by what comes" do

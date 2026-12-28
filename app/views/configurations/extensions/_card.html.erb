@@ -57,7 +57,7 @@
       <div class="flex flex-wrap items-center gap-2 text-xs" data-extension-network="<%= card.network %>">
         <span class="min-w-0 flex-1"><span class="text-muted"><%= t("configurations.extensions.card.network") %></span> <%= t(card.network, scope: "configurations.extensions.card.networks") %></span>
         <%= link_to t("configurations.extensions.card.network_open"), settings_extension_network_path(card.name), class: "btn btn-xs", data: { command: "extension-network-open" },
-          aria: { label: t("configurations.extensions.card.network_open_of", title: card.title) } %>
+          aria: { label: t("configurations.extensions.card.network_open_of", title: card.official? ? card.title : "“#{card.title}”") } %>
       </div>
     <% end %>
 

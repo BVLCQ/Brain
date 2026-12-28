@@ -102,8 +102,8 @@ class ExtensionStoreTest < ActionDispatch::IntegrationTest
         assert_select "[data-store-box=reads] li:first-child", text: "Atenção, lê o que é mais seu: as transcrições das reuniões"
         assert_select "[data-store-box=network] li", 2
         assert_select "[data-store-box=network] p", text: /pede uma chave sua/
-        assert_select "input[name=sha][value='#{entry["sha"]}']"
-        assert_select "input[name=digest][value='#{entry["digest"]}']"
+        assert_select "input[name=shown][value='#{shown(entry)}']"
+        assert_select "[data-store-asking]", text: /o GitHub fica sabendo o endereço da sua conexão e qual extensão você pediu/
         assert_select "input[name=turn_on][value='1']"
         assert_select "button[type=submit]", text: /Instalar e ligar/
       end
@@ -143,6 +143,84 @@ class ExtensionStoreTest < ActionDispatch::IntegrationTest
       assert_match %r{/configuracoes/extensoes/pedidos_demo/ligar/confirmar}, response.location
       follow_redirect!
       assert_select "dialog#extension-activation [data-extension-skills-shown]", text: /Leia os pedidos da padaria/
+    end
+  end
+
+  test "accepts nothing the dialog did not show: the same commit and digest with other asks is another entry" do
+    entry = admit { write_connected("pedidos_demo", reads: %w[ tasks transcripts ]) }
+    in_store do
+      { "reads" => %w[ tasks ], "hosts" => [], "credential" => [], "skills" => [] }.each do |kind, told|
+        catalog_answers entries: [ before = entry.merge("asks" => entry["asks"].merge(kind => told)) ]
+        read_catalog
+        get "/configuracoes/extensoes/pedidos_demo/instalar/confirmar"
+        pressed = css_select("input[name=shown]").first["value"]
+        assert_equal shown(before), pressed
+        catalog_answers entries: [ entry ]
+        next assert_equal(shown(entry), pressed, "it asked for none") if before == entry
+
+        press_install(entry, shown: pressed)
+        assert_match "o catálogo mudou esta extensão", flash[:alert], kind
+        assert_not Extension.exists?(name: "pedidos_demo"), kind
+      end
+    end
+  end
+
+  test "offers to install again one whose folder changed, and says what became of the folder and of its switch" do
+    entry = admit { write_connected("pedidos_demo", reads: %w[ tasks ]) }
+    in_store do
+      read_catalog
+      press_install(entry)
+      leave_a_note
+      read_packages
+      get "/configuracoes/extensoes"
+      assert_select "[data-extension=pedidos_demo] [data-extension-error=reinstall] a[href='/configuracoes/extensoes/pedidos_demo/instalar/confirmar']", text: "Instalar de novo"
+      get STORE
+      assert_select "[data-store-card=pedidos_demo] a[aria-label='Instalar “Demo pedidos_demo” de novo']", text: "Instalar de novo"
+      get "/configuracoes/extensoes/pedidos_demo/instalar/confirmar"
+      assert_select "[data-store-again]", text: /Ela volta ligada, como você a deixou, .* A pasta de agora não se perde/
+      assert_select "dialog input[name=turn_on]", 0
+      assert_select "dialog button[type=submit]", text: /\AInstalar de novo/
+
+      press_install(entry)
+      assert_redirected_to STORE
+      assert_match(/\A“Demo pedidos_demo” instalada de novo, e ligada, como você a deixou\. A pasta que estava lá .* a guardou em \S+-set-aside\/pedidos_demo-\S+, e não a apaga\.\z/, flash[:notice])
+      get "/configuracoes/extensoes"
+      assert_select "[data-extension=pedidos_demo] [data-extension-error]", 0
+      assert_select "[data-extension-asides] li", 1
+
+      acting_as(:owner) { Extension.find_by!(name: "pedidos_demo").turn_off }
+      FileUtils.rm_rf(@packages.join("pedidos_demo"))
+      get "/configuracoes/extensoes/pedidos_demo/instalar/confirmar"
+      assert_select "[data-store-again]", text: /\A[^~]*Ela volta desligada, como você a deixou, [^~]* hoje\.\z/
+      press_install(entry)
+      assert_equal "“Demo pedidos_demo” instalada de novo, e desligada, como você a deixou.", flash[:notice]
+    end
+  end
+
+  test "Desfazer says where a folder that had changed is" do
+    entry = admit
+    in_store do
+      read_catalog
+      press_install(entry, turn_on: nil)
+      leave_a_note
+      post event_undo_path(Event.where(action: "extension_installed").last)
+      assert_match(/A pasta que estava lá .*-set-aside\/pedidos_demo-/, flash[:alert])
+    end
+  end
+
+  test "says what the catalog turned off when it was read, whether or not the install went on" do
+    other = admit("rota_demo", repo: "https://github.com/heitor-demo/rota") { write_package("rota_demo", skill: nil, files: {}, manifest: { "reads" => %w[ tasks ] }) }
+    entry = admit
+    in_store do
+      { "install" => entry, "refusal" => entry.merge("version" => "9.0.0") }.each do |what, pressed|
+        Extension.where(name: %w[ pedidos_demo rota_demo ]).find_each { |row| acting_as(:owner) { row.remove } }
+        catalog_answers
+        press_install(other)
+        assert Brain::Extensions.on?("rota_demo"), what
+        catalog_answers removed: { "rota_demo" => "copiava a rota" }
+        press_install(pressed)
+        assert_match "O catálogo retirou “Demo rota_demo”, que foi desligada.", flash[what == "install" ? :notice : :alert], what
+      end
     end
   end
 
@@ -222,5 +300,5 @@ class ExtensionStoreTest < ActionDispatch::IntegrationTest
 
   private
     def read_catalog = post("#{STORE}/leitura")
-    def press_install(entry, **more) = post("/configuracoes/extensoes/#{entry["name"]}/instalar", params: { turn_on: "1", **entry.slice("sha", "digest"), **more })
+    def press_install(entry, **more) = post("/configuracoes/extensoes/#{entry["name"]}/instalar", params: { turn_on: "1", shown: shown(entry), **more })
 end

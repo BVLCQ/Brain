@@ -9,6 +9,7 @@ module OverExtensions
       @officials, @others = @list.officials_by_category, @list.others
       @developer_mode = Preference.current.developer_mode
       @running = Extension::Natives.running
+      @asides = Extension::Shelf.asides
     end
 
     def set_natives

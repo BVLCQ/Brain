@@ -7,6 +7,7 @@ require "zlib"
 class Extension::Commit::Pack
   class Unreadable < StandardError; end
   class TooLarge < StandardError; end
+  class Overdue < StandardError; end
 
   FILE, FOLDER, LINK = "100644", "40000", "120000"
   KINDS = { 1 => "commit", 2 => "tree", 3 => "blob", 4 => "tag" }.freeze
@@ -21,15 +22,20 @@ class Extension::Commit::Pack
   # How far a size written byte by byte may go: past it, it is no size but a way to keep Brain counting.
   WIDEST = 42
   DIGEST = 20
+  # What it begins with: the word, the version and how many objects.
+  HEADER = 12
 
-  def initialize(bytes)
-    @bytes, @whole = bytes.b, 0
+  # `deadline` is by the monotonic clock, and holds the opening of the objects too.
+  def initialize(bytes, deadline: nil)
+    @bytes, @whole, @deadline = bytes.b, 0, deadline
+    raise Unreadable, "not a pack" if @bytes.bytesize < HEADER + DIGEST
+
     @at_offset, @by_name = {}, {}
     magic, version, count = @bytes.unpack("a4NN")
     raise Unreadable, "not a pack" unless magic == "PACK" && version == 2 && sha1(@bytes.byteslice(0...-DIGEST)) == @bytes.byteslice(-DIGEST..).unpack1("H*")
     raise TooLarge, "more than #{MAX_OBJECTS} objects" if count > MAX_OBJECTS
 
-    @at = 12
+    @at = HEADER
     count.times { read_object }
   rescue Zlib::Error
     raise Unreadable, "an object that does not open"
@@ -60,6 +66,8 @@ class Extension::Commit::Pack
     def content(kind, digest) = @by_name[[ kind, digest ]] || raise(Unreadable, "no such #{kind}")
 
     def read_object
+      raise Overdue, "still reading past the deadline" if @deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) > @deadline
+
       start = @at
       byte = next_byte
       type, size, shift = (byte >> 4) & 7, byte & 15, 4
@@ -144,14 +152,18 @@ class Extension::Commit::Pack
             bit < 4 ? place |= value << (8 * bit) : length |= value << (8 * (bit - 4))
           end
           length = 0x10000 if length.zero?
-          text << base.byteslice(place, length).to_s
+          text << piece(base, place, length)
         else
-          text << delta.byteslice(at, order)
+          text << piece(delta, at, order)
           at += order
         end
         raise Unreadable, "a change larger than it says" if order.zero? || text.bytesize > size
       end
       text.bytesize == size ? text : raise(Unreadable, "a change smaller than it says")
+    end
+
+    def piece(bytes, at, length)
+      bytes.byteslice(at, length).then { it&.bytesize == length ? it : raise(Unreadable, "a change that goes past the end") }
     end
 
     # The two sizes a change begins with, and where it goes on.

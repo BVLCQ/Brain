@@ -720,16 +720,21 @@ Official extensions ship in the release and update with it.
   the officials, which ship with Brain and are only turned on. Search and one category at a time. A card has the author's words in quotation
   marks, the author's login, the version and what it asks for, as the validator wrote it. An entry by the name of an official or a native extension is not shown. Opening the page asks nothing of the network: with nothing
   read yet, it says so and offers the press that reads.
-- **Installing** (P7-06; pick A of `ext-instalar`, "Quatro quadros"; [ADR-0030](../adr/0030-the-declarative-package.md) items 46 to 48) is the owner's act, in person: no agent, with his words or not, and no run.
+- **Installing** (P7-06; pick A of `ext-instalar`, "Quatro quadros"; [ADR-0030](../adr/0030-the-declarative-package.md) items 46 to 49) is the owner's act, in person: no agent, with his words or not, and no run.
   1. The dialog says what it reads, writes, connects to and runs, and its commit and digest, before anything of it comes.
-  2. The press has back that commit and digest. Brain reads the catalog again, the removed list first: with either file unread, or the entry changed, gone or removed, nothing is installed.
+     It says, always, that GitHub gets to know his address and which extension he asked for.
+  2. The press has back a fingerprint of all the entry says (what it asks for, its words, version, repository, folder, commit and digest). Brain reads the catalog again, the removed list first: with either file unread, or the entry changed in any of it, gone or removed, nothing is installed.
+     What that reading turns off is said, whether or not the install goes on.
   3. Brain asks the repository for that commit alone, over git's own `https` protocol through `Outbound` (`extensions.package`). It runs no `git` and checks nothing out: it reads the pack in
-     memory, each object by its digest, and takes only plain files of the package's layout (§7). A redirect, a link, a program, a submodule, more than 32 MB or 60 seconds ends it.
+     memory, each object by its digest, and takes only plain files of the package's layout (§7). A redirect, a link, a program, a submodule, more than 32 MB, or 60 seconds for the answer and its reading together, ends it.
   4. The files' digest must be the pinned one, the package passes the judge of every start (§7) and holds together with what is loaded, and it says of itself what the entry says of it: words, version, reads, hosts, key, routines, needs and skills.
   5. It is written whole beside the packages' folder, and takes its place by one rename, last in the transaction of its row and event. One that dies after it leaves a folder with no row, off; pressing again takes it as it is. One install at a time.
-  6. It comes off. When nothing is left for him to answer, the same press turns it on, with the reads he was shown; with a skill, the dialog that has its text whole follows. Its network stays closed until his typed yes (§6, R4).
-  - **Desfazer** takes the row and the folder away. Records it wrote stay.
-  - The page's process has it at once. The process that runs the jobs reads packages at a start, so Brain starts again by itself within 5 minutes, once, when nothing is at work and no update is running.
+  6. It comes off. When nothing is left for him to answer, the same press turns it on when its button said so, with the reads he was shown; with a skill, the dialog that has its text whole follows. Its network stays closed until his typed yes (§6, R4).
+  - **Installing again** (ADR-0030 item 49): one that came from the catalog, and whose folder is gone or is not as it was admitted, has **Instalar de novo** on its card, in Instaladas and in Loja, by the same dialog and the same checks.
+    Its switch, its key and its yes to the network stay as they are. It has no Desfazer. While what was admitted is still loaded, only those very files come back; otherwise a newer entry may, and what it asks for more waits for his yes (§6).
+  - **Desfazer**, and removing one, take away the row and, loaded or not, the folder Brain installed. Records it wrote stay. A folder that is not as it was admitted is never deleted: it goes whole to `<data>/extensions-set-aside/`,
+    which no start reads, and the notice and Instaladas say where. One he put in the packages' folder himself stays there.
+  - The page's process has it at once. The process that runs the jobs reads packages at a start, so Brain starts again by itself within 5 minutes, once, when nothing is at work and no update is running; the same for one it left out whose folder is right again. One that was loaded, or went away, may ask for it again.
 
 ## 10. The agent kit
 

@@ -1,33 +1,43 @@
-# Installing an extension of the catalog (P7-06, N-04, R2, ADR-0030 items 46 and 47): his act alone, in person, on the very commit and
-# fingerprint his dialog showed.
+# Installing an extension of the catalog (P7-06, N-04, R2, ADR-0030 items 46, 47 and 49): his act alone, in person, on the very entry his
+# dialog showed, by the fingerprint of all it said (Extension::Catalog::Index).
 #
 # 1. The catalog is read again, the list of the removed first: one it cannot read now installs nothing.
-# 2. The files of that commit come (Extension::Commit), and are what the catalog admitted, to the byte, or nothing goes on.
-# 3. They are judged as any package is, from the folder they were written in, and say of themselves what the catalog says of them.
+# 2. The files of the entry's commit come (Extension::Commit), and are what the catalog admitted, to the byte, or nothing goes on.
+# 3. They are judged as any package is, from the folder they were written in, and say of themselves what the entry says of them.
 # 4. The row, its event and the folder are one step: a rename, last. One cut short leaves the folder with no row, off, and pressing
 #    again takes it as it is.
 #
-# It comes off: turning it on is asked apart (Extension::Activation).
+# It comes off: turning it on is asked apart (Extension::Activation). One he has whose folder is gone, or changed, is installed again: its
+# switch, its key and its yes to the network stay, and the folder that was there is set aside.
 class Extension::Installation
   Declarative = Brain::Extensions::Declarative
-  FROM = "catalog"
 
-  def initialize(name, sha:, digest:)
-    @name, @sha, @digest = name.to_s, sha, digest
+  # The names the catalog turned off when it was read, whatever became of the install; and where the folder that was there is now, if one was.
+  attr_reader :turned_off, :set_aside
+
+  def initialize(name, shown:)
+    @name, @shown, @turned_off = name.to_s, shown.to_s, []
   end
 
   # Answers the extension.
   def call
-    entry = Extension::Catalog.read_now && current_entry
+    @turned_off = Extension::Catalog.read_now
+    @entry = current_entry
     refuse_installed
-    texts = Extension::Commit.new(repo: entry["repo"], sha: @sha, subdir: entry["subdir"]).texts unless left_there?
+    texts = Extension::Commit.new(repo: @entry["repo"], sha: @entry["sha"], subdir: @entry["subdir"]).texts unless left_there?
 
     Extension::Shelf.alone do
       refuse_installed
-      left_there? ? row.install(registry.packages[@name], commit: @sha, from: FROM) : place(entry, texts || refuse(:install_busy))
+      left_there? ? row.install(told(loaded), commit: @entry["sha"]) : place(texts || refuse(:install_busy))
     end
     row
   end
+
+  # What it reads, as the dialog showed it: the entry is that one, and the package was held to it.
+  def reads = @entry["asks"]["reads"].to_a.map { "#{@name}@#{it}" }
+
+  # Whether he had it already.
+  def again? = @again
 
   private
     def current_entry
@@ -35,45 +45,61 @@ class Extension::Installation
 
       Extension::Catalog.refuse_listed(@name)
       entry = Extension::Catalog.entry(@name) || refuse(:install_unlisted, extension: @name)
-      refuse :install_moved unless entry.values_at("sha", "digest") == [ @sha, @digest ]
+      refuse :install_moved unless Extension::Catalog::Index.fingerprint(entry) == @shown
 
       entry
     end
 
     def refuse_installed
-      installed = Extension.find_by(name: @name)
-      refuse :install_already, extension: @name if installed && (installed.kind != "declarative" || registry.packages.key?(@name) || Extension::Shelf.there?(@name))
-      refuse :install_folder_taken, extension: @name if Extension::Shelf.there?(@name) && !left_there?
+      if (installed = Extension.find_by(name: @name))
+        refuse :install_already, extension: @name unless installed.reinstallable?(digest)
+      elsif Extension::Shelf.there?(@name) && !left_there?
+        refuse :install_folder_taken, extension: @name
+      end
     end
 
     # What an install that died after its rename left, or what he put there himself: the same files, loaded and with no row.
-    def left_there? = registry.packages[@name]&.digest == @digest && Extension::Shelf.digest_of(@name) == @digest
+    def left_there? = row.new_record? && loaded&.digest == digest && Extension::Shelf.digest_of(@name) == digest
 
-    def place(entry, texts)
-      refuse :install_digest unless Declarative::Package.digest_of(texts) == @digest
+    def place(texts)
+      refuse :install_digest unless Declarative::Package.digest_of(texts) == digest
 
       Extension::Shelf.beside(@name, texts) do |folder|
-        package = judged(folder, entry)
-        Extension.transaction do
-          row.install(package, commit: @sha, from: FROM) { Extension::Shelf.put(folder, @name) }
+        package, here, placed = told(loaded || judged(folder)), loaded, nil
+        @again = row.persisted?
+        row.install(package, commit: @entry["sha"]) do |event|
+          placed = event.id
+          @set_aside = Extension::Shelf.set_aside(@name) if Extension::Shelf.there?(@name)
+          Extension::Shelf.put(folder, @name)
         end
-        Extension::Shelf.load(package)
+        Extension::Shelf.load(package) unless here
       rescue StandardError
-        Extension::Shelf.put_back(folder, @name) unless Extension.exists?(name: @name, content_digest: @digest)
+        take_back(folder) unless placed && Event.exists?(placed)
         raise
       end
     end
 
-    def judged(folder, entry)
-      package = Declarative::Package.read(folder, reserved: Declarative::Reserved.new(registry))
-      refuse :install_digest unless package.digest == @digest
-      refuse :install_differs unless Extension::Catalog::Index.says?(entry, package)
+    # As it was before: the folder that came out of its place, and the one that was there in it again.
+    def take_back(folder)
+      Extension::Shelf.put_back(folder, @name)
+      Extension::Shelf.bring_back(@set_aside, @name) if @set_aside
+      @set_aside = nil
+    end
+
+    def judged(folder)
+      package = Declarative::Package.read(folder, reserved: Declarative::Reserved.new(registry), known: Declarative.known)
+      refuse :install_digest unless package.digest == digest
       if (why = Declarative::Loader.new(registry, folder.dirname).misfit(package))
         refuse :install_unfit, why:
       end
       package
     end
 
+    # The package, when it says of itself all that the entry he was shown says of it.
+    def told(package) = Extension::Catalog::Index.says?(@entry, package) ? package : refuse(:install_differs)
+
+    def digest = @entry["digest"]
+    def loaded = registry.packages[@name]
     def row = @row ||= Extension.find_or_initialize_by(name: @name)
     def registry = Brain::Extensions.registry
     def refuse(reason, **) = Declarative.refuse(reason, **)

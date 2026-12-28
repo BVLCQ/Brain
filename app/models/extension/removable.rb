@@ -1,6 +1,7 @@
 # Removing an extension (N-07, spec/11 §5.6): refused while installed extensions depend on it, unless the owner removes
-# them with it ("remover os dois"), dependents first. The installed row goes, with its key and his yes to its network, and a package's folder once that is
-# told: the extension's records stay (R14), and offering their export before removal is the Extensões screen's (P7-06c).
+# them with it ("remover os dois"), dependents first. The installed row goes, with its key and his yes to its network, and once that is told the folder of
+# each package that was installed, loaded or not (Extension::Shelf.take_away): the extension's records stay (R14), and offering their export before
+# removal is the Extensões screen's (P7-06c). A folder he put there himself has no fingerprint, and stays where he put it.
 module Extension::Removable
   extend ActiveSupport::Concern
 
@@ -17,9 +18,9 @@ module Extension::Removable
         raise Brain::Extensions::Refused.new(:removal_blocked, field: "name", extension: name, dependents: dependents.to_sentence)
       end
 
+      folders = installed(removal).select { it.kind == "declarative" && it.content_digest }.to_h { [ it.name, it.content_digest ] }
       installed(removal).each { it.uninstall(dependency: name, prov:, source:) }
-      packages = Brain::Extensions.registry.packages.keys & removal
-      ActiveRecord.after_all_transactions_commit { packages.each { Extension::Shelf.take_away(it) } }
+      ActiveRecord.after_all_transactions_commit { folders.each { |folder, digest| Extension::Shelf.take_away(folder, digest) } }
       removal
     end
   end

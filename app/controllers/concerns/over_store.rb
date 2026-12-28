@@ -8,4 +8,10 @@ module OverStore
       @store = Extension::Store.new(officials, query: params[:q], category: params[:categoria])
       @running = Extension::Natives.running
     end
+
+    # What a reading of the catalog turned off, in its name.
+    def turned_off_words(names)
+      titles = names.to_a.map { Brain::Extensions.registry.shown_title(it) }
+      t("configurations.extension_stores.read.turned_off", titles: titles.to_sentence, count: titles.size) if titles.any?
+    end
 end

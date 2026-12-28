@@ -46,11 +46,12 @@ class Extension::InstallationTest < ActiveSupport::TestCase
     end
   end
 
-  test "refuses what is not what his dialog showed: another commit or another digest in the catalog now" do
+  test "refuses what is not what his dialog showed: another commit, digest or place in the catalog now" do
     entry = admit
     in_store do
-      { "sha" => "b" * 40, "digest" => "sha256:#{"c" * 64}" }.each do |field, other|
-        assert_equal :install_moved, refused(entry.merge(field => other)).reason, field
+      { "sha" => "b" * 40, "digest" => "sha256:#{"c" * 64}", "subdir" => "outra", "repo" => "https://github.com/outra-demo/pedidos" }.each do |field, other|
+        catalog_answers entries: [ entry.merge(field => other) ]
+        assert_equal :install_moved, refused(entry).reason, field
       end
       catalog_answers entries: []
       assert_equal :install_unlisted, refused(entry).reason
@@ -75,19 +76,19 @@ class Extension::InstallationTest < ActiveSupport::TestCase
     end
   end
 
-  test "refuses a package that asks for more, or says other of itself, than the catalog told him" do
+  test "refuses a package that asks for more, or says other of itself, than the catalog told him, and an entry that says other than he was shown" do
     entry = admit { write_connected("pedidos_demo", reads: %w[ tasks transcripts ], routines: []) }
     in_store do
       { "title" => "Outra", "summary" => "Só olha.", "version" => "2.0.0", "category" => "reports", "requires_brain" => ">=2" }.each do |field, told|
-        catalog_answers entries: [ entry.merge(field => told) ]
-        assert_equal :install_differs, refused(entry).reason, field
+        catalog_answers entries: [ other = entry.merge(field => told) ]
+        assert_equal [ :install_moved, :install_differs ], [ entry, other ].map { refused(it).reason }, field
       end
       { "reads" => %w[ tasks ], "hosts" => [ entry.dig("asks", "hosts").first ], "credential" => [], "skills" => %w[ outra ], "requires" => %w[ slack ], "routines" => %w[ conferir ] }.each do |kind, told|
-        catalog_answers entries: [ entry.merge("asks" => entry["asks"].merge(kind => told)) ]
-        assert_equal :install_differs, refused(entry).reason, kind
+        catalog_answers entries: [ other = entry.merge("asks" => entry["asks"].merge(kind => told)) ]
+        assert_equal [ :install_moved, :install_differs ], [ entry, other ].map { refused(it).reason }, kind
       end
-      catalog_answers entries: [ entry.merge("asks" => entry["asks"].except("reads")) ]
-      assert_equal :install_differs, refused(entry).reason
+      catalog_answers entries: [ other = entry.merge("asks" => entry["asks"].except("reads")) ]
+      assert_equal [ :install_moved, :install_differs ], [ entry, other ].map { refused(it).reason }
       nothing_installed
       catalog_answers entries: [ entry.merge("asks" => entry["asks"].transform_values(&:reverse)) ]
       install(entry)
@@ -181,6 +182,9 @@ class Extension::InstallationTest < ActiveSupport::TestCase
 
       Extension.where(name: "pedidos_demo").delete_all
       read_packages
+      catalog_answers entries: [ lying = entry.merge("asks" => entry["asks"].merge("reads" => %w[ people ])) ]
+      assert_equal :install_differs, refused(lying).reason, "held to what he was shown, as any other"
+      catalog_answers
       extension = install(entry)
       assert_equal [ "catalog", entry["digest"], false ], extension.reload.then { [ it.source, it.content_digest, it.enabled ] }
       assert_requested :post, "#{REPO}.git/git-upload-pack", times: 1
@@ -191,16 +195,86 @@ class Extension::InstallationTest < ActiveSupport::TestCase
     end
   end
 
-  test "puts back one whose folder he took away, once a start has seen it" do
+  test "installs again one whose folder went away, before and after a start has seen it, with its switch as it was" do
     entry = admit
     in_store do
       install(entry)
-      FileUtils.rm_rf(@packages.join("pedidos_demo"))
-      assert_equal :install_already, refused(entry).reason
-      read_packages
+      turn_on_package
+      [ -> { }, -> { read_packages } ].each do |start|
+        FileUtils.rm_rf(@packages.join("pedidos_demo"))
+        start.call
+        install(entry)
+        assert_equal [ 1, true ], [ Extension.where(name: "pedidos_demo").count, Extension.find_by!(name: "pedidos_demo").enabled ]
+        assert_equal entry["digest"], Extension::Shelf.digest_of("pedidos_demo")
+        assert Brain::Extensions.on?("pedidos_demo")
+        assert_equal :install_already, refused(entry).reason
+      end
+      assert_equal %w[ extension_installed extension_enabled extension_reinstalled extension_reinstalled ], Event.where(eventable_type: "Extension").order(:id).pluck(:action)
+      assert_not kept.exist?
+      event = Event.where(action: "extension_reinstalled").last
+      assert_raises(Event::Undoable::Refused, "it would take away what he had set") { acting_as(:owner) { event.undo } }
+    end
+  end
+
+  test "installs again one whose folder was changed, sets that folder aside whole, and puts it back when it fails" do
+    entry = admit
+    in_store do
       install(entry)
-      assert_equal 1, Extension.where(name: "pedidos_demo").count
-      assert Brain::Extensions.registry.packages.key?("pedidos_demo")
+      turn_on_package
+      leave_a_note
+      read_packages
+      assert Brain::Extensions.registry.broken.key?("pedidos_demo")
+
+      placed = ->(from, to) { File.rename(from, to) && (raise(Errno::ENOSPC) unless to.to_s.include?("-set-aside")) }
+      { rename: placed, tree: ->(*) { raise Errno::ENOSPC } }.each do |method, broken|
+        original = Brain::Updater::Durable.instance_method(method)
+        Brain::Updater::Durable.define_method(method, &broken)
+        assert_raises(Errno::ENOSPC) { install(entry) }
+        assert_equal [ true, [], 0 ], [ @packages.join("pedidos_demo/anotacoes.txt").exist?, kept.children, Event.where(action: "extension_reinstalled").count ], method
+      ensure
+        Brain::Updater::Durable.define_method(method, original)
+      end
+
+      installation = Extension::Installation.new("pedidos_demo", shown: shown(entry))
+      acting_as(:owner) { installation.call }
+      assert installation.again?
+      assert_equal [ installation.set_aside ], kept.children
+      assert_equal "ligar para o contador", installation.set_aside.join("anotacoes.txt").read
+      assert_equal entry["digest"], Extension::Shelf.digest_of("pedidos_demo")
+      assert Brain::Extensions.on?("pedidos_demo")
+      assert_equal %w[ pedidos_demo ], read_packages.packages.keys, "a start reads nothing of what is set aside"
+      assert_empty Brain::Extensions.registry.broken
+    end
+  end
+
+  test "one installed again from a newer entry reads and reaches nothing more than he had said yes to" do
+    entry = admit { write_connected("pedidos_demo", reads: %w[ tasks ]) }
+    in_store do
+      install(entry)
+      acting_as(:owner) { Extension.turn_on("pedidos_demo", reads: %w[ pedidos_demo@tasks ]) }
+      extension = Extension.find_by!(name: "pedidos_demo")
+      in_person { extension.allow_network }
+      assert extension.network_allowed?
+      leave_a_note
+      read_packages
+      install(admit { write_connected("pedidos_demo", hosts: %w[ outra.forno-demo.example ], reads: %w[ tasks transcripts ]) })
+      extension = Extension.find_by!(name: "pedidos_demo")
+      assert_equal [ true, %w[ transcripts ], false ], [ extension.enabled, extension.reads_to_accept, extension.network_allowed? ]
+    end
+  end
+
+  test "takes the place of nothing the catalog did not install, nor of one that is loaded and has another version there" do
+    entry = admit
+    in_store do
+      install(entry)
+      leave_a_note
+      catalog_answers entries: [ newer = entry.merge("sha" => "b" * 40, "digest" => "sha256:#{"c" * 64}") ]
+      assert_equal :install_already, refused(newer).reason, "an update, which is asked apart"
+      catalog_answers
+      assert @packages.join("pedidos_demo/anotacoes.txt").exist?
+      @packages.join("pedidos_demo/anotacoes.txt").delete
+      Extension.find_by!(name: "pedidos_demo").update_columns(source: "local", content_digest: nil)
+      assert_equal :install_already, refused(entry).reason, "one of his own, by the same name"
     end
   end
 
@@ -233,6 +307,41 @@ class Extension::InstallationTest < ActiveSupport::TestCase
     end
   end
 
+  test "Desfazer deletes the folder it put there, loaded or not, and sets aside one that has something of his" do
+    entry = admit
+    in_store do
+      undo = -> { acting_as(:owner) { Event.where(action: "extension_installed").order(:id).last.undo } }
+      install(entry)
+      Brain::Extensions.registry.forget("pedidos_demo")
+      undo.call
+      nothing_installed
+      assert_not kept.exist? && kept.children.any?
+
+      [ -> { }, -> { read_packages } ].each_with_index do |start, before|
+        install(entry)
+        leave_a_note
+        start.call
+        event = undo.call
+        nothing_installed
+        assert_not Brain::Extensions.registry.broken.key?("pedidos_demo")
+        assert_equal before + 1, kept.glob("*/anotacoes.txt").size
+        assert_equal 1, Extension::Shelf.asides_of(Array(event)).size
+      end
+      assert_empty read_packages.packages
+      assert_equal 0o700, kept.stat.mode & 0o777
+    end
+  end
+
+  test "leaves in its place the folder of one he put there himself" do
+    in_store do
+      write_package
+      read_packages
+      turn_on_package
+      acting_as(:owner) { Extension.find_by!(name: "pedidos_demo").remove }
+      assert @packages.join("pedidos_demo/extension.yml").exist?
+    end
+  end
+
   test "a removal that is rolled back takes no folder" do
     entry = admit
     in_store do
@@ -260,6 +369,24 @@ class Extension::InstallationTest < ActiveSupport::TestCase
       assert_equal 1, restarts { 3.times { Extension::Shelf.catch_up } }
       read_packages
       assert_equal 0, restarts { Extension::Shelf.catch_up }
+
+      Brain::Extensions.registry.forget("pedidos_demo")
+      assert_equal 1, restarts { 3.times { Extension::Shelf.catch_up } }, "it was there, so it may be asked for again"
+    end
+  end
+
+  test "the process of the jobs starts again for one it left out, once its folder is right again, and not before" do
+    entry = admit
+    in_store do
+      install(entry)
+      leave_a_note
+      read_packages
+      assert_equal 0, restarts { Extension::Shelf.catch_up }
+      left = Brain::Extensions.registry.broken.fetch("pedidos_demo")
+      install(entry)
+      Brain::Extensions.registry.forget("pedidos_demo")
+      Brain::Extensions.registry.leave_out(left)
+      assert_equal 1, restarts { 3.times { Extension::Shelf.catch_up } }
     end
   end
 

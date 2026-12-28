@@ -1,9 +1,13 @@
 # The folder of the packages, `<data>/extensions/`, as an install and a removal change it (P7-06, ADR-0030 item 47). Nothing is written into it
 # file by file: a package is written whole beside it, judged there, and takes its place by one rename, so a start never finds half of
-# one. One process at a time changes it.
+# one. One process at a time changes it. A folder that is not as Brain put it there has something of somebody's in it: it is set aside, out
+# of what a start reads, and never deleted (ADR-0030 item 49).
 module Extension::Shelf
   Declarative = Brain::Extensions::Declarative
   LOCK = "extensions_shelf"
+  # A folder that is set aside: whose it was, and when.
+  STAMP = "%Y%m%d-%H%M%S%L"
+  ASIDE = /\A(.+)-(\d{8}-\d{9})-\h{4}\z/
 
   class << self
     def alone(&)
@@ -14,14 +18,18 @@ module Extension::Shelf
 
     # By the disk, which may hold the name in other letters, or a link: something is there.
     def there?(name)
-      root.join(name).lstat.present?
+      root.present? && root.join(name).lstat.present?
     rescue Errno::ENOENT, Errno::ENOTDIR
       false
     end
 
     # The fingerprint of what is there now, or nil when that is no package's folder.
     def digest_of(name)
-      Declarative::Package.digest_of(Declarative::Files.read(root.join(name)))
+      digest_at(root.join(name)) if root
+    end
+
+    def digest_at(folder)
+      Declarative::Package.digest_of(Declarative::Files.read(folder))
     rescue Brain::Extensions::Refused
       nil
     end
@@ -57,32 +65,60 @@ module Extension::Shelf
       AutoSync.define
     end
 
-    # A removed package's folder leaves its place whole, and then goes, once whoever is installing has ended. One that does not go stays
-    # listed, off.
-    def take_away(name)
+    # A removed package's folder leaves its place whole, once whoever is installing has ended, and is deleted when it is what was admitted
+    # (`digest`), loaded or not. It is looked at once it is out, so nothing put in it meanwhile goes with it. One that does not go stays listed, off.
+    def take_away(name, digest)
       Brain::NativeExtensions.exclusively(LOCK, wait: true) do
         next if Extension.exists?(name:)
 
         registry.forget(name)
+        registry.broken.delete(name)
         AutoSync.define
         next unless there?(name)
 
-        gone = arriving.join(SecureRandom.hex(6)).tap(&:mkpath)
-        Brain::Updater::Durable.new.rename(root.join(name), gone.join(name))
-        sweep
+        aside = set_aside(name)
+        FileUtils.rm_rf(aside) if digest_at(aside) == digest
       end
     rescue SystemCallError => error
       Rails.error.report(error, handled: true, context: { extension: name })
     end
 
-    # The process of the jobs reads the packages when it starts, so one installed since is not there for a round yet. Brain starts again
-    # for it, when nothing is at work, and once for each: one that a start does not load is on its card, with the reason.
+    # Out of its place, whole, by a name with the time in it. Answers where.
+    def set_aside(name)
+      Dir.mkdir(kept, 0o700) unless kept.directory?
+      aside = kept.join("#{name}-#{Time.current.strftime(STAMP)}-#{SecureRandom.hex(2)}")
+      Brain::Updater::Durable.new.rename(root.join(name), aside)
+      aside
+    rescue SystemCallError
+      bring_back(aside, name) if aside
+      raise
+    end
+
+    def bring_back(aside, name) = (File.rename(aside, root.join(name)) if aside.exist? && !there?(name))
+
+    # The folders that are set aside now, and those that these events, of a removal, left there.
+    def asides = root && kept.directory? ? kept.children.select(&:directory?).sort : []
+
+    def asides_of(events)
+      removed = events.select { it.action == "extension_removed" }.to_h { [ it.particulars["extension"], it.created_at.in_time_zone.strftime(STAMP) ] }
+      removed.any? ? asides.select { |aside| aside.basename.to_s.match(ASIDE)&.then { |of| removed[of[1]]&.<=(of[2]) } } : []
+    end
+
+    # Where it is, as he reads it.
+    def written(path) = path.to_s.sub(/\A#{Regexp.escape(Dir.home)}(?=\/)/, "~")
+    def kept = root.dirname.join("#{root.basename}-set-aside")
+
+    # The process of the jobs reads the packages when it starts, so one installed since is not there for a round yet, nor one it left out whose
+    # folder is right again. Brain starts again for it, when nothing is at work, and once for each: one that a start does not load is on its
+    # card, with the reason. Once it is there, or gone, it is one that may be asked for again.
     def catch_up
       return if ENV["BRAIN_CORE_ONLY"] == "1"
 
       missing = Extension.where(kind: "declarative").where.not(content_digest: nil).pluck(:name, :content_digest)
-        .reject { |name, digest| registry.packages[name]&.digest == digest || registry.broken.key?(name) || !there?(name) }.map { it.join("@") }
-      return if (missing - asked).empty? || Update.job.running? || Extension::Natives.something_at_work?
+        .reject { |name, digest| registry.packages[name]&.digest == digest || !there?(name) || (registry.broken.key?(name) && digest_of(name) != digest) }.map { it.join("@") }
+      waiting = asked & missing
+      state.write("asked" => waiting) unless waiting == asked
+      return if (missing - waiting).empty? || Update.job.running? || Extension::Natives.something_at_work?
 
       state.write("asked" => missing)
       Brain::NativeExtensions.restart

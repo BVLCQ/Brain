@@ -4,6 +4,7 @@ pt-BR:
   activities:
     actions:
       extension_installed: "instalou %{record}"
+      extension_reinstalled: "instalou %{record} de novo"
   extensions:
     refusals:
       install_owner: "Só o dono, na página do Brain, lê o catálogo na hora ou instala uma extensão."
@@ -18,6 +19,7 @@ pt-BR:
       install_unreachable: "Nada foi instalado: o repositório dela não respondeu a tempo. Confira a conexão e tente de novo."
       install_unreadable: "Nada foi instalado: o que o repositório mandou não é o commit fixado, inteiro."
       install_too_large: "Nada foi instalado: o repositório mandou mais do que uma extensão pode ter."
+      install_slow: "Nada foi instalado: ler o que o repositório mandou passou de %{seconds} segundos, e o Brain parou."
       install_folder: "Nada foi instalado: o commit fixado não tem a pasta que o catálogo diz."
       install_digest: "Nada foi instalado: os arquivos não são os que o catálogo admitiu."
       install_differs: "Nada foi instalado: o que a extensão diz de si não é o que o catálogo diz dela."
@@ -86,9 +88,11 @@ pt-BR:
         line: "%{author} · v%{version} · %{category}"
         asks: "Pede:"
         install: "Instalar"
-        install_of: "Instalar %{title}"
+        install_of: "Instalar “%{title}”"
+        install_again: "Instalar de novo"
+        install_again_of: "Instalar “%{title}” de novo"
         installed: "Instalada · ver"
-        installed_of: "%{title} já está instalada: ver em Instaladas"
+        installed_of: "“%{title}” já está instalada: ver em Instaladas"
         ships: "Vem com o Brain"
         turn_on: "Ligar"
       install:
@@ -117,12 +121,25 @@ pt-BR:
           one: "1 skill, um texto que seus agentes seguem. Você pode lê-lo inteiro antes de ligar."
           other: "%{count} skills, textos que seus agentes seguem. Você pode lê-los inteiros antes de ligar."
         needs: "Precisa de: %{what}."
+        again_on: "Você já tem esta extensão, mas os arquivos dela não estão como foram instalados. Ela volta ligada, como você a deixou, com a chave e os registros que tem hoje."
+        again_off: "Você já tem esta extensão, mas os arquivos dela não estão como foram instalados. Ela volta desligada, como você a deixou, com a chave e os registros que tem hoje."
+        again_aside: "A pasta de agora não se perde: o Brain a guarda em %{path}."
+        asking: "Ao apertar, o GitHub fica sabendo o endereço da sua conexão e qual extensão você pediu. Nada mais seu vai junto."
         checks: "Ao instalar, o Brain lê o catálogo de novo, baixa do GitHub só este commit e confere que os arquivos são os que o catálogo admitiu e que pedem o que está escrito aqui. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
         missing: "Ela precisa de %{what}, que não está instalada. Instale essa antes."
         other_brain: "Ela não serve para esta versão do Brain."
         submit: "Instalar"
         submit_on: "Instalar e ligar"
+        submit_again: "Instalar de novo"
         submitting: "Instalando…"
       installed:
         "on": "%{title} instalada e ligada."
         "off": "%{title} instalada, ainda desligada. Leia antes de ligar."
+        again_on: "%{title} instalada de novo, e ligada, como você a deixou."
+        again_off: "%{title} instalada de novo, e desligada, como você a deixou."
+      set_aside: "A pasta que estava lá não era mais a que foi instalada: o Brain a guardou em %{path}, e não a apaga."
+    extensions:
+      fix:
+        reinstall: "Instalar de novo"
+      index:
+        asides: "Pastas de extensões que tinham mudado desde a instalação. O Brain as tirou do lugar, não as lê e não as apaga: estão em %{path}."

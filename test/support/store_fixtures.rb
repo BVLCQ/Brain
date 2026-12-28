@@ -37,14 +37,21 @@ module StoreFixtures
   def in_store
     with_packages { yield }
   ensure
-    FileUtils.rm_rf(arriving)
+    FileUtils.rm_rf([ arriving, kept ])
   end
 
+  def kept = @packages.dirname.join("#{@packages.basename}-set-aside")
   def arriving = @packages.dirname.join("#{@packages.basename}-arriving")
 
-  def install(entry, who: :owner, **shown)
-    acting_as(who) { Extension::Installation.new(entry["name"], sha: entry["sha"], digest: entry["digest"], **shown).call }
+  # His press on the dialog that showed `entry`.
+  def install(entry, who: :owner)
+    acting_as(who) { Extension::Installation.new(entry["name"], shown: shown(entry)).call }
   end
+
+  def shown(entry) = Extension::Catalog::Index.fingerprint(entry)
+
+  # A file of his in the package's folder, as he would leave one there.
+  def leave_a_note(name = "pedidos_demo") = @packages.join(name, "anotacoes.txt").write("ligar para o contador")
 
   private
     # The same helpers, in a folder no start reads.

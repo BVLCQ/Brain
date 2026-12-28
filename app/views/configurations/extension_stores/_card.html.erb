@@ -15,8 +15,8 @@
         <%= link_to t("configurations.extension_stores.card.installed"), settings_extensions_path(anchor: "extension-#{card.name}"), class: "btn btn-sm btn-ghost", data: { command: "store-open" },
           aria: { label: t("configurations.extension_stores.card.installed_of", title: card.title) } %>
       <% else %>
-        <%= link_to t("configurations.extension_stores.card.install"), new_settings_extension_installation_path(card.name), class: "btn btn-sm btn-primary", data: { command: "store-install" },
-          aria: { label: t("configurations.extension_stores.card.install_of", title: card.title) } %>
+        <%= link_to t(card.again ? "configurations.extension_stores.card.install_again" : "configurations.extension_stores.card.install"), new_settings_extension_installation_path(card.name), class: "btn btn-sm btn-primary", data: { command: "store-install" },
+          aria: { label: t(card.again ? "configurations.extension_stores.card.install_again_of" : "configurations.extension_stores.card.install_of", title: card.title) } %>
       <% end %>
     </div>
   </div>

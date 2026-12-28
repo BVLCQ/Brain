@@ -2,6 +2,8 @@
 # may have), and the pack inside the answer. https://git-scm.com/docs/protocol-v2
 module Extension::Commit::Wire
   class Unreadable < StandardError; end
+  # The repository says, in git's own words, that it does not give the commit: GitHub answers so, with a 200, for one it does not have.
+  class Missing < StandardError; end
 
   # Not compressed again: what is counted as it arrives is what there is. The request says nothing but what it asks for.
   HEADERS = { "Git-Protocol" => "version=2", "Content-Type" => "application/x-git-upload-pack-request", "Accept" => "application/x-git-upload-pack-result",
@@ -21,7 +23,8 @@ module Extension::Commit::Wire
     def pack(answer)
       inside, bytes = false, +"".b
       each_line_of(answer) do |text|
-        if !inside then inside = text.chomp == "packfile"
+        if !inside && text.start_with?("ERR ") then raise Missing, "the repository does not give this commit"
+        elsif !inside then inside = text.chomp == "packfile"
         elsif text.getbyte(0) == DATA then bytes << text.byteslice(1..)
         elsif text.getbyte(0) == FAILED then raise Unreadable, "the repository gave up"
         end

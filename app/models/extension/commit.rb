@@ -9,7 +9,7 @@ class Extension::Commit
   PURPOSE = "extensions.package"
   HOSTS = %w[ github.com ].freeze
 
-  # What it may take: bytes, and seconds for each wait and for the whole answer. A larger file than a package may have is not even sent.
+  # What it may take: bytes, and seconds for each wait and for all of it, the reading of what came too. A larger file than a package may have is not even sent.
   MAX_BYTES = 32.megabytes
   WAIT = 15
   WHOLE = 60
@@ -22,7 +22,8 @@ class Extension::Commit
 
   # { "extension.yml" => text, … }, as they are in the commit, each a plain file of a package's layout. What they say is judged later.
   def texts
-    @pack = Pack.new(Wire.pack(answer))
+    @deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + WHOLE
+    @pack = Pack.new(Wire.pack(answer), deadline: @deadline)
     folder = @subdir.split("/").reduce(@pack.tree_of(@sha)) do |tree, part|
       entry = @pack.entries(tree).find { |mode, name, _| mode == Pack::FOLDER && name == part }
       entry ? entry.last : refuse(:install_folder)
@@ -33,6 +34,10 @@ class Extension::Commit
     @texts
   rescue Pack::TooLarge, Outbound::TooLarge
     refuse :install_too_large
+  rescue Pack::Overdue
+    refuse :install_slow, seconds: WHOLE
+  rescue Wire::Missing
+    refuse :install_missing
   rescue Pack::Unreadable, Wire::Unreadable
     refuse :install_unreadable
   rescue Outbound::Overdue, *Outbound::NETWORK_ERRORS
@@ -43,7 +48,7 @@ class Extension::Commit
     def answer
       into = StringIO.new(+"".b)
       response = Outbound.request(PURPOSE, "#{@repo}.git/git-upload-pack", method: :post, body: Wire.asking(@sha), payload_class: "none", headers: Wire::HEADERS, into:, limit: MAX_BYTES,
-        deadline: Process.clock_gettime(Process::CLOCK_MONOTONIC) + WHOLE, timeout: WAIT)
+        deadline: @deadline, timeout: WAIT)
       refuse :install_missing unless response.code == "200"
 
       into.string

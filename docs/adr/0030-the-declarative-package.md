@@ -308,6 +308,9 @@ StandardError` does not catch.
 48. **"Instalar e ligar" is one press only when the dialog showed all there is to answer** (P7-06; R3, R6, Q-74). The reads were shown, so his press accepts them, the sensitive ones among them. A skill's text was not, as the catalog has only its name: the
     package comes off and the next dialog shows it whole. The network is asked apart, always. What the package writes is said as "its own records", since the entry does not say which.
     - *Fallback:* every install comes off, and turning on is always a second act.
+49. **What Brain did not put in a package's folder is never deleted, and one that broke is installed again in its place** (P7-06; N-04, R14). A folder is as it was admitted, by its fingerprint, or it has something of somebody's in it. The first is deleted with
+    its row; the second goes whole to `<data>/extensions-set-aside/`, and Instaladas says so. Installing again keeps the switch, the key and the yes to the network, as the reason on its card promises, so it has no undo: what it would take away was there before it.
+    - *Fallback:* a changed folder stays in its place, and he moves it himself before installing again.
 52. **`validate` asks the start's reader first, then the catalog's rules** (P7-04; N-03, R2, R12, R13). The folder is judged alone, with only what ships with Brain beside it, by the code that loads a package at every start; then by the rules the public
     catalog adds (`Declarative::Publishable`): private text, characters nobody sees in any file, a summary, the shape of a version, names that read as an official's. A package kept local is held to them too, so the answer does not change on the day he publishes it.
     What it cannot know is said beside the answer: an extension it needs that does not ship with Brain, and a file manager's files, which Brain passes over and the catalog refuses. Nor does it see what he installed: whether another extension

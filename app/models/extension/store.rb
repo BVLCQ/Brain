@@ -3,8 +3,9 @@
 # catalog (Extension::Catalog.read_now).
 class Extension::Store
   # One entry of the catalog. `installed` is whether he has one of that name, wherever it came from; the very same files with no row are what
-  # an install that died left, and are still to install.
-  Card = Data.define(:name, :title, :summary, :version, :author, :category, :repo, :sha, :digest, :asks, :requires_brain, :installed) do
+  # an install that died left, and are still to install. `again` is one he has whose folder went away or changed (Extension::Installable).
+  # `shown` is the fingerprint of all the entry says, which his press has back.
+  Card = Data.define(:name, :title, :summary, :version, :author, :category, :repo, :sha, :digest, :asks, :requires_brain, :shown, :installed, :again) do
     # What it asks for, by kind, as the catalog wrote it from its manifest.
     def of(kind) = Array(asks[kind])
 
@@ -22,7 +23,8 @@ class Extension::Store
     end
 
     # Whether its own page of asks is all there is to answer, so that one press installs it and turns it on: with a skill, he reads the text first.
-    def at_once? = of("skills").none? && of("requires_capability").none? && missing.none? && (of("requires") - Extension.on.pluck(:name)).none?
+    # One installed again keeps its switch as he left it.
+    def at_once? = !again && of("skills").none? && of("requires_capability").none? && missing.none? && (of("requires") - Extension.on.pluck(:name)).none?
 
     def installable? = !installed && missing.none? && fits_brain?
   end
@@ -32,17 +34,19 @@ class Extension::Store
 
     # An entry by the name of an extension that is no package is no card: beside it, "Instalada" would be said of a stranger's.
     def cards
-      rows, registry = Extension.pluck(:name, :kind).to_h, Brain::Extensions.registry
-      taken = registry.manifests.map(&:name) - registry.packages.keys + rows.reject { |_, kind| kind == "declarative" }.keys
+      rows, registry = Extension.all.index_by(&:name), Brain::Extensions.registry
+      taken = registry.manifests.map(&:name) - registry.packages.keys + rows.values.reject { it.kind == "declarative" }.map(&:name)
       Extension::Catalog.entries.reject { taken.include?(it["name"]) }.map do |entry|
-        card_of(entry, rows.key?(entry["name"]) || ![ nil, entry["digest"] ].include?(registry.packages[entry["name"]]&.digest))
+        row = rows[entry["name"]]
+        again = row&.reinstallable?(entry["digest"]) || false
+        card_of(entry, again:, installed: !again && (row.present? || ![ nil, entry["digest"] ].include?(registry.packages[entry["name"]]&.digest)))
       end
     end
 
     private
-      def card_of(entry, installed)
+      def card_of(entry, **state)
         Card.new(**entry.slice("name", "title", "summary", "version", "category", "repo", "sha", "digest", "asks", "requires_brain").symbolize_keys,
-          author: entry["repo"].split("/")[3], installed:)
+          author: entry["repo"].split("/")[3], shown: Extension::Catalog::Index.fingerprint(entry), **state)
       end
   end
 

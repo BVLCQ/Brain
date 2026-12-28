@@ -3,8 +3,8 @@ class Configurations::ExtensionStoreReadingsController < Configurations::BaseCon
   include RefusedOnPage, OverStore
 
   def create
-    off = Extension::Catalog.read_now.map { Brain::Extensions.registry.shown_title(it) }
-    words = [ outcome, (t("configurations.extension_stores.read.turned_off", titles: off.to_sentence, count: off.size) if off.any?) ].compact.join(" ")
+    off = Extension::Catalog.read_now
+    words = [ outcome, turned_off_words(off) ].compact.join(" ")
     redirect_to settings_extension_store_path, status: :see_other, (Extension::Catalog.error ? :alert : :notice) => words
   end
 

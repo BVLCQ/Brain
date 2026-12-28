@@ -1,0 +1,53 @@
+{
+  "name": "P7-06-de-novo",
+  "description": "One of the catalog's whose folder changed: its card has the reason and Instalar de novo, whose dialog says that the switch, the key and the records stay, and where the folder goes.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset; rm -f storage/update/extensions-*.json; bin/rails runner 'Extension.find_by!(name: \"encomendas\").update_columns(source: \"catalog\", content_digest: \"sha256:\" + \"d\" * 64)', so the demo's Encomendas is one of the catalog's whose folder changed; put a test catalog on this machine, never the real one, as P7-06's, with one entry named encomendas, served by python3 -m http.server 3303 --bind 127.0.0.1; start the server with BRAIN_CATALOG_URL=http://127.0.0.1:3303. Do not press Instalar de novo in the dialog: it would ask GitHub for a repository that is not there. bin/rails demo:reset puts all back.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/extensoes/loja"
+    },
+    {
+      "click": "[data-command=store-read]"
+    },
+    {
+      "wait_for": "[data-store-card=encomendas]"
+    },
+    {
+      "expect_text": "Catálogo lido: 1 extensão."
+    },
+    {
+      "goto": "/configuracoes/extensoes"
+    },
+    {
+      "wait_for": "[data-extension=encomendas] [data-extension-error=reinstall]"
+    },
+    {
+      "expect_text": "Instalar de novo"
+    },
+    {
+      "screenshot": "p7-06-mudada"
+    },
+    {
+      "click": "[data-extension=encomendas] [data-extension-error=reinstall] a"
+    },
+    {
+      "wait_for": "dialog#extension-installation[open] [data-store-again]"
+    },
+    {
+      "expect_text": "Ela volta ligada, como você a deixou"
+    },
+    {
+      "screenshot": "p7-06-de-novo"
+    }
+  ]
+}

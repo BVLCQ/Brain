@@ -16,7 +16,7 @@ class Extension::InstalledList
     end
 
     def switchable?
-      errors.none? { %i[ update package catalog ].include?(it.fix) }
+      errors.none? { %i[ update package reinstall catalog ].include?(it.fix) }
     end
   end
 
@@ -24,7 +24,7 @@ class Extension::InstalledList
   Link = Data.define(:name, :title, :on)
 
   # An error in plain words, and what fixes it: turning the extension on again, reading its skills again (`skills`), accepting what it reads (`reads`), Saúde,
-  # updating Brain, turning it off by its own switch (`turn_off`), or what no button here can repair: the package's own folder (`package`) and the catalog's removal (`catalog`).
+  # updating Brain, turning it off by its own switch (`turn_off`), installing it again from the catalog (`reinstall`), or what no button here can repair: the package's own folder (`package`) and the catalog's removal (`catalog`).
   Error = Data.define(:message, :fix)
 
   # `review_queue` is the shell's, when the page has one: the queue is scanned once a page.
@@ -107,10 +107,13 @@ class Extension::InstalledList
     end
 
     def not_loaded(name)
-      if (left = @left_out[name]) then Error.new(message: left.message, fix: :package)
+      if (left = @left_out[name]) then Error.new(message: left.message, fix: again.include?(name) ? :reinstall : :package)
       else Error.new(message: I18n.t("extensions.errors.not_loaded"), fix: :update)
       end
     end
+
+    # Those the store would install again, asked only when one is left out.
+    def again = @again ||= Extension::Store.cards.select { it.again && it.installable? }.map(&:name)
 
     def doubts_of(name)
       Brain::Extensions.registry.packages[name]&.doubts.to_a.map(&:message)

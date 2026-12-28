@@ -1,5 +1,5 @@
 <%# Installing one, over the store (the owner's pick A of `ext-instalar`, "Quatro quadros"): what it reads, what it writes, where it connects
-    and what it runs, from the catalog's entry, before anything of it comes. The form has back the commit and the digest shown here. %>
+    and what it runs, from the catalog's entry, before anything of it comes. The form has back the fingerprint of all of it, not only of the files. %>
 <%= render template: "configurations/extension_stores/show" %>
 
 <%= render layout: "application/dialog", locals: { id: "extension-installation", width: "sm:max-w-3xl", back: settings_extension_store_path,
@@ -49,15 +49,16 @@
     </div>
 
     <% if store_needs(@card) %><p class="text-sm"><%= t("configurations.extension_stores.install.needs", what: store_needs(@card)) %></p><% end %>
+    <% if @card.again %><p class="text-sm wrap-anywhere" data-store-again><%= t(@back_on ? "configurations.extension_stores.install.again_on" : "configurations.extension_stores.install.again_off") %><% if @aside %> <%= t("configurations.extension_stores.install.again_aside", path: Extension::Shelf.written(Extension::Shelf.kept)) %><% end %></p><% end %>
+    <p class="text-sm" data-store-asking><%= t("configurations.extension_stores.install.asking") %></p>
     <p class="text-xs text-muted" data-store-checks><%= t("configurations.extension_stores.install.checks") %></p>
 
     <% if @card.installable? %>
       <%= form_with url: settings_extension_installation_path(@card.name), method: :post, class: "contents" do %>
-        <%= hidden_field_tag :sha, @card.sha, id: nil %>
-        <%= hidden_field_tag :digest, @card.digest, id: nil %>
+        <%= hidden_field_tag :shown, @card.shown, id: nil %>
         <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? %>
         <%= render "application/dialog_actions", back: settings_extension_store_path, command: "store-confirm", data: { turbo_submits_with: t("configurations.extension_stores.install.submitting") },
-          submit: t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit") %>
+          submit: @card.again ? t("configurations.extension_stores.install.submit_again") : t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit") %>
       <% end %>
     <% else %>
       <div role="alert" class="alert alert-soft alert-warning text-sm" data-store-unfit><span><%= @card.fits_brain? ? t("configurations.extension_stores.install.missing", what: store_words(@card.missing)) : t("configurations.extension_stores.install.other_brain") %></span></div>

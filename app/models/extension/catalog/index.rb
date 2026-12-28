@@ -35,6 +35,13 @@ module Extension::Catalog::Index
         asks.all? { |kind, words| Array(entry["asks"][kind]).sort == words.sort }
     end
 
+    # Of all an entry says, which is all the store shows of it: his press has this back, and another entry is another thing to accept, whatever
+    # its files are. The order the catalog writes it in says nothing.
+    def fingerprint(entry)
+      said = [ *SHAPES.keys, *LINES ].sort.map { [ it, entry[it] ] }
+      Digest::SHA256.hexdigest(JSON.generate([ said, entry["asks"].sort.map { |kind, words| [ kind, words.sort ] } ]))
+    end
+
     private
       def sound?(entry)
         entry.is_a?(Hash) && SHAPES.all? { |field, shape| entry[field].is_a?(String) && shape.match?(entry[field]) } && LINES.all? { line?(entry[it]) } && asks?(entry["asks"])
