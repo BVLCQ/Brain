@@ -45,6 +45,7 @@ class Doors::OnePager::Sending
 
     # What would keep it from leaving now, before he is asked for a yes.
     def refuse_unready(setting, payload)
+      known = Doors::OnePager::Standing.of(setting.door, payload["code"])
       refuse busy if busy
       Doors::AgentRun.refuse_unready(setting, Doors::OnePager::KIND)
       if payload["act"] == Doors::OnePager::TRASH
@@ -52,8 +53,9 @@ class Doors::OnePager::Sending
       else
         # The longest of its turns, with an id as long as any.
         refuse words(:too_long) unless Doors::AgentRun.fits?(payload.merge("doc" => "x" * 64), kind: Doors::OnePager::TEXT)
-        refuse words(:unsure_unshown) if !payload["unsure"] && Doors::OnePager::Standing.of(setting.door, payload["code"]).unsure?
+        refuse words(:unsure_unshown) if !payload["unsure"] && known.unsure?
       end
+      refuse words(:unsettled_unshown) if !payload["unsettled"] && known.unsettled?
     end
 
     private
@@ -129,11 +131,15 @@ class Doors::OnePager::Sending
     # Why Brain does not write in the empty one that is there, or nil.
     def closed(place)
       if !self.class.created?(@door, place.id) then :empty_unknown
-      elsif Doors::OnePager::Standing.of(@door, @payload["code"]).texted?(place.id) then :emptied
+      elsif known.texted?(place.id) then :emptied
       elsif place.remarks.nil? then :uncounted
       elsif place.remarks then :remarked
       end
     end
+
+    # What is said of the empty one Brain was sent to write in: that the text did not go in, or that nobody knows.
+    def left_empty(doc) = known.unsettled?(doc) ? :unsettled : :unwritten
+    def known = Doors::OnePager::Standing.of(@door, @payload["code"])
 
     # The one creation under this yes: the id of the Doc, empty.
     def create
@@ -153,7 +159,7 @@ class Doors::OnePager::Sending
 
     def write(doc)
       fail_with :empty_unknown unless self.class.created?(@door, doc)
-      fail_with :unwritten if asked?(Doors::OnePager::TEXT)
+      fail_with left_empty(doc) if asked?(Doors::OnePager::TEXT)
 
       refuse_what_changed
       written = run(turn: Doors::OnePager::TEXT, rest: @payload.merge("doc" => doc), more: true)
@@ -163,7 +169,7 @@ class Doors::OnePager::Sending
       place = place_in(seen)
       return finish(place) if place.there?
       fail_with place.state unless place.state == "empty"
-      raise Run::Failure, [ (written.message unless written.ok?), words(closed(place) || :unwritten) ].compact.join(" ")
+      raise Run::Failure, [ (written.message unless written.ok?), words(closed(place) || left_empty(place.id)) ].compact.join(" ")
     end
 
     # What is there: the one Brain made, which goes on Fontes, or one that was there. Right after Brain wrote, its text is what he approved, or he is told.

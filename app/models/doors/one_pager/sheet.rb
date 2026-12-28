@@ -9,7 +9,7 @@ class Doors::OnePager::Sheet
 
   def lines
     first = make? ? (@payload["doc"] ? "check" : "make") : "trash"
-    said = make? ? [ *("unsure" if @payload["unsure"]), *Doors::OnePager::WARNINGS.select { @payload[it] }, "looks_first", "yours_after", "sources" ] : %w[ only_as_left for_30_days still_a_source ]
+    said = make? ? [ *("unsure" if @payload["unsure"]), *("unsettled" if @payload["unsettled"]), *Doors::OnePager::WARNINGS.select { @payload[it] }, "looks_first", "yours_after", "sources" ] : [ *("unsettled_trash" if @payload["unsettled"]), *%w[ only_as_left for_30_days still_a_source ] ]
     [ say(first), *said.map { say(it) }, say("never"), say("knows") ]
   end
 

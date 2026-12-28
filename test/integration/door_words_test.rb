@@ -83,6 +83,14 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
     assert_select "li", text: /Criar no seu Drive a pasta das oportunidades que ainda não têm uma, só enquanto vale o sim que você deixou, à parte; para parar, aperte Parar em Pastas no Drive/
   end
 
+  test "what its extension may do, and what the day's list says of Auto-sync, tell of it" do
+    said = ->(name) { Extension::Permissions.new([ Brain::Extensions.registry.manifest(name) ]).lines.grep(/\APorta/).sole }
+    assert_match "cada envio passa por você, ou por um sim que você deixa valendo, à parte, na página dela", said.("opportunity_drive")
+    assert_no_match EXCEPTION, said.("focus")
+
+    assert_match(/dentro do Brain.*Fora do Brain, o Auto-sync só faz o que você deixou, como a Rotina conta\./, I18n.t("activities.done_alone.show.rule"))
+  end
+
   test "the switch says it too, before he turns the door on and after" do
     acting_as(:owner) { drive_door.turn_off }
     get dev_session_path

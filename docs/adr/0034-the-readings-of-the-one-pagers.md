@@ -29,7 +29,8 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    costs several more in the API's own requests; Windows takes 32,767 in a command line.
    - *Fallback:* 10,000, which holds a Resumo and about a page.
 6. **After it is made, the document is his.** The undo takes only the one Brain created, in its folder, with the name and the text Brain left, no comment and no suggestion. What the agent could not
-   read counts as his. One a look ever saw with a text and that is empty now was emptied by him: Brain writes nothing back in it, and no undo takes it. The trash is asked for by the revision just looked at. A picture he put in, or a change of format alone, is not seen, and the gate says so. It goes to Drive's trash. The folder's undo still wants an empty folder, so the one-pager's comes first.
+   read counts as his. One a look ever saw with a text and that is empty now was emptied by him: Brain writes nothing back in it, and no undo takes it. When a writing was asked for and
+   nobody read the text since, an empty one with another revision than before may be his too: his next yes says so first. The trash is asked for by the revision just looked at. A picture he put in, or a change of format alone, is not seen, and the gate says so. It goes to Drive's trash. The folder's undo still wants an empty folder, so the one-pager's comes first.
    - *Fallback:* the undo takes it whatever was written since.
 7. **Its codes are written with their titles** (`TASK-0146: Trocar o forno`), what is unknown says "não consta", and a suggested score says it is one: who reads it has no Brain. A file linked to the opportunity goes by its name.
    - *Fallback:* the title alone, as in the exports.

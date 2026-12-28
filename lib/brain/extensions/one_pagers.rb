@@ -6,8 +6,9 @@ module Brain
     module OnePagers
       # What Brain knows of a record's one-pager: `state` (`there`, `empty`, `many`, `moved` or `none`), whether Brain created it (`mine`), whether one was
       # asked for and nothing says if it was made (`unsure`), whether he approved a Detalhamento for it (`detailed`), whether the last look read there the text
-      # he approved (`same`), whether Brain may still write in one that is empty (`writable`), when an agent last looked, and its address.
-      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :seen_at, :url) do
+      # he approved (`same`), whether Brain may still write in one that is empty (`writable`),
+      # whether it was sent to and nothing says if the text went in (`unsettled`), when an agent last looked, and its address.
+      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :unsettled, :seen_at, :url) do
         def there? = state == "there"
       end
 
@@ -29,7 +30,7 @@ module Brain
           lines = lines.map { |kind, text| [ kind, spelling.of(text) ] }.presence || known.detail or return
 
           { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::MAKE, "agent" => ::Doors::AgentRun.agent&.slug, "root" => setting.root, "folder" => folder.id,
-            "code" => code, **named, "head" => head, "body" => body, "detail" => lines, "doc" => known.id, "unsure" => (true if known.unsure?), **came_back(code, known.known_at) }.compact
+            "code" => code, **named, "head" => head, "body" => body, "detail" => lines, "doc" => known.id, "unsure" => (true if known.unsure?), "unsettled" => (true if known.unsettled?), **came_back(code, known.known_at) }.compact
         end
 
         # The one Brain created, to put in the trash as Brain left it, or nil for any other.
@@ -37,14 +38,14 @@ module Brain
           known = standing(door, code)
           return unless known.mine?
 
-          { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::TRASH, "agent" => ::Doors::AgentRun.agent&.slug, **known.place, "code" => code, "doc" => known.id, "seal" => known.seal }.compact
+          { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::TRASH, "agent" => ::Doors::AgentRun.agent&.slug, **known.place, "code" => code, "doc" => known.id, "seal" => known.seal, "unsettled" => (true if known.unsettled?) }.compact
         end
 
         # Each record's one-pager, by the record's code: of those the door ever had to do with.
         def pages(door)
           setting_of(door)
           ::Doors::OnePager::Standing.all(door).transform_values do |known|
-            Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, seen_at: known.seen_at,
+            Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, unsettled: known.unsettled?, seen_at: known.seen_at,
               url: (format(ADDRESS, known.id) if known.there? || known.empty?))
           end
         end

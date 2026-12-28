@@ -10,14 +10,14 @@ module OpportunityDrive
       def digest = Brain::Extensions::OnePagers.digest(payload)
     end
 
-    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, seen_at: nil, url: nil)
+    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, unsettled: false, seen_at: nil, url: nil)
     # The address of any file on Drive: what he linked may be no Google Doc.
     ADDRESS = "https://drive.google.com/open?id=%s"
 
     attr_reader :entry, :page, :last
 
     delegate :code, :title, :opportunity, :ended?, to: :entry
-    delegate :state, :mine, :unsure, :detailed, :same, :writable, to: :page
+    delegate :state, :mine, :unsure, :detailed, :same, :writable, :unsettled, to: :page
 
     def initialize(entry, page = nil, last = nil)
       @entry, @page, @last = entry, page || NONE, last
@@ -74,7 +74,7 @@ module OpportunityDrive
       def empty_note
         return unless state == "empty"
 
-        if writable then "empty"
+        if writable then unsettled ? "empty_unsettled" : "empty"
         else mine ? "emptied" : "empty_unrecorded"
         end
       end

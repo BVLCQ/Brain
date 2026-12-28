@@ -52,9 +52,10 @@ pt-BR:
         mine_as_approved: "Criado pelo Brain, com o texto que você aprovou. Agora ele é seu: o Brain não muda mais nada nele."
         his: "Já estava na pasta: o Brain o usa e não mexe nele."
         linked: "Ligado a esta oportunidade em Oportunidades: o Brain usa esse e não cria outro."
-        elsewhere: "Há também um one-pager ligado a esta oportunidade em Oportunidades (“%{title}”) que não está no Drive. O Brain não o confere nem o muda, e ele não impede o do Drive."
+        elsewhere: "Há um one-pager ligado a esta oportunidade em Oportunidades (“%{title}”) que não está no Drive. O Brain não o confere nem o muda, e ele não impede o do Drive."
         notes:
           empty: "O one-pager que o Brain criou está vazio: o texto não entrou. O Brain escreve nele com o seu sim."
+          empty_unsettled: "O one-pager que o Brain criou está vazio, e o Brain não sabe se o texto chegou a entrar. Se foi você que o esvaziou, deixe como está; com o seu sim, o Brain escreve nele de novo."
           empty_unrecorded: "Há na pasta um one-pager vazio que o Brain não tem registro de ter criado: ele não escreve nele. Escreva nele você, ou ponha-o na lixeira do Drive e use Conferir e repor."
           emptied: "O one-pager que o Brain criou já teve texto e agora está vazio. Ele é seu, e o Brain não escreve nele de novo. Para ter outro, ponha-o na lixeira do Drive e use Conferir e repor."
           many: "O seu agente viu mais de um one-pager desta oportunidade na pasta. O Brain não escolhe entre eles: deixe só um."

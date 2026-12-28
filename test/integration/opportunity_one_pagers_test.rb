@@ -101,7 +101,9 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     assert_equal 1, page_turns.count(:write), "asked to write once under one yes"
 
     self.cuts = nil
-    make
+    ask "page_make"
+    assert_no_match DOUBT, response.body, "the revision is the one of before the writing: no text went in"
+    accept
     assert_equal [ 1, "concluido", 1 ], [ docs.size, sends.last.status, page_turns.count(:create) ]
     assert_match "caderno de encomendas", body.text
   end
@@ -218,6 +220,46 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
     again
     assert_match "já teve texto", outcome
     assert_equal "\n", body.text
+  end
+
+  test "one whose text nobody confirmed, and that is empty now, is written in again only by a yes that says so" do
+    unconfirmed
+    drive[docs.keys.sole]["body"] = FakeDocBody.new
+    ask "page_make"
+    assert_match DOUBT, response.body
+    accept
+    assert_equal "concluido", sends.last.status
+    assert_match "caderno de encomendas", body.text
+    ask "page_make"
+    assert_no_match DOUBT, response.body, "a look saw the text"
+  end
+
+  test "goes on saying so after a look finds it empty, on the page and in the undo's gate" do
+    unconfirmed
+    drive[docs.keys.sole]["body"] = FakeDocBody.new
+    self.cuts = [ :write, :before ]
+    make
+    self.cuts = nil
+    assert_match "não sabe se o texto chegou a entrar", outcome
+    refused = assert_raises(Brain::Error::Validation) { Doors::OnePager::Sending.refuse_unready(drive_door, sends.last.arguments["payload"].except("unsure", "unsettled")) }
+    assert_match "mandou escrever neste one-pager e não sabe se o texto entrou, e isso não foi dito a você", refused.message
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager-note]", /não sabe se o texto chegou a entrar/
+    ask "page_make"
+    assert_match DOUBT, response.body
+
+    ask "page_remove", detail: nil
+    assert_match "não sabe se o texto chegou a entrar. Se foi você que o esvaziou, este sim o põe na lixeira", response.body
+    accept
+    assert_empty docs
+  end
+
+  test "with no revision to compare, an empty one after a write is a doubt" do
+    self.cuts = [ :write, :before ]
+    self.bends = ->(document, asked) { [ document[:file], *document[:docs] ].compact.each { it[:revision] = nil }; document }
+    make
+    assert_match "não sabe se o texto chegou a entrar", outcome
+    assert_no_match "o texto não entrou", outcome
   end
 
   test "writes in an empty one of its own only while nobody commented on it" do
@@ -548,6 +590,18 @@ class OpportunityOnePagersTest < ActionDispatch::IntegrationTest
   end
 
   private
+    DOUBT = "O Brain já mandou escrever neste one-pager e não sabe se o texto entrou"
+
+    # A send whose text went in, and whose last look failed.
+    def unconfirmed
+      wrote = false
+      self.bends = ->(document, asked) { wrote && !asked["requests"] ? { status: "falhou" } : document.tap { wrote = true if asked["requests"] } }
+      make
+      self.bends = nil
+      assert_match "não conseguiu conferir se ele entrou", outcome
+      assert_match "caderno de encomendas", body.text
+    end
+
     def folder = drive.keys.find { drive[it]["name"].start_with?("OPP-0091") }
     def body = docs.values.sole["body"]
     def sends = Run.where(kind: "page_send").order(:id)

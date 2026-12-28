@@ -424,6 +424,11 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     make "OPP-0091"
     his = sends.last
     assert_raises(Brain::Error::GateRequired, "a yes of his to one folder") { go.(his.arguments["payload"].merge("round" => "run-1").except("folder"), approval: Approval.find(his.arguments["approval"])) }
+    more 1
+    make Opportunities::Opportunity.order(:id).last.code
+    his = sends.last
+    assert Doors::Folder::Sending.began?(Approval.find(his.arguments["approval"]), his.arguments["payload"])
+    assert_raises(Brain::Error::GateRequired, "nor the look at what he had made himself") { go.(his.arguments["payload"], approval: Approval.find(his.arguments["approval"])) }
     assert_equal "ok", go.(written).status
   end
 
@@ -449,6 +454,21 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     acting_as(:owner) { Approval.standing.last.withdraw }
     AutoSync::TickJob.perform_now
     assert_equal 2, drive_door.events.where(action: "door_setting_folders_ended").count, "nor is one he took back"
+  end
+
+  test "an end that has its own line gets no second one, however often it is looked at, nor does one he took back after it" do
+    written = -> { drive_door.events.where(action: "door_setting_folders_ended").count }
+    let_sync
+    acting_as(:owner) { drive_door.set_root("outra-pasta-da-padaria") }
+    2.times { Doors::Folder::StandingYes.record_ends }
+    assert_equal 0, written.call, "the change of the folder says it"
+
+    let_sync
+    Approval.standing.last.then { |last| acting_as(:owner) { last.withdraw } }
+    # As if what the door declares were another now.
+    Approval.where(id: Approval.standing.last.id).update_all(payload_digest: "1" * 64)
+    Doors::Folder::StandingYes.record_ends
+    assert_equal 0, written.call, "the one before it was never taken back, and he took back the last"
   end
 
   test "an agent the doors could choose before his, coming and going, ends it" do

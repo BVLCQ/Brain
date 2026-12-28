@@ -13,17 +13,17 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
   LOOK, WRITE = "one_pager_look", "one_pager_text"
 
   test "hands over one act on one Doc, in the opportunity's folder, and nothing else" do
-    [ MAKE, TRASH, MAKE.merge("doc" => ID, "unsure" => true, "restored" => "27/12/2026 10:00", "imported" => "26/12/2026 09:00") ].each { assert Doors::OnePager.shaped?(it), it.inspect }
+    [ MAKE, TRASH, TRASH.merge("unsettled" => true), MAKE.merge("doc" => ID, "unsure" => true, "unsettled" => true, "restored" => "27/12/2026 10:00", "imported" => "26/12/2026 09:00") ].each { assert Doors::OnePager.shaped?(it), it.inspect }
 
     { "another act" => { "act" => "share" }, "a name of another code" => { "name" => "One-pager — OPP-0092: Outra" }, "a name of no one-pager" => { "name" => "OPP-0091: Encomendas" }, "no folder" => { "folder" => nil },
-      "the folder itself" => { "doc" => FOLDER }, "the root itself" => { "doc" => ROOT }, "more" => { "share" => "sonia-demo" }, "a yes that is no yes" => { "unsure" => "sim" }, "no date" => { "restored" => "ontem" },
+      "the folder itself" => { "doc" => FOLDER }, "the root itself" => { "doc" => ROOT }, "more" => { "share" => "sonia-demo" }, "a yes that is no yes" => { "unsure" => "sim" }, "a doubt that is no doubt" => { "unsettled" => "sim" }, "no date" => { "restored" => "ontem" },
       "two lines of title" => { "title" => "a\nb" }, "what nobody sees" => { "title" => "a\u200Bb" }, "no title" => { "title" => "" }, "no Resumo" => { "body" => [] }, "a row short" => { "head" => [ %w[ area Área ] ] },
       "an empty cell" => { "head" => [ [ "area", "Área", "" ] ] }, "an empty line in a cell" => { "head" => [ [ "area", "Área", "a\n\nb" ] ] }, "a key twice" => { "head" => [ [ "problema", "Área", "a" ] ] },
       "the title's key" => { "head" => [ [ "titulo", "Área", "a" ] ] }, "too many columns" => { "head" => Array.new(4) { |n| [ "chave#{("a".."d").to_a[n]}", "L", "a" ] } }, "no Detalhamento" => { "detail" => [] },
       "another kind of line" => { "detail" => [ %w[ img a ] ] }, "a line that is two" => { "detail" => [ [ "p", "a\nb" ] ] }, "a character no Doc keeps" => { "detail" => [ [ "p", "a\uE000" ] ] } }.each do |what, change|
       assert_not Doors::OnePager.shaped?(MAKE.merge(change)), what
     end
-    [ TRASH.except("doc"), TRASH.except("seal"), TRASH.merge("seal" => "x"), TRASH.merge("detail" => MAKE["detail"]), TRASH.merge("doc" => FOLDER) ].each { assert_not Doors::OnePager.shaped?(it), it.inspect }
+    [ TRASH.except("doc"), TRASH.except("seal"), TRASH.merge("seal" => "x"), TRASH.merge("unsettled" => false), TRASH.merge("detail" => MAKE["detail"]), TRASH.merge("doc" => FOLDER) ].each { assert_not Doors::OnePager.shaped?(it), it.inspect }
   end
 
   test "gives each turn the tools it needs and no other" do
@@ -92,7 +92,8 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
   test "records as created only what is new, by its name, in its folder" do
     made = ->(file, known: []) { Doors::OnePager.judge({ "status" => "ok", "file" => file }, MAKE, known: ->(ids) { ids & known }) }
 
-    assert_equal [ ID ], made.(THERE)[:report]["written"]
+    assert_equal [ [ ID ], "r7" ], made.(THERE)[:report].values_at("written", "revision")
+    assert_equal [ "ok", nil ], made.(THERE.except("revision")).then { [ it[:status], it[:report]["revision"] ] }
     [ made.(THERE, known: [ ID ]), made.(THERE.merge("name" => "One-pager")), made.(THERE.merge("parent" => ROOT)), made.(THERE.merge("id" => FOLDER)), made.(THERE.merge("trashed" => true)), made.(THERE.merge("doc" => false)), made.(nil) ].each do |answer|
       assert_equal [ "falhou", nil ], [ answer[:status], answer[:report]["written"] ]
     end

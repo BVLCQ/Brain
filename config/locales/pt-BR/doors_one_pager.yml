@@ -34,11 +34,12 @@ pt-BR:
             crie nada e responda {"status": "falhou", "reason": "existe"}.
 
             Se não houver, chame create_file uma única vez, com title (o name, exatamente como está abaixo), contentMimeType application/vnd.google-apps.document e
-            parentId (o folder), sem conteúdo. Depois leia-o de volta com get_file_metadata. Não escreva nada nele, não crie mais nada, e não compartilhe nem
+            parentId (o folder), sem conteúdo. Depois leia-o de volta com get_file_metadata e read_doc. Não escreva nada nele, não crie mais nada, e não compartilhe nem
             mude as permissões de nada.
 
             Responda com um documento JSON e nada além dele, na forma {"status": "ok", "file": {"id": "...", "name": "...", "parent": "o id da pasta em que ele
-            está", "doc": true se for um Documento do Google, senão false, "trashed": false}}, com o que get_file_metadata devolveu: copie o que leu, nunca o que
+            está", "doc": true se for um Documento do Google, senão false, "trashed": false, "revision": "a revisão
+            (revisionId) que read_doc devolveu"}}, com o que as duas devolveram: copie o que leu, nunca o que
             foi pedido. Se algo impedir, pare, nunca tente criar pela segunda vez, e responda {"status": "falhou"}.
 
             O pedido:
@@ -101,9 +102,11 @@ pt-BR:
         no_folder: "O agente não achou a pasta desta oportunidade onde o Brain a conhece. Confira a pasta em Pastas no Drive e aprove de novo."
       sheet:
         make: "Cria na pasta desta oportunidade o Documento do Google %{name}, com o texto abaixo"
-        check: "Confere o one-pager que o Brain conhece (%{id}). Se ele não estiver mais lá, cria o Documento do Google %{name}, com o texto abaixo; se for o que o Brain criou e nunca teve texto nem comentário, escreve o texto nele"
+        check: "Confere o one-pager que o Brain conhece (%{id}). Se ele não estiver mais lá, cria o Documento do Google %{name}, com o texto abaixo; se for o que o Brain criou, estiver vazio e o agente nunca tiver visto texto nem comentário nele, escreve o texto nele"
         trash: "Põe na lixeira do Drive o one-pager %{name} (%{id})"
         unsure: "O Brain já pediu este one-pager e não sabe se ele foi criado: antes do sim, veja se ele não está lá"
+        unsettled: "O Brain já mandou escrever neste one-pager e não sabe se o texto entrou. Se ele estiver vazio porque você o esvaziou, este sim põe o texto abaixo nele de novo"
+        unsettled_trash: "O Brain já mandou escrever neste one-pager e não sabe se o texto chegou a entrar. Se foi você que o esvaziou, este sim o põe na lixeira assim mesmo"
         restored: "Este Brain voltou de uma cópia de %{at}. Se um one-pager desta oportunidade foi criado depois dela, e você o moveu ou mudou o nome, o Brain não o conhece e criaria outro: olhe o seu Drive antes"
         imported: "Este Brain foi importado do Brain 2 em %{at}. Se um one-pager desta oportunidade já existia antes disso, e está em outro lugar ou com outro nome, este não o conhece e criaria outro: olhe o seu Drive antes"
         looks_first: "O agente olha antes. Se já houver na pasta um one-pager desta oportunidade, o Brain usa esse, não cria outro e não escreve nada nele"
@@ -122,6 +125,7 @@ pt-BR:
         restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai ao Drive. Tente de novo em alguns minutos."
         unrecorded: "O Brain só põe na lixeira o one-pager que ele mesmo criou e registrou. Nada foi ao Drive."
         unsure_unshown: "O Brain já pediu este one-pager e não sabe se ele foi criado, e isso não foi dito a você. Nada foi ao Drive."
+        unsettled_unshown: "O Brain já mandou escrever neste one-pager e não sabe se o texto entrou, e isso não foi dito a você. Nada foi ao Drive."
         too_long: "O texto do one-pager não cabe num pedido só ao agente. Encurte o Detalhamento, ou os textos da oportunidade, e peça de novo. Nada foi ao Drive."
         unseen: "Mostre ao dono o que vai ao Drive agora, e mande o digest do que ele viu junto com o sim dele. Nada foi ao Drive."
         later: "Você aprovou outro pedido para este one-pager depois deste. Este não vai mais."
@@ -138,6 +142,7 @@ pt-BR:
         empty_unknown: "Há na pasta um one-pager vazio que o Brain não tem registro de ter criado: ele não escreve nele. Escreva você, ou ponha-o na lixeira e aprove de novo."
         emptied: "O one-pager já teve texto e agora está vazio: ele é seu, e o Brain não escreve nele de novo. Para ter outro, ponha-o na lixeira do Drive e aprove de novo."
         unwritten: "O one-pager foi criado e está vazio: o texto não entrou. Aprove de novo, e o Brain escreve nele."
+        unsettled: "O one-pager está vazio, e o Brain não sabe se o texto chegou a entrar. Veja o documento: se foi você que o esvaziou, deixe como está; se não, aprove de novo, e o Brain escreve nele."
         unknown_text: "O agente foi escrever o texto, e o Brain não conseguiu conferir se ele entrou. Aprove de novo: o agente olha antes de escrever."
         differs: "O one-pager está lá, mas o texto não é o que você aprovou. Confira o documento: o Brain não mexe mais nele."
         out: "O seu agente diz que o one-pager está na lixeira do Drive, ou não existe mais."

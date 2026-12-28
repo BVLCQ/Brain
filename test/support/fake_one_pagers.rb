@@ -55,7 +55,7 @@ module FakeOnePagers
       return { status: "falhou", reason: "existe" } if prompt.include?("veja se já há") && paged(asked).any? { drive[it]["body"] }
 
       @made_page = put_doc(asked["name"], parent: asked["folder"])
-      { status: "ok", file: read_page(@made_page).except(:text, :ranges, :revision, :comments, :suggestions) }
+      { status: "ok", file: read_page(@made_page).except(:text, :ranges, :comments, :suggestions, *(:revision unless prompt.include?("(revisionId) que read_doc devolveu"))) }
     end
 
     def write_page(asked, prompt)

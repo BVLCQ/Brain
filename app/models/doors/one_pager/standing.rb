@@ -20,6 +20,7 @@ class Doors::OnePager::Standing
 
   def initialize(runs)
     @state, @seals, @places, @texts = "none", {}, {}, Set.new
+    @empties, @asked_to_write, @unsettled = {}, {}, Set.new
     runs.each do |run, payload|
       case run.kind
       when Doors::OnePager::LOOK then look(run)
@@ -39,6 +40,9 @@ class Doors::OnePager::Standing
   def texted?(doc) = @texts.include?(doc)
   # Whether Brain may still write in the empty one that is there.
   def writable? = empty? && mine? && !texted?(id)
+  # Whether Brain asked for a text in this Doc and nothing says if it went in: an empty one may be empty because he emptied it. Only the revision of
+  # before says that it did not go in: the Docs API gives the same one only for a Doc nobody changed.
+  def unsettled?(doc = id) = !texted?(doc) && (@unsettled.include?(doc) || @asked_to_write.key?(doc))
   # Whether the last look read there the text his yes was to.
   def same? = there? && @same == true
   # Where Brain created it, and what it called it.
@@ -51,7 +55,7 @@ class Doors::OnePager::Standing
       return unless run.attempt&.ok?
 
       place = Doors::OnePager.place(run.attempt.report, id)
-      @texts.merge(run.attempt.report["docs"].select { it["empty"] == false }.pluck("id"))
+      run.attempt.report["docs"].each { settle(it) }
       @seen_at = run.attempt.created_at
       # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late.
       return if place.state == "none" && @asked == run.approval_id
@@ -60,11 +64,21 @@ class Doors::OnePager::Standing
       @known_at = @seen_at unless place.state == "none"
     end
 
+    def settle(doc)
+      if doc["empty"] == false then @texts << doc["id"]
+      elsif doc["empty"]
+        before = @asked_to_write[doc["id"]]
+        @unsettled << doc["id"] if @asked_to_write.key?(doc["id"]) && (before.nil? || before != doc["revision"])
+        @asked_to_write.delete(doc["id"])
+        @empties[doc["id"]] = doc["revision"]
+      end
+    end
+
     def ask(run, payload)
       @asked, @detail = run.approval_id, payload["detail"]
       return unless (made = run.attempt&.report.to_h["written"]&.first)
 
-      @seals[made] = Doors::OnePager.empty_seal
+      @seals[made], @empties[made] = Doors::OnePager.empty_seal, run.attempt.report["revision"]
       @places[made] = payload.slice("root", "folder", "name")
       @id, @known_at = made, run.attempt.created_at
     end
@@ -73,6 +87,8 @@ class Doors::OnePager::Standing
     def wrote(run, payload)
       @detail = payload["detail"]
       doc = run.attempt&.report.to_h["filled"] || id
+      @unsettled << doc if @asked_to_write.key?(doc)
+      @asked_to_write[doc] = @empties[doc]
       @seals[doc] = Doors::OnePager.seal(Doors::OnePager::Layout.new(payload).text) if @seals.key?(doc)
     end
 end

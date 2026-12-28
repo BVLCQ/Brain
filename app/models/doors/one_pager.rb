@@ -3,7 +3,7 @@
 #
 #   { "kind" => KIND, "act" => "make" | "trash", "agent" => …, "root" => the folder he gave, "folder" => the opportunity's, "code" => "OPP-0001",
 #     "name" => "One-pager — OPP-0001: …", "title" => "OPP-0001: …", "head" and "body" => the Resumo, rows of [key, label, text],
-#     "detail" => the Detalhamento, lines of [kind, text], "doc" => the id of the one Brain knows, if any, "unsure" => true, "restored" and "imported" =>
+#     "detail" => the Detalhamento, lines of [kind, text], "doc" => the id of the one Brain knows, if any, "unsure" => true, "unsettled" => true, "restored" and "imported" =>
 #     as a folder's say; and, to the trash, "seal" => the digest of the text Brain left in it, in place of the texts }
 #
 # It takes turns under one yes. `LOOK` only reads. `KIND` creates an empty Doc, or puts one in the trash. `TEXT` writes in the empty Doc Brain
@@ -26,7 +26,7 @@ module Doors::OnePager
   CONTENT = %w[ title head body detail ].freeze
   # What may make it a second one, said before his yes, as a folder's.
   WARNINGS = %w[ restored imported ].freeze
-  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", *WARNINGS ], TRASH => [ *PLACE, "seal" ] }.freeze
+  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", "unsettled", *WARNINGS ], TRASH => [ *PLACE, "seal", "unsettled" ] }.freeze
   # Every range Brain names in the Doc, so that it can find there what is its own (P6-06d).
   RANGE = "brain:"
   TITLE = "titulo"
@@ -60,6 +60,7 @@ module Doors::OnePager
       return false unless FIELDS.key?(payload["act"]) && (payload.keys - FIELDS[payload["act"]]).empty? && payload.values_at("root", "folder").all? { id?(it) }
       return false unless payload["code"].to_s.match?(Doors::Folder::CODE) && payload["name"].is_a?(String) && payload["name"].length <= Doors::Folder::NAME_MAX && paged?(payload["name"], payload["code"])
       return false unless !payload.key?("doc") || (id?(payload["doc"]) && payload.values_at("root", "folder").exclude?(payload["doc"]))
+      return false unless !payload.key?("unsettled") || payload["unsettled"] == true
       return payload.key?("doc") && payload["seal"].to_s.match?(/\A\h{64}\z/) if payload["act"] == TRASH
 
       return false unless payload.values_at(*WARNINGS).compact.all? { it.is_a?(String) && it.match?(Doors::Folder::MOMENT) } && payload["unsure"].in?([ nil, true ])
@@ -171,7 +172,7 @@ module Doors::OnePager
         remarks = doc["comments"].is_a?(Integer) && doc["suggestions"].in?([ true, false ]) ? doc["comments"] != 0 || doc["suggestions"] : nil
 
         { "id" => doc["id"], "here" => doc["parent"] == payload["folder"], "trashed" => doc["trashed"], "paged" => paged?(doc["name"], payload["code"]), "named" => doc["name"] == payload["name"],
-          "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => (doc["revision"] if doc["revision"].is_a?(String) && doc["revision"].match?(REVISION)) }
+          "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => revision(doc) }
       end
 
       # To the trash goes what Brain left, by its seal alone: a mark somebody took out is told by no text.
@@ -184,7 +185,9 @@ module Doors::OnePager
         return failed(:made_file, id: file["id"]) unless file["doc"]
         return failed(:other, id: file["id"]) unless file["name"] == payload["name"] && file["parent"] == payload["folder"] && file["trashed"] == false
 
-        done({ "written" => [ file["id"] ] })
+        done({ "written" => [ file["id"] ], "revision" => revision(file) }.compact)
       end
+
+      def revision(doc) = (doc["revision"] if doc["revision"].is_a?(String) && doc["revision"].match?(REVISION))
   end
 end
