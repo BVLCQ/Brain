@@ -64,6 +64,22 @@ class FormsTest < ApplicationSystemTestCase
     assert_field "Título", with: "Pesar a farinha"
   end
 
+  # Concluir's first field is optional, so a second ↵ would close the task with nothing said.
+  test "sends nothing by the ↵ that opened a form, held or pressed again, and by the next one once he typed" do
+    visit task_path("TASK-0901")
+    execute_script("document.querySelector('[data-command=task-close]').focus()")
+    hold_enter
+    assert_selector "dialog[open] input[name='task[how]']:focus"
+    page.driver.browser.action.send_keys(:enter).perform
+    assert_selector "dialog[open] input[name='task[how]']:focus"
+    assert tasks(:forno).reload.open?
+
+    page.driver.browser.action.send_keys("conferido").perform
+    until_answered { page.driver.browser.action.send_keys(:enter).perform }
+    assert_selector "#toasts", text: "Tarefa TASK-0901 concluída."
+    assert_equal "conferido", tasks(:forno).reload.closure.how
+  end
+
   test "creates a person from the combobox without leaving the form, and picks them" do
     visit new_task_path
 
@@ -363,6 +379,16 @@ class FormsTest < ApplicationSystemTestCase
   end
 
   private
+    # ↵ held on the control: the key repeats, with no key up, until the form has long been open.
+    def hold_enter
+      key = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 }
+      send = ->(type, **more) { page.driver.browser.execute_cdp("Input.dispatchKeyEvent", type:, **key, **more) }
+      send.("keyDown", text: "\r")
+      assert_selector "dialog[open] input:focus"
+      10.times { send.("keyDown", text: "\r", autoRepeat: true) }
+      send.("keyUp")
+    end
+
     def focus_page
       find("main h1").click
     end

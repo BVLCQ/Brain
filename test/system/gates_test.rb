@@ -68,6 +68,23 @@ class GatesTest < ApplicationSystemTestCase
     assert_equal [ "owner", "ui", "settings.developer_mode_on" ], Approval.last.then { [ it.presence, it.via, it.command ] }
   end
 
+  # With and without a field of its own, by its key: ↵ pressed again never approves (review pitfall: a dialog's first focus).
+  test "never opens on the button that approves" do
+    { task_path("TASK-0901") => "x", run_path(runs(:queued_demo)) => "x", settings_developer_mode_path => "m" }.each do |path, key|
+      visit path
+      focus_page
+      press key
+      assert_selector "dialog#gate-dialog[open] [data-command=gate-submit]"
+      assert_no_selector "dialog#gate-dialog[open] [data-command=gate-submit]:focus"
+      assert evaluate_script("document.activeElement.closest('dialog')?.id === 'gate-dialog'"), "#{path}: the focus is in the gate"
+      page.driver.browser.action.send_keys(:enter).perform
+    end
+
+    assert tasks(:forno).reload.open?
+    assert runs(:queued_demo).reload.queued?
+    assert_empty Approval.all
+  end
+
   test "opens the gate by mouse and submits it with its button" do
     visit settings_developer_mode_path
     click_on "Ligar o modo desenvolvedor"
