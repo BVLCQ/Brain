@@ -60,6 +60,9 @@
           </tbody>
         </table>
       </div>
+      <% unless @entries.all?(&:allowed) %>
+        <p class="text-xs text-muted" data-privacy-not-sent><%= t(".not_sent") %></p>
+      <% end %>
     <% else %>
       <p class="text-sm text-muted"><%= t(".empty") %></p>
     <% end %>

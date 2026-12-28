@@ -56,6 +56,8 @@ module SettingsHelper
       t("configurations.privacy.show.purposes.door_named", door: DoorSetting.new(door: entry.door).title)
     elsif entry.door_run?
       t("configurations.privacy.show.purposes.door_gone")
+    elsif Outbound::EXTENSION_PURPOSE.match?(entry.purpose)
+      t("configurations.privacy.show.purposes.extension_own", extension: Extension::Natives.title_of(entry.purpose.delete_prefix("extension.")))
     else
       entry.purpose
     end

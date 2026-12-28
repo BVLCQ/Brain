@@ -5,7 +5,7 @@ require "support/package_fixtures"
 # (pick B), the chain dialog (pick A of `ext-cadeia`), the before-and-after dialog (pick B of `ext-desligar`) and the
 # page that says an area is off (pick A of `ext-off`), by mouse and by keyboard, in both themes.
 class ExtensionsTest < ApplicationSystemTestCase
-  include TestExtension, PackageFixtures
+  include TestExtension, PackageFixtures, NativeFixtures
 
   setup do
     reduce_motion
@@ -109,6 +109,75 @@ class ExtensionsTest < ApplicationSystemTestCase
     end
     assert_selector "#toasts", text: "Texto novo de Demo pedidos_demo aceito"
     assert_no_selector "article[data-extension=pedidos_demo] [data-extension-error]"
+  end
+
+  # P7-03b: a native's, from its row on Modo desenvolvedor and back to it, in both themes.
+  test "opens a native's network over the natives' screen, in words that promise only what goes through Brain" do
+    declared = { "egress" => PackageFixtures::HOSTS, "credential" => PackageFixtures::HOSTS.first, "title" => "Caderno do forno" }
+    write_native "caderno", manifest: declared
+    Brain::Extensions.registry.add(Brain::Extensions::Manifest.parse({ "name" => "caderno", "version" => "1.0.0", "requires_brain" => ">=3.0 <4" }.merge(declared)))
+    Extension.create!(name: "caderno", version: "1.0.0", kind: "native_local", enabled: true)
+
+    %w[ light dark ].each do |scheme|
+      emulate_color_scheme(scheme)
+      visit settings_developer_mode_path
+      within("li[data-native=caderno]") { assert_text "ainda sem o seu sim" }
+      assert_no_axe_violations
+      within("li[data-native=caderno]") { click_on "Ver a rede" }
+      within("dialog#extension-network[open]") { assert_text "o código dela pode se conectar sozinho a qualquer endereço" }
+      assert_no_axe_violations
+      press :control, :enter
+      within("dialog#gate-dialog[open]") { assert_text "sai sem aparecer lá" }
+      assert_no_axe_violations
+      press :escape
+      assert_no_selector "dialog#gate-dialog[open]"
+      press :escape
+      assert_no_selector "dialog[open]"
+      assert_current_path settings_developer_mode_path
+    end
+  end
+
+  # P7-03b: by the card's button, then all by keyboard, in both themes.
+  test "opens an extension's own network on his typed yes, gives it a key and takes both back" do
+    write_connected
+    Brain::Extensions::Declarative::Loader.new(Brain::Extensions.registry, @packages).load
+    turn_on_package
+
+    visit settings_extensions_path
+    within("article[data-extension=pedidos_demo]") do
+      assert_text "ainda sem o seu sim"
+      click_on "Ver a rede"
+    end
+    within("dialog#extension-network[open]") { PackageFixtures::HOSTS.each { assert_text it } }
+    assert_no_axe_violations
+    press :control, :enter
+    within("dialog#gate-dialog[open]") do
+      PackageFixtures::HOSTS.each { assert_text it }
+      assert_no_axe_violations
+      fill_in "Digite ok para confirmar", with: "ok"
+      press :control, :enter
+    end
+
+    assert_selector "dialog#extension-network[open] [data-extension-network=allowed]"
+    fill_in "Colar a chave", with: "chave-demo-pedidos-0001"
+    press :control, :enter
+    assert_selector "dialog#extension-network[open] [data-extension-key=set]"
+    %w[ light dark ].each do |scheme|
+      emulate_color_scheme(scheme)
+      visit settings_extension_network_path("pedidos_demo")
+      assert_selector "dialog#extension-network[open] [data-extension-key=set]"
+      assert_no_axe_violations
+    end
+    assert_equal "", find_field("Colar a chave").value
+
+    find("dialog#extension-network h2").click
+    press "x"
+    assert_selector "dialog#extension-network[open] [data-extension-key=missing]"
+    press "f"
+    assert_selector "dialog#extension-network[open] [data-extension-network=asked]"
+    press :escape
+    assert_no_selector "dialog[open]"
+    assert_current_path settings_extensions_path
   end
 
   test "opens the off page's Ligar with l and goes back to Início with Esc" do

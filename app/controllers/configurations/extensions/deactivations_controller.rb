@@ -3,13 +3,12 @@
 # them off, dependents first, and says what left the queue to wait for it. Nothing is deleted (R14), and its doors keep
 # their consent for when it comes back (O-07).
 class Configurations::Extensions::DeactivationsController < Configurations::BaseController
+  include OverExtensions
+
   before_action :set_deactivation
 
   def new
-    @list = Extension::InstalledList.new
-    @officials, @others = @list.officials_by_category, @list.others
-    @developer_mode = Preference.current.developer_mode
-    @running = Extension::Natives.running
+    set_list
     @turning_off, @with_less, @waiting, @kept_doors = @deactivation.turning_off, @deactivation.with_less, @deactivation.waiting, @deactivation.kept_doors
   end
 

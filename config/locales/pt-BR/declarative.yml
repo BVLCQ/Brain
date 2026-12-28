@@ -172,6 +172,11 @@ pt-BR:
       show:
         purposes:
           extension_own: "rede da extensão %{extension}"
+        not_sent: "“Não saiu” quer dizer que nada foi enviado. O Brain pode ter recusado, por exemplo porque faltava o seu sim, o endereço não era um dos permitidos, ou o nome dele levava a um aparelho da sua rede, o que uma VPN ou um filtro de DNS também podem causar. Ou o nome do endereço não levou a lugar nenhum."
+    developer_modes:
+      native:
+        network: "Rede pelo Brain:"
+        network_later: "ela pede estes endereços; o seu sim é dado depois de ligada"
     extensions:
       card:
         network: "Rede:"
@@ -182,29 +187,50 @@ pt-BR:
         network_open: "Ver a rede"
         network_open_of: "Ver a rede de %{title}"
       networks:
-        allowed: "%{title} pode se conectar aos endereços que você leu"
-        closed: "Rede de %{title} fechada"
-        key_kept: "Chave guardada, só para %{host}"
-        key_gone: "Chave de %{host} apagada"
+        asks: "%{title} quer se conectar a:"
         show:
           title: "Rede de %{title}"
+          allow: "Permitir…"
+          key: "Chave para %{host}"
+          secret: "Colar a chave"
+          keep: "Guardar"
+          forget: "Apagar a chave"
+        # What Brain promises of an extension that goes out only through it, and what it can say of a native one, whose code may
+        # connect by itself (N-05). Each has every sentence of the other (ExtensionNetworkTest).
+        package:
+          opened: "%{title} pode se conectar aos endereços que você leu"
+          closed: "Rede de %{title} fechada"
+          key_kept: "Chave guardada, só para %{host}"
+          key_gone: "Chave de %{host} apagada"
           asked: "Esta extensão pede para se conectar aos endereços abaixo. Nada sai até você permitir."
           changed: "Você tinha permitido outros endereços. A lista mudou, então o seu sim não vale mais e nada sai até você permitir de novo."
           allowed: "Ligada, esta extensão pode se conectar aos endereços abaixo, e a nenhum outro."
           listed: "Cada conexão fica listada em Privacidade. Com a extensão desligada, não há nenhuma."
-          allow: "Permitir…"
-          close: "Fechar a rede"
-          key: "Chave para %{host}"
           key_set: "Definida. O Brain não a mostra, e a envia só a esse endereço."
           key_missing: "Ausente. Permita a rede e cole a chave que esse serviço deu a você."
-          secret: "Colar a chave"
-          keep: "Guardar"
-          forget: "Apagar a chave"
-        gate:
-          asks: "%{title} quer se conectar a:"
-          key: "Pode usar uma chave que você colar, só em %{host}"
-          sends: "O que ela enviar sai deste computador, e fica listado em Privacidade"
-          takes_back: "Você fecha a rede quando quiser; o que já saiu não volta"
+          close: "Fechar a rede"
+          gate:
+            key: "Pode usar uma chave que você colar, só em %{host}"
+            sends: "O que ela enviar sai deste computador, e fica listado em Privacidade"
+            takes_back: "Você fecha a rede quando quiser; o que já saiu não volta"
+        native:
+          opened: "O Brain agora conecta %{title} aos endereços que você leu"
+          closed: "O Brain não conecta mais %{title}. O código dela ainda pode se conectar sozinho"
+          key_kept: "Chave guardada. O Brain a envia só para %{host}, mas o código da extensão pode lê-la"
+          key_gone: "Chave de %{host} apagada do Brain. Se o código da extensão a leu, troque-a no serviço"
+          asked: "Esta extensão pede ao Brain que a conecte aos endereços abaixo, e ele espera o seu sim. Ela é nativa: o código dela pode se conectar sozinho a qualquer endereço, com ou sem esse sim."
+          changed: "Você tinha permitido outros endereços. A lista mudou, e o Brain não conecta mais a extensão até você permitir de novo. Ela é nativa: o código dela pode se conectar sozinho a qualquer endereço, com ou sem esse sim."
+          allowed: "O Brain conecta esta extensão só aos endereços abaixo. Ela é nativa: o código dela também pode se conectar sozinho a qualquer outro, sem passar pelo Brain."
+          listed: "Privacidade lista só o que passa pelo Brain. O que o código dela conectar sozinho não aparece lá, e o Brain não vê nem impede."
+          key_set: "Definida. O Brain a envia só a esse endereço, mas o código desta extensão roda dentro dele e pode lê-la."
+          key_missing: "Ausente. Permita a rede e cole a chave que esse serviço deu a você. O código desta extensão roda dentro do Brain e pode lê-la."
+          close: "Fechar pelo Brain"
+          act: "Permitir que o Brain conecte esta extensão nativa à internet"
+          when: "Deixa dados saírem deste computador pelo Brain, para os endereços abaixo. O código desta extensão pode se conectar sozinho a outros, sem este sim."
+          gate:
+            key: "O Brain pode usar uma chave que você colar, só em %{host}; o código da extensão pode lê-la"
+            sends: "O que ela enviar pelo Brain sai deste computador e fica listado em Privacidade; o que o código dela enviar sozinho sai sem aparecer lá"
+            takes_back: "Fechar a rede corta só o que passa pelo Brain. Para cortar o resto, desligue a extensão; o que já saiu não volta"
       activations:
         new:
           title_changed: "Leia o texto de %{title}"

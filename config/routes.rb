@@ -213,6 +213,9 @@ Rails.application.routes.draw do
       scope module: :extensions do
         resource :activation, only: %i[ new create ], path: "ligar", path_names: { new: "confirmar" }
         resource :deactivation, only: %i[ new create ], path: "desligar", path_names: { new: "confirmar" }
+        # Its own hosts, his typed yes to them, and its key (R4, R8).
+        resource :network, only: %i[ show create destroy ], path: "rede"
+        resource :credential, only: %i[ update destroy ], path: "chave"
       end
     end
 

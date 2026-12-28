@@ -288,7 +288,7 @@ class SettingsWritesTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal "#{SECRET}-2", Credential.find_by!(key: "memory.llm").value, "the key is kept, for the memory container alone"
-    assert_match %r{Parameters: .*"credential" => \{"secret" => "\[FILTERED\]"\}}, log, "the log did see the request, with its key filtered"
+    assert_match %r{Parameters: .*"credential" => "\[FILTERED\]"}, log, "the log did see the request, with its key filtered"
     assert_no_match SECRET, log
     assert_no_match SECRET, Event.where(eventable_type: "MemorySetup").map(&:particulars).to_json
     assert_no_match SECRET, Credential.find_by!(key: "memory.llm").inspect

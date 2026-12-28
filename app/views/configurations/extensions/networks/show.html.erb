@@ -1,0 +1,47 @@
+<%# An extension's own network, over the list (R4, R8, P7-03b): the hosts it declares, whether he said yes to them, and its key,
+    which is only pasted and never shown. The yes itself is typed in the gate's dialog, over this one, so this one takes each fresh
+    render (no `live_keep`): it stays open, with what he is typing. A native's is over the natives' screen, in words of its own
+    (OverNetwork). %>
+<% back = @extension.native? ? settings_developer_mode_path : settings_extensions_path %>
+<%= render template: @extension.native? ? "configurations/developer_modes/show" : "configurations/extensions/index" %>
+
+<%= render layout: "application/dialog", locals: { id: "extension-network", title: gate_line(Gate::Line.say("configurations.extensions.networks.show.title", title: Gate::Line.theirs(@extension.manifest.title || @extension.name))), back:, data: { live_keep: nil } } do %>
+  <% state = @extension.network_state %>
+  <p class="text-sm" data-extension-network="<%= state %>"><%= network_words(state) %></p>
+  <ul class="rounded-box bg-base-200 p-3 font-mono text-xs">
+    <% @extension.network[:hosts].each do |host| %>
+      <li class="wrap-anywhere"><%= host %></li>
+    <% end %>
+  </ul>
+  <p class="text-xs text-muted"><%= network_words("listed") %></p>
+
+  <% if @extension.key_host %>
+    <section class="flex flex-col gap-2 rounded-box border border-base-300 p-3" aria-labelledby="extension-key-title">
+      <h3 id="extension-key-title" class="text-sm font-medium wrap-anywhere"><%= t("configurations.extensions.networks.show.key", host: @extension.key_host) %></h3>
+      <p class="text-xs" data-extension-key="<%= @extension.key? ? "set" : "missing" %>"><%= network_words(@extension.key? ? "key_set" : "key_missing") %></p>
+      <% if state == "allowed" %>
+        <%= form_with url: settings_extension_credential_path(@extension.name), method: :patch, scope: :credential, class: "flex flex-wrap items-end gap-2" do |form| %>
+          <label class="flex min-w-0 flex-1 flex-col gap-1">
+            <span class="text-xs"><%= t("configurations.extensions.networks.show.secret") %></span>
+            <%= form.password_field :secret, value: nil, autocomplete: "off", required: true, maxlength: 4_000, class: "input input-sm w-full" %>
+          </label>
+          <%= form.button t("configurations.extensions.networks.show.keep"), type: "submit", class: "btn btn-sm", **hotkey_options("mod+enter", data: { command: "extension-key", dialog_target: "submit" }) %>
+        <% end %>
+      <% end %>
+      <% if @extension.key? %>
+        <div><%= hotkey_button_to t("configurations.extensions.networks.show.forget"), settings_extension_credential_path(@extension.name), key: "x", method: :delete, class: "btn btn-ghost btn-xs", form_class: "contents",
+          data: { command: "extension-key-forget" } %></div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if state == "allowed" %>
+    <div><%= hotkey_button_to network_words("close"), settings_extension_network_path(@extension.name), key: "f", method: :delete, class: "btn btn-sm", form_class: "contents",
+      data: { command: "extension-network-close" } %></div>
+    <%= render "application/dialog_actions", back: %>
+  <% else %>
+    <%= form_with url: settings_extension_network_path(@extension.name), method: :post do %>
+      <%= render "application/dialog_actions", back:, submit: t("configurations.extensions.networks.show.allow"), command: "extension-network" %>
+    <% end %>
+  <% end %>
+<% end %>

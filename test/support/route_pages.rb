@@ -73,6 +73,7 @@ module RoutePages
     "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",
     "configurations/extensions/activations#new" => "the dialog that turns an extension on, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "configurations/extensions/deactivations#new" => "the dialog that turns an extension off, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
+    "configurations/extensions/networks#show" => "the dialog of an extension's own network (P7-03b), open over Extensões, or over Modo desenvolvedor for a native's, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "extension_commands#call" => "the extensions' commands (P3-02): JSON for agents at the addresses they declared; a write with a control on the owner's page answers the form's post there too (P3-11a), which lands on the extension's page with its toast, so it is no page",
     "extension_commands#form" => "the form of an extension's command that has a control on the owner's page (P3-11a), open over the extension's own page, which takes the keys while it is open; processes_writes_test checks it with axe in both themes",
     "tasks#new" => "the form that opens a task, open over Tarefas, which takes the keys while it is open; forms_test checks it with axe in both themes",

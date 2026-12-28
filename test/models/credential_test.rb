@@ -44,11 +44,12 @@ class CredentialTest < ActiveSupport::TestCase
     ActiveRecord::Base.logger = logger
   end
 
-  test "filters the value from request parameters" do
+  test "filters the whole of it from request parameters, a key sent in its group's place too" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    filtered = filter.filter("credential" => { "key" => "llm", "value" => SECRET })
 
-    assert_equal({ "key" => "llm", "value" => "[FILTERED]" }, filtered["credential"])
+    [ { "key" => "llm", "value" => SECRET }, { "outro" => SECRET }, SECRET, [ SECRET ] ].each do |sent|
+      assert_equal({ "credential" => "[FILTERED]" }, filter.filter("credential" => sent))
+    end
   end
 
   test "requires a unique key and a value" do

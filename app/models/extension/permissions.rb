@@ -24,6 +24,9 @@ class Extension::Permissions
     t(:sensitive, scopes: labels(sensitive_scopes)) if sensitive_scopes.any?
   end
 
+  # Whether one reaches a host of its own (R4), which is asked of him apart.
+  def network? = @manifests.any? { it.egress.any? }
+
   private
     def reads
       scopes = @manifests.flat_map(&:reads).uniq - sensitive_scopes

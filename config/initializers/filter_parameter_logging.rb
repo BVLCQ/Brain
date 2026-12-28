@@ -13,6 +13,8 @@ Rails.application.config.filter_parameters += [
   # brain_query's statement (P4-04a): the agent's SQL may quote the owner's words in a literal, and it is never a
   # fact Brain records — the log needs none of it. Matched whole, so only a parameter named sql goes.
   /\Asql\z/,
+  # A key he pastes (`credential[secret]`), the group of it whole: one sent as `credential=` itself is in no `secret`.
+  /(?:\A|\[|%5B)credential(?:\z|[\[\]]|%5[BD])/i,
   # The launcher's one-time sign-in code (spec/01 §8), matched whole so other codes (TASK-0146) stay in the log.
   /\Acode\z/,
   # An /ask conversation's text (P-14: a deleted conversation leaves no copy, the log included): the question in a

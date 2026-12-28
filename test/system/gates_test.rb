@@ -39,7 +39,7 @@ class GatesTest < ApplicationSystemTestCase
     within("dialog#gate-dialog[open][data-gate=typed_consent]") do
       assert_selector "h2", text: "Consentimento digitado"
       assert_selector "[data-gate-act]", text: "Ligar o modo desenvolvedor"
-      assert_selector "[data-gate-preview]", text: /Nada sai da máquina/
+      assert_selector "[data-gate-preview]", text: /sem passar pelo Brain, que não vê nem impede/
     end
     assert_selector "h1", text: "Modo desenvolvedor"
 

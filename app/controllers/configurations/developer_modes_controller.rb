@@ -8,10 +8,10 @@ class Configurations::DeveloperModesController < Configurations::BaseController
   command "settings.developer_mode_off", on: :destroy, kind: :fact, owner_word: "closes, the safe side (ADR-0003): only he turns it on", irreversible: true, ui: true,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}
 
+  include OverExtensions
+
   def show
-    @developer_mode = Preference.current.developer_mode
-    @natives = Extension::Natives.list
-    @running = Extension::Natives.running
+    set_natives
 
     respond_to do |format|
       format.html

@@ -3232,7 +3232,7 @@ pt-BR:
           typed_consent:
             act: "Ligar o modo desenvolvedor"
             preview:
-              - "Extensões nativas locais rodam código seu nesta máquina, com acesso total. Nada sai da máquina."
+              - "Extensões nativas locais rodam código seu nesta máquina, com acesso total. Esse código pode mandar dados para fora desta máquina sem passar pelo Brain, que não vê nem impede."
       dialogo:
         open: "Abrir diálogo"
         title: "Fechar a tarefa?"
@@ -5716,7 +5716,7 @@ pt-BR:
           metadata: "dados da configuração"
           owner_text: "seu texto"
         allowed: "enviado"
-        refused: "recusado"
+        refused: "não saiu"
         empty: "O Brain ainda não mandou nada."
       index:
         summary:
@@ -5959,7 +5959,7 @@ pt-BR:
           already_off: "%{title} já estava desligada."
     developer_modes:
       gate:
-        preview: "Extensões nativas locais rodam código seu nesta máquina, com acesso total, e as garantias das extensões declarativas ficam suspensas enquanto uma delas estiver ligada. Nada sai da máquina."
+        preview: "Extensões nativas locais rodam código seu nesta máquina, com acesso total, e as garantias das extensões declarativas ficam suspensas enquanto uma delas estiver ligada. Esse código pode mandar dados para fora desta máquina sem passar pelo Brain, que não vê nem impede."
       show:
         title: "Modo desenvolvedor"
         purpose: "Extensões nativas: código seu, rodando dentro do Brain."

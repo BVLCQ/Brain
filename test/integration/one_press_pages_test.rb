@@ -115,9 +115,10 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     # A declarative extension's page (P7-01f), whose records are one agent's text from the first field to the last.
     def a_package_with_a_page
       @loaded_before = loaded_now
-      write_screens(templates: { "resumo" => "{{ today }}" })
+      write_screens(templates: { "resumo" => "{{ today }}" }, manifest: { "egress" => HOSTS, "credential" => HOSTS.first })
       read_packages
       turn_on_package
+      in_person { Extension.find_by!(name: "pedidos_demo").then { it.allow_network && it.give_key("chave-demo") } }
       acting_as(:owner) { add_order({ "recado" => "x", "canal" => "balcao", "tarefa" => "TASK-0901" }) }
     end
 
@@ -197,6 +198,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
         Original.all.map { document_path(it, aba: "resumo") } + [ edit_task_path(tasks(:forno)), new_progress_declaration_path(goals(:sem_sustos).code), "/portfolio/OPP-0091",
           "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001", "/pedidos_demo?coluna=0",
           -> { write_screens(screens: PackageFixtures::TIMELINE) && read_packages && "/pedidos_demo/PED-0001" },
+          settings_extension_network_path("pedidos_demo"),
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },

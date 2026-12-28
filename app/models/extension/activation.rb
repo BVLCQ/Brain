@@ -2,7 +2,7 @@
 # chain in the order it turns on, with what is already on; the memory provider it replaces, which goes off first with
 # whatever requires it by name, and their pending Revisão items, counted (spec/11 §3, O-06); the permissions of what
 # turns on, summed (R3); and each door of the chain, asked the first time and restored after (O-07). A chain of one
-# that replaces nothing, asks no door, brings no package's skill, leaves the lint no doubt and reads nothing sensitive turns on at once, from its switch.
+# that replaces nothing, asks no door, brings no package's skill, leaves the lint no doubt, reads nothing sensitive and reaches no host of its own turns on at once, from its switch.
 class Extension::Activation
   # `off` marks a step that goes off before the chain turns on: the memory provider it replaces, and its dependents.
   Step = Data.define(:name, :title, :on, :off)
@@ -90,7 +90,7 @@ class Extension::Activation
   end
 
   def immediate?
-    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none? && doubts.none? && summary.sensitive.nil?
+    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none? && doubts.none? && summary.sensitive.nil? && !summary.network?
   end
 
   def title_of(other)

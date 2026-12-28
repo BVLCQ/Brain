@@ -17,8 +17,9 @@
 # pre-check counts only on the version it checked: after a switch back, the old version checks each one itself. Then
 # Brain starts again once, to load the ones that passed.
 module Extension::Natives
-  # A native extension as the Modo desenvolvedor screen shows it.
-  Native = Data.define(:name, :title, :version, :requires_brain, :on, :running, :problem, :error) do
+  # A native extension as the Modo desenvolvedor screen shows it: `hosts` are those it asks Brain to reach, and `network` where his
+  # yes to them stands, once its code is loaded (Extension::Network).
+  Native = Data.define(:name, :title, :version, :requires_brain, :on, :running, :problem, :error, :hosts, :network) do
     def refused? = problem.present?
   end
 
@@ -47,7 +48,8 @@ module Extension::Natives
         manifest, problem = manifest_of(found[name])
         Native.new(name:, title: manifest&.title.presence || name, version: manifest&.version || rows[name]&.version,
           requires_brain: manifest&.requires_brain, on: rows.key?(name) && on.include?(name), running: running.include?(name),
-          problem: found[name] ? problem : "missing", error: rows[name]&.last_error.presence || words(failed[name]))
+          problem: found[name] ? problem : "missing", error: rows[name]&.last_error.presence || words(failed[name]),
+          hosts: rows[name]&.network&.fetch(:hosts) || manifest&.egress.to_a.sort, network: rows[name]&.network_state)
       end
     end
 

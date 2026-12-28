@@ -672,7 +672,8 @@ class GatesTest < ActionDispatch::IntegrationTest
     assert_select "dialog#gate-dialog[data-gate=typed_consent]" do
       assert_select "a[data-dialog-target=dismiss][href=?]", "http://127.0.0.1/configuracoes/extensoes"
       assert_select "button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter'], button[type=submit][data-command=gate-submit]"
-      assert_select "[data-gate-preview]", text: /Nada sai da máquina/
+      assert_select "[data-gate-preview]", text: /pode mandar dados para fora desta máquina sem passar pelo Brain, que não vê nem impede/
+      assert_select "[data-gate-preview]", { text: /Nada sai/, count: 0 }, "a native's code opens its own connections"
     end
     assert_no_broken_text
   end

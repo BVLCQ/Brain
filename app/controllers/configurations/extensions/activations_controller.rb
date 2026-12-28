@@ -4,13 +4,12 @@
 # `create` turns the chain on with the doors the owner consents to, and says what went off and what came back with it:
 # the doors' consent and the Revisão items (O-06). Every door run is still approved on its exact payload.
 class Configurations::Extensions::ActivationsController < Configurations::BaseController
+  include OverExtensions
+
   before_action :set_activation
 
   def new
-    @list = Extension::InstalledList.new
-    @officials, @others = @list.officials_by_category, @list.others
-    @developer_mode = Preference.current.developer_mode
-    @running = Extension::Natives.running
+    set_list
     @steps, @permissions, @asked_doors, @restored_doors = @activation.steps, @activation.permissions, @activation.asked_doors, @activation.restored_doors
     @waiting = @activation.waiting
     @refusal = @activation.refusal

@@ -1,5 +1,5 @@
 <%# One native local extension: its switch (one per row, so no key of its own: ↵ presses the focused row's), its name and
-    the extension API it asks for, and what refuses it or why it failed, with Tentar de novo and the request to hand the
+    the extension API it asks for, the hosts it asks Brain to reach, and what refuses it or why it failed, with Tentar de novo and the request to hand the
     owner's agent. %>
 <% label = native.on ? t(".turn_off", title: native.title) : t(".turn_on", title: native.title) %>
 <% switch = { class: "toggle toggle-error toggle-sm shrink-0", role: "switch", title: label, aria: { checked: native.on, label: },
@@ -19,6 +19,17 @@
       <%= t(".api", version: native.version || "?", range: native.requires_brain || "?") %>
       <% if native.running %> · <%= t(".running") %><% elsif native.on %> · <%= t(".next_start") %><% end %>
     </p>
+    <% if native.hosts.any? %>
+      <div class="flex flex-wrap items-center gap-2 text-xs" data-extension-network="<%= native.network %>">
+        <span class="min-w-0 flex-1"><span class="text-muted"><%= t(".network") %></span>
+          <% if native.network %><%= t(native.network, scope: "configurations.extensions.card.networks") %><% else %><%= t(".network_later") %><% end %>
+          <span class="block font-mono text-muted wrap-anywhere"><%= native.hosts.join(" · ") %></span></span>
+        <% if native.network %>
+          <%= link_to t("configurations.extensions.card.network_open"), settings_extension_network_path(native.name), class: "btn btn-xs", data: { command: "extension-network-open" },
+            aria: { label: t("configurations.extensions.card.network_open_of", title: native.title) } %>
+        <% end %>
+      </div>
+    <% end %>
     <% if native.refused? %>
       <p class="text-xs text-warning" data-native-problem><%= t(native.problem, scope: "native_extensions.problems") %></p>
     <% end %>

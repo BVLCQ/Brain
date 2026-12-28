@@ -236,6 +236,26 @@ StandardError` does not catch.
     - Sure, whoever has the package: a title that is the product's name and nothing else, with or without a number; a title another extension has; a title in two alphabets. All else that
       the words seem to claim, in the title or the summary, is a guess, and follows item 26.
     - *Fallback:* refuse "oficial" anywhere.
+30. **His yes to an extension's network is an event with the fingerprint of what he read** (P7-03b; R4). The fingerprint is of the extension's name and kind, its hosts in order and the key's host, and nothing else: a
+    new version that asks for the same is the same question. It is in force when the last word is yes and the declaration of now has that fingerprint, worked out at every call and kept
+    in no column. It is the extension's own, so it goes when the extension is removed, and it stays while the extension is off, when it opens nothing. A declaration that goes back to what he read is
+    what he read.
+    - *Fallback:* the whole package in the fingerprint, asking him again at each version.
+31. **Only he, on the page, opens a network or gives a key; anybody closes one** (P7-03b). There is no command, in the CLI or MCP either, and an agent that quotes him is refused: a skill of the package may be what
+    asks the agent, as in item 8. It is asked apart from turning the extension on, which goes on with no network until then, and such a package never turns on straight from its switch.
+    - *Fallback:* the hosts in the turn-on dialog, with one typed yes for both.
+32. **A public name that leads to a private network is refused, whatever else it leads to** (P7-03b). The name is asked once, after every other question, and the connection goes to the address judged, so a
+    second answer changes nothing. No proxy of the environment is used, for it would ask the name again. A computer whose VPN or DNS filter answers every name with an address of its own has these calls refused, and the
+    refusal says so. The other questions are asked again after the name has answered. The request's headers name no other host either, whoever calls and for whatever purpose (`Outbound::Headers`).
+    - *Fallback:* judge the address the connection has once it is open.
+33. **One key, for one host** (P7-03b; R8). `credential` names the host; the key's name in the database has the extension and the host, so for another host there is no key, before any cleaning. It is deleted when he
+    gives his next yes, at the next start, or with the extension. A package that cannot be read has said nothing, and its key waits. It goes as `Authorization: Bearer`, over whatever the caller put there.
+    - *Fallback:* a key for each host, and the header's name in the manifest.
+34. **A skill has no address, not even of a declared host** (P7-03b; tighter than R16). What an agent opens because a skill told it to does not go through `Outbound`: his yes is not asked, and no register has it.
+    - *Fallback:* take the declared hosts in a skill once his yes is in force.
+35. **A native's network is asked and kept the same way, and said in words of its own** (P7-03b; N-05). Its code runs inside Brain, so his yes rules only what goes through Brain: it may connect by itself, and read its
+    key. The dialog, the gate he types in and what each act answers say so, and it is reached from Modo desenvolvedor, whose own gate says it too. A sentence true of a package is never shown for a native.
+    - *Fallback:* take no `egress` from a native, which then connects by itself alone, with nothing listed.
 
 ## Consequences
 

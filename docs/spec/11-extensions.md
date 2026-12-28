@@ -93,6 +93,7 @@ doors:
 routines:
   - {name: sync_resumo, in: auto_sync}
 egress: []                   # https hosts, only when not through the agent
+credential: null             # the one host of `egress` that takes a key the owner pastes (R8)
 outbound: []                 # Outbound purposes the extension may call (hindsight: [memory.server])
 ```
 
@@ -116,6 +117,8 @@ extension (`Manifest::UNATTENDED`): today that one action. It is part of what th
 asks his consent again. The extension runs it in its routine by `Brain::Extensions::Calendar.take_out`, which only takes out. The one standing approval a ruling names is `opportunity_drive`'s `sync: on_enable` (J-05,
 [`06`](06-doors.md) door 6), allowed on that extension's door alone and only when the extension is official, loaded
 from `extensions/`: a manifest of that name from anywhere else is refused.
+`egress` lists the hosts the extension reaches by itself, each once, under its own purpose, `extension.<name>`, which it never writes in
+`outbound`; `credential` is one of them (P7-03b, below in "Reaching a host").
 `outbound` lists the `Outbound` purposes the extension calls ([`01`](01-architecture.md) §7); each must be on
 `Outbound`'s closed list, with no repeats, or the manifest is refused.
 Version ranges are checked for their syntax at load; the resolver judges whether they can be met (P1-06).
@@ -309,7 +312,27 @@ refused too (`outbound_in_command`), because the call's row in the egress regist
 runs in (#125). A routine, a job or a memory provider makes the call, and a command writes what it brought. Otherwise it hands the call to `Outbound.request`, whose policy, egress row,
 refusal (`Outbound::Refused`) and network errors reach the caller unchanged; the extension reads the answer's `code`
 and `body`. The first user is the `hindsight` extension's client, with `outbound: [memory.server]`
-([`05`](05-memory.md) §1). `timeout:` bounds each wait of the call, in seconds: the connection, then each read and
+([`05`](05-memory.md) §1).
+
+An extension that declares `egress` has a purpose of its own, `extension.<name>`, and the same door out of Brain (P7-03b, `Extension::Network`,
+[ADR-0030](../adr/0030-the-declarative-package.md) items 30 to 34). A call under it goes only when all of this holds, asked in this order at every call, a redirect's
+next hop included. A call one of these five refuses is listed on Privacidade as not sent, with zero bytes, and so is one whose name leads nowhere; what `Brain::Extensions.request` refuses before it, above, and a header or an
+address it cannot take (below), is an error of the extension's and is not listed:
+
+1. the extension is on (`purpose_off`);
+2. the address is `https` on port 443, on this machine too (`https_alone`);
+3. the host is one of `egress` as it is now, by its whole name (`host_undeclared`);
+4. his yes is in force: the last thing he said was yes, to a declaration with this fingerprint, which is of the extension's name and kind, its hosts and the key's host (`network_unasked`, or `native_unasked` for a native, whose screen is another);
+5. every address the name leads to is on the internet: none of this machine, of a private, link-local or shared network, or reserved (`private_address`). The name is asked
+   once, after the four above, and the connection is made to the address that was judged, through no proxy. The four are asked again once it has answered, which may take five seconds.
+
+No call through `Outbound`, for any purpose, names in its headers another host than its address (`Host`, `Forwarded`, `X-Forwarded-*`…), a proxy, or how the connection works (`Connection`, `Content-Length`,
+`Transfer-Encoding`…), in any case or spelling, or says one header twice: `Outbound::Headers` refuses it, and the error never says the value.
+
+`secret: "own"` puts the extension's key in the `Authorization` of that one call, when it goes to the host `credential` names (`credential_host`, `credential_missing`); the extension
+never holds the value.
+
+`timeout:` bounds each wait of the call, in seconds: the connection, then each read and
 write (Outbound's 30 when nil). The Core runs a recall leg inside `Brain::Extensions.deadline(seconds) { … }`: each
 wait of every call made inside it is bounded by the time left, the shorter of the two, and a call made once it has
 passed raises `Brain::Extensions::DeadlinePassed` (a `Timeout::Error`) before anything is sent or listed, so a
@@ -435,9 +458,12 @@ What holds each rule today, by file and test, and what is still to be built, is 
 
 - **R2** A package admitted with a `content_digest` runs only while its files have that fingerprint; changed on the disk, it is left out at the next start with the reason, and the switch stays.
 - **R4** `egress` takes names of hosts on the internet alone: no address in numbers, no name of this machine or of a local network, no `xn--`. `outbound` never names another extension's
-  purpose. `extension.<name>` is closed in every state of the extension until its consent is built (P7-03b). No `Outbound` URL carries a user or a password.
+  purpose, and no `Outbound` URL carries a user or a password. `extension.<name>` is open only with the extension on and his typed yes to its hosts in force (P7-03b, "Reaching a host" above). He gives it, and
+  takes it back, in **Ver a rede** on the extension's card; a declaration that changed voids it. While it is missing the extension runs, with no network.
 - **R6** A package's `reads` is a closed list ([ADR-0030](../adr/0030-the-declarative-package.md) item 27), which no `requires` or `enhances` opens: sources, originals, transcripts and memory are said first in the dialog; notes, one-to-ones and private items are refused.
 - **R8** A memory slot's key goes only to the port of the address he chose, too. A redirect to another host, port or scheme takes along `Accept` and `User-Agent` alone, and a header of two lines is refused without repeating it.
+  An extension's own key (P7-03b) is pasted by him in person on the same dialog, once his yes is in force, and never shown again. It is stored encrypted under the extension and the host, goes to that host alone, and is
+  deleted with the extension, or when the host is another. A restore never brings one from the copy.
 - **R13** A title that is Brain's name is refused. One that seems to claim it is Brain's, or a summary that does, is a guess, treated as R16's are (item 29).
 - **R16**, **R17** The lint runs at every load. It refuses what it is sure of (an address, a line of a shell, a folder of one system). What it guesses at from a sentence refuses a package he does not
   have yet, and only warns of one he has with the very text he accepted: in Saúde, on its card, and in the dialog that turns it on (item 26).
@@ -465,8 +491,10 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
   than 64 files, 1 MB in all or 64 KB in one (256 KB for the records and the words, 16 KB for a template) refuses the package. Each file is read once, with no link followed, and what was
   read is what is judged and used.
 - Its YAML is plain data: no anchor, alias, tag, merge, repeated key, second document or number that is none, at most 16
-  levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors`, `egress` or
+  levels and 5,000 values. An unknown key refuses it, and so does a `capabilities`, `exports`, `doors` or
   `outbound` that nothing yet holds it to.
+- `egress` has at most 8 hosts, so he reads them one by one before his yes, and `credential` is one of them (§4). Nothing a package brings makes a call yet: no command, routine or template reaches a host, and
+  a skill has no address in it, of a declared host either.
 - `requires`, `enhances`, `requires_capability`, `reads` and `routines` have at most 32 items each, and `reads` names only what §6 lists.
 - A name is refused when a loaded or a native extension, an area of the Core's commands or tools, a constant or a root of
   the Core's texts has it, or an address of the Core's; so are the title of another extension, compared by letters and digits alone, a title in
@@ -571,6 +599,8 @@ declarative extension is `reports`.
   Extensões' card links there (`m`). The native extensions it lets run are on that screen too.
 - They load only from `<data>/extensions-dev/`. They are never installed from a URL, a zip or the store.
 - While one is on, Privacidade and Saúde say "garantias suspensas: a extensão X tem acesso total".
+- One that declares `egress` has its hosts and his yes on its row there, and the same dialog (§4), over this screen and in words of its own: Brain connects it only where he allowed and lists only that, and its code may connect
+  by itself and read its key.
 - No new gems: only the gems in Brain's own bundle, so the install stays compiler-free (ADR-0008).
 - A boot error starts Brain in safe mode without it, with a notice.
 - **How it is built (P8-06).** Native code is required only at a start of the server, before Rails initializes, so Rails
@@ -658,7 +688,7 @@ Official extensions ship in the release and update with it.
   by category: each one's switch, state, chain, doors' consent, pending Revisão items and errors, every error with
   the control that fixes it: Tentar de novo, Saúde or Atualização), the dialogs that show first what turning one on
   (pick A of `ext-cadeia`) or off (pick B of `ext-desligar`) does when it does more than switch that one, developer
-  mode's switch (§8), the catalog with search and categories, install from the catalog at the pinned commit, install of a declarative
+  mode's switch (§8), **Ver a rede** on the card of an extension with hosts of its own (P7-03b: a dialog with the hosts, his typed yes and the key), the catalog with search and categories, install from the catalog at the pinned commit, install of a declarative
   extension from a local folder or Git URL (marked "local, não listada"), update to a new pin, and remove. Official
   extensions appear in the store but install from the release.
 
