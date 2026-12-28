@@ -689,3 +689,15 @@ runs the three probes before the push.
 146. **A run that said nothing, taken for a green one.** The copy of the tree used for CI's image kept files a commit
      had moved, Brain refused to start, and the exit code was a `grep`'s (PR #419). A script that runs tests ends red
      when no count of tests came out, and lays the tree anew.
+147. **UTC's day in a page's test.** `Date.current` is UTC's and the page shows the machine's, so the test failed
+     every evening from 21:00 (PR #420). Ask `Current.today`, and run what you add with `TZ=Etc/GMT+3`.
+148. **A forced page size left on.** `Emulation.setDeviceMetricsOverride` outlives the test: after `at_phone_widths`,
+     no later test could resize the window (PR #420). A helper that forces the browser gives it back, and a test
+     resizes after it.
+149. **A name that is the secret.** A base64 key pasted alone in an env file ends in `=` and parses as a name with no
+     value, so a list of names only shows it (P9-02). Show the names the code knows, and count the rest.
+150. **Nameless models in `descendants`.** A `Class.new(ApplicationRecord)` made by one test stays among
+     `ApplicationRecord.descendants` until it is collected, and another test's list of models broke on its `name` (PR
+     #422). Leave out those with no name.
+151. **A mutant caught by a syntax error.** A mutant that does not parse is caught by every test (P9-02). Read why the
+     test failed, and not only that it did.
