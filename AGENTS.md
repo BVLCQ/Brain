@@ -163,7 +163,7 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
      thread.
   2. The merge check merges once the reviewer, CI and the data gate are green on the current head, no owner comment
      is unanswered, there is no `hold` label, and `main` is green.
-  3. Never merge by hand.
+  3. Never merge by hand. The one exception is the PR that only repairs a red `main` (Q-122, ADR-0009 §3).
   - The owner's approval is **not** needed to merge.
 - **Jira (A-03).** Every plan task maps to a suggested card in [`docs/plan/jira-cards.md`](docs/plan/jira-cards.md).
   The owner creates the cards; agents only suggest them. When a card key exists, put it in the PR body.

@@ -369,14 +369,17 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
      reviewer. Both must pass on the same commit.
 3. **The fixer**, a different child, applies the clear, low-risk findings, each with its test, in at most two rounds:
    new head, new CI, new review. Answer in the thread, with the reason, any finding that does not hold.
-4. **The merge check** merges, as a rebase merge, when every condition of the ruling holds. You never merge by hand.
+4. **The merge check** merges, as a rebase merge, when every condition of the ruling holds. You never merge by hand, but for
+   the repair of a red `main` (Q-122, below).
 5. **Stops.** Each stop adds `needs-owner`, a PR comment with options and a recommendation, and a message on the
    owner's stop channel.
    - **Red CI:** one re-run, then one fixer round. Still red: eject that task from the scope, sending it back to the
      work list (its row stays not done) with a PR comment, and ship the rest. A single-task PR gets `needs-owner`.
    - **A stalled review** (no verdict after 20 minutes): one retry on the same head. A second stall marks the status
      failed and adds `needs-owner`.
-   - **A red `main`:** nothing merges. Make one fix-forward attempt as a new PR, then report.
+   - **A red `main`:** nothing merges but its repair (Q-122). Make one fix-forward attempt as a new PR, cut from `main`'s tip, with
+     the repair and nothing else and the red run in its body. Reviewed and with its own checks green, you merge it by hand and
+     tell the owner ([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §3). Then report.
    - **A conflict:** rebase on `main`, re-run the gates, push. The new head gets a fresh review. After any merge,
      rebase the other open PRs.
 6. **The owner's controls.**

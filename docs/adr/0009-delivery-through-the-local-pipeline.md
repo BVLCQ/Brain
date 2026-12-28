@@ -54,6 +54,11 @@ Brain differs from the platform's other apps in four ways:
    - **Merge.** The merge check merges, as a rebase merge, when the reviewer, CI and data-gate statuses are all
      `success` on the current head, no owner comment is unanswered, the PR has no `hold` label, and the latest run on
      `main` is green. The builder never merges by hand, and the owner's approval is not needed.
+     *(2026-12-28, Q-122, the owner: "Pode, e nas próximas." One exception, for the PR that repairs a red `main`, since only a change
+     can make it green again. The driver merges it by hand while `main` is red when all of this holds: it is cut from `main`'s tip; it
+     holds the repair and nothing else; its body names the red run and the cause; it was reviewed; the reviewer, CI and the data gate
+     are `success` on its current head; no owner comment is unanswered, and there is no `hold`. The driver tells the owner after it.
+     Every other PR waits for a green `main`, and a repair that skips or loosens the check that is red is not one: that is the owner's.)*
 4. **Issues and scopes** (A-14, the brief applied in full):
    - **Issues.** Every plan task is a Forgejo issue, opened from its phase file. The title starts with the task ID,
      and the body links the task's section. It carries the four-option table. Where a ruling or the spec already
