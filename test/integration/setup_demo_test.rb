@@ -205,7 +205,7 @@ class SetupDemoTest < ActionDispatch::IntegrationTest
 
   test "says on every page of the demo that it is one and until when, and closes it from there" do
     folder = inside_the_demo
-    until_when = Time.zone.at(folder.status["ends_at"]).strftime("%H:%M")
+    until_when = Current.zone.at(folder.status["ends_at"]).strftime("%H:%M")
 
     pages = RoutePages.all
     assert_operator pages.size, :>=, 40

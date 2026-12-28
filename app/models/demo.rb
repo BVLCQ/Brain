@@ -108,7 +108,7 @@ class Demo
 
   # What it is doing, or what it failed on: a key of Brain::Demo::Supervisor::STEPS, or `server`; nil before its first step.
   def step = said["step"]
-  def ends_at = said["ends_at"]&.then { Time.zone.at(it) }
+  def ends_at = said["ends_at"]&.then { Current.zone.at(it) }
 
   # The link that opens the demo signed in, good once (LaunchCode, in the demo's own folder), at the name the owner reached this
   # Brain by: another name of this machine is another site to the browser, which would keep the demo's cookie from it. Pressed

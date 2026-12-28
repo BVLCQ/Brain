@@ -415,7 +415,7 @@ conversa" (B-13):
   name he reached his Brain by; the page is kept nowhere, sends no referrer, and the code is in no log. Two presses before the first is
   used give the same code, and who is already in stays in. If the browser blocks the tab, the card says what to do.
 - **The band**, "Esta é a demonstração. Nada aqui é seu.", begins every page of the demo, the setup's and the signed-out one included,
-  with until when it lives and Fechar e apagar, which asks once (Apagar agora) and whose answer is the demo's last page. It stays at the
+  with until when it lives, in his own time zone, and Fechar e apagar, which asks once (Apagar agora) and whose answer is the demo's last page. It stays at the
   top of the window, and what the page scrolls to stops below it. Every tab of the demo is named "Demonstração · " and its page. The
   demo has no manifest and no service worker, so no app and no "O Brain está parado" stays behind it.
 - `script/install` clears `BRAIN_DEMO` from its own shell and sets it empty in the service, as it does the preview's switch.
