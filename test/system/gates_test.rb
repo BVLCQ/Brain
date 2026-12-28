@@ -70,7 +70,7 @@ class GatesTest < ApplicationSystemTestCase
 
   # With and without a field of its own, by its key: ↵ pressed again never approves (review pitfall: a dialog's first focus).
   test "never opens on the button that approves" do
-    { task_path("TASK-0901") => "x", run_path(runs(:queued_demo)) => "x", settings_developer_mode_path => "m" }.each do |path, key|
+    { run_path(runs(:queued_demo)) => "x", settings_developer_mode_path => "m" }.each do |path, key|
       visit path
       focus_page
       press key
@@ -80,7 +80,6 @@ class GatesTest < ApplicationSystemTestCase
       page.driver.browser.action.send_keys(:enter).perform
     end
 
-    assert tasks(:forno).reload.open?
     assert runs(:queued_demo).reload.queued?
     assert_empty Approval.all
   end

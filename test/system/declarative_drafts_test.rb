@@ -666,8 +666,7 @@ class DeclarativeDraftsTest < ApplicationSystemTestCase
       open_record "PED-0002"
       refuse
       in_dialog { assert_equal "meio escrito", find("#package-dialog-field_recado").value }
-      # On Fechar, or on the dialog's box when it is long enough to scroll, which Chrome then counts as its first control.
-      assert evaluate_script("document.activeElement.matches('dialog[open] a.btn-circle, dialog[open] .modal-box')"), "the focus lands at the top of the dialog"
+      assert evaluate_script("document.activeElement.matches('dialog[open] #package-dialog-field_cliente')"), "the focus lands on the form's first field"
       assert_open "PED-0002"
       assert_selector "a[aria-current=true]", text: "“Outro”", visible: :all
       in_dialog { click_link "Cancelar" }

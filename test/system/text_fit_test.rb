@@ -23,10 +23,11 @@ class TextFitMobileTest < MobileSystemTestCase
     assert_equal self.class::MOBILE, page.evaluate_script("[ innerWidth, innerHeight ]")
   end
 
-  # The measure itself: a check that finds nothing in any page would hold every one of them.
+  # The measure itself: a check that finds nothing in any page would hold every one of them. The box is as wide as nine of
+  # its own letters, so that `segunda-` fits it in any font, CI's wide one too, and neither whole word does.
   test "finds a word split across lines, and lets one break at its hyphen" do
     visit dev_session_path
-    put = ->(word) { execute_script("document.querySelector('main').innerHTML = `<p id='probe' style='width: 4rem; overflow-wrap: anywhere'>${arguments[0]}</p>`", word) }
+    put = ->(word) { execute_script("document.querySelector('main').innerHTML = `<p id='probe' style='width: 9ch; overflow-wrap: anywhere'>${arguments[0]}</p>`", word) }
 
     put.call("segunda-feira")
     assert_text_fits "#probe", "main", widths: { 360 => 780 }

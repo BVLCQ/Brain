@@ -113,17 +113,17 @@ class ExtensionsTest < ApplicationSystemTestCase
 
   # P7-03b: a native's, from its row on Modo desenvolvedor and back to it, in both themes.
   test "opens a native's network over the natives' screen, in words that promise only what goes through Brain" do
-    declared = { "egress" => PackageFixtures::HOSTS, "credential" => PackageFixtures::HOSTS.first, "title" => "Caderno do forno" }
-    write_native "caderno", manifest: declared
-    Brain::Extensions.registry.add(Brain::Extensions::Manifest.parse({ "name" => "caderno", "version" => "1.0.0", "requires_brain" => ">=3.0 <4" }.merge(declared)))
-    Extension.create!(name: "caderno", version: "1.0.0", kind: "native_local", enabled: true)
+    declared = { "egress" => PackageFixtures::HOSTS, "credential" => PackageFixtures::HOSTS.first, "title" => "Bloco do forno" }
+    write_native "bloco_do_forno", manifest: declared
+    Brain::Extensions.registry.add(Brain::Extensions::Manifest.parse({ "name" => "bloco_do_forno", "version" => "1.0.0", "requires_brain" => ">=3.0 <4" }.merge(declared)))
+    Extension.create!(name: "bloco_do_forno", version: "1.0.0", kind: "native_local", enabled: true)
 
     %w[ light dark ].each do |scheme|
       emulate_color_scheme(scheme)
       visit settings_developer_mode_path
-      within("li[data-native=caderno]") { assert_text "ainda sem o seu sim" }
+      within("li[data-native=bloco_do_forno]") { assert_text "ainda sem o seu sim" }
       assert_no_axe_violations
-      within("li[data-native=caderno]") { click_on "Ver a rede" }
+      within("li[data-native=bloco_do_forno]") { click_on "Ver a rede" }
       within("dialog#extension-network[open]") { assert_text "o código dela pode se conectar sozinho a qualquer endereço" }
       assert_no_axe_violations
       press :control, :enter
