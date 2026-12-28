@@ -4,7 +4,7 @@ require_relative "../support/package_fixtures"
 
 # With every extension off, zero requests leave (R4, J-07, spec/11 §6, P7-03): over every page he can open, every command of
 # the catalog, every job and the whole schedule. And with one on, an extension's own purpose is closed in every state it can
-# be in, until the part that asks his consent is built (P7-03b).
+# be in but one, with his yes to its hosts in force (P7-03b).
 class ExtensionsOffTest < ActionDispatch::IntegrationTest
   include TaskTestHelper, CatalogSamples, PackageFixtures, DiskFixtures, Leaving
 
@@ -151,6 +151,7 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
 
   test "keeps an extension's own purpose closed in every state it can be in, and its pages send nothing" do
     write_screens
+    HostNames.leads = { "api.forno-demo.com" => HostNames::PUBLIC }
     urls = [ "https://api.forno-demo.com/pedidos", "https://plantada.example/", "https://#{[ 192, 168, 0, 20 ].join(".")}/" ]
     closed = -> do
       urls.each { |url| assert_raises(Outbound::Refused, url) { Outbound.request("extension.pedidos_demo", url, payload_class: "owner_text") } }
@@ -167,8 +168,19 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
     end
     write_screens(manifest: { "egress" => [ "api.forno-demo.com" ] })
     with_packages do |registry|
-      assert_equal [ "pedidos_demo" ], registry.broken.keys
-      urls.each { |url| assert_raises(Outbound::Refused, url) { Outbound.request("extension.pedidos_demo", url, payload_class: "none") } }
+      assert_empty registry.broken
+      ask = ->(url) { Outbound.request("extension.pedidos_demo", url, payload_class: "none") rescue nil }
+      goes = ->(when_) { leaving { urls.each(&ask) }.count { it.first == "request" }.tap { |count| assert_equal (when_ == "given" ? 1 : 0), count, when_ } }
+      extension = Extension.find_by!(name: "pedidos_demo")
+
+      goes.call "off, and no yes"
+      in_person { extension.allow_network }
+      goes.call "off, with his yes"
+      turn_on_package
+      goes.call "given"
+      assert_equal [ [ "request", "api.forno-demo.com" ], [ "extension.pedidos_demo", "api.forno-demo.com" ] ], leaving { ask.call(urls.first) }
+      acting_as(:owner) { extension.close_network }
+      goes.call "taken back"
     end
   end
 

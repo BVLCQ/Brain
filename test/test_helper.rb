@@ -46,6 +46,7 @@ require_relative "support/fake_calendar"
 require_relative "support/fake_drive"
 require_relative "support/map_export_fixtures"
 require_relative "support/goal_folder_fixtures"
+require_relative "support/host_names"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or
@@ -58,6 +59,7 @@ module ZeroEgress
 
   included do
     setup :refuse_outside_connections
+    setup { HostNames.forget }
   end
 
   def refuse_outside_connections

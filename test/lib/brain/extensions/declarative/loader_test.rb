@@ -263,7 +263,7 @@ class Brain::Extensions::Declarative::LoaderTest < ActiveSupport::TestCase
   test "leaves out a package for each hard rule it breaks, and says which in his words" do
     {
       R1: [ :package_stray, { files: { "app/models/pedido.rb" => "Pedido = 1" } } ], R3: [ :package_key, { manifest: { "permissions" => [ "all" ] } } ],
-      R4: [ :package_key_later, { manifest: { "egress" => [ "api.forno-demo.com" ] } } ], R5: [ :package_key_later, { manifest: { "exports" => {} } } ],
+      R4: [ :package_key_later, { manifest: { "outbound" => [ "memory.llm" ] } } ], R5: [ :package_key_later, { manifest: { "exports" => {} } } ],
       R6: [ :package_reads_never, { manifest: { "reads" => [ "notes" ] } } ], R7: [ :package_key_later, { manifest: { "doors" => {} } } ],
       R8: [ :package_key, { manifest: { "credentials" => [ "llm" ] } } ], R9: [ :package_skill_argument, { files: { "mcp/prompts/ruimdemo.md" => skill_text("ruimdemo", body: "Leia.").sub("---\n\n", "argument: x\n---\n\n") } } ],
       R10: [ :package_text, { manifest: { "title" => "Pedidos” do Brain" } } ], R13: [ :package_title_taken, { manifest: { "title" => "Processos" } } ],

@@ -15,7 +15,7 @@ module Outbound
     extensions.catalog
   ].freeze
 
-  # `extension.<name>`: a declarative extension's declared `https` hosts (spec/11 §6, R4). The name follows the
+  # `extension.<name>`: an extension's own declared `https` hosts (spec/11 §6, R4; Extension::Network). The name follows the
   # manifest's (Brain::Extensions::Manifest::NAME).
   EXTENSION_PURPOSE = /\Aextension\.[a-z][a-z0-9_]{1,39}\z/
 
@@ -80,19 +80,22 @@ module Outbound
       raise ArgumentError, "unknown Outbound method: #{method.inspect}" unless verb
       raise ArgumentError, "Outbound needs an http(s) URL with a host" unless uri.is_a?(URI::HTTP) && uri.hostname.present?
       raise ArgumentError, "an Outbound URL carries no user or password" if uri.userinfo
-      # Net::HTTP would say the whole value in its error, a key included.
-      raise ArgumentError, "an Outbound header is one line" if headers.any? { |name, value| "#{name}#{value}".match?(/[\r\n\0]/) }
+      headers = Headers.plain(headers)
       raise ArgumentError, "an Outbound timeout is a positive number of seconds" unless timeout.is_a?(Numeric) && timeout.positive? && timeout.finite?
       raise ArgumentError, "an Outbound call never runs inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
 
       destination = Destination.new(uri)
-      refusal = Policy.new.refusal_for(purpose, destination)
-      record(purpose, destination, payload_class:, body:, allowed: refusal.nil?)
+      refusal = judge(purpose, destination)
+      refusal, address, lost = locate(destination, timeout) if refusal.nil? && EXTENSION_PURPOSE.match?(purpose)
+      # The name may have taken seconds to answer, and he may have closed the network or turned the extension off meanwhile.
+      refusal = judge(purpose, destination) if address
+      record(purpose, destination, payload_class:, body:, allowed: refusal.nil? && lost.nil?)
+      raise lost if lost
 
       if refusal
         raise Refused.new(refusal, purpose:, host: destination.host)
       else
-        transmit(uri, verb, body:, headers:, into:, limit:, deadline:, timeout:)
+        transmit(uri, verb, address, body:, headers:, into:, limit:, deadline:, timeout:)
       end
     end
 
@@ -113,6 +116,19 @@ module Outbound
     end
 
     private
+      # Read from the database each time: another thread's change is not in this one's query cache.
+      def judge(purpose, destination) = ActiveRecord::Base.uncached { Policy.new.refusal_for(purpose, destination) }
+
+      # Where the name of an extension's host leads (Address): the refusal when that is no place on the internet, the address to
+      # connect to, or why the name leads nowhere, which the caller hears once the call is in the register, as
+      # one that did not leave.
+      def locate(destination, timeout)
+        address = Address.public_of(destination.host, timeout: [ OPEN_TIMEOUT, timeout ].min)
+        [ (:private_address unless address), address ]
+      rescue *NETWORK_ERRORS => error
+        [ nil, nil, error ]
+      end
+
       def same_origin?(*uris) = uris.map { [ it.scheme, it.host&.downcase, it.port ] }.uniq.one?
 
       def stream(response, into, limit, deadline)
@@ -138,11 +154,12 @@ module Outbound
         end
       end
 
-      def transmit(uri, verb, body:, headers:, into:, limit:, deadline:, timeout:)
+      # With an `address`, the connection is to it and to nothing in between, the name staying what the certificate is asked for.
+      def transmit(uri, verb, address, body:, headers:, into:, limit:, deadline:, timeout:)
         request = verb.new(uri, headers)
         request.body = body if body
 
-        Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: [ OPEN_TIMEOUT, timeout ].min,
+        Net::HTTP.start(uri.hostname, uri.port, (:ENV unless address), ipaddr: address, use_ssl: uri.scheme == "https", open_timeout: [ OPEN_TIMEOUT, timeout ].min,
           read_timeout: timeout, write_timeout: timeout) do |http|
           if into
             http.request(request) { |response| stream(response, into, limit, deadline) if response.is_a?(Net::HTTPSuccess) }

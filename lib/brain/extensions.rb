@@ -254,7 +254,7 @@ module Brain
       end
 
       # The one way an extension reaches a host (spec/11 §4, J-07): Outbound.request, for a purpose the extension's
-      # manifest declares in `outbound`, and only while the extension is on. A purpose it did not declare, an extension
+      # manifest declares in `outbound`, or its own (`egress`), and only while it is on. A purpose it did not declare, an extension
       # that is not loaded, off or not installed is refused here, before Outbound is asked: nothing is sent or listed.
       # What goes through, Outbound judges and lists in the egress register like any call of the Core's, and its
       # refusal (Outbound::Refused) and network errors reach the caller unchanged. Returns Outbound's response.
@@ -264,7 +264,8 @@ module Brain
       # value (R8) and it never rides in a URL. Only the slot the purpose is for (`memory.decider` takes `decider`), only
       # over `https` to a host of the provider the owner chose for that slot (never to this machine, where any listener
       # would read it), and only a key the owner gave; anything else is refused before Outbound is asked. The local
-      # decider is the one exception: Brain's own key for it, only to the exact loopback address its runtime picked.
+      # decider is the one exception: Brain's own key for it, only to the exact loopback address its runtime picked. `own` is the
+      # extension's own key, under its own purpose, for the one host its manifest names in `credential` (Extension::Network).
       #
       # `timeout:` is the most seconds the call waits to connect, and then for each read or write (Outbound's default
       # when nil). Inside `deadline`, the time left before it bounds each of those waits too, whichever is shorter, and a
@@ -287,7 +288,7 @@ module Brain
         refuse_undeclared_purpose(manifest, purpose)
         refuse_off(manifest)
         refuse_in_command(manifest)
-        headers = headers.reject { |name, _| name.to_s.casecmp?("authorization") }.merge(authorization(manifest, purpose, url, secret)) if secret
+        headers = headers.to_a.reject { |name, _| name.to_s.casecmp?("authorization") } + authorization(manifest, purpose, url, secret).to_a if secret
 
         ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout), into:, limit:)
       end
@@ -329,8 +330,10 @@ module Brain
           JSON.parse(fields.index_with { record.public_send(it) }.to_json, freeze: true)
         end
 
-        # The slot's key as a bearer header, replacing any `Authorization` the extension set.
+        # The slot's key, or the extension's own for its own host, as a bearer header, replacing any `Authorization` the extension set.
         def authorization(manifest, purpose, url, slot)
+          return { "Authorization" => "Bearer #{own_key(manifest, url)}" } if purpose.to_s == manifest.own_purpose && slot.to_s == ::Extension::Network::SECRET
+
           unless ::Outbound::Policy::MEMORY_SLOTS[purpose.to_s] == slot.to_s
             raise Refused.new(:secret_foreign, field: "secret", extension: manifest.name, purpose: purpose.to_s, slot: slot.to_s)
           end
@@ -339,6 +342,16 @@ module Brain
           raise Refused.new(:secret_missing, field: "secret", extension: manifest.name, slot: slot.to_s) if key.blank?
 
           { "Authorization" => "Bearer #{key}" }
+        end
+
+        # The extension's own key, only over `https`, on its own port, to the host its manifest names for it (R8).
+        def own_key(manifest, url)
+          uri = secret_destination(url)
+          unless uri && uri.port == URI::HTTPS.default_port && uri.hostname.downcase == manifest.credential
+            raise Refused.new(:credential_host, field: "secret", extension: manifest.name, host: uri&.hostname.to_s)
+          end
+
+          ::Extension.find_by(name: manifest.name)&.key_value || raise(Refused.new(:credential_missing, field: "secret", extension: manifest.name))
         end
 
         def local_decider?(slot)
@@ -385,7 +398,7 @@ module Brain
         end
 
         def refuse_undeclared_purpose(manifest, purpose)
-          if manifest.outbound.exclude?(purpose.to_s)
+          if manifest.purposes.exclude?(purpose.to_s)
             raise Refused.new(:outbound_undeclared, field: "outbound", extension: manifest.name, purpose: purpose.to_s)
           end
         end

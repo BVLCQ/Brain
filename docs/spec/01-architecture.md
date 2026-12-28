@@ -167,19 +167,19 @@ and the usage fold do:
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
   - installs: `install.runtime`;
-  - extensions: `extensions.catalog` (the catalog and its removed list) and `extension.<name>` (a declarative
-    extension's declared `https` hosts, after the owner's typed consent; [`11`](11-extensions.md) §6, R4).
+  - extensions: `extensions.catalog` (the catalog and its removed list) and `extension.<name>` (an
+    extension's own declared `https` hosts, after the owner's typed consent; [`11`](11-extensions.md) §4 and §6, R4).
 - The current settings decide whether a purpose is allowed **before** any byte leaves. Loopback destinations
   (Hindsight, LM Studio, a local decider) are classified `local`.
   - `Outbound.request(purpose, url, payload_class:, method:, body:, headers:)` is the one entry point (P1-16). An
     unknown purpose, verb or a URL that is not `http(s)` with a host is a programming error (`ArgumentError`), and
     nothing is written or sent. So is a call made inside a transaction (#125): a rollback would take its row back from
     the register, and a write would hold SQLite's one lock while the host answers. A caller asks first and writes after.
-  - `Outbound::Destination` judges the URL alone, never a DNS answer: `localhost` and loopback addresses (`127/8`,
+  - `Outbound::Destination` judges the URL alone, never a DNS answer (only `extension.<name>` has its name resolved and judged, by `Outbound::Address`, and only once all else let it go): `localhost` and loopback addresses (`127/8`,
     `::1`, and IPv4 written as IPv6) are `local`; every other host is `remote`, a private local network included.
     Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,
     link-local, `fc00::/7`, `*.local`); anything else needs `https`.
-  - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes. A `remote` one
+  - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes, but for an installer's, a release's and an extension's own purpose. A `remote` one
     goes only when its setting is on: a memory slot needs memory on and the owner's choice of that slot (the choice is the consent, P-10)
     ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
     `door.github` is gone with the feedback door (P-07). `memory.server` never goes to a remote host, in any mode and whatever
@@ -189,13 +189,14 @@ and the usage fold do:
     each file is checked against its pin before anything runs it. Every other purpose stays closed until the task that
     builds its flow adds its rule.
   - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
-    `outbound` and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,
+    `outbound`, or its own when it declares `egress`, and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,
     which judges and lists it like any other.
-  - A refusal raises `Outbound::Refused` (`door_closed`, F-06) with the reason (`purpose_off`, `https_required`).
+  - A refusal raises `Outbound::Refused` (`door_closed`, F-06) with the reason (`purpose_off`, `https_required`; for an extension's own purpose also `https_alone`, `host_undeclared`, `network_unasked`, `native_unasked` and `private_address`).
 - Every call **Brain makes** is logged in the egress register (the memory server's own calls to its providers are not, in any mode; Privacidade explains them once in words, P-18, and what it counts it calls Brain's): when, purpose, host, bytes out, payload class. The content is never
   logged.
-  - `EgressEntry` keeps exactly that, plus whether the host was `local` or `remote` and whether the policy allowed
-    the call: no path, query, header or body. A refused call is listed with zero bytes. The row is written before the
+  - `EgressEntry` keeps exactly that, plus whether the host was `local` or `remote` and whether the call
+    was let go: no path, query, header or body. One the policy refused, or whose name was asked first and led nowhere (an
+    extension's own host), is listed as not sent, with zero bytes; Privacidade says what may be behind that. The row is written before the
     request goes, so a call that times out is listed too, and it never changes once written.
   - The payload class is what the body carries, declared by the caller: `none`, `metadata` (versions, counts, model
     names) or `owner_text` (the owner's own text).

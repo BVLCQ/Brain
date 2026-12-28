@@ -12,8 +12,8 @@ module Brain
         # The manifest's keys a package may use, and those spec/11 §4 has that a package may not yet: each comes with the
         # part of the runtime that runs it, so a manifest never claims what nothing holds it to (`capabilities:
         # [memory.recall]` would turn the real memory off).
-        KEYS = %w[ name version requires_brain title summary category requires enhances requires_capability reads routines declarative ].freeze
-        LATER = %w[ capabilities exports records doors egress outbound ].freeze
+        KEYS = %w[ name version requires_brain title summary category requires enhances requires_capability reads routines egress credential declarative ].freeze
+        LATER = %w[ capabilities exports records doors outbound ].freeze
         # What `declarative` lists.
         PARTS = %w[ skills records commands templates screens ].freeze
 
@@ -39,6 +39,8 @@ module Brain
         TITLE_MAX = 60
         TEXT_MAX = 300
         LIST_MAX = 32
+        # Few enough to be read, one by one, before he types his yes.
+        HOSTS_MAX = 8
         LISTS = %w[ requires enhances requires_capability reads routines ].freeze
 
         # `routines` are the commands Brain runs by itself in Auto-sync's round, by the routine's name; `texts` the package's words.
@@ -105,6 +107,7 @@ module Brain
             refuse :package_title_taken if reserved.title?(manifest.title)
             refuse :package_mixed if Declarative.mixed?(manifest.title)
             LISTS.each { |list| refuse :package_list, key: list, limit: LIST_MAX if manifest.public_send(list).size > LIST_MAX }
+            refuse :package_list, key: "egress", limit: HOSTS_MAX if manifest.egress.size > HOSTS_MAX
             manifest.reads.each { judge_scope(it, reserved) }
           end
 

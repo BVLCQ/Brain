@@ -1,5 +1,5 @@
 # Removing an extension (N-07, spec/11 §5.6): refused while installed extensions depend on it, unless the owner removes
-# them with it ("remover os dois"), dependents first. Only the installed row goes: the extension's records stay (R14),
+# them with it ("remover os dois"), dependents first. Only the installed row goes, with its key and his yes to its network: the extension's records stay (R14),
 # and offering their export before removal is the Extensões screen's.
 module Extension::Removable
   extend ActiveSupport::Concern
@@ -24,6 +24,8 @@ module Extension::Removable
 
   protected
     def uninstall(dependency:, prov:, source:)
+      # What could still go out with it goes with it, his key before all.
+      take_key(prov:, source:)
       track_event :removed, prov:, source:, particulars: { extension: name, dependency: (dependency unless dependency == name) }.compact
       destroy!
     end

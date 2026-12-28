@@ -217,6 +217,7 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       consent, memory's providers with their keys as stored, so no key meets another provider). **On today and off in the copy: off**,
       and he is told, with that reason. The copies' folder and hours, and memory's settings, are always today's. What today's Brain
       never set, as on a new computer, comes off and with the copy's settings.
+    - **An extension's own network** (P7-03b) is on after when his yes is in force in both, to the same declaration. Its key is always today's, as stored: a copy never brings one, and a copy from before his yes leaves none. When it cannot be left so, its yes is taken back, its key deleted and the extension turned off.
     - **An agent's access is the agent's, not a token's.** It is on while any of its tokens works, however many were revoked as its
       scopes changed or it connected again. Of the tokens, those both Brains know work after; one with none of today's left is told
       apart, to be connected again. Of two terminals of one name with only one left, the gate says that part of it stops.

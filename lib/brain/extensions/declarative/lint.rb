@@ -1,8 +1,8 @@
 module Brain
   module Extensions
     module Declarative
-      # What no text of a package may say (R16, R17, ADR-0030 item 26). A skill gives no address, since a package declares no
-      # host, no line for a shell, and no request to leave Brain's rules aside; and no file names a folder of one system, a
+      # What no text of a package may say (R16, R17, ADR-0030 item 26). A skill gives no address, not even of a
+      # host its package declares, since what the agent opens is not what he said yes to, no line for a shell, and no request to leave Brain's rules aside; and no file names a folder of one system, a
       # shell, or what to do on one system alone. It reads the words, by their letters (Folded), and is partial, as R16 says:
       # what holds is that he read the whole text before it went on (Q-75), and that a run Brain starts has no shell (R9).
       #

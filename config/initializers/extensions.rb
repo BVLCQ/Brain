@@ -21,6 +21,11 @@ Rails.application.config.after_initialize do
   AutoSync.define
 end
 
+# A key whose host a package changed is cleared as soon as Solid Queue is up (R8, Extension::Network): until then no request takes it.
+SolidQueue.on_worker_start do
+  Rails.application.reloader.wrap { Extension.clear_stray_keys }
+end
+
 # The start is done: the native extensions' crash marks are cleared, and a server brings the rows in line with what loaded
 # and turns back on, one by one, what an update saved (Extension::NativesJob).
 Rails.application.config.after_initialize do

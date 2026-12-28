@@ -134,12 +134,26 @@ class Brain::Extensions::Declarative::PackageTest < ActiveSupport::TestCase
 
   test "refuses a key it does not know, and each one no part of the runtime runs yet" do
     assert_refused(:package_key, write_package(manifest: { "permissions" => [ "all" ] }))
-    { "capabilities" => [ "memory.recall" ], "exports" => {}, "records" => [ "pedido" ], "doors" => {}, "egress" => [ "forno-demo.example" ], "outbound" => [] }
+    { "capabilities" => [ "memory.recall" ], "exports" => {}, "records" => [ "pedido" ], "doors" => {}, "outbound" => [] }
       .each { |key, value| assert_refused(:package_key_later, write_package(manifest: { key => value }), key) }
     assert_refused(:package_key_later, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], "screens" => %w[ board detail matrix ] } }))
     assert_refused(:package_key, write_package(manifest: { "declarative" => { "scripts" => [] } }))
     %w[ records commands skills templates screens ].each { |key| assert_refused(:package_declarative, write_package(manifest: { "declarative" => { "skills" => [ "pedidosdemo" ], key => "x.yml" } }), key) }
     [ nil, [], "skills" ].each { |value| assert_refused(:package_declarative, write_package(manifest: { "declarative" => value }), value.inspect) }
+  end
+
+  # R4 and R8: each host whole, by its name, few enough to be read one by one; and the key's is one of them.
+  test "takes the hosts it declares, and the one its key is for, and no more than he would read" do
+    hosts = (1..8).map { "api#{it}.forno-demo.example" }
+    manifest = read(write_package(manifest: { "egress" => hosts, "credential" => hosts.last })).manifest
+    assert_equal [ hosts, hosts.last, [ "extension.pedidos_demo" ] ], [ manifest.egress, manifest.credential, manifest.purposes ]
+    assert_empty read(write_package).manifest.purposes
+
+    assert_refused(:package_list, write_package(manifest: { "egress" => [ *hosts, "api9.forno-demo.example" ] }))
+    [ { "egress" => hosts.first(1) * 2 }, { "credential" => hosts.first }, { "egress" => hosts, "credential" => "outra.example" }, { "egress" => hosts, "credential" => hosts.first(2) },
+      { "egress" => [ "*.forno-demo.example" ] }, { "egress" => [ "https://forno-demo.example" ] }, { "egress" => [ "forno-demo.example:8443" ] }, { "egress" => [ "pão.example" ] },
+      { "egress" => [ "localhost" ] }, { "egress" => [ [ 192, 168, 0, 20 ].join(".") ] }, { "egress" => [ "voce@forno-demo.example" ] }, { "egress" => [ "forno-demo.example." ] } ]
+      .each { assert_refused(:manifest_invalid, write_package(manifest: it), it.inspect) }
   end
 
   test "refuses a field of the wrong shape, as any manifest" do

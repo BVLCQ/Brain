@@ -30,6 +30,8 @@ class Backup::Restore::Openings
       row, today = @arriving.openings[key].to_h, said[key]
       after = { **row, **(imported_source?(key) ? {} : today.to_h), "on" => ALWAYS.include?(key) || !!(row["on"] && goes_on?(key, row, today)) }
       after.merge!("tokens" => both = Array(row["tokens"]) & Array(today.to_h["tokens"]), "on" => both.any?) if agent?(key)
+      # With the extension not here today, no key of it is either, and none comes back.
+      after["keys"] = {} if key.start_with?("network:") && today.nil?
       after["on"] &&= held?(key)
       [ key, after ]
     end
@@ -83,7 +85,7 @@ class Backup::Restore::Openings
       kind, name = key.split(":", 2)
       next Gate::Line.theirs(given || key) unless I18n.exists?("restores.openings.#{kind}")
 
-      values = { "door" => -> { { name: door(name) } }, "extension" => -> { { name: Extension::Natives.title_of(name) } }, "source" => -> { { name: name.split("/", 2).last } },
+      values = { "door" => -> { { name: door(name) } }, **%w[ extension network ].index_with { -> { { name: Extension::Natives.title_of(name) } } }, "source" => -> { { name: name.split("/", 2).last } },
         "rule" => -> { { name: Gate::Line.id(name.split("/", 2).last), agent: given.to_s } } }[kind]&.call || { name: given.to_s }
       Gate::Line.say("restores.openings.#{kind}", **values)
     end.uniq
@@ -116,6 +118,8 @@ class Backup::Restore::Openings
 
     def goes_on?(key, row, today)
       if @imported && key.start_with?("extension:") then true
+      # His yes was to the hosts he read, so one to others here is none there.
+      elsif key.start_with?("network:") then today && today["on"] && today["declaration"] == row["declaration"]
       elsif imported_source?(key) then today ? today["on"] && today["target"] == row["target"] : @leaving
       else today&.fetch("on")
       end

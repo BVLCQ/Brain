@@ -34,6 +34,15 @@ module PackageFixtures
     @packages.join(name)
   end
 
+  # A sound package with a network of its own (P7-03b), its key for the first host.
+  HOSTS = %w[ api.forno-demo.example fotos.forno-demo.example ].freeze
+  def write_connected(name = "pedidos_demo", hosts: HOSTS, credential: hosts.first, **manifest)
+    write_package(name, skill: nil, manifest: { "egress" => hosts, "credential" => credential, "declarative" => {}, **manifest.stringify_keys }.compact)
+  end
+
+  # What only he does, on the page.
+  def in_person(&) = Current.set(presence: "owner", via: "ui", &)
+
   # The bakery's orders as records: one type with every kind of field, states, what Brain works out, and a command for each act.
   RECORDS = { "pedido" => { "prefix" => "PED", "schema_version" => 1, "title" => "cliente", "fields" => {
     "cliente" => { "type" => "text", "required" => true, "max" => 80 }, "recado" => { "type" => "text" }, "paes" => { "type" => "integer", "min" => 1, "max" => 500 },

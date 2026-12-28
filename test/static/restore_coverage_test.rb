@@ -6,7 +6,8 @@ class RestoreCoverageTest < ActiveSupport::TestCase
   PLAN = Backup::Restore::Plan
 
   # The kind of opening (Backup::Restore::Side#openings) each event changes. By its start: every event of that record.
-  OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_removed extension_skills_accepted ].index_with("extension"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
+  OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_removed extension_skills_accepted ].index_with("extension"),
+    **%w[ extension_egress_ extension_credential_ ].index_with("network"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze
   # Those that open nothing: a record's, how the app looks, and Brain's own work. A watched link's source is the opening.
@@ -64,6 +65,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
       @kinds ||= begin
         DoorSetting.find_or_create_by!(door: "exports").then { Approval.create!(approvable: it, presence: "owner", via: "ui") }
         Extension.find_or_create_by!(name: "hindsight") { it.version = "1.0.0" }.update!(enabled: true)
+        acting_as(:owner) { Extension.find_by!(name: "hindsight").send(:track_event, :egress_allowed, particulars: { declaration: "cobertura" }) }
         Source.create!(kind: "slack", key: "cobertura", window: "7d")
         Repository.create!(path: "/srv/cobertura-demo")
         AccessToken.create!(name: "agente-demo", scopes: %w[ read ])

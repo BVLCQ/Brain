@@ -74,6 +74,54 @@ class Backup::Restore::PackagesTest < ActiveSupport::TestCase
     assert Extension.find_by!(name: "pedidos_demo").enabled
   end
 
+  # The database refuses the keys that were to stay: nothing of the copy's network is left, the day he turns the extension on again either.
+  test "closes a network it cannot leave as it was, its yes and its key with it" do
+    extension = -> { Extension.find_by!(name: "pedidos_demo") }
+    write_connected
+    read_packages
+    turn_on_package
+    in_person { extension.call.allow_network }
+    leaving = another_brain { in_person { extension.call.give_key("chave-de-hoje") } }
+    in_person { extension.call.give_key("chave-da-copia") }
+    ApplicationRecord.connection.execute("CREATE TRIGGER sem_espaco BEFORE INSERT ON credentials BEGIN SELECT RAISE(ABORT, 'sem espaço'); END")
+    assert_error_reported(ActiveRecord::StatementInvalid) { Backup::Restore::Closing.settle(switched_from(leaving)) }
+
+    assert_equal [ false, "asked", 0 ], [ extension.call.enabled, extension.call.network_state, Credential.count ]
+    turn_on_package
+    HostNames.leads = PackageFixtures::HOSTS.index_with(HostNames::PUBLIC)
+    assert_equal :network_unasked, assert_raises(Outbound::Refused) { Outbound.request("extension.pedidos_demo", "https://#{PackageFixtures::HOSTS.first}/", payload_class: "none") }.reason
+  end
+
+  # An extension's own network (P7-03b) is open after a restore only when it is in both, to the same hosts, and its key is never the copy's: one from
+  # before he opened it has none, and he is told that the network goes off.
+  test "keeps an extension's network and its key as they are here, and opens none the copy had" do
+    extension = -> { Extension.find_by!(name: "pedidos_demo") }
+    allow = ->(key) { in_person { extension.call.allow_network; extension.call.give_key(key) } }
+    copied = { "open" => -> { allow.call("chave-da-copia") }, "closed" => -> { allow.call("chave-da-copia"); acting_as(:owner) { extension.call.close_network } }, "never" => -> { } }
+    here = { "as it was" => [ -> { allow.call("chave-de-hoje") }, "chave-de-hoje" ], "closed" => [ -> { allow.call("chave-de-hoje"); acting_as(:owner) { extension.call.close_network } }, "chave-de-hoje" ],
+      "with no key" => [ -> { allow.call("x"); acting_as(:owner) { extension.call.take_key } }, nil ], "never" => [ -> { }, nil ],
+      "gone" => [ -> { allow.call("x"); acting_as(:owner) { extension.call.remove } }, nil ],
+      "to other hosts" => [ -> { write_connected(hosts: PackageFixtures::HOSTS.first(1)); read_packages; allow.call("chave-de-hoje") }, "chave-de-hoje" ] }
+
+    copied.keys.product(here.keys).each do |copy, today|
+      ApplicationRecord.transaction(requires_new: true) do
+        write_connected
+        read_packages
+        turn_on_package
+        leaving = another_brain(&here.fetch(today).first)
+        write_connected
+        read_packages
+        copied.fetch(copy).call
+        Backup::Restore::Closing.settle(switched_from(leaving))
+
+        opens = copy == "open" && [ "as it was", "with no key" ].include?(today)
+        key = here.fetch(today).last unless copy == "never"
+        assert_equal [ opens, key ], [ extension.call.network_allowed?, Credential.of_extension("pedidos_demo").first&.value ], "the copy's #{copy}, today's #{today}"
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   test "keeps the package that is there now, on as it was, and whatever else has the name" do
     write_package
     write_package("agenda_demo")

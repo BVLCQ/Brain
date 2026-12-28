@@ -53,7 +53,7 @@ module Brain
       UNATTENDED = { [ "focus", "focus" ] => %w[ remove_closed ] }.freeze
 
       FIELDS = %w[ name version requires_brain title summary category requires enhances requires_capability capabilities
-        exports reads records doors routines egress outbound ].freeze
+        exports reads records doors routines egress credential outbound ].freeze
 
       attr_reader(*FIELDS)
 
@@ -99,11 +99,16 @@ module Brain
         @records = read("records", []) { list_of?(it, KEY) && it.uniq.size == it.size }
         @doors = read("doors", {}) { doors?(it) }
         @routines = read("routines", []) { routines?(it) }
-        @egress = read("egress", []) { list_of?(it, HOST) }
+        @egress = read("egress", []) { list_of?(it, HOST) && it.uniq.size == it.size }
+        @credential = read("credential", nil) { it.nil? || egress.include?(it) }
         @outbound = read("outbound", []) { outbound_purposes?(it) }
 
         freeze
       end
+
+      # The purposes it may call out for: those of the Core's it lists, and its own when it declares a host.
+      def purposes = egress.any? ? outbound | [ own_purpose ] : outbound
+      def own_purpose = "extension.#{name}"
 
       private
         def read(field, default = :required)

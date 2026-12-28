@@ -20,6 +20,8 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
       names: { given: "a porta Exportações para o Drive", gone: "a porta forno_alerta" } },
     "extension" => { given: -> { extension "processes" }, gone: -> { extension "padaria_antiga", kind: "native_local" }, spoilt: -> { extension "processes"; sql "UPDATE extensions SET saved_state = '{' WHERE name = 'processes'" },
       names: { given: "a extensão Processos", gone: "a extensão padaria_antiga" } },
+    "network" => { given: -> { network "processes" }, gone: -> { network "padaria_antiga", kind: "native_local" }, spoilt: -> { network "processes"; said_again "'{'" },
+      names: { given: "a rede da extensão Processos", gone: "a rede da extensão padaria_antiga" } },
     "source" => { given: -> { Source.create!(kind: "slack", key: "forno", window: "7d") }, gone: -> { source_of "jornal" }, spoilt: -> { Source.create!(kind: "slack", key: "forno", window: "7d"); sql "UPDATE sources SET read_tools = '{', \"window\" = 'sempre' WHERE \"key\" = 'forno'" },
       names: { given: "a fonte forno", gone: "a fonte forno" } },
     "repository" => { given: -> { Repository.create!(path: "/srv/receitas-demo") }, gone: -> { Repository.create!(path: "/srv/nao/existe/mais/receitas-demo") }, spoilt: -> { Repository.create!(path: "/srv/x"); sql "UPDATE repositories SET path = CAST(x'2f7372762fff' AS TEXT) WHERE path = '/srv/x'" },
@@ -134,6 +136,20 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
     end
 
     def on_in(side) = side.openings.select { |key, row| row["on"] && Backup::Restore::Openings::ALWAYS.exclude?(key) }.keys
+
+    # His yes to an extension's own hosts, with its key.
+    def network(name, **)
+      extension(name, **)
+      Credential.create!(key: "extension.#{name}.api.forno-demo.example", value: "chave-demo")
+      Event.create!(action: Extension::Network::YES, eventable: Extension.find_by!(name:), prov: "declarado", source: "painel", occurred_on: Current.today, presence: "owner", actor_kind: "owner",
+        particulars: { extension: name, declaration: "a" * 64 })
+    end
+
+    # The last event once more, with other particulars: an event is never changed.
+    def said_again(particulars)
+      columns = Event.column_names - %w[ id particulars ]
+      sql "INSERT INTO events (#{columns.join(", ")}, particulars) SELECT #{columns.join(", ")}, #{particulars} FROM events ORDER BY id DESC LIMIT 1"
+    end
 
     def in_a_brain(fill)
       with_the_files_as_they_are do

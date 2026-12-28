@@ -64,6 +64,7 @@ pt-BR:
       auto_sync: "o Auto-sync"
       developer_mode: "o modo desenvolvedor"
       extension: "a extensão %{name}"
+      network: "a rede da extensão %{name}"
       memory_setup: "a memória, com os provedores e as chaves dela"
       source: "a fonte %{name}"
       repository: "o repositório %{name}"

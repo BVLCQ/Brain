@@ -71,11 +71,21 @@ class Backup::Restore::Closing
         when "memory_setup" then [ MemorySetup.all, Credential.where("key LIKE 'memory.%'") ].each(&:delete_all)
         when "door" then named.(DoorSetting.all, &:door).each { it.update_columns(enabled: false) }
         when "extension" then named.(Extension.all, &:name).each { it.update_columns(enabled: false) }
+        when "network" then shut_network name
         when "source" then named.(Source.all) { "#{it.kind}/#{it.key}" }.each { it.update_columns(enabled: false) }
         when "repository" then named.(Repository.all) { Backup::Restore::Side.mark_of(it.path) }.each(&:delete)
         when "agent" then AccessToken.active.each { it.update_columns(revoked_at: Time.current) if name.in?([ it.harness&.slug, "/#{it.name.scrub}" ]) }
         when "approval" then named.(Approval.active, &:created_at_before_type_cast).each { it.update_columns(withdrawn_at: Time.current) }
         end
+      end
+
+      # The copy's yes is an event, still in force the day he turns the extension on again: it is taken back by one more, on the row
+      # alone, as nothing of the record can be counted on here.
+      def shut_network(name)
+        Credential.of_extension(name).delete_all
+        ids = Extension.pluck(:id, :name).filter_map { |id, said| id if said.to_s.scrub == name }
+        ids.each { record "extension_egress_closed", { extension: name }, type: Extension.name, id: it }
+        shut "extension", name
       end
 
       # A kind with no settings is written only to close it.
@@ -89,6 +99,7 @@ class Backup::Restore::Closing
         when "memory_setup" then MemorySetup.current.keep(chosen.except("keys"), keys: leaving.memory_keys, source:)
         when "door" then DoorSetting.find_by!(door: name).keep(on:, consent: chosen["consent"], source:)
         when "extension" then turn_off name
+        when "network" then Extension.find_by!(name:).keep_network(on:, keys: leaving&.extension_keys.to_h, source:)
         when "source" then Source.find_by!(**%i[ kind key ].zip(name.split("/", 2)).to_h).keep(enabled: on, **chosen.symbolize_keys, source:)
         when "repository" then Repository.find { Backup::Restore::Side.mark_of(it.path) == name }.remove(source:)
         when "agent" then revoke Backup::Restore::Side.live.openings.dig(key, "tokens") - chosen["tokens"]
@@ -107,9 +118,12 @@ class Backup::Restore::Closing
 
       def tell(state, openings, unread:, shut:)
         off = { (unread ? :unread : :stays_off) => openings.stays_off.merge(openings.named(shut)), goes_off: openings.goes_off, apart: openings.sources_apart, reconnect: openings.reconnect }
-        Event.create! action: ACTION, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
-          presence: "system", actor_kind: "system", particulars: { restore: state["id"], **off, kept: openings.kept.keys, any: off.values.any?(&:any?),
-            words: openings.words, left: Backup::Restore::Side.live.openings.transform_values { Backup::Restore::Side.mark_of(it) } }
+        record ACTION, { restore: state["id"], **off, kept: openings.kept.keys, any: off.values.any?(&:any?),
+          words: openings.words, left: Backup::Restore::Side.live.openings.transform_values { Backup::Restore::Side.mark_of(it) } }, type: Backup::Restore.name
+      end
+
+      def record(action, particulars, type:, id: nil)
+        Event.create! action:, particulars:, eventable_type: type, eventable_id: id, prov: "sistema", source: "painel", occurred_on: Current.today, presence: "system", actor_kind: "system"
       end
   end
 end

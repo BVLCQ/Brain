@@ -64,7 +64,7 @@ class Backup::Restore::Side
 
   # In the order they are written: the folder of the copies before the consent to it.
   def openings
-    @openings ||= { **settings, **doors, **extensions, **sources, **repositories, **agents, **rules, **approvals }
+    @openings ||= { **settings, **doors, **extensions, **networks, **sources, **repositories, **agents, **rules, **approvals }
   end
 
   # The name of each one whose key does not say it.
@@ -75,6 +75,9 @@ class Backup::Restore::Side
 
   # Memory's keys as they are stored, encrypted: they go with its settings, so no key ever meets another provider.
   def memory_keys = @memory_keys ||= rows("SELECT key, value FROM credentials WHERE key LIKE 'memory.%'").to_h(&:values)
+
+  # The extensions' own, stored the same way: each goes with his yes to that extension's hosts.
+  def extension_keys = @extension_keys ||= rows("SELECT key, value FROM credentials WHERE key LIKE 'extension.%'").to_h(&:values)
 
   # What the last restore that went live here wrote (Closing), or nil.
   def last_closing
@@ -88,7 +91,7 @@ class Backup::Restore::Side
   end
 
   # Read whole while its file is open.
-  def remember = tap { [ openings, names, memory_keys, last_closing, chose_backup? ] }
+  def remember = tap { [ openings, names, memory_keys, extension_keys, last_closing, chose_backup? ] }
 
   protected
     def last_event = @last_event ||= rows("SELECT COALESCE(MAX(id), 0) AS id FROM events").first.to_h["id"].to_i
@@ -133,6 +136,15 @@ class Backup::Restore::Side
     end
 
     def extensions = @extensions ||= rows("SELECT * FROM extensions").to_h { [ "extension:#{it["name"]}", switch(it) ] }
+
+    # His yes to an extension's own hosts, by its last word (Extension::Network), with the marks of its keys.
+    def networks
+      rows("SELECT extensions.name, events.action, events.particulars FROM extensions JOIN events ON events.id =
+        (SELECT MAX(said.id) FROM events AS said WHERE said.eventable_type = 'Extension' AND said.eventable_id = extensions.id AND said.action IN (?))", Extension::Network::SAID).to_h do |row|
+        keys = extension_keys.select { |key, _| key.start_with?("extension.#{row["name"]}.") }
+        [ "network:#{row["name"]}", { "on" => row["action"] == Extension::Network::YES, "declaration" => bag(row["particulars"])["declaration"], "keys" => keys.transform_values { self.class.mark_of(it) } } ]
+      end
+    end
 
     def sources
       rows("SELECT * FROM sources").to_h { [ "source:#{it["kind"]}/#{it["key"]}", switch(it, target: it["target"], window: it["window"], read_tools: bag(it["read_tools"], Array)) ] }

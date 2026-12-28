@@ -80,9 +80,7 @@ module MemorySetup::Configurable
       before = summary
       update!(chosen)
       Credential.where("key LIKE 'memory.%'").delete_all
-      keys.each do |key, value|
-        self.class.connection.execute(self.class.sanitize_sql([ "INSERT INTO credentials (key, value, created_at, updated_at) VALUES (?, ?, ?, ?)", key, value, Time.current, Time.current ]))
-      end
+      Credential.insert_stored(keys)
       track_event :changed, source:, particulars: { before:, after: summary }
     end
 

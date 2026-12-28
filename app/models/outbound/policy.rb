@@ -22,8 +22,12 @@
 #   over `https` only. There is no setting: the owner starts the install, an owner act (B-04), and each file is checked
 #   against its pin before anything runs it; no redirect reaches any other host;
 #
-# Every other purpose (`extensions.catalog`, `extension.<name>`) has no setting yet, so it stays closed until the task
-# that builds its flow adds its rule here.
+# - `extension.<name>` (P7-03b, R4): the extension on, the owner's typed yes to its declaration as it is now, and a host that
+#   declaration has, over `https` on its own port. This machine is no way round it. What the name leads to is judged after
+#   (Outbound::Address);
+#
+# Every other purpose (`extensions.catalog`) has no setting yet, so it stays closed until the task that builds its flow adds its
+# rule here.
 class Outbound::Policy
   MEMORY_SLOTS = {
     "memory.llm" => "llm", "memory.embeddings" => "embeddings", "memory.reranker" => "reranker",
@@ -47,6 +51,8 @@ class Outbound::Policy
   def refusal_for(purpose, destination)
     if Rails.configuration.x.demo
       :demo
+    elsif Outbound::EXTENSION_PURPOSE.match?(purpose)
+      extension_refusal(purpose, destination)
     elsif destination.local? && INSTALLS.include?(purpose)
       # An installer never comes from this machine: a redirect to loopback is refused.
       :purpose_off
@@ -76,6 +82,17 @@ class Outbound::Policy
   end
 
   private
+    def extension_refusal(purpose, destination)
+      extension = Extension.on.find_by(name: purpose.delete_prefix("extension."))
+      network = extension&.network
+
+      if network.nil? then :purpose_off
+      elsif destination.uri.scheme != "https" || destination.uri.port != URI::HTTPS.default_port then :https_alone
+      elsif network[:hosts].exclude?(destination.host) then :host_undeclared
+      elsif !extension.network_allowed? then extension.native? ? :native_unasked : :network_unasked
+      end
+    end
+
     def slot_open?(slot)
       MemorySetup::SLOT_MODES[slot].include?(memory_setup.mode) && memory_setup.consents[slot].present?
     end
