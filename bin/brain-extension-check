@@ -1,0 +1,35 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# A package's judge, in a process of its own (spec/11 §10): `brain extensions validate` and `preview` run it, never a person.
+#
+#   brain-extension-check <package folder> <answer file> [<folder for a copy>]
+#
+# It loads this release with no data folder, no database and no package but the one asked of, which it reads and never runs. The answer
+# is a JSON file. The copy is made of the texts that were judged, never of the folder again.
+
+require "json"
+require "fileutils"
+
+path, answer, copy = ARGV
+abort "brain-extension-check: a package folder and an answer file" unless path && answer
+
+ENV["BRAIN_CORE_ONLY"] = "1"
+require_relative "../config/environment"
+
+verdict = Brain::Extensions::Declarative::Check.call(path)
+package = verdict.package
+if copy && verdict.ok?
+  package.files.each do |file, text|
+    to = File.join(copy, package.name, file)
+    FileUtils.mkdir_p(File.dirname(to), mode: 0o700)
+    File.write(to, text, perm: 0o600)
+  end
+end
+
+about = if verdict.ok?
+  manifest = package.manifest
+  { "name" => package.name, "title" => manifest.title, "version" => manifest.version, "digest" => package.digest, "page" => ("/#{package.address}" if package.screens),
+    "asks" => (Extension::Permissions.new([ manifest ]).lines if verdict.missing.empty?), "commands" => package.commands.map(&:key), "missing" => verdict.missing, "litter" => verdict.litter }.compact
+end
+File.write(answer, JSON.generate({ "ok" => verdict.ok?, "refusal" => verdict.refusal, "package" => about }.compact), perm: 0o600)

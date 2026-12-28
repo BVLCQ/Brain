@@ -298,6 +298,17 @@ StandardError` does not catch.
 45. **An entry is written by the validator, and the merge trusts no earlier job** (P7-05; N-04, R2, R3). The file must be what the validator writes of the pinned commit, so what a person reads before installing is never typed. The workflow that merges
     judges the commit again with `main`'s code, since the author can change the first job. The entry's author is a GitHub account's number, and its repository that account's own.
     - *Fallback:* accept organizations' repositories, by a file in them that names the account.
+52. **`validate` asks the start's reader first, then the catalog's rules** (P7-04; N-03, R2, R12, R13). The folder is judged alone, with only what ships with Brain beside it, by the code that loads a package at every start; then by the rules the public
+    catalog adds (`Declarative::Publishable`): private text, characters nobody sees in any file, a summary, the shape of a version, names that read as an official's. A package kept local is held to them too, so the answer does not change on the day he publishes it.
+    What it cannot know is said beside the answer: an extension it needs that does not ship with Brain, and a file manager's files, which Brain passes over and the catalog refuses.
+    - *Fallback:* a flag that asks for the catalog's rules, with a local package held to the start's alone.
+53. **It judges in a process of its own, with no data folder** (P7-04; R1, R9). The process gets no variable of the terminal's but where Ruby's libraries are, an empty data folder that goes with it, and `BRAIN_CORE_ONLY`. So it needs no Brain running, and nothing of the owner's is in its reach.
+    - *Fallback:* ask the Brain that is running, by the API.
+54. **A preview is the demo of P-17 with one more step** (P7-04; P-17, spec/08 §4). The texts that were judged are copied into the demo's folder, never the folder again, and are turned on there as the owner would: whoever asked for the preview is who sees it. It is the one package a
+    demo turns on, a demo reads packages only then, and it still reaches no host. The command holds the demo's standard input, so the demo ends with it, killed or not.
+    - *Fallback:* a demo opened from the page, which outlives the command that asked for it.
+55. **He hands the request to his agent; Brain starts none** (P7-04; the pick A of `ext-criar`, R9). A run of Brain's has no shell and no files, and a package is files. So the page writes the request and copies it, and the agent he talks to has the skill.
+    - *Fallback:* a run with a folder of its own to write in.
 
 ## Consequences
 

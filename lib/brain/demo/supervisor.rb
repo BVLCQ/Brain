@@ -20,6 +20,8 @@ module Brain
       LIFETIME = 4 * 60 * 60
       # Each step's Rails command, and the most seconds it gets.
       STEPS = { "keys" => "brain:install:credentials", "database" => "db:prepare", "content" => "demo:reset" }.freeze
+      # The one more of a preview.
+      PREVIEW = { "package" => "extensions:preview" }.freeze
       STEP_TIME = 300
       START_TIME = 120
       STOP_TIME = 15
@@ -55,7 +57,7 @@ module Brain
         def prepared?
           [ @folder.data, @folder.home, @folder.scratch ].each { it.mkdir(0o700) }
           Environment.lay_out_programs(@folder)
-          STEPS.each { |step, task| run(step, task) }
+          (@folder.previewed ? { **STEPS, **PREVIEW } : STEPS).each { |step, task| run(step, task) }
           serve
           true
         rescue Failed, SystemCallError => error

@@ -498,7 +498,7 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
         earlier_release "slack" => "o slack de antes"
         File.write(File.join(folder, "SKILL.md"), "o SKILL de antes") # Brain's own, of that release
         rewrite_manifest("SKILL.md" => "o SKILL de antes")
-        File.delete(*Dir.glob(File.join(folder, "{prompts,templates}/**/*.md")).reject { it.end_with?("slack.md") })
+        File.delete(*Dir.glob(File.join(folder, "{prompts,templates,guides}/**/*.md")).reject { it.end_with?("slack.md") })
 
         cut_after(writes, official: official("slack", "google"))
         install("claude", official: then_on)
@@ -882,6 +882,6 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     end
 
     def expected_files
-      [ "SKILL.md", *Brain::SkillPack.prompts.map { "prompts/#{it.name}.md" }, *%w[ reuniao documento nota conector ].map { "templates/extraction/#{it}.md" } ]
+      [ "SKILL.md", "guides/extensions.md", *Brain::SkillPack.prompts.map { "prompts/#{it.name}.md" }, *%w[ reuniao documento nota conector ].map { "templates/extraction/#{it}.md" } ]
     end
 end

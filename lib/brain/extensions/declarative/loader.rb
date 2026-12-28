@@ -11,8 +11,9 @@ module Brain
         FOLDER_NAME = "pasta-de-pacotes"
 
         # `pins` answers the fingerprint each package was admitted with, by name; one with none is taken as it is.
-        # `known` answers whether he has a package already, with these very texts (Package.read).
-        def initialize(registry, root, pins: -> { {} }, known: ->(_package) { false })
+        # `known` answers whether he has a package already, with these very texts (Package.read). `only` is one folder, read alone.
+        def initialize(registry, root, pins: -> { {} }, known: ->(_package) { false }, only: nil)
+          @only = only
           @registry = registry
           @pins = pins
           @known = known
@@ -38,7 +39,7 @@ module Brain
             package
           end
 
-          def folders = attempt { Declarative.folders(@root) } || []
+          def folders = @only ? [ @only ] : attempt { Declarative.folders(@root) } || []
 
           # What the block answers, or nil when it fails, whatever way: a stack that ends is no StandardError. What runs
           # once it failed has the same bad input in hand, so `leave_out` takes any bytes. No `folder` is the packages' own.

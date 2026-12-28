@@ -38,6 +38,16 @@ class DemoContent
       new.create
     end
 
+    # The package a preview is of, on, in the demo's own folder and nowhere else. Who asked for the preview is the one who sees it, so
+    # its skills and what it reads are taken as read.
+    def preview
+      raise Brain::Error::Usage, "a preview is of a demo's own folder" unless throwaway? && (folder = Demo.previewed)
+
+      name = folder.basename.to_s
+      Brain::Extensions::Declarative.install(folder)
+      Current.set(presence: "owner", via: "ui") { Extension.turn_on(name, skills: Extension::Activation.new(name).skills.map(&:token), reads: Extension::Reads.tokens(name)) }
+    end
+
     # How many rows each table holds: what `demo:reset` prints, and what running it twice must leave the same.
     def counts
       connection = ActiveRecord::Base.connection

@@ -31,8 +31,10 @@ module Brain
       def supervisor(folder) = passed.merge("HOME" => folder.home.to_s, "TMPDIR" => folder.scratch.to_s)
 
       def rails(folder, port: nil)
-        environment = supervisor(folder).merge("RAILS_ENV" => "production", "BRAIN_DEMO" => "1", "BRAIN_CORE_ONLY" => "1", "PATH" => folder.programs.to_s,
+        environment = supervisor(folder).merge("RAILS_ENV" => "production", "BRAIN_DEMO" => "1", "PATH" => folder.programs.to_s,
           "BRAIN_DATA_DIR" => folder.data.to_s, "BOOTSNAP_CACHE_DIR" => folder.scratch.join("cache").to_s)
+        # Only a preview reads packages, and its data folder has the one it was given.
+        environment["BRAIN_CORE_ONLY"] = "1" unless folder.previewed
         return environment unless port
 
         environment.merge("PORT" => port.to_s, "BINDING" => "127.0.0.1", "PIDFILE" => folder.scratch.join("server.pid").to_s,

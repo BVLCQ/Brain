@@ -5,6 +5,8 @@
 #
 #   brain-demo supervise <folder>                    the whole life of one demo, in the folder Brain made for it, whose lock
 #                                                    it holds on descriptor 3 (Brain::Demo::Supervisor)
+#   brain-demo preview <folder>                      the same, of one that ends too when its standard input does: the preview of an
+#                                                    extension, whose command holds the other end (Brain::Cli::ExtensionKit)
 #   brain-demo rails <command>                       one of the demo's own programs, on the supervisor's leash
 #   brain-demo sweep <temporary folder> <whose>      deletes what this Brain's demos left when they were cut short
 #
@@ -28,7 +30,7 @@ end
 
 mode, *arguments = ARGV
 case mode
-when "supervise"
+when "supervise", "preview"
   require "net/http"
   require "rbconfig"
   # The app's own look at a port, without the app.
@@ -41,6 +43,13 @@ when "supervise"
   lock = IO.for_fd(Brain::Demo::Leash::LOCK_FD, autoclose: false)
   lock.close_on_exec = true
   sweep.call(folder.path.dirname, folder.path.basename.to_s.split("-")[2], but: folder.path)
+
+  if mode == "preview"
+    Thread.new do
+      $stdin.read
+      folder.ask_to_close
+    end
+  end
 
   up = lambda do |port|
     Net::HTTP.start("127.0.0.1", port, open_timeout: 3, read_timeout: 5) { it.get("/up") }.is_a?(Net::HTTPSuccess)
@@ -55,5 +64,5 @@ when "rails"
 when "sweep"
   sweep.call(*arguments.first(2))
 else
-  abort "brain-demo: supervise, rails or sweep"
+  abort "brain-demo: supervise, preview, rails or sweep"
 end

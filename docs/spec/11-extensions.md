@@ -692,7 +692,7 @@ Official extensions ship in the release and update with it.
 - **Admission, with no approval step:**
   1. The pull request changes exactly one `catalog/<name>.yaml`, whose author opened it.
   2. A job with no secrets (`pull_request`, never `pull_request_target`) fetches the pinned commit and judges the package by the rules
-     that need no Brain. `brain extensions validate` joins it when P7-04 ships it; until then the rest is judged by each Brain at load.
+     that need no Brain. `brain extensions validate` (§10) holds those rules and the rest; until the job runs it, the rest is judged by each Brain at load.
   3. When it is green, a second workflow, with `main`'s own code, judges the same commit again and merges that commit alone.
   4. A pin bump is a new pull request through the same check, with a higher version.
 - **What Brain reads** (`Extension::Catalog`, through the `Outbound` purpose `extensions.catalog`): `removed.yaml` on `main`, and
@@ -720,12 +720,27 @@ Official extensions ship in the release and update with it.
 
 ## 10. The agent kit
 
-- The `brain-extension` skill, shipped as an MCP prompt and an installable skill, explains the format, and the layout
-  rules every page follows: the Core's page header and its one page width (P-19), which the skeleton's page uses.
-- `brain extensions new <name>` writes the skeleton; `brain extensions validate <path>` runs the catalog's checks
-  locally; `brain extensions preview <path>` loads it into a throwaway instance with the bakery demo.
-- Publishing is optional: the agent opens the pull request on `brain-extensions`, and it merges when validation is
-  green.
+Built by P7-04 ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030-the-declarative-package.md) items 52 to 55).
+
+- **The skill `brain-extension`** (`app/mcp/prompts/brain-extension.md`) is a prompt of `/mcp` and a file of the installed skill, as every
+  other (F-07). It says how to go from what the owner described to a package: agree, skeleton, files, validate, preview, hand over. It
+  names no command line: those are the guide's.
+- **The author's guide** (`app/mcp/resources/guides/extensions.md`) is the resource `brain://guides/extensions` and the installed skill's
+  `guides/extensions.md`. It has the whole format, every word of each closed list, the limits, the three commands and the one page width
+  (P-19): the page fills Brain's column and there is no width to set. `ExtensionsGuideTest` builds its example and holds its lists to the
+  readers', so whoever changes a reader changes the guide.
+- **`brain extensions new <name> [--in <folder>]`** writes the skeleton (`lib/brain/extension_skeleton/`): a list, a detail and a form of
+  one type of record, sound as it is. It writes over nothing.
+- **`brain extensions validate <folder>`** says the first problem, with its file and place, or what the package is: name, version, digest,
+  page, commands, what it asks for, what it needs that does not ship with Brain. It is the reader of every start (§7), then the catalog's
+  own rules (§9). Nothing of the folder runs, and no Brain has to be running.
+- **`brain extensions preview <folder>`** validates and opens the demo of [`08`](08-install-and-operations.md) §4 with the package on, on
+  a free loopback port. It answers with a link that signs in once, and another each time one is used, and stays until it is ended; the
+  demo and its folder go with it, also when it is killed.
+- **Configurações › Extensões › Criar com seu agente** (`/configuracoes/extensoes/criar`, `n` on Extensões; the owner's pick A of
+  `ext-criar`) has the four steps and the request, to change and copy (`c`). The page follows the agent's draft from P7-06d on.
+- Publishing is optional and the owner's to decide: the agent opens the pull request on `brain-extensions` when he asks, and it merges
+  when validation is green.
 
 ## 11. Tests
 

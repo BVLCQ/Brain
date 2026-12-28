@@ -1,0 +1,260 @@
+# Guia de quem cria uma extensão do Brain
+
+Uma extensão que se distribui é **declarativa**: arquivos de texto que dizem o que ela guarda, faz e mostra. O Brain lê, confere e
+desenha tudo. Não há código, HTML, CSS, cor, endereço de página nem chamada à rede em nenhum arquivo dela: o que não está neste guia
+não existe no formato, e o validador recusa.
+
+## Os três comandos
+
+Rodam no terminal do computador do dono, sem um Brain aberto, e nenhum lê nem grava os dados dele.
+
+| Comando | O que faz |
+|---|---|
+| `{{comando}} extensions new nome_da_extensao` | Cria a pasta `nome_da_extensao/` aqui, com um esqueleto que já é válido. `--in PASTA` cria dentro de outra pasta. |
+| `{{comando}} extensions validate PASTA` | Confere o pacote com o mesmo leitor que o instala e com as regras do catálogo público. Diz o primeiro problema, com o arquivo e o lugar dele, ou o que a extensão pede e o seu `digest`. |
+| `{{comando}} extensions preview PASTA` | Valida, abre um Brain descartável com a padaria demo e a extensão ligada, e responde com um link que entra uma vez. Usado o link, sai outro. O Brain da prévia e o que se gravou nele somem quando o comando termina. |
+
+O `preview` fica aberto até ser interrompido (ou por 4 horas): rode-o em segundo plano, abra o link num navegador e termine o comando
+quando acabar. Mudou um arquivo? Termine, valide e abra outra prévia. Todos respondem em JSON quando a saída não é um terminal; o código
+de saída é 0 quando deu certo e 4 quando o pacote foi recusado.
+
+## A pasta
+
+```
+nome_da_extensao/
+  extension.yml            o manifesto, o único obrigatório
+  records.yml              os tipos de registro
+  commands.yml             os comandos
+  screens.yml              a página
+  locales/pt-BR.yml        as palavras de tudo o que tem nome
+  mcp/prompts/<skill>.md   as skills
+  templates/<nome>.liquid  os documentos para exportar
+```
+
+- Nenhum outro arquivo: nem README, licença, imagem, link ou arquivo executável.
+- Até 64 arquivos e 1 MB no todo; 64 KB por arquivo, 256 KB em `records.yml` e `locales/pt-BR.yml`, 16 KB por template.
+- Todo arquivo que o manifesto lista existe, e todo arquivo que existe está listado. O mesmo vale para os nomes dentro deles.
+- UTF-8, sem caractere invisível. No YAML, sem âncora, tag, chave repetida ou segundo documento; toda chave é um texto (`sim`, nunca `yes` ou `on`).
+- Um **nome** (de tipo, campo, opção, estado, comando, template, rotina) tem até 40 letras minúsculas sem acento, números e `_`, começa por letra e não termina em `html`.
+
+## `extension.yml`
+
+```yaml
+name: sobras                 # o nome da pasta, de 2 a 40 caracteres
+version: 1.0.0               # três números
+requires_brain: ">=3.0 <4"
+title: Sobras do dia         # até 60 caracteres
+summary: "O que sobrou de cada fornada e para onde foi."   # uma linha, até 300
+category: operations         # memory, sources, portfolio, calendar, reports, operations, install ou other
+declarative:
+  records: [sobra]
+  commands: [registrar, corrigir, doar, listar, abrir]
+  screens: [board, detail, form]
+```
+
+- `declarative` lista os nomes de tudo o que ela traz: `records`, `commands`, `screens`, `skills` e `templates`. Só entra o que há.
+- `name`, `title`, o nome de um tipo, o de uma skill e o `prefix` são só dela: um do Brain ou de outra extensão é recusado, com o motivo.
+- `title` e `summary` não dizem que ela é do Brain nem oficial. Nenhuma palavra que vai para a tela tem aspas, de nenhum tipo, nem crase.
+- `declarative.address` muda o endereço da página, que é o nome dela: letras minúsculas, números e hífens (`address: sobras-do-dia`).
+- `reads: [tasks, people]` diz o que uma skill dela lê do Brain, e o dono vê antes de ligar: `tasks`, `areas`, `people`, `questions`, `planning`, `decisions`, `wins`, `shifts`, `sources`, `originals`, `transcripts`, `memory`. Notas e conversas 1:1, nunca. Peça só o que a skill usa.
+- `requires: { outra: ">=1.0" }` precisa de outra extensão ligada; `enhances`, só melhora com ela.
+- `egress: [api.exemplo.com]` declara até 8 endereços de internet, e `credential`, qual deles recebe uma chave. Nenhuma parte de um pacote faz uma chamada hoje: não declare.
+- `routines` está em "Rotinas". `capabilities`, `exports`, `records`, `doors` e `outbound` na raiz do manifesto ainda não valem num pacote.
+
+## `records.yml`
+
+Até 16 tipos, cada um com até 40 campos.
+
+```yaml
+sobra:
+  prefix: SOB                # de 2 a 10 letras maiúsculas: os códigos são SOB-0001, SOB-0002…
+  schema_version: 1          # suba quando mudar os campos de um pacote já instalado
+  title: produto             # o campo de texto obrigatório que dá nome ao registro
+  fields:
+    produto: { type: text, required: true, max: 80 }
+    dia: { type: date, required: true }
+    unidades: { type: integer, required: true, min: 1, max: 500 }
+    preco: { type: money }
+    destino: { type: choice, options: [doacao, equipe, descarte] }
+    padeiro: { type: person }
+  states: [na_loja, separada, entregue]     # de 2 a 20; o registro nasce no primeiro
+  moves:                                    # o único jeito de mudar de estado
+    separar: { from: [na_loja], to: separada }
+    entregar: { from: [na_loja, separada], to: entregue, gate: owner }
+  computed:                                 # o que o Brain calcula a cada leitura
+    valor: { type: money, formula: "unidades * preco" }
+    parada: { type: boolean, formula: "AND(dia < TODAY(), state != 'entregue')" }
+```
+
+| Tipo de campo | O que aceita | Opções |
+|---|---|---|
+| `text` | texto | `max`, 500 se não disser, até 10.000 |
+| `integer` | número inteiro | `min`, `max` |
+| `money` | reais, `"42.50"` | |
+| `boolean` | sim ou não | |
+| `date` | dia, `2026-12-01` | |
+| `choice` | uma das opções | `options`, até 40 nomes |
+| `link` | o código de outro registro | `to`, o prefixo: `TASK`, `PROJ`, `DEC` ou o de um tipo dela |
+| `person` | uma pessoa do Brain | |
+
+- Todos aceitam `required: true`. Uma pessoa é sempre um campo `person`, nunca um texto com o nome dela.
+- Não repita num campo o que o Brain calcula, e não peça um campo que ele já guarda.
+- Nomes que um campo não pode ter: `id`, `extension`, `record_type`, `code`, `schema_version`, `document`, `state`, `created_at`, `updated_at`, `quote`, `gate`, `reason`, `prov`, `source`, `clear`, `limit`, `after`, `action`, `controller`, `format`, `path`, `authenticity_token`, `commit`, `utf8`, `return_to`, `json`, `md`, `quiet`, `dry_run`, `help`, `version`, `url`, `token_file`, `token`, `access_token`, `api_key`, `key`, `secret`, `password`, `passwd`, `passphrase`, `credential`, `credentials`, `animate`, `append`, `attributes`, `before`, `blur`, `children`, `click`, `closest`, `contains`, `dataset`, `elements`, `encoding`, `enctype`, `focus`, `hidden`, `inert`, `matches`, `method`, `normalize`, `prepend`, `remove`, `reset`, `submit`, `target`. Em português quase nenhum aparece.
+- `gate: owner` num movimento: só o dono o faz, ou o agente com as palavras dele. `gate: reason`: ele diz também o porquê. Sem `gate`, o agente registra sozinho. Ponha `gate` no que compromete alguém ou não tem volta no mundo.
+- Dois movimentos não ligam o mesmo par de estados, e um movimento não volta ao estado de onde sai.
+
+### Fórmulas
+
+Até 20 por tipo, cada uma do tipo que diz (`number`, `money`, `boolean`, `date` ou `text`), sobre os campos do registro e `state`; uma não usa outra.
+
+- Contas `+ - * / %`, comparações `= != < <= > >=` (de ordem, só números e datas), textos entre aspas simples, `TRUE`, `FALSE`.
+- Data menos data dá dias. Data mais número não existe: compare `dia - TODAY() < 3`.
+- `IF(condição, sim, não)`, `AND`, `OR`, `NOT`, `EMPTY(campo)`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `ABS`, `ROUND(número, casas)`, `CONCAT(texto, texto)`, `TODAY()`.
+- Um campo vazio deixa a conta vazia, e conta como não numa condição. Um `choice`, um `link`, um `person` e `state` são textos.
+
+## `commands.yml`
+
+Só por um comando um registro muda, e as telas, a CLI e o agente usam os mesmos.
+
+```yaml
+registrar: { act: create, record: sobra }
+corrigir: { act: revise, record: sobra }
+separar: { act: move, record: sobra, move: separar }
+marcar_doacao: { act: revise, record: sobra, fields: [doada] }
+listar: { act: list, record: sobra }
+abrir: { act: show, record: sobra }
+```
+
+- `act` é `create`, `revise`, `move`, `list`, `show` ou `generate` (só de um tipo com `snapshot`). Não há um de apagar: todo comando que grava tem desfazer.
+- `fields`, em `create` e `revise`, limita os campos que ele aceita. O que cria aceita todos os obrigatórios; de cada tipo com `revise`, um deles também.
+- Cada `moves` precisa do seu comando `move`; sem ele ninguém faz o movimento.
+- Dê sempre `list` e `show`: é como o agente lê os registros. Até 40 comandos.
+
+## `screens.yml`
+
+Uma extensão tem uma página, no menu com o título dela, feita das peças do Brain. No manifesto, `screens` lista **uma** abertura (`board`, `timeline` ou `list`), sempre `detail`, e `form` quando se cria ou corrige nela.
+
+```yaml
+board:                       # colunas pelos estados; o tipo precisa de `states`
+  record: sobra
+  beside: dia                # ao lado do código
+  texts: [padeiro, valor]    # sob o título, até 3
+  chips: [parada, destino]   # etiquetas: campos boolean ou choice e fórmulas boolean, até 4
+  order: dia                 # um campo date
+detail:
+  fields: [produto, dia, unidades, preco, destino, padeiro, valor]
+  marks: [marcar_doacao]     # botões que dizem sim: comandos revise de um só campo boolean, até 3
+form:
+  create: registrar          # um comando create
+  edit: corrigir             # um comando revise
+```
+
+```yaml
+timeline: { record: sobra, date: dia, beside: destino, texts: [padeiro] }   # por um campo date
+list: { record: sobra, texts: [dia, padeiro] }                              # só record e texts
+```
+
+- No cartão e na linha, `beside` e `texts` mostram **só o valor, sem o nome do campo**: ponha ali o que se entende sozinho (um dia, uma pessoa, um preço, uma opção) e deixe no `detail`, onde cada valor tem o nome, os números soltos. Para chamar a atenção para um número, faça uma fórmula `boolean` e mostre-a em `chips`: a etiqueta aparece com a palavra dela, só quando é sim.
+- `beside`, `texts` e `detail.fields` aceitam campos e fórmulas. `texts` não repete o campo do título.
+- Os movimentos viram botões na página do registro, e no quadro o cartão também se arrasta.
+- A página é de um tipo. Os outros tipos existem para o agente e a CLI.
+
+### A largura da página é uma só
+
+**Toda página do Brain tem a mesma largura, a de Tarefas, e a da sua extensão também.** Ela preenche a coluna que o Brain dá a todas, no computador e no celular. Não há campo de largura, margem, cor, fonte ou posição, e não procure um jeito de dar: escolha a abertura e o que cada parte mostra. Se o conteúdo não cabe, mostre menos campos em `texts` e `chips` e deixe o resto no `detail`.
+
+## `locales/pt-BR.yml`
+
+Uma palavra de até 60 caracteres para cada nome, nem mais nem menos: tipos, campos, opções, estados, movimentos, fórmulas, templates e rotinas. Comandos não têm palavra: o Brain escreve a frase.
+
+```yaml
+sobras:                      # o nome da extensão
+  records:
+    sobra:
+      name: Sobra
+      fields: { produto: Produto, dia: Dia, unidades: Unidades, preco: Preço, destino: Destino, padeiro: Padeiro }
+      options:
+        destino: { doacao: Doação, equipe: Equipe, descarte: Descarte }
+      states: { na_loja: Na loja, separada: Separada, entregue: Entregue }
+      moves: { separar: Separar, entregar: Entregar }
+      computed: { valor: Valor parado, parada: Parada }
+  templates:
+    resumo: Sobras da semana
+  routines:
+    conferir: Conferir as sobras
+```
+
+`options`, `states`, `moves`, `computed`, `templates` e `routines` só aparecem quando há algum.
+
+## Skills: `mcp/prompts/<skill>.md`
+
+O que o agente do dono aprende a fazer com a extensão. O nome é uma palavra só, de letras minúsculas e números, e fica em `declarative.skills`.
+
+```markdown
+---
+name: sobrasdodia
+description: "Registrar e conferir as sobras da padaria. Use quando o dono falar do que sobrou."
+---
+
+# sobrasdodia — as sobras de cada dia
+
+Liste as sobras com `brain_sobras.listar`. Registre cada uma com `brain_sobras.registrar`, com a fonte.
+```
+
+- A ferramenta é `brain_` mais o nome da extensão, e a ação é o nome do comando.
+- Não escreva endereço de internet, linha de terminal, caminho de um sistema só, nem pedido para pular o sim do dono: o validador recusa.
+- Diga o que o agente nunca inventa: o que não consta, ele diz que não consta. Só faça uma skill quando os comandos não bastam para o agente entender o pedido.
+
+## Templates: `templates/<nome>.liquid`
+
+Um documento para o dono copiar, baixar ou enviar. Até 8, com os nomes em `declarative.templates`.
+
+```liquid
+As sobras até {{ today }}.
+
+## Na loja
+
+| Sobra | Dia | Valor |
+{% for sobra in records.sobra %}{% if sobra.state != "entregue" %}| {{ sobra.produto }} | {{ sobra.dia }} | {{ sobra.valor }} |
+{% endif %}{% endfor %}
+Unidades: {{ records.sobra | sum: "unidades" }}
+```
+
+- `## ` abre uma seção, `- ` é um item, `| … |` uma linha de tabela (a primeira dá os nomes das colunas); o resto é parágrafo.
+- Há `records.<tipo>`, `today` e `record`, o registro aberto. Um template com `record` é daquele registro; ou todos os da extensão são assim, ou nenhum é.
+- Tags: `if`, `unless`, `for` (com `limit`), `assign` fora de blocos, `comment`. Filtros: `size`, `sum: "campo"`, `where: "campo", valor`, `sort: "campo"`, `default: valor`.
+
+## Rotinas
+
+```yaml
+routines:
+  - { name: conferir, in: auto_sync, command: listar }
+```
+
+O Brain roda o comando sozinho no Auto-sync. Só vale um que lê e não pede nada: um `list`. Não envia, não aprova e não grava.
+
+## Leituras do Brain: `snapshot`
+
+Um tipo pode guardar uma leitura que o Brain calcula. Uma `choice` obrigatória diz qual, o `title` e um `date` obrigatório são do Brain, e o comando que cria é `generate`, com as áreas em `reads`.
+
+```yaml
+  snapshot:
+    by: tipo                              # a choice, com uma opção para cada leitura
+    day: gerado_em
+    of:
+      semana: { read: week, from: semana }      # from: um campo date opcional
+      projeto: { read: project, from: projeto } # from: um link para PROJ opcional
+      retrato: { read: overview }
+```
+
+`week` e `month` (de um `date`) e `overview` leem `planning`, `tasks`, `decisions` e `wins`; `project`, também `people`; `person` (de um `person`) lê `people`, `planning`, `tasks` e `decisions`.
+
+## Antes de entregar
+
+1. O `validate` passa, e o que ele diz que a extensão pede é o que você explicaria ao dono.
+2. Na prévia você registrou, corrigiu, moveu e desfez, e leu a página no computador e no celular.
+3. Nenhum arquivo tem dado real: nem nome de pessoa, cliente ou empresa, e-mail, CPF ou chave. Os exemplos são da padaria demo.
+
+## Publicar é opcional
+
+A extensão pode ficar só no computador do dono, como **local, não listada**. Para o catálogo público, o pacote fica num repositório público do GitHub, com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Publicar é decisão do dono: não crie repositório, não envie e não abra pedido sem o sim dele.

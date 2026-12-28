@@ -3252,6 +3252,17 @@
       "description": "O backup do Brain: agora é a tela Configurações › Backup."
     },
     {
+      "name": "brain-extension",
+      "description": "Criar uma extensão do Brain a partir do que o dono descreveu: um tipo de registro novo, com a página, os comandos e as palavras dele. Use quando ele pedir uma extensão, um plugin ou um jeito novo de acompanhar algo no Brain.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "O que a extensão deve fazer, nas palavras do dono.",
+          "required": false
+        }
+      ]
+    },
+    {
       "name": "brief",
       "description": "O dia do dono numa olhada: o que vence hoje, o que está atrasado, os próximos 3 dias, o goal em foco e o que espera por ele. Use toda manhã, ou quando o dono pedir 'meu dia'."
     },
@@ -3414,6 +3425,10 @@
     {
       "uri": "brain://contract",
       "name": "contract"
+    },
+    {
+      "uri": "brain://guides/extensions",
+      "name": "extensions_guide"
     },
     {
       "uri": "brain://templates/extraction/reuniao",

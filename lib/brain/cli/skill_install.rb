@@ -160,7 +160,7 @@ module Brain
       end
 
       # What the skill folder holds, by path inside it: the SKILL.md (its head naming this install's MCP server and CLI
-      # command, B-10), each prompt, the extraction templates, and the extensions' skills that are known. The SKILL.md lists
+      # command, B-10), each prompt, the author's guide, the extraction templates, and the extensions' skills that are known. The SKILL.md lists
       # the skills of the extensions that ship with Brain beside its own, those left as they are (`kept`) included, and
       # points to the others' index when there is any.
       def files(kept: [], official: @official)
@@ -176,6 +176,7 @@ module Brain
 
         { "SKILL.md" => skill }
           .merge(prompts.to_h { [ "prompts/#{it.name}.md", it.body ] })
+          .merge("guides/extensions.md" => SkillPack.extensions_guide(Brain::Launcher::Instance::COMMAND))
           .merge(SkillPack.extraction_templates.to_h { |kind, text| [ "templates/extraction/#{kind}.md", text ] })
           .merge(by_path(official).transform_values { |extension, prompt| SkillPack.said_first(SkillPack.official(extension), prompt) })
           .merge(@extensions.to_h)

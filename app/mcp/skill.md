@@ -21,7 +21,7 @@ configuração dela, nunca da linha de comando.
 
 O contrato completo, gerado do catálogo do Brain, é o recurso `brain://contract` do servidor MCP; `{{comando}} commands --json`
 dá o catálogo de onde ele sai. Um recurso `brain://templates/extraction/<tipo>` é também o arquivo
-`templates/extraction/<tipo>.md` desta pasta. A rubrica do ICE é o recurso `brain://rubric/ice`, com a extensão de
+`templates/extraction/<tipo>.md` desta pasta, e `brain://guides/extensions` é `guides/extensions.md`. A rubrica do ICE é o recurso `brain://rubric/ice`, com a extensão de
 oportunidades ligada.
 
 Antes de repassar o "ok" do dono a um item de `brain_review.queue`, mostre a ele **todas** as linhas do `plan` do item: é o

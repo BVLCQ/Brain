@@ -12,9 +12,9 @@ class PromptsTest < ActiveSupport::TestCase
     project publish recap setup share slack timeline todo update upgrade week
   ].freeze
 
-  # Brain 3's own: the setup's draft of the profile (C-10, P8-04b), and the skills of the two sources Brain 2 read with no
-  # skill of their own.
-  OWN = %w[ profile jira granola ].freeze
+  # Brain 3's own: the setup's draft of the profile (C-10, P8-04b), the skill that makes an extension (N-03, P7-04), and the skills of
+  # the two sources Brain 2 read with no skill of their own.
+  OWN = %w[ profile brain-extension jira granola ].freeze
 
   # The skill of each source, by the extension that reads it.
   OFFICIAL = { "google" => %w[ calendar drive gmail ], "granola" => %w[ granola ], "jira" => %w[ jira ], "slack" => %w[ slack ] }.freeze

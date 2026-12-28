@@ -5,7 +5,7 @@
 # library only: it never loads Rails or Bundler, so it starts fast and needs nothing installed beside Ruby.
 #
 # Every command comes from the catalog Brain serves (`GET /commands.json`); the CLI adds only its own subcommands
-# (commands, health, auth login, open, icon install, mcp, skill install). Output is the JSON envelope by default, `--md` for a person
+# (commands, health, auth login, open, icon install, mcp, skill install, extensions). Output is the JSON envelope by default, `--md` for a person
 # and `--quiet` for `data` alone, and the exit code follows `error.code` (Brain::Cli::Failure::EXIT_CODES). The token is
 # read from the config, BRAIN_TOKEN or a file only its owner reads, never from the command line, and never printed.
 #
@@ -34,6 +34,7 @@ require_relative "../lib/brain/cli/resolver"
 require_relative "../lib/brain/cli/help"
 require_relative "../lib/brain/cli/markdown"
 require_relative "../lib/brain/cli/skill_install"
+require_relative "../lib/brain/cli/extension_kit"
 
 module BrainCli
   CONFIG_PATH = File.expand_path("~/.config/brain/cli.json")
@@ -43,7 +44,7 @@ module BrainCli
   MCP_BRIDGE = File.expand_path("../lib/brain/mcp_bridge.rb", __dir__)
 
   # Subcommands of the CLI's own, which no catalog lists. `probe` is the Phase 0 spike's name for `probes`.
-  BUILT_IN = %w[ commands health auth open icon mcp skill ].freeze
+  BUILT_IN = %w[ commands health auth open icon mcp skill extensions ].freeze
   ALIASES = { "probe" => "probes" }.freeze
 
   EXTENSION_NAME = /\A[a-z][a-z0-9_]{1,39}\z/
@@ -204,6 +205,7 @@ module BrainCli
       when "open" then words == [ "open" ] ? run_open(rest.drop(1)) : usage
       when "icon" then words == [ "icon", "install" ] && rest.size == 2 ? run_icon_install : usage
       when "mcp" then words == [ "mcp" ] && rest.size == 1 ? run_mcp(args) : usage
+      when "extensions" then run_extensions(args, rest.drop(1))
       when "skill" then words == [ "skill", "install" ] ? run_skill_install(args, rest.drop(2)) : usage
       else run_call(args, rest)
       end
@@ -408,6 +410,36 @@ module BrainCli
       warn "aviso: este comando é de outra versão do Brain e não tem a skill de: #{others.join(", ")}."
     end
     0
+  end
+
+  # `brain extensions new|validate|preview` (N-03, spec/11 §10): the kit an extension is made with. No server and no token.
+  def run_extensions(args, (verb, target, *flags))
+    return usage unless %w[ new validate preview ].include?(verb) && target && !target.start_with?("-")
+
+    options = own_flags("extensions #{verb}", flags, verb == "new" ? { "--in" => [ :inside, :value ] } : {})
+    kit = Brain::Cli::ExtensionKit.new
+    case verb
+    when "new"
+      folder = kit.new_package(target, **options)
+      say_done({ "folder" => folder }, "Criei #{folder}, que já é uma extensão que funciona. Troque os campos, as telas e as palavras pelos seus.", args)
+    when "validate"
+      package = kit.validate(target)
+      say_done(package, [ "“#{package["title"]}” #{package["version"]} é um pacote válido, aqui e para o catálogo.", *notes_on(package) ].join(" "), args)
+    when "preview"
+      warn "Preparando a prévia: um Brain descartável com a padaria demo. Leva cerca de um minuto."
+      kit.preview(target) do |open|
+        say_done(open, "Prévia aberta até #{open["ends_at"]}, ou até este comando terminar. O link entra uma vez; usado, sai outro.", args)
+        $stdout.flush
+      end
+    end
+    0
+  end
+
+  def say_done(data, summary, args) = emit({ "ok" => true, "data" => data, "summary" => summary }, args.format)
+
+  def notes_on(package)
+    [ ("Precisa de #{package["missing"].join(", ")}, que não vem com o Brain: o que depende disso, só um Brain que a tenha confere." if package["missing"].any?),
+      ("Não leve ao repositório o que não é do pacote: #{package["litter"].join(", ")}." if package["litter"].any?) ].compact
   end
 
   # The names of the extensions that ship with Brain, are on and bring a skill, or nil, why nobody said, and whether it is

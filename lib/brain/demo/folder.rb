@@ -76,6 +76,10 @@ module Brain
       def programs = path.join("bin")
       def log = path.join("log")
 
+      # The one package this demo previews, copied in before it starts (Brain::Cli::ExtensionKit): `package/<name>/`, or nothing.
+      def package = path.join("package")
+      def previewed = package.directory? ? package.children.first : nil
+
       # Why this is not a demo's folder, or nil when it is one.
       def problem
         return "not a demo's name" unless path.absolute? && path.cleanpath == path && NAME.match?(path.basename.to_s)

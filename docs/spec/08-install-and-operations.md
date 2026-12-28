@@ -404,6 +404,9 @@ conversa" (B-13):
   whichever code asks for one by name; none is asked for by its whole path, but `open`, which starts OrbStack in a live job.
   `Brain::Launcher::Runner` and the updater's and the uninstaller's spawner refuse too, and a native
   extension's restart leaves the release's `tmp/restart.txt`, which the owner's Brain follows.
+- **A preview of an extension** (`brain extensions preview`, [`11`](11-extensions.md) §10) is this demo with one step more,
+  `package`: the package that was judged, in the demo's own folder, turned on after the bakery is there. It is the one extension besides
+  the bakery's that a demo has. It has a name of its own, so it is neither the card's demo nor closed by it, and it ends with its command.
 - **The card**, "Ver a demo", is the last on Boas-vindas, but in a demo and in the preview. With no demo it has Escolher, and Continuar
   opens one. Then it says where the demo stands (`Demo#state`), and its buttons follow: the step it is at, with Cancelar (`x`); ready,
   until when it lives, with Abrir a demo (the card's letter) and Fechar e apagar (`x`); closing; the step it failed on, or that it

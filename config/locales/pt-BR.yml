@@ -4364,6 +4364,7 @@ pt-BR:
         text: "O argumento %{argument} é um texto."
     resources:
       contract: "O contrato do Brain: as regras e cada ação de cada ferramenta, gerado do catálogo."
+      extensions_guide: "O guia de quem cria uma extensão: o formato inteiro, os comandos do kit e a largura única da página."
       extraction:
         reuniao: "O que o artefato de uma reunião contém."
         documento: "O que o artefato de um documento contém."

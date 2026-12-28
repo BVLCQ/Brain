@@ -13,6 +13,8 @@ module Brain
   # - `skill.md`: the head of the installed skill's SKILL.md, with `{{servidor}}` and `{{comando}}` where the MCP server's
   #   name and the CLI's command go (B-10: `brain3` while Brain 2 holds `brain`), which the installer fills in.
   # - `resources/templates/extraction/<kind>.md`: what an artifact holds, by kind (`brain://templates/extraction/<kind>`).
+  # - `resources/guides/extensions.md`: the guide of who writes an extension (`brain://guides/extensions`, P7-04), with
+  #   `{{comando}}` as in `skill.md`.
   # - `extensions/<name>/mcp/prompts/<skill>.md`, beside `app/`: the skills of the extensions that ship with Brain, each
   #   served and installed only while its extension is on (P4-13f). What is not in this release is never here: the skills
   #   of the packages and of the native extensions are Extension::Skills' alone.
@@ -69,6 +71,11 @@ module Brain
     # The extraction templates, by kind.
     def extraction_templates
       EXTRACTION_KINDS.to_h { [ it, read(File.join("resources", "templates", "extraction", "#{it}.md")) ] }
+    end
+
+    # The author's guide, with the CLI's command as this install has it.
+    def extensions_guide(command)
+      read(File.join("resources", "guides", "extensions.md")).gsub("{{comando}}", command)
     end
 
     # What a prompt says when served: its body, then the rules every full prompt follows.

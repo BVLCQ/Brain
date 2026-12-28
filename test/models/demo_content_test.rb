@@ -22,6 +22,10 @@ class DemoContentTest < ActiveSupport::TestCase
     FileUtils.rm_f(Dir["#{@scratch}*"])
   end
 
+  test "previews no package outside a demo's own folder" do
+    assert_raises(Brain::Error::Usage) { DemoContent.preview }
+  end
+
   test "resets to the same counts every time" do
     DemoContent.reset
     first = DemoContent.counts

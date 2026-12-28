@@ -178,6 +178,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P7-04 | Kit para agentes criarem extensões | agente cria uma extensão só com o kit |
 | P7-05 | Repositório do catálogo | entrada válida entra sozinha; removida desliga |
 | P7-06 | Loja de extensões | instala no commit fixado, mostrando o que a extensão faz |
+| P7-06d | Acompanhar na tela a extensão que o agente cria | validação, prévia e instalação na mesma página |
 | P7-07 | Ponta a ponta e relatório | agente cria, publica e instala uma extensão nos três sistemas |
 
 ## Fase 8 — Instalação e operação

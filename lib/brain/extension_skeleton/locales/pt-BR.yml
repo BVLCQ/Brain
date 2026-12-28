@@ -1,0 +1,9 @@
+# As palavras: uma para cada nome dos outros arquivos, de até 60 caracteres.
+{{nome}}:
+  records:
+    {{nome}}:
+      name: Registro
+      fields:
+        assunto: Assunto
+        dia: Dia
+        observacao: Observação

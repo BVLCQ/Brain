@@ -50,7 +50,8 @@ module Brain
         # `screens` is nil for a package with no page.
         # `digest` is of every file, in the order of their names: each name and each content, after its length in bytes and a colon.
         # `doubts` are what the lint guessed at and let by, each a Refused that says it.
-        attr_reader :manifest, :skills, :types, :commands, :templates, :screens, :routines, :texts, :digest, :doubts, :address
+        # `files` is each file's text, by its path, as it was read.
+        attr_reader :files, :manifest, :skills, :types, :commands, :templates, :screens, :routines, :texts, :digest, :doubts, :address
 
         class << self
           # `reserved` is what is taken already (Reserved). `known` answers, of a package, whether he has it already with these very

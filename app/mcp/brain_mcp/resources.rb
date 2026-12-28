@@ -1,7 +1,7 @@
 require "mcp"
 
 module BrainMcp
-  # The resources (spec/03 §5): `brain://contract`, generated from the catalog; the extraction templates by kind, from
+  # The resources (spec/03 §5): `brain://contract`, generated from the catalog; the guide of who writes an extension (P7-04) and the extraction templates by kind, from
   # Brain::SkillPack (the files `brain skill install` writes too); and those the loaded extensions registered at their
   # own point (P4-12, spec/11 §3), each listed and served only while its extension is on (O-05). An extension's reader
   # is a class of its own, called through its registration — never a Core table of its records.
@@ -11,10 +11,11 @@ module BrainMcp
   module Resources
     MIME = "text/markdown"
     TEMPLATE = "brain://templates/extraction/%s"
+    GUIDE = "brain://guides/extensions"
 
     # The Core's own addresses, held once: the table builds from them, and the loader refuses an extension's resource
     # at any of them (P4-12, R13).
-    CORE_URIS = [ Contract::URI, *Brain::SkillPack::EXTRACTION_KINDS.map { format(TEMPLATE, it) } ].freeze
+    CORE_URIS = [ Contract::URI, GUIDE, *Brain::SkillPack::EXTRACTION_KINDS.map { format(TEMPLATE, it) } ].freeze
 
     Entry = Data.define(:uri, :name, :description, :extension, :reader)
 
@@ -24,6 +25,8 @@ module BrainMcp
     # meets (Endpoint.snapshot) is this table, so it names an extension's resource even while the extension is off.
     def entries
       [ Entry.new(uri: Contract::URI, name: "contract", description: I18n.t("mcp.resources.contract"), extension: nil, reader: -> { Contract.markdown }),
+        Entry.new(uri: GUIDE, name: "extensions_guide", description: I18n.t("mcp.resources.extensions_guide"), extension: nil,
+          reader: -> { Brain::SkillPack.extensions_guide(Brain::Launcher::Instance::COMMAND) }),
         *Brain::SkillPack::EXTRACTION_KINDS.map do |kind|
           Entry.new(uri: format(TEMPLATE, kind), name: "extraction_#{kind}", description: I18n.t("mcp.resources.extraction.#{kind}"), extension: nil,
             reader: -> { Brain::SkillPack.extraction_templates.fetch(kind) })

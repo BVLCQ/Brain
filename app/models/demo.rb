@@ -25,6 +25,9 @@ class Demo
       raise Brain::Error::Validation.new(I18n.t("demo.refusals.inside"), field: "base") if inside?
     end
 
+    # The folder of the package this demo previews (`brain extensions preview`), or nil.
+    def previewed = (own&.previewed if inside?)
+
     def available? = !inside? && availability.call
 
     # Whether Boas-vindas speaks of the demo at all: not in the demo, nor in the preview, which is the bakery already.
@@ -90,7 +93,7 @@ class Demo
     @folder = folder
   end
 
-  delegate :held?, to: :@folder
+  delegate :held?, :previewed, to: :@folder
 
   # `preparing`, `ready` or `closing` while a process of it lives. Once none does, whatever ended it (a full disk, kill -9, the
   # computer) and whether or not it could say so: `failed` when it never got ready, `ended` when it was ready and died, and nil

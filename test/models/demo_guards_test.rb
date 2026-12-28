@@ -48,6 +48,19 @@ class DemoGuardsTest < ActiveSupport::TestCase
     assert_equal "conteúdo de contrato.md", file.read
   end
 
+  test "turns on the one package it is a preview of, and still no other" do
+    folder = left_folder
+    folder.data.mkpath
+    folder.package.join("processes").mkpath
+    @health_machine.data_dir = folder.data
+
+    acting_as(:owner) do
+      extensions(:processes).turn_on
+      assert_refused("focus") { extensions(:focus).turn_on }
+    end
+    assert_equal [ true, false ], [ extensions(:processes), extensions(:focus) ].map { it.reload.enabled? }
+  end
+
   test "turns on no extension but the bakery's own, and no developer mode" do
     acting_as(:owner) do
       Extension.where.not(name: DemoContent::EXTENSIONS).each { |extension| assert_refused(extension.name) { extension.turn_on } }

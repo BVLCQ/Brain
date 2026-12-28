@@ -1,0 +1,11 @@
+# O manifesto: quem a extensão é e o que ela traz. Cada nome listado em `declarative` está no arquivo dele, nem mais nem menos.
+name: {{nome}}
+version: 1.0.0
+requires_brain: ">=3.0 <4"
+title: {{titulo}}
+summary: "Troque por uma linha que diga o que ela faz."
+category: other
+declarative:
+  records: [{{nome}}]
+  commands: [create, revise, list, show]
+  screens: [list, detail, form]

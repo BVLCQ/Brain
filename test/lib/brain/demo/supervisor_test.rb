@@ -139,6 +139,24 @@ class Brain::Demo::SupervisorTest < ActiveSupport::TestCase
     assert_empty known.select { Brain::Demo::Supervisor::PORTS.cover?(it) }
   end
 
+  test "turns the package of a preview on after the bakery is there, which alone has the demo's Brain read packages" do
+    folder, lock = Brain::Demo::Folder.create(base: @base, key: "d" * 12)
+    folder.package.join("fornadas").mkpath
+    assert_equal folder.package.join("fornadas"), folder.previewed
+    @started << Demo.spawner.call([ RbConfig.ruby, SUPERVISE, folder.path.to_s, "stays", "600" ], env: Brain::Demo::Environment.supervisor(folder), lock:)
+    lock.close
+    wait_for_ready(folder)
+
+    told = %w[ demo-reset extensions-preview server ].map { folder.data.join("told-#{it}.json") }
+    assert_equal told, told.sort_by(&:mtime)
+    assert_empty(told.select { JSON.parse(it.read).key?("BRAIN_CORE_ONLY") })
+
+    plain, = supervise
+    wait_for_ready(plain)
+    assert_not plain.data.join("told-extensions-preview.json").exist?
+    assert_nil plain.previewed
+  end
+
   test "tells the demo's programs only what is named, whatever this process was told" do
     owners = { "RAILS_MASTER_KEY" => "segredo", "SECRET_KEY_BASE" => "segredo", "BRAIN_TOKEN" => "segredo", "OPENAI_API_KEY" => "segredo", "BRAIN_DATA_DIR" => @owner.to_s,
       "BRAIN_APP_DIR" => @owner.to_s, "BRAIN_UPDATE_URL" => "http://127.0.0.1:1", "BRAIN_PREVIEW" => "1", "DATABASE_URL" => "sqlite3:#{@owner}/a", "DOCKER_HOST" => "unix:///x",

@@ -1,0 +1,9 @@
+# Os registros: o prefixo do código, os campos e o campo de texto que dá nome a cada um (`title`).
+{{nome}}:
+  prefix: {{prefixo}}
+  schema_version: 1
+  title: assunto
+  fields:
+    assunto: { type: text, required: true, max: 120 }
+    dia: { type: date }
+    observacao: { type: text, max: 500 }

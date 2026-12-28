@@ -84,7 +84,7 @@ module Extension::Switchable
   # on already, and whose skills changed since he accepted them, only has them accepted. `reads` is what it showed him that they
   # read (Extension::Reads), and nil from a switch that shows nothing.
   def turn_on(prov: nil, source: nil, consent: [], skills: [], reads: nil)
-    Demo.refuse_inside unless DemoContent::EXTENSIONS.include?(name)
+    Demo.refuse_inside unless DemoContent::EXTENSIONS.include?(name) || name == Demo.previewed&.basename&.to_s
     raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: name) if native?
     raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
 

@@ -24,7 +24,7 @@ class McpPromptsResourcesTest < ActionDispatch::IntegrationTest
     prompts = rpc("prompts/list").fetch("prompts").index_by { it["name"] }
 
     assert_equal Brain::SkillPack.prompts.map(&:name).sort, prompts.keys.sort
-    assert_equal 24, prompts.size
+    assert_equal 25, prompts.size
     assert_equal Brain::SkillPack.find("dump").description, prompts.dig("dump", "description")
     assert_nil prompts.dig("dump", "arguments")
     assert_equal [ { "name" => "pedido", "description" => Brain::SkillPack.find("todo").argument, "required" => false } ], prompts.dig("todo", "arguments")
@@ -64,7 +64,7 @@ class McpPromptsResourcesTest < ActionDispatch::IntegrationTest
   end
 
   test "lists the Core's resources, and the ICE rubric only while the opportunities extension is on" do
-    assert_equal [ "brain://contract", *%w[ reuniao documento nota conector ].map { "brain://templates/extraction/#{it}" } ],
+    assert_equal [ "brain://contract", "brain://guides/extensions", *%w[ reuniao documento nota conector ].map { "brain://templates/extraction/#{it}" } ],
       rpc("resources/list").fetch("resources").pluck("uri")
     assert rpc("resources/list").fetch("resources").all? { it["mimeType"] == "text/markdown" && it["description"].present? }
     assert_rpc_error "resources/read", { uri: "brain://rubric/ice" }
@@ -75,6 +75,14 @@ class McpPromptsResourcesTest < ActionDispatch::IntegrationTest
     rubric = rpc("resources/read", uri: "brain://rubric/ice").dig("contents", 0)
     assert_equal Opportunities::Opportunity::Rubric.as_markdown, rubric["text"]
     assert_includes rubric["text"], "impacto × confiança × facilidade"
+  end
+
+  test "reads the guide of who writes an extension, with this install's own command in it" do
+    contents = rpc("resources/read", uri: "brain://guides/extensions").dig("contents", 0)
+
+    assert_equal "text/markdown", contents["mimeType"]
+    assert_includes contents["text"], "`#{Brain::Launcher::Instance::COMMAND} extensions validate PASTA`"
+    assert_no_match(/\{\{\w+\}\}/, contents["text"])
   end
 
   test "reads the contract generated from the catalog, as its snapshot holds it" do

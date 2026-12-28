@@ -237,6 +237,8 @@ A code the CLI does not know (a newer Brain's) exits 1.
   - `brain mcp` is a stdio MCP bridge, for agents that do not speak HTTP (P4-03 builds it as `lib/brain/mcp_bridge.rb`,
     which `bin/brain` hands the one connection it makes and the token it already checked, never the config's path;
     until then the Phase 0 bridge answers);
+  - `brain extensions new|validate|preview` is the kit an extension is made with (N-03, P7-04): with no token and no Brain
+    running ([`11`](11-extensions.md) §10);
   - `brain skill install --agent claude|codex|cursor|hermes [--force]` writes the agent skill (F-07), built from the
     files the MCP prompts are served from, into `~/.claude/skills/brain3`, `~/.codex/skills/brain3`,
     `~/.cursor/skills/brain3` or `~/.hermes/skills/brain3` (P4-05): the folder and the skill are named like the MCP server, `brain3` until the switch (B-10). The agent is a choice, never a path, and without one
@@ -425,11 +427,12 @@ class alone, as every command's is (`config/initializers/refusals_out_of_the_log
   `connect`, `focus`, `share`, `publish`, …; no `feedback` since P-07) is one Markdown file in
   `app/mcp/prompts/`. Those that read a source, `slack`, `gmail`, `drive`, `calendar`, and Brain 3's `jira` and `granola`, are in
   `extensions/<extension>/mcp/prompts/`, and are served and installed only while that extension is on (P4-13f). `profile` is Brain 3's own: the proposal of the owner's profile from what he wrote in the setup's Sobre
-  você (P8-04b, [`08`](08-install-and-operations.md) §4). Each is rewritten to name tool actions instead of `./brain`. `outbox` is dropped (J-02).
+  você (P8-04b, [`08`](08-install-and-operations.md) §4), and so is `brain-extension` (P7-04). Each is rewritten to name tool actions instead of `./brain`. `outbox` is dropped (J-02).
   `init`, `setup`, `backup` and `upgrade` become one-line pointers to their screens. The same files feed
   `brain skill install`.
 - **Resources:**
   - `brain://contract` (the short constitution);
+  - `brain://guides/extensions`, the guide of who writes an extension ([`11`](11-extensions.md) §10);
   - `brain://templates/extraction/{reuniao,documento,nota,conector}`;
   - `brain://rubric/ice`;
 - **How P4-05 built them:**
