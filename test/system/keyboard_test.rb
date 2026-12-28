@@ -13,7 +13,8 @@ class KeyboardTest < ApplicationSystemTestCase
     focus_page
   end
 
-  # 1. Every key has a visible control.
+  # 1. Every key has a visible control, and presses that one (test 3's "key equals click", for every key there is: past the
+  # click, the two are the same event).
   test "gives every key a visible, enabled control of its own on every page" do
     pages.each do |path|
       visit path
@@ -29,6 +30,7 @@ class KeyboardTest < ApplicationSystemTestCase
 
       shortcuts = controls.flat_map { it["keys"].split }
       assert_equal shortcuts.uniq, shortcuts, "#{path}: two controls share a key"
+      assert_empty keys_that_miss, "#{path}: a key that does not press its own control"
     end
   end
 
@@ -457,6 +459,39 @@ class KeyboardTest < ApplicationSystemTestCase
           visible: element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
           disabled: element.matches(":disabled, [aria-disabled=true]")
         }))
+      JS
+    end
+
+    # Presses every key of the page, and catches each click before the page does: the keys whose click, or whose focus, did not
+    # land on the control that says the key.
+    def keys_that_miss
+      page.evaluate_script(<<~JS)
+        (() => {
+          let landed = null
+          const caught = (event) => {
+            landed = event.target.closest("[aria-keyshortcuts]")
+            event.preventDefault()
+            event.stopImmediatePropagation()
+          }
+          const lands = (control, combo) => {
+            const parts = combo.split("+")
+            const key = parts.pop()
+            landed = null
+            document.activeElement?.blur()
+            document.body.dispatchEvent(new KeyboardEvent("keydown", { key: parts.length ? key.toLowerCase() : key, shiftKey: key === "?",
+              metaKey: parts.includes("Meta"), ctrlKey: parts.includes("Control"), bubbles: true, cancelable: true }))
+            return landed === control || document.activeElement === control
+          }
+
+          window.addEventListener("click", caught, true)
+          try {
+            return [...document.querySelectorAll("[aria-keyshortcuts]")].filter((control) => !control.closest("dialog")).flatMap((control) =>
+              control.getAttribute("aria-keyshortcuts").split(" ").filter((combo) => !lands(control, combo)))
+          } finally {
+            window.removeEventListener("click", caught, true)
+            document.activeElement?.blur()
+          }
+        })()
       JS
     end
 
