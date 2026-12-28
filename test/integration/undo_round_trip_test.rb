@@ -55,7 +55,9 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
   }.freeze
 
   # What a command's example needs before it, where CatalogSamples counts on the examples that ran earlier. A task that ends is
-  # one he was doing, and another waits for it: an undo that only knew the default state would pass on a new one.
+  # one he was doing, and another waits for it: an undo that only knew the default state would pass on a new one. The toast undoes
+  # the note a close leaves on that other task by its own event; that the close alone, undone from the drawer, takes it off too is
+  # Task::CloseableTest's.
   WORLD = {
     "actions.close" => -> { @samples = { "actions.close" => { task_id: doing_and_blocking(tasks(:das)) } } },
     "actions.drop" => -> { doing_and_blocking(tasks(:das)) }, "actions.merge" => -> { doing_and_blocking(tasks(:cardapio)) },

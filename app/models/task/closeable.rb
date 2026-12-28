@@ -111,11 +111,13 @@ module Task::Closeable
       end
     end
 
-    # The system's note on each task the close unblocked goes too: that task is blocked again.
+    # The system's note on each task the close unblocked goes too, while it is there, whatever changed on that task since: it is
+    # blocked again.
     def take_back_unblocking(event, **provenance)
       Task.where(code: event.particulars["unblocked"]).find_each do |task|
         noted = task.events.where(action: "task_noted", id: event.id..).order(:id).find { task.unblocking_note?(it.particulars["note"], by: self) }
-        noted.undo(**provenance) if noted&.undoable?
+        note = task.notes.where(author: "system", body: noted.particulars["note"]).order(:id).last if noted && !noted.undone?
+        Current.set(undoing: noted) { task.remove_note(note, **provenance) } if note
       end
     end
 end
