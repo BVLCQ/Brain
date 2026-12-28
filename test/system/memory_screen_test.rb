@@ -226,6 +226,9 @@ class MemoryScreenTest < ApplicationSystemTestCase
     assert_no_selector "dialog#gate-dialog[open]"
     assert_empty Run.where(kind: "memory_update"), "Escape writes nothing"
 
+    # Escape brings the page again, and each frame that fills pushes the button down: a press aimed before lands beside it.
+    assert_page_settled
+    assert_no_selector "turbo-frame[src]:not([complete])", wait: SETTLE_WAIT
     click_button "Atualizar"
     assert_selector "dialog#gate-dialog[open]"
     find("dialog#gate-dialog [data-command=gate-submit]").click
