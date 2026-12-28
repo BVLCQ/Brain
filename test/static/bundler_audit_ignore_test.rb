@@ -14,7 +14,7 @@ class BundlerAuditIgnoreTest < ActiveSupport::TestCase
     blocks = lines.chunk_while { |a, b| a.match?(/\A\s*#/) && b.match?(/\A\s*#/) }
                  .select { |block| block.first.match?(/\A\s*#/) }
 
-    refute_empty ids, "the ignore list is empty: drop the file's list or name an advisory"
+    assert_equal YAML.load_file(PATH.to_s)["ignore"], ids, "an entry is not on a line of its own, where this test reads it"
     ids.each do |id|
       block = blocks.find { |candidate| candidate.join.include?(id) }
 

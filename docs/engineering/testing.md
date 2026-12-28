@@ -258,9 +258,9 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 | GitHub | `release.yml` | `v*` tags, and on dispatch | `build` per platform (macOS arm64 on `macos-15`, Linux x86_64 on `ubuntu-22.04`, Linux arm64 on `ubuntu-22.04-arm`): `script/release build` with mise's precompiled Ruby, then a smoke of the unpacked tarball with `CC=/nonexistent` to `/up` 200. `assets`, read-only: `SIZES.json` and `SHA256SUMS`. `publish`, on a tag only and the one job that may write, with no checkout and no third-party action: it verifies the checksums and makes the GitHub Release, a draft until every asset is up. mise is pinned by version. A dispatch builds, smokes and writes the checksums and sizes, and publishes nothing. `test/static/release_workflow_test.rb` holds its shape |
 
 **The gem audit's ignore list** is `config/bundler-audit.yml`. An advisory is on it only with the reason
-beside it and an open issue that removes it, and `bundler_audit_ignore_test` keeps both. The first is
-CVE-2026-159134 in `pdf-reader` (#209): no patched release exists, and what bounds it meanwhile is Brain's own
-wall around PDF reading, fifty seconds, with every file read as hostile (ADR-0026).
+beside it and an open issue that removes it, and `bundler_audit_ignore_test` keeps both. It is empty: the one it held,
+CVE-2026-159134 in `pdf-reader` (#209), left with the patched release, 2.18.0. An advisory with a patch is answered by
+the bump, never by the list.
 
 `install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy; P8-08 grows it to open
 the wizard's first screen with Playwright and upload the install log and the video.
