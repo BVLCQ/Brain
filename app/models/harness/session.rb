@@ -40,9 +40,10 @@ class Harness::Session
     # working after the Brain that started it died, which nothing else tells.
     #
     # `connectors` are the read tools of his own connectors a round hands the agent (AutoSync::Connectors); none is today's run.
-    def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil, connectors: [], lock: nil)
+    # `with_connectors` loads his connectors for a run with a door's tools, or with none (Doors::AgentRun, Connections::Kinds).
+    def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil, connectors: [], with_connectors: false, lock: nil)
       work_dir = Harness.machine.work_dir
-      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token), allowed: tools, connectors:)
+      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token), allowed: tools, connectors:, with_connectors:)
 
       begin
         restriction.write_config

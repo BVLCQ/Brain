@@ -183,7 +183,8 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
       { "name" => "mcp__claude_ai_Google_Drive__create_file", "inputs" => %w[ title textContent ] },
       { "name" => "mcp__claude_ai_Google_Drive__get_file_metadata", "inputs" => %w[ fileId ] },
       { "name" => "mcp__claude_ai_Google_Drive__update_file", "inputs" => %w[ fileId etag ] },
-      { "name" => SEPARED_NAME, "inputs" => %w[ docId ] }
+      { "name" => SEPARED_NAME, "inputs" => %w[ docId ] },
+      { "name" => "mcp__claude_ai_Slack__slack_send_message", "inputs" => %w[ channel_id message ] }
     ])
 
     get settings_connections_path
@@ -198,6 +199,7 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
     assert_select "li[data-door=calendar]", text: /não grava propriedade privada num evento/
     assert_includes response.body, SEPARED_NAME, "the separators come out whole, as data"
     assert_select "table[data-connection-tools] td", text: "2", count: 3
+    assert_select "table[data-connection-tools] tr[data-tool*=Slack]", 0, "another connector's is none of Google's"
     assert_select "table[data-connection-tools] tr[data-tool='mcp__claude_ai_Google_Drive__create_file']" do
       # create_file is the drive door's, and the docs door's too: one row, both doors named, calendar none.
       assert_select "td", text: "Drive, Docs"
@@ -207,14 +209,25 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
 
   test "escapes what the agent answered, whole, never as markup" do
     probed([
-      { "name" => "<b>mcp__claude_ai_Google_Docs__update_doc</b>", "inputs" => [ "<img src=x onerror=alert(1)>" ] }
+      { "name" => "mcp__claude_ai_Google_Docs__<b>update_doc</b>", "inputs" => [ "<img src=x onerror=alert(1)>" ] }
     ])
 
     get settings_connections_path
 
     assert_response :success
-    assert_select "table[data-connection-tools] tr[data-tool='<b>mcp__claude_ai_Google_Docs__update_doc</b>']"
+    assert_select "table[data-connection-tools] tr[data-tool='mcp__claude_ai_Google_Docs__<b>update_doc</b>']"
     assert_not_includes response.body, "<img src=x"
+  end
+
+  test "says what an answer with no tool means and what to do, one kept as ok before included, and calls no tool missing" do
+    probed([])
+
+    get settings_connections_path
+
+    assert_select "[data-probe-failed]", text: /não viu nenhuma ferramenta do Google.*escreva \/mcp.*sonde de novo/m
+    assert_select "li[data-door-state=failed]", count: 3
+    assert_select "table[data-connection-tools]", count: 0
+    assert_no_match(/O conector não tem mais/, response.body)
   end
 
   test "says the last probe failed, with Brain's words, and the doors stay without a verdict" do

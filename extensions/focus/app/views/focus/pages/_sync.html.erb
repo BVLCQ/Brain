@@ -9,8 +9,12 @@
         key: "s", data: { command: "focus-remove-closed" } do %><% end %>
       <span aria-hidden="true"><%= t("focus.page.sync.switch") %></span>
     </span>
-    <p data-focus-sync-waiting><%= t(sync.waiting_words, scope: "focus.page.sync", count: sync.waiting) %>
-      <% if sync.waiting_words == "waiting" && sync.waiting.positive? %><%= link_to t("focus.page.actions.routine"), Focus::WeekPage::ROUTINE, class: "link" %><% end %></p>
+    <% if (hidden = sync.hidden) %>
+      <p data-focus-sync-hidden><%= hidden %></p>
+    <% else %>
+      <p data-focus-sync-waiting><%= t(sync.waiting_words, scope: "focus.page.sync", count: sync.waiting) %>
+        <% if sync.waiting_words == "waiting" && sync.waiting.positive? %><%= link_to t("focus.page.actions.routine"), Focus::WeekPage::ROUTINE, class: "link" %><% end %></p>
+    <% end %>
     <% sync.unknown.each do |words, events| %>
       <div data-focus-sync-unknown="<%= words %>">
         <p><%= t(words, scope: "focus.page.sync", count: events.size) %></p>

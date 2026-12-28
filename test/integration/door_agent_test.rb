@@ -52,9 +52,9 @@ class DoorAgentTest < ActionDispatch::IntegrationTest
     assert_select "li[data-door=docs]", text: /respondida pelo Claude Code, e quem usa as portas agora é o Outro Claude Code/
     assert_select "nav[aria-label='Conexões'] span.text-xs", text: "ainda não sondado"
 
-    probed [], by: harness("claude-code")
+    probed %w[ mcp__claude_ai_Google_Drive__search_files ], by: harness("claude-code")
     assert_nil fresh(export).trouble, "the tools the other one lacks are no reason"
-    probed [], by: other
+    probed %w[ mcp__claude_ai_Google_Drive__search_files ], by: other
     assert_match(/o conector não tem mais/, fresh(export).trouble)
     state("docs") { assert_equal "unavailable", it }
   end

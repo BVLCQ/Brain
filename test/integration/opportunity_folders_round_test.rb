@@ -3,7 +3,7 @@ require "test_helper"
 # The one yes of his that stays (J-05: "approved once") and the folders a round of Auto-sync makes under it (P6-06b, ADR-0033 items 11 to 15), with nobody present.
 # The agent and the Drive are fake.
 class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
-  include FakeDrive, QueryCounting
+  include FakeDrive, QueryCounting, ConnectorsAlone
 
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/portfolio/pastas" }.freeze
   LOOKS, MAKES = %w[ get_file_metadata search_files ], %w[ create_file get_file_metadata search_files ]
@@ -205,22 +205,24 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     reset_door
     let_sync
     self.bends = ->(document, asked) { asked.key?("act") ? document : document.merge(status: "falhou") }
-    assert_equal "failure", round.first
+    with_connectors_alone { assert_equal "failure", round.first }
     self.bends = nil
     turns.clear
     acting_as(:owner) { sends.last.retry }
     sends.last.execute_now
     assert_match "era de uma rodada do Auto-sync que já acabou", sends.last.steps.sole.message
     assert_empty turns
-    assert_equal [ "done", "2 pastas de oportunidade criadas no Drive." ], round
+    with_connectors_alone { assert_equal [ "done", "2 pastas de oportunidade criadas no Drive." ], round }
   end
 
   test "a look that says nothing stops the round, and the next begins by another" do
     let_sync
     self.bends = ->(document, asked) { asked["code"] == "OPP-0091" ? document.merge(status: "falhou") : document }
-    assert_equal [ "failure", "Nenhuma pasta criada. Parou em OPP-0091: O agente não disse como o seu Drive está. Falta 1, que fica para a próxima rodada." ], round
-    assert_empty folders
-    assert_equal "failure", round.first
+    with_connectors_alone do
+      assert_equal [ "failure", "Nenhuma pasta criada. Parou em OPP-0091: O agente não disse como o seu Drive está. Falta 1, que fica para a próxima rodada." ], round
+      assert_empty folders
+      assert_equal "failure", round.first
+    end
     assert_equal [ "OPP-0092" ], names.map { it.first(8) }, "one that never ends well does not hold the rest"
   end
 
@@ -367,7 +369,7 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     assert_select "[data-folder-next]", 0
 
     let_sync
-    get "/portfolio/pastas"
+    with_connectors_alone { get "/portfolio/pastas" }
     assert_select "[data-folders-sync=on]", %r{Desde \d\d/\d\d, \d\d:\d\d, o Auto-sync cria sozinho}
     assert_select "[data-folders-sync=on] [data-command=drive-sync-stop][aria-keyshortcuts=x]", text: /Parar/
     assert_select "[data-command=drive-sync]", 0
@@ -377,6 +379,28 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
 
     post "/opportunity_drive/sync_stop", headers: PAGE
     assert_equal "ended", state
+  end
+
+  test "while a round has no connector, neither the page nor the sheet of his yes promises a folder made by the next one" do
+    not_yet = /numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para o agente/
+    get dev_session_path
+    get "/portfolio/pastas"
+    assert_select "[data-folders-sync=none] [data-folders-sync-not-yet]", not_yet
+
+    ask_for_sync
+    assert_match not_yet, response.body
+    accept_sync
+    follow_redirect!
+    assert_match "o seu sim está valendo", response.body
+    assert_no_match(/próxima rodada|cria sozinho/, response.body)
+    assert_select "[data-folders-sync=on] [data-folders-sync-not-yet]", not_yet
+    assert_select "[data-folders-sync-next], [data-folder-next]", 0
+
+    with_connectors_alone do
+      assert_no_match not_yet, Doors::Folder::StandingYes::Sheet.new(Doors::Folder::StandingYes.payload(drive_door)).lines.join
+      get "/portfolio/pastas"
+      assert_select "[data-folders-sync-not-yet]", 0
+    end
   end
 
   test "the overview of Portas says what goes alone, while it does" do

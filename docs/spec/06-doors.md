@@ -53,11 +53,14 @@ Every door has the following:
    An approval in force is no voice — the retry needs it as much as the first run — and a run is unattended only where
    §7 allows it.
    The run reaches no Brain, which reads what was done from the answer: its config names no server, no token is minted for it,
-   and the hooks are off, so Brain's own adds nothing of his memory. What his own agent settings add (his `CLAUDE.md`,
-   the tools they already allow) is not closed off here (Q-70). An agent that cannot be held
+   and the hooks are off, so Brain's own adds nothing of his memory. The run
+   loads his connectors, and keeps his own settings out by an empty list of setting sources (Q-70 B; ADR-0007, amendment of P4-13h): a turn
+   is handed what its own act needs, and the other tools known to write are refused by name. A tool not allowed is denied, which is all that holds
+   another server's tool with the name of one the turn was handed. A run with nobody present (§3
+   Sync, §7) still has the strict flag, which by the vendor's documentation hides the connector, until P4-13g: its step then says so once, as skipped. An agent that cannot be held
    to the door's tools alone (Hermes, whose toolset is Brain's whole) runs no door. One rule says who runs them
-   (`Doors::AgentRun.agent`: the first connected agent that can be held so), Sondar asks that same agent, and an answer of
-   another one offers and refuses nothing. The gate names the agent, and his yes is to that one: when another would run it, the
+   (`Doors::AgentRun.agent`: the first connected agent that can be held so), Sondar asks that same agent, with its connectors loaded and no tool allowed; an answer
+   that names no tool of Google's is no answer, and one of another agent offers and refuses nothing. The gate names the agent, and his yes is to that one: when another would run it, the
    run is refused before it starts and he is asked again. A door that one day records through a
    tool of Brain's (§7's closing tool, P6-06f) needs a token good for that tool alone.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
@@ -444,7 +447,7 @@ puts in the trash the one Brain made, as it left it.
   written by his next yes, while no look ever saw a text in it and nobody commented on it: one he emptied is his, and neither a yes nor Desfazer touches it. An empty one of anybody else's is not written in.
   When Brain was sent to write and no look read the text since, an empty one may be one he emptied: only the revision of before the writing says that nothing went in. Otherwise the gate, of the text and of Desfazer, says that nobody knows (`unsettled`).
 - **A link of his.** A `one-pager` link counts by the Drive file it certainly points at, however its address is written (`DocLink::Ref`). One that is not on Drive (a path, a page) keeps none from being made, and the page names it.
-- **What does not fit** in one request to the agent (24,000 characters with the instructions, or 30,000 as a Windows command line writes it, each quotation mark counting twice) is refused before his yes. Nothing is cut.
+- **What does not fit** in one request to the agent (24,000 characters with the instructions, or 25,000 as a Windows command line writes it, each quotation mark counting twice) is refused before his yes. Nothing is cut.
 - **An agent that relays him** sends the text and his words; with no digest, or another's, the refusal brings the whole text that would go (`shows`) and its `digest`, to show him.
 - **Its sources.** Once it is seen there, the root and the one-pager are listed on Fontes, which the gate says. One he turned off or took off stays so. Desfazer leaves the one-pager on Fontes, which its gate says.
 

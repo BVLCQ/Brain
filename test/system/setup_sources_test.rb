@@ -152,7 +152,7 @@ class SetupSourcesMobileTest < MobileSystemTestCase
   test "fits a phone, wide letters too, with sources listed, a refusal and a check that failed" do
     acting_as(:owner) { %w[ gmail slack ].each { |kind| Source.add(kind:, key: "nome-curto-tao-comprido-quanto-o-brain-aceita-num-nome-de-#{kind}", target: "canal-#{"comprido" * 20}") } }
     connect_agent
-    Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__demo__search", "inputs" => [] } ])
+    Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__search", "inputs" => [] } ])
     acting_as(:owner) { Connections::Kinds.start_probe }
     @harness_machine.answer = ->(_call) { FakeHarnessMachine::SILENT }
     perform_enqueued_jobs

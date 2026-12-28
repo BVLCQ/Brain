@@ -117,7 +117,9 @@ class Doors::Folder::Sending
 
     def what_stands = [ "act", "root", "code", "name", *("folder" if @payload["act"] == Doors::Folder::TRASH) ]
 
-    def look = look_again.tap { raise Run::Failure, it.message unless it.ok? }
+    def look = look_again.tap { raise Run::Failure, (hidden? ? Doors::Folder::Round.words(:hidden) : it.message) unless it.ok? }
+
+    def hidden? = of_a_round? && Doors::AgentRun.hidden?(DoorSetting.find_by!(door: @door))
 
     # By the id it was made under too: Drive's search may not have it yet.
     def look_again

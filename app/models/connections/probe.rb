@@ -12,8 +12,8 @@ class Connections::Probe < ApplicationRecord
   # P6-01a); a further connection probes under its own extension's name.
   CONNECTION = "google"
 
-  # A tool of Google's connector, as an agent names it.
-  GOOGLE_TOOL = /\Amcp__\w*google_/i
+  # A tool of one of Google's connectors, as an agent names it: by its server, Gmail's included, which does not say Google.
+  GOOGLE_TOOL = /\Amcp__(?:(?!__).)*(?:google|gmail)/i
 
   STATUSES = %w[ ok falhou ].freeze
 
@@ -45,6 +45,10 @@ class Connections::Probe < ApplicationRecord
     def latest(connection)
       where(connection:).order(:created_at, :id).last
     end
+
+    # The newest that is an answer, which none that failed since takes away.
+    def last_answer(connection) = where(connection:, status: "ok").order(created_at: :desc, id: :desc).detect(&:ok?)
+
     # The probe run's question. The answer must be one JSON document and nothing else: each Google tool the agent's
     # connector exposes, with the exact name it is called by and every input its declaration names.
     def prompt
@@ -53,7 +57,8 @@ class Connections::Probe < ApplicationRecord
 
     # Reads the agent's answer into a row: `ok` with the tools it named, or `falhou` with Brain's words for why.
     # Tolerant of the prose and the fences around the document, strict of its shape: `tools` must be a list of
-    # entries each carrying a `name`; an entry without one is skipped, and a document without the list is no answer.
+    # entries each carrying a `name`; an entry without one is skipped, and so is another connector's.
+    # A document without the list, or with none of Google's in it, is no answer.
     # The answer is agent text: nothing of it but the parsed data is ever kept.
     def read(answer, connection:)
       document = document_in(answer.to_s)
@@ -62,7 +67,9 @@ class Connections::Probe < ApplicationRecord
         return new(connection:, status: "falhou", tools: [], message: I18n.t("connections.probe.failures.unreadable"))
       end
 
-      tools = document["tools"].filter_map { tool_in(it) }.first(MAX_TOOLS)
+      tools = document["tools"].filter_map { tool_in(it) }.select { it[:name].match?(GOOGLE_TOOL) }.first(MAX_TOOLS)
+      return new(connection:, status: "falhou", tools:, message: I18n.t("connections.probe.failures.nothing")) if tools.empty?
+
       new(connection:, status: "ok", tools:)
     end
 
@@ -151,7 +158,13 @@ class Connections::Probe < ApplicationRecord
       end
   end
 
-  def ok? = status == "ok"
+  # One that named no tool of Google's says nothing of what the connector has: the agent did not see it. Until P4-13h Brain itself hid it, and
+  # kept that as `ok`, with no words of its own.
+  def ok? = status == "ok" && google_tools.any?
+  def message = super || (I18n.t("connections.probe.failures.nothing") if status == "ok" && google_tools.empty?)
+
+  # A row from before P4-13h may hold another connector's too.
+  def google_tools = tools.select { it["name"].to_s.match?(GOOGLE_TOOL) }
 
   # The agent that answered, or nil: its run keeps it, and of a run from before P8-04d nobody knows. Probes run one at a time,
   # so the run is the last one that started before this row.
@@ -164,7 +177,7 @@ class Connections::Probe < ApplicationRecord
 
   # The tools' full names, as the agent reports them: what a door's declared list is matched against.
   def tool_names
-    tools.pluck("name")
+    google_tools.pluck("name")
   end
 
   # A door's availability on Conexões (spec/06 §2: each door shows available or unavailable, with the reason):
@@ -184,7 +197,7 @@ class Connections::Probe < ApplicationRecord
   # inputs — never inferred from the connector's or the agent's name.
   def capability?(key)
     tool, input = CAPABILITY_INPUTS.fetch(key)
-    tools.any? { |entry| entry["name"].to_s.end_with?("__#{tool}") && Array(entry["inputs"]).include?(input) }
+    google_tools.any? { |entry| entry["name"].to_s.end_with?("__#{tool}") && Array(entry["inputs"]).include?(input) }
   end
 
   # Like every event, a probe's row is never changed once written: a new probe is a new row.

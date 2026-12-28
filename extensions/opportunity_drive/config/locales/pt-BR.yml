@@ -75,6 +75,7 @@ pt-BR:
         states:
           none: "Cada pasta espera o seu sim. Se preferir, deixe o Auto-sync criar as que faltam: um sim só, que fica valendo."
           "on": "Desde %{since}, o Auto-sync cria sozinho as pastas que faltam, com o sim que você deixou."
+          given: "Desde %{since}, o Auto-sync tem o seu sim para criar as pastas que faltam."
           ended: "O sim que você deu em %{since} não vale mais, e o Auto-sync não cria pasta nenhuma."
         ended:
           withdrawn: "Você o retirou."
@@ -91,6 +92,7 @@ pt-BR:
         held:
           one: "Parado por enquanto: o Brain não sabe se a pasta de %{codes} foi criada. Use o botão dela, que o agente olha antes."
           other: "Parado por enquanto: o Brain não sabe se as pastas de %{codes} foram criadas. Use o botão de cada uma, que o agente olha antes."
+        not_yet: "Por enquanto, numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para o agente, e as pastas podem não ser criadas. O botão de cada oportunidade não depende disso."
         takes: "O Auto-sync a cria numa das próximas rodadas. Se quiser antes, dê o seu sim."
         no_rounds: "O Auto-sync está desligado: nada acontece até você ligá-lo, ou apertar Sincronizar agora."
         never: "Ele não fecha, não muda o nome, não apaga e não repõe pasta nenhuma."
@@ -173,7 +175,7 @@ pt-BR:
       sync:
         title: "Deixar o Auto-sync criar as pastas"
         submit: "Ver o que ele fará"
-        done: "Aprovado: o Auto-sync cria as pastas que faltam, a partir da próxima rodada."
+        done: "Aprovado: o seu sim está valendo. O cartão Auto-sync diz quando as pastas são criadas."
       sync_stop:
         title: "Parar"
         submit: "Parar"
@@ -194,7 +196,7 @@ pt-BR:
           detail:
             label: "Detalhamento"
             placeholder: "## Proposta…"
-            hint: "Proposta, procedimentos, o que fazer e não fazer, e a linha do tempo. No começo da linha, um # faz um título, e um hífen, um item. O Resumo sai do Brain, e o Brain só guarda este texto depois do seu sim. Em branco, vale o último que você aprovou."
+            hint: "Proposta, procedimentos, o que fazer e não fazer, e a linha do tempo. Uma linha que começa com “#” vira título, e com hífen, item. O Resumo sai do Brain, e o Brain só guarda este texto depois do seu sim. Em branco, vale o último que você aprovou."
       page_remove:
         title: "Desfazer o one-pager"
         submit: "Ver o que sai"

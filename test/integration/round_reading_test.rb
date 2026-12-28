@@ -53,7 +53,7 @@ class RoundReadingTest < ActionDispatch::IntegrationTest
 
     assert_equal [ @program, "-p", AutoSync.prompt(run, reading: true), "--output-format", "json", "--setting-sources=", "--mcp-config", File.join(call.chdir, "brain-mcp.json"),
       "--tools", "", "--allowedTools", *BRAIN_TOOLS, *GMAIL, SLACK, "--disallowedTools" ], call.argv[..call.argv.index("--disallowedTools")]
-    assert_equal [ "--settings", '{"disableAllHooks":true}', "--permission-mode", "dontAsk" ], call.argv.last(4)
+    assert_equal [ "--settings", '{"disableAllHooks":true,"enableArtifact":false}', "--permission-mode", "dontAsk" ], call.argv.last(4)
     assert call.argv.none? { it.match?(/skip-permissions|yolo|full-auto|bypass|force/i) }
     assert call.argv[2].end_with?(I18n.t("auto_sync.reading"))
     assert_operator call.argv[2].length, :<=, Harness::Restriction::PROMPT_MAX

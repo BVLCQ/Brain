@@ -126,8 +126,8 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     find("main h1").click
     press "a"
     approve "Deixar criar", text: "sem perguntar a você"
-    assert_selector "[data-folders-sync=on] [data-folders-sync-next]", text: "Faltam"
-    assert_selector "[data-folder='OPP-0091'] [data-folder-next]"
+    assert_selector "[data-folders-sync=on] [data-folders-sync-not-yet]", text: "ainda não libera o conector"
+    assert_no_selector "[data-folder-next]"
     each_theme { assert_selector "[data-folders-sync=on]" }
 
     assert_equal "done", round.first

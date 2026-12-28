@@ -102,6 +102,7 @@ pt-BR:
           others: "Vale também para uma oportunidade que um agente registrar sem ninguém por perto: a pasta dela sai com o título que ele escreveu"
           how_many: "No máximo %{limit} por rodada. As que sobram ficam para a seguinte"
           when: "Há uma rodada em cada horário de Rotina, com o Auto-sync ligado, e outra sempre que você, ou um agente a seu pedido, aperta Sincronizar agora"
+          not_yet: "Por enquanto, numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para o agente: o seu sim fica valendo, mas as pastas podem ainda não ser criadas"
           looks_first: "Antes de cada uma o agente olha. Se já houver ali uma pasta com o código da oportunidade, o Brain usa essa. Depois ele olha de novo, e cada pasta criada aparece em Atividade e em Pastas no Drive, com o Desfazer"
           not_again: "Uma pasta que você apagou, moveu ou mudou de nome ele não cria de novo: essa espera o seu sim"
           unknown: "Se o Brain não souber se uma foi criada, ele para, não pede outra e pergunta a você, em Revisão"
@@ -115,6 +116,7 @@ pt-BR:
         held: "O Brain ainda não sabe se uma pasta que pediu foi criada, e não pede outra até você resolver essa, em Pastas no Drive."
         none: "Nenhuma pasta de oportunidade para criar."
         none_made: "Nenhuma pasta criada."
+        hidden: "Nenhuma pasta criada: a olhada do agente no Drive não deu certo, e, numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para ele. Para criar agora, use o botão de cada oportunidade, em Pastas no Drive."
         made:
           one: "1 pasta de oportunidade criada no Drive."
           other: "%{count} pastas de oportunidade criadas no Drive."

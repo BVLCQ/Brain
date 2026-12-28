@@ -50,6 +50,8 @@ class Doors::Calendar::Removal
     # one that has read them.
     def within_reach(setting)
       Doors::AgentRun.refuse_unready(setting, Doors::Calendar::KIND)
+      return [] if Doors::AgentRun.hidden?(setting)
+
       Doors::Attempt.read_there(setting.door, asked_out(setting.door).select(&:open?).map { it.event["id"] }, by: Doors::AgentRun.agent)
     rescue Brain::Error
       []
@@ -102,6 +104,7 @@ class Doors::Calendar::Removal
       skip :busy if beside?
       # Asked again now that nobody else can be at it: another round may have ended meanwhile.
       @payload = known_to(@agent = Doors::AgentRun.agent, to_look_for || skip(:none))
+      skip :hidden if hidden?
       take_what_stands(look)
     end
   rescue Doors::Apart::Held, Original::MoveLock::Restoring
@@ -146,9 +149,13 @@ class Doors::Calendar::Removal
     def look
       run(look: true, wary: @payload["delete"].any? { !open?(it) }).tap do |seen|
         @told.call
+        skip :hidden if !seen.ok? && hidden?
         raise seen.read_back["nowhere"] ? Run::Warning : Run::Failure, seen.message unless seen.ok?
       end
     end
+
+    # Nothing of his to put right: until P4-13g, Brain itself keeps his connector from a run with nobody present.
+    def hidden? = Doors::AgentRun.hidden?(@setting)
 
     # Turn by turn, as a send does, each one of what is still listed when it starts, until one does not go well.
     def take_what_stands(seen)

@@ -115,3 +115,38 @@ With two agents connected, each has a connector and an account of its own. The i
 4. **Reading his sources is not a door's run.** The agent he talks to reads them, whichever it is, so the setup says whose
    connectors the check saw.
    - *Fallback:* he picks the doors' agent on Agentes, a choice of his own that this rule then reads.
+
+## Amendment (P4-13h, interpretation, 2026-12-28)
+
+Brain started the doors and the check with Claude Code's `--strict-mcp-config`, which
+[turns the claude.ai connectors off](https://code.claude.com/docs/en/agent-sdk/claude-code-features). P0-07 proved the doors without that
+flag. Q-70's answer B decides the repair, which the owner can overrule item by item:
+
+1. **A door he approved, and the check, load his connectors** with `--setting-sources=` in the flag's place, as a round that reads
+   ([0019](0019-the-readings-of-sources.md) item 43, with the source of that argument). They keep `--tools ""`, `dontAsk`, no hook, no Brain.
+2. **A door's turn is handed what its act needs, and the other tools known to write are refused by name**: each extension's list and the other
+   doors' tools (0019 item 42), and what publishes and comes with Claude Code. A
+   [refusal beats what is allowed](https://code.claude.com/docs/en/permissions), and it names a tool on any server, so the names of what the
+   turn was handed are left out of it. Another server's tool of one of those names is held by the allow-list and `dontAsk` alone. A look is
+   refused the tools that write, its own door's too; a Doc's turn is refused the one that trashes (J-09), and a file's has it only to replace what
+   a failed attempt left.
+3. **The check is refused only what publishes**: a refused tool is taken from what the agent sees, and the check asks what it sees. It has nothing
+   allowed, and `dontAsk` [denies what would ask](https://code.claude.com/docs/en/permission-modes). That page also says that what needs no
+   approval still runs, and not which of a connector's tools that may be. So the check is not proven unable to call one.
+4. **An answer with no tool of Google's, Gmail's included, is no answer.** It fails and says what to do. One kept as good before this is read the
+   same way.
+5. **What runs with nobody there keeps the strict flag until P4-13g** (D-10, Q-70), held by a constant in the code
+   (`Doors::AgentRun::CONNECTORS_ALONE`). Once its agent answered a look and none ended well in the last 7 days, the step is skipped and says
+   both that the look failed and that in a round Brain does not free the connector yet. No agent is asked until those days are over.
+   - *Fallback:* no agent is asked at all until then.
+6. **No artifact is published by any of these runs**: `"enableArtifact": false` in the settings Brain passes, which
+   [no other source turns back on](https://code.claude.com/docs/en/settings). It is documented for the Artifact tool. Of the
+   `claude-artifacts` server it says nothing, so that one is refused by name too.
+
+The refused names make a door's arguments longer: about 6,300 characters beside the prompt, 5,800 of them the names. That fits every system
+Brain runs on. macOS takes 1 MiB in all; Linux takes [128 KiB for each argument](https://man7.org/linux/man-pages/man2/execve.2.html), and WSL2 is
+[a Linux kernel](https://learn.microsoft.com/en-us/windows/wsl/compare-versions). Windows' own
+[32,767 characters for the whole line](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw)
+would count only if the `claude` found under WSL2 were a Windows program.
+
+**Not seen by anyone yet:** a run of Brain's with a real connector, started like this. P4-13g is where the owner sees it, the check first.

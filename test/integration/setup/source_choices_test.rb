@@ -162,8 +162,7 @@ class Setup::SourceChoicesPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-finding=gcal][data-found=false]", text: /faltam ferramentas/
     Connections::Probe.create!(connection: "google", status: "ok", tools: [])
     get PATH
-    assert_select "[data-connector-answer=nothing]"
-    assert_select "[data-finding]", count: 0
+    assert_select "[data-finding=gmail][data-found=true]", 1, "one that named no tool takes no answer away"
 
     [ "//evil.example.com#{PATH}", "/tarefas", nil ].each do |other|
       post settings_connection_probe_path, params: { return_to: other }.compact

@@ -1,0 +1,31 @@
+{
+  "name": "P4-13h",
+  "description": "A check of the Google connector whose answer named no tool is no answer: Conexões says what it means and what to do, and calls no door's tool missing. Pastas no Drive and the sheet of its yes promise no folder made by the next round, while a round is not given his connector.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before its server starts: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\", consent: %w[calendar drive docs]); Extension.turn_on(\"opportunity_drive\", consent: [\"opportunity_drive\"]); DoorSetting.of([\"opportunity_drive\"]).sole.set_root(\"pasta-das-oportunidades-demo\"); Harness.of(\"claude-code\").update!(mcp_registered: true) }; Run.create!(kind: \"connection_probe\", status: \"concluido\", presence: \"owner\", actor_kind: \"owner\", arguments: { \"connection\" => \"google\", \"harness\" => Harness.of(\"claude-code\").id }); Connections::Probe.create!(connection: \"google\", status: \"ok\", tools: [])'. The agent is marked as connected in the demo's rows alone, and the check is one kept from before with no tool: none is run. What a door and the check start with is held by door_connector_test and kinds_test, with the fake agent.",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/conexoes"},
+    {"expect_text": "não viu nenhuma ferramenta do Google"},
+    {"expect_text": "sondagem falhou"},
+    {"screenshot": "P4-13h-conexoes"},
+    {"goto": "/portfolio/pastas"},
+    {"wait_for": "[data-command=drive-sync]"},
+    {"click": "[data-command=drive-sync]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "o Brain ainda não libera o conector do Google para o agente: o seu sim fica valendo"},
+    {"screenshot": "P4-13h-sim"},
+    {"click": "dialog#gate-dialog[open] button[type=submit]"},
+    {"wait_for": "[data-folders-sync=on] [data-folders-sync-not-yet]"},
+    {"expect_text": "o Auto-sync tem o seu sim para criar as pastas que faltam"},
+    {"screenshot": "P4-13h-pastas"},
+    {"click": "[data-command=drive-sync-stop]"},
+    {"wait_for": "[data-folders-sync=ended]"}
+  ]
+}

@@ -25,7 +25,7 @@ class Setup::PlanDraftTest < ActiveSupport::TestCase
     assert_equal "10/02/2027", draft.goals.dig(0, "projects", 0, "deliverables", 0, "due")
     assert_empty draft.marked("reworded") + draft.marked("denied")
     assert_equal({ "mcpServers" => {} }, JSON.parse(config))
-    assert_includes call.argv.each_cons(2).to_a, [ "--settings", '{"disableAllHooks":true}' ]
+    assert_includes call.argv.each_cons(2).to_a, [ "--settings", '{"disableAllHooks":true,"enableArtifact":false}' ]
     assert_no_match(/token|brain/i, call.env.except("HOME", "PATH").to_s)
     assert_not_includes call.argv, "--allowedTools"
     assert_equal [ "--tools", "" ], call.argv.each_cons(2).find { it.first == "--tools" }

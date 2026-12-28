@@ -52,6 +52,7 @@ class Doors::Folder::Round
     skip :held if unknown?
     refuse_unready
     skip :none if missing.empty?
+    skip :hidden if hidden?
 
     while @tried.size < Doors::Folder::StandingYes::PER_ROUND && go_on? && (payload = missing.first)
       send_one payload
@@ -86,6 +87,7 @@ class Doors::Folder::Round
         raise Run::Ask, said(:unknown, code: payload["code"])
       # He has more than one, or moved it meanwhile: that is an answer, and the page says it.
       elsif known.touched? then nil
+      elsif hidden? then skip :hidden
       elsif go_on? && !run.canceled? then raise(Run::Failure, said(:stopped, code: payload["code"], why: run.steps.first.message))
       end
       # A send he canceled ends its step, as any run's, and the round with it.
@@ -106,6 +108,9 @@ class Doors::Folder::Round
       # Another job came first, between the look at it and the start.
       raise Run::Warning, said(:interrupted)
     end
+
+    # Nothing of his to put right: until P4-13g, Brain itself keeps his connector from a run with nobody present.
+    def hidden? = Doors::AgentRun.hidden?(@setting)
 
     def missing = self.class.missing(@setting, @listed.call, &@making).reject { it["code"].in?(@tried) }.map { it.merge("round" => @round.code) }
 

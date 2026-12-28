@@ -10,11 +10,27 @@
 class Doors::AgentRun
   # What the autonomy policy's refusal names: the run of an attempt, as its events do (`attempt_succeeded`).
   ACTION = "attempt_run"
+  # Whether a run with nobody present loads his connectors, as one he approved does. Off until P4-13g has shown him what holds such a run
+  # (Q-70 B): only a commit changes it, and until then the strict flag of before probably hides from it the connector it needs.
+  CONNECTORS_ALONE = false
+  # For how long the rounds believe that their agent does not see his connector, before one asks again.
+  HIDDEN_FOR = 7.days
 
   class << self
     # The agent that runs the doors: the first connected one Brain can hold to a door's tools alone, or nil. The check of the
     # connector (Connections::Kinds) asks this same one, and its answer says nothing of another's (#400).
     def agent = Harness::AgentStep.agent(tools: Harness::Restriction::NO_TOOLS)
+
+    def connectors_alone? = CONNECTORS_ALONE
+
+    # Whether the agent does not see his connector with nobody present: it answered a look of the last days, and none of them ended well.
+    # One that timed out or stopped gave no session, and says nothing of it.
+    def hidden?(setting)
+      return false if connectors_alone?
+
+      looks = Doors::Attempt.looks.where(door: setting.door, harness: agent, presence: "unattended", created_at: HIDDEN_FOR.ago..)
+      looks.where.not(session: nil).exists? && !looks.ok.exists?
+    end
 
     # Runs the approved `payload` through `door`'s agent with exactly the door's declared tools, and answers the
     # attempt it stores. `payload` is the exact content the owner approved (a mapping with a `kind` Doors::Attempt
@@ -40,7 +56,7 @@ class Doors::AgentRun
       Autonomy::Policy.authorize("door", action: ACTION)
       Approval.refuse_unless_literal(action: ACTION) if Current.voice == "relay"
 
-      start(setting, payload, look:, kind: turn, harness:, session:, retry_of:, rest:, more:, lock:, prov:, source:) { |tools, payload| approval_for(setting, tools, payload, retry_of, approval) }
+      start(setting, payload, with_connectors: true, look:, kind: turn, harness:, session:, retry_of:, rest:, more:, lock:, prov:, source:) { |tools, payload| approval_for(setting, tools, payload, retry_of, approval) }
     end
 
     # The one run that has no approval (P-11, ADR-0003 Amendment): Auto-sync's, of an action the door's manifest declares it does by itself, which
@@ -52,7 +68,7 @@ class Doors::AgentRun
       raise ArgumentError, "a run with nobody present only takes out" unless payload["kind"] == Doors::Calendar::KIND && payload["create"] == []
 
       Doors::Calendar::Sending.refuse_unrecorded(setting.door, payload)
-      start(setting, payload, look:, kind: (Doors::Calendar::REMOVAL unless look), by_id:, wary:, rest:, more:, lock:, prov: "sistema") { nil }
+      start(setting, payload, with_connectors: connectors_alone?, look:, kind: (Doors::Calendar::REMOVAL unless look), by_id:, wary:, rest:, more:, lock:, prov: "sistema") { nil }
     end
 
     # A run under the yes of his that stays (J-05): a round's, of one folder that is missing (Doors::Folder::Round). `approval` is that yes, and
@@ -61,7 +77,7 @@ class Doors::AgentRun
     def standing(door, payload:, approval:, look: false, rest: nil, more: false, lock: nil)
       setting = setting_of(door)
       Autonomy::Policy.authorize_standing(setting, Doors::Folder::StandingYes::ACTION)
-      start(setting, payload, look:, rest:, more:, lock:, prov: "sistema") { |_tools, payload| Doors::Folder::StandingYes.verify(setting, payload, only: approval, look:) }
+      start(setting, payload, with_connectors: connectors_alone?, look:, rest:, more:, lock:, prov: "sistema") { |_tools, payload| Doors::Folder::StandingYes.verify(setting, payload, only: approval, look:) }
     end
 
     # Whether the agent can be handed this payload whole: its prompt is within what Brain sends, and a command line takes it (Harness::Restriction).
@@ -91,7 +107,7 @@ class Doors::AgentRun
       end
 
       # The run itself, once whoever speaks may make it. The block answers the approval it goes under.
-      def start(setting, payload, look: false, kind: nil, by_id: [], harness: nil, session: nil, retry_of: nil, rest: nil, more: false, wary: false, lock: nil, prov: nil, source: nil)
+      def start(setting, payload, with_connectors:, look: false, kind: nil, by_id: [], harness: nil, session: nil, retry_of: nil, rest: nil, more: false, wary: false, lock: nil, prov: nil, source: nil)
         # The consent is of the declaration in force (P6-01c, the P4-12 hand-off): a declaration that changed since the
         # owner said yes voids it, and a null fingerprint is no consent — refused with Brain's words asking for consent
         # again, before anything is read of the payload, started or written. A door neither consented nor on is closed.
@@ -107,7 +123,7 @@ class Doors::AgentRun
         part = part_of(payload, rest, look:, in_turns:)
         kind = in_turns::LOOK if look
         kind ||= payload["kind"]
-        handed_tools = in_turns ? in_turns.tools(tools, part, kind:) : tools
+        handed_tools = in_turns ? in_turns.tools(tools, part, kind:) : Doors::Attempt.tools(tools, payload, again: retry_of.present?)
 
         # Before anything is held or started, and again under the claim.
         yield(tools, payload)
@@ -129,7 +145,7 @@ class Doors::AgentRun
           # attempt always means an agent that started and never answered. The attempt names the row.
           prompt = prompt_for(part, kind:, retry_of:)
           egress = nil
-          result = run_the_agent(harness, prompt, room: room(kind), session:, tools: handed_tools, lock:) do
+          result = run_the_agent(harness, prompt, room: room(kind), session:, tools: handed_tools, with_connectors:, lock:) do
             egress = EgressEntry.record_door_run(door: setting.door, kind:, payload_digest: digest,
               harness:, tools: handed_tools, approval:, bytes_out: prompt.bytesize)
           end
@@ -270,9 +286,9 @@ class Doors::AgentRun
         retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
       end
 
-      def run_the_agent(harness, prompt, room:, session:, tools:, lock:, &starting)
+      def run_the_agent(harness, prompt, room:, session:, tools:, with_connectors:, lock:, &starting)
         raise Harness::Refused.new(:prompt_invalid) if prompt.length > room
-        Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, session:, tools:, lock:, &starting)
+        Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, session:, tools:, with_connectors:, lock:, &starting)
       rescue Harness::Refused => refused
         raise Brain::Error::Validation.new(Harness::Kinds.message_for(refused), field: "door")
       end

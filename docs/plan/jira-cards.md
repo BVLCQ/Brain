@@ -118,6 +118,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P4-12 | Pontos de extensão de agentes e serviços | rotina, porta e ferramentas só com a extensão ligada |
 | P4-13 | Extensões de fontes: Slack, Jira, Granola e Google | cada fonte testada ligada e desligada |
 | P4-13g | (DONO) Leitura do Auto-sync pelos conectores, com você olhando | a rodada lê e uma ferramenta de escrita é recusada; depois, liga |
+| P4-13h | Portas e sondagem do Google enxergam o conector do seu agente | o agente das portas aprovadas e da sondagem vê o conector; uma sondagem vazia diz o que fazer |
 | P4-14 | Matriz de extensões no CI | verde em macOS, Linux e Windows |
 | P4-15 | Ponta a ponta com um agente real e relatório | caixa de entrada do demo processada via MCP/CLI |
 | P4-16 | Limites do que um agente traz em seu nome | cada chave desligada recusa o repasse; a tela escolhida no protótipo |

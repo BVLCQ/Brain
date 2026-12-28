@@ -3,7 +3,7 @@ require "test_helper"
 # Auto-sync's one write in his calendar (P-11, P-12, P-13; P6-02f): a round takes out the blocks still ahead of tasks that closed, with nobody present, and
 # each has its undo. The agent and the calendar are fake.
 class FocusRemoveClosedTest < ActionDispatch::IntegrationTest
-  include MachineZone, FakeCalendar, DiskFixtures
+  include MachineZone, FakeCalendar, DiskFixtures, ConnectorsAlone
 
   LOOKS, DELETES = %w[ get_event list_events ], %w[ delete_event get_event ]
   # All that he can change in an event.
@@ -547,12 +547,12 @@ class FocusRemoveClosedTest < ActionDispatch::IntegrationTest
     @blocks.each { close it }
     his = events.dup
     events.clear
-    said = assert_raises(Run::Warning) { round }.message
+    said = with_connectors_alone { assert_raises(Run::Warning) { round }.message }
     assert_match(/\AO agente não achou na agenda nenhum dos 3 blocos .* pode ser de outra conta do Google/, said)
     assert_empty Event.where(action: "focus_removed")
 
     events.replace(his)
-    assert_equal "3 blocos de tarefas fechadas tirados da agenda.", round
+    with_connectors_alone { assert_equal "3 blocos de tarefas fechadas tirados da agenda.", round }
   end
 
   test "a block he deleted himself is known to be gone while another of Brain's is there" do
@@ -835,42 +835,44 @@ class FocusRemoveClosedTest < ActionDispatch::IntegrationTest
   end
 
   test "while no look finds any of Brain's events, the card does not say that the blocks are there, and names the button that settles it" do
-    @blocks.each { close it }
-    his = events.dup
-    events.clear
-    assert_match "quando você usar Atualizar a agenda, no Foco.", assert_raises(Run::Warning) { round }.message
-    [ true, false ].each do |on|
-      acting_as(:owner) { Preference.current.change_auto_sync(remove_closed: on) }
+    with_connectors_alone do
+      @blocks.each { close it }
+      his = events.dup
+      events.clear
+      assert_match "quando você usar Atualizar a agenda, no Foco.", assert_raises(Run::Warning) { round }.message
+      [ true, false ].each do |on|
+        acting_as(:owner) { Preference.current.change_auto_sync(remove_closed: on) }
+        get "/foco"
+        assert_select "[data-focus-sync-waiting]", text: /não achou nela os 3 blocos de tarefas fechadas.*quando você usar Atualizar a agenda\.\z/m
+        assert_select "[data-command=focus-apply]", text: "Atualizar a agenda"
+      end
+
+      acting_as(:owner) { Preference.current.change_auto_sync(remove_closed: true) }
+      @harness_machine.answer.then do |calendar|
+        @harness_machine.answer = ->(_call) { SILENT.values.first.call }
+        assert_raises(Run::Failure) { round }
+        @harness_machine.answer = calendar
+      end
       get "/foco"
-      assert_select "[data-focus-sync-waiting]", text: /não achou nela os 3 blocos de tarefas fechadas.*quando você usar Atualizar a agenda\.\z/m
-      assert_select "[data-command=focus-apply]", text: "Atualizar a agenda"
+      assert_select "[data-focus-sync-waiting]", text: /não achou nela/
+
+      @blocks.each { reopen it }
+      get "/foco"
+      assert_select "[data-focus-sync-waiting]", text: "Nenhum bloco de tarefa fechada na sua agenda."
+      @blocks.each { close it }
+
+      events.replace(his)
+      after_the_look { Run.where(kind: "auto_sync").last.update_columns(status: "cancelado") }
+      round
+      get "/foco"
+      assert_select "[data-focus-sync-waiting]", text: /3 blocos de tarefas fechadas ainda estão na sua agenda/
+
+      events.clear
+      ask_for "apply"
+      Run.where(kind: "calendar_send").last.execute_now
+      get "/foco"
+      assert_select "[data-focus-sync-waiting]", text: "Nenhum bloco de tarefa fechada na sua agenda."
     end
-
-    acting_as(:owner) { Preference.current.change_auto_sync(remove_closed: true) }
-    @harness_machine.answer.then do |calendar|
-      @harness_machine.answer = ->(_call) { SILENT.values.first.call }
-      assert_raises(Run::Failure) { round }
-      @harness_machine.answer = calendar
-    end
-    get "/foco"
-    assert_select "[data-focus-sync-waiting]", text: /não achou nela/
-
-    @blocks.each { reopen it }
-    get "/foco"
-    assert_select "[data-focus-sync-waiting]", text: "Nenhum bloco de tarefa fechada na sua agenda."
-    @blocks.each { close it }
-
-    events.replace(his)
-    after_the_look { Run.where(kind: "auto_sync").last.update_columns(status: "cancelado") }
-    round
-    get "/foco"
-    assert_select "[data-focus-sync-waiting]", text: /3 blocos de tarefas fechadas ainda estão na sua agenda/
-
-    events.clear
-    ask_for "apply"
-    Run.where(kind: "calendar_send").last.execute_now
-    get "/foco"
-    assert_select "[data-focus-sync-waiting]", text: "Nenhum bloco de tarefa fechada na sua agenda."
   end
 
   test "of two rounds at once, one asks: the other finds the calendar taken, or nothing left" do

@@ -3,7 +3,7 @@ require "test_helper"
 # The probe of a connection (P6-01a, spec/06 §4, ADR-0007, P0-07): the agent's answer parsed tolerantly and stored as
 # data, one immutable row per probe; the capabilities read from the stored inputs, never from the connector's name; a
 # door's availability judged by the last ok probe's list; and the boundaries — unicode in a name and an input stored
-# whole, an empty tool list still ok, a rambling answer capped, no control character kept. The scan cap is asserted by
+# whole, an answer with none of Google's tools as no answer, a rambling answer capped, no control character kept. The scan cap is asserted by
 # its mechanism, never by a wall clock (review-pitfalls.md 30: a wall-clock bound on this machine flakes with load,
 # not with the code — the bound here read 2.41 s and 3.55 s under a parallel lane and failed three full gates,
 # apps/brain #39); a real budget belongs in test/performance/, not in the suite.
@@ -42,13 +42,13 @@ class Connections::ProbeTest < ActiveSupport::TestCase
   end
 
   test "keeps no control character and nothing over the caps" do
-    answer = %({"tools": [ {"name": "bad\\u0000name"}, {"name": "#{"m" * 200}"}, {"name": "ok", "inputs": ["bad\\u0007input"]},
-      {"name": "ok", "inputs": ["#{"i" * 80}"]} ]} #{"{\"tools\": [{\"name\": \"overflow\"}]}" * 100})
+    answer = %({"tools": [ {"name": "mcp__google__bad\\u0000name"}, {"name": "mcp__google__#{"m" * 200}"}, {"name": "mcp__google__ok", "inputs": ["bad\\u0007input"]},
+      {"name": "mcp__google__ok", "inputs": ["#{"i" * 80}"]} ]} #{"{\"tools\": [{\"name\": \"mcp__google__overflow\"}]}" * 100})
 
     probe = Connections::Probe.read(answer, connection: "google")
 
     assert probe.ok?
-    assert_equal [ "ok", "ok" ], probe.tool_names, "no name with a control character, none over the cap; the overflow answer is capped away"
+    assert_equal %w[ mcp__google__ok ] * 2, probe.tool_names, "no name with a control character, none over the cap; the overflow answer is capped away"
     assert_equal [ [], [] ], probe.tools.map { |tool| tool["inputs"] }, "no input with a control character, none over the cap"
   end
 
@@ -93,11 +93,37 @@ class Connections::ProbeTest < ActiveSupport::TestCase
     assert_not Connections::Probe.probe_active?, "another connection's unfinished run is not this connection's"
   end
 
-  test "reads an empty tool list as an ok probe that found nothing" do
-    probe = Connections::Probe.read(%({"tools": []}), connection: "google")
+  test "reads an empty tool list, one with nothing that is a tool, or with another connector's alone, as no answer" do
+    %w[ {"tools":[]} {"tools":[{"nome":"x"},42]} {"tools":[{"name":"mcp__claude_ai_Slack__slack_read_channel"},{"name":"mcp__demo__google_search"},{"name":"Bash"}]} ].each do |answer|
+      probe = Connections::Probe.read(answer, connection: "google")
 
-    assert probe.ok?
-    assert_empty probe.tool_names
+      assert_equal [ "falhou", I18n.t("connections.probe.failures.nothing"), [] ], [ probe.status, probe.message, probe.tools ], answer
+    end
+  end
+
+  test "keeps Google's tools alone, Gmail's among them, whatever else he has connected" do
+    gmail, drive = "mcp__claude_ai_Gmail__search_threads", "mcp__google-drive__create_file"
+    probe = Connections::Probe.read(JSON.generate(tools: [ "mcp__claude_ai_Slack__slack_send_message", gmail, drive ].map { { name: it } }), connection: "google")
+    assert_equal [ true, [ gmail, drive ], [ gmail, drive ] ], [ probe.ok?, probe.tool_names, probe.tools.pluck("name") ]
+
+    kept = probed([ "mcp__claude_ai_Slack__slack_send_message", gmail ])
+    assert_equal [ true, [ gmail ] ], [ kept.ok?, kept.tool_names ], "of a row from before, too"
+  end
+
+  test "trusts none kept as ok with no tool, before the check could see his connector: no door is refused or offered by it" do
+    setting = DoorSetting.new(door: "drive", enabled: true)
+    [ [], %w[ mcp__claude_ai_Slack__slack_send_message ] ].each do |tools|
+      kept = probed(tools)
+
+      assert_not kept.ok?
+      assert_equal [ :failed, I18n.t("connections.probe.failures.nothing") ], kept.availability_of(setting)
+      assert_nil Connections::Probe.missing_tools(setting.tools, "google")
+      assert_nil Connections::Probe.last_answer("google")
+    end
+    answered = probed(setting.tools)
+    probed([])
+    assert_equal answered, Connections::Probe.last_answer("google")
+    assert_nil probed([], status: "falhou").message, "one that failed says only what it said"
   end
 
   test "the capabilities come from the stored inputs, never from the connector's or the agent's name" do
@@ -108,7 +134,7 @@ class Connections::ProbeTest < ActiveSupport::TestCase
     assert_not probe.capability?("replace_file_content"), "no content input on update_file, as P0-07 recorded"
     assert_not probe.capability?("private_event_mark"), "no extendedProperties on create_event, as P0-07 recorded"
 
-    renamed = Connections::Probe.read(%({"tools": [{"name": "mcp__outro_servidor_Drive__update_file", "inputs": ["content"]}]}), connection: "google")
+    renamed = Connections::Probe.read(%({"tools": [{"name": "mcp__google-da-padaria__update_file", "inputs": ["content"]}]}), connection: "google")
 
     assert renamed.capability?("replace_file_content"), "the same input under another connector's name carries it"
   end

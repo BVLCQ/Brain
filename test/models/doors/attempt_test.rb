@@ -21,6 +21,20 @@ class Doors::AttemptTest < ActiveSupport::TestCase
     acting_as(:owner) { @approval = Approval.grant(@drive, via: "ui", payload: PAYLOAD) }
   end
 
+  # The kinds that go in turns have theirs beside them (calendar_test, folder_test).
+  test "gives a file's turn and a Doc's the tools of what it does, and the one that trashes only to replace a file" do
+    listed = %w[ read_doc update_doc create_file get_file_metadata download_file_content trash_file share_file ].map { "mcp__claude_ai_Google_Drive__#{it}" }
+    given = ->(payload, **turn) { Doors::Attempt.tools(listed, payload, **turn).map { it.split("__").last } }
+    doc = { "kind" => "drive_doc", "document" => nil, "create_if_gone" => false }
+
+    assert_equal %w[ create_file get_file_metadata download_file_content ], given.(PAYLOAD)
+    assert_equal %w[ create_file get_file_metadata download_file_content trash_file ], given.(PAYLOAD, again: true)
+    assert_equal %w[ read_doc create_file ], given.(doc)
+    assert_equal %w[ read_doc update_doc get_file_metadata ], given.(doc.merge("document" => "1DocDaPadaria_demo"))
+    assert_equal %w[ read_doc update_doc create_file get_file_metadata ], given.(doc.merge("document" => "1DocDaPadaria_demo", "create_if_gone" => true))
+    assert_raises(ArgumentError) { given.("kind" => "outro") }
+  end
+
   test "writes the row and its event in one transaction, and nothing when the event is refused" do
     result = ok_result(JSON.generate({ "status" => "ok", "file" => { "id" => "F1", "size" => CONTENT.bytesize, "text" => CONTENT } }))
 

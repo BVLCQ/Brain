@@ -126,8 +126,24 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
 
     restriction.write_config
     assert_equal({ "mcpServers" => {} }, JSON.parse(File.read(restriction.config_path)), "nothing to call, whatever his own settings allow")
-    assert_includes argv.each_cons(2).to_a, [ "--settings", '{"disableAllHooks":true}' ]
+    assert_includes argv.each_cons(2).to_a, [ "--settings", '{"disableAllHooks":true,"enableArtifact":false}' ]
     assert_not_includes Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir).argv, "--settings"
+  end
+
+  test "loads his connectors for a run apart from Brain alone, and refuses by name what writes but what that run was handed" do
+    @machine.install_program("claude-code")
+    build = ->(allowed) { Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, allowed:, with_connectors: true) }
+    writers = Source::Kind.write_tools.map { "mcp__*__#{it}" }
+    assert_raises(ArgumentError) { build.(nil) }
+
+    door = build.(%w[ mcp__outro_nome__trash_file mcp__outro_nome__get_file_metadata ])
+    assert_equal writers - %w[ mcp__*__trash_file ] + Harness::Restriction::PUBLISHERS, door.refused_tools
+    assert_includes door.argv, "--setting-sources="
+    assert_not_includes door.argv, "--strict-mcp-config"
+    assert_not_includes build.(%w[ mcp__claude_ai_Claude_Docs__create ]).refused_tools, "mcp__claude_ai_Claude_Docs__*"
+
+    assert_equal Harness::Restriction::PUBLISHERS, build.(Harness::Restriction::NO_TOOLS).refused_tools, "any other refusal would hide a tool the check has to list"
+    assert_empty Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, allowed: %w[ mcp__a__b ]).refused_tools, "the strict flag needs none"
   end
 
   test "refuses a door run handed one of Brain's own tools, by this Brain's name or Brain 2's read-tool shape" do
@@ -208,7 +224,7 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
     assert door.(24_000)
     assert_equal :prompt_invalid, assert_raises(Harness::Refused) { door.(24_001) }.reason
     assert_operator Harness::Restriction::DOOR_PROMPT_MAX, :<, 32_767 - 4_000
-    { "x" * 30_000 => true, "x" * 30_001 => false, '"' * 15_000 => true, '"' * 15_001 => false, '\"' * 7_500 => true, '\"' * 7_501 => false, "\\" * 30_000 => true }.each do |prompt, taken|
+    { "x" * 25_000 => true, "x" * 25_001 => false, '"' * 12_500 => true, '"' * 12_501 => false, '\"' * 6_250 => true, '\"' * 6_251 => false, "\\" * 25_000 => true }.each do |prompt, taken|
       assert_equal taken, Harness::Restriction.line_takes?(prompt), prompt.first(4)
     end
   end

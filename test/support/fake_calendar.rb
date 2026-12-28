@@ -44,7 +44,7 @@ module FakeCalendar
   # The next agent that writes stops after so many writes and says nothing Brain can read.
   def stops_after(writes)
     @harness_machine.answer = lambda do |call|
-      next answer_for(call) unless call.argv.any? { it.match?(/__(create|delete)_event\z/) }
+      next answer_for(call) unless allowed_in(call).intersect?(%w[ create_event delete_event ])
 
       begin
         self.dies = writes
@@ -75,7 +75,7 @@ module FakeCalendar
       @compared = prompt[/Só o apague.*?\. /m].to_s.then { |rule| COMPARED.filter_map { |field, word| field if rule.include?(word) } }
       @counted = prompt.include?('"marked": o número')
       @spares_begun = prompt.include?("se o evento já tiver começado, não mexa nele")
-      allowed = call.argv[call.argv.index("--allowedTools") + 1..].take_while { !it.start_with?("--") }.map { it.split("__").last }
+      allowed = allowed_in(call)
       turns << { asked:, allowed: }
       raise Interrupt if dies == :before
 
@@ -85,6 +85,8 @@ module FakeCalendar
       out = mute ? "Pronto!" : JSON.generate(document)
       FakeHarnessMachine::Result.new(ok: true, out: JSON.generate({ type: "result", subtype: "success", session_id: SecureRandom.uuid, is_error: false, permission_denials: [], result: out }), code: 0, timed_out: false)
     end
+
+    def allowed_in(call) = call.argv[call.argv.index("--allowedTools") + 1..].take_while { !it.start_with?("--") }.map { it.split("__").last }
 
     def look_at(asked)
       { status: "ok", events: (marked(asked) | (asked["ids"] & events.keys)).map { read(it) }, gone: asked["ids"] - events.keys }

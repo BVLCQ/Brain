@@ -133,6 +133,7 @@ pt-BR:
       removal:
         turned_off: "Tirar da agenda os blocos de tarefas fechadas está desligado, no Foco."
         none: "Nenhum bloco de tarefa fechada para tirar da agenda."
+        hidden: "O Auto-sync não tirou os blocos de tarefas fechadas: a olhada do agente na agenda não deu certo, e, numa rodada do Auto-sync, o Brain ainda não libera o conector do Google para ele. Para tirar agora, use Atualizar a agenda, no Foco."
         begun: "A hora desse bloco já chegou: ele não volta para a agenda."
         busy: "Outro trabalho está com a agenda, ou espera para mexer nela. O que houver para tirar fica para a próxima rodada."
         taken:

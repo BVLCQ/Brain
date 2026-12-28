@@ -348,7 +348,7 @@ conversa" (B-13):
   the tools on Fontes. With Repositórios git alone it says none of this, since Brain fetches those itself.
 - While Google is on, Conexões' own Sondar is here too, and comes back here. It says which agent answered, when, and of each kind whether
   every tool that reads it was there; that the one that answered is not connected now; or why no agent can answer. The answer is of that agent's connectors: with another one
-  connected too, it says that the other may have others. A check that failed or was canceled takes no earlier answer away.
+  connected too, it says that the other may have others. A check that failed, was canceled or named no tool of Google's takes no earlier answer away.
   Nothing it says holds what he lists. The other connectors have no check.
 - An extension that is off is named with what it reads, what of his stopped with it, and the way to turn it on, which comes back here.
 - The step is settled once he has one source of an extension that is on, read or not, or a repository while Repositórios git is on.

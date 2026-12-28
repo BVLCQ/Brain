@@ -61,6 +61,7 @@ class Doors::Attempt < ApplicationRecord
   belongs_to :egress_entry, optional: true
 
   scope :ok, -> { where(status: "ok") }
+  scope :looks, -> { where(kind: IN_TURNS.map { it::LOOK }) }
   # The runs that did what he approved: one that only looked did nothing yet, and one with more turns to come did a part.
   scope :sent, -> { ok.where.not(kind: IN_TURNS.map { it::LOOK }).where("json_extract(read_back, '$.more') IS NULL") }
 
@@ -73,6 +74,17 @@ class Doors::Attempt < ApplicationRecord
   class << self
     # The module of the kinds a payload takes turns through, or nil.
     def in_turns(kind) = IN_TURNS.find { it.kind?(kind) }
+
+    # The tools of the door's list that the one turn of a file or of a Doc needs, and no other. A file is trashed only to replace what a failed
+    # attempt left (`again`); a Doc never is (J-09): it is made, or the one there is is rewritten.
+    def tools(listed, payload, again: false)
+      needed =
+        case payload["kind"]
+        when DRIVE_FILE then [ "create_file", *KINDS[DRIVE_FILE], *(RETRY_TOOL if again) ]
+        when DRIVE_DOC then [ "read_doc", *(%w[ get_file_metadata update_doc ] if payload["document"]), *("create_file" if payload["document"].nil? || payload["create_if_gone"]) ]
+        end
+      listed.select { it.to_s.split("__").last.in?(needed) }
+    end
 
     # Whether the runner knows how to hand this over: a kind he can approve, with what it carries.
     def payload?(payload, by_id: [])

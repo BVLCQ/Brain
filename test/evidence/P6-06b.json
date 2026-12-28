@@ -24,7 +24,7 @@
     {"screenshot": "P6-06b-sim"},
     {"click": "dialog#gate-dialog[open] button[type=submit]"},
     {"wait_for": "[data-folders-sync=on]"},
-    {"expect_text": "o Auto-sync cria sozinho as pastas que faltam"},
+    {"expect_text": "o Auto-sync tem o seu sim para criar as pastas que faltam"},
     {"screenshot": "P6-06b-valendo"},
     {"goto": "/configuracoes/portas?porta=opportunity_drive"},
     {"expect_text": "ou vai pelo sim que você deixa valendo, à parte, na página dela"},

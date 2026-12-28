@@ -19,9 +19,7 @@
       <% said = { on: settings_time(answer.created_at), agent: connector.answered_by&.name || t("setup.connector.someone") } if answer %>
       <h3 class="mt-2 text-sm font-semibold"><%= t("configurations.connections.show.google") %></h3>
       <% if answer %>
-        <% if answer.tools.empty? %>
-          <p class="text-sm text-warning" data-connector-answer="nothing"><%= t("setup.connector.nothing", **said) %></p>
-        <% elsif findings.empty? %>
+        <% if findings.empty? %>
           <p class="text-sm text-muted" data-connector-answer="gone"><%= t("setup.connector.gone", **said) %></p>
         <% else %>
           <p class="text-sm" data-connector-answer="found"><%= t("setup.connector.answered", **said) %></p>

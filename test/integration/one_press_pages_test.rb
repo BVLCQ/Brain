@@ -210,7 +210,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           "/pedidos_demo/PED-0001", "/pedidos_demo/revise?code=PED-0001", "/pedidos_demo?coluna=0", settings_extension_network_path("pedidos_demo"), "/relatorios/REL-0001",
           -> { write_screens(screens: PackageFixtures::TIMELINE) && read_packages && "/pedidos_demo/PED-0001" },
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
-          -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => hostile("connections_probes.tools"), "inputs" => [] } ]) && settings_connections_path },
+          -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
           -> { a_plan_for_his_calendar && "/foco" },
           -> { folders_on_drive && "/portfolio/pastas" },

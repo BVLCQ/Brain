@@ -16,6 +16,8 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
   LINK = "https://drive.google.com/file/d/#{FILE_ID}".freeze
   CONTENT = "# Relatório da semana\n\n- Pão de queijo: 42 vendas\n- Broa de milho: 31 vendas\n".freeze
   PAYLOAD = { "kind" => "drive_file", "title" => "Relatório da semana", "content" => CONTENT }.freeze
+  # What a file's first turn is handed: the one that trashes goes only with a retry.
+  WRITES = %w[ create_file get_file_metadata download_file_content ].map { "mcp__claude_ai_Google_Drive__#{it}" }.freeze
 
   setup do
     @machine = @harness_machine
@@ -40,7 +42,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     assert_equal @approval, attempt.approval
     assert_equal @approval.payload_digest, attempt.payload_digest, "the attempt carries the approval's digest"
     assert_equal harnesses(:claude_code), attempt.harness
-    assert_equal @drive.tools, attempt.tools
+    assert_equal WRITES, attempt.tools
     assert_equal({ "status" => "ok", "file" => { "id" => FILE_ID, "link" => LINK, "size" => CONTENT.bytesize } }, attempt.report)
     assert_equal({ "size" => { "expected" => CONTENT.bytesize, "found" => CONTENT.bytesize },
       "text" => { "match" => true, "expected_digest" => Approval.digest(CONTENT), "found_digest" => Approval.digest(CONTENT) } }, attempt.read_back)
@@ -80,7 +82,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
 
     assert_equal({ "mcpServers" => {} }, config)
     assert_equal [ Harness::Restriction::CONFIG_FILE ], files, "no token file"
-    assert_includes @machine.calls.last.argv.each_cons(2).to_a, [ "--settings", '{"disableAllHooks":true}' ]
+    assert_includes @machine.calls.last.argv.each_cons(2).to_a, [ "--settings", '{"disableAllHooks":true,"enableArtifact":false}' ]
   end
 
   test "runs on the agent it can hold to the door's tools alone, and refuses when only another is connected" do
@@ -144,7 +146,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
 
     assert attempt.ok?
     assert_equal @approval, attempt.approval
-    assert_equal @drive.tools, attempt.tools
+    assert_equal WRITES, attempt.tools
   end
 
   test "a half-stored document answers falhou with the sizes, and its retry is a new run naming the file" do
@@ -175,7 +177,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     assert_includes @machine.calls.last.argv[2], FILE_ID, "the retry's prompt names the file to replace"
     assert_includes @machine.calls.last.argv[2], "trash_file"
     assert_includes @machine.calls.last.argv[2], failed.message
-    assert_allowed_only(@machine.calls.last)
+    assert_allowed_only(@machine.calls.last, @drive.tools)
     assert_equal 2, Doors::Attempt.count, "the retry is a new row; the failed one stays"
   end
 
@@ -466,7 +468,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     assert_nil row.host, "Brain opened no connection: the connector's traffic belongs to the agent (ADR-0007)"
     assert_equal @approval.payload_digest, row.payload_digest
     assert_equal harnesses(:claude_code), row.harness
-    assert_equal @drive.tools, row.tools
+    assert_equal WRITES, row.tools
     assert_equal @approval, row.approval
     assert_equal "owner", row.presence
     assert_equal agent_calls.last.argv[2].bytesize, row.bytes_out, "the size of what was handed over"
@@ -686,9 +688,9 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     end
 
     # The allow-list, and what may never ride in it: a Brain tool, an allow rule of the harness's.
-    def assert_allowed_only(call)
-      allowed = call.argv[(call.argv.index("--allowedTools") + 1)...call.argv.index("--settings")]
-      assert_equal @drive.tools, allowed
+    def assert_allowed_only(call, tools = WRITES)
+      allowed = call.argv[(call.argv.index("--allowedTools") + 1)...call.argv.index("--disallowedTools")]
+      assert_equal tools, allowed
       assert_empty allowed.grep(/\A#{Regexp.escape("mcp__brain3__")}/), "no Brain tool rides with a door's tools"
       assert_empty allowed & harnesses(:claude_code).allow_rules, "no allow rule rides with a door's tools"
     end

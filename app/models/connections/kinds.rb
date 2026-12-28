@@ -1,6 +1,6 @@
 # The probe's live job (E-12, spec/06 §4, P6-01a): an owner act in person (Run::Kind) — the owner asks his agent
-# about its own Google connector, from Conexões. One step: the restricted run (no tool allowed at all,
-# Harness::Restriction::NO_TOOLS), the answer parsed and stored as data. The step is idempotent: a run interrupted
+# about its own Google connector, from Conexões. One step: the restricted run (his connectors loaded and no tool of theirs
+# allowed, Harness::Restriction::NO_TOOLS), the answer parsed and stored as data. The step is idempotent: a run interrupted
 # takes up again and probes anew. A probe that finds no answer stores its `falhou` row — the reason Conexões shows —
 # and fails the run in the owner's words, so Tentar de novo retries it. A refusal says why in Brain's words, never
 # with what the agent printed (L-07).
@@ -49,7 +49,7 @@ module Connections::Kinds
   private
 
   def run_the_agent(harness, run)
-    Harness::Session.run(harness, prompt: Connections::Probe.prompt, url: Harness.machine.base_url, run:, tools: Harness::Restriction::NO_TOOLS)
+    Harness::Session.run(harness, prompt: Connections::Probe.prompt, url: Harness.machine.base_url, run:, tools: Harness::Restriction::NO_TOOLS, with_connectors: true)
   end
 
   def timed_out_message(result)

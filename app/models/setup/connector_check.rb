@@ -16,7 +16,7 @@ class Setup::ConnectorCheck
 
   # The last answer Brain could read, which a check that failed or was canceled since does not take away.
   def answer
-    @answer ||= Connections::Probe.where(connection: Connections::Probe::CONNECTION, status: "ok").order(:created_at, :id).last
+    @answer ||= Connections::Probe.last_answer(Connections::Probe::CONNECTION)
   end
 
   # Who gave that answer, or nil when nobody recorded it.

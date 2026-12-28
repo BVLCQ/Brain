@@ -106,32 +106,28 @@
               <%= t(".tools") %>
               <span class="text-xs font-normal text-muted"><%= [ settings_time(@probe.created_at), (t(".answered_by", agent: @probed.name) if @probed) ].compact.join(" · ") %></span>
             </h3>
-            <% if @probe.tools.empty? %>
-              <p class="text-sm text-muted"><%= t(".tools_empty") %></p>
-            <% else %>
-              <div class="overflow-x-auto">
-                <table class="table table-sm" data-connection-tools>
-                  <thead>
-                    <tr>
-                      <th scope="col"><%= t(".tool_table.tool") %></th>
-                      <th scope="col"><%= t(".tool_table.inputs") %></th>
-                      <th scope="col"><%= t(".tool_table.used_by") %></th>
+            <div class="overflow-x-auto">
+              <table class="table table-sm" data-connection-tools>
+                <thead>
+                  <tr>
+                    <th scope="col"><%= t(".tool_table.tool") %></th>
+                    <th scope="col"><%= t(".tool_table.inputs") %></th>
+                    <th scope="col"><%= t(".tool_table.used_by") %></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% @probe.google_tools.each do |tool| %>
+                    <tr data-tool="<%= tool["name"] %>">
+                      <td class="break-all font-medium"><%= gate_line(Gate::Line.id(tool["name"])) %></td>
+                      <td><%= tool["inputs"].size %></td>
+                      <td class="text-sm text-muted">
+                        <%= @doors.select { |door| door.tools.to_a.include?(tool["name"]) }.map(&:title).join(", ").presence || t(".tool_table.none") %>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    <% @probe.tools.each do |tool| %>
-                      <tr data-tool="<%= tool["name"] %>">
-                        <td class="break-all font-medium"><%= gate_line(Gate::Line.id(tool["name"])) %></td>
-                        <td><%= tool["inputs"].size %></td>
-                        <td class="text-sm text-muted">
-                          <%= @doors.select { |door| door.tools.to_a.include?(tool["name"]) }.map(&:title).join(", ").presence || t(".tool_table.none") %>
-                        </td>
-                      </tr>
-                    <% end %>
-                  </tbody>
-                </table>
-              </div>
-            <% end %>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
           </section>
         <% elsif @probe %>
           <p class="text-sm text-warning" data-probe-failed><%= gate_line(Gate::Line.say("configurations.connections.show.reason.failed", message: @probe.message)) %></p>

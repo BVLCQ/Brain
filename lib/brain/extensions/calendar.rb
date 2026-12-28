@@ -71,6 +71,9 @@ module Brain
         # Whether the last look found in the calendar none of the events Brain knows, which may be another account's (Doors::Calendar.judge).
         def lost?(door) = ::Doors::Calendar::Removal.lost?(door)
 
+        # Why no round could do it now, in words, or nil: Brain does not hand his connector yet to an agent with nobody present.
+        def hidden(door) = (::Doors::Calendar::Removal.words(:hidden) if ::Doors::AgentRun.hidden?(setting_of(door)))
+
         # Whether Auto-sync does that action of the door by itself: declared, and not turned off by him.
         def unattended?(door, action) = setting_of(door).unattended?(action) && ::AutoSync::Settings.current.remove_closed?
 

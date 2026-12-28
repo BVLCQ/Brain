@@ -31,6 +31,34 @@ class Connections::KindsTest < ActiveSupport::TestCase
     assert_includes call.argv, Connections::Probe.prompt.lines.first.strip
   end
 
+  test "loads his connectors to be asked about, and hands and hides none of Google's tools: no strict flag, what publishes alone refused by name, no Brain, no hook" do
+    connect_agent
+    program = @machine.install_program("claude-code")
+    config = nil
+    @machine.answer = ->(call) { config = JSON.parse(File.read(File.join(call.chdir, "brain-mcp.json"))); probe_result(%({"tools": [{"name": "mcp__claude_ai_Google_Drive__create_file"}]})) }
+    acting_as(:owner) { Run.start(:connection_probe, arguments: { connection: "google" }) }
+    perform_enqueued_jobs
+
+    call = @machine.calls.last
+    assert_equal [ program, "-p", Connections::Probe.prompt, "--output-format", "json", "--setting-sources=", "--mcp-config", File.join(call.chdir, "brain-mcp.json"), "--tools", "",
+      "--disallowedTools", *Harness::Restriction::PUBLISHERS, "--settings", '{"disableAllHooks":true,"enableArtifact":false}', "--permission-mode", "dontAsk" ], call.argv
+    assert_equal({ "mcpServers" => {} }, config)
+    named = Brain::Extensions.registry.entries(:door).flat_map { it.attributes[:tools].to_a } + Source::Kind.find("gmail").tools_for("claude-code")
+    assert_empty named.select { |tool| Harness::Restriction::PUBLISHERS.any? { File.fnmatch?(it, tool) } }, "none it is asked about is hidden from it"
+  end
+
+  test "an answer with no tool is no answer: the run fails, and says what it means and what to do" do
+    connect_agent
+    @machine.answer = ->(_call) { probe_result(%({"tools": []})) }
+    acting_as(:owner) { Run.start(:connection_probe, arguments: { connection: "google" }) }
+    perform_enqueued_jobs
+
+    run = Run.find_by(kind: "connection_probe")
+    assert run.failed?
+    assert_match(/não viu nenhuma ferramenta do Google.*\/mcp.*sonde de novo/m, run.steps.last.message)
+    assert_equal [ "falhou", run.steps.last.message ], Connections::Probe.latest("google").then { [ it.status, it.message ] }
+  end
+
   test "a malformed answer stores a falhou row and fails the run in Brain's words" do
     connect_agent
     @machine.answer = ->(_call) { probe_result("Não sei listar isso, mas vou contar o que fiz ontem no mercado…") }
@@ -100,7 +128,7 @@ class Connections::KindsTest < ActiveSupport::TestCase
     Harness.delete_all
     connect_agent("hermes")
     connect_agent
-    @machine.answer = ->(_call) { probe_result(%({"tools": []})) }
+    @machine.answer = ->(_call) { probe_result(%({"tools": [{"name": "mcp__claude_ai_Google_Drive__create_file"}]})) }
     acting_as(:owner) { Run.start(:connection_probe, arguments: { connection: "google" }) }
     perform_enqueued_jobs
 

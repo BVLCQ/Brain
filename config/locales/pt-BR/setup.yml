@@ -303,7 +303,6 @@ pt-BR:
       only: "Isto é só do %{agent}. O que o conector de outro agente seu tem (%{others}) o Brain não sabe: confira nele."
       gone: "Em %{on}, o %{agent} respondeu, mas não está conectado agora: conecte-o de novo para ver aqui o que ele tem."
       someone: "agente"
-      nothing: "Em %{on}, o %{agent} respondeu que não vê ferramenta nenhuma do Google. Confira no próprio agente se a conta está conectada. Você pode listar mesmo assim."
       unasked: "O Brain ainda não sabe se o seu agente tem o conector do Google. Sondar pergunta a ele, sem ler nada da sua conta."
       unavailable: "O Brain não consegue perguntar ao seu agente se ele tem o conector do Google. Você pode listar mesmo assim. Motivo: %{reason}"
       others: "O Brain só sabe sondar o conector do Google. Os outros, confira no próprio agente."

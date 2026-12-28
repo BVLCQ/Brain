@@ -14,6 +14,9 @@ module Focus
 
     def waiting = @standing.closed.size
 
+    # Why no round takes them out for now, in words, or nil.
+    def hidden = on? && waiting.positive? ? Brain::Extensions::Calendar.hidden(Standing::DOOR) : nil
+
     # What the card says of those: the last look may have found none of them there.
     def waiting_words
       if waiting.positive? && Brain::Extensions::Calendar.lost?(Standing::DOOR) then "lost"
