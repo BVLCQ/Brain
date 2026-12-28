@@ -138,7 +138,7 @@ A declarative extension's page (P7-01f) has the same keys whatever the package: 
 `m p o r s t w x z y h`, in the package's order: on the selected card, and on the record's page. A move past the eleventh is a Tab away. A package never names a key.
 
 Documentos' drop zone (P3-12c, the owner's pick B of `documentos`) has `o` (Copiar: the original stays) and `m` (Mover para o
-Brain), which choose what Enviar does; `c` is a live job's Continuar on the same page. The move's gate has the gate's own
+Brain), which choose what Enviar does; ⌘↵ (Ctrl+↵) in the paths field presses Enviar, and ↵ there breaks the line; `c` is a live job's Continuar on the same page. The move's gate has the gate's own
 `a`. The page's own `n` is the quick note, a text note that enters the inbox as an original (P3-12b) — the keycap goes
 with the note, never with Enviar — and `t` is Marcar todos como vistos, which is there only while the block "Novos,
 ainda não vistos" has a row.

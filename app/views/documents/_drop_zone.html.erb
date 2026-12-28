@@ -25,7 +25,7 @@
           <textarea id="drop-paths" rows="2" class="textarea textarea-sm w-full" data-drop-zone-target="paths" data-action="keydown.meta+enter->drop-zone#send keydown.ctrl+enter->drop-zone#send"
             placeholder="<%= t(".paths_placeholder") %>" autocomplete="off" spellcheck="false"></textarea>
         </div>
-        <button type="submit" class="btn btn-primary btn-sm"><%= t(".submit") %></button>
+        <button type="submit" class="btn btn-primary btn-sm" data-command="drop-send"><%= t(".submit") %></button>
       </div>
       <p class="mt-1 text-xs text-muted"><%= t(".hints") %></p>
     <% end %>
