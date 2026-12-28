@@ -3,8 +3,9 @@
 # half undone.
 #
 # A merge is recorded right before its drop, and its undo right before its reopening, so a part is told by its place and the older
-# events answer the same. Whatever he did on the task later is his own. A drop that only took back a reopening says again what the
-# drop before it said (`first_said`), and belongs where that one does.
+# events answer the same. Whatever he did on the task later is his own. A drop that undoes a reopening says again the drop that
+# reopening took back (`first_said`), and belongs where that one does. It is found by the event undone: he may have dropped the task
+# again in between, so the last drop before it can be another.
 class Task::MergeParts
   PAIR = %w[ task_merged task_unmerged ].freeze
   OWN = %w[ task_dropped task_reopened ].freeze
@@ -30,19 +31,18 @@ class Task::MergeParts
 
   private
     def read(history)
-      reopenings = history.select { it.action == "task_reopened" }.to_set(&:id)
-      said = nil
+      said, took_back = nil, {}
 
       [ nil, *history ].each_cons(2) do |before, event|
         case event.action
         when "task_dropped"
-          again = said && reopenings.include?(event.undoes_event_id)
           @wholes[event.id] = before if before&.action == "task_merged"
-          said = event unless again
+          said = took_back[event.undoes_event_id] || event
           @first_said[event.id] = said
           @wholes[event.id] ||= @wholes[said.id]
         when "task_reopened"
           @wholes[event.id] = before if before&.action == "task_unmerged"
+          took_back[event.id] = said
         end
       end
     end

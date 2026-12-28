@@ -451,6 +451,32 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     assert_equal [ "aberta", nil ], [ tasks(:cardapio).reload.status, tasks(:cardapio).duplicate_of ]
   end
 
+  # Merged, Reabrir, dropped by him, and then each line taken back, the newest first: the drop that comes back is the merge's.
+  { "plain" => nil, "as a duplicate" => :forno }.each do |kind, into|
+    test "gives a merged task back as it was, one line at a time, past a drop of his own (#{kind})" do
+      get dev_session_path
+      keep, dup = tasks(:forno), tasks(:cardapio)
+      assert_equal "fazendo", dup.status
+      acting_as(:owner) { dup.merge(into: keep) }
+      acting_as(:owner) { dup.reload.reopen(reason: "não era a mesma") }
+      acting_as(:owner) { dup.drop(reason: "não vai ser feita", duplicate_of: into && tasks(into)) }
+      merge, his, reopening = [ [ keep, "task_merged" ], [ dup, "task_dropped" ], [ dup, "task_reopened" ] ].map { |task, action| task.events.where(action:).order(:id).last }
+
+      press_desfazer his
+      assert_equal "aberta", dup.reload.status
+      press_desfazer reopening
+      assert_equal [ "descartada", keep ], [ dup.reload.status, dup.duplicate_of ]
+
+      again = dup.events.where(action: "task_dropped").order(:id).last
+      get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
+      assert_select "tr##{ActionView::RecordIdentifier.dom_id(again)}"
+      assert_select "tr##{ActionView::RecordIdentifier.dom_id(again)} form", count: 0
+      press_desfazer merge
+      assert_equal [ "fazendo", nil ], [ dup.reload.status, dup.duplicate_of ]
+      assert_equal [ task_notes(:forno_rachadura) ], keep.reload.notes.to_a
+    end
+  end
+
   test "never offers Desfazer for an update, and says why in the drawer" do
     get dev_session_path
     events = %w[ update_started update_applied update_rolled_back update_failed ].map do |action|
@@ -493,6 +519,14 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     # An original whose words only an agent, or the owner, can write.
     def transcribable
       acting_as(:owner) { Original.capture(io: StringIO.new("som"), filename: "recado.m4a") }
+    end
+
+    # The line's own button on the drawer, which must be there.
+    def press_desfazer(event)
+      get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
+      assert_select "tr##{ActionView::RecordIdentifier.dom_id(event)} form[action=?] button", event_undo_path(event), text: "Desfazer"
+      post event_undo_path(event), headers: { "Referer" => tasks_url }
+      assert_nil flash[:alert]
     end
 
     def assert_undo_refused(body, code, words)

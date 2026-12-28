@@ -132,8 +132,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     the duplicate comes back with the merge, and the reopening its undo makes with that undo: alone, either would leave the two
     tasks half unified. Its line offers no Desfazer, and a call to undo it is refused (`validation`, `part_of_merge`) in words
     that name the merge. It is read from the events (`Task::MergeParts`), so the older ones answer the same: the drop is the
-    merge's when it comes right after it, or when it only takes back his reopening of that one. A drop he made later is his,
-    with its own Desfazer, and the merge's undo then gives back the status that drop took.
+    merge's when it comes right after it, or when it undoes the reopening that took that one back, whatever he did in between.
+    A drop he made later is his, with its own Desfazer, and the merge's undo then gives back the status that drop took.
+    A merge's undo is of that merge only: once the duplicate is a duplicate of another task, it is refused (`validation`).
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
     undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts
     allow, with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an
