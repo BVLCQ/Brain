@@ -348,8 +348,8 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
       assert_raises(Brain::Error::Validation, what) { go.(payload) }
     end
     # Nor any act of a closing (P6-06f), as it is or as if a round had asked for it.
-    closing = good.except("name", "round").merge("folder" => "pasta-da-encomenda-demo")
-    { "list" => {}, "close" => { "items" => [], "made" => [] }, "done" => { "things" => [ "pasta-da-encomenda-demo" ] }, "reopen" => { "things" => [ "pasta-da-encomenda-demo" ] } }.each do |act, more|
+    closing = good.except("name", "round").merge("folder" => "pasta-da-encomenda-demo", "moved" => 7)
+    { "list" => {}, "close" => { "name" => "OPP-0091: x", "items" => [], "made" => [] }, "done" => { "things" => [ "pasta-da-encomenda-demo" ] }, "reopen" => { "things" => [ "pasta-da-encomenda-demo" ] } }.each do |act, more|
       payload = closing.merge("act" => act, **more)
       assert_raises(Brain::Error::GateRequired, act) { go.(payload) }
       assert_raises(Brain::Error::Validation, act) { go.(payload.merge("round" => "run-1")) }

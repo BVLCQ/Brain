@@ -16,7 +16,7 @@
 # The same folder is closed once its opportunity ended, each time with his yes to that one (J-08, Doors::Folder::Closing): the acts LIST, CLOSE, DONE and REOPEN.
 #
 # What comes back is kept as ids and answers to Brain's questions, never a title: his folders' names are not Brain's to keep. The one exception is what
-# a LIST finds inside: he has to read it before the folder goes to the trash.
+# a LIST finds, the folder's name and what is inside: he has to read it before the folder goes to the trash.
 module Doors::Folder
   KIND, LOOK = "drive_folder", "drive_folder_look"
   MAKE, TRASH = "make", "trash"

@@ -1,17 +1,18 @@
 # The closing of the folder of an opportunity that ended (J-08, spec/06 §7): what is handed over, and what a look says for it. The payload is what he approves:
 #
-#   { "kind" => Doors::Folder::KIND, "act" => LIST | CLOSE | DONE | REOPEN, "agent" => …, "root" => …, "code" => "OPP-0001", "folder" => its id,
-#     to CLOSE, "items" => all that is inside, at every level, as the last LIST found it (`{ "id", "name", "parent", "folder", "modified" }`), and "made" => the ids,
+#   { "kind" => Doors::Folder::KIND, "act" => LIST | CLOSE | DONE | REOPEN, "agent" => …, "root" => …, "code" => "OPP-0001", "folder" => its id, "moved" => the id of the
+#     last event that moved its record's stage,
+#     to CLOSE, "name" => the folder's, and "items" => all that is inside, at every level, as the last LIST found it (`{ "id", "name", "parent", "folder", "modified" }`), and "made" => the ids,
 #     the folder's too, of what Brain recorded as it created it; to DONE and REOPEN, "things" => the ids of the folder and of its one-pager }
 #
 # To the trash goes the folder, once, with all that is in it: so he reads each thing before his yes, by its name, and a look right before the act stops it when
-# anything came, left or changed since. A name is changed only by what is put before it, whatever it is now.
+# anything came, left or changed since. A yes is to one ending: after the record moved, even back to the same stage, it no longer counts (`moved`). A name is changed only by what is put before it, whatever it is now.
 module Doors::Folder::Closing
   ACTS = [ Doors::Folder::LIST, Doors::Folder::CLOSE, Doors::Folder::DONE, Doors::Folder::REOPEN ].freeze
   NAMES = [ Doors::Folder::DONE, Doors::Folder::REOPEN ].freeze
   MARK = "[Done] "
-  PLACE = %w[ kind act agent root code folder ].freeze
-  FIELDS = { Doors::Folder::LIST => PLACE, Doors::Folder::CLOSE => [ *PLACE, "items", "made" ], Doors::Folder::DONE => [ *PLACE, "things" ], Doors::Folder::REOPEN => [ *PLACE, "things" ] }.freeze
+  PLACE = %w[ kind act agent root code folder moved ].freeze
+  FIELDS = { Doors::Folder::LIST => PLACE, Doors::Folder::CLOSE => [ *PLACE, "name", "items", "made" ], Doors::Folder::DONE => [ *PLACE, "things" ], Doors::Folder::REOPEN => [ *PLACE, "things" ] }.freeze
   # What has to be the same still, when the agent is about to act. Fewer names to change than he approved are for the look to say.
   STANDS = FIELDS.merge(Doors::Folder::DONE => PLACE, Doors::Folder::REOPEN => PLACE).transform_values { it - [ "agent" ] }.freeze
   ITEM = %w[ id name parent folder modified ].freeze
@@ -26,12 +27,13 @@ module Doors::Folder::Closing
     def marked?(name) = name.to_s.match?(/\A\s*\[done\]/i)
 
     def shaped?(payload)
-      root, code, folder = payload.values_at("root", "code", "folder")
+      root, code, folder, moved = payload.values_at("root", "code", "folder", "moved")
+      return false unless moved.is_a?(Integer) && moved >= 0
       return false unless (payload.keys - FIELDS.fetch(payload["act"])).empty? && [ root, folder ].all? { id?(it) } && root != folder && code.to_s.match?(Doors::Folder::CODE)
 
       case payload["act"]
       when Doors::Folder::LIST then true
-      when Doors::Folder::CLOSE then listed?(payload["items"], folder) && payload["made"].is_a?(Array) && (payload["made"] - [ folder, *payload["items"].pluck("id") ]).empty?
+      when Doors::Folder::CLOSE then said?(payload["name"]) && listed?(payload["items"], folder) && payload["made"].is_a?(Array) && (payload["made"] - [ folder, *payload["items"].pluck("id") ]).empty?
       else payload["things"].then { it.is_a?(Array) && it.size.between?(1, 2) && it.uniq.size == it.size && it.all? { |id| id?(id) && id != root } }
       end
     end
@@ -52,7 +54,7 @@ module Doors::Folder::Closing
       asks ? "\n\n#{I18n.t(asks, scope: "doors.folder.closing.also", max: INSIDE_MAX)}" : ""
     end
 
-    # What a look adds to the report: `inside`, or `names`, each thing's mark and the digest of the rest of its name. Why nothing is known, in a word, when it
+    # What a look adds to the report: `inside`, with the `name` of the folder, or `names`, each thing's mark and the digest of the rest of its name. Why nothing is known, in a word, when it
     # says less than it was asked. A folder that is not there any more has nothing to be said of.
     def read(document, payload, folders)
       folder = folders.find { it["id"] == payload["folder"] }
@@ -64,9 +66,9 @@ module Doors::Folder::Closing
       return :inside_unsaid unless inside.is_a?(Array) && inside.size == found && inside.all?(Hash)
 
       items = inside.map { |item| item.slice(*ITEM).merge("name" => shown(item["name"]), "modified" => (item["modified"] unless item["folder"])) }
-      return :inside_unsaid unless listed?(items, payload["folder"]) && folder["items"] == items.count { it["parent"] == payload["folder"] }
+      return :inside_unsaid unless listed?(items, payload["folder"]) && [ folder, *inside.select { it["folder"] } ].all? { |one| one["items"] == items.count { it["parent"] == one["id"] } }
 
-      { "inside" => items.sort_by { it["id"] } }
+      { "name" => shown(document["folders"].find { it["id"] == payload["folder"] }["name"]), "inside" => items.sort_by { it["id"] } }
     end
 
     # Each thing's mark by its id: whether it is there, or nil for one that is no longer in its place.
@@ -86,6 +88,8 @@ module Doors::Folder::Closing
       # A name as he reads it, on one line and with nothing nobody sees: his own words, kept only so that he can say yes to them.
       def shown(name) = name.is_a?(String) ? AgentText::Cleaning.line(name).unicode_normalize(:nfc).truncate(Doors::Folder::NAME_MAX) : nil
 
+      def said?(name) = name.is_a?(String) && name == shown(name)
+
       def listed?(items, folder)
         return false unless items.is_a?(Array) && items.size <= INSIDE_MAX && items.all? { whole?(it) }
 
@@ -94,7 +98,7 @@ module Doors::Folder::Closing
       end
 
       def whole?(item)
-        item.is_a?(Hash) && item.keys.sort == ITEM.sort && id?(item["id"]) && item["name"].is_a?(String) && item["name"] == shown(item["name"]) && item["folder"].in?([ true, false ]) &&
+        item.is_a?(Hash) && item.keys.sort == ITEM.sort && id?(item["id"]) && said?(item["name"]) && item["folder"].in?([ true, false ]) &&
           (item["folder"] ? item["modified"].nil? : item["modified"].is_a?(String) && item["modified"].match?(WHEN))
       end
 

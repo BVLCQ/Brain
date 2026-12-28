@@ -435,7 +435,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 **Built so far** (P6-06a, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md)): the root folder, named by him in person on Pastas no
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
-uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
+uses it, makes no other, and outside a closing (below) never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
 built yet is parts g to i.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
@@ -468,11 +468,11 @@ puts in the trash the one Brain made, as it left it.
 **Closing** (P6-06f, J-08, ADR-0033 items 17 to 25, `Doors::Folder::Closing`): `opportunity_drive.close`, for an opportunity that ended and whose folder is there, each with his yes to that one, in person or in his words; `opportunity_drive.reopen` is its undo.
 
 - **Delivered:** `[Done] ` goes before the name of the folder and of its one-pager, whatever the names are now. What has the mark already is left alone. `reopen` takes off the marks that Brain asked for.
-- **Dropped:** a first yes sends the agent to look, and Brain keeps what it found inside, at every level: id, name, place and day of change. The page and the gate of the second yes name each thing, what Brain has no record of having made first. Then the folder goes to
+- **Dropped:** a first yes sends the agent to look, and Brain keeps the folder's name and what it found inside, at every level: id, name, place and day of change. The page and the gate of the second yes say the folder's name, whether Brain made it, and each thing, what Brain has no record of having made first, and which subfolders the agent saw empty. Then the folder goes to
   the trash, whole. A thing that came, left, or changed since he read it stops it, and he reads the new list. With more than 50 things, or a list that does not add up, he does it himself in Drive.
 - **Its way back.** Drive keeps the trash for 30 days, and only he restores it: the connector has no tool for it. The gate says so before the yes, the page says until when, and `reopen` then only looks whether it is back.
 - **How it ended** is what the look after says. An act whose answer was lost is asked for once under a yes, and is told as one that nobody confirmed.
-- **An opportunity that opened again** is not closed, whatever yes was given; one that was closed keeps its mark until `reopen`. With its folder in the trash he is told before he makes another.
+- **An opportunity that opened again** is not closed, and an approval given before a status change no longer counts, also when the opportunity ends again; one that was closed keeps its mark until `reopen`. With its folder in the trash he is told before he makes another.
 - **"Agora não"** (`opportunity_drive.later`, and `opportunity_drive.bring_back`) takes it off the list and off Revisão until what waits is another thing or the opportunity changes stage.
 - **Never by itself.** An agent alone and an unattended run are refused, and the yes that stays covers none of these acts. Only the turn that acts is given the tool that does.
 - **Fontes of Brain** keeps the one-pager he trashed with the folder: taking a source off is his (ADR-0034 item 8).

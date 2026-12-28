@@ -43,7 +43,7 @@ module Doors::Folder::Closing::Steps
     def bin(seen)
       # It was asked for once under this yes: one that is there now was not taken, or he put it back.
       fail_with :asked_once if began?
-      fail_with :inside_changed unless seen.report["inside"] == @payload["items"]
+      fail_with :inside_changed unless seen.report.values_at("name", "inside") == @payload.values_at("name", "items")
 
       refuse_what_changed
       written = run(more: true)
@@ -56,8 +56,8 @@ module Doors::Folder::Closing::Steps
     def rename(seen)
       return renamed if as_asked?(seen)
 
+      fail_with(began? ? :page_since : :page_left) if marks(seen).value?(nil)
       fail_with :asked_once if began?
-      fail_with :page_left if marks(seen).value?(nil)
 
       refuse_what_changed
       written, before = run(more: true), bare(seen)
@@ -65,6 +65,8 @@ module Doors::Folder::Closing::Steps
       fail_with :names_unknown unless seen.ok?
       return out(seen) if gone?(seen)
 
+      fail_with :folder_since if marks(seen).empty?
+      fail_with :page_since if marks(seen).value?(nil)
       fail_with :names_other unless bare(seen) == before
       as_asked?(seen) ? renamed(written:) : not_done(written, marks(seen).value?(@payload["act"] == Doors::Folder::DONE) ? :names_half : :names_still)
     end

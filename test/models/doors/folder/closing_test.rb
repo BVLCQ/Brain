@@ -3,17 +3,17 @@ require "test_helper"
 # What closes a folder as a door hands it over, and what an agent's look says for it (P6-06f, Doors::Folder::Closing).
 class Doors::Folder::ClosingTest < ActiveSupport::TestCase
   ROOT, ID, PAGE = "pasta-das-oportunidades-demo", "pasta-da-encomenda-demo", "one-pager-da-encomenda-demo"
-  LIST = { "kind" => "drive_folder", "act" => "list", "agent" => "claude-code", "root" => ROOT, "code" => "OPP-0091", "folder" => ID }.freeze
+  LIST = { "kind" => "drive_folder", "act" => "list", "agent" => "claude-code", "root" => ROOT, "code" => "OPP-0091", "folder" => ID, "moved" => 7 }.freeze
   SHELF = { "id" => "fontes-da-encomenda-demo", "name" => "Fontes", "parent" => ID, "folder" => true, "modified" => nil }.freeze
   PAPER = { "id" => "planta-da-reforma-demo", "name" => "planta.md", "parent" => SHELF["id"], "folder" => false, "modified" => "2026-12-01T10:00:00.000Z" }.freeze
-  CLOSE = LIST.merge("act" => "close", "items" => [ SHELF, PAPER ], "made" => [ ID, SHELF["id"] ]).freeze
+  CLOSE = LIST.merge("act" => "close", "name" => "OPP-0091: Encomendas", "items" => [ SHELF, PAPER ], "made" => [ ID, SHELF["id"] ]).freeze
   DONE = LIST.merge("act" => "done", "things" => [ ID, PAGE ]).freeze
   THERE = { "id" => ID, "name" => "OPP-0091: Encomendas", "parent" => ROOT, "folder" => true, "trashed" => false, "items" => 1 }.freeze
 
   test "hands over one act on one folder, with all he read that is inside, and nothing else" do
     [ LIST, CLOSE, CLOSE.merge("items" => [], "made" => []), DONE, DONE.merge("act" => "reopen", "things" => [ PAGE ]) ].each { assert Doors::Folder.shaped?(it), it.inspect }
 
-    { "the root" => LIST.merge("folder" => ROOT), "a round's" => LIST.merge("round" => "RUN-0001"), "a name" => LIST.merge("name" => "OPP-0091: x"), "no code" => LIST.merge("code" => "padaria"),
+    { "the root" => LIST.merge("folder" => ROOT), "a round's" => LIST.merge("round" => "RUN-0001"), "a name" => LIST.merge("name" => "OPP-0091: x"), "no move" => LIST.except("moved"), "a move that is none" => LIST.merge("moved" => "7"), "its name unsaid" => CLOSE.except("name"), "two lines of name" => CLOSE.merge("name" => "a\nb"), "no code" => LIST.merge("code" => "padaria"),
       "no list" => CLOSE.except("items"), "one twice" => CLOSE.merge("items" => [ PAPER, PAPER, SHELF ]), "one of nowhere" => CLOSE.merge("items" => [ PAPER ]),
       "one in itself" => CLOSE.merge("items" => [ SHELF.merge("parent" => SHELF["id"]) ]), "one in a file" => CLOSE.merge("items" => [ PAPER.merge("parent" => ID), SHELF.merge("parent" => PAPER["id"]) ]),
       "the folder inside" => CLOSE.merge("items" => [ SHELF.merge("id" => ID) ]), "no day" => CLOSE.merge("items" => [ PAPER.merge("parent" => ID, "modified" => nil) ]),
@@ -40,11 +40,12 @@ class Doors::Folder::ClosingTest < ActiveSupport::TestCase
   end
 
   test "reads a list whole, each name on one line with nothing nobody sees, or not at all" do
-    inside = [ PAPER.merge("name" => "plantação\u200B\n da reforma.md".unicode_normalize(:nfd)), SHELF.merge("modified" => "2026-12-01T10:00:00Z", "mimeType" => "x") ]
+    inside = [ PAPER.merge("name" => "plantação\u200B\n da reforma.md".unicode_normalize(:nfd)), SHELF.merge("modified" => "2026-12-01T10:00:00Z", "mimeType" => "x", "items" => 1) ]
     assert_equal [ SHELF, PAPER.merge("name" => "plantação da reforma.md") ].sort_by { it["id"] }, look(LIST, "found_inside" => 2, "inside" => inside)[:report]["inside"]
+    assert_equal "OPP-0091: Pão", look(LIST, { "found_inside" => 2, "inside" => inside }, THERE.merge("name" => "OPP-0091: Pa\u0303o"))[:report]["name"]
     assert_equal [], look(LIST, { "found_inside" => 0, "inside" => [] }, THERE.merge("items" => 0))[:report]["inside"]
 
-    { "fewer than counted" => { "found_inside" => 3, "inside" => inside }, "not said" => {}, "a direct one missing" => { "found_inside" => 0, "inside" => [] } }.each do |what, answer|
+    { "fewer than counted" => { "found_inside" => 3, "inside" => inside }, "not said" => {}, "a direct one missing" => { "found_inside" => 0, "inside" => [] }, "a subfolder not entered" => { "found_inside" => 1, "inside" => inside.last(1) }, "one not counted" => { "found_inside" => 2, "inside" => [ inside.first, inside.last.except("items") ] } }.each do |what, answer|
       assert_match "não disse tudo o que há dentro", look(LIST, answer)[:message], what
     end
     assert_match "mais de 50", look(LIST, "found_inside" => 51, "inside" => [])[:message]
@@ -62,6 +63,14 @@ class Doors::Folder::ClosingTest < ActiveSupport::TestCase
 
     [ page.merge("parent" => ROOT), page.merge("trashed" => true), nil ].each { assert_nil Doors::Folder::Closing.marks(look(DONE, "doc" => it)[:report]).fetch(PAGE), it.inspect }
     [ {}, { "doc" => page.merge("id" => ID) }, { "doc" => page.except("name") } ].each { assert_match "não disse tudo", look(DONE, it)[:message], it.inspect }
+  end
+
+  test "asks for a new name and nothing else, and names what the tool could change besides" do
+    %w[ done reopen ].each do |act|
+      words = I18n.t(act, scope: "doors.agent_run.prompts.drive_folder", payload: "{}")
+      %w[ parentId readOnly inheritedPermissionsDisabled writersCanShare downloadRestriction ].each { assert_match it, words[/Nunca mande .*?:/m], "#{act}: #{it}" }
+      assert_match "Mande só fileId e title", words
+    end
   end
 
   test "believes no agent that says it went further than it was asked" do

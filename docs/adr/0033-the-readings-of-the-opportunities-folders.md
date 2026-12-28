@@ -70,13 +70,13 @@ it. The options are in the task's checklist ([`P6-06`](../plan/checklists/P6-06.
     names and its list, as seen on 2026-12-27, does not have. A tool the door declares and the connector lacks keeps the door shut for everyone. The looks before and after stay what keeps a second one from being made.
     - *Fallback:* the tool is declared once the connector lists it, which asks his consent again.
 17. **A dropped folder takes two yeses.** Brain does not see his Drive, so it cannot say what is inside before an agent looks, and no agent goes to his Drive without his yes. The first yes lets it look and only
-    that; the second is to the trash, on a payload that holds each thing the look found, at every level.
+    that; the second is to the trash, on a payload that holds the folder's own name and each thing the look found, at every level.
     - *Fallback:* one yes to "the folder with all that is in it", unread.
 18. **What Brain has no record of having made is named first, as possibly his**, and goes only with that second yes (Q-131's default). Of what Brain made, the gate says that whatever somebody wrote in it since goes
     too: the days of change are compared with the last look, not with the day Brain made it.
     - *Fallback:* the other options of Q-131.
 19. **What changed between his yes and the act stops it.** The look under the yes compares ids, names, places and days with what he read; the agent that trashes is handed the ids and the days, and is told to compare again. More
-    than 50 things, or a list that does not add up, and Brain does not close it: he does, in Drive. The names of what is inside are kept in the look's report and in the payload, the one exception to "never a title".
+    than 50 things, or a list that does not add up in the folder or in one of its subfolders, and Brain does not close it: he does, in Drive. The folder's name and those of what is inside are kept in the look's report and in the payload, the one exception to "never a title".
     - *Fallback:* only the count is compared.
 20. **Only the folder is trashed**, never what is in it one by one, so that one restore brings all of it back.
     - *Fallback:* each thing by its id.
@@ -90,6 +90,7 @@ it. The options are in the task's checklist ([`P6-06`](../plan/checklists/P6-06.
     - *Fallback:* the agent's word.
 24. **"Agora não" is an act of his, with its undo, and it is bound to what waited.** It leaves the list and Revisão; it stays under "Deixadas para depois". It waits again when a look finds another thing inside, when what would be done is another act, or when the opportunity changes stage. There is no reminder.
     - *Fallback:* it comes back after some days.
+    - **A yes is to one ending, too.** The payload of each act of a closing names the last event that moved the stage (`moved`), so a yes from before the opportunity opened again does not count after it ended again: comparing what would be done now would not notice.
 25. **What waits is in Revisão as a door**, decided on the opportunity's page in Pastas no Drive. An extension that keeps no records may put there the records its page is about: those of the extensions it requires.
     - *Fallback:* a card on the page alone.
 
@@ -100,7 +101,9 @@ The undo of a folder a round made is on Pastas no Drive, with his yes, as for an
 - No table: what Brain knows is worked out from the door's runs. A restore of an older copy forgets the folders made since; the look
   finds them by name, and they count as folders that were there, which Brain does not undo.
 - Brain cannot prove that his agent told the truth. It can only ask twice, with an agent that reads and cannot write, and say so.
-- An agent with `update_file` could also move a file: only its words, and the look after, hold it to the name. An agent with `trash_file` compares and trashes in two steps, and what enters the folder between them goes unseen.
+- An agent with `update_file` could do more than change a name: move the file, lock it (`readOnly`), change its description, its colour, its star or its properties, turn off the permissions it inherits, and change the rules of download and of sharing by editors. The prompt forbids each that matters by its name. The look after sees a move and the names of the folder and of the one-pager, and none of the others, nor a change to another file that the agent does not tell. So the gate says what Brain asks for, and not that nothing else changes.
+- An agent with `trash_file` compares and trashes in two steps, and what enters the folder between them goes unseen.
 - The connector may refuse to change a file it did not make. Brain then says that the folder is where it was.
 - The door asks for one more tool (`update_file`), so his consent to it is asked again, and the yes that stays ends with it (item 13).
+- Only a look that was asked for a folder by its id says that it is nowhere. One that was not says nothing of a folder in the trash.
 - The rename after a title change is P6-06i's.

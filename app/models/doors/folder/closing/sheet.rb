@@ -11,7 +11,7 @@ class Doors::Folder::Closing::Sheet
   def lines
     said = case @payload["act"]
     when Doors::Folder::LIST then [ say(:list, code:, id: folder), say(:list_then), say(:list_names) ]
-    when Doors::Folder::CLOSE then [ say(:close, code:, id: folder), say(made?(folder) ? :own : :unrecorded), *inside, say(:close_same), say(:for_30_days), say(:sources) ]
+    when Doors::Folder::CLOSE then [ say(:close, name: name_of(@payload), code:, id: folder), say(made?(folder) ? :own : :unrecorded), *inside, say(:close_same), say(:for_30_days), say(:sources) ]
     else
       whole, page, *after = NAMES.fetch(@payload["act"])
       [ *@payload["things"].map { say(it == folder ? whole : page, code:, id: it) }, *after.map { say(it) } ]
@@ -33,10 +33,13 @@ class Doors::Folder::Closing::Sheet
       [ *(others.any? ? [ say(:others, count: others.size), *others.map { item(it) } ] : [ say(:no_others) ]), *([ say(:brains, count: brains.size), *brains.map { item(it) } ] if brains.any?) ]
     end
 
-    # One thing, by its name, and in which subfolder it is.
+    # One thing, by its name, and in which subfolder it is. A subfolder with nothing in it is said to be so.
     def item(item)
       parent = @payload["items"].find { it["id"] == item["parent"] }
-      alone, within = item["folder"] ? %i[ item_folder item_folder_in ] : %i[ item item_in ]
+      alone, within = if !item["folder"] then %i[ item item_in ]
+      elsif @payload["items"].any? { it["parent"] == item["id"] } then %i[ item_folder item_folder_in ]
+      else %i[ item_folder_empty item_folder_empty_in ]
+      end
       parent ? say(within, name: name_of(item), parent: name_of(parent)).under : say(alone, name: name_of(item)).under
     end
 

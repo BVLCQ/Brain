@@ -151,12 +151,12 @@ only write text. So a `.txt`, `.md` or `.csv` file goes, if it is not too long (
 
 ### Q-131 May Brain put in the trash a folder that holds things that are not Brain's? (2026-12-28)
 
-When you drop an opportunity, its folder can go to your Drive's trash, with your yes. By then the folder may hold more than Brain put there: a contract you saved, a photo somebody added.
+When you drop an opportunity, its folder can go to your Drive's trash, with your yes. By then the folder may hold more than Brain put there: a contract you saved, a photo somebody added. The folder itself may be yours, if it was there before and Brain only used it.
 Everything in a folder goes with it. Drive keeps the trash for 30 days, and only you can take something out of it: your agent cannot.
 
 | Option | Trade-off |
 |---|---|
-| **A** Yes, after you read the name of each thing inside, those that may be yours first; if anything changes after you read, nothing goes | one place to close the opportunity, and nothing goes unread; a hurried yes sends your files along, for 30 days within reach ← **recommended** |
+| **A** Yes, after you read the folder's name, whether Brain made it, and the name of each thing inside, those that may be yours first; if anything changes after you read, nothing goes | one place to close the opportunity, and nothing goes unread; a hurried yes sends your files along, for 30 days within reach ← **recommended** |
 | **B** Only what Brain made goes, and the folder stays with the rest | your files are never touched; dropped opportunities leave half-empty folders behind |
 | **C** Nothing goes while there is something of yours inside: Brain says what it is, and you move it first | your files are never touched and no folder is left over; one more step for you each time |
 | **D** Brain never trashes a folder with things inside: you do it in Drive | the safest; Brain only reminds you |

@@ -76,7 +76,7 @@ module FakeDrive
       found = coded(asked)
       ids = found | [ asked["folder"] ].compact.select { drive.key?(it) }
       { status: "ok", root: root ? { id: asked["root"], folder: !root["file"], trashed: root["trashed"] } : nil, found: found.size,
-        folders: ids.map { |id| read(id).merge(items: drive.count { |_, item| item["parent"] == id && !item["trashed"] }) }, gone: (asked["folder"] if asked["folder"] && !drive.key?(asked["folder"])), **inside_of(asked, prompt) }
+        folders: ids.map { |id| read(id).merge(items: within(id)) }, gone: (asked["folder"] if asked["folder"] && !drive.key?(asked["folder"])), **inside_of(asked, prompt) }
     end
 
     # What the look of a closing adds: all that is inside the folder, or the one-pager whose name is to change, when its words ask for it.
@@ -84,11 +84,13 @@ module FakeDrive
       if prompt.include?('"found_inside"')
         inside = below(asked["folder"])
         raise "no more than fifty are listed" unless prompt.include?("Se passar de 50")
-        { found_inside: inside.size, inside: inside.size > 50 ? [] : inside.map { |id| read(id).slice(:id, :name, :parent).merge(folder: folder?(id), modified: (modified(id) unless folder?(id))) } }
+        { found_inside: inside.size, inside: inside.size > 50 ? [] : inside.map { |id| read(id).slice(:id, :name, :parent).merge(folder: folder?(id), modified: (modified(id) unless folder?(id)), items: (within(id) if folder?(id) && prompt.include?("contado com search_files"))) } }
       elsif prompt.include?('ponha no documento "doc"') then { doc: (read(asked["doc"]) if drive.key?(asked["doc"])) }
       else {}
       end
     end
+
+    def within(id) = drive.count { |_, it| it["parent"] == id && !it["trashed"] }
 
     # Everything under it that is out of the trash, at every level, the last one put there first.
     def below(folder) = drive.select { |_, it| it["parent"] == folder && !it["trashed"] }.keys.reverse.flat_map { [ it, *below(it) ] }

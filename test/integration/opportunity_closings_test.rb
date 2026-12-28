@@ -431,7 +431,139 @@ class OpportunityClosingsTest < ActionDispatch::IntegrationTest
     assert drive[id]["trashed"]
   end
 
+  test "a folder in the trash is still there for him after a look that was not asked about it" do
+    ends "descartada"
+    look_inside
+    close
+    ends "priorizada"
+    self.dies = :before
+    ask "make"
+    accept
+    assert_equal "falhou", sends.last.status
+    assert closing["in_trash_until"]
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-folder=#{CODE}] [data-folder-trashed]", /restaure-a no Drive/
+
+    self.dies = nil
+    ask "reopen"
+    accept
+    assert_match "continua na lixeira", outcome
+    drive[@folder]["trashed"] = false
+    ask "make"
+    accept
+    assert_equal [ "there", true, nil ], [ *shown.values_at("state", "made_by_brain"), closing["in_trash_until"] ], "found by its code, it is back"
+  end
+
+  test "a yes is to one ending: after the stage moved and came back, it no longer counts" do
+    ends "descartada"
+    { "list" => nil, "close" => nil, "done" => "entregue", "reopen" => "entregue" }.each do |act, status|
+      ends status if status && OpportunityDrive::Entry.find!(CODE).status != status
+      ended = OpportunityDrive::Entry.find!(CODE).status
+      ask(act == "reopen" ? "reopen" : "close")
+      accept run: false
+      assert_equal act, sends.last.arguments["payload"]["act"]
+      was = drive.deep_dup
+      ends "priorizada"
+      sends.last.execute_now
+      assert_equal "falhou", sends.last.status, act
+      ends ended
+      turns.clear
+      again
+      assert_equal [ "falhou", [], was ], [ sends.last.status, turns, drive ], act
+      assert_match "O que você aprovou mudou", outcome, act
+
+      # What the next act needs: the list read, or the mark put.
+      act == "reopen" || act == "close" ? next : close
+    end
+  end
+
+  test "Agora não is to one ending too, whatever is undone after" do
+    ends "descartada"
+    post "/opportunity_drive/later", params: { code: CODE }, headers: PAGE
+    post "/opportunity_drive/bring_back", params: { code: CODE }, headers: PAGE
+    ends "priorizada"
+    ends "descartada"
+    acting_as(:owner) { Event.where(action: "door_setting_closing_brought_back").last.undo }
+    assert_equal [ CODE ], waiting
+  end
+
+  test "a one-pager that left the folder while the agent worked is said to have left, and not that it was not marked" do
+    with_one_pager
+    ends "entregue"
+    self.bends = ->(document, asked) { (drive[page]["parent"] = "meu-drive-demo") if asked["act"]; document }
+    close
+    assert_match "O one-pager não está mais dentro da pasta, e o Brain não sabe", outcome
+    again
+    assert_match "O one-pager não está mais dentro da pasta, e o Brain não sabe", outcome
+
+    drive[@folder]["name"], drive[page]["parent"] = NAME, @folder
+    ends "priorizada"
+    ask "make"
+    accept
+    ends "entregue"
+    self.bends = ->(document, asked) { (drive[@folder]["parent"] = "meu-drive-demo") if asked["act"]; document }
+    close
+    assert_match "A pasta saiu do lugar enquanto o agente trabalhava", outcome
+  end
+
+  test "a subfolder the agent did not enter is not said to be empty, and an empty one is" do
+    shelf = put("Papéis", parent: @folder)
+    put("Vazia", parent: shelf)
+    ends "descartada"
+    look_inside
+    assert_match(/a subpasta .*Papéis”$/, does)
+    assert_match(/a subpasta .*Vazia.*, dentro de .*Papéis.*, sem nada dentro, pelo que o agente viu/, does)
+
+    put_file("contrato.pdf", parent: shelf)
+    left_out = ->(document, _) { document.tap { |it| it[:inside]&.reject! { |one| one[:parent] == shelf } && it[:found_inside] = it[:inside].size } }
+    self.bends = left_out
+    close
+    assert_match "não disse tudo o que há dentro", outcome
+    self.bends = ->(document, asked) { left_out.(document, asked).tap { |it| it[:inside]&.each { |one| one[:items] = nil } } }
+    close
+    assert_match "não disse tudo o que há dentro", outcome
+    assert_not drive[@folder]["trashed"]
+  end
+
+  test "he reads the folder's own name as it is now, and whether it is Brain's; another name asks him again" do
+    ends "descartada"
+    look_inside
+    assert_match(/Põe na lixeira do Drive a pasta “#{NAME}”/, does)
+    assert_match "Foi o Brain que criou esta pasta", does
+
+    ask "close"
+    accept run: false
+    drive[@folder]["name"] = "OPP-0091: contratos da família"
+    sends.last.execute_now
+    assert_equal [ "falhou", false ], [ sends.last.status, drive[@folder]["trashed"] ]
+    assert_match "mudou desde que você leu", outcome
+    assert_match "“OPP-0091: contratos da família”", does
+
+    ends "priorizada"
+    drive.delete(@folder)
+    put("OPP-0091: minha")
+    ask "make"
+    accept
+    ends "descartada"
+    look_inside
+    assert_match "“OPP-0091: minha”", does
+    assert_match "não tem registro de ter criado esta pasta: ela pode ser sua", does
+    assert_no_match "Foi o Brain", does
+  end
+
+  test "what is inside the folder he approved is not said of another one that is in its place" do
+    ends "descartada"
+    ask "close"
+    accept run: false
+    drive[@folder]["name"] = "Natal"
+    put("OPP-0091: outra")
+    sends.last.execute_now
+    assert_match "outra pasta desta oportunidade no lugar", outcome
+    assert_equal "list", payload_act
+  end
+
   private
+    def does = closing.dig("close", "does").join("\n")
     def sends = Run.where(kind: "folder_send").order(:id)
     def outcome = sends.last.reload.steps.sole.message
     def page = docs.keys.sole

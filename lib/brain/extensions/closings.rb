@@ -22,17 +22,18 @@ module Brain
         include OwnDoor
 
         # Of each record with a folder the door had to do with, by its code; `ended` says how each one that ended did (`{ code => "done" | "trash" }`). `moves` are the
-        # events of a record after which what he put aside before waits for him again.
+        # events that move a record's stage: a yes, or an Agora não, from before the last one no longer counts.
         def of_each(door, ended, moves: [])
           setting = setting_of(door)
           root = setting.root or return {}
 
           standings, pages = ::Doors::Folder::Standing.all(door, root), ::Doors::OnePager::Standing.all(door)
           made = ::Doors::Attempt.written_there(door, standings.values.flat_map { [ it.id, *it.inside.to_a.pluck("id") ] }.compact)
-          aside, agent = put_aside(setting, moves), ::Doors::AgentRun.agent&.slug
+          aside, agent = setting.closings_aside.transform_values { it.particulars["closing"] }, ::Doors::AgentRun.agent&.slug
+          moved = ::Event.where(action: moves, code: standings.keys).group(:code).maximum(:id)
 
           standings.to_h do |code, known|
-            place = { "kind" => ::Doors::Folder::KIND, "agent" => agent, "root" => root, "code" => code }.compact
+            place = { "kind" => ::Doors::Folder::KIND, "agent" => agent, "root" => root, "code" => code, "moved" => moved[code].to_i }.compact
             payload = next_of(known, pages[code], HOW[ended[code]], place, made)
             [ code, Closing.new(payload:, back: way_back(known, place), done: known.there? && known.marked?(known.id), by_brain: known.put.any?, confirmed: known.put.values.all?,
               out: (out(known.trashed) if known.trashed && !known.there?), aside: payload.present? && aside[code] == waiting(payload)) ]
@@ -49,7 +50,7 @@ module Brain
         private
           def sending = ::Doors::Folder::Sending
 
-          # What identifies what waits, whichever agent would do it.
+          # What identifies what waits, the stage's last move included, whichever agent would do it.
           def waiting(payload) = digest(payload.except("agent", "made"))
 
           def next_of(known, page, act, place, made)
@@ -60,7 +61,7 @@ module Brain
               things = [ known.id, (page.id if page&.there? || page&.empty?) ].compact.reject { known.settled?(it) }
               { **place, "act" => act, "things" => things } if things.any?
             elsif known.inside.nil? then { **place, "act" => ::Doors::Folder::LIST }
-            else { **place, "act" => act, "items" => known.inside, "made" => [ known.id, *known.inside.pluck("id") ] & made }
+            else { **place, "act" => act, "name" => known.inside_name, "items" => known.inside, "made" => [ known.id, *known.inside.pluck("id") ] & made }
             end
           end
 
@@ -72,13 +73,6 @@ module Brain
           end
 
           def out(trashed) = Out.new(until: (trashed.at + KEPT).in_time_zone(::Current.time.time_zone).to_date, confirmed: trashed.confirmed, gone: trashed.gone, url: TRASH)
-
-          # The digest of what he put aside, by the record's code, unless the record moved since.
-          def put_aside(setting, moves)
-            aside = setting.closings_aside
-            moved = ::Event.where(action: moves, code: aside.keys).group(:code).maximum(:id)
-            aside.reject { |code, event| moved[code].to_i > event.id }.transform_values { it.particulars["closing"] }
-          end
 
           def as_told(door)
             setting, caller = setting_of(door), ::Brain::Extensions.command_caller

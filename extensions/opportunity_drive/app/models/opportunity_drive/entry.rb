@@ -5,7 +5,7 @@ module OpportunityDrive
     # The stages an opportunity ends in, and how its folder is closed then (J-08): a new one is not offered.
     CLOSED_AS = { "entregue" => "done", "descartada" => "trash" }.freeze
     ENDED = CLOSED_AS.keys.freeze
-    # What he put aside before one of these waits for him again.
+    # What moves a stage: a yes to close, and what he put aside, count only until the next one.
     MOVES = %w[ opportunity_status_changed ].freeze
     ENDED_NOTES = { "unsure" => "unsure_ended", "many" => "many_ended", "moved" => "moved_ended" }.freeze
     # What the page says when there is nothing to make for one that is open.
