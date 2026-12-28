@@ -5,7 +5,7 @@ module JumpsHelper
     data = listbox ? { navigable_list_target: "item", action: "mouseenter->navigable-list#hoverSelect" } : {}
 
     if result.kind == :ask
-      data.merge(turbo_frame: "ask_panel", ask_question: query.to_s.squish.presence, action: [ data[:action], "click->jump#close" ].compact.join(" "))
+      data.merge(command: "jump-ask", turbo_frame: "ask_panel", ask_question: query.to_s.squish.presence, action: [ data[:action], "click->jump#close" ].compact.join(" "))
     else
       data
     end

@@ -19,6 +19,8 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     "exports" => ->(row) { row["status"] == "desfeito" }, "runs" => ->(row) { row["status"] == "cancelado" },
     "focus_plans" => ->(row) { row["status"] == "retirado" }, "processes_processes" => ->(row) { row["status"] == "aposentado" },
     "opportunities_opportunities" => ->(row) { row["status"] == "descartada" }, "access_tokens" => ->(row) { row["revoked_at"] },
+    # Brain 2's line that a block came back from the task that stayed: it tells what happened, and is no state to give back.
+    "task_notes" => ->(row) { row["author"] == "system" && row["body"].end_with?("(unificação desfeita)") },
     # A settings' row is born with the first change, and says after the undo what no row says.
     "door_settings" => ->(row) { row["enabled"] == 0 },
     "preferences" => ->(row) { row.values_at("theme", "developer_mode", "number_keys") == [ "auto", 0, "{}" ] && AutoSync::Settings.new(JSON.parse(row["auto_sync"])).state == AutoSync::Settings.new({}).state }
@@ -52,8 +54,11 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     "questions.resume" => "it cancels the job that is still to run, and takes his answer back"
   }.freeze
 
-  # What a command's example needs before it, where CatalogSamples counts on the examples that ran earlier.
+  # What a command's example needs before it, where CatalogSamples counts on the examples that ran earlier. A task that ends is
+  # one he was doing, and another waits for it: an undo that only knew the default state would pass on a new one.
   WORLD = {
+    "actions.close" => -> { @samples = { "actions.close" => { task_id: doing_and_blocking(tasks(:das)) } } },
+    "actions.drop" => -> { doing_and_blocking(tasks(:das)) }, "actions.merge" => -> { doing_and_blocking(tasks(:cardapio)) },
     "questions.retract_answer" => -> { questions(:empreiteiro).respond(answer: "caio-demo") },
     "settings.profile_update" => -> { Profile.current.revise(name: "Você (demo)") },
     "settings.auto_sync_time_remove" => -> { Preference.current.add_auto_sync_time("07:40") },
@@ -82,7 +87,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     "task_blocked" => [ nil, -> { tasks(:forno).add_blocker(tasks(:das)) } ], "task_unblocked" => [ nil, -> { tasks(:forno_novo).remove_blocker(tasks(:orcamento_forno)) } ],
     "task_due_cleared" => [ nil, -> { tasks(:orcamento_forno).clear_due } ], "task_due_suggested" => [ -> { tasks(:orcamento_forno).clear_due }, -> { tasks(:orcamento_forno).suggest_due("2026-12-20", reason: "a obra começa em janeiro", prov: "observado", source: "SRC-0901") }, :agent ],
     "task_involved" => [ nil, -> { tasks(:forno).involve("heitor-demo") } ], "task_uninvolved" => [ nil, -> { tasks(:cardapio).uninvolve("marina-demo") } ],
-    "task_noted" => [ nil, -> { tasks(:forno).add_note("Pedir lenha.") } ], "task_note_removed" => [ nil, -> { tasks(:forno).remove_note(task_notes(:forno_rachadura)) } ]
+    "task_note_removed" => [ nil, -> { tasks(:forno).remove_note(task_notes(:forno_rachadura)) } ]
   }.freeze
 
   # What needs an agent, a calendar, a package or a folder of its own to happen is walked by the test that has one.
@@ -140,6 +145,12 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
       end
     rescue Brain::Error => error
       [ "#{error.class}: #{error.message}" ]
+    end
+
+    def doing_and_blocking(task)
+      task.edit(status: "fazendo") unless task.status == "fazendo"
+      tasks(:forno).add_blocker(task)
+      task.code
     end
 
     # `first` is what there must be before, as the owner; `act` is the act, by who does it.

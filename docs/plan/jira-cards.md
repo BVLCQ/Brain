@@ -98,6 +98,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P3-16 | Paridade total e relatório | catálogo, presença e teclado verdes; receitas de uso |
 | P3-16b | As dez últimas ações das telas viram comandos | a lista de exceções acaba; paridade e presença verdes |
 | P3-16c | Editar uma nota rápida | a nota ainda na caixa de entrada muda e volta com Desfazer |
+| P3-16d | O Desfazer diz o que faz | os três comandos que põem um job na fila e o Reabrir de uma tarefa unificada dizem a verdade sobre o Desfazer |
 
 ## Fase 4 — Agentes
 

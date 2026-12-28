@@ -259,3 +259,12 @@ them.
    for the differences `test/import/allowed_differences.yml` lists with their reasons (a vault path read as the original
    it names, an absent text `""` against null, each engine's search rank, the files' rows, the counts of what Brain does
    not have).
+
+## Amendment: two of the owner's pages that no command serves (P3-16, 2026-12-28)
+
+A reading of F-01 and M-02 made while the parity suite was asked for a reason per write. The owner may overrule it.
+
+1. **"Mostrar na pasta" on an original is his in person**, as it is on a copy of the backup: it opens a window of the system's file
+   manager on his screen, which is of no use to an agent and would interrupt him. An agent reads the original by its code.
+   *Fallback:* a `documents.reveal` command that takes his relayed word.
+2. **Desinstalar has no other face** by a rule that was already there (spec/08 §9, `Uninstall`: an agent, even relaying him, is refused).

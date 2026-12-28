@@ -61,8 +61,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Continuar on Seu agente and on O que você quer usar, whose switches are Extensões' own, and the tree of his goals, approved
   # whole (it has `plan.add_goal`, `plan.add_project` and `plan.add_deliverable`, each with his words). So are Memória's Continuar and
   # Instalar a memória, which may make the system ask for his password on his screen (it has `memory.mode_set` and its kin).
-  # Showing an original in its folder opens a window on his screen as a copy of the backup does, and Desinstalar has no other
-  # face by its own rule (spec/08 §9).
+  # Showing an original in its folder opens a window on his screen, as a copy of the backup does (ADR-0002, P3-16's amendment), and
+  # Desinstalar has no other face by its own rule (spec/08 §9).
   # Whether Brain opens at login, and the wizard's check of the computer, are his at the screen as well (P8-04f, ADR-0031): the
   # first changes the computer, and both speak of one that an agent elsewhere cannot see.
   # So is the folder a goal's exports go to (P6-04): an agent names no folder of his computer.

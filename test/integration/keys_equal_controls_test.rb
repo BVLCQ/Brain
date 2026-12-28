@@ -3,8 +3,9 @@ require "test_helper"
 # Every action has a key (E-02, docs/design/keyboard.md §5, test 2), asked of the markup of every page there is: RoutePages' list
 # from the routes, the page with the control of each command that writes (CommandControls), and each form the browser's sweep
 # leaves out. Any control that sends something counts, whether or not it says which command it is (`data-command`), and so does
-# any button a script answers. One with no key is in the allowlist or in GESTURES, with its reason; what a key does in the
-# browser is KeyboardTest's.
+# any link that opens a form or a gate, which is how most acts begin, and any button a script answers. One with no key is in the
+# allowlist or in GESTURES, with its reason. A link that only goes to another page is not counted: Tab reaches it, and nothing here
+# says it has no key. What a key does in the browser is KeyboardTest's.
 class KeysEqualControlsTest < ActionDispatch::IntegrationTest
   include CommandControls
 
@@ -31,7 +32,9 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
   # Written for the people who build Brain, never the owner's.
   DEVELOPMENT = %w[ /command_probes ].freeze
 
-  ACTING = "[aria-keyshortcuts], button, input[type=submit], a[data-command], [data-action*='click->']".freeze
+  FORM = /#(new|edit|form)\z/
+
+  ACTING = "a[href], [aria-keyshortcuts], button, input[type=submit], [data-action*='click->']".freeze
 
   # The markup, read once for all the tests here.
   class_attribute :read_pages
@@ -64,7 +67,7 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
 
   test "opens every form there is, so a new one is asked too" do
     opened = pages.keys.map { endpoint_of(it) }.to_set
-    forms = RoutePages.routes.map { RoutePages.endpoint(it) }.uniq.select { it.end_with?("#new", "#edit", "#form") }
+    forms = RoutePages.routes.map { RoutePages.endpoint(it) }.uniq.grep(FORM)
 
     assert_operator forms.size, :>, 25
     assert_empty forms.reject { opened.include?(it) }, "a form no page here opens: a row in FORMS"
@@ -88,7 +91,7 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
       @opened[path] ||= begin
         get path
         assert_response :success, path
-        css_select(ACTING).to_a
+        css_select(ACTING).select { it.name != "a" || it["data-command"] || it["aria-keyshortcuts"] || opens_a_form?(it["href"]) }
       end
     end
 
@@ -97,8 +100,10 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
     # A row's control takes the key while its row is the selected one (hotkeys_helper).
     def keyed?(control) = control["aria-keyshortcuts"].present? || control["data-row-key"].present?
 
+    def opens_a_form?(href) = (@forms ||= {}).fetch(href) { @forms[href] = href.start_with?("/") && FORM.match?(endpoint_of(href)) }
+
     def sends?(control)
-      control["data-command"].present? || control["type"] == "submit" || (control.name == "button" && control["type"].nil?)
+      control.name == "a" || control["data-command"].present? || control["type"] == "submit" || (control.name == "button" && control["type"].nil?)
     end
 
     def gestures_of(control)
