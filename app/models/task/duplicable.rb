@@ -170,6 +170,7 @@ module Task::Duplicable
     keep = duplicate_of
     merging = keep && keep.events.where(action: "task_merged").order(id: :desc).find { it.particulars["from"] == code }
     refuse_to(:unmerged, :not_merged) unless merged? && merging
+    dropped = events.where(action: "task_dropped", id: merging.id..).order(:id).first
     merging = merging.particulars
 
     transaction do
@@ -180,7 +181,7 @@ module Task::Duplicable
 
       keep.track_event :unmerged, prov:, source:, occurred_on:, particulars: { from: code, restored:, kept: }.compact_blank
       reopen reason: reason.presence || I18n.t("tasks.duplicates.unmerged_reason", code: keep.code),
-        as: status_before(events.where(action: "task_dropped").order(:id).last), prov:, source:, occurred_on:
+        as: status_before(dropped), prov:, source:, occurred_on:
     end
   end
 

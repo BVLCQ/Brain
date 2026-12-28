@@ -112,6 +112,18 @@ class Event::UndoableTest < ActiveSupport::TestCase
     assert_equal before, [ keep, dup ].map { state_of(it.reload) }
   end
 
+  test "gives back the status from before the merge when he reopened the duplicate in between and took that back" do
+    keep, dup = tasks(:forno), tasks(:cardapio)
+    before = [ keep, dup ].map { state_of(it) }
+    assert_equal "fazendo", dup.status
+    acting_as(:owner) { dup.merge(into: keep) }
+    acting_as(:owner) { dup.reload.reopen(reason: "não era a mesma") }
+    acting_as(:owner) { last_event(dup, "task_reopened").undo }
+
+    acting_as(:owner) { last_event(keep, "task_merged").undo }
+    assert_equal before, [ keep, dup ].map { state_of(it.reload) }
+  end
+
   test "undoes on its own a drop as a duplicate that no merge made, one of a pair since taken apart included" do
     keep, dup = tasks(:forno), tasks(:cardapio)
     acting_as(:owner) { dup.merge(into: keep) }
