@@ -857,7 +857,8 @@ by their codes (spec/11 §5.4).
     A gate's approval is of the act's event, so it was spent as it was given. A door's is spent once a run under it ended
     `ok`, since "each door run is still approved item by item on its exact payload" (O-07): the same payload goes out again
     only under a new yes. A run that failed, or never answered, spends nothing (its retry needs the approval, spec/06 §2).
-    The standing approval J-05 names (P6-06b) is not built yet, and is the one that will not end so.
+    The one that stays is J-05's (P6-06b, `Approval.standing`): of the door itself, by the command `opportunity_drive.sync`, and spent by none of its
+    sends. It ends when he takes it back, or when what it rests on changes (`Doors::Folder::StandingYes`, spec/06 §7).
   - **A spent approval is not undone**: withdrawing it would bring nothing back. `Event.undo_states` answers `:irreversible`
     for its event and `Event#undo` refuses it (`validation`) with the reason, in every presence and on every face, an
     approval of before this rule included; the toast of a gated act offers the act's undo without it. A door's approval
@@ -883,7 +884,8 @@ by their codes (spec/11 §5.4).
   to every present voice (spec/11 §5.6), and removing one is an owner act (D-04). The limits of what an agent
   brings in his name (D-14, not built yet: P4-16) and the `relay` token scope are checked where the token is read (the command layer).
 - **"O que o agente fez sozinho"** (D-03) is `Event.done_alone(on: Current.today)`: the events of an agent alone or an
-  unattended run that carry an `evidence_id`, recorded that day in the machine's zone, in order, undone or not
+  unattended run that carry an `evidence_id`, and what a round did outside Brain by what the owner let it do (a verb declared `alone: true`: Foco's
+  `focus_removed`, P-11, and `door_setting_folder_made`, J-05), recorded that day in the machine's zone, in order, undone or not
   (`Event#undone?`).
 - `AccessToken` has: harness, name, presence (`agent` or `unattended`), scopes (`read`, `write`, `relay`; at least
   one), digest, last used, expiry, revoked. Only the SHA-256 digest is stored; the token exists once, on the record that

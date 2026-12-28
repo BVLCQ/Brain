@@ -27,8 +27,10 @@ e os laterais `em-espera` e `descartada`, que pedem motivo. O dono vai e volta e
 
 ## As pastas e os one-pagers no Drive (a porta das oportunidades)
 
-Com a porta ligada, o dono a aprovou uma vez; o Brain a roda pelo seu agente, com só as ferramentas dela, no fim do dump
-e do update (`brain_doors.opportunity_folder_sync`). Quando o Brain lhe passar um desses trabalhos:
+Quem cuida disso é o Brain: com a porta ligada, ele roda o agente do dono com só as ferramentas dela, pasta por pasta, com
+o sim do dono a cada uma, ou, numa rodada do Auto-sync, com um sim só, que ele deixou valendo na página Pastas no Drive.
+Esse sim só ele dá, na sessão dele: não o peça, não o retransmita, e não crie pasta por fora com o seu conector. Quando o
+Brain lhe passar um desses trabalhos:
 
 - **O Resumo** (as tabelas) é do Brain: o que mudou no Brain muda na tabela, e só dentro das faixas que o Brain marcou.
   Nunca escreva fora delas.

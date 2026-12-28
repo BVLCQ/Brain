@@ -29,6 +29,13 @@ class Doors::Folder::Sending
       root ? sends.where("json_extract(arguments, '$.payload.root') = ?", root) : sends
     end
 
+    # The last send of each record's folder, by its code, in any root.
+    def last_ids(door) = runs(door).group(Arel.sql("json_extract(arguments, '$.payload.code')")).maximum(:id)
+
+    # Whether an agent was already sent to write this under that yes. The row stands from before the agent starts, and a run that was refused
+    # leaves none. His standing yes is of many sends, so the row is one send's by its payload.
+    def began?(approval, payload) = EgressEntry.door_runs.exists?(approval:, kind: Doors::Folder::KIND, payload_digest: Approval.digest(payload))
+
     # The approvals of the sends that ended: nothing more leaves under them.
     def ended_approvals = Run.where(kind: RUN, status: Run::STATUSES[:succeeded]).select("json_extract(runs.arguments, '$.approval')")
 
@@ -87,6 +94,7 @@ class Doors::Folder::Sending
     # What he approved leaves while it stands: the command that asked for the yes is asked again.
     def refuse_what_changed
       fail_with :later if later?
+      stop :round_over if of_a_round? && !began? && Current.run&.code != @payload["round"]
       command = ExtensionCommand.served.find { it.name == @command } || stop(:extension_off)
       self.class.refuse_unrecorded(@door, @payload)
       now = command.plan(@params).rests_on
@@ -96,16 +104,16 @@ class Doors::Folder::Sending
     # What Brain knows now that he did not read before this yes, and that would have been said to him.
     def untold(now) = now.slice(*Doors::Folder::WARNINGS).to_a - @payload.to_a
 
-    # Whether an agent was already sent to write under this yes: from then on nobody may say that nothing went. The row stands from before the
-    # agent starts, and a run that was refused leaves none.
-    def began? = EgressEntry.door_runs.exists?(approval: @approval, kind: Doors::Folder::KIND)
+    # Whether this send's agent was already sent to write: from then on nobody may say that nothing went.
+    def began? = self.class.began?(@approval, @payload)
+
+    # One that a round of Auto-sync makes, under his standing yes: it writes in that round or not at all, and taken up later it only looks.
+    def of_a_round? = @payload.key?("round")
     def in_doubt = @payload["act"] == Doors::Folder::MAKE ? :cut_short : :trash_unknown
     def stop(reason) = fail_with(began? ? in_doubt : reason)
 
-    # A later yes for the same folder: a run taken up again would undo what that one did.
-    def later?
-      self.class.runs(@door, @payload["code"], root: @payload["root"]).where("json_extract(arguments, '$.approval') > ?", @approval.id).exists?
-    end
+    # A later send of the same folder: this one taken up again would undo what that one did.
+    def later? = self.class.runs(@door, @payload["code"], root: @payload["root"]).exists?(id: @run.id.succ..)
 
     def what_stands = [ "act", "root", "code", "name", *("folder" if @payload["act"] == Doors::Folder::TRASH) ]
 
@@ -113,7 +121,7 @@ class Doors::Folder::Sending
 
     # By the id it was made under too: Drive's search may not have it yet.
     def look_again
-      made = Doors::Attempt.where(approval: @approval, kind: Doors::Folder::KIND).filter_map { it.report["written"]&.sole }.last
+      made = Doors::Attempt.where(approval: @approval, kind: Doors::Folder::KIND, payload_digest: Approval.digest(@payload)).filter_map { it.report["written"]&.sole }.last
       run(look: true, rest: made ? @payload.merge("folder" => made) : @payload)
     end
 
@@ -154,7 +162,7 @@ class Doors::Folder::Sending
 
     def place_in(seen) = Doors::Folder.place(seen.report, @payload["folder"])
     def staying(seen) = Doors::Folder.staying(seen.report, @payload["folder"])
-    def run(**) = Doors::AgentRun.call(@door, payload: @payload, approval: @approval, lock: @lock.to_io, **)
+    def run(**) = Doors::AgentRun.public_send(of_a_round? ? :standing : :call, @door, payload: @payload, approval: @approval, lock: @lock.to_io, **)
     def words(...) = self.class.words(...)
     def fail_with(...) = raise(Run::Failure, words(...))
 end

@@ -36,6 +36,18 @@ module FakeDrive
 
   def folders = drive.except(ROOT).reject { |_, it| it["trashed"] || it["file"] }
 
+  # Auto-sync's step of the folders, as a round runs it: with the run in the journal, at work, and its lock held. Answers how it ended: the state
+  # of the step, and its words.
+  def round
+    @round = Run.create!(kind: "auto_sync", status: "rodando", presence: "owner", actor_kind: "owner")
+    @round.steps.create!(key: "folders", label: "Pastas no Drive", position: 0, state: "rodando")
+    Run::Lock.hold(@round) { acting_as(:system) { [ "done", AutoSync::Steps.folders(@round) ] } }
+  rescue Run::Skipped, Run::Warning, Run::Ask, Run::Failure => ended
+    [ ended.class.name.demodulize.underscore, ended.message ]
+  ensure
+    @round&.reload&.then { it.update!(status: "concluido") if it.running? }
+  end
+
   private
     def answer_for(call)
       prompt = call.argv[2]

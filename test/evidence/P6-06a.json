@@ -13,7 +13,7 @@
     {"goto": "/dev/session"},
     {"goto": "/portfolio/pastas"},
     {"wait_for": "[data-command=drive-folder-make]"},
-    {"expect_text": "O Auto-sync não cria, não fecha e não apaga pasta nenhuma."},
+    {"expect_text": "Ele não fecha, não muda o nome, não apaga e não repõe pasta nenhuma."},
     {"screenshot": "P6-06a-pastas"},
     {"click": "[data-command=drive-folder-make]"},
     {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},

@@ -88,6 +88,7 @@ module CatalogSamples
     "focus.apply" => -> { sends_to_the_calendar }, "focus.remove" => -> { sends_to_the_calendar },
     # A folder to make, and one Brain made to take out (P6-06a).
     "opportunity_drive.make" => -> { folders_on_drive }, "opportunity_drive.remove" => -> { folders_on_drive },
+    "opportunity_drive.sync" => -> { folders_on_drive }, "opportunity_drive.sync_stop" => -> { folders_on_drive && let_the_rounds },
     "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
@@ -224,6 +225,11 @@ module CatalogSamples
     # One send at a time, and a queued job never runs in tests: a walk of the commands takes the last one out before the next.
     def drain_sends
       acting_as(:owner) { Run.where(kind: %w[ calendar_send folder_send ], status: Run::STATUSES.values_at(:queued, :running)).find_each(&:cancel) }
+    end
+
+    # His one yes to the folders a round makes, for there to be one to take back.
+    def let_the_rounds
+      acting_as(:owner) { Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.sync" }.call({}) } }
     end
 
     def followed_clone

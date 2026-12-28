@@ -18,12 +18,8 @@ module Brain
       # by its `plan`, whether what he approved still stands. That plan is also what he was shown, so nothing else goes out. An agent
       # that relays him names the `digest` of what it showed him, a param of the command: a yes to an older one is no yes to this.
       def send_out(door, payload:, params:)
-        setting, command, caller = setting_of(door), ::Current.command, ::Brain::Extensions.command_caller
-        ::Autonomy::Policy.authorize("door", action: command) if caller && !caller.fetch(:voice).in?(%w[ owner relay ])
-        served = ::ExtensionCommand.served.find { it.name == command } if caller
-        unless served && served.declaration.kind == "door" && served.plan(params)&.rests_on == payload.as_json
-          raise Refused.new(:door_unshown, field: "command", extension: setting.extension, command: command.to_s)
-        end
+        setting, command = setting_of(door), ::Current.command
+        caller = refuse_unshown(setting, payload, params)
 
         if caller.fetch(:voice) == "relay" && params["digest"] != digest(payload)
           raise ::Brain::Error::Validation.new(sending.words(:unseen), field: "digest")
@@ -33,6 +29,18 @@ module Brain
       end
 
       private
+        # Whoever called the extension's own command running now, once it is a door's and what goes is what its plan shows him.
+        def refuse_unshown(setting, payload, params)
+          command, caller = ::Current.command, ::Brain::Extensions.command_caller
+          ::Autonomy::Policy.authorize("door", action: command) if caller && !caller.fetch(:voice).in?(%w[ owner relay ])
+          served = ::ExtensionCommand.served.find { it.name == command } if caller
+          unless served && served.declaration.kind == "door" && served.plan(params)&.rests_on == payload.as_json
+            raise Refused.new(:door_unshown, field: "command", extension: setting.extension, command: command.to_s)
+          end
+
+          caller
+        end
+
         # The door's setting, for the extension that declares it alone.
         def setting_of(door)
           setting = ::DoorSetting.of([ door ]).first

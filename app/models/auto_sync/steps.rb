@@ -4,6 +4,7 @@
 module AutoSync::Steps
   REPOSITORIES = "git_repos"
   FOCUS = "focus"
+  FOLDERS = "opportunity_drive"
 
   class << self
     # 1. Serviços: Brain's watch over the services the extensions need (Services::Watch), which repairs what is safe alone
@@ -59,6 +60,16 @@ module AutoSync::Steps
       end
 
       Current.set(presence: "unattended", actor_kind: nil, run:) { Brain::Extensions.routine(FOCUS, :remove_closed) }
+    end
+
+    # 4, too. Pastas no Drive: the opportunities' folders that are missing, under the owner's standing yes (J-05, Doors::Folder::Round), with
+    #    nobody present, as Foco's.
+    def folders(run)
+      unless Brain::Extensions.on?(FOLDERS)
+        raise Run::Skipped, I18n.t("auto_sync.steps.folders.off", extension: Brain::Extensions.registry.manifest(FOLDERS)&.title || FOLDERS)
+      end
+
+      Current.set(presence: "unattended", actor_kind: nil, run:) { Brain::Extensions.routine(FOLDERS, :sync) }
     end
 
     # 5. Memória: the sync of the banks (Memory::Sync) when a provider is set; skipped with memory off.

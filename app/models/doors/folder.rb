@@ -4,7 +4,7 @@
 #   { "kind" => KIND, "act" => "make" | "trash", "agent" => …, "root" => the id of the folder he gave, "code" => "OPP-0001",
 #     "name" => "OPP-0001: …", "folder" => the id of the one Brain knows, if any, "unsure" => true,
 #     "elsewhere" => the id of the one Brain made in the root of before, if any, "restored" and "imported" => when this Brain came back from
-#     a copy, or from Brain 2, after it last knew of a folder }
+#     a copy, or from Brain 2, after it last knew of a folder, "round" => the round of Auto-sync that asks for it, under his standing yes }
 #
 # `unsure` says that an earlier send asked for this folder and nothing tells whether it was made. He reads it, and the other three, before his
 # yes. The agent is handed none of them.
@@ -22,7 +22,7 @@ module Doors::Folder
   # What each kind of turn needs in the door's list, by operation.
   KINDS = { KIND => READS + WRITES.values, LOOK => READS }.freeze
 
-  FIELDS = %w[ kind act agent root code name folder unsure elsewhere restored imported ].freeze
+  FIELDS = %w[ kind act agent root code name folder unsure elsewhere restored imported round ].freeze
   # What may make a new folder a second one, said before his yes.
   WARNINGS = %w[ elsewhere restored imported ].freeze
   CODE = /\A[A-Z]+-\d+\z/
@@ -37,7 +37,7 @@ module Doors::Folder
 
   class << self
     def kind?(kind) = KINDS.key?(kind)
-    def sheet(payload) = Sheet.new(payload)
+    def sheet(payload) = payload["kind"] == StandingYes::KIND ? StandingYes::Sheet.new(payload) : Sheet.new(payload)
 
     # What the folder is called: one line, with nothing in it that nobody sees. nil for a title with nothing to see.
     def name_for(code, title) = AgentText::Cleaning.line(title).presence&.then { "#{code}: #{it}".truncate(NAME_MAX) }
@@ -50,6 +50,7 @@ module Doors::Folder
       return false unless payload.key?("folder") ? id?(folder) && folder != root : payload["act"] == MAKE
 
       return false unless payload["act"] == MAKE || (payload.keys & WARNINGS).empty?
+      return false unless !payload.key?("round") || (payload["round"].to_s.match?(Question::RUN) && payload["act"] == MAKE && (payload.keys & [ "folder", "unsure", *WARNINGS ]).empty?)
       return false unless !payload.key?("elsewhere") || (id?(payload["elsewhere"]) && payload["elsewhere"] != root)
       return false unless payload.values_at("restored", "imported").compact.all? { it.is_a?(String) && it.match?(MOMENT) }
 

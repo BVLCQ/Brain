@@ -57,7 +57,7 @@
               <td class="min-w-0 px-1 text-sm max-sm:pr-0 max-sm:[&_.badge]:px-0 sm:min-w-48 sm:px-3">
                 <span class="flex min-w-0 flex-col gap-0.5">
                   <span class="flex min-w-0 flex-wrap items-center gap-1">
-                    <span class="min-w-0" data-evidence><%= activity_evidence_kind(evidence) %></span>
+                    <span class="min-w-0" data-evidence><%= activity_evidence_kind(evidence) || t(".let") %></span>
                     <%= provenance_chip(event.prov) %>
                   </span>
                   <span class="text-xs text-muted wrap-anywhere"><%= activity_evidence_source(evidence) %></span>

@@ -53,7 +53,7 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
     end
 
     assert_empty wrong
-    assert_equal %w[ opportunity_drive.root ], writes.select { it.declaration.in_person? }.map(&:name), "what he alone does, in his session"
+    assert_equal %w[ opportunity_drive.root opportunity_drive.sync ], writes.select { it.declaration.in_person? }.map(&:name), "what he alone does, in his session"
     assert_equal %w[ proposals.propose questions.applied questions.ask ], writes.select { it.presence["owner"] == "forbidden_presence" }.map(&:name)
   end
 

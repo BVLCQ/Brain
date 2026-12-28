@@ -112,12 +112,21 @@ class Run < ApplicationRecord
 
       transaction do
         refuse_beside_another definition, arguments
-        create!(kind: definition.name, arguments:, presence: Current.presence, actor_kind: Current.actor_kind,
-          actor_name: Current.actor_name, quote: Current.quote).tap do |run|
-          definition.steps.each.with_index { |step, position| run.steps.create!(position:, key: step.key, label: definition.label(step.key)) }
-          run.track_event :launched, prov:, source:, particulars: { kind: run.kind }
-          run.execute_after_commit
-        end
+        record(definition, arguments:, prov:, source:, &:execute_after_commit)
+      end
+    end
+
+    # Starts a run of the kind inside a step of `round`, which does it there and then (`execute_now`): no job is enqueued. Whoever calls it
+    # answers for who may, as the kind's class refuses a voice with nobody present (Doors::Folder::Round, under his standing yes).
+    def start_inside(round, kind, arguments: {}, prov: nil, source: nil)
+      Demo.refuse_inside
+      raise ArgumentError, "a run inside another starts from a step of it" unless Current.run == round && round.running?
+      definition = kinds.fetch(kind.to_s)
+
+      transaction do
+        refuse_beside_another definition, arguments
+        # Running from the start: cut before it began, it reads as interrupted, and not as one that waits in a queue nobody serves.
+        record definition, arguments:, prov:, source: source || round.code, status: STATUSES[:running]
       end
     end
 
@@ -153,6 +162,16 @@ class Run < ApplicationRecord
     end
 
   private
+    # The run with its steps, and its event, in the voice of whoever starts it. The block has it before it is committed.
+    def record(definition, arguments:, prov:, source:, status: STATUSES[:queued])
+      create!(kind: definition.name, arguments:, status:, presence: Current.presence, actor_kind: Current.actor_kind,
+        actor_name: Current.actor_name, quote: Current.quote).tap do |run|
+        definition.steps.each.with_index { |step, position| run.steps.create!(position:, key: step.key, label: definition.label(step.key)) }
+        run.track_event :launched, prov:, source:, particulars: { kind: run.kind }
+        yield run if block_given?
+      end
+    end
+
     # The run a working folder is marked with (Harness::Session::RUN_FILE), or nil when it carries none Brain can read:
     # a folder whose run is not known is never removed.
     def marked_run(work_dir)

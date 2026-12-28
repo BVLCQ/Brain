@@ -22,6 +22,8 @@ class Approval < ApplicationRecord
   # The owner's literal answer an agent relays (gates.ACCEPTED_WORDS). The surfaces' words (`tui`, `painel`) are not
   # among them: the UI's attestation is the owner's own session, so a relayed `painel` is a forgery.
   WORDS = %w[ ok aprovo ].freeze
+  # The commands whose yes stays, of the closed list the rulings name.
+  STANDING = Brain::Extensions::Manifest::STANDING_APPROVALS.flat_map { |(extension, _door), actions| actions.keys.map { "#{extension}.#{it}" } }.freeze
   # A refused answer is echoed only up to this length, so a pasted secret never lands in a message.
   ECHO_LIMIT = 40
 
@@ -33,7 +35,10 @@ class Approval < ApplicationRecord
   # It lets nothing more happen: an act's event used it as it was given, and a door's went with the run that ended well. A
   # run that failed, never answered or only looked spends nothing, since its retry runs under the same yes (spec/06 §2). A send to his calendar
   # that ended spends it whatever it wrote, for what was left had begun, or was there; so does one of a folder.
-  scope :spent, -> { where(approvable_type: "Event").or(where(id: Doors::Attempt.sent.select(:approval_id))).or(where(id: Doors::Calendar::Sending.ended_approvals)).or(where(id: Doors::Folder::Sending.ended_approvals)) }
+  #
+  # One that stays is spent by none of its runs (`standing`, J-05): he takes it back, or something it rests on changes (Doors::Folder::StandingYes).
+  scope :spent, -> { where.not(id: standing.select(:id)).merge(where(approvable_type: "Event").or(where(id: Doors::Attempt.sent.select(:approval_id))).or(where(id: Doors::Calendar::Sending.ended_approvals)).or(where(id: Doors::Folder::Sending.ended_approvals))) }
+  scope :standing, -> { where(approvable_type: "DoorSetting", command: STANDING) }
   scope :active, -> { where(withdrawn_at: nil).where.not(id: spent.select(:id)) }
 
   attr_readonly :approvable_type, :approvable_id, :presence, :via, :quote, :payload_digest, :command, :nonce

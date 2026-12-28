@@ -7,7 +7,7 @@ require "test_helper"
 class AutoSync::RoutinesTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper, TestExtension
 
-  STEPS = %w[ services repositories agent batches_count_batches encomendas_pack focus memory exports backup brief update ].freeze
+  STEPS = %w[ services repositories agent batches_count_batches encomendas_pack focus folders memory exports backup brief update ].freeze
   ROUTINE_STEPS = %w[ batches_count_batches encomendas_pack ].freeze
 
   setup do
@@ -28,7 +28,7 @@ class AutoSync::RoutinesTest < ActiveSupport::TestCase
     assert_equal STEPS, kind.steps.map(&:key)
     assert_equal [ "Repositórios", "Fornadas do dia", "Encomendas do dia" ],
       %w[ repositories batches_count_batches encomendas_pack ].map { kind.label(it) }
-    assert_equal [ "git_repos", "batches", "encomendas", "focus", "hindsight" ], kind.steps.map(&:owner).compact
+    assert_equal [ "git_repos", "batches", "encomendas", "focus", "opportunity_drive", "hindsight" ], kind.steps.map(&:owner).compact
     assert_equal [ false, true, false ],
       [ kind[:agent].idempotent, kind[:batches_count_batches].idempotent, kind[:encomendas_pack].idempotent ],
       "a routine's step is idempotent when its command only reads, and not when it writes (a crash stops it for the owner)"

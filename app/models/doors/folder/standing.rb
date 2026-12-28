@@ -31,7 +31,7 @@ class Doors::Folder::Standing
   end
 
   def initialize(runs)
-    @state, @names = "none", {}
+    @state, @names, @rounds, @seen = "none", {}, {}, []
     runs.each { |run, payload| run.kind == Doors::Folder::LOOK ? look(run) : ask(run, payload) }
   end
 
@@ -42,6 +42,10 @@ class Doors::Folder::Standing
   def made?(id) = @names.key?(id)
   # Whether a folder was asked for and nothing read since says whether it was made.
   def unsure? = @asked.present?
+  # The rounds of Auto-sync that made a folder for it which a look then saw there, whatever became of it since.
+  def made_in_rounds = @rounds.slice(*@seen).values
+  # Whether the door ever asked for one, or an agent ever saw one: a round leaves it to him (Doors::Folder::Round).
+  def touched? = @touched == true || known_at.present?
 
   private
     def look(run)
@@ -49,19 +53,22 @@ class Doors::Folder::Standing
 
       place = Doors::Folder.place(run.attempt.report, id)
       @seen_at = run.attempt.created_at
-      # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late.
+      # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late. Under
+      # his standing yes no look of a round says so, and his own press does (Doors::Folder::Round).
       return if place.state == "none" && @asked == run.approval_id
 
       @state, @id, @asked = place.state, place.id, nil
       @known_at = @seen_at unless place.state == "none"
+      @seen << place.id
     end
 
     def ask(run, payload)
       return unless payload["act"] == Doors::Folder::MAKE
 
-      @asked = run.approval_id
+      @touched, @asked = true, run.approval_id
       if (made = run.attempt&.report.to_h["written"]&.first)
         @names[made] = payload["name"]
+        @rounds[made] = payload["round"] if payload["round"]
         @id, @known_at = made, run.attempt.created_at
       end
     end

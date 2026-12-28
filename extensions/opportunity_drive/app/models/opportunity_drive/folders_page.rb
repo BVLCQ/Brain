@@ -4,6 +4,7 @@ module OpportunityDrive
   class FoldersPage
     PATH = "/portfolio/pastas"
     DOORS = "/configuracoes/portas?porta=opportunity_drive"
+    ROUTINE = "/configuracoes/rotina"
     AGENTS = "/configuracoes/agentes"
     PORTFOLIO = "/portfolio?aba=oportunidades"
 
@@ -16,6 +17,8 @@ module OpportunityDrive
     def one? = @code.present?
     def entries = @entries ||= Entry.all.select { @code.nil? || it.code == @code }
     def root = @root ||= Brain::Extensions::Drive.root(Entry::DOOR)
+
+    def sync = @sync ||= Sync.new
 
     # Those with no folder that anyone saw wait for him; the others are on the list.
     def waiting = entries.reject(&:there?)

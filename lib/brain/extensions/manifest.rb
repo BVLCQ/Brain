@@ -40,10 +40,13 @@ module Brain
       ROUTINE_FIELDS = %w[ name in ].freeze
       ROUTINE_INS = %w[ auto_sync ].freeze
 
+      # One yes, given on the door's page, that stays (Doors::Folder::StandingYes).
+      ON_ENABLE = "on_enable"
+
       # The standing approvals a ruling names, by extension and door, each action with its mode (R7): J-05 and spec/06
       # door 6 approve the Drive folders' sync once, when the door is switched on. No other door may declare one, and no
       # manifest that does not come from `extensions/` (an `official` one) is granted one, whatever its name.
-      STANDING_APPROVALS = { [ "opportunity_drive", "opportunity_drive" ] => { "sync" => "on_enable" } }.freeze
+      STANDING_APPROVALS = { [ "opportunity_drive", "opportunity_drive" ] => { "sync" => ON_ENABLE } }.freeze
 
       # What a ruling lets a door do with nobody present, by extension and door (D-10, ADR-0003 Amendment): P-11 alone, which takes the future
       # focus blocks of closed tasks out of the owner's calendar. The list is closed, as the one above is, and for the same manifests.

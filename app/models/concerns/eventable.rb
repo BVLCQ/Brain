@@ -27,7 +27,9 @@
 # record's earlier events still reach it, and it is the only inverse that runs with the record gone (Event::RemovalTest
 # walks them all). `apart: true` is a verb whose events each stand alone, one for each thing the record had outside Brain (a plan's
 # blocks in the calendar): no event but its own undo stands in the way of undoing one, nor does one in the way of another's. `beside: true` is a verb on another side of the record than the rest (where an export stands on Drive,
-# beside its files): neither side's later change stands in the way of undoing the other's (Event::Undoable.later_changes).
+# beside its files): neither side's later change stands in the way of undoing the other's (Event::Undoable.later_changes). `alone: true` is what a round of
+# Auto-sync did outside Brain by what the owner let it do: it rests on no evidence, and "O que o agente fez sozinho" lists it
+# all the same (Event.done_alone).
 module Eventable
   extend ActiveSupport::Concern
 
@@ -36,8 +38,8 @@ module Eventable
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
   # A verb's class, and its undo: the inverse, or why there is none; and what of the owner's it could take back.
-  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back, :beside, :apart) do
-    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false, brings_back: false, beside: false, apart: false) = super
+  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back, :beside, :apart, :alone) do
+    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false, brings_back: false, beside: false, apart: false, alone: false) = super
   end
 
   included do
@@ -64,7 +66,7 @@ module Eventable
     end
 
     def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false,
-      brings_back: false, beside: false, apart: false)
+      brings_back: false, beside: false, apart: false, alone: false)
       kind = as.to_s
       unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
           (kind == "fact" || undo || irreversible.present?)
@@ -76,7 +78,7 @@ module Eventable
 
       owner_acts(*verbs) if kind.in?(%w[ owner_act door ])
       act = Act.new(kind:, undo:, irreversible: irreversible.presence, decided:, opposite: Array(opposite).map(&:to_s).presence,
-        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:, brings_back:, beside:, apart:)
+        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:, brings_back:, beside:, apart:, alone:)
       self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, act ] }).freeze
     end
 

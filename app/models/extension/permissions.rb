@@ -55,8 +55,9 @@ class Extension::Permissions
     end
 
     def doors
-      doors = @manifests.flat_map { it.doors.keys }.map { DoorSetting.new(door: it).title }
-      t(:doors, doors: doors.to_sentence) if doors.any?
+      doors = @manifests.flat_map { it.doors.keys }.map { DoorSetting.new(door: it) }
+      # One yes of his may stand for many sends (J-05): said here, before he turns it on, and asked for on its own later.
+      t(doors.any?(&:one_yes?) ? :doors_with_one_yes : :doors, doors: doors.map(&:title).to_sentence) if doors.any?
     end
 
     def routines

@@ -14,11 +14,13 @@ class Event < ApplicationRecord
   validates :prov, inclusion: { in: PROVENANCES }, allow_nil: true
 
   # "O que o agente fez sozinho" (D-03): the autonomous changes an agent or an Auto-sync run made alone on a day (in
-  # the machine's zone), each resting on its evidence (ADR-0003, class 2), undone since or not.
+  # the machine's zone), each resting on its evidence (ADR-0003, class 2), and what a round did outside Brain by what he let it do
+  # (`alone:`, Eventable.acts), undone since or not.
   scope :done_alone, ->(on: Current.today) {
-    where(presence: %w[ agent unattended ], quote: [ nil, "" ], created_at: on.in_time_zone(Current.zone).all_day)
-      .where("json_extract(particulars, '$.evidence_id') IS NOT NULL")
-      .order(:id)
+    day = where(presence: %w[ agent unattended ], quote: [ nil, "" ], created_at: on.in_time_zone(Current.zone).all_day)
+    let = day.where(presence: "unattended").distinct.pluck(:eventable_type, :action).select { |type, action| type&.safe_constantize.try(:act_of, action)&.alone }
+
+    day.where("json_extract(events.particulars, '$.evidence_id') IS NOT NULL").or(day.where(action: let.map(&:last))).order(:id)
   }
 
   after_create { Current.recorded_event_ids << id }

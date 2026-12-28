@@ -90,6 +90,26 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     end
   end
 
+  test "lets Auto-sync make those that are missing with a, on a sheet that says what goes, and takes it back with x" do
+    open_the_drive
+    visit "/portfolio/pastas"
+    find("main h1").click
+    press "a"
+    approve "Deixar criar", text: "sem perguntar a você"
+    assert_selector "[data-folders-sync=on] [data-folders-sync-next]", text: "Faltam"
+    assert_selector "[data-folder='OPP-0091'] [data-folder-next]"
+    each_theme { assert_selector "[data-folders-sync=on]" }
+
+    assert_equal "done", round.first
+    visit "/portfolio/pastas"
+    assert_selector "[data-folder='OPP-0091'][data-folder-state=there]", text: "Criada pelo Brain."
+
+    find("main h1").click
+    press "x"
+    assert_selector "[data-folders-sync=ended] [data-folders-sync-ended=withdrawn]", text: "Você o retirou."
+    each_theme { assert_selector "[data-folders-sync=ended] [data-command=drive-sync]" }
+  end
+
   test "has its place in the menu only while the extension is on" do
     visit root_path
     assert_no_selector "a[href='/portfolio/pastas']", visible: :all
@@ -128,9 +148,11 @@ class OpportunityDriveMobileTest < MobileSystemTestCase
     Opportunities::Opportunity.find_by!(code: "OPP-0091").update_columns(title: "Encomendas #{"antecipadas" * 5} de Natal pela administradora do condomínio")
     open_the_drive
     every_state
+    acting_as(:owner) { Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.sync" }.call({}) } }
     visit "/portfolio/pastas"
     assert_selector "[data-folder-state=there]"
     assert_selector "[data-folder-payload]"
+    assert_selector "[data-folders-sync=on]"
     assert_controls_in_reach "main"
     at_phone_widths { |width| with_wide_letters { assert_inside width } }
     assert_no_axe_violations

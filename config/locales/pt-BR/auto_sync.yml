@@ -34,6 +34,8 @@ pt-BR:
           other: "Rotina de %{extension} concluída: %{count} registros."
       focus:
         "off": "extensão %{extension} desligada: nada a tirar da agenda"
+      folders:
+        "off": "extensão %{extension} desligada: nenhuma pasta para criar no Drive"
       memory:
         "off": "Memória desligada: nada a sincronizar."
         done: "%{sent} documentos enviados, %{confirmed} confirmados, %{forgotten} esquecidos; %{pending} seguem pendentes."
@@ -70,6 +72,7 @@ pt-BR:
           repositories: "Repositórios"
           agent: "Agente"
           focus: "Foco"
+          folders: "Pastas no Drive"
           memory: "Memória"
           exports: "Exportações"
           backup: "Backup"
@@ -136,6 +139,7 @@ pt-BR:
           - "Fechar sozinho só o que tem sinal forte e pode ser desfeito (D-01), sempre com Desfazer"
           - "Sincronizar a memória, escrever o brief e checar atualização"
           - "Tirar da agenda os blocos de foco futuros de tarefas fechadas, só os que o Brain pôs e você não mudou, com Desfazer; desliga no Foco (P-11)"
+          - "Criar no seu Drive a pasta das oportunidades que ainda não têm uma, só enquanto vale o sim que você deixou, à parte; para parar, aperte Parar em Pastas no Drive (J-05)"
         never_items:
           - "Aprovar qualquer coisa ou responder uma pergunta (D-09)"
           - "Pôr ou mudar blocos na sua agenda, enviar mensagem ou publicar (D-10)"

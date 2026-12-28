@@ -100,8 +100,9 @@ module Commandable
       end
 
       unless declaration.read?
-        Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name)
+        # The command's own refusal first: an agent sent to ask him for a yes to what no agent may do would ask for nothing.
         refuse_voice declaration
+        Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name)
       end
       check_params declaration
     end

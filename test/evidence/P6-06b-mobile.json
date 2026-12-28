@@ -1,0 +1,42 @@
+{
+  "name": "P6-06b-mobile",
+  "description": "Pastas no Drive: the card that lets Auto-sync make the folders that are missing, the sheet of the yes that stays, the page while it stands, what Portas and Rotina say then, and the page after Parar, on the phone.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"opportunity_drive\", consent: [\"opportunity_drive\"]) unless Brain::Extensions.on?(\"opportunity_drive\"); DoorSetting.of([\"opportunity_drive\"]).sole.set_root(\"pasta-das-oportunidades-demo\"); Harness.of(\"claude-code\").update!(mcp_registered: true) }'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The agent is marked as connected in the demo's row alone. The yes that stays is given and taken back in the capture; Auto-sync is off in the demo, so no round runs and nothing is sent. What a round makes is in opportunity_folders_round_test and opportunity_drive_test, with the fake agent and the fake Drive.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas"},
+    {"wait_for": "[data-command=drive-sync]"},
+    {"expect_text": "Cada pasta espera o seu sim."},
+    {"screenshot": "P6-06b-mobile-sem-o-sim"},
+    {"click": "[data-command=drive-sync]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "sem perguntar a você"},
+    {"expect_text": "essa pessoa provavelmente verá cada pasta nova"},
+    {"expect_text": "pelo agente Claude Code"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06b-mobile-sim"},
+    {"click": "dialog#gate-dialog[open] button[type=submit]"},
+    {"wait_for": "[data-folders-sync=on]"},
+    {"expect_text": "o Auto-sync cria sozinho as pastas que faltam"},
+    {"screenshot": "P6-06b-mobile-valendo"},
+    {"goto": "/configuracoes/portas?porta=opportunity_drive"},
+    {"expect_text": "ou vai pelo sim que você deixa valendo, à parte, na página dela"},
+    {"screenshot": "P6-06b-mobile-portas"},
+    {"goto": "/configuracoes/rotina"},
+    {"expect_text": "para parar, aperte Parar em Pastas no Drive"},
+    {"screenshot": "P6-06b-mobile-rotina"},
+    {"goto": "/portfolio/pastas"},
+    {"wait_for": "[data-command=drive-sync-stop]"},
+    {"click": "[data-command=drive-sync-stop]"},
+    {"wait_for": "[data-folders-sync=ended]"},
+    {"expect_text": "Você o retirou."},
+    {"screenshot": "P6-06b-mobile-parado"}
+  ]
+}

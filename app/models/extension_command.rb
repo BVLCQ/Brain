@@ -134,7 +134,10 @@ class ExtensionCommand
 
     # What a door hands to his calendar or his Drive is told by the Core, from the payload itself: the extension's own words could say something else.
     def sheet_of(payload)
-      Doors::Attempt.in_turns(payload["kind"])&.sheet(payload) if declaration.kind == "door" && payload.is_a?(Hash)
+      return unless declaration.kind == "door" && payload.is_a?(Hash)
+
+      turns = payload["kind"] == Doors::Folder::StandingYes::KIND ? Doors::Folder : Doors::Attempt.in_turns(payload["kind"])
+      turns&.sheet(payload)
     end
 
     def refuse(reason)

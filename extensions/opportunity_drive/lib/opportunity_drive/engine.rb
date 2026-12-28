@@ -17,6 +17,12 @@ module OpportunityDrive
       ext.command "opportunity_drive.root", summary: "opportunity_drive.commands.root", kind: "owner_act", in_person: true, inverse: "events.undo",
         with: "OpportunityDrive::ChooseRoot", path: "/opportunity_drive/root", params: { folder: { type: :string, max: 500, required: true } },
         example: { folder: "https://drive.google.com/drive/folders/pasta-da-padaria-demo" }, ui: true
+      ext.command "opportunity_drive.sync", summary: "opportunity_drive.commands.sync", kind: "door", gate: "exact_payload", in_person: true, inverse: "opportunity_drive.sync_stop",
+        with: "OpportunityDrive::LetSync", path: "/opportunity_drive/sync", params: {}, example: {}, ui: true
+      ext.command "opportunity_drive.sync_stop", summary: "opportunity_drive.commands.sync_stop", kind: "owner_act", inverse: "opportunity_drive.sync",
+        with: "OpportunityDrive::StopSync", path: "/opportunity_drive/sync_stop", params: {}, example: {}, ui: true
+      ext.command "opportunity_drive.make_missing", summary: "opportunity_drive.commands.make_missing", kind: "fact", inverse: "opportunity_drive.remove"
+      ext.routine :sync, with: "OpportunityDrive::MakeMissing", command: "opportunity_drive.make_missing"
 
       ext.nav_item :pastas, label: "opportunity_drive.page.title", path: "/portfolio/pastas"
       ext.page :pastas, path: "/portfolio/pastas", title: "opportunity_drive.page.title", template: "opportunity_drive/pages/folders", with: "OpportunityDrive::FoldersPage"

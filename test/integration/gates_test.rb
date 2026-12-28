@@ -114,6 +114,8 @@ class GatesTest < ActionDispatch::IntegrationTest
     # An opportunity's folder on his Drive (P6-06a): one to make, and one Brain made to put in the trash.
     "opportunity_drive.make" => { command: "opportunity_drive.make", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/make", body: {}, done: -> { Run.exists?(kind: "folder_send", status: "na-fila") }, real: true, approvals: 2 },
     "opportunity_drive.remove" => { command: "opportunity_drive.remove", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/remove", body: {}, done: -> { Run.exists?(kind: "folder_send", status: "na-fila") }, real: true, approvals: 2 },
+    # And his one yes to the folders a round of Auto-sync makes (P6-06b): it starts no run, and stays.
+    "opportunity_drive.sync" => { command: "opportunity_drive.sync", gate: "exact_payload", alone: "forbidden_presence", path: "/opportunity_drive/sync", body: {}, done: -> { Approval.standing.exists? }, real: true, approvals: 2, in_person: true },
     # Documentos (P3-12c): the drop's move, confirmed on the very files it takes from their place. Each test's setup makes
     # its own file and puts its path here.
     "inbox.move" => { command: "inbox.move", gate: "confirm", alone: "gate_required", scope: :document, provenance: true,
@@ -145,7 +147,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   PLANNED = %w[
     actions.merge proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
-    decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove opportunity_drive.make opportunity_drive.remove
+    decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove opportunity_drive.make opportunity_drive.remove opportunity_drive.sync
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
   OWN = { "inbox.move" => "files", "settings.door_on" => "declaration", "doors.export_send" => %w[ kind export title folder document expects create_if_gone content ] }.freeze
@@ -323,6 +325,8 @@ class GatesTest < ActionDispatch::IntegrationTest
 
     test "lets an agent relaying the owner's literal yes through the #{gate} gate, recorded via cli with his words" do
       relay_call call, gate, quote: YES
+      # A yes that stays is given by him alone: his words, relayed, are not enough.
+      next assert_refused("forbidden_presence", call) if call[:in_person]
 
       assert_predicate @answer, :successful?, @answer.body
       assert call[:done].()
@@ -333,7 +337,7 @@ class GatesTest < ActionDispatch::IntegrationTest
     test "refuses an agent relaying words that are not the owner's yes through the #{gate} gate" do
       relay_call call, gate, quote: NOT_A_YES
 
-      assert_refused "gate_required", call
+      assert_refused call[:in_person] ? "forbidden_presence" : "gate_required", call
     end
 
     # An agent alone takes no approval: the owner's ticket it carries is dropped, and its command's class refuses it (the

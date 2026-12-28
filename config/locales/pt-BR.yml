@@ -992,6 +992,7 @@ pt-BR:
       reads: "Lê %{scopes}"
       records: "Guarda só os registros dela (%{prefixes})"
       doors: "Porta: %{doors} · cada envio passa por você"
+      doors_with_one_yes: "Porta: %{doors} · cada envio passa por você, ou por um sim que você deixa valendo, à parte, na página dela"
       routines:
         one: "Roda 1 rotina"
         other: "Roda %{count} rotinas"
@@ -3723,7 +3724,7 @@ pt-BR:
           win: "Conquista"
         empty:
           title: "O agente ainda não agiu sozinho hoje"
-          text: "Ele só age sozinho com um sinal forte (card em Concluído, PR mesclado, reunião que aconteceu ou a sua palavra), quando a mudança fica dentro do Brain e dá para desfazer. O resto vira proposta em Revisão."
+          text: "Ele só age sozinho com um sinal forte (card em Concluído, PR mesclado, reunião que aconteceu ou a sua palavra), quando a mudança fica dentro do Brain e dá para desfazer. Fora do Brain, o Auto-sync só faz o que você deixou, como a Rotina conta. O resto vira proposta em Revisão."
           review: "Ver a Revisão"
         # What his stopped sources do not bring. It says nothing of the signal itself: a document he saved by hand can still
         # ground one.
@@ -3731,7 +3732,8 @@ pt-BR:
           one: "Fontes paradas, com a extensão desligada: %{signals}. Elas não trazem esse sinal enquanto estiverem paradas. Sem um sinal forte, o agente só propõe, em Revisão."
           other: "Fontes paradas, com a extensão desligada: %{signals}. Elas não trazem esses sinais enquanto estiverem paradas. Sem um sinal forte, o agente só propõe, em Revisão."
         signal_stopped: "%{extensions} (%{signal})"
-        rule: "O agente só age sozinho quando a mudança fica dentro do Brain, dá para desfazer e há um sinal forte. O resto vira proposta em Revisão."
+        rule: "O agente só age sozinho quando a mudança fica dentro do Brain, dá para desfazer e há um sinal forte. Fora do Brain, o Auto-sync só faz o que você deixou, como a Rotina conta. O resto vira proposta em Revisão."
+        let: "o que você deixou o Auto-sync fazer"
     # The hard signal an autonomous change rested on (D-01), as the drawer and "O que o agente fez sozinho" say it.
     evidence:
       kinds:
@@ -4220,7 +4222,7 @@ pt-BR:
         source_remove: "Tira uma fonte da lista: ela não é mais lida."
         repository_add: "Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia."
         repository_remove: "Para de acompanhar um repositório."
-        door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato; só o backup, depois de ligado, roda sozinho toda semana."
+        door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato, ou, nas pastas de oportunidades, por um sim à parte que ele deixa valendo; só o backup, depois de ligado, roda sozinho toda semana."
         door_off: "Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege os dados do dono e só ele desliga (ou quem repassa a fala dele)."
         egress: "Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou."
         theme_set: "Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro)."
@@ -4800,6 +4802,12 @@ pt-BR:
           on_with_backup:
             one: "1 de %{total} ligada · o backup roda sozinho"
             other: "%{count} de %{total} ligadas · o backup roda sozinho"
+          on_with_let:
+            one: "1 de %{total} ligada · o que você deixou valendo vai sozinho"
+            other: "%{count} de %{total} ligadas · o que você deixou valendo vai sozinho"
+          on_with_backup_and_let:
+            one: "1 de %{total} ligada · o backup e o que você deixou valendo vão sozinhos"
+            other: "%{count} de %{total} ligadas · o backup e o que você deixou valendo vão sozinhos"
         privacy:
           left:
             zero: "o Brain não mandou nada para fora nos últimos 30 dias"
@@ -5620,19 +5628,27 @@ pt-BR:
         turn_on: "Ligar a porta"
         turn_off: "Desligar a porta"
         turn_on_again: "Autorizar de novo"
-        contract: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, fica no registro e tem Desfazer, ou diz por que não volta."
+        contract:
+          each: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, fica no registro e tem Desfazer, ou diz por que não volta."
+          one_yes: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, ou vai pelo sim que você deixa valendo, à parte, na página dela. Os dois ficam no registro, e cada um tem Desfazer, ou diz por que não volta."
         consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo para ela voltar a executar."
         consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a para ela voltar a executar."
     door_switches:
       create:
-        done: "%{door} ligada. Cada envio ainda passa por você."
-        renewed: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você."
+        done:
+          each: "%{door} ligada. Cada envio ainda passa por você."
+          one_yes: "%{door} ligada. Cada envio ainda passa por você, a não ser que você deixe um sim valendo, na página dela."
+        renewed:
+          each: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você."
+          one_yes: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você, a não ser que você deixe um sim valendo, na página dela."
       destroy:
         done: "%{door} desligada."
         protects: "%{action}: %{door} é uma proteção do dono e só ele a desliga: pergunte a ele (questions.ask) e repasse a resposta (quote)"
       gate:
         door: "Ligar %{door}: %{does}"
-        runs: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
+        runs:
+          each: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
+          one_yes: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela."
     connection_probes:
       create:
         started: "Sondando as ferramentas do Google pelo seu agente. Pode sair desta tela."
@@ -5879,9 +5895,13 @@ pt-BR:
           waiting_note: "Saem da fila da Revisão agora e voltam quando você ligar de novo o que foi desligado."
           permissions: "Permissões somadas"
           consent: "Dar o meu consentimento: %{door}"
-          consent_note: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato."
+          consent_note:
+            each: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato."
+            one_yes: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela."
           restored: "o consentimento de antes volta"
-          restored_note: "Cada envio pela porta ainda pede você, no conteúdo exato."
+          restored_note:
+            each: "Cada envio pela porta ainda pede você, no conteúdo exato."
+            one_yes: "Cada envio pela porta ainda pede você, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela."
           submit: "Ligar"
           submit_many: "Ligar as %{count}"
         steps:

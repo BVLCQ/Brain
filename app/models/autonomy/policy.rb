@@ -72,6 +72,14 @@ class Autonomy::Policy
       end
     end
 
+    # What an unattended run does through a door under one yes of his that stays (J-05): an action the door's manifest declares so. It only
+    # says who may; the yes itself is looked for before each run (Doors::Folder::StandingYes.verify).
+    def authorize_standing(setting, action)
+      unless Current.voice == "unattended" && setting.standing?(action)
+        raise Brain::Error::ForbiddenPresence, refusal_message("door", Current.voice, "#{setting.door}.#{action}")
+      end
+    end
+
     # What the owner decided, nobody else changes back (his ruling of 2026-12-22, D-11): an agent alone or an extension
     # gets `gate_required` and an unattended run `forbidden_presence`, in the same words, which say what to do instead.
     def refuse_over_owner(message, **details)

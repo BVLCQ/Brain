@@ -1,11 +1,11 @@
 # The opportunities' folders on the owner's Google Drive (J-05, N-02): one for each opportunity he chooses, made by his agent
-# through Google's connector, inside the folder he named, each time with his yes to that very folder (ADR-0007). The Core runs the
-# door (Doors::Folder).
+# through Google's connector, inside the folder he named, each time with his yes to that very folder (ADR-0007), or by a round of Auto-sync
+# under one yes of his that stays (J-05). The Core runs the door (Doors::Folder).
 name: opportunity_drive
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Pastas no Drive"
-summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma."
+summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma, ou com um sim só, que você deixa valendo."
 category: portfolio
 requires:
   opportunities: ">=1.0 <2"
@@ -25,5 +25,8 @@ doors:
     approval:
       make: per_item_exact_payload
       remove: per_item_exact_payload
-routines: []
+      # The one standing approval a ruling names (J-05): the folders a round of Auto-sync makes, under one yes given on the page.
+      sync: on_enable
+routines:
+  - {name: sync}
 egress: []

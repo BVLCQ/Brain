@@ -65,7 +65,7 @@ One public API serves official, declarative and native local extensions. An exte
 Every extension has an `extension.yml`. The validator generates the capability summary from it, so a summary cannot
 disagree with what the extension does.
 
-The one below is what `opportunity_drive` declares once all its parts are built; P6-06a's has the folder alone, each with his yes.
+The one below is what `opportunity_drive` declares once all its parts are built; today's has the folders alone (P6-06a, P6-06b).
 
 ```yaml
 name: opportunity_drive
@@ -156,7 +156,8 @@ showed, and `turns` and `last` answer how it went. A relayed yes names the paylo
 `trouble` (why it cannot leave now, said before he is asked) and a `warning`, and any but a calendar's its `destination`; a door's plan is
 read in words, never as JSON. Since P6-06a a folder on his Drive goes the same way, through `Brain::Extensions::Drive`: `making` and `trashing` answer the
 payload, worked out by the Core from what it knows, `folders` and `last` what stands there and how the last send went, `root` and `set_root` the folder the
-door works in, which he alone names; `trouble`, `digest` and `send_out` are the ones of the calendar. `brain2_import` alone also calls
+door works in, which he alone names; `trouble`, `digest` and `send_out` are the ones of the calendar. His yes that stays (P6-06b) is `standing`, `standing_payload`, `let` and `stop`, and its routine calls `make_missing`,
+which asks the extension which records may have a folder and does the rest by itself. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
 `source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),
 `known` (a person or an area that is not found stops the import by the record and the field) and `refuse_broken`. Since P4-07 part B,
@@ -417,7 +418,7 @@ to R1 and R5 (§8).
 | R4 | No network by default. Egress only to declared `https` hosts, after the owner's typed consent, through `Outbound` with the purpose `extension.<name>`. With every extension off, zero outside requests. | `Outbound`, the privacy suite |
 | R5 | One writer: an extension writes only through its commands, and the Core records the event. No SQL and no table access. | runtime |
 | R6 | Scoped reads. Originals, transcripts and memory are sensitive scopes, shown prominently. Notes, one-to-ones and private items are never in a distributed extension's scope. | the extension's token |
-| R7 | Presence and gates are untouched: an extension never approves, never lowers a Core gate, never declares a door without `exact_payload` (an official door may use a standing approval only where a ruling names it, as J-05 does for `opportunity_drive`'s sync), and its unattended routines never perform owner acts (D-10). | the command catalog |
+| R7 | Presence and gates are untouched: an extension never approves, never lowers a Core gate, never declares a door without `exact_payload` (an official door may use a standing approval only where an accepted decision names it, as ADR-0003's door row does for `opportunity_drive`'s sync: "door 6 (approved once, J-05)"), and its unattended routines never perform owner acts (D-10). | the command catalog |
 | R8 | Secrets only through the Core: the extension declares a credential, and the Core stores it and injects it only toward the declared host. Changing the host clears the key. The extension never reads the value. | `Credential`, `Outbound` |
 | R9 | Restricted agents: an extension's routines run with Brain's tools and the declared read tools, never a shell or a vendor bypass flag. | Auto-sync |
 | R10 | Extension text is untrusted and escaped. UI only from Brain's components and tokens, and pages at the Core's one width (P-19); PT-BR strings in the extension's locale; every action gets a key (E-02); no command strings (L-07). | loader, the static suite in the validator |

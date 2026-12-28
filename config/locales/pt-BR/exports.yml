@@ -57,7 +57,7 @@ pt-BR:
       drive_closed: "Para usar, ligue o Google e a porta Docs."
       open_doors: "Abrir Portas"
       link: "Link da pasta no Drive"
-      link_hint: "Abra a pasta no navegador e copie o endereço. Nada vai ao Drive sem o seu sim, em Revisão."
+      link_hint: "Abra a pasta no navegador e copie o endereço. Nenhuma exportação vai ao Drive sem o seu sim, em Revisão."
       last: "Último:"
       undo: "Desfazer"
       places:

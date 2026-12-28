@@ -5,7 +5,7 @@ module OpportunityDrive
     class << self
       def call(params)
         entries = params["code"] ? [ Entry.find!(params["code"]) ] : Entry.all
-        { "root" => Brain::Extensions::Drive.root(Entry::DOOR)&.url, "folders" => entries.map { shown(it) } }
+        { "root" => Brain::Extensions::Drive.root(Entry::DOOR)&.url, "auto_sync" => Sync.new.then { { "state" => it.state, "ended_by" => it.why, "next" => (it.missing if it.on?) }.compact }, "folders" => entries.map { shown(it) } }
       end
 
       private

@@ -1,0 +1,17 @@
+<%# Auto-sync (J-05): whether his one yes stands, which lets each round make the folders that are missing; the button that opens its sheet, or takes it back. %>
+<section class="card card-border bg-base-100" aria-labelledby="folders-sync-title" data-folders-sync="<%= sync.state %>">
+  <div class="card-body items-start gap-3 text-sm">
+    <h2 id="folders-sync-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.sync.title") %></h2>
+    <p><%= t(sync.state, scope: "opportunity_drive.page.sync.states", since: (page.local(sync.since).strftime("%d/%m, %H:%M") if sync.since)) %></p>
+    <% if sync.state == "ended" %><p data-folders-sync-ended="<%= sync.why %>"><%= t(sync.why, scope: "opportunity_drive.page.sync.ended") %></p><% end %>
+    <% if sync.on? && sync.held.any? %><p data-folders-sync-held><%= t("opportunity_drive.page.sync.held", count: sync.held.size, codes: sync.held.to_sentence) %></p><% end %>
+    <% if sync.on? %>
+      <p data-folders-sync-next><%= t("opportunity_drive.page.sync.next", count: sync.missing.size, limit: Brain::Extensions::Drive.per_round) %>
+        <% unless sync.rounds %><%= t("opportunity_drive.page.sync.no_rounds") %> <%= link_to t("opportunity_drive.page.actions.routine"), OpportunityDrive::FoldersPage::ROUTINE, class: "link" %><% end %></p>
+      <%= hotkey_button_to t("opportunity_drive.page.actions.stop"), extension_command_path("opportunity_drive/sync_stop"), key: "x", method: :post, class: "btn btn-sm", data: { command: "drive-sync-stop" } %>
+    <% elsif page.trouble.nil? && !page.sending? %>
+      <%= hotkey_button_to t("opportunity_drive.page.actions.let"), extension_command_path("opportunity_drive/sync"), key: "a", method: :post, class: "btn btn-sm h-auto min-h-8 py-1", data: { command: "drive-sync" } %>
+    <% end %>
+    <p class="text-muted"><%= t("opportunity_drive.page.sync.never") %></p>
+  </div>
+</section>

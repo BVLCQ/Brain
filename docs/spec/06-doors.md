@@ -38,7 +38,7 @@ Every door has the following:
 |---|---|
 | switch | Configurações › Portas: off by default, with what the door does in one sentence. Turning it on is the owner's consent (an owner act). An extension's door is listed while its extension is on, is open only then, and keeps its consent while it is off (O-07, [`11`](11-extensions.md) §5) |
 | connection | Google: the agent's connector, with the owner's tool list for each door ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)) |
-| approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). Door 6 is approved once, when switched on (J-05). The one door action Auto-sync may run is `focus`'s declared `remove_closed` (P-11, §3). |
+| approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). Door 6 may be approved once (J-05): by a yes of its own, on a sheet that says what goes with nobody asked, given by him in person on its page (§7). Without it, each folder has its own yes. The one door action Auto-sync may run is `focus`'s declared `remove_closed` (P-11, §3). |
 | record | a model with its state machine and events (`PUB-`, `FOCUS-`…) |
 | undo | a compensating action, declared and tested (D-07); what it cannot restore is written on the screen |
 | route | a door run through the agent (Google), or local (exports to a folder, backup) |
@@ -424,11 +424,31 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 **Built so far** (P6-06a, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md)): the root folder, named by him in person on Pastas no
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
-uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. Nothing runs
-unattended yet. The rest of this section is parts b to f.
+uses it, makes no other, and never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. The rest of this
+section is parts c to f.
 
-The door is switched on once. After that, the agent acts alone, with this door's tools, in the pipeline and in
-Auto-sync, and reports what it did. It works inside one root folder the owner gives:
+**The yes that stays** (P6-06b, `Doors::Folder::StandingYes`): `opportunity_drive.sync`, a gate of its own that he alone opens and presses, in his session. Its sheet says what goes
+out with nobody asked, a record an agent wrote with nobody there included, to which folder and who may see it there, by which agent, how many in a round and when, what never happens by itself, and how to stop it. `opportunity_drive.sync_stop` (Parar)
+takes it back.
+
+- **What it lets.** Step 4 of a round of Auto-sync makes the folders of the open opportunities that have none, at most five in a round, those whose last send is the oldest first; what was
+  left says so and comes in the next. Nothing else runs under it: no closing, no renaming, no trash, nothing put inside, nothing shared.
+- **Which are missing** is less than what he may ask for: only an opportunity the door never asked a folder for nor saw one of, in any root. One he deleted, moved, renamed or undid waits
+  for his own yes, and so does one whose yes would have to say something first (`unsure`, `elsewhere`, `restored`, `imported`).
+- **How each goes.** One send of its own (`folder_send`), with its payload (which names the round), its rows in the egress register, its look before, its one write and its look after, its line
+  in Atividade, and its Desfazer on the page. `Doors::AgentRun.standing` is the one way in, and only from an unattended run of the Core's. A send of a round writes in that round or not at all: taken up again
+  later it only looks.
+- **What ends it, for good:** Parar; another root; the door or the extension turned off (or on again); an agent connected or disconnected since; another agent, or a declaration that changed; a copy restored. The same terms coming back do
+  not bring it back: what changes with no event of its own (the declaration, or which agent the doors have) is written down as `door_setting_folders_ended` by the first round, or the first look of the
+  schedule (every 5 minutes), that sees it. It is asked again before each run of the agent, so a round under way stops there. One run goes all the same: the look at what a write already under way left, which only
+  reads (`StandingYes.verify`, `look:`), so that a folder that is there is known. The sheet and Parar say that such a folder may still appear.
+- **What nobody knows stops the rest.** The round ends asking him, once for each folder, in Revisão, and no round makes another until his own press settles it; the page says so. A round that was cut asks in the next,
+  and a folder it made with no line in Atividade yet has it then, once, with the round that made it as its source.
+- **Where it is said.** Each sentence of the product that says he approves every send has another for a door with such a yes (`DoorSetting#approved`): Portas, its switch, the dialog that turns the extension on, the
+  permissions and the overview. Rotina's list of what Auto-sync may do names it, and where Parar is. `DoorWordsTest` reads every text and every page for one that does not.
+
+Switching the door on lets nothing go by itself: each act waits for his yes to it, and Auto-sync makes the missing folders only under the yes
+above. The rest of what parts c to f build has no standing yes yet; ADR-0003's "door 6 (approved once, J-05)" is where theirs would come from. The door works inside one root folder the owner gives:
 
 - **Folders.** One subfolder per opportunity (`OPP-####: título`), containing the one-pager (a Google Doc) and a
   `Fontes` subfolder.

@@ -12,13 +12,13 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
   URL = FakeHarnessMachine::URL
   SESSION = "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d"
   DENIED = { "tool_name" => "mcp__slack__read_channel", "tool_input" => { "channel" => "C0123" } }.freeze
-  STEPS = %w[ services repositories agent focus memory exports backup brief update ].freeze
+  STEPS = %w[ services repositories agent focus folders memory exports backup brief update ].freeze
 
   setup do
     stub_request(:get, Update::Source::DEFAULT_URL).to_return(body: "[]")
   end
 
-  test "defines the round as an isolated routine of nine steps in the spec's order, each labelled, speaking as the system" do
+  test "defines the round as an isolated routine of ten steps in the spec's order, each labelled, speaking as the system" do
     kind = Run.kinds.fetch("auto_sync")
 
     assert kind.isolated?
@@ -26,8 +26,8 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     assert_not kind.in_person?
     assert_equal "owner_act", kind.as
     assert_equal STEPS, kind.steps.map(&:key)
-    assert_equal %w[ Serviços Repositórios Agente Foco Memória Exportações Backup Brief Atualização ], STEPS.map { kind.label(it) }
-    assert_equal [ "git_repos", "focus", "hindsight" ], kind.steps.map(&:owner).compact
+    assert_equal %w[ Serviços Repositórios Agente Foco Pastas\ no\ Drive Memória Exportações Backup Brief Atualização ], STEPS.map { kind.label(it) }
+    assert_equal [ "git_repos", "focus", "opportunity_drive", "hindsight" ], kind.steps.map(&:owner).compact
     assert_equal [ false, true ], [ kind[:agent].idempotent, kind[:services].idempotent ], "a session may not run again after a crash in its middle"
     assert_equal "Rodada do Auto-sync", kind.title
     assert_match(/Id desta rodada: run-91\. Uma dúvida nova vira brain_review\.ask, com run run-91\.\z/, AutoSync.prompt(Run.new(id: 91)))
@@ -95,14 +95,15 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
 
     run.reload
     assert run.succeeded?
-    assert_equal %w[ feito pulado aviso pulado pulado pulado pulado feito feito ], run.steps.map(&:state)
+    assert_equal %w[ feito pulado aviso pulado pulado pulado pulado pulado feito feito ], run.steps.map(&:state)
     assert_equal [ "agente indisponível: nenhum agente conectado em Agentes", "Memória desligada: nenhum serviço a ver.",
       "extensão Repositórios git desligada: nada a buscar", "extensão Foco desligada: nada a tirar da agenda",
+      "extensão Pastas no Drive desligada: nenhuma pasta para criar no Drive",
       "Memória desligada: nada a sincronizar.", "Nenhum objetivo exportado: nada a atualizar.",
       "O backup semanal está desligado em Portas: nada a copiar.", "Brief do dia escrito.", "Brain na versão mais nova." ],
-      %w[ agent services repositories focus memory exports backup brief update ].map { |key| run.steps.find { it.key == key }.message }
+      %w[ agent services repositories focus folders memory exports backup brief update ].map { |key| run.steps.find { it.key == key }.message }
     assert_empty run.events.where(action: "run_step_failed")
-    assert_equal %w[ run_launched ] + %w[ run_step_started run_step_done ] * 8 + %w[ run_step_started run_succeeded ], run.events.order(:id).pluck(:action)
+    assert_equal %w[ run_launched ] + %w[ run_step_started run_step_done ] * 9 + %w[ run_step_started run_succeeded ], run.events.order(:id).pluck(:action)
     assert_equal [ "system" ], run.events.where(action: "run_step_started").pluck(:presence).uniq
     brief = Narrative.latest("brief")
     assert_equal [ "Sem novidades desde a última sincronização.", Current.today ], [ brief.body, brief.written_on ]

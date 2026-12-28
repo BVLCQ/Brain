@@ -20,7 +20,7 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
     # gate, and the words say it was a new consent, not a first turning on.
     renewed = @door.consent_void?
     @door.turn_on(**provenance)
-    respond_with(consent&.turned_on || t(renewed ? "renewed" : "done", scope: "configurations.door_switches.create", door: @door.title))
+    respond_with(consent&.turned_on || t(@door.approved, scope: "configurations.door_switches.create.#{renewed ? "renewed" : "done"}", door: @door.title))
   end
 
   def destroy
@@ -53,7 +53,7 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
 
     # What the gate's dialog shows: the door, what it does, and that each run is still approved on its payload.
     def gate_preview
-      consent&.lines || [ Gate::Line.say("configurations.door_switches.gate.door", door: @door.title, does: @door.purpose), Gate::Line.say("configurations.door_switches.gate.runs") ]
+      consent&.lines || [ Gate::Line.say("configurations.door_switches.gate.door", door: @door.title, does: @door.purpose), Gate::Line.say("configurations.door_switches.gate.runs.#{@door.approved}") ]
     end
 
     def gate_words

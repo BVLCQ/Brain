@@ -3,13 +3,16 @@ pt-BR:
     doors:
       opportunity_drive:
         name: "Pastas de oportunidade"
-        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta. Ela não compartilha nada nem muda permissões."
+        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Ela não compartilha nada nem muda permissões."
     commands:
       show: "Mostra o que o Brain sabe da pasta de cada oportunidade no Drive, e o que cada sim do dono faria agora, com o digest."
       show_no_ui: "A página Pastas no Drive já mostra isso na tela."
       make: "Cria no Drive do dono, pelo agente dele, a pasta de uma oportunidade. Só com o sim dele a essa pasta: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
       remove: "Põe na lixeira do Drive a pasta de uma oportunidade que o Brain criou, se estiver vazia e como ele a deixou. Só com o sim do dono: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
       root: "Escolhe a pasta do Drive em que ficam as pastas das oportunidades. Só o dono, na sessão dele."
+      sync: "Deixa o Auto-sync criar, em cada rodada, as pastas das oportunidades que ainda não têm uma, com um sim só, que fica valendo. Só o dono, na sessão dele."
+      sync_stop: "Retira o sim que deixa o Auto-sync criar pastas de oportunidades. Vale na hora, também para uma rodada em andamento; só a pasta que o agente já estiver criando ainda pode aparecer."
+      make_missing: "Cria no Drive do dono, na rodada do Auto-sync, as pastas das oportunidades que não têm uma, enquanto vale o sim dele a isso."
     page:
       title: "Pastas no Drive"
       all: "Todas as pastas"
@@ -47,8 +50,34 @@ pt-BR:
         look: "O seu agente olha a pasta, só com as ferramentas de leitura."
         write: "Se não houver uma desta oportunidade, ele cria a pasta que você aprovou, uma vez."
         check: "Ele olha de novo, e o Brain compara com o que você aprovou."
-        never: "O Auto-sync não cria, não fecha e não apaga pasta nenhuma."
+      sync:
+        title: "Auto-sync"
+        states:
+          none: "Cada pasta espera o seu sim. Se preferir, deixe o Auto-sync criar as que faltam: um sim só, que fica valendo."
+          "on": "Desde %{since}, o Auto-sync cria sozinho as pastas que faltam, com o sim que você deixou."
+          ended: "O sim que você deu em %{since} não vale mais, e o Auto-sync não cria pasta nenhuma."
+        ended:
+          withdrawn: "Você o retirou."
+          door: "A porta foi fechada, ou aberta de novo, depois dele."
+          root: "A pasta de oportunidades mudou depois dele."
+          extension: "A extensão foi desligada, ou ligada de novo, depois dele."
+          agent: "Um agente foi conectado ou desconectado depois dele, e pode ser de outra conta do Google."
+          restored: "O Brain voltou de uma cópia depois dele."
+          terms: "O que ele deixava já não é o mesmo: o agente ou o que a porta pede mudou."
+        next:
+          zero: "Não falta nenhuma que ele possa criar sozinho."
+          one: "Falta 1, que entra na próxima rodada."
+          other: "Faltam %{count}, e ele cria até %{limit} por rodada."
+        held:
+          one: "Parado por enquanto: o Brain não sabe se a pasta de %{codes} foi criada. Use o botão dela, que o agente olha antes."
+          other: "Parado por enquanto: o Brain não sabe se as pastas de %{codes} foram criadas. Use o botão de cada uma, que o agente olha antes."
+        takes: "O Auto-sync a cria numa das próximas rodadas. Se quiser antes, dê o seu sim."
+        no_rounds: "O Auto-sync está desligado: nada acontece até você ligá-lo, ou apertar Sincronizar agora."
+        never: "Ele não fecha, não muda o nome, não apaga e não repõe pasta nenhuma."
       actions:
+        let: "Deixar o Auto-sync criar"
+        stop: "Parar"
+        routine: "Abrir Rotina"
         choose: "Escolher a pasta"
         change: "Trocar a pasta"
         make: "Criar a pasta"
@@ -69,12 +98,14 @@ pt-BR:
       opportunity_folder_untitled: "O título desta oportunidade não tem nada que se leia: mude o título em Oportunidades e peça a pasta de novo."
       opportunity_folder_inside: "A pasta de oportunidades que você escolheu é a pasta desta oportunidade: escolha outra, em Pastas no Drive, e peça de novo."
       opportunity_folder_no_root: "Falta escolher a pasta do Drive em que ficam as oportunidades, em Pastas no Drive."
+      opportunity_folders_no_agent: "Falta um agente conectado que rode esta porta: conecte um em Agentes."
       opportunity_folder_not_brains: "O Brain só desfaz a pasta que ele mesmo criou, e não há uma assim desta oportunidade."
   activities:
     approved:
       opportunity_drive:
         make: "criar a pasta de uma oportunidade no Drive"
         remove: "pôr na lixeira do Drive a pasta de uma oportunidade"
+        sync: "deixar o Auto-sync criar as pastas de oportunidades"
   forms:
     opportunity_drive:
       root:
@@ -86,6 +117,14 @@ pt-BR:
             label: "Endereço da pasta"
             placeholder: "https://drive.google.com/drive/folders/…"
             hint: "Abra a pasta no Drive e copie o endereço dela. O que já foi criado na pasta de antes fica lá."
+      sync:
+        title: "Deixar o Auto-sync criar as pastas"
+        submit: "Ver o que ele fará"
+        done: "Aprovado: o Auto-sync cria as pastas que faltam, a partir da próxima rodada."
+      sync_stop:
+        title: "Parar"
+        submit: "Parar"
+        done: "O Auto-sync não cria mais pastas. Se o agente já estava criando uma, ela ainda pode aparecer."
       make:
         title: "Criar a pasta no Drive"
         submit: "Ver o que vai"
@@ -99,7 +138,9 @@ pt-BR:
       opportunity_drive:
         make: "Criar no seu Drive a pasta desta oportunidade"
         remove: "Pôr na lixeira do seu Drive a pasta desta oportunidade"
+        sync: "Deixar o Auto-sync criar as pastas que faltam"
     submits:
       opportunity_drive:
         make: "Criar a pasta"
         remove: "Pôr na lixeira"
+        sync: "Deixar criar"

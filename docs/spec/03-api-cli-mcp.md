@@ -33,7 +33,8 @@ One command layer with three faces (F-01). The design and its reasons are in
     which the catalog shows as `presence`. A command may narrow it. `attended: true` is one, for a command its
     class would let Auto-sync call and its model refuses to an unattended run (`questions.drop`, P3-08): the catalog
     then shows `unattended` as `forbidden_presence`, and the command layer refuses it before anything is read. `in_person: true` is the other: only the owner in his session
-    calls it, no agent, his words relayed or not (`opportunity_drive.root`, the folder of his a door works in). An owner act
+    calls it, no agent, his words relayed or not (`opportunity_drive.root`, the folder of his a door works in; `opportunity_drive.sync`,
+    the yes that stays). An owner act
     an agent alone may do with a decider's yes says `decided: true` (`actions.merge`, G-08), as its model's verb does; any
     other owner act shows `agent` as `gate_required`, which is what the model answers (#315). That changes what is said, and
     never who may. `test/static/presence_words_test.rb` calls every command as each voice and compares;
@@ -306,7 +307,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_sources` | `list` (what to read in the owner's words, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
 | `brain_memory` | `recall`, `reflect`, `dossier`, `status`; the mental models in full mode (P5-07): `models_list`, `model_show`, and the owner's `models_sync` and `models_refresh`; `cost` (P5-09: the month's memory cost by operation and model in US dollars, computed from the server's recorded usage and the providers' measured prices, a line without a price saying «custo não estimado»; the owner reads it on Memória's Custo do mês); /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id; with `reflect: true`, the memory's reflection on the question instead of the routed recall, P5-07b), `conversations_list`, `conversation_rename`, `conversation_delete`. Rename and delete are the owner's: an agent may only continue a conversation (P-15) |
 | `brain_focus` (the `focus` extension's, while it is on; P6-02b) | `show`, `file` (the plan as an `.ics` file, P6-02d), `plan`, `move` (relay), `take_out` (relay), `apply` and `remove` (doors, P6-02e: relay, with the `digest` that `show` gave under `on_calendar`): the model works the plan out, so `plan` takes no params |
-| `brain_doors` | `export`, `export_show`, `export_send`, `export_drop`, `backup`, `opportunity_folder_sync` |
+| `brain_doors` | `export`, `export_show`, `export_send`, `export_drop`, `backup`. The opportunities' folders have no tool here: Brain makes them, on Pastas no Drive or in a round of Auto-sync (P6-06b), and the extension's own commands serve the rest |
 | `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only), `egress` (the register, P6-01c: the 100 newest rows, newest first — the calls and the door runs, never the content). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set`, `shift_add`, `shift_remove`, `source_add`, `source_update`, `source_remove`, `repository_add`, `repository_remove`, `door_on`, `door_off`, `rule_withdraw` (#138: a permission he gave an agent, taken back by any presence; `show` lists what each agent holds), `theme_set` |
 | `brain_health` | `checks`, `fix` (safe fixes) |
 

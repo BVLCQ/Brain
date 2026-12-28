@@ -103,7 +103,7 @@ class AutoSync::ScheduleTest < ActiveSupport::TestCase
       run = acting_as(:system) { AutoSync::Schedule.tick(settings: settings(times: []), shifts: Shift.ordered.to_a) }
 
       assert run
-      assert_equal %w[ services repositories agent focus memory exports backup brief update ], run.steps.map(&:key)
+      assert_equal %w[ services repositories agent focus folders memory exports backup brief update ], run.steps.map(&:key)
       assert_equal({ "date" => "2026-12-21", "slot" => "03:40", "catch_up" => false }, run.arguments)
       assert_equal [ "system", "sistema" ], [ run.presence, run.events.sole.prov ]
       assert_enqueued_with job: Run::ExecutionJob, args: [ run ]

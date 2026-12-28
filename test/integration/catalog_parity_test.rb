@@ -42,6 +42,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     focus.remove_closed
     git_repos.fetch
     opportunities.rubric
+    opportunity_drive.make_missing
   ].freeze
 
   # Opens the owner's session: its routes are not commands, whatever their verb.

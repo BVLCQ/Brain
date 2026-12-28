@@ -7,15 +7,15 @@
 #
 # The routine never approves, sends, publishes or writes the calendar (D-10): its token is unattended, and the policy
 # refuses each of those to it. The one calendar write (step 4, P-11) is the action the `focus` extension's door declares, and he may
-# turn it off on Foco. The extension-owned steps (git_repos' fetch, focus's removal, the memory provider's sync) are skipped while
+# turn it off on Foco. The one send is of the opportunities' folders, while his standing yes to it stands (J-05, Doors::Folder::Round). The extension-owned steps (git_repos' fetch, focus's removal, the memory provider's sync) are skipped while
 # their extension is off.
 module AutoSync
   KIND = "auto_sync"
 
-  # The round's steps the spec fixes on extensions (spec/07 §5): step 2 is `git_repos`' fetch, step 4 `focus`'s and
+  # The round's steps the spec fixes on extensions (spec/07 §5): step 2 is `git_repos`' fetch, step 4 `focus`'s and `opportunity_drive`'s, and
   # step 5 the memory provider's. An extension that owns one of them contributes no extra step of its own; every other
   # routine declared `in: auto_sync` is a step after the agent's, in dependency order (spec/11 §5.7, P4-12).
-  OWNED_STEPS = { "git_repos" => :repositories, "focus" => :focus, "hindsight" => :memory }.freeze
+  OWNED_STEPS = { "git_repos" => :repositories, "focus" => :focus, "opportunity_drive" => :folders, "hindsight" => :memory }.freeze
 
   class << self
     # The kind of a round, defined when the app is prepared (config/initializers/auto_sync.rb), so `Run.start` knows it
@@ -31,6 +31,7 @@ module AutoSync
           step(AutoSync.step_key(extension, routine), idempotent: AutoSync.routine_idempotent?(extension, routine), owner: extension) { AutoSync::Steps.routine(extension, routine) }
         end
         step(:focus, idempotent: true, owner: "focus") { |run| AutoSync::Steps.focus(run) }
+        step(:folders, idempotent: true, owner: "opportunity_drive") { |run| AutoSync::Steps.folders(run) }
         step(:memory, idempotent: true, owner: "hindsight") { AutoSync::Steps.memory }
         step(:exports, idempotent: true) { AutoSync::Steps.exports }
         step(:backup, idempotent: true) { AutoSync::Steps.backup }

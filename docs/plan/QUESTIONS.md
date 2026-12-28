@@ -56,7 +56,8 @@ building the goals' export folders (P6-04), is the owner's, and blocks no row: i
 building the import in the app (P9-01) and was answered on 2026-12-28 (under "Answered"), so P9-01d no longer waits.
 Q-121 came up building the sources' skills (P4-13f), is the owner's, and blocks no row: it decides whether
 turning an extension on also writes its skill in the folder of an agent already connected. Q-122 (may the repair of a red
-`main` merge into it) was answered on 2026-12-28 (under "Answered").
+`main` merge into it) was answered on 2026-12-28 (under "Answered"). Q-123 came up building the folders of the opportunities on
+Drive (P6-06b), is the owner's, and **P6-06b waits for it**: it decides whether Auto-sync may make them by itself.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -1447,3 +1448,23 @@ before the one that turns the extensions on, so that copy is usually missing at 
 **Recommendation: A.** **Default until the owner answers: A, built in P4-13f.** If B or C: a small row of its own.
 
 **Shown to the owner on 2026-12-28 with what was built; he changed nothing.**
+
+### Q-123 May Auto-sync make the folders of your opportunities on your Drive by itself? (2026-12-28)
+
+Each open opportunity can have a folder of its own on your Drive, inside the one you pointed Brain at. Today you press a button for
+each folder, and say yes to exactly that one. Auto-sync, which works with nobody there, could make the missing ones for you, if you had
+said once that it may.
+
+Your rulings do not agree on this. D-10 says that nothing is sent with nobody there, and names one exception, which is another (P-11,
+the focus blocks of closed tasks). P-04 says that whatever leaves the machine waits for you. But ADR-0003, which you accepted
+with P-04, says that this door alone may be "approved once". So the answer is yours.
+
+| Option | Trade-off |
+|---|---|
+| **A** Yes, under one yes that you give yourself, on a page that says what will go, and that you can take back at any time. It only makes folders that are missing, at most five each time; each one is listed, with its undo | nothing to press for a new opportunity; a folder with the opportunity's title appears on your Drive without your seeing it first, and whoever sees the folder you pointed at sees it too ← **recommended** |
+| **B** No: each folder waits for your press, as today | nothing goes without you; one press and one yes for each opportunity |
+| **C** Auto-sync prepares them, and one press of yours sends all that wait | you see the whole list before it goes; the folders wait until you come, and one yes covers many, which D-08 does not allow today for what leaves the machine |
+
+**Recommendation: A.** **Default until the owner answers: B, the rulings as they are, built in P6-06a.** P6-06b builds A and does not merge
+before the answer. If A: D-10 names this second exception, and P6-06b merges. If B: P6-06b is dropped, and ADR-0003 says that its
+"except door 6" no longer holds. If C: a row of its own takes the place of P6-06b, and D-08 names its exception.

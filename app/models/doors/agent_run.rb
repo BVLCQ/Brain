@@ -54,6 +54,15 @@ class Doors::AgentRun
       start(setting, payload, look:, kind: (Doors::Calendar::REMOVAL unless look), by_id:, wary:, rest:, more:, lock:, prov: "sistema") { nil }
     end
 
+    # A run under the yes of his that stays (J-05): a round's, of one folder that is missing (Doors::Folder::Round). `approval` is that yes, and
+    # it is asked again, with whether this folder is within it, before each time the agent starts, but for the look at what it already wrote. All
+    # the rest of the rules are a run's.
+    def standing(door, payload:, approval:, look: false, rest: nil, more: false, lock: nil)
+      setting = setting_of(door)
+      Autonomy::Policy.authorize_standing(setting, Doors::Folder::StandingYes::ACTION)
+      start(setting, payload, look:, rest:, more:, lock:, prov: "sistema") { |_tools, payload| Doors::Folder::StandingYes.verify(setting, payload, only: approval, look:) }
+    end
+
     # Whether the agent can be handed this payload whole: its prompt is within what Brain sends (Harness::Restriction).
     def fits?(payload, kind: payload["kind"]) = prompt_for(payload, kind:, retry_of: nil).length <= Harness::Restriction::PROMPT_MAX
 

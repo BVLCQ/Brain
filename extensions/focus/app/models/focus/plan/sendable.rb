@@ -9,7 +9,7 @@ module Focus
 
     included do
       acts :sent, as: :door, beside: true, irreversible: "a agenda só muda com outro sim: Tirar da agenda, no Foco, tira os blocos que o Brain pôs"
-      acts :removed, as: :fact, apart: true, undo: ->(event, **provenance) { put_back(event, **provenance) }
+      acts :removed, as: :fact, apart: true, alone: true, undo: ->(event, **provenance) { put_back(event, **provenance) }
       acts :put_back, as: :door, apart: true, irreversible: "o dono pediu o bloco de volta na agenda: Tirar da agenda, no Foco, tira de novo"
       acts :cleared, as: :door, beside: true, irreversible: "a agenda só muda com outro sim: Pôr na agenda, no Foco, põe de volta os blocos do plano que vale"
     end

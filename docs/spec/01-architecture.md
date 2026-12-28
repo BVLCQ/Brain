@@ -115,7 +115,7 @@ job ─────────┘                                              
   |---|---|---|
   | owner's browser session | `owner` | everything; confirming a form **is** the approval |
   | interactive agent or CLI token | `agent` | facts; autonomous changes with evidence; owner acts and doors **only** when relaying the owner with `quote` (D-06) |
-  | Auto-sync run token (minted per run, expires) | `unattended` | facts; autonomous changes with evidence; never owner acts, approvals, sends, publications or calendar writes (D-10), except a door action its manifest declares unattended (only `focus`'s `remove_closed`, P-11) |
+  | Auto-sync run token (minted per run, expires) | `unattended` | facts; autonomous changes with evidence; never owner acts, approvals, sends, publications or calendar writes (D-10), except two door actions, each named by an accepted decision: the one its manifest declares unattended (only `focus`'s `remove_closed`, P-11), and the folders `opportunity_drive` makes on Drive under one standing yes the owner gave in person ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)'s door row, accepted under P-04; [ADR-0007](../adr/0007-google-through-the-agents-connector.md) §7) |
   | recurring job | `system` | mechanical steps only |
 
 ## 5. The command layer

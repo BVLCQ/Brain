@@ -30,6 +30,9 @@ module OpportunityDrive
         Brain::Extensions.records("opportunities.opportunity").map { new(it, folders[it["code"]] || NONE, sent[it["code"]]) }.select(&:listed?)
       end
 
+      # Those a folder may be made for: the ones that did not end.
+      def still_open = Brain::Extensions.records("opportunities.opportunity").reject { it["status"].in?(ENDED) }.map { { code: it["code"], title: it["title"] } }
+
       def find!(code)
         opportunity = Brain::Extensions.find_record(code)
         refuse(:opportunity_folder_unknown) unless opportunity && opportunity["code"].start_with?("OPP-")

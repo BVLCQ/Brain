@@ -130,8 +130,12 @@ class Configurations::Overview
 
     def doors
       listed = DoorSetting.listed
-      on = listed.select(&:enabled).map(&:door)
-      [ "ok", summary(:doors, on.include?(Backup::KIND) ? :on_with_backup : :on, count: on.size, total: listed.size) ]
+      on = listed.select(&:enabled)
+      backup = on.any? { it.door == Backup::KIND }
+      said = backup ? :on_with_backup : :on
+      # A yes of his that stays (J-05): not every send passes by him, and this says so.
+      said = backup ? :on_with_backup_and_let : :on_with_let if on.any?(&:lets_rounds?)
+      [ "ok", summary(:doors, said, count: on.size, total: listed.size) ]
     end
 
     def privacy

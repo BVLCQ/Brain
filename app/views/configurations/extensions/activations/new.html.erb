@@ -80,14 +80,14 @@
           <% if door.purpose.present? %>
             <span class="text-sm text-muted"><%= gate_line(Gate::Line.theirs(door.purpose)) %></span>
           <% end %>
-          <span class="text-xs text-muted"><%= t("configurations.extensions.activations.new.consent_note") %></span>
+          <span class="text-xs text-muted"><%= t("configurations.extensions.activations.new.consent_note.#{door.approved}") %></span>
         </label>
       <% end %>
 
       <% @restored_doors.each do |door| %>
         <div class="rounded-box border border-base-300 p-3" data-extension-door-restored="<%= door.door %>">
           <p class="font-medium"><%= door.title %> <span class="badge badge-sm badge-soft badge-success"><%= t("configurations.extensions.activations.new.restored") %></span></p>
-          <p class="text-sm text-muted"><%= t("configurations.extensions.activations.new.restored_note") %></p>
+          <p class="text-sm text-muted"><%= t("configurations.extensions.activations.new.restored_note.#{door.approved}") %></p>
         </div>
       <% end %>
 

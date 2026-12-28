@@ -43,13 +43,13 @@
           <%= hotkey_link_to t("opportunity_drive.page.actions.change"), extension_command_form_path("opportunity_drive/root"), key: "r", class: "btn btn-sm", data: { command: "drive-root" } %>
         </div>
       </section>
+      <%= render "opportunity_drive/pages/sync", page:, sync: page.sync %>
       <section class="card card-border bg-base-100" aria-labelledby="drive-steps-title">
         <div class="card-body gap-3 text-sm">
           <h2 id="drive-steps-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.steps.title") %></h2>
           <ol class="steps steps-vertical">
             <% %w[ look write check ].each do |step| %><li class="step text-start"><span class="py-1"><%= t(step, scope: "opportunity_drive.page.steps") %></span></li><% end %>
           </ol>
-          <p class="text-muted"><%= t("opportunity_drive.page.steps.never") %></p>
         </div>
       </section>
     </div>

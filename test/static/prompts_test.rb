@@ -36,8 +36,7 @@ class PromptsTest < ActiveSupport::TestCase
     # takes them.
     "brain_tasks.dupes" => "follow-up",
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
-    "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11",
-    "brain_doors.opportunity_folder_sync" => "P6-06b"
+    "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11"
   }.freeze
 
   # NOT_YET_ACTIONS and NOT_YET_TOOLS as P4-05 left them. Never add to these: a task takes its entries out as it serves

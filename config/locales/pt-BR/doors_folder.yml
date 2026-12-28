@@ -94,7 +94,43 @@ pt-BR:
         destination:
           by: "a pasta %{root} do seu Drive, pelo agente %{agent}"
           nobody: "a pasta %{root} do seu Drive, pelo seu agente"
+      standing:
+        in_person: "Só você, na sua sessão, dá o sim que fica valendo nesta porta."
+        given: "Esse sim já está valendo."
+        sheet:
+          what: "Em cada rodada do Auto-sync, sem perguntar a você, o seu agente cria a pasta das oportunidades em aberto que ainda não têm uma: vazia, direto nesta pasta de oportunidades, com o código e o título da oportunidade no nome"
+          others: "Vale também para uma oportunidade que um agente registrar sem ninguém por perto: a pasta dela sai com o título que ele escreveu"
+          how_many: "No máximo %{limit} por rodada. As que sobram ficam para a seguinte"
+          when: "Há uma rodada em cada horário de Rotina, com o Auto-sync ligado, e outra sempre que você, ou um agente a seu pedido, aperta Sincronizar agora"
+          looks_first: "Antes de cada uma o agente olha. Se já houver ali uma pasta com o código da oportunidade, o Brain usa essa. Depois ele olha de novo, e cada pasta criada aparece em Atividade e em Pastas no Drive, com o Desfazer"
+          not_again: "Uma pasta que você apagou, moveu ou mudou de nome ele não cria de novo: essa espera o seu sim"
+          unknown: "Se o Brain não souber se uma foi criada, ele para, não pede outra e pergunta a você, em Revisão"
+          never: "Nada além disso acontece sozinho: ele não fecha, não muda o nome, não apaga, não põe nada dentro, não compartilha e não muda permissões"
+          shared: "Se você compartilhou esta pasta de oportunidades com alguém, essa pessoa provavelmente verá cada pasta nova, com o nome dela"
+          ends: "Para parar, aperte Parar em Pastas no Drive: vale na hora, também no meio de uma rodada. Só a pasta que o agente já estiver criando ainda pode aparecer. Este sim acaba também, de vez, se mudar a pasta de oportunidades, o agente ou o que a porta pede, se a porta ou a extensão for desligada, ou se o Brain voltar de uma cópia"
+          knows: "O Brain não vê o seu Drive: ele sabe só o que o seu agente conta"
+      round:
+        not_given: "Você não deixou o Auto-sync criar pastas: cada uma espera o seu sim, em Pastas no Drive."
+        ended: "O sim que deixava o Auto-sync criar pastas não vale mais. Nada foi ao Drive: dê outro em Pastas no Drive, se quiser."
+        held: "O Brain ainda não sabe se uma pasta que pediu foi criada, e não pede outra até você resolver essa, em Pastas no Drive."
+        none: "Nenhuma pasta de oportunidade para criar."
+        none_made: "Nenhuma pasta criada."
+        made:
+          one: "1 pasta de oportunidade criada no Drive."
+          other: "%{count} pastas de oportunidade criadas no Drive."
+        found:
+          one: "1 já estava lá, e o Brain usa essa."
+          other: "%{count} já estavam lá, e o Brain usa essas."
+        left:
+          one: "Falta 1, que fica para a próxima rodada."
+          other: "Faltam %{count}, que ficam para a próxima rodada."
+        stopped: "Parou em %{code}: %{why}"
+        interrupted: "Parou antes do fim: o sim foi retirado, a rodada ou o pedido foi cancelado, ou outro pedido entrou na frente."
+        unknown: "O Brain não sabe se a pasta de %{code} foi criada, e perguntou a você em Revisão."
+        question: "Em %{at}, numa rodada do Auto-sync, o Brain pediu ao seu agente a pasta de %{code} no Drive, e não sabe se ela foi criada. Ele não pede outra pasta enquanto isso. Abra Pastas no Drive e use o botão dessa oportunidade: o agente olha antes, e só cria se ela não estiver lá."
+        understood: "entendi"
       sending:
+        round_over: "Este pedido era de uma rodada do Auto-sync que já acabou, e nada foi ao Drive. A próxima rodada cuida dela, ou peça a pasta em Pastas no Drive."
         at_work: "Um pedido de pasta está em andamento. Espere ele terminar e veja como acabou."
         left_working: "O Brain parou, e o agente do pedido anterior ainda está com o seu Drive. Espere uns minutos e tente de novo; se passar de meia hora, reinicie o computador."
         restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai ao Drive. Tente de novo em alguns minutos."
@@ -129,6 +165,9 @@ pt-BR:
     actions:
       door_setting_folder_asked: "aprovou criar no Drive a pasta de %{code}"
       door_setting_folder_trash_asked: "aprovou pôr na lixeira do Drive a pasta de %{code}"
+      door_setting_folders_let: "deixou o Auto-sync criar no Drive as pastas de oportunidades que faltam"
+      door_setting_folders_ended: "deixou de criar pastas no Drive: o agente ou o que a porta pede mudou, e o sim que valia acabou"
+      door_setting_folder_made: "criou no Drive a pasta de %{code}, com o sim que você deixou valendo"
       door_setting_root_changed: "mudou a pasta do Drive em que a porta %{record} trabalha"
     missing:
       code: "uma oportunidade"
@@ -145,4 +184,7 @@ pt-BR:
     undo:
       irreversible:
         door_setting_folder_asked: "o Drive só muda com outro sim: Pastas no Drive tem o Desfazer da pasta que o Brain criou"
+        door_setting_folders_let: "Pastas no Drive tem o Parar, que retira esse sim na hora"
+        door_setting_folders_ended: "um sim que acabou fica acabado: dê outro em Pastas no Drive, se quiser"
+        door_setting_folder_made: "o Drive só muda com outro sim: Pastas no Drive tem o Desfazer dessa pasta"
         door_setting_folder_trash_asked: "o Drive só muda com outro sim: Pastas no Drive cria a pasta de novo, e a que saiu fica 30 dias na lixeira do Drive"

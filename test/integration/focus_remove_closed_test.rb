@@ -41,6 +41,10 @@ class FocusRemoveClosedTest < ActionDispatch::IntegrationTest
     assert_equal [ @plan, "sistema", "unattended", "extension", "focus" ], [ removed.eventable, removed.prov, removed.presence, removed.actor_kind, removed.actor_name ]
     assert_equal @one.task, removed.particulars["task"]
     assert_equal :undoable, removed.undo_state
+    get "/"
+    assert_select "[data-done-alone='1']", /fez 1 coisa sozinho hoje/
+    get activity_done_alone_path
+    assert_select "tr[data-done-alone='#{removed.id}'] [data-command=undo-entry]"
     get activity_path
     assert_select "[data-activity-what]", text: /Tirou da agenda o bloco de foco de #{@one.task}, tarefa fechada, em 15\/12/
 

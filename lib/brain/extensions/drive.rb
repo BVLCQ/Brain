@@ -1,7 +1,8 @@
 module Brain
   module Extensions
     # The owner's Drive as an extension reaches it (J-05, spec/06 §7): one folder at a time, in the folder he named, by its own door, run by
-    # the Core (Doors::Folder), and only with his yes to that very folder. Nothing here opens a door or gives a yes.
+    # the Core (Doors::Folder), and only with his yes to that very folder, or, in a round of Auto-sync, under the one yes of his that stays
+    # (J-05, Doors::Folder::StandingYes). Nothing here opens a door or gives a yes.
     module Drive
       # Where the door works: the folder's id and its address.
       Root = Data.define(:id, :url)
@@ -14,6 +15,11 @@ module Brain
       # (`cut?`) ended with none.
       Sending = Data.define(:state, :words, :path) do
         def cut? = state == ::Run::INTERRUPTED
+      end
+
+      # His standing yes: `state` is `on`, `ended` (`why`, a word of Doors::Folder::StandingYes's) or `none`, when he gave the last one, and whether rounds come by themselves.
+      Standing = Data.define(:state, :why, :since, :rounds) do
+        def on? = state == "on"
       end
 
       ADDRESS = "https://drive.google.com/drive/folders/"
@@ -51,6 +57,58 @@ module Brain
         def folders(door)
           standings(door).transform_values do |known|
             Folder.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, seen_at: known.seen_at, url: ("#{ADDRESS}#{known.id}" if known.there?))
+          end
+        end
+
+        # What his standing yes would be to, as the door hands it over, or nil with no root or no agent; and what stands of it.
+        def standing_payload(door) = ::Doors::Folder::StandingYes.payload(setting_of(door))
+
+        def standing(door)
+          yes = ::Doors::Folder::StandingYes.of(setting_of(door))
+          state = yes.in_force? ? "on" : (yes.given? ? "ended" : "none")
+          Standing.new(state:, why: yes.ended, since: yes.approval&.created_at, rounds: ::AutoSync::Settings.current.enabled?)
+        end
+
+        # His standing yes, given in person by the extension's own command, on the sheet the Core wrote (`exact_payload`); and taken back.
+        def let(door, payload:, params:)
+          setting = setting_of(door)
+          caller = refuse_unshown(setting, payload, params)
+          as_the_caller(caller) { setting.let_folders(payload, **provenance_of(caller)) }
+        end
+
+        def stop(door)
+          setting, caller = setting_of(door), ::Brain::Extensions.command_caller
+          raise Refused.new(:door_unshown, field: "command", extension: setting.extension, command: ::Current.command.to_s) unless caller
+
+          yes = ::Doors::Folder::StandingYes.of(setting)
+          raise ::Brain::Error::Validation.new(::Doors::Folder::Round.words(yes.given? ? :ended : :not_given)) unless yes.in_force?
+          as_the_caller(caller) { yes.approval.withdraw(**provenance_of(caller)) }
+        end
+
+        # Why a round could make none now, in words, or nil: said before he gives the yes.
+        def standing_trouble(door)
+          ::Doors::AgentRun.refuse_unready(setting_of(door), ::Doors::Folder::KIND)
+          nil
+        rescue ::Brain::Error => refused
+          refused.message
+        end
+
+        def per_round = ::Doors::Folder::StandingYes::PER_ROUND
+
+        # Of these records (`{ code:, title: }`), the codes of those a round would make a folder for, in its order.
+        def missing(door, listed) = ::Doors::Folder::Round.missing(setting_of(door), listed) { making(door, **it) }.pluck("code")
+
+        # Of these records, the codes of those nobody knows the end of: while there is one, no round makes a folder.
+        def held(door, listed) = ::Doors::Folder::Round.unsure(setting_of(door), listed)
+
+        # For the routine of a round of Auto-sync: makes the folders that are missing under his standing yes, and answers how it ended, in words. `listed`
+        # answers the records that may have one now (`{ code:, title: }`), and is asked again before each; `command` makes one with his yes to it.
+        def make_missing(door, command:, listed:)
+          setting, extension, running = setting_of(door), ::Current.acting_extension, ::Current.command
+          asking = ->(&block) { ::Current.set(actor_kind: EXTENSION_ACTOR_KIND, actor_name: extension, command: running, &block) }
+
+          ::Current.set(actor_kind: nil, actor_name: nil, command: nil) do
+            ::Doors::Folder::Round.new(::Current.run, setting, command:, listed: -> { asking.call { listed.call } }, making: ->(record) { making(door, **record) }).make
           end
         end
 

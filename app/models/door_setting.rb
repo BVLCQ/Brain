@@ -26,6 +26,11 @@ class DoorSetting < ApplicationRecord
   acts :root_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_root(event.particulars["before"], prov:, source:) }
   acts :folder_asked, :folder_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page"
 
+  # His standing yes to the folders a round makes (Doors::Folder::StandingYes), and each one that a round made under it.
+  acts :folders_let, as: :door, beside: true, irreversible: "Parar, on the extension's page, or the Desfazer of the approval itself, takes it back"
+  acts :folders_ended, as: :fact, beside: true, irreversible: "a yes that ended stays ended: he gives another, on the extension's page"
+  acts :folder_made, as: :fact, beside: true, alone: true, irreversible: "Drive only changes with another yes: the folder's own Desfazer, on the extension's page"
+
   # A door is checked against the doors loaded now when its setting is first saved. A saved one stays valid when its
   # extension is no longer loaded, so turning it off, and undoing that, still work.
   validates :door, inclusion: { in: ->(_) { doors } }, on: :create
@@ -87,6 +92,9 @@ class DoorSetting < ApplicationRecord
   # The actions of the door Auto-sync runs by itself, as the manifest declares them (P-11), and whether one is.
   def unattended = entry&.attributes&.fetch(:unattended, []).to_a
   def unattended?(action) = unattended.include?(action.to_s)
+
+  # Whether one yes of his that stays covers this action, as the manifest declares it where a ruling lets it (J-05).
+  def standing?(action) = entry&.attributes&.fetch(:approval).to_h[action.to_s] == Brain::Extensions::Manifest::ON_ENABLE
 
   def fingerprint
     Approval.digest(declaration) if declaration
@@ -219,6 +227,37 @@ class DoorSetting < ApplicationRecord
     else
       track_event :folder_asked, prov:, source:, particulars: { door:, code: }
     end
+  end
+
+  # Whether the door has such an action: what is said of its sends is then not that each waits for him.
+  def one_yes? = entry&.attributes&.fetch(:approval).to_h.value?(Brain::Extensions::Manifest::ON_ENABLE)
+  # The words for how its sends are approved, where a sentence has one for each case.
+  def approved = one_yes? ? "one_yes" : "each"
+
+  # Whether something leaves by it with nobody asked, under that yes.
+  def lets_rounds? = Doors::Folder::StandingYes.of(self).in_force?
+
+  # His one yes that stays, to these terms (Doors::Folder::StandingYes): his own, in person, as the root is.
+  def let_folders(payload, prov: nil, source: nil)
+    raise Brain::Error::ForbiddenPresence, I18n.t("doors.folder.standing.in_person") unless Current.voice == "owner"
+
+    transaction do
+      raise Brain::Error::Validation.new(I18n.t("doors.folder.standing.given"), field: "door") if Doors::Folder::StandingYes.of(self).in_force?
+
+      # The act's own event comes first: his yes in the gate is to it (Gateable).
+      track_event :folders_let, prov:, source:, particulars: { door: }
+      Approval.grant(self, payload:, command: Doors::Folder::StandingYes.command_of(self), prov:, source:)
+    end
+  end
+
+  # That yes no longer stands, for what it was to is not the same (Doors::Folder::StandingYes.record_ends).
+  def record_folders_ended
+    track_event :folders_ended, prov: "sistema", particulars: { door: }
+  end
+
+  # A folder a round made, once a look saw it there.
+  def record_folder_made(code, source:)
+    track_event :folder_made, prov: "sistema", source:, particulars: { door:, code: }
   end
 
   # As a restore is to leave it, with the consent he gave in the Brain that left: the system's own step
