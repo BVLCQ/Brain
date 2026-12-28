@@ -51,6 +51,8 @@ Brain differs from the platform's other apps in four ways:
    - **Second reviewer.** A task that touches presence, approvals, secrets, `Outbound`, the data gate or a migration
      gets one, with a fresh context. Both must pass on the same commit.
    - **Fixer.** A separate child applies the clear, low-risk findings, at most two rounds.
+     *(2026-12-28, A-20: one review and one fix round for every PR, in one push; no second reviewer and no second
+     review. The fixed head merges on green CI.)*
    - **Merge.** The merge check merges, as a rebase merge, when the reviewer, CI and data-gate statuses are all
      `success` on the current head, no owner comment is unanswered, the PR has no `hold` label, and the latest run on
      `main` is green. The builder never merges by hand, and the owner's approval is not needed.
@@ -84,6 +86,7 @@ Brain differs from the platform's other apps in four ways:
      *(2026-12-22, A-16 amended: up to four PRs are in flight once the CI runner has a second slot; migration-only PRs
      still do not count (A-18); see [`decisions.md`](../product/decisions.md), A-16.)*
      *(2026-12-19, A-19 amended: no schedule starts the driver; the owner opens each session.)*
+     *(2026-12-28, A-20: a lane runs only the test files it wrote or changed; CI runs everything, once, on the PR.)*
    - **UI tasks.** Before any code, the issue gets four variations, built from the app's compiled CSS, with
      screenshots at 1440×900 and 390×844 and a recommendation. Direction A of the mockups is the baseline. The copy is
      identical across variants.
@@ -191,7 +194,8 @@ Brain differs from the platform's other apps in four ways:
       *Amended 2026-12-28 (A-20):* everything runs once, on the PR. `suite` and `system` run side by side and `test` is
       red unless both succeeded; the suite runs in one zone, `Etc/GMT+3`. On `main`, `test-main` runs no test when the
       pushed commit is the very one that carries a green `CI / test (pull_request)`: `script/ci-tested` asks Forgejo for
-      that commit's own status, and any doubt runs the whole gate. A status can be posted by whoever may write to the
+      that commit's own statuses (`test`, `suite` and `system`, each green because it ran, not skipped), and any doubt
+      runs the whole gate. A status can be posted by whoever may write to the
       repository, which is what branch protection already trusts to merge.
     - **The lane's push gate.** `bin/lane` looks up a Postgres Keychain item and stops without it. A `sqlite` entry
       skips that lookup.

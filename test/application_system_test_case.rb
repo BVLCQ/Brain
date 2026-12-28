@@ -79,7 +79,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   drive_at DESKTOP, :chrome
 
-  # The pages show the fixtures' days and clock times in any machine zone, the CI runner's UTC included (B-14).
+  # The pages show the fixtures' days and clock times in any machine zone, the CI's included (B-14).
   include AxeAssertions, MachineZone
 
   # What the page and the server did, printed when a test fails.

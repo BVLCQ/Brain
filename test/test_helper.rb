@@ -251,8 +251,8 @@ end
 # The zone the fixtures are read in, pinned as the machine's for a test that renders pages. A request reads the
 # machine's zone from ENV["TZ"] (B-14), and Rails resets Current for each one, so a zone given to Current in the test
 # never reaches the page. Capybara's server is a thread of the test process and shares its ENV, so one pin covers the
-# test and the app alike. A day or a clock time on a page is then the fixtures' wherever the suite runs: the CI runner
-# is in UTC, and 15:00 UTC is a Monday in UTC and in the fixtures' zone only by luck (issue #214).
+# test and the app alike. A day or a clock time on a page is then the fixtures' wherever the suite runs: the PR's CI
+# is in Etc/GMT+3 and GitHub's macOS job in UTC too, and they agree on a Monday only by luck (issue #214).
 module MachineZone
   extend ActiveSupport::Concern
 

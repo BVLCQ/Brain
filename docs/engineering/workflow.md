@@ -377,7 +377,7 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
    - **A red `main`:** nothing merges but its repair (Q-122). Make one fix-forward attempt as a new PR, cut from `main`'s tip, with
      the repair and nothing else and the red run in its body. Reviewed and with its own checks green, you merge it by hand and
      tell the owner ([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §3). Then report.
-   - **A conflict:** rebase on `main`, re-run the gates, push. The review carries over. After any merge,
+   - **A conflict:** rebase on `main`, run the test files the conflict touched, push. The review carries over. After any merge,
      rebase the other open PRs, so that the commit CI tests is the one that lands: `main` does not test it again.
 6. **The owner's controls.**
    - The `hold` label pauses a PR, and only he lifts it.

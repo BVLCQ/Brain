@@ -46,6 +46,7 @@ class CiParityTest < ActiveSupport::TestCase
   # A day read from the server's clock passes for the machine's day in UTC, and only there (review-pitfalls.md).
   test "the suite runs once, in the owner's offset" do
     assert_equal [ [ "bin/rails db:test:prepare test", "Etc/GMT+3" ] ], steps("bin-ci").filter_map { |s| [ s["run"], s.dig("env", "TZ") ] if s.dig("env", "TZ") }
+    assert_equal "6", steps("bin-ci").find { |s| s.dig("env", "TZ") }.dig("env", "PARALLEL_WORKERS"), "the machine cannot hold more beside the browser's job"
     assert_equal "test", steps("bin-ci").find { |s| s["run"].to_s.include?("db:seed:replant") }.dig("env", "RAILS_ENV")
   end
 
