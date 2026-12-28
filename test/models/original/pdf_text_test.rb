@@ -70,9 +70,14 @@ class Original::PdfTextTest < ActiveSupport::TestCase
   end
 
   test "reads an honest one that was slow to start: the wall measures the work from when the reader is at work" do
-    READER.wall = 3
-    play "sleep 2; print \"text 2\\nok\"", first: "sleep 2; "
-    while_brain_busy { assert_equal "ok", read, "a slow start is not the file's fault (ADR-0026, #184)" }
+    # The clock is the test's, forty seconds on once the reader starts and forty more once it is at work: each is within the
+    # wall by a third of it, however busy the machine, and the two together are past it.
+    READER.wall = 60
+    starting, working = %w[ comecando trabalhando ].map { File.join(@folder, it) }
+    play "File.write(#{working.dump}, ''); sleep 0.5; print \"text 2\\nok\"", first: "File.write(#{starting.dump}, ''); sleep 0.2; "
+    clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) + 40 * [ starting, working ].count { |mark| File.exist?(mark) } }
+
+    while_brain_busy { assert_equal "ok", read(clock:), "a slow start is not the file's fault (ADR-0026, #184)" }
   end
 
   test "ends by the processor's signal past its seconds, and says pdf_time for it" do
@@ -237,9 +242,10 @@ class Original::PdfTextTest < ActiveSupport::TestCase
   end
 
   private
-    def read(bytes = "%PDF-1.4")
+    def read(bytes = "%PDF-1.4", clock: nil)
       path = File.join(@folder, "arquivo.pdf").tap { File.binwrite(it, bytes) }
       asked = READER.new(path)
+      asked.define_singleton_method(:clock, &clock) if clock
       asked.read
     ensure
       @reader = asked&.instance_variable_get(:@reader)

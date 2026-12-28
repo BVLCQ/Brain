@@ -357,7 +357,8 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
       in_the_installation do
         lock = Original::MoveLock.take(mark, leaving: true)
         Backup::Restore::Preparation.pause = ->(_) { ending.call(lock, aside) if ending; ending = nil; sleep 0.01 }
-        Backup::Restore::Preparation.moves_timeout = 0.1
+        # Only the one that never ends is worth no wait: the others end at the first look, however long it takes to come.
+        Backup::Restore::Preparation.moves_timeout = reason == "moving" ? 0.1 : 5
 
         assert_equal [ status, reason ], restore(copy).values_at("status", "reason"), what
       ensure
