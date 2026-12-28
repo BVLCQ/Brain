@@ -52,7 +52,9 @@ module Extension::Catalog
 
     # `on` is one that is on all the same: turning it off failed, and is tried again at the next tick.
     def words(reason, on: false)
-      I18n.t([ "extensions.catalog.removed", ("on" if on), ("silent" unless reason) ].compact.join("_"), why: reason)
+      return I18n.t(on ? "removed_on_silent" : "removed_silent", scope: "extensions.catalog") unless reason
+
+      I18n.t(on ? "removed_on" : "removed", scope: "extensions.catalog", why: reason)
     end
 
     # When the last good list was read, and the key of why the last look failed, if it did (health.checks.catalog).
