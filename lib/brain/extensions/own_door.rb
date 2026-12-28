@@ -1,0 +1,54 @@
+module Brain
+  module Extensions
+    # What the doors an extension reaches have in common (Calendar, Drive): only the extension that declares a door reaches it, and
+    # nothing goes out but what its own command showed the owner and he said yes to. Each says what its live job is (`sending`).
+    module OwnDoor
+      def digest(payload) = ::Approval.digest(payload)
+
+      # Why it could not leave now, in words, or nil. Said before he is asked for a yes.
+      def trouble(door, payload)
+        sending.refuse_unready(setting_of(door), payload)
+        nil
+      rescue ::Brain::Error => refused
+        refused.message
+      end
+
+      # His yes to the payload and the run that carries it out, for the extension's own command (`exact_payload`): the voice is of
+      # whoever called it, and an agent's `quote` is his literal words. `params` are that command's, which the Core asks again,
+      # by its `plan`, whether what he approved still stands. That plan is also what he was shown, so nothing else goes out. An agent
+      # that relays him names the `digest` of what it showed him, a param of the command: a yes to an older one is no yes to this.
+      def send_out(door, payload:, params:)
+        setting, command, caller = setting_of(door), ::Current.command, ::Brain::Extensions.command_caller
+        ::Autonomy::Policy.authorize("door", action: command) if caller && !caller.fetch(:voice).in?(%w[ owner relay ])
+        served = ::ExtensionCommand.served.find { it.name == command } if caller
+        unless served && served.declaration.kind == "door" && served.plan(params)&.rests_on == payload.as_json
+          raise Refused.new(:door_unshown, field: "command", extension: setting.extension, command: command.to_s)
+        end
+
+        if caller.fetch(:voice) == "relay" && params["digest"] != digest(payload)
+          raise ::Brain::Error::Validation.new(sending.words(:unseen), field: "digest")
+        end
+
+        as_the_caller(caller) { sending.start(setting, payload:, command:, params:, **provenance_of(caller)) }.id
+      end
+
+      private
+        # The door's setting, for the extension that declares it alone.
+        def setting_of(door)
+          setting = ::DoorSetting.of([ door ]).first
+          actor = ::Current.acting_extension
+          raise Refused.new(:door_not_its_own, field: "door", extension: actor.to_s, door:) if setting.extension.nil? || (actor && setting.extension != actor)
+
+          setting
+        end
+
+        def as_the_caller(caller, &)
+          ::Current.set(actor_kind: nil, actor_name: caller.fetch(:actor_name), quote: caller.fetch(:quote), caller_voice: nil, command: nil, &)
+        end
+
+        def provenance_of(caller)
+          caller.fetch(:voice) == "owner" ? {} : { prov: "declarado", source: "chat" }
+        end
+    end
+  end
+end
