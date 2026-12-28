@@ -417,6 +417,26 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     assert_equal few, many
   end
 
+  test "offers no Desfazer on the drop a merge made, and refuses one sent to it in words that name the merge" do
+    get dev_session_path
+    acting_as(:owner) { tasks(:cardapio).merge(into: tasks(:forno)) }
+    merge, drop = tasks(:forno).events.find_by!(action: "task_merged"), tasks(:cardapio).events.find_by!(action: "task_dropped")
+
+    get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(drop)}", text: /Descartou TASK-0908/ do
+      assert_select "form", count: 0
+    end
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(merge)} form[action=?] button", event_undo_path(merge), text: "Desfazer"
+
+    assert_no_difference("Event.count") { post event_undo_path(drop), headers: { "Referer" => tasks_url } }
+    follow_redirect!
+    assert_select "#toasts .alert-error span", text: "Isto faz parte da unificação de duas tarefas: Você unificou TASK-0908 em TASK-0901. Nada mudou: desfaça essa linha, e as duas voltam juntas."
+
+    assert_no_difference("Event.count") { post event_undo_path(drop, format: :json), params: {}.to_json, headers: { "Content-Type" => "application/json" } }
+    assert_equal [ "validation", "task_dropped: isto faz parte da unificação de duas tarefas e só se desfaz com ela: TASK-0901 (task_merged, evento #{merge.id}). " \
+      "Nada mudou: desfaça aquele evento, e as duas voltam juntas" ], response.parsed_body["error"].values_at("code", "message")
+  end
+
   test "never offers Desfazer for an update, and says why in the drawer" do
     get dev_session_path
     events = %w[ update_started update_applied update_rolled_back update_failed ].map do |action|

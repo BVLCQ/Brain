@@ -74,6 +74,56 @@ class Event::UndoableTest < ActiveSupport::TestCase
     assert_equal "Conferir o forno a lenha", keep.reload.title
   end
 
+  # The drop and the reopening are parts of the pair's own acts: each alone would leave the two tasks half unified.
+  test "undoes a merge's drop and an unmerging's reopening only through the pair's own event, which it names" do
+    keep, dup = tasks(:forno), tasks(:cardapio)
+    before = [ keep, dup ].map { state_of(it) }
+    acting_as(:owner) { dup.merge(into: keep) }
+    merged = [ keep, dup ].map { state_of(it.reload) }
+    merge, drop = last_event(keep, "task_merged"), last_event(dup, "task_dropped")
+
+    assert_part_of merge, drop
+    assert_equal merged, [ keep, dup ].map { state_of(it.reload) }
+    acting_as(:owner) { merge.undo }
+    assert_equal before, [ keep, dup ].map { state_of(it.reload) }
+
+    unmerge = last_event(keep, "task_unmerged")
+    assert_part_of unmerge, last_event(dup, "task_reopened")
+    acting_as(:owner) { unmerge.undo }
+    assert_equal merged, [ keep, dup ].map { state_of(it.reload) }
+    assert_part_of last_event(keep, "task_merged"), last_event(dup, "task_dropped")
+    acting_as(:owner) { last_event(keep, "task_merged").undo }
+    assert_equal before, [ keep, dup ].map { state_of(it.reload) }
+  end
+
+  # What an older Brain let him do: the drop undone alone. The way back is that undo's own line, then the merge's.
+  test "brings back a pair left half unified, through the undo of its drop and then the merge" do
+    keep, dup = tasks(:forno), tasks(:cardapio)
+    before = [ keep, dup ].map { state_of(it) }
+    acting_as(:owner) { dup.merge(into: keep) }
+    drop = last_event(dup, "task_dropped")
+    acting_as(:owner) { Current.set(undoing: drop) { dup.reopen(reason: "desfeito", as: "fazendo") } }
+
+    reopening = last_event(dup, "task_reopened")
+    assert_equal :undoable, reopening.undo_state
+    acting_as(:owner) { reopening.undo }
+    assert_part_of last_event(keep, "task_merged"), last_event(dup, "task_dropped")
+    acting_as(:owner) { last_event(keep, "task_merged").undo }
+    assert_equal before, [ keep, dup ].map { state_of(it.reload) }
+  end
+
+  test "undoes on its own a drop as a duplicate that no merge made, one of a pair since taken apart included" do
+    keep, dup = tasks(:forno), tasks(:cardapio)
+    acting_as(:owner) { dup.merge(into: keep) }
+    acting_as(:owner) { last_event(keep, "task_merged").undo }
+    acting_as(:owner) { dup.reload.drop(reason: "é a mesma", duplicate_of: keep) }
+
+    acting_as(:owner) { last_event(dup, "task_dropped").undo }
+    assert_equal :undoable, last_event(dup, "task_reopened").undo_state
+    acting_as(:owner) { last_event(dup, "task_reopened").undo }
+    assert_equal [ "descartada", keep ], [ dup.reload.status, dup.duplicate_of ]
+  end
+
   test "writes a removed artifact again from what its removal recorded" do
     artifact = acting_as(:owner) { Artifact.write(original: originals(:slack_forno), kind: "conector", title: "Conversa do forno", people: [ "heitor-demo" ]) }
     acting_as(:owner) { artifact.remove }
@@ -376,6 +426,16 @@ class Event::UndoableTest < ActiveSupport::TestCase
       assert tasks(:forno).reload.parked?
 
       [ parked, unparking, reparking ]
+    end
+
+    def last_event(task, action) = task.events.where(action:).order(:id).last
+
+    def assert_part_of(whole, part)
+      assert_nil part.undo_state
+      refusal = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { part.undo } }
+      assert_equal [ :part_of_merge, [ whole ] ], [ refusal.key, refusal.changes ]
+      assert_match(/unificação de duas tarefas.*#{whole.code} \(#{whole.action}, evento #{whole.id}\)/, refusal.message)
+      assert_equal :undoable, whole.undo_state
     end
 
     def state_of(record)

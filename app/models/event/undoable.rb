@@ -12,6 +12,9 @@
 #
 # An approval already spent is not undone either (#374, Approval.spent): its inverse only withdraws it, which brings nothing
 # of the act back, so it says why, like an irreversible event, and the act's own event is the one that may be undone.
+#
+# Nor is an event that another record's act made as a part of itself (`undone_through`, asked of the model: the drop of a
+# duplicate, which its merge made): it comes back with that act, and on its own would leave the act half undone.
 module Event::Undoable
   extend ActiveSupport::Concern
 
@@ -97,7 +100,8 @@ module Event::Undoable
     def undo_states(events, ignoring: [])
       acts = events.to_h { [ it.id, it.declared_act ] }
       spent = spent_approvals(events).to_set
-      open = events.select { acts[it.id]&.undo && !acts[it.id].irreversible && !spent.include?(it) }
+      parts = undone_through(events)
+      open = events.select { acts[it.id]&.undo && !acts[it.id].irreversible && !spent.include?(it) && !parts.key?(it.id) }
       later = later_changes(open, ignoring:)
       undoers, holds = undo_chains([ *open.map(&:id), *later.values.flatten ])
       gone = without_record(open, ignoring:).to_set
@@ -107,7 +111,7 @@ module Event::Undoable
         state =
           if act&.irreversible || spent.include?(event)
             :irreversible
-          elsif act&.undo
+          elsif act&.undo && !parts.key?(event.id)
             if undoers[event.id].any? && !holds.(event.id) then :undone elsif later[event.id].none?(&holds) && !gone.include?(event) then :undoable end
           end
         [ event.id, state ]
@@ -122,6 +126,11 @@ module Event::Undoable
       acting = events.select { |event| event.eventable_id && !event.declared_act&.brings_back && !brought_back.(event) }
       here = acting.group_by(&:eventable_type).to_h { |type, group| [ type, type.constantize.where(id: group.map(&:eventable_id)).ids.to_set ] }
       acting.reject { here[it.eventable_type].include?(it.eventable_id) }
+    end
+
+    # Of these events, those that are a part of another record's act, with the event of that act ({ id => event }).
+    def undone_through(events)
+      events.group_by(&:eventable_type).map { |type, group| type&.safe_constantize.try(:undone_through, group).to_h }.reduce({}, :merge)
     end
 
     # Of these events, those that gave an approval that is spent by now (Approval.spent), in one read.
@@ -271,6 +280,8 @@ module Event::Undoable
       :not_undoable
     elsif undone? && undone_by.where(id: ignoring).none?
       :already_undone
+    elsif Event.undone_through([ self ]).any?
+      :part_of_merge
     elsif superseded?(ignoring:)
       :superseded
     elsif Event.without_record([ self ], ignoring:).any?
@@ -318,7 +329,7 @@ module Event::Undoable
 
     if key
       key = :processed_since if key == :superseded && eventable.try(:processed_since?, self)
-      refuse_undo_with key, why: (irreversible_reason if key == :irreversible)
+      refuse_undo_with key, changes: Event.undone_through([ self ]).values, why: (irreversible_reason if key == :irreversible)
     end
   end
 end

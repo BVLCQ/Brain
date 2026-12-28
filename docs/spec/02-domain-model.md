@@ -128,6 +128,10 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     every event before any inverse runs, because an inverse may write outside the database (a moved file goes back),
     where no rollback reaches. One that still fails once a file is back says which are and which are not
     (`Event::Undoable::Halfway`), and asking again ends it.
+  - **A part of another record's act has no undo of its own** (`undone_through`, asked of the model). The drop a merge makes on
+    the duplicate comes back with the merge, and the reopening its undo makes with that undo: alone, either would leave the two
+    tasks half unified. Its line offers no Desfazer, and a call to undo it is refused (`validation`, `part_of_merge`) in words
+    that name the merge. It is read from the events, so the older ones answer the same.
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
     undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts
     allow, with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an

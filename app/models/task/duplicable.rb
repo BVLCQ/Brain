@@ -34,6 +34,24 @@ module Task::Duplicable
   end
 
   class_methods do
+    # The drop a merge made on the duplicate, and the reopening its undo made, each with the event of the pair on the task that
+    # stays: that one's Desfazer takes both back, and on its own either would leave the pair half undone. Read from what the
+    # events say, so the older ones answer the same: a drop as a duplicate of the task it is merged into then, and a reopening
+    # that took back what the pair's own undo did.
+    def undone_through(events)
+      drops = events.select { it.action == "task_dropped" && it.particulars["duplicate_of"] }
+      reopenings = events.select { it.action == "task_reopened" && it.undoes_event_id && it.particulars.dig("before", "duplicate_of") }
+      return {} if drops.none? && reopenings.none?
+
+      pairs = Event.where(eventable_type: "Task", action: %w[ task_merged task_unmerged ])
+        .where("json_extract(particulars, '$.from') IN (?)", [ *drops, *reopenings ].map(&:code)).order(:id)
+        .group_by { [ it.particulars["from"], it.code ] }
+      merges = drops.to_h { |drop| [ drop.id, pairs.fetch([ drop.code, drop.particulars["duplicate_of"] ], []).select { it.id < drop.id }.last ] }
+      unmerges = reopenings.to_h { |reopening| [ reopening.id, pairs.fetch([ reopening.code, reopening.particulars.dig("before", "duplicate_of") ], []).find { it.undoes_event_id == reopening.undoes_event_id } ] }
+
+      merges.select { |_, pair| pair&.action.to_s == "task_merged" }.merge(unmerges.compact)
+    end
+
     # Tasks like one about to be opened, best first: the open ones and those closed (not dropped) in the last 30 days.
     # The probe is a Task::Similarity::Profile, or its attributes (title, link, people…); `among` are other tasks to look in.
     def similar(probe, threshold: Task::Similarity::CANDIDATE, limit: 5, except: [], among: comparable)
