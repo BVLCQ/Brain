@@ -1,9 +1,10 @@
+<%# On a phone the words of two columns side by side break before the page does. %>
 <table class="table table-sm">
-  <thead class="whitespace-normal"><tr><th scope="col"><%= t(".what") %></th><th scope="col">Brain 2</th><th scope="col">Brain 3</th><th scope="col"><span class="sr-only"><%= t(".verdict") %></span></th></tr></thead>
+  <thead class="whitespace-normal"><tr><th scope="col" class="max-sm:px-1"><%= local_assigns[:what] || t(".what") %></th><th scope="col" class="max-sm:px-1">Brain 2</th><th scope="col" class="max-sm:px-1">Brain 3</th><th scope="col" class="max-sm:px-1"><span class="sr-only"><%= t(".verdict") %></span></th></tr></thead>
   <tbody>
     <% rows.each do |name, (read, here)| %>
-      <tr><td class="wrap-anywhere"><%= name %></td><td><%= read %></td><td><%= here %></td>
-        <td><span class="<%= class_names("badge badge-sm badge-soft", read == here ? "badge-success" : "badge-error") %>"><%= read == here ? t(".same") : t(".different") %></span></td></tr>
+      <tr><td class="wrap-anywhere max-sm:px-1"><%= name %></td><td class="wrap-anywhere max-sm:px-1"><%= read %></td><td class="wrap-anywhere max-sm:px-1"><%= here %></td>
+        <td class="max-sm:px-1"><span class="<%= class_names("badge badge-sm badge-soft", read == here ? "badge-success" : "badge-error") %>"><%= read == here ? t(".same") : t(".different") %></span></td></tr>
     <% end %>
   </tbody>
 </table>

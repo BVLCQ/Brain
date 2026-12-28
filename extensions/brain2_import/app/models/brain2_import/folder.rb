@@ -7,6 +7,7 @@ module Brain2Import
     RAW = "vault/RAW"
     PROFILE = "vault/PROFILE"
     PARTS = { ledger: Ledger::PATH, plan: GoalsFile::PATH, plan_log: "vault/PLANNING/log.md", brain: Settings::BRAIN, watch: Settings::WATCH }.freeze
+    PROGRAM = "brainlib"
     VERSION = "brainlib/__init__.py"
     # The file of his keys, which the import never opens: only the owner's own press on the page does (Keys).
     KEYS = "config/.env"
@@ -108,12 +109,29 @@ module Brain2Import
       Digest::SHA256.hexdigest([ *parts, *entries.reject { RESTLESS.include?(it.left_out) }.map { stamp(it.path, it.stat) } ].join("\0"))
     end
 
+    # The same for all of it, to tell whether anything in it changed since: Brain 2's program and the files of his keys too, which are
+    # never opened for it, and each file's mode. Of what Brain 2 writes for itself, only that it is there: his may be running.
+    def state
+      quiet, watched = entries.reject { it.left_out == "hidden" }.partition { it.left_out == "derived" }
+      own = [ *PARTS.keys.filter_map { part(it) }, *profile_files, *root.join(PROGRAM).glob("**/*").reject { it.each_filename.include?("__pycache__") }.sort ]
+      stats = [ *own.map { [ relative(it), it.lstat ] }, *watched.map { [ it.path, it.stat ] } ]
+      Digest::SHA256.hexdigest([ *quiet.map(&:path), *stats.map { |path, stat| "#{stamp(path, stat)}\t#{stat.mode}" } ].join("\0"))
+    end
+
     # Brain 2's version, as its own file says it: read as text, never run. nil when the folder does not say.
     def version
       path = root.join(VERSION)
       path.binread(4096).to_s[/^__version__\s*=\s*["'](\d+(?:\.\d+){1,3})["']/, 1] if path.file? && !path.symlink? && path.realpath.to_s.start_with?("#{root}/")
     rescue SystemCallError
       nil
+    end
+
+    # The files of Brain 2's own program, none when the folder has only the data. A link is never followed.
+    def program
+      top = root.join(PROGRAM)
+      return [] if top.symlink? || !top.join("model.py").file?
+
+      top.glob("**/*").select { it.lstat.file? && it.each_filename.none?("__pycache__") }.sort
     end
 
     private

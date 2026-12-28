@@ -35,6 +35,8 @@ class Run < ApplicationRecord
   # by its kind's class (authorize_for). Undoing a start cancels the run. A step that failed while the run went on
   # (an isolated kind) is the journal's, like a step's start and end.
   acts :launched, as: :fact, undo: ->(_event, **provenance) { cancel(**provenance) }
+  # What he did with what an import left (P9-01d), and not the job's own.
+  acts :import_copy_deleted, as: :owner_act, irreversible: "the copy was a temporary one, and all that was in it came from his Brain 2's folder"
   acts :retried, :resumed, :canceled, :step_started, :step_done, :step_failed, :failed, :succeeded, as: :fact
 
   validates :status, inclusion: { in: STATUSES.values }
@@ -259,6 +261,11 @@ class Run < ApplicationRecord
   # (record_session).
   def record_import(report)
     update!(arguments: arguments.merge("report" => report))
+  end
+
+  # "Apagar a cópia" (Brain2::Import.delete_copy), on record before the disk is asked. Its line names no folder.
+  def record_copy_deletion
+    transaction { track_event :import_copy_deleted }
   end
 
   # Keeps the seals of the events a send is about to ask the agent to write (Doors::Calendar::Sending), before it asks: under one yes

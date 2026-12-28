@@ -55,6 +55,8 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-import-part=files]", text: /7 itens encontrados.*3 copiados.*1 igual a outro.*copia-da-ata\.md.*1 atalho.*atalho\.md/m
     assert_select "[data-import-part=records]", text: /Mensagens, os rascunhos também.*MSG-0001.*Fontes com campos que este Brain não usa.*slack-socios/m
     assert_select "[data-import-part=goals] a[href='/planejamento/GOAL-1']"
+    assert_select "[data-import-part=goals] summary", text: /sem comparação/
+    assert_select "[data-import-part=goals] [data-import-uncompared=no_python]", text: /falta o Python/
     assert_select "details[open]", 0
     assert_not_includes response.body, @folders.to_s, "the report names the folder, never its address"
     assert_no_broken_text
@@ -89,7 +91,7 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     assert_no_broken_text
   end
 
-  test "tells him before his yes to let Brain 2 take in what he marked, and says all matches only when nothing is left" do
+  test "tells him before his yes to let Brain 2 take in what he marked, and says every record matches, not everything, when the goals were not compared" do
     @folder.join("vault/FRESH").mkpath
     @folder.join("vault/FRESH/todo.md").write("- [x] TASK-0001 Pedir orçamento do forno\n")
     @folder.join("vault/FRESH/.render-state.json").write({ "todo" => { "TASK-0001" => false }, "records" => {} }.to_json)
@@ -105,7 +107,7 @@ class ImportPagesTest < ActionDispatch::IntegrationTest
     confirm
     runs.sole.execute_now
     get "#{PAGE}/relatorio"
-    assert_select "[data-import-verdict=match].alert-success", text: /Tudo bate: 8 de 8 eventos.*Nenhum aviso/m
+    assert_select "[data-import-verdict=uncompared].alert-warning", text: /Os registros batem: 8 de 8 eventos\. Os objetivos não foram comparados.*Nenhum aviso/m
   end
 
   test "names the first few of many in the gate, and says how many more the report has" do

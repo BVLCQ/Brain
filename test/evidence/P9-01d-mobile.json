@@ -1,0 +1,32 @@
+{
+  "name": "P9-01d-mobile",
+  "description": "Importar do Brain 2 (P9-01d): the report with Brain 2's own numbers for the goals beside Brain's, one of them different, and the temporary copy deleted at one press. On a phone.",
+  "seed": "A Brain nobody used yet: in this lane's own checkout, `bin/rails db:drop db:prepare` (never `demo:reset`) before each of the two scenarios, since an import enters only an empty Brain. The folder is the fictional one, with a stand-in for Brain 2's program, written by `rm -rf /tmp/brain-p9-01d-demo && ruby test/support/brain2_folder.rb /tmp/brain-p9-01d-demo/padaria --goals`. Never point it at another folder. This computer needs a Python from 3.11 to 3.14, and the server runs its jobs (SOLID_QUEUE_IN_PUMA=1), or the import stays na fila.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracao/inicio"},
+    {"click": "[data-beginning=brain2] a"},
+    {"wait_for": "[data-beginning=brain2] a[aria-current=true]"},
+    {"click": "main footer .btn-primary"},
+    {"wait_for": "[data-import-begin]"},
+    {"click": "[data-import-begin] a"},
+    {"wait_for": "#import-folder"},
+    {"fill": "#import-folder", "value": "/tmp/brain-p9-01d-demo/padaria"},
+    {"click": "[data-command=brain2-import]"},
+    {"wait_for": "dialog[open] [data-gate-preview]"},
+    {"click": "dialog[open] button[type=submit].btn-primary"},
+    {"expect_url": "/configuracoes/instancia/importar/relatorio"},
+    {"wait_for": "[data-import-verdict=differs]", "timeout": 60000},
+    {"expect_text": "Os registros batem, mas 1 objetivo tem números diferentes nos dois Brains."},
+    {"expect_text": "Cópia temporária do Brain 2"},
+    {"screenshot": "p9-01d-relatorio"},
+    {"wait_for": "[data-import-part=goals][open]"},
+    {"expect_text": "40% · atenção"},
+    {"click": "[data-command=import-copy-delete]"},
+    {"expect_text": "Cópia temporária apagada."},
+    {"screenshot": "p9-01d-apagada"}
+  ]
+}

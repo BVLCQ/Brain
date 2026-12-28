@@ -394,6 +394,7 @@ pt-BR:
         health_service_repaired: "o serviço de login é como o Brain abre quando você entra; Desinstalar é o que o remove"
         health_moves_repaired: "o arquivo já está de volta com o nome dele, e o Brain segue com a cópia"
         health_memory_repaired: "o conserto é um job ao vivo: Cancelar o job o para antes do próximo passo, e o que cada passo fez fica feito"
+        run_import_copy_deleted: "a cópia era temporária, e tudo o que havia nela veio da pasta do Brain 2"
         uninstall_started: "instalar de novo traz de volta o serviço, o ícone, o comando e as versões; os dados apagados só voltam de um backup"
         update_started: "voltar à versão anterior perderia o que foi escrito depois da atualização; a versão anterior e uma cópia dos dados de antes dela ficam guardadas até a próxima atualização dar certo, e Configurações › Atualização e Novidades conta o que houve"
     undos:
@@ -3880,6 +3881,7 @@ pt-BR:
       question_replied: "respondeu em %{record}"
       run_canceled: "cancelou %{record}"
       run_failed: "parou num erro em %{record}"
+      run_import_copy_deleted: "mandou apagar a cópia temporária do Brain 2 que a importação guardou"
       run_launched: "iniciou %{record}"
       run_resumed: "retomou %{record}"
       run_retried: "tentou de novo %{record}"

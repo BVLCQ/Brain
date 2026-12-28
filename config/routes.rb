@@ -200,6 +200,8 @@ Rails.application.routes.draw do
         get :report, path: "relatorio"
         # The keys of his Brain 2, by name, and his yes to store them (P9-02).
         resource :keys, only: :create, path: "chaves", controller: "import_keys"
+        # The temporary copy of his Brain 2, kept while the import does not match (P9-01d).
+        resource :copy, only: :destroy, path: "copia", controller: "import_copies"
       end
     end
 

@@ -1,0 +1,9 @@
+<%# What Brain 2's program ran on, kept because the import does not match, or his folder changed meanwhile (Q-111). It goes at one press. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="import-copy" data-import-copy>
+  <div class="card-body gap-2 p-4 text-sm">
+    <h2 id="import-copy" class="font-semibold"><%= t("configurations.imports.report_body.copy.title") %></h2>
+    <p><%= t(altered ? "why_altered" : "why", scope: "configurations.imports.report_body.copy") %></p>
+    <p class="break-all font-mono text-xs"><%= copy.address %></p>
+    <div><%= hotkey_button_to t("configurations.imports.report_body.copy.delete"), settings_instance_import_copy_path, method: :delete, key: "x", class: "btn btn-sm", form: { class: "contents" }, data: { command: "import-copy-delete" } %></div>
+  </div>
+</section>

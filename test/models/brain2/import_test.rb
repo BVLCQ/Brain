@@ -19,7 +19,7 @@ class Brain2::ImportTest < ActiveSupport::TestCase
   test "imports in one job, turns on what holds his records, and keeps the report with it" do
     run = import
 
-    assert_equal [ "concluido", %w[ feito feito ] ], [ run.status, run.steps.map(&:state) ]
+    assert_equal [ "concluido", %w[ feito feito feito ] ], [ run.status, run.steps.map(&:state) ]
     assert_equal [ 2, 2, 1, 3 ], [ Task.count, Person.count, Goal.count, Original.count ]
     assert Brain::Extensions.on?("processes")
     report = Brain2::Import.report
@@ -61,6 +61,8 @@ class Brain2::ImportTest < ActiveSupport::TestCase
 
     assert_equal "left", report[].verdict
     nothing_left = { files: whole["files"].merge("left_out" => whole["files"]["left_out"].slice("hidden", "secrets"), "found" => 6), adjusted: whole["adjusted"].except("source_fields_left", "history_message") }
+    assert_equal "uncompared", report[**nothing_left].verdict, "with no numbers of Brain 2's for the goals"
+    nothing_left[:brain2] = { "goals" => whole["goals"] }
     assert_equal "match", report[**nothing_left].verdict
     { "a text the agent wrote" => "processed", "a note" => "notes", "something hidden among his documents" => "hidden_his", "a file it may not read" => "unreadable", "one of the profile's" => "profile", "one nobody knows" => "other" }.each do |what, reason|
       left_out = { "left_out" => nothing_left[:files]["left_out"].merge(reason => { "count" => 1, "names" => [ "x" ], "rest" => {} }), "found" => 7 }
@@ -260,7 +262,7 @@ class Brain2::ImportTest < ActiveSupport::TestCase
       trouble.call
       perform run
       assert_stopped run, words
-      assert_not_includes run.steps.last.message, "segredo-demo"
+      assert_not_includes run.steps.find(&:failed?).message, "segredo-demo"
       assert_nothing_here
       assert_empty stored_files
       assert_empty Brain2::Import::Journal.all

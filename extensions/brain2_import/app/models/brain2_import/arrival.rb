@@ -38,6 +38,15 @@ module Brain2Import
         as_he_saw_it?(folder, fingerprint) ? raise : refuse_changed
       end
 
+      # Each goal's progress and health as Brain 2 itself works them out, or why there are none (OwnGoals#read). `copy` is a folder
+      # that the Core made for it, and the block runs a script there and answers what it printed.
+      def goals(folder, copy:, fingerprint:, &)
+        OwnGoals.new(Folder.new(folder), copy:).read(fingerprint, &)
+      end
+
+      # What tells the folder as it is now from any other state of it, the program and the file of his keys included.
+      def state(folder) = Folder.new(folder).state
+
       # Which keys his Brain 2 has, by name: what each one opened there, whether its two files say the same of it, and how many
       # lines are not shown. Never a value. `hosts` are each provider's own; `stamp` binds his yes to it.
       def keys(folder, hosts:)

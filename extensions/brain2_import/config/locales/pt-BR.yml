@@ -24,7 +24,7 @@ pt-BR:
       title: "Conferência da importação do Brain 2"
       folder: "Pasta lida: %{folder}. Importada num banco novo, só para esta conferência; o Brain 2 não foi alterado."
       failed: "Nada foi importado: %{error}"
-      brain2_numbers: "Os números do próprio Brain 2 entram aqui quando o Python dele estiver disponível."
+      brain2_numbers: "São os números do Brain 3. Os do próprio Brain 2 aparecem ao lado deles no relatório da importação feita no app."
       tasks: "Tarefas (%{list})"
       late_tasks: "Tarefas atrasadas"
       open_proposals: "Propostas abertas"

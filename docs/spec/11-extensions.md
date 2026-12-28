@@ -58,7 +58,7 @@ One public API serves official, declarative and native local extensions. An exte
 | memory provider | an implementation of the memory contract | [`05`](05-memory.md); exactly one active |
 | health check, settings panel, wizard step | rows on Saúde, Configurações and the wizard | B-07, B-12, B-13 |
 | import entry | how `brain2_import` writes this extension's Brain 2 records | [`09`](09-import-from-v2.md) |
-| instance import | what looks at another Brain's folder (`look`) and brings it in (`bring`), and names its keys (`keys`, given each provider's hosts) and hands them over (`key_values`); the Core holds the page, the gates, the job and the report | [`09`](09-import-from-v2.md); one, `brain2_import`'s |
+| instance import | what looks at another Brain's folder (`look`) and brings it in (`bring`), and names its keys (`keys`, given each provider's hosts) and hands them over (`key_values`), and has its own program count the goals on a copy (`goals`: the Core makes the copy's folder and runs the script; `state` tells whether his folder changed meanwhile); the Core holds the page, the gates, the job and the report | [`09`](09-import-from-v2.md); one, `brain2_import`'s |
 
 ## 4. The manifest
 

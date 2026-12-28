@@ -1,6 +1,7 @@
-<%= tag.div role: "status", class: class_names("alert alert-soft items-start", report.verdict == "match" ? "alert-success" : "alert-warning"), data: { import_verdict: report.verdict } do %>
+<%= tag.div role: "status", class: class_names("alert alert-soft items-start", { "match" => "alert-success", "altered" => "alert-error" }.fetch(report.verdict, "alert-warning")), data: { import_verdict: report.verdict } do %>
   <div class="min-w-0">
-    <p class="font-medium"><%= t(report.verdict, scope: "configurations.imports.report_body.verdicts", here: report.events_here, read: report.events_read, count: report.warnings) %></p>
+    <% if report.altered? %><p class="font-medium" data-import-altered><%= t("configurations.imports.report_body.altered") %></p><% end %>
+    <p class="font-medium"><%= import_outcome(report) %></p>
     <p class="text-sm" data-import-warnings><%= t("configurations.imports.report_body.warnings", count: report.warnings) %> <span data-import-stays><%= t(again ? "stays_installed" : "stays", scope: "configurations.imports.report_body") %></span></p>
     <p class="mt-1 text-sm" data-import-earlier><%= t("configurations.imports.report_body.earlier") %> <%= t("configurations.imports.report_body.earlier_progress", count: report.earlier_progress) if report.earlier_progress.positive? %></p>
   </div>
@@ -10,6 +11,7 @@
   <%= hotkey_link_to t("configurations.imports.report_body.home"), root_path, key: "h", class: "btn btn-sm btn-primary" %>
   <%= hotkey_link_to t("configurations.imports.report_body.setup"), setup_path, key: "c", class: "btn btn-sm" %>
 </div>
+<%= render("configurations/imports/copy", copy:, altered: report.altered?) if copy %>
 
 <%= render layout: "configurations/imports/fold", locals: { key: "open", title: t("configurations.imports.report_body.open"), differs: !report.same?(report.open) } do %>
   <%= render "configurations/imports/compared", rows: report.open.transform_keys { t(it, scope: "imports.open") } %>
@@ -21,16 +23,23 @@
     <% report.adjusted.each do |rule, records| %><%= render "configurations/imports/names", text: t(rule, scope: "imports.adjusted", count: records["count"]), list: records %><% end %>
   <% end %>
 <% end %>
-<%= render layout: "configurations/imports/fold", locals: { key: "goals", title: t("configurations.imports.report_body.goals") } do %>
-  <table class="table table-sm">
-    <thead class="whitespace-normal"><tr><th scope="col"><%= t("configurations.imports.report_body.goal") %></th><th scope="col"><%= t("configurations.imports.report_body.progress") %></th><th scope="col"><%= t("configurations.imports.report_body.health") %></th></tr></thead>
-    <tbody>
-      <% report.goals.each do |goal| %>
-        <tr><td><%= link_to goal["code"], goal_path(goal["code"]), class: "b-code" %></td><td><%= goal["progress"] ? "#{goal["progress"]}%" : "–" %></td><td><%= t(goal["health"], scope: "planning.health.levels") %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
-  <p class="text-xs text-muted"><%= t("configurations.imports.report_body.goals_note") %></p>
+<%= render layout: "configurations/imports/fold", locals: { key: "goals", title: t("configurations.imports.report_body.goals"),
+      differs: report.goals_that_differ.positive?, aside: (t("configurations.imports.report_body.not_compared") if report.uncompared) } do %>
+  <% if (goals = report.goals_compared) %>
+    <% here = report.goals.map { it["code"] } %>
+    <%= render "configurations/imports/compared", what: t("configurations.imports.report_body.goal"), rows: goals.to_h { |code, sides| [ code.in?(here) ? link_to(code, goal_path(code), class: "b-code") : code, sides.map { imported_goal(it) } ] } %>
+    <p class="text-xs text-muted"><%= t("configurations.imports.report_body.goals_note") %><% if report.untouched? %> <span data-import-untouched><%= t("configurations.imports.report_body.untouched") %></span><% end %></p>
+  <% else %>
+    <table class="table table-sm">
+      <thead class="whitespace-normal"><tr><th scope="col"><%= t("configurations.imports.report_body.goal") %></th><th scope="col"><%= t("configurations.imports.report_body.progress") %></th><th scope="col"><%= t("configurations.imports.report_body.health") %></th></tr></thead>
+      <tbody>
+        <% report.goals.each do |goal| %>
+          <tr><td><%= link_to goal["code"], goal_path(goal["code"]), class: "b-code" %></td><td><%= goal["progress"] ? "#{goal["progress"]}%" : "–" %></td><td><%= t(goal["health"], scope: "planning.health.levels") %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+    <p class="text-sm" data-import-uncompared="<%= report.uncompared %>"><%= t("configurations.imports.report_body.uncompared.#{report.uncompared}") %></p>
+  <% end %>
 <% end %>
 <%= render layout: "configurations/imports/fold", locals: { key: "files", title: t("configurations.imports.report_body.files", count: report.file_warnings), differs: !report.files_add_up? } do %>
   <% files = report.files %>

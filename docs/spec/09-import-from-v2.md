@@ -31,7 +31,7 @@ again before it writes and before it commits.
   leads outside, cannot be read, is no file or has invalid text (named, never quoted), no room on the disk, and, in a Brain that was not installed on this computer, one that already has a record of any kind (never a mix, C-08;
   an installed one replaces, below). A newer Brain 2 is said, and what this Brain does not know is kept as history.
 - **One at a time,** and never beside a backup, a restore, an update, a send to Drive or an Auto-sync round, both ways round.
-- **All or nothing.** The records, the events and the report are one transaction. The files are named in a journal before they are
+- **All or nothing.** The records, the events and the report are one transaction (Brain 2's own numbers for the goals come after it, §3). The files are named in a journal before they are
   copied, and the ones a crash leaves go when a worker starts or the import is taken up again, which begins it anew.
 
 **Into a Brain that has records (P9-01c).** Nothing is mixed: the imported Brain takes the place of this one, whole, and this one is kept.
@@ -148,7 +148,40 @@ matches. "Tudo bate" is said only when every event, record, link, open item and 
 left out or changed; with something, it is "Os registros batem; N coisas ficaram de fora ou mudaram", and not green. What Brain 2 did by
 itself (its runs, what it fetched, its screens) is named and not counted. The tables are folded under
 it, one that differs open and marked, and every list of what stayed out adds up to what was found: found = copied + the same as
-another + left out, each with its reason. Until P9-01d the goals' numbers are Brain 3's alone, and the page says so (Q-111).
+another + left out, each with its reason.
+
+**The goals, beside Brain 2's own numbers (P9-01d, Q-111).** Once the records are in, a last step of the job asks Brain 2's own program for
+each goal's progress and health. Equal numbers say "ok"; different ones are marked, and make the import one that does not match.
+
+- It runs on a **temporary copy**, never on his folder: the program, the history, the plan and `config/brain.toml`, in
+  `tmp/brain2-copies/` of Brain's data folder, his alone (0700) and in no backup. Neither his documents nor `config/.env` is copied.
+- It is started as `python3 -I -B`, in the copy, on the day Brain counted its own numbers, with nothing of Brain's in its environment, for
+  two minutes and one megabyte of answer at the most. What it prints itself goes nowhere.
+- **Two layers keep it in the copy,** and the test tries each without the other (`test/models/brain2/program_lock_test.rb`):
+  1. **The system's own lock,** which holds whatever the program calls, a library in C included.
+     - **macOS:** `sandbox-exec`. It writes in the copy alone (and `/dev/null`), and nothing outside changes: no content, name, mode or
+       time. No network, no other process or program, no signal, and no asking a service of the system to act for it.
+     - **Linux:** Landlock and a seccomp filter, taken by the script before any of Brain 2's code is loaded. The first allows writing,
+       making, renaming and removing in the copy alone; the second refuses the network, processes, programs and signals, and every change
+       of a mode, an owner, a time or an attribute, in the copy too. It needs a kernel with Landlock (5.13 on, and turned on), on x86-64
+       or ARM64.
+     - **Neither:** the script tries the lock before it loads anything. When a file beside the copy can be made, or the system has no
+       lock, nothing of Brain 2 runs, and the report says that and why.
+  2. **A guard in Python,** which refuses the same by the calls Python announces, and by the ones it does not that are known: a name told
+     from an open folder (`dir_fd`), `ATTACH`, a pipe or a node, a program started with descriptors. A library in C is past it.
+
+  Neither stops it from reading what his account can read; nothing it reads can leave, but for the answer, which holds codes and numbers.
+- **His folder is looked at again after it ran:** the names, sizes, times and modes of his documents, the history, the plan, the
+  configuration, `brainlib/` and `config/.env`, which is not opened. "A pasta não foi alterada" is said only when they are the same. When
+  they are not, whoever changed them, the report's first sentence says so, in red, and the copy stays. What Brain 2 writes for itself
+  (logs, locks, its screens) and what the system hides there may change meanwhile, since his may be running.
+- **With no numbers the import ends well all the same,** and the report says why: no Python from 3.11 to 3.14, a folder with only the data,
+  a system that cannot hold the program, an error, too long, an answer Brain does not understand, a folder that changed meanwhile, a
+  full disk. The first sentence then says that the goals were not compared, and is never "Tudo bate" nor green.
+- **The copy goes as soon as the import matches,** which is what the first sentence says, with something left out or not. When it does
+  not match it stays, and the report says where it is, with one button that deletes it: his act, on record, with no way back. One a cut left goes within minutes, or at the next start, and so does
+  the kept one when the extension is turned off, since the page that offers it is gone. A program that outlived its time keeps its copy
+  locked until it ends. A link in place of the folder of the copies is never followed.
 
 The report never leaves the machine and never goes into the repository. `bin/rails import:check <folder>` imports
 into a fresh SQLite database with its own file store, in a folder of its own under `BRAIN_IMPORT_CHECK_DIR` (or the

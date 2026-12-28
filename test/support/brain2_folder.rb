@@ -2,7 +2,8 @@ require "json"
 require "pathname"
 
 # Fictional Brain 2 folders, the bakery's (A-07), written where a test says: from ledger lines, or a whole small one. Run as a
-# program, it writes the whole one for a live scenario: `ruby test/support/brain2_folder.rb <folder that is not there yet>`, with `--keys` for made-up keys too.
+# program, it writes the whole one for a live scenario: `ruby test/support/brain2_folder.rb <folder that is not there yet>`, with `--keys` for made-up keys too, and
+# `--goals` for a stand-in of Brain 2's program that counts one goal otherwise.
 module Brain2Folder
   extend self
 
@@ -109,5 +110,9 @@ if $PROGRAM_NAME == __FILE__
   abort "#{folder} is there already" if File.exist?(folder)
   written = Brain2Folder.write_bakery(File.expand_path(folder))
   Brain2Folder.add_keys(written) if ARGV.include?("--keys")
+  if ARGV.include?("--goals")
+    require_relative "brain2_program"
+    Brain2Program.write_program(written, goals: { "GOAL-1" => [ 40, "atencao" ] })
+  end
   puts written
 end

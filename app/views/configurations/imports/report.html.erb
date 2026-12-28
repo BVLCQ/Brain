@@ -6,17 +6,23 @@
 
 <%= render "configurations/imports/replaced", told: @replacing %>
 
-<% if @run && @report.nil? %>
-  <% note = if @run.interrupted? then t(".interrupted")
+<%# While Brain 2's numbers are on their way there is no verdict yet; once that stopped, what came is told without them. %>
+<% comparing = @report&.comparing? %>
+<% on_its_way = comparing && @run.active? && !@run.interrupted? %>
+<% if @run && (@report.nil? || comparing) %>
+  <% note = if on_its_way then t(".comparing")
+     elsif comparing then t(".comparing_stopped")
+     elsif @run.interrupted? then t(".interrupted")
      elsif @run.active? then t(".running")
      else t(".stopped")
      end %>
-  <%= render "runs/run", run: @run, note: %>
+  <%# The report below has a control on `c`. %>
+  <%= render "runs/run", run: @run, note:, resume_key: comparing ? "t" : "c" %>
 <% end %>
 
-<% if @report %>
-  <%= render "configurations/imports/report", report: @report, again: @replacing.available? %>
-<% elsif @run.nil? && !@replacing.import? %>
+<% if @report && !on_its_way %>
+  <%= render "configurations/imports/report", report: @report, copy: @copy, again: @replacing.available? %>
+<% elsif @report.nil? && @run.nil? && !@replacing.import? %>
   <section class="card border border-base-300 bg-base-100" aria-labelledby="import-none" data-import-none>
     <div class="card-body gap-2">
       <h2 id="import-none" class="font-semibold"><%= t(".none") %></h2>

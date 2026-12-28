@@ -139,6 +139,8 @@ module HealthMachine
       Health::Checks.machine = @health_machine = FakeHealthMachine.new
       Harness.machine = @harness_machine = FakeHarnessMachine.new
       Memory::Runtime.machine = RefusingRuntimeMachine.new
+      # An import runs this computer's Python only where a test hands it one (Brain2Program).
+      Brain2::Import::Comparison.pythons = []
       scratch = @health_machine.data_dir
       Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => scratch.to_s }, home: scratch) }
       # Native local extensions (spec/11 §8) live in the same scratch folder, and a restart Brain asks for is counted.

@@ -374,6 +374,7 @@ pt-BR:
         steps:
           room: "Ver se este Brain está vazio e se há espaço"
           bring: "Trazer e conferir"
+          compare: "Comparar os objetivos com os números do Brain 2"
   configurations:
     imports:
       tabs:
@@ -426,6 +427,8 @@ pt-BR:
         purpose: "O que havia no Brain 2 e o que chegou aqui. Nunca sai deste computador."
         running: "Tudo entra de uma vez, no fim. Enquanto isso o Brain não consegue gravar outra coisa. Pode sair desta tela: a importação continua sozinha."
         interrupted: "O Brain parou no meio da importação. Nada entrou, e o Brain 2 não foi alterado. Continuar começa de novo do zero."
+        comparing: "Tudo já entrou. Falta comparar os números dos objetivos com os do Brain 2, o que leva até dois minutos."
+        comparing_stopped: "A comparação dos objetivos com o Brain 2 parou no meio. O que veio está inteiro aqui, e o relatório está abaixo."
         stopped: "Nada entrou neste Brain. Para escolher a pasta de novo, abra a parte Origem."
         none: "Ainda não rodou"
         none_note: "O relatório aparece depois da importação. Comece pela parte Origem."
@@ -435,12 +438,18 @@ pt-BR:
         closed: "Algumas coisas ficaram desligadas depois da troca. Em Backup está a lista, com o caminho para ligar cada uma."
         backup: "Abrir Backup"
       report_body:
-        verdicts:
+        altered: "A pasta do Brain 2 mudou enquanto o programa dele rodava na cópia. Confira essa pasta antes de guardá-la ou apagá-la."
+        outcomes:
           match: "Tudo bate: %{here} de %{read} eventos e todos os registros comparados."
+          uncompared: "Os registros batem: %{here} de %{read} eventos."
           left:
             one: "Os registros batem; 1 coisa ficou de fora ou mudou."
             other: "Os registros batem; %{count} coisas ficaram de fora ou mudaram."
           differs: "Algo não bate: chegaram %{here} de %{read} eventos. Abra as partes marcadas com “diferente”."
+          goals:
+            one: "Os registros batem, mas 1 objetivo tem números diferentes nos dois Brains. Abra Objetivos."
+            other: "Os registros batem, mas %{count} objetivos têm números diferentes nos dois Brains. Abra Objetivos."
+        goals_uncompared: "Os objetivos não foram comparados com os do Brain 2: o motivo está em Objetivos."
         warnings:
           zero: "Nenhum aviso."
           one: "1 aviso: veja em Registros e em Arquivos."
@@ -463,7 +472,29 @@ pt-BR:
         goal: "Objetivo"
         progress: "Progresso"
         health: "Saúde"
-        goals_note: "São os números deste Brain. O Brain 2 pode mostrar outros, porque contava de outro jeito."
+        goals_note: "Os números do Brain 2 são do próprio programa dele, que rodou numa cópia temporária da pasta."
+        untouched: "A pasta não foi alterada."
+        goal_numbers: "%{progress} · %{health}"
+        not_compared: "sem comparação"
+        uncompared:
+          no_python: "Estes são os números deste Brain. Para mostrar os do Brain 2 falta o Python (3.11 a 3.14) neste computador. O resto da importação não depende dele."
+          no_lock: "Estes são os números deste Brain. O programa do Brain 2 não rodou: este computador não tem como garantir que ele não mexa em nada fora da cópia temporária."
+          no_program: "Estes são os números deste Brain. A pasta só tem os dados do Brain 2, sem o programa que calcula os números dele."
+          changed: "Estes são os números deste Brain. Os do Brain 2 não entraram porque a pasta dele mudou, ou não deu mais para ler, depois da importação."
+          disk: "Estes são os números deste Brain. Os do Brain 2 não entraram porque o disco encheu, ou não deixou gravar a cópia temporária."
+          failed: "Estes são os números deste Brain. O programa do Brain 2 parou com um erro antes de dizer os dele."
+          slow: "Estes são os números deste Brain. O programa do Brain 2 demorou demais para dizer os dele, e o Brain o parou."
+          unreadable: "Estes são os números deste Brain. O programa do Brain 2 respondeu algo que o Brain não entende."
+          never: "Estes são os números deste Brain. Nesta importação eles não foram comparados com os do Brain 2."
+        copy:
+          title: "Cópia temporária do Brain 2"
+          why: "O programa do Brain 2 rodou nesta cópia do histórico, do plano e da configuração. Como algo não bate, ela ficou para você conferir. Apagar não muda nada no Brain 2 nem aqui."
+          why_altered: "O programa do Brain 2 rodou nesta cópia, que tem o histórico, o plano e a configuração de antes de ele rodar. Como a pasta do Brain 2 mudou, ela ficou. Só a apague depois de conferir a pasta."
+          delete: "Apagar a cópia"
+          deleted: "Cópia temporária apagada."
+          stayed:
+            one: "1 arquivo da cópia não pôde ser apagado. Veja se outro programa está com ele aberto e tente de novo."
+            other: "%{count} arquivos da cópia não puderam ser apagados. Veja se outro programa está com eles abertos e tente de novo."
         files:
           zero: "Arquivos"
           one: "Arquivos (1 aviso)"

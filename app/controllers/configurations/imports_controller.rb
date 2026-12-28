@@ -32,6 +32,7 @@ class Configurations::ImportsController < Configurations::BaseController
 
   def report
     @report, @run, @replacing = Brain2::Import.report, Brain2::Import.last_run, Backup::Restore::Told.new
+    @copy = Brain2::Import::Copy.kept
   end
 
   private

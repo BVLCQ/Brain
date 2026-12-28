@@ -1,11 +1,12 @@
 require "application_system_test_case"
 require_relative "../support/brain2_folder"
+require_relative "../support/brain2_program"
 require_relative "../support/empty_brain"
 
 # Importar do Brain 2 in a real browser (P9-01b): from Boas-vindas to the report by the keyboard, and the same pages on a phone.
 module ImportSteps
   extend ActiveSupport::Concern
-  include Brain2Folder, EmptyBrain
+  include Brain2Folder, Brain2Program, EmptyBrain
 
   included do
     setup do
@@ -29,6 +30,18 @@ module ImportSteps
       fill_in "Pasta do Brain 2", with: @folder.to_s
       press :control, :enter
       assert_selector "dialog[open] [data-gate-preview]", text: "9 eventos no histórico.", wait: AxeAssertions::SETTLE_WAIT
+    end
+
+    # A report whose goals differ from Brain 2's own, one of them on its side alone (P9-01d).
+    def import_with_other_goals
+      acting_as(:owner) { Extension.turn_on("brain2_import") }
+      write_program(@folder, goals: { "GOAL-1" => [ 100, "em-risco" ], "GOAL-7" => [ nil, "concluido" ] })
+      hand_python
+      looked = acting_as(:owner) { Brain2::Import.look(@folder.to_s).symbolize_keys }
+      acting_as(:owner) { Brain2::Import.start(**looked) }.then { Run.find(it.id).execute_now }
+      visit "/configuracoes/instancia/importar/relatorio"
+      assert_selector "[data-import-verdict=differs]", text: "2 objetivos têm números diferentes"
+      assert_selector "[data-import-part=goals][open]", text: "100% · em risco"
     end
 
     # Each part has a summary to press; what is looked at here is what they hold, whatever toast is over the last of them.
@@ -89,6 +102,24 @@ class ImportSystemTest < ApplicationSystemTestCase
   end
 end
 
+class ImportGoalsSystemTest < ApplicationSystemTestCase
+  include ImportSteps
+
+  test "shows the goals that differ from Brain 2's own, and deletes the copy by the keyboard" do
+    import_with_other_goals
+    assert_no_axe_violations
+    path = Brain2::Import::Copy.kept.path
+    assert_selector "[data-import-copy]", text: path.to_s
+
+    find("main h1").click
+    until_answered { press "x" }
+    assert_text "Cópia temporária apagada."
+    assert_no_selector "[data-import-copy]"
+    assert_not_predicate path, :exist?
+    assert_no_axe_violations
+  end
+end
+
 class ImportKeysSystemTest < ApplicationSystemTestCase
   include ImportSteps
 
@@ -134,6 +165,17 @@ class ImportOnAPhoneTest < MobileSystemTestCase
     fill_in "Pasta do Brain 2", with: @folder.to_s
     click_button "Ver as chaves"
     assert_selector "[data-import-keys-none]"
+    assert_fits
+  end
+
+  test "fits a phone with goals that differ, and deletes the copy there" do
+    import_with_other_goals
+    assert_fits
+    unfold
+    assert_fits
+    at_phone_widths { assert_fits }
+    until_answered { click_button "Apagar a cópia" }
+    assert_no_selector "[data-import-copy]"
     assert_fits
   end
 

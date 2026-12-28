@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - app/models/import/**
+      - app/models/brain2/**
+      - extensions/brain2_import/**
       - test/import/**
       - .forgejo/workflows/import.yml
       - Gemfile.lock
@@ -16,6 +18,8 @@ on:
     branches: [main]
     paths:
       - app/models/import/**
+      - app/models/brain2/**
+      - extensions/brain2_import/**
       - test/import/**
       - .forgejo/workflows/import.yml
       - Gemfile.lock

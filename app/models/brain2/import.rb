@@ -68,6 +68,7 @@ class Brain2::Import
       Run.define KIND, as: :owner_act, in_person: true, alone: ->(_arguments, but) { Brain2::Import.busy(but:) } do
         step(:room, idempotent: true) { |run| Brain2::Import.new(run).make_sure }
         step(:bring, idempotent: true) { |run| Brain2::Import.new(run).bring }
+        step(:compare, idempotent: true) { |run| Brain2::Import.new(run).compare }
       end
     end
 
@@ -75,8 +76,15 @@ class Brain2::Import
 
     # The report of the import this Brain was made from, or nil. It is on the import's own run, which no command answers.
     def report
-      run = Run.where(kind: KIND).where("json_extract(arguments, '$.report') IS NOT NULL").order(id: :desc).first
-      Report.new(run.arguments["report"], at: run.updated_at) if run
+      imported_run&.then { Report.new(it.arguments["report"], at: it.updated_at, ended: it.finished?) }
+    end
+
+    # "Apagar a cópia", his act (Q-111 A): on record first, since a file deleted does not come back. Answers how many stayed.
+    def delete_copy
+      copy = Copy.kept or return 0
+
+      imported_run.record_copy_deletion
+      copy.delete
     end
 
     # When the import this Brain was made from ended, in words, or nil when that was before `moment` or never. What went out until then,
@@ -86,9 +94,11 @@ class Brain2::Import
       at.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M") if at && (moment.nil? || at >= moment)
     end
 
-    # Takes away the files of an import a crash cut, which no record names: when a worker starts, and before one begins again.
+    # Takes away what an import a crash cut left: the files no record names, and the copy no report keeps. When a worker starts, and
+    # before one begins again.
     def sweep
       Journal.all.each { it.sweep unless it.held? }
+      Copy.sweep
     end
 
     # Which field of a record does not fit, in his words, or nil.
@@ -109,6 +119,7 @@ class Brain2::Import
     def room_for(bytes) = (bytes * 1.1).ceil + 50.megabytes
 
     private
+      def imported_run = Run.where(kind: KIND).where("json_extract(arguments, '$.report') IS NOT NULL").order(id: :desc).first
       def entry = (Brain::Extensions.slots(:instance_import).first unless Demo.for_show?)
 
       def size(bytes) = ActiveSupport::NumberHelper.number_to_human_size(bytes, precision: 2)
@@ -139,6 +150,21 @@ class Brain2::Import
           @run.record_import(Report.of(result, folder: File.basename(@run.arguments["folder"])))
         end
       end
+    end
+    nil
+  end
+
+  # Beside Brain's, the goals' numbers as Brain 2 works them out (Q-111 A). His records are here already, whatever comes of this. The
+  # copy it runs on stays only when the import does not match, or his folder changed meanwhile.
+  def compare
+    report = @run.reload.arguments["report"]
+    return if report.key?("brain2")
+
+    copy = Copy.make
+    Comparison.new(copy, folder: @run.arguments["folder"], fingerprint: @run.arguments["fingerprint"], day: report["day"]).call do |told|
+      stays = Report.new(report.merge("brain2" => told), at: nil).verdict.in?(%w[ differs altered ])
+      @run.record_import(report.merge("brain2" => told, "copy" => (copy.name if stays)))
+      stays
     end
     nil
   end

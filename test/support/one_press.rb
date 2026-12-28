@@ -11,6 +11,7 @@ module OnePress
     "command_probes/index" => "development only", "styleguides/sections/_dialogo" => "development only", "styleguides/sections/_job" => "development only",
     "configurations/developer_modes/_native" => "a folder of the owner's own: DeveloperModeTest puts its error through it",
     "configurations/health/_native_actions" => "beside a finding whose error HealthPagesTest reads",
+    "configurations/imports/_copy" => "only while an import kept its copy: it has Brain's words and the address of Brain's own folder (ImportGoalsPagesTest)",
     "documents/_drop_report" => "every press of it is a Desfazer",
     "layouts/_demo_band" => "only in the demo, where nothing is his; it has Brain's words alone (SetupDemoTest)",
     "gates/_dialog" => "each line of every gate is a Gate::Line (GateLinesTest); GatesTest puts hostile texts through it",

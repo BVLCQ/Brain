@@ -1,10 +1,11 @@
 require "test_helper"
 require "support/importing"
+require "support/brain2_program"
 
 # An import into a Brain that has records (P9-01c, spec/09 §3): another Brain is made beside, takes this one's place by the restore's own
 # switch, and this one is kept whole, to go back to.
 class Backup::Restore::FromImportTest < ActiveSupport::TestCase
-  include Importing
+  include Importing, Brain2Program
 
   IMPORTED = [ "Mandar a lista de insumos", "Pedir orçamento do forno" ]
 
@@ -47,6 +48,21 @@ class Backup::Restore::FromImportTest < ActiveSupport::TestCase
     assert_equal 2, Backup::Restore.kept.size
     assert_includes titles(Backup::Restore.kept.find { it.name != first.name }.folder), "do primeiro importado"
     assert_equal "hoje", brain(first.folder).first
+  end
+
+  # The folder it is made in loses all but its database and files at the switch.
+  test "the copy of a Brain 2 that does not match is where the new Brain finds it, and the Brain of before takes it away if it comes back" do
+    hand_python
+    write_program(@brain2, goals: {})
+    assert_equal "succeeded", import_over["status"], Backup::Restore.job.read.inspect
+    first_start
+
+    copy = data.join(Brain2::Import::Copy::PLACE).children.sole
+    assert_equal [ [ copy.basename.to_s, 1 ] ], rows_of("SELECT json_extract(arguments, '$.report.copy'), json_array_length(arguments, '$.report.goals') FROM runs WHERE kind = 'brain2_import'")
+    assert_predicate copy.join("instance/vault/PLANNING/goals.md"), :file?
+
+    Backup::TickJob.perform_now
+    assert_not_predicate copy, :exist?, "this process has the rows of the Brain of before, whose report names none"
   end
 
   test "stops with nothing changed, in the importer's own words, when his folder or the import does not hold" do
