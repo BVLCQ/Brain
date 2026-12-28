@@ -11,11 +11,13 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
 
   PUBLIC_API = %w[ Brain Extensions ]
   ESCAPES = %i[ const_get constantize safe_constantize send __send__ instance_variable_get instance_variable_set eval
-    instance_eval class_eval module_eval ]
+    instance_eval class_eval module_eval binding method instance_method ]
   REFLECTION = %w[ ObjectSpace ]
   # Public methods of Brain::Extensions only the Core calls: an extension acting as another would pass that one's
   # exports and ownership checks under its name (P1-17, spec/11 §5.4).
-  CORE_ONLY = %i[ acting_as ]
+  CORE_ONLY = %i[ acting_as serving speaking_for command_caller authorize_write load_official registry= ]
+  # SQL of its own would read and write any table past the one writer (R5).
+  SQL = %i[ connection lease_connection with_connection connection_pool execute exec_query select_all find_by_sql ]
 
   test "finds no private reference in the official extensions" do
     offences = offences_under(OFFICIAL)
@@ -70,6 +72,8 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
       "class Spy < ApplicationRecord; end", "include Eventable", "Codes.parse(code)", "IdSequence.next_code(\"BATCH\")",
       "belongs_to :owner, class_name: \"Person\"", "\"Task\".constantize", "Object.const_get(:Task)", "task.send(:refuse)",
       "task.instance_variable_get(:@status)", "Task.class_eval { }", "ObjectSpace.each_object(Class)",
+      "Object::Task.first", "ActiveRecord::Base.connection", "Batch.connection.select_all(sql)", "Batch.find_by_sql(sql)", "Task.method(:new)", "binding.local_variables",
+      "Brain::Extensions.serving(command) { }", "Brain::Extensions.registry = other", "Brain::Extensions.speaking_for(model) { }",
       "Other::Thing.new", "Current.presence", "Brain::Extensions.acting_as(\"opportunities\") { }"
     ].each { |code| assert_equal 1, offences_in(code, own: "Batches", others: %w[ Other ]).size, code }
   end
@@ -164,7 +168,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
       end
 
       def visit_call_node(node)
-        if ESCAPES.include?(node.name) || CORE_ONLY.include?(node.name)
+        if (ESCAPES + CORE_ONLY + SQL).include?(node.name)
           offences << node.location.start_line
         elsif (name = class_name_argument(node))
           check node, name.split("::")
@@ -178,7 +182,9 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
           offences << node.location.start_line if private?(path)
         end
 
+        # `Object::Task` is `Task`.
         def private?(path)
+          path = path.drop_while { it == "Object" }
           if path.first == PUBLIC_API.first
             path.first(2) != PUBLIC_API
           else
