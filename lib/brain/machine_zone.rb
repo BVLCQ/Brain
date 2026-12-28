@@ -11,7 +11,7 @@ module Brain
 
     def zone
       ActiveSupport::TimeZone[name_from_env] || ActiveSupport::TimeZone[name_from_localtime] ||
-        ActiveSupport::TimeZone[Time.now.utc_offset] || ActiveSupport::TimeZone["UTC"]
+        zone_from_offset || ActiveSupport::TimeZone["UTC"]
     end
 
     private
@@ -23,6 +23,12 @@ module Brain
         File.readlink("/etc/localtime")[%r{zoneinfo/(.+)\z}, 1].to_s
       rescue SystemCallError
         ""
+      end
+
+      # The first of Rails' zones with no offset is Casablanca, whose rules are its own: a clock at zero is UTC's.
+      def zone_from_offset
+        offset = Time.now.utc_offset
+        ActiveSupport::TimeZone[offset] unless offset.zero?
       end
   end
 end
