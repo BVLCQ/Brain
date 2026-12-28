@@ -124,7 +124,7 @@ class MemoryScreenTest < ApplicationSystemTestCase
 
     assert_selector "turbo-frame#memory_recall_test [data-recall-none]"
     assert_text "Não consta."
-    assert_text "Nada nos registros nem nos bancos responde a isso, e o Brain não inventa."
+    assert_text "Os documentos de referência não foram consultados"
 
     Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory",
       title: "SRC-0901", content: "heitor-demo conferiu o forno a lenha às 5h") ], bank: "memory")

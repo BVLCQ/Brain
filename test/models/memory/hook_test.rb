@@ -156,7 +156,7 @@ class Memory::HookTest < ActiveSupport::TestCase
     assert_error_reported(Brain::Extensions::MemoryProvider::Unavailable) do
       recall = Memory::Hook.recall("quais os prazos do Caio-demo?")
     end
-    assert_equal [ "answered", "unavailable", "unavailable" ], recall.legs.values_at("record", "memory", "knowledge")
+    assert_equal [ "answered", "unavailable", "unconfirmed" ], recall.legs.values_at("record", "memory", "knowledge")
 
     frame = Memory::Hook.frame(recall)
 

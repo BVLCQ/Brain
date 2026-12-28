@@ -1,0 +1,84 @@
+{
+  "name": "P5-10j",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \"hindsight\") { it.version = \"1.0.0\" }.update!(enabled: true); Original.find_by!(code: \"SRC-0002\").update_columns(reference: true)'. The demo marks no document as reference, and with none the answer says nothing of them. No memory server is needed: with none the memory leg brings nothing, which is what the knowledge leg waits for (P5-10j). Run bin/rails demo:reset after, before any other scenario.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "qual é a senha do wifi?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-recall-none]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Os documentos de referência não foram consultados"
+    },
+    {
+      "screenshot": "P5-10j-lembrar-nao-consta"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "quais os prazos do Caio-demo?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-recall-parts] [data-leg=knowledge]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Não consultados: a memória não trouxe resposta"
+    },
+    {
+      "screenshot": "P5-10j-lembrar-so-registros"
+    },
+    {
+      "goto": "/perguntas/nova"
+    },
+    {
+      "wait_for": "main [name=question]"
+    },
+    {
+      "fill": {
+        "selector": "main [name=question]",
+        "value": "qual é a senha do wifi?"
+      }
+    },
+    {
+      "click": "main button:has-text('Perguntar')"
+    },
+    {
+      "wait_for": "main [data-answer=none]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "peça pelo documento"
+    },
+    {
+      "screenshot": "P5-10j-perguntar-nao-consta"
+    }
+  ]
+}

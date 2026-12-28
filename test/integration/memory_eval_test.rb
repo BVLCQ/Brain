@@ -12,6 +12,13 @@ class MemoryEvalTest < ActiveSupport::TestCase
   # and the playbook once for each question. It is a ceiling: lower it when recall gets better.
   WRONG_CITATIONS = 31
 
+  # The same for the 12 that nothing answers: 17 of the memory bank, and the playbook for each of the 8 it does not abstain on.
+  UNANSWERED_CITATIONS = 25
+
+  # The questions nothing answers that recall says "Não consta" to. All those of the 12 for which the memory bank has nothing at
+  # the cut or above. It is a floor: add to it when recall gets better.
+  ABSTAINED = [ "campeonato de futebol", "quem é o veterinário do gato do vizinho?", "senha do wifi", "what is the capital of Australia?" ]
+
   setup { extensions(:hindsight).update!(enabled: true) }
 
   test "cites the right document first for every recorded question, and few wrong ones" do
@@ -44,17 +51,24 @@ class MemoryEvalTest < ActiveSupport::TestCase
     end
   end
 
-  # The known gap, not the contract (ADR-0013 item 5): the knowledge search answers any question with what it holds, and gives no
-  # score to cut, so one reference document is enough for recall never to say "Não consta". Red once recall learns to.
-  test "cites the playbook for every question nothing answers, and nothing else for the four the memory bank abstains on" do
+  # The playbook answers none of the 12, and the knowledge search gives it to all of them (P5-10j, ADR-0013 item 5). The other 8 are
+  # the known gap, not the contract: a wrong document of the memory bank is as close to them as a right one is to its question.
+  test "says Não consta to every question the memory bank has nothing for, whatever the knowledge bank holds" do
     remember_the_documents
     score = replaying { MemoryEval.run(unanswerable) { ask(it) } }
 
     report "recorded answers to what nothing answers", score
-    assert_equal [ 12, 0 ], [ score.answers.size, score.abstained ]
-    assert score.answers.all? { it.codes.last == MemoryEval::REFERENCE }
-    assert_equal [ "campeonato de futebol", "quem é o veterinário do gato do vizinho?", "senha do wifi", "what is the capital of Australia?" ],
-      score.answers.select { it.codes.one? }.map { it.question.question }.sort
+    assert_equal 12, score.answers.size
+    assert_empty ABSTAINED - score.answers.select(&:right?).map { it.question.question }, score.misses.map(&:to_s).join("\n")
+    assert_operator score.wrong, :<=, UNANSWERED_CITATIONS, score.misses.map(&:to_s).join("\n")
+  end
+
+  # What the gate stands on: the search answers any question with what it holds.
+  test "finds the playbook for every question in the recorded knowledge search, whether it answers or not" do
+    remember_the_documents
+    found = replaying { gold("recording").map { Hindsight::Provider.recall(it.question, bank: "knowledge", limit: 1).map(&:code) } }
+
+    assert_equal [ [ MemoryEval::REFERENCE ] ] * 25, found
   end
 
   test "gives no score to a knowledge result, reranked or not" do
@@ -104,10 +118,10 @@ class MemoryEvalTest < ActiveSupport::TestCase
 
   test "scores a question with no recording as a failure, never as an answer" do
     remember_the_documents
-    score = replaying { MemoryEval.run([ question("quem afina o piano?") ]) { ask(it) } }
+    score = replaying { MemoryEval.run([ question("quem afina o piano?"), question("quem escreveu o manual do piano?") ]) { ask(it) } }
 
-    assert_equal [ %w[ memory knowledge ] ], score.answers.map(&:failed_legs)
-    assert_equal 1, score.misses.size
+    assert_equal [ %w[ memory ], %w[ memory knowledge ] ], score.answers.map(&:failed_legs)
+    assert_equal 2, score.misses.size
   end
 
   test "scores ranks, wrong citations and abstentions" do

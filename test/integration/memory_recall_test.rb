@@ -85,6 +85,32 @@ class MemoryRecallTest < ActionDispatch::IntegrationTest
     assert_equal [ true ], EgressEntry.where(purpose: "memory.server").order(:id).last(2).map(&:allowed).uniq
   end
 
+  # A question the memory bank has nothing for is not answered with the nearest reference document (P5-10j), the same on every
+  # surface, and each says what was not asked and how to ask it.
+  test "says Não consta on every surface, and how to ask for a document, when only the knowledge bank has something" do
+    memory_server_with("SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
+    asked = "forno a lenha conferido às 5h?"
+
+    body, error = mcp_call("brain_memory", { action: "recall", params: { question: asked } }, token: mcp_token(:read))
+    assert_not error
+    assert_equal [ true, "unconfirmed" ], [ body.dig("data", "none"), body.dig("data", "legs", "knowledge") ]
+    assert_equal I18n.t("memory.recall.unconfirmed"), body["summary"]
+    assert_nil Memory::Hook.frame(Memory::Hook.recall(asked))
+
+    get dev_session_path
+    get settings_memory_recall_test_path, params: { pergunta: asked }
+    assert_select "[data-recall-none]", /#{Regexp.escape I18n.t("conversations.answer.details.unconfirmed")}/
+    post conversations_path, params: { question: asked }
+    follow_redirect!
+    assert_select "[data-answer=none]", /Não consta\..*#{Regexp.escape I18n.t("conversations.answer.details.unconfirmed")}/m
+    assert_equal I18n.t("memory.recall.unconfirmed"), ConversationTurn.last.summary
+    assert_not_requested :post, %r{/knowledge-banks/brain-knowledge/search\z}
+
+    # What the sentence tells him to do.
+    get memory_recall_path(format: :json), params: { question: "o que diz o manual sobre o forno a lenha?" }
+    assert_equal [ "SRC-0905" ], response.parsed_body.dig("data", "parts").map { it["code"] }
+  end
+
   test "sends nothing and lists nothing for a recall or a dossier asked outside the JSON face" do
     memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
     get dev_session_path

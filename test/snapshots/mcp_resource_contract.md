@@ -396,7 +396,7 @@ Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com
 
 ### `brain_memory.recall`
 
-Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.
+Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Os documentos de referência só entram quando a memória também traz resposta, ou quando a pergunta pede um documento («o que diz o manual sobre…»). Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.
 
 - escopo read · leitura · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

@@ -433,8 +433,15 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     get settings_memory_recall_test_path, params: { pergunta: "qual a cor preferida do gato do vizinho?" }
 
     assert_response :success
-    assert_select "[data-recall-none]"
+    assert_select "[data-recall-none]", /Não consta\..*#{Regexp.escape I18n.t("conversations.answer.details.unconfirmed")}/m
     assert_select "[data-recall-parts]", false
+    get settings_memory_recall_test_path(format: :json), params: { pergunta: "qual a cor preferida do gato do vizinho?" }
+    assert_match I18n.t("memory.recall.unconfirmed"), response.parsed_body["summary"]
+
+    Original.where(reference: true).update_all(reference: false)
+    get settings_memory_recall_test_path, params: { pergunta: "qual a cor preferida do gato do vizinho?" }
+    assert_select "[data-recall-none]", /Nada nos registros nem nos bancos responde a isso/
+    Original.where(code: "SRC-0905").update_all(reference: true)
 
     memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
     get settings_memory_recall_test_path, params: { pergunta: "o forno a lenha, as brasas e o que dizer do forno a lenha conferido às 5h?" }

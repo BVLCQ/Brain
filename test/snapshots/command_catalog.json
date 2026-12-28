@@ -2598,7 +2598,7 @@
       "owner": "core",
       "method": "GET",
       "path": "/memoria/recordar",
-      "summary": "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+      "summary": "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Os documentos de referência só entram quando a memória também traz resposta, ou quando a pergunta pede um documento («o que diz o manual sobre…»). Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
       "kind": "read",
       "gate": "none",
       "requires": "read",

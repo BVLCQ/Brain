@@ -43,6 +43,13 @@ class Memory::Question
     "cita\\p{Word}*"
   ].join("|") + ")\\b|\"[^\"]{6,}\"", Regexp::IGNORECASE)
 
+  # The documents the knowledge bank holds (spec/05 §2), as a question asks for one, folded: "o que diz o manual do forno?". "A guia"
+  # is a tax form, where "o guia" and "la guía" are a guide.
+  DOCUMENT = /(?<!\ba |\bda |\bna |\bas |\bdas |\bnas |\buma )\bguias?\b(?!-)|\b(?:documentos?|manua(?:ls?|is|les)|playbooks?|livros?|libros?|documents?|guides?|books?|handbooks?)\b(?!-)/
+
+  # A question of state asks for a document only when it says the answer is in one: "o que diz o manual sobre o prazo?".
+  SAID_IN = /\b(?:diz(?:em)?|dicen?|says?|segundo|conforme|segun|no|nos|en|in)\s+(?:(?:os?|as?|el|los|las?|the)\s+)?(?:#{DOCUMENT})/
+
   # A code in any form, current or legacy (A-0146, D-3, G1, P3.2); Codes reads it.
   CODE_TOKEN = /\b([A-Za-z]{1,8})(-?)(\d+(?:\.\d+)?)\b/
 
@@ -74,7 +81,7 @@ class Memory::Question
 
   def initialize(text)
     @text = text.to_s
-    @codes, @people, @why = [], [], nil
+    @codes, @people, @why, @document = [], [], nil, false
     classify
   end
 
@@ -133,8 +140,13 @@ class Memory::Question
     LITERAL.match?(text)
   end
 
+  # Whether it asks for a document, which is when the knowledge bank is asked though the memory bank said nothing.
+  def document? = @document
+
   private
     def classify
+      @document = DOCUMENT.match?(folded) && (!state? || SAID_IN.match?(folded))
+
       if (@codes = existing(named_codes)).any?
         @why = :code
       elsif state?

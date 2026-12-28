@@ -298,7 +298,8 @@ The **failure causes** each have a plain message and an action:
 ```
 question ─► Router ─┬─ record leg (database: codes, deadlines, state)             always
                     ├─ memory leg  (bank "brain")                                 if memory is on
-                    └─ knowledge leg (bank "brain-knowledge")                     if memory is on
+                    └─ knowledge leg (bank "brain-knowledge")                     if memory is on, and the memory leg
+                                                                                  answered or a document is asked for
 results ─► rank per leg (decay, provenance) ─► concatenate in that order ─► dedupe ─► cap
 ```
 
@@ -344,9 +345,14 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     to 12 questions nothing answers up to 0.450, so no cut tells them all apart: 0.40 keeps the 13 right ones, and the memory
     leg answers nothing to 4 of the 12. A leg whose results carry no score (the knowledge bank's search, reranked or not)
     keeps the server's order, its only measure of relevance: the ranking marks its results but never sorts them by date.
-    Such a leg cannot abstain: it answers any question with what it holds, so with one reference document in the knowledge
-    bank recall says "Não consta" to none of the 12, a known gap
-    ([ADR-0013](../adr/0013-the-readings-of-routed-recall.md) items 1 and 5, and its amendment). A result whose code names no standing
+    Such a leg cannot abstain: it answers any question with what it holds.
+  - **When the knowledge bank is asked** (P5-10j, K-04): only when the memory leg answered, or when the question asks for a document
+    ("o que diz o manual sobre…": documento, manual, guia, playbook, livro, in the three languages; in a question of state, only when
+    the answer is said to be in it). Otherwise the leg is `unconfirmed`: nothing is sent, and the answer says that the reference documents were
+    not looked at and how to ask for one. With no reference document in Brain it is `empty`. So recall says "Não consta" to the 4
+    of the 12 that the memory leg abstains on. To the other 8 it still cites a wrong document, and a question that asks for
+    a document gets the nearest one: both are known gaps
+    ([ADR-0013](../adr/0013-the-readings-of-routed-recall.md) items 1 and 5, and its amendments). A result whose code names no standing
     record (a stale document, a discarded original) is never cited.
   - **Labels from the truth** (`Memory::Source`): a bank result's label, date and supersession come from the record
     its code names (an original's artifact, a decision, a win), not from the bank, whose date is when Brain sent it.
@@ -362,7 +368,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     covers a cold embedding model within the ~2 s Brain 2's hook took. The recall hook (§5) passes shorter ones. A leg
     out of time is reported and skipped.
   - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `held` (§3: the server would send the question to a provider the owner no longer chooses), `another` (§3: the server still has another Brain's documents), `untold` (§3: nobody can tell whose they are), `unavailable` (failed or out
-    of time) or `skipped` (not asked). The record leg may be `unread`: the question took longer to read than `Regexp.timeout` allows. The
+    of time), `skipped` (not asked: the records answer, or the answer is full) or `unconfirmed` (the knowledge leg alone, above). The record leg may be `unread`: the question took longer to read than `Regexp.timeout` allows. The
     other legs still answer, and with nothing in them the answer says that the records could not be read, never "Não consta" (#368).
 - **Commands** (spec/03 `brain_memory`): `memory.recall` (`GET /memoria/recordar?question=`) and `memory.dossier`
   (`GET /memoria/dossie?ref=`), reads for every presence. A token's read writes nothing, except the egress register's
@@ -560,7 +566,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - **Eval** (P5-10d, P5-10i): a gold set of questions about the bakery, each with the codes that answer it, or none for "Não
   consta", scored deterministically (hit@1, hit@3, MRR, wrong citations, abstentions) in CI. P0-05's 13 questions and 12 that
   nothing answers are scored on answers recorded live, both banks asked; the questions about the records need no recording
-  and are asked with no memory bank. Every answerable question must cite the right document first, at any age of the documents.
+  and are asked with no memory bank. Every answerable question must cite the right document first, at any age of the documents, and
+  the 4 the memory bank abstains on must get "Não consta".
   It guards Brain's routing, cut and ranking, not the server's or the embedding model's quality: that takes a live run,
   `bin/rails memory:eval`, which asks the same of the Hindsight `bin/memory-dev` started and prints the scores, how close each
   document lands and what each cut would do. It asks no other server (a development port only), refuses one that holds another

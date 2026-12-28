@@ -9,9 +9,9 @@
   <% if @recall.nil? %>
     <%# No question yet: the card rests, and no answer is drawn. %>
   <% elsif @recall.none? %>
-    <div class="mt-2 rounded-box border border-base-300 bg-base-100 p-3" data-recall-<%= @recall.unread? ? "unread" : "none" %>>
-      <p class="font-semibold"><%= @recall.unread? ? t("conversations.answer.unread") : t(".none") %></p>
-      <p class="text-sm text-muted"><%= @recall.unread? ? t("conversations.answer.unread_detail") : t(".none_detail") %></p>
+    <div class="mt-2 rounded-box border border-base-300 bg-base-100 p-3" data-recall-<%= @recall.no_answer == "unread" ? "unread" : "none" %>>
+      <p class="font-semibold"><%= t("conversations.answer.#{@recall.no_answer}") %></p>
+      <p class="text-sm text-muted"><%= @recall.no_answer == "none" ? t(".none_detail") : t("conversations.answer.details.#{@recall.no_answer}") %></p>
     </div>
   <% else %>
     <div class="mt-2 flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3" data-recall-parts>

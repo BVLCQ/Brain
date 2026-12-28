@@ -13,6 +13,7 @@ class Memory::RouterTest < ActiveSupport::TestCase
   ROOT = Rails.root.join("test/fixtures/files/extensions")
   Recollection = Brain::Extensions::MemoryProvider::Recollection
   CONTEXT = "quando o forno a lenha foi conferido pela equipe?"
+  MANUAL = "o que diz o manual do forno a lenha?"
 
   setup do
     @official = Brain::Extensions.registry
@@ -79,7 +80,7 @@ class Memory::RouterTest < ActiveSupport::TestCase
     { "knowledge" => %w[ memory ], "memory" => %w[ knowledge ] }.each do |bank, survivors|
       failing = bank
       recall = nil
-      assert_error_reported(RuntimeError) { recall = Memory::Router.new.recall(CONTEXT) }
+      assert_error_reported(RuntimeError) { recall = Memory::Router.new.recall(MANUAL) }
       assert_equal survivors, recall.parts.map(&:leg), bank
       assert_equal "unavailable", recall.legs[bank]
     end
@@ -91,7 +92,7 @@ class Memory::RouterTest < ActiveSupport::TestCase
     recall = nil
     assert_error_reported(Brain::Extensions::MemoryProvider::Unavailable) { recall = Memory::Router.new.recall("quais os prazos do Caio-demo?") }
     assert_equal "TASK-0903", recall.parts.first.code
-    assert_equal [ "answered", "unavailable", "unavailable" ], recall.legs.values_at("record", "memory", "knowledge")
+    assert_equal [ "answered", "unavailable", "unconfirmed" ], recall.legs.values_at("record", "memory", "knowledge")
   end
 
   test "drops an answer that breaks the contract" do
@@ -141,7 +142,7 @@ class Memory::RouterTest < ActiveSupport::TestCase
       bank == "knowledge" ? [ recollection(bank, code: "SRC-0902", excerpt: "planta", score: nil), recollection(bank, code: "SRC-0903", excerpt: "receitas", score: nil) ] : []
     end
 
-    assert_equal [ [ "knowledge", "SRC-0902" ] ], Memory::Router.new.recall(CONTEXT, limit: 1).parts.map { [ it.leg, it.code ] }
+    assert_equal [ [ "knowledge", "SRC-0902" ] ], Memory::Router.new.recall(MANUAL, limit: 1).parts.map { [ it.leg, it.code ] }
   end
 
   test "says Não consta when nothing passes the threshold" do
@@ -149,7 +150,7 @@ class Memory::RouterTest < ActiveSupport::TestCase
 
     recall = Memory::Router.new.recall(CONTEXT)
     assert recall.none?
-    assert_equal [ "empty", "empty", "empty" ], recall.legs.values_at("record", "memory", "knowledge")
+    assert_equal [ "empty", "empty", "unconfirmed" ], recall.legs.values_at("record", "memory", "knowledge")
   end
 
   test "gives a literal question at most two excerpts, and any other at most three" do
@@ -235,7 +236,7 @@ class Memory::RouterTest < ActiveSupport::TestCase
     recall = nil
     timeouts = capturing_http_timeouts do
       assert_error_reported(Brain::Extensions::MemoryProvider::Unavailable) do
-        recall = Memory::Router.new(deadlines: { memory: 0.5, knowledge: 0.75 }).recall("forno a lenha conferido?")
+        recall = Memory::Router.new(deadlines: { memory: 0.5, knowledge: 0.75 }).recall("o que diz o manual do forno a lenha?")
       end
     end
 
@@ -246,21 +247,57 @@ class Memory::RouterTest < ActiveSupport::TestCase
     assert timeouts.all? { it[:open_timeout] <= it[:read_timeout] }, timeouts.inspect
   end
 
-  test "cites the nearest documents for an unrelated question a nearest-neighbour server answers: the known gap" do
+  test "asks the knowledge bank only when the memory leg answered, or for a document" do
+    asked = []
+    memory = nil
+    install_provider(enabled: true) { |bank| asked << bank; bank == "memory" ? memory.call : [ recollection(bank, code: "SRC-0905", score: nil) ] }
+
+    nothing = { "no result" => -> { [] }, "one under the cut" => -> { [ recollection("memory", score: Memory::Router::MIN_SCORE - 0.01) ] },
+      "one that names no standing record" => -> { [ recollection("memory", code: "SRC-9999") ] } }
+    nothing.each do |what, answer|
+      memory = answer
+      asked.clear
+      recall = Memory::Router.new.recall(CONTEXT)
+      assert_equal [ true, "empty", "unconfirmed", "unconfirmed" ], [ recall.none?, *recall.legs.values_at("memory", "knowledge"), recall.no_answer ], what
+      assert_equal %w[ memory ], asked, what
+
+      assert_equal [ %w[ SRC-0905 ], "answered" ], Memory::Router.new.recall(MANUAL).then { [ it.parts.map(&:code), it.legs["knowledge"] ] }, what
+    end
+
+    memory = -> { [ recollection("memory") ] }
+    assert_equal %w[ SRC-0901 SRC-0905 ], Memory::Router.new.recall(CONTEXT).parts.map(&:code)
+  end
+
+  test "says nothing of the reference documents when there is none, or it was discarded" do
+    install_provider(enabled: true) { [] }
+
+    [ { status: "descartado", discard_reason: "duplicado" }, { reference: false } ].each do |gone|
+      Original.transaction do
+        Original.where(reference: true).update_all(gone)
+        recall = Memory::Router.new.recall(CONTEXT)
+        assert_equal [ "empty", "none" ], [ recall.legs["knowledge"], recall.no_answer ], gone.inspect
+        raise ActiveRecord::Rollback
+      end
+    end
+    assert_equal "unconfirmed", Memory::Router.new.recall(CONTEXT).no_answer
+  end
+
+  # What stays unsolved (ADR-0013 items 1 and 5): a server of nearest neighbours answers with the nearest there is. A wrong
+  # document recorded at 0.557 passes the 0.40 cut, and the playbook then comes with it; and to a question that asks for a
+  # document, the nearest one is cited whether it answers or not.
+  test "still cites the nearest documents when a wrong one passes the cut, or when a document is asked for: the known gap" do
     Brain::Extensions.registry = @official
     extensions(:hindsight).update!(enabled: true)
     stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new(nearest: true))
-    Hindsight::Provider.store([ document("SRC-0901", "memory", "heitor-demo conferiu o forno a lenha") ], bank: "memory")
     Hindsight::Provider.store([ document("SRC-0905", "knowledge", "forno a lenha: varrer as brasas") ], bank: "knowledge")
 
-    recall = Memory::Router.new.recall("qual a cor preferida do gato do vizinho?")
+    assert Memory::Router.new.recall("qual a cor preferida do gato do vizinho?").none?, "nothing in the memory bank"
+    assert_equal [ "SRC-0905" ], Memory::Router.new.recall("o que diz o manual do gato do vizinho?").parts.map(&:code)
 
-    # The known gap, not the contract (ADR-0013 items 1 and 5; the P5-05 checklist's follow-up): a wrong document
-    # recorded at 0.557 passes the 0.40 cut, and the knowledge search gives no score to cut at all, so both legs cite
-    # their nearest document. When recall learns to abstain on a real server, this turns into "Não consta".
-    assert_equal "empty", recall.legs["record"]
+    Hindsight::Provider.store([ document("SRC-0901", "memory", "heitor-demo conferiu o forno a lenha") ], bank: "memory")
     assert_operator FakeHindsight::NEAREST_FLOOR, :>=, Memory::Router::MIN_SCORE
-    assert_equal [ [ "memory", "SRC-0901" ], [ "knowledge", "SRC-0905" ] ], recall.parts.map { [ it.leg, it.code ] }
+    assert_equal [ [ "memory", "SRC-0901" ], [ "knowledge", "SRC-0905" ] ],
+      Memory::Router.new.recall("qual a cor preferida do gato do vizinho?").parts.map { [ it.leg, it.code ] }
   end
 
   test "answers nothing from the banks when no provider is registered" do

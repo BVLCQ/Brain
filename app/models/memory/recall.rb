@@ -4,12 +4,13 @@
 class Memory::Recall
   LEGS = %w[ record memory knowledge ].freeze
 
-  # How a leg went: it gave parts (`answered`); it ran and nothing in it grounds an answer (`empty`); memory is off or no
+  # How a leg went: it gave parts (`answered`); nothing in it grounds an answer (`empty`); memory is off or no
   # provider is on (`off`); its provider failed or ran out of time (`unavailable`); or it was not asked, as the question
   # was about a record the record leg answered, or the cap was full (`skipped`), or its server is asked nothing
-  # now (`held`, `another`, `untold`: Memory.silence). The record leg alone may be `unread`: the question took too long to read, so the
-  # records were not looked at, and nothing found is no "Não consta".
-  STATES = %w[ answered empty off unavailable skipped unread held another untold ].freeze
+  # now (`held`, `another`, `untold`: Memory.silence). The knowledge leg alone may be `unconfirmed`: it was not asked, as the
+  # memory leg brought nothing and the question asks for no document. The record leg alone may be `unread`: the question took
+  # too long to read, so the records were not looked at, and nothing found is no "Não consta".
+  STATES = %w[ answered empty off unavailable skipped unread held another untold unconfirmed ].freeze
 
   # One part. `on` is the date its fact is as of, when Brain knows it; `status` marks a contradiction the ranking found
   # (`vale`, the standing value, or `supercedado`, with the code of what superseded it).
@@ -24,6 +25,15 @@ class Memory::Recall
     end
   end
 
+  # What an answer with no part says, by its legs: the records were not read (`unread`), the knowledge bank was not asked
+  # (`unconfirmed`), or nothing answers it (`none`). Each is the name of its sentence, on every surface.
+  def self.no_answer(legs)
+    if legs["record"] == "unread" then "unread"
+    elsif legs["knowledge"] == "unconfirmed" then "unconfirmed"
+    else "none"
+    end
+  end
+
   attr_reader :parts, :legs, :question
 
   def initialize(parts:, legs:, question:)
@@ -34,7 +44,7 @@ class Memory::Recall
     parts.empty?
   end
 
-  def unread? = legs["record"] == "unread"
+  def no_answer = self.class.no_answer(legs)
 
   def parts_of(leg)
     parts.select { it.leg == leg }

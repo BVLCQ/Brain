@@ -1,7 +1,8 @@
 # 0013 — The readings of routed recall
 
 **Status:** accepted (interpretation of K-04, I-07, spec/05 §4 and §6, spec/11 §4, P5-05). The owner may overrule any
-item; each names its fallback. **Amended** on 2026-12-28 with what P5-10i measured live (items 1, 5 and 7).
+item; each names its fallback. **Amended** on 2026-12-28 with what P5-10i measured live (items 1, 5 and 7), and with
+P5-10j's rule for the knowledge bank (item 5).
 
 ## Context
 
@@ -153,3 +154,33 @@ get the weight back up:* an original's class is not read from its words, which e
 
 Not measured: a bank of hundreds of documents, where the nearest one to any question lies closer. The nine documents say how the scores
 spread, not where they end.
+
+## Amendment (2026-12-28, P5-10j): item 5, when the knowledge bank may answer
+
+**The knowledge bank is asked only when the memory leg answered, or when the question asks for a document.** Its search brings its
+nearest document to any question and gives no score, so it cannot say by itself that a document answers. "Answered" is after the cut and
+after each code was found to name a standing record. A memory leg that failed or ran out of time did not answer.
+
+- **Not asked is said.** The leg is `unconfirmed`, nothing is sent to the server, and where nothing else answers the words are "Não consta",
+  that the reference documents were not looked at, and how to ask for one ("o que diz o manual sobre…"). The hook says nothing, as
+  always. With no reference document in Brain the leg is `empty`, since there is nothing to say of it.
+- **What asks for a document** is one of the names of what that bank holds (spec/05 §2), in Portuguese, Spanish or English: documento,
+  manual, guia, playbook, livro. "A guia" is a tax form in Portuguese and is not one. In a question of state ("quais documentos estão
+  pendentes?") the word counts only when the answer is said to be in the document ("o que diz o manual sobre o prazo?", "segundo
+  o guia…"). A guide called by its title alone is not recognized.
+
+On P5-10i's recordings, the right document still comes first for all 13 questions. "Não consta" goes from 0 to 4 of the 12 that nothing
+answers, and their wrong citations from 29 to 25. The options measured are in the
+[checklist](../plan/checklists/P5-10.md#p5-10j--recall-that-says-não-consta).
+
+**What stays unsolved:**
+
+- The other 8 of the 12. The memory bank has a wrong document at 0.401 to 0.450 for them, no cut tells those from the right ones (item 1),
+  and the playbook then comes with it. In a bank of hundreds of documents the nearest one lies closer, so the memory leg may abstain
+  less than 4 in 12, and this rule with it.
+- A question that asks for a document gets the nearest one, whether it answers or not.
+- **What the rule costs is not measured.** None of the 25 questions has its answer in the playbook. One that only a guide answers, and that does
+  not name it, now gets "Não consta" when the memory bank has nothing near it. The next recording needs such questions.
+
+*Fallback:* ask the knowledge bank only for a question that asks for a document. It abstains on the same 4 and cites 21 fewer wrong
+documents over the 25 (the playbook, which answers none of them), and no guide answers unless he names one. Or, the other way, ask it always, as before.

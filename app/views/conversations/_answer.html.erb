@@ -6,9 +6,9 @@
 <% if turn.reflection? %>
   <%= render "conversations/reflection", turn:, reading: %>
 <% elsif turn.none? %>
-  <div class="rounded-box border border-base-300 bg-base-100 p-3" data-answer="<%= turn.unread? ? "unread" : "none" %>">
-    <p class="font-semibold"><%= t("conversations.answer.#{turn.unread? ? "unread" : "none"}") %></p>
-    <p class="text-sm text-muted"><%= t("conversations.answer.#{turn.unread? ? "unread" : "none"}_detail") %></p>
+  <div class="rounded-box border border-base-300 bg-base-100 p-3" data-answer="<%= turn.no_answer == "unread" ? "unread" : "none" %>">
+    <p class="font-semibold"><%= t("conversations.answer.#{turn.no_answer}") %></p>
+    <p class="text-sm text-muted"><%= t("conversations.answer.details.#{turn.no_answer}") %></p>
     <% if (silence = turn.leg_state("memory")).in?(%w[ held another ]) %>
       <p class="text-sm text-muted" data-memory-held><%= t("conversations.answer.states.#{silence}") %></p>
     <% end %>

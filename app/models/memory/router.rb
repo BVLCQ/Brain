@@ -6,7 +6,9 @@
 #
 # - **Routing.** A question about a record that the record leg answered, naming no person and not asking for the exact
 #   words, is answered by the records alone: the banks would add nothing. A question shorter than SHORT_QUESTION that
-#   names no person is not sent to the banks either.
+#   names no person is not sent to the banks either. The knowledge bank is asked only when the memory leg answered, or
+#   when the question asks for a document (Memory::Question#document?): its search brings the nearest document to any
+#   question and gives no score, so alone it would answer what nothing answers (ADR-0013 item 5).
 # - **Abstention.** A memory result scoring under MIN_SCORE grounds nothing and is dropped; a leg whose results carry
 #   no score keeps the server's order. A result whose code names no standing record (a stale document, a discarded
 #   original) is never cited. With nothing left in any leg, the answer is "Não consta".
@@ -74,7 +76,8 @@ class Memory::Router
     caps = provider_caps(question, parts, limit)
     provider = Memory.provider(registry: @registry)
     Brain::Extensions::MemoryProvider::BANKS.each do |bank|
-      found, legs[bank] = provider_leg(provider, question, bank, cap: caps[bank], room: limit - parts.size)
+      confirmed = bank == "memory" || legs["memory"] == "answered" || question.document?
+      found, legs[bank] = provider_leg(provider, question, bank, cap: caps[bank], room: limit - parts.size, confirmed:)
       parts += found
     end
 
@@ -103,13 +106,15 @@ class Memory::Router
       end
     end
 
-    def provider_leg(provider, question, bank, cap:, room:)
+    def provider_leg(provider, question, bank, cap:, room:, confirmed:)
       if provider.nil?
         [ [], "off" ]
       elsif cap.nil? || room <= 0
         [ [], "skipped" ]
       elsif (silence = Memory.silence)
         [ [], silence ]
+      elsif !confirmed
+        [ [], reference_documents? ? "unconfirmed" : "empty" ]
       else
         found = ask(provider, question, bank).first([ cap, room ].min)
         [ found, found.any? ? "answered" : "empty" ]
@@ -118,6 +123,9 @@ class Memory::Router
       Rails.error.report(error, handled: true, context: { extension: provider.extension, bank: })
       [ [], "unavailable" ]
     end
+
+    # With none, the knowledge bank holds nothing, and there is nothing to say of it.
+    def reference_documents? = Original.where(reference: true).where.not(status: "descartado").exists?
 
     # One leg: the question, and for a question naming people also the question with their other names (Brain 2's
     # expansion), each a `recall` of the bank within the leg's deadline; then the cut, the records' truth and the rank.

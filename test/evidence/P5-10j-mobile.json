@@ -1,0 +1,84 @@
+{
+  "name": "P5-10j-mobile",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "The same seed as P5-10j.json, on the same demo.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "qual é a senha do wifi?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-recall-none]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Os documentos de referência não foram consultados"
+    },
+    {
+      "screenshot": "P5-10j-mobile-lembrar-nao-consta"
+    },
+    {
+      "fill": {
+        "selector": "turbo-frame#memory_recall_test input[name=pergunta]",
+        "value": "quais os prazos do Caio-demo?"
+      }
+    },
+    {
+      "click": "role=button[name='Testar a recuperação']"
+    },
+    {
+      "wait_for": "turbo-frame#memory_recall_test [data-recall-parts] [data-leg=knowledge]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Não consultados: a memória não trouxe resposta"
+    },
+    {
+      "screenshot": "P5-10j-mobile-lembrar-so-registros"
+    },
+    {
+      "goto": "/perguntas/nova"
+    },
+    {
+      "wait_for": "main [name=question]"
+    },
+    {
+      "fill": {
+        "selector": "main [name=question]",
+        "value": "qual é a senha do wifi?"
+      }
+    },
+    {
+      "click": "main button:has-text('Perguntar')"
+    },
+    {
+      "wait_for": "main [data-answer=none]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "peça pelo documento"
+    },
+    {
+      "screenshot": "P5-10j-mobile-perguntar-nao-consta"
+    }
+  ]
+}

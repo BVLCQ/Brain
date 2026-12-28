@@ -70,6 +70,19 @@ class Memory::QuestionTest < ActiveSupport::TestCase
     assert_not literal.record?
   end
 
+  # When it does, the knowledge bank is asked with nothing in the memory bank to go by (Memory::Router).
+  test "tells a question that asks for a document" do
+    [ "o que diz o manual do forno?", "me mostra o guia de fermentação", "NO PLAYBOOK TEM A HIDRATAÇÃO?", "qual livro fala de levain?", "tem algum documento sobre o fermento?",
+      "¿qué dice la guía de masa madre?", "what does the sourdough guide say?", "e o\u2028manual?" ].each { assert Memory::Question.new(it).document?, it }
+
+    [ "como limpar o forno a lenha?", "senha do wifi", "a massa é feita manualmente?", "o livro-caixa fechou?", "já paguei a guia do INSS?", "", nil ].each { assert_not Memory::Question.new(it).document?, it.inspect }
+  end
+
+  test "takes a document in a question of state for one only when the answer is said to be in it" do
+    [ "o que diz o manual sobre o prazo de validade?", "segundo o guia, qual o prazo da massa?", "¿qué plazo dice el manual?", "no manual, qual o prazo?" ].each { assert Memory::Question.new(it).document?, it }
+    [ "quais documentos estão pendentes?", "quando vence o contrato do manual?", "quando vence a guia do INSS?" ].each { assert_not Memory::Question.new(it).document?, it }
+  end
+
   test "reads a question with line and paragraph separators, and an empty one" do
     assert_equal [ people(:marina_demo) ], Memory::Question.new("o que está atrasado com a\u0085Mari-demo? ").people
     assert_not Memory::Question.new("").record?
