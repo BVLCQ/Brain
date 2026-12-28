@@ -5,45 +5,12 @@
 # nobody was asked to write in it yet, or by his next yes. Once a look saw a text in it, an empty one was emptied by him, and Brain writes nothing back.
 #
 # The Resumo of one that is there changes by a yes of its own (Doors::OnePager::SYNC), once under it, and all its lines or none.
-class Doors::OnePager::Sending
-  RUN = "page_send"
-  # A folder's: neither goes while the other's agent is on his Drive.
-  LOCK = Doors::Folder::Sending::LOCK
+class Doors::OnePager::Sending < Doors::Sending
+  RUN, WORDS = "page_send", "doors.one_pager.sending"
 
   class << self
-    def define
-      Run.define RUN.to_sym, as: :door, alone: ->(_arguments, but) { busy(but:) } do
-        step(:send, idempotent: true) { |run| Doors::OnePager::Sending.new(run).deliver }
-      end
-    end
-
-    def busy(but: nil) = Doors::Folder::Sending.busy(but:)
-
-    # The sends of a door, for one record's one-pager when its code is given.
-    def runs(door, code = nil)
-      sends = Run.where(kind: RUN).where("json_extract(arguments, '$.door') = ?", door)
-      code ? sends.where("json_extract(arguments, '$.payload.code') = ?", code) : sends
-    end
-
-    # The approvals of the sends that ended: nothing more leaves under them.
-    def ended_approvals = Run.where(kind: RUN, status: Run::STATUSES[:succeeded]).select("json_extract(runs.arguments, '$.approval')")
-
     # Whether this Doc is one the door recorded as it created it: only in that one it writes, and only that one goes to the trash.
     def created?(door, doc) = Doors::Attempt.where(kind: Doors::OnePager::KIND).written_there(door, [ doc ]).any?
-
-    def words(key, **) = I18n.t(key, scope: "doors.one_pager.sending", **)
-
-    # His yes to the payload, and the run it starts once this commits. `command` and `params` say whether it still stands.
-    def start(setting, payload:, command:, params:, prov: nil, source: nil)
-      refuse_unready(setting, payload)
-
-      ApplicationRecord.transaction do
-        # The act's own event comes first: his yes in the gate is to it (Gateable).
-        setting.record_page_asked(payload["code"], act: payload["act"], prov:, source:)
-        approval = Approval.grant(setting, payload:, prov:, source:)
-        Run.start(RUN, arguments: { door: setting.door, approval: approval.id, command:, params:, payload: }, prov:, source:)
-      end
-    end
 
     # What would keep it from leaving now, before he is asked for a yes.
     def refuse_unready(setting, payload)
@@ -66,42 +33,20 @@ class Doors::OnePager::Sending
     end
 
     private
-      def refuse(message) = raise(Brain::Error::Validation.new(message, field: "door"))
+      def record_asked(setting, payload, **provenance) = setting.record_page_asked(payload["code"], act: payload["act"], **provenance)
   end
 
-  def initialize(run)
-    @run = run
-    @door, @command, @params, @payload = run.arguments.values_at("door", "command", "params", "payload")
-    @approval = Approval.find(run.arguments.fetch("approval"))
-  end
-
-  def deliver
-    refuse_what_changed
-    Doors::Apart.hold(LOCK) do |lock|
-      @lock = lock
+  private
+    def act
       case @payload["act"]
       when Doors::OnePager::MAKE then make(look)
       when Doors::OnePager::SYNC then sync(look)
       else trash(look)
       end
     end
-  rescue Doors::Apart::Held
-    raise Run::Failure, self.class.busy(but: @run) || words(:at_work)
-  rescue Original::MoveLock::Restoring
-    fail_with :restoring
-  rescue Brain::Error => refused
-    raise Run::Failure, began? ? words(in_doubt) : refused.message
-  end
 
-  private
-    # What he approved leaves while it stands: the command that asked for the yes is asked again. Once an agent was sent to write, the texts of the
-    # Resumo may have moved on: what goes is what he approved.
-    def refuse_what_changed
-      fail_with :later if self.class.runs(@door, @payload["code"]).exists?(id: @run.id.succ..)
-      command = ExtensionCommand.served.find { it.name == @command } || stop(:extension_off)
-      now = command.plan(@params).rests_on
-      stop :changed unless now.slice(*what_stands) == @payload.slice(*what_stands) && (began? || (untold(now).empty? && said(now) == said(@payload)))
-    end
+    # Once an agent was sent to write, the texts of the Resumo may have moved on: what goes is what he approved.
+    def stands?(now) = now.slice(*what_stands) == @payload.slice(*what_stands) && (began? || (untold(now).empty? && said(now) == said(@payload)))
 
     def what_stands
       return %w[ act root folder code name doc ] if syncing?
@@ -118,13 +63,7 @@ class Doors::OnePager::Sending
 
     def making? = @payload["act"] == Doors::OnePager::MAKE
     def syncing? = @payload["act"] == Doors::OnePager::SYNC
-    # Whether this send's agent was already sent to write: from then on nobody may say that nothing went.
-    def began? = [ Doors::OnePager::KIND, Doors::OnePager::TEXT, Doors::OnePager::ROWS ].any? { asked?(it) }
-    def asked?(kind) = EgressEntry.door_runs.exists?(approval: @approval, kind:)
     def in_doubt = making? ? :cut_short : (syncing? ? :rows_unknown : :trash_unknown)
-    def stop(reason) = fail_with(began? ? in_doubt : reason)
-
-    def look = look_again.tap { raise Run::Failure, it.message unless it.ok? }
 
     # By the id it was created under too: Drive's search may not have it yet.
     def look_again
@@ -288,7 +227,4 @@ class Doors::OnePager::Sending
 
     def place_in(seen) = Doors::OnePager.place(seen.report, @payload["doc"])
     def staying(seen) = Doors::OnePager.staying(seen.report, @payload["doc"])
-    def run(**) = Doors::AgentRun.call(@door, payload: @payload, approval: @approval, lock: @lock.to_io, **)
-    def words(...) = self.class.words(...)
-    def fail_with(...) = raise(Run::Failure, words(...))
 end
