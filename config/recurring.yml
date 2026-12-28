@@ -34,6 +34,11 @@ production:
   services_watch:
     class: Services::WatchJob
     schedule: every 5 minutes
+  # Holds the catalog's list of removed extensions, and reads it again when a day has passed (spec/11 §9, R15), so one the computer
+  # slept through is read when it wakes. With no extension on that is not Brain's, it asks nobody anything.
+  extensions_catalog:
+    class: Extension::CatalogJob
+    schedule: every 5 minutes
   # Looks whether the Auto-sync routine is due (spec/07 §5, P4-11a): at each time the owner set on Rotina, or before the
   # day's first shift, once a day; with catch-up on, once when the machine wakes. It starts the round's live job.
   auto_sync_tick:

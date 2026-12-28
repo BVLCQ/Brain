@@ -15,7 +15,7 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
 
   # What each job is given. One that is not here fails the test, until somebody says what it takes, or why it is not run.
   JOBS = {
-    "Extension::NativesJob" => [], "Memory::UsageFoldJob" => [], "Memory::UsageCatchUpJob" => [], "Memory::SyncJob" => [ "sem-pedido" ],
+    "Extension::NativesJob" => [], "Extension::CatalogJob" => [], "Memory::UsageFoldJob" => [], "Memory::UsageCatchUpJob" => [], "Memory::SyncJob" => [ "sem-pedido" ],
     "Update::CheckJob" => [], "Search::RebuildJob" => [], "Search::RepairJob" => [], "Search::NamesJob" => [ "marina-demo" ],
     "Harness::DriftCheckJob" => [], "AutoSync::TickJob" => [], "Export::FinishJob" => [], "Backup::TickJob" => [], "Services::WatchJob" => [],
     "Conversation::PurgeJob" => -> { [ conversations(:forno) ] }, "Run::ExecutionJob" => -> { [ AutoSync.start_now ] }

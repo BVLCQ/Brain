@@ -282,9 +282,26 @@ StandardError` does not catch.
 40. **A page's address may be another than the package's name, and a field may be a person.** `declarative.address` is one word of small letters, digits and hyphens that nobody has; the commands stay at
     `/<name>/…`. A `person` is kept by the slug, chosen by typing, drawn by the name and a link to the page; after a merge it reads as the one that is left. A template may not print one, since an export goes to
     whoever he sends it to. *Fallback:* a redirect from the one address to the other; a person written as text.
+41. **The catalog is read only while there is a package it could act on** (P7-05; N-04 with R4). N-04 says every Brain reads the list each day; R4, that with every extension off nothing is asked outside. With no package of others on, the
+    list has nothing to turn off, so it is not read. J-07 does not decide it: it speaks of the doors, and the catalog is none; it asks only that the read go through the one gateway, which it does. The read goes on while a package he
+    has is off because the list names it: only the next list can let him turn it on. There this goes past the letter of R4: all may be off, and Brain still asks, once a day.
+    - *Fallback:* read it every day on every Brain, and say in R4 that this one request is outside its promise.
+42. **The list reaches packages alone, by their exact name, wherever they came from** (P7-05; R15). An official leaves by a release of Brain's and a native is distributed by nobody: a list that names them, by mistake or by a stolen
+    account, turns none off. One that names every package of the community is obeyed: nothing is deleted, and a limit would keep on the very ones a real removal must reach. A package he copied from a folder has the same name, and goes off too.
+    - *Fallback:* only what was installed from the catalog, known by its pin (P7-06).
+43. **While a package is listed nobody turns it on, and afterwards only he does** (P7-05; N-05: no setting relaxes a hard rule). Neither his switch, a chain, an undo nor an agent. The last good list is held at every look, with no
+    network, so one that a restore put back on goes off again. Once it is not listed, it stays off until somebody turns it on by the usual rules.
+    - *Fallback:* a typed yes of his that keeps one on, for him alone.
+44. **A list is taken whole or not at all, and its reason is the catalog's word** (P7-05). An answer that is late, cut, too large, moved, an error page or not of the format turns nothing off and leaves the last good list. An item with no name refuses the
+    whole list; a reason that cannot be shown (more than a line, hidden characters, a quotation mark) is left out, and the package goes off all the same. A silent catalog is a warning only when the last list is over 3 days old.
+    - *Fallback:* take the items that can be read and pass over the rest.
+45. **An entry is written by the validator, and the merge trusts no earlier job** (P7-05; N-04, R2, R3). The file must be what the validator writes of the pinned commit, so what a person reads before installing is never typed. The workflow that merges
+    judges the commit again with `main`'s code, since the author can change the first job. The entry's author is a GitHub account's number, and its repository that account's own.
+    - *Fallback:* accept organizations' repositories, by a file in them that names the account.
 
 ## Consequences
 
+- A package the catalog removed leaves its skill in the agents' folders until the next Conectar (item 10); Saúde's drift says so.
 - Whoever can write in the data folder can change a package that is on, and its other files are read at the next start; its skill waits
   for the owner (item 10).
 - The backup carries the packages, and a restore puts back those that are not there, judged again and off (#372,

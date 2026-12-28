@@ -3932,6 +3932,10 @@ pt-BR:
     # either changed nothing or could not get back by itself (`rollback`, as Atualização says it). A live job's step that
     # failed after the job was canceled stopped nothing, as the cancel had (`canceled`, Run#finish).
     variants:
+      extension_disabled:
+        by:
+          catalog: "desligou a extensão %{extension}, que o catálogo de extensões retirou: “%{why}”"
+          catalog_silent: "desligou a extensão %{extension}, que o catálogo de extensões retirou"
       attempt_failed:
         retry:
           "true": "não concluiu o novo envio pela porta"
@@ -3994,6 +3998,7 @@ pt-BR:
       approved: "uma ação"
       blocked_by: "outra tarefa"
       day: "um dia"
+      extension: "que estava aqui"
       from: "versão anterior"
       into: "outra pessoa"
       other: "outra tarefa"
@@ -4001,6 +4006,7 @@ pt-BR:
       rules: "o que havia"
       task: "uma tarefa"
       to: "versão nova"
+      why: "sem motivo dito"
     # The same, for an action whose particular of that name means something else: a merge's `from` is a task.
     missing_in:
       task_merged:

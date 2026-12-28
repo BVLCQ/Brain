@@ -111,18 +111,21 @@ module AutoSync::Steps
       end
     end
 
-    # 9. Atualização: the check only (Update::Check); applying is the owner's, from the app icon (B-03).
+    # 9. Atualização: the check only (Update::Check); applying is the owner's, from the app icon (B-03). And the catalog's list of
+    #    removed extensions (N-04, Extension::Catalog), whose own schedule may have read it today already.
     def update
       found = Update::Check.run
       state = Update.state.read
+      removed = Extension::Catalog.tick
 
-      if state["error"].present?
+      said = if state["error"].present?
         I18n.t("auto_sync.steps.update.failed")
       elsif found
         I18n.t("auto_sync.steps.update.available", version: found["version"])
       else
         I18n.t("auto_sync.steps.update.current")
       end
+      removed.any? ? "#{said} #{I18n.t("auto_sync.steps.update.removed", names: removed.to_sentence, count: removed.size)}" : said
     end
   end
 end

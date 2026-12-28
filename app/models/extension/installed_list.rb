@@ -15,7 +15,7 @@ class Extension::InstalledList
     end
 
     def switchable?
-      errors.none? { %i[ update package ].include?(it.fix) }
+      errors.none? { %i[ update package catalog ].include?(it.fix) }
     end
   end
 
@@ -23,7 +23,7 @@ class Extension::InstalledList
   Link = Data.define(:name, :title, :on)
 
   # An error in plain words, and what fixes it: turning the extension on again, reading its skills again (`skills`), accepting what it reads (`reads`), Saúde,
-  # updating Brain, or the package's own folder (`package`), which no button here can repair.
+  # updating Brain, turning it off by its own switch (`turn_off`), or what no button here can repair: the package's own folder (`package`) and the catalog's removal (`catalog`).
   Error = Data.define(:message, :fix)
 
   # `review_queue` is the shell's, when the page has one: the queue is scanned once a page.
@@ -36,6 +36,7 @@ class Extension::InstalledList
     @left_out = Extension::LeftOut.all(Extension.all)
     @on = Extension.on.pluck(:name)
     @unread = Extension::Skills.unread.map(&:extension)
+    @removed = Extension::Catalog.removed_among(@manifests.keys | @rows.keys)
   end
 
   def cards
@@ -90,11 +91,18 @@ class Extension::InstalledList
 
     def errors_of(name, manifest, row)
       errors = []
+      errors << removed(name, row) if @removed.key?(name)
       errors << not_loaded(name) unless manifest
       errors << Error.new(message: I18n.t("extensions.errors.skills_changed"), fix: :skills) if @unread.include?(name)
       errors << Error.new(message: I18n.t("extensions.errors.reads_changed"), fix: :reads) if @on.include?(name) && row.reads_to_accept.any?
       errors << Error.new(message: row.last_error, fix: :turn_on) if row&.last_error.present? && @on.exclude?(name)
       errors + findings.fetch(name, []).map { Error.new(message: "#{it.label}: #{it.cause}", fix: :health) }
+    end
+
+    # Still on, its switch is what fixes it: turning it off by itself failed.
+    def removed(name, row)
+      on = row&.enabled? || false
+      Error.new(message: Extension::Catalog.words(@removed[name], on:), fix: on ? :turn_off : :catalog)
     end
 
     def not_loaded(name)

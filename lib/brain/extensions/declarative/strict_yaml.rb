@@ -9,9 +9,9 @@ module Brain
         MAX_DEPTH = 16
         MAX_NODES = 5_000
 
-        # `file` is the file's name inside the package, for the refusal alone.
-        def self.load(text, file:)
-          walk(text, file)
+        # `file` is the file's name inside the package, for the refusal alone. `max_nodes` is for a file that is no package's.
+        def self.load(text, file:, max_nodes: MAX_NODES)
+          walk(text, file, max_nodes)
           YAML.safe_load(text, aliases: false).tap { check(it, file) }
         rescue Psych::Exception
           Declarative.refuse(:package_yaml_syntax, file:)
@@ -20,10 +20,10 @@ module Brain
         # The parser reads up to 1,024 characters ahead before it hands over what it already has, so what stops it there is
         # told before our own count: libyaml 0.2.6 and later stop at 1,000 levels of their own, and 0.2.5 does not. What came
         # before that place is walked by itself, and refused by our count when it was too deep already, whatever the libyaml.
-        def self.walk(text, file)
-          Psych::Parser.new(new(file)).parse(text)
+        def self.walk(text, file, max_nodes)
+          Psych::Parser.new(new(file, max_nodes)).parse(text)
         rescue Psych::SyntaxError => error
-          Psych::Parser.new(new(file)).parse(before(text, error))
+          Psych::Parser.new(new(file, max_nodes)).parse(before(text, error))
           raise
         end
         private_class_method :walk
@@ -46,9 +46,9 @@ module Brain
         end
         private_class_method :check
 
-        def initialize(file)
+        def initialize(file, max_nodes)
           super()
-          @file = file
+          @file, @max_nodes = file, max_nodes
           @open = [] # one per collection still open: the keys a mapping has so far, or nil for a list
           @nodes = @documents = 0
         end
@@ -80,7 +80,7 @@ module Brain
           def node(anchor, tag, key: nil)
             refuse :package_yaml_alias if anchor
             refuse :package_yaml_tag if tag
-            refuse :package_yaml_deep if (@nodes += 1) > MAX_NODES
+            refuse :package_yaml_deep if (@nodes += 1) > @max_nodes
 
             if (mapping = @open.last)
               take_key(mapping, key) if mapping[:at_key]

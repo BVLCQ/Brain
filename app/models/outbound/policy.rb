@@ -26,8 +26,10 @@
 #   declaration has, over `https` on its own port. This machine is no way round it. What the name leads to is judged after
 #   (Outbound::Address);
 #
-# Every other purpose (`extensions.catalog`) has no setting yet, so it stays closed until the task that builds its flow adds its
-# rule here.
+# - `extensions.catalog` (P7-05, R15): the public catalog's one host (Extension::Catalog::Source), over `https`, or on this machine at the
+#   very port a test catalog is at, and only while an extension that is not Brain's is switched on, or was turned off by its list. With none, nothing leaves (R4).
+#
+# Any other purpose stays closed until the task that builds its flow adds its rule here.
 class Outbound::Policy
   MEMORY_SLOTS = {
     "memory.llm" => "llm", "memory.embeddings" => "embeddings", "memory.reranker" => "reranker",
@@ -40,11 +42,13 @@ class Outbound::Policy
 
   INSTALLS = %w[ install.runtime ].freeze
 
+  CATALOG = "extensions.catalog"
+
   # Purposes that only ever reach this machine.
   LOCAL_ONLY = %w[ memory.server ].freeze
 
   # Purposes that leave the machine over `https` only, even to a private local network.
-  HTTPS_ONLY = ([ "memory.decider" ] + UPDATES + INSTALLS).freeze
+  HTTPS_ONLY = ([ "memory.decider", CATALOG ] + UPDATES + INSTALLS).freeze
 
   # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals). The demo makes none, to this machine
   # either: the owner's memory server and LM Studio answer there.
@@ -59,6 +63,8 @@ class Outbound::Policy
     elsif destination.local? && UPDATES.include?(purpose)
       # Loopback is not a way round the feed: only the feed itself may be there, so a redirect cannot reach Brain's other services.
       Update::Source.feed_on_loopback?(destination.uri) ? nil : :purpose_off
+    elsif destination.local? && purpose == CATALOG
+      allows?(purpose) && chosen_host?(purpose, destination) ? nil : :purpose_off
     elsif destination.local?
       nil
     elsif !destination.transport_allowed? || (HTTPS_ONLY.include?(purpose) && destination.uri.scheme != "https")
@@ -77,6 +83,7 @@ class Outbound::Policy
     when "memory.models_catalog" then MEMORY_SLOTS.values.any? { slot_open?(it) }
     when *DOORS.keys then DoorSetting.find_by(door: DOORS.fetch(purpose))&.open? || false
     when *UPDATES, *INSTALLS then true
+    when CATALOG then Extension::Catalog.wanted?
     else false
     end
   end
@@ -105,6 +112,8 @@ class Outbound::Policy
         Update::Source.hosts.include?(destination.host)
       elsif INSTALLS.include?(purpose)
         Memory::Runtime::Installer.hosts.include?(destination.host)
+      elsif purpose == CATALOG
+        Extension::Catalog::Source.at?(destination.uri)
       else
         true
       end

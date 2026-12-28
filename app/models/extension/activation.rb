@@ -120,6 +120,7 @@ class Extension::Activation
       @chain ||= if manifest
         resolver = Brain::Extensions::Resolver.new(registry.manifests)
         turning_on = resolver.chain(name, on: @on)
+        Extension::Catalog.refuse_removed(turning_on)
         resolver.order(already_on(resolver) | turning_on)
       else
         @refusal = Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name).message

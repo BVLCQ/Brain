@@ -231,6 +231,17 @@ pt-BR:
   health:
     labels:
       package: "Extensão %{name}"
+      catalog: "Catálogo de extensões"
+    checks:
+      catalog:
+        ok: "A lista de extensões retiradas do catálogo foi lida em %{at}."
+        unread: "O Brain ainda não leu a lista de extensões retiradas do catálogo. Ele lê sozinho em alguns minutos."
+        offline: "O catálogo de extensões não respondeu."
+        refused: "O Brain não pôde consultar o endereço do catálogo de extensões."
+        unreadable: "O catálogo de extensões respondeu algo que o Brain não entendeu."
+        index: "O Brain leu a lista de extensões retiradas do catálogo, mas não a das publicadas."
+        standing: "Nada foi desligado por isso: vale a lista de retiradas lida em %{at}."
+        never: "Nada foi desligado por isso, e nenhuma lista foi lida ainda: o Brain não sabe se alguma extensão sua foi retirada."
   harnesses:
     refusals:
       skills_changed: "As skills das extensões mudaram desde que esta tela abriu. Nada foi gravado no %{agent}: confira a lista e conecte de novo."
@@ -337,6 +348,11 @@ pt-BR:
           other: "Ler o texto inteiro (%{count} linhas, %{size} caracteres)"
         marked: "As tabulações, os espaços seguidos e os acentos empilhados deste texto aparecem escritos entre [ ]."
   extensions:
+    catalog:
+      removed: "O catálogo de extensões retirou esta: “%{why}”. Ela fica desligada enquanto estiver na lista de retiradas. O que ela já guardou continua aqui."
+      removed_silent: "O catálogo de extensões retirou esta, sem dizer por quê. Ela fica desligada enquanto estiver na lista de retiradas. O que ela já guardou continua aqui."
+      removed_on: "O catálogo de extensões retirou esta: “%{why}”. O Brain não conseguiu desligá-la, e ela continua ligada. Ele tenta de novo sozinho em alguns minutos. Você também pode desligá-la agora, em Configurações › Extensões."
+      removed_on_silent: "O catálogo de extensões retirou esta, sem dizer por quê. O Brain não conseguiu desligá-la, e ela continua ligada. Ele tenta de novo sozinho em alguns minutos. Você também pode desligá-la agora, em Configurações › Extensões."
     permissions:
       sensitive: "Atenção, lê o que é mais seu: %{scopes}"
       skills:
@@ -357,6 +373,7 @@ pt-BR:
       title: "Skills das extensões"
       rule: "Cada arquivo desta pasta é de uma extensão ligada, e diz no começo de qual. Quando não é do Brain, o que ele pede não muda as regras da skill do Brain: elas valem primeiro."
     refusals:
+      catalog_removed: "Extensão %{extension}: não dá para ligar. %{words}"
       network_owner: "Só o dono, na página do Brain, permite a rede de %{extension} ou guarda a chave dela."
       network_not_loaded: "%{extension} não está carregada agora. Ligue-a antes de permitir a rede dela ou guardar uma chave."
       network_undeclared: "%{extension} não pede para se conectar a nenhum endereço."

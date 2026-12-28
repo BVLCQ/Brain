@@ -10,7 +10,8 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
   test "lets every purpose reach loopback, whatever the settings" do
     MemorySetup.create!(mode: "none")
 
-    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
+    # The feeds and the installers have rules of their own for this machine (UpdatePolicyTest, Extension::CatalogTest).
+    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS - [ Outbound::Policy::CATALOG ]).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
   end
 
   test "refuses every purpose to a remote host with no settings saved" do

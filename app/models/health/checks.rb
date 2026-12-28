@@ -47,7 +47,7 @@ module Health::Checks
   extend self
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
-  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore kept memory natives packages extensions ].freeze
+  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore kept memory natives packages catalog extensions ].freeze
 
   def all
     EVERY.flat_map { |check| guarded(check) { Array(send(check)) } }
@@ -347,9 +347,23 @@ module Health::Checks
     left_out = Extension::LeftOut.all(Extension.switched_on).values.map do |left|
       Finding.new(check: "#{left.name}.package", level: "erro", cause: left.message, reason: "extension", label: I18n.t("health.labels.package", name: left.title))
     end
-    left_out + Brain::Extensions.registry.packages.slice(*Extension.on.pluck(:name)).values.select { it.doubts.any? }.map do |package|
+    left_out + removed_packages + Brain::Extensions.registry.packages.slice(*Extension.on.pluck(:name)).values.select { it.doubts.any? }.map do |package|
       Finding.new(check: "#{package.name}.package", level: "aviso", cause: package.doubts.map(&:message).join(" "), reason: "extension", label: I18n.t("health.labels.package", name: package.manifest.title))
     end
+  end
+
+  # The catalog's list of removed extensions (R15, Extension::Catalog): no row while there is nothing to ask it. One that did
+  # not answer, or answered what is no list, turned nothing off, and the row says which list goes on ruling; a catalog that is
+  # only out of reach is a warning once that list is old.
+  def catalog
+    return unless Extension::Catalog.wanted?
+
+    error, at = Extension::Catalog.error, Extension::Catalog.read_at
+    return finding(:catalog, "ok", at ? :ok : :unread, at: (backup_time(at) if at)) if error.nil?
+
+    standing = at ? I18n.t("health.checks.catalog.standing", at: backup_time(at)) : I18n.t("health.checks.catalog.never")
+    quiet = error == "offline" && at&.after?(Extension::Catalog::OLD.ago)
+    Finding.new(check: :catalog, level: quiet ? "ok" : "aviso", reason: error, cause: "#{I18n.t(error, scope: "health.checks.catalog")} #{standing}")
   end
 
   # Each extension's check answers a HealthFinding; one that fails is itself an error on Saúde, never a broken page.
@@ -368,6 +382,16 @@ module Health::Checks
   end
 
   private
+    # Those he has and the catalog removed, each with why (R15). They are off, by the list, whatever he had chosen; one that is on
+    # all the same did not let itself be turned off, and that is an error.
+    def removed_packages
+      on = Extension.switched_on.pluck(:name)
+      Extension::Catalog.removed_among(Extension.where(kind: "declarative").pluck(:name)).map do |name, why|
+        Finding.new(check: "#{name}.catalog", level: on.include?(name) ? "erro" : "aviso", cause: Extension::Catalog.words(why, on: on.include?(name)), reason: "extension",
+          label: I18n.t("health.labels.package", name: Brain::Extensions.registry.manifest(name)&.title || name))
+      end
+    end
+
     # What is broken is said in its own row, and leaves the other rows and the page as they are.
     def guarded(check)
       yield

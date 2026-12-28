@@ -91,6 +91,7 @@ module Extension::Switchable
     transaction do
       on = self.class.on.pluck(:name)
       chain = self.class.resolver.chain(name, on:)
+      Extension::Catalog.refuse_removed(chain)
       changed = Extension::Skills.unread.map(&:extension) & [ name ]
       texts = refuse_unshown(chain | changed, skills)
       accept_reads(reads, prov:, source:) if on.include?(name)
@@ -102,12 +103,13 @@ module Extension::Switchable
     end
   end
 
-  # Returns the names turned off, dependents first, so the screen can warn about them.
-  def turn_off(prov: nil, source: nil)
+  # Returns the names turned off, dependents first, so the screen can warn about them. `removed` is what the switch's event says
+  # when the catalog removed this one (Extension::Catalog).
+  def turn_off(prov: nil, source: nil, removed: {})
     transaction do
       # Its own switch goes off even when its code or its package is not there to be on.
       shutdown = self.class.resolver.shutdown(name, on: self.class.on.pluck(:name) | (enabled? ? [ name ] : []))
-      installed(shutdown).each { it.switch_off(dependency: name, prov:, source:) }
+      installed(shutdown).each { it.switch_off(dependency: name, prov:, source:, removed: it.name == name ? removed : {}) }
       shutdown
     end
   end
@@ -124,10 +126,10 @@ module Extension::Switchable
       end
     end
 
-    def switch_off(dependency:, prov:, source:, replaced_by: nil)
+    def switch_off(dependency:, prov:, source:, replaced_by: nil, removed: {})
       update!(enabled: false)
       track_event :disabled, prov:, source:,
-        particulars: { extension: name, dependency: (dependency unless dependency == name), replaced_by: }.compact
+        particulars: { extension: name, dependency: (dependency unless dependency == name), replaced_by:, **removed }.compact
     end
 
   private

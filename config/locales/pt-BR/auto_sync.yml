@@ -61,6 +61,9 @@ pt-BR:
         failed: "Não foi possível checar a atualização agora."
         available: "Versão %{version} disponível; aplicar é com você, pelo ícone do app."
         current: "Brain na versão mais nova."
+        removed:
+          one: "Desligada, porque o catálogo a retirou: a extensão %{names}."
+          other: "Desligadas, porque o catálogo as retirou: as extensões %{names}."
   runs:
     owners:
       core: "Core"
