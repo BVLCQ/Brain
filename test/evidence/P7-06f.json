@@ -1,7 +1,7 @@
 {
   "name": "P7-06f",
-  "description": "Abrir prévia at a draft on Criar com seu agente: before it, getting ready, ready, the draft's deletion that takes it along, and closed.",
-  "seed": "On the head server's checkout, with public/assets built (bin/rails assets:precompile; bin/rails assets:clobber at the end) and the server stopped: bin/rails demo:reset; with BRAIN_DATA_DIR=$PWD/storage, bin/brain extensions new vitrine_demo --draft; then start the server. It opens a real preview, which takes up to a few minutes, and closes it: no brain-demo-* folder is left in the temporary folder.",
+  "description": "Abrir prévia at a draft on Criar com seu agente: before it, getting ready, ready, the draft's deletion that takes it along, the card of Boas-vindas, the page with no draft, closed, and the bakery's demo in its way.",
+  "seed": "On the head server's checkout, with public/assets built (bin/rails assets:precompile; bin/rails assets:clobber at the end) and the server stopped: bin/rails demo:reset; with BRAIN_DATA_DIR=$PWD/storage, bin/brain extensions new vitrine_demo --draft; then start the server. It opens a real preview, which takes up to a few minutes, then the bakery's demo, and closes both: no brain-demo-* folder is left in the temporary folder.",
   "viewports": ["desktop"],
   "themes": ["light"],
   "steps": [
@@ -20,10 +20,22 @@
     {"screenshot": "p7-06f-apagar"},
     {"goto": "/configuracao/inicio"},
     {"wait_for": "#demo-standing"},
-    {"expect_text": "A demonstração está pronta"},
+    {"expect_text": "com a extensão da prévia ligada"},
+    {"screenshot": "p7-06f-boas-vindas"},
+    {"goto": "/configuracoes/extensoes/criar?pedir=outra"},
+    {"expect_text": "você também abre a prévia por aqui"},
+    {"screenshot": "p7-06f-primeiro-estado"},
     {"goto": "/configuracoes/extensoes/criar"},
     {"click": "#draft-preview-close"},
     {"wait_for": "[data-draft-preview=none]", "timeout": 60000},
-    {"screenshot": "p7-06f-fechada"}
+    {"screenshot": "p7-06f-fechada"},
+    {"goto": "/configuracao/inicio?caminho=ver-a-demo"},
+    {"click": "[data-command=demo-open]"},
+    {"wait_for": "[data-demo=preparing]", "timeout": 20000},
+    {"goto": "/configuracoes/extensoes/criar"},
+    {"wait_for": "[data-draft-preview=another] #draft-preview-close"},
+    {"screenshot": "p7-06f-outra-aberta"},
+    {"click": "#draft-preview-close"},
+    {"wait_for": "[data-draft-preview=none]", "timeout": 60000}
   ]
 }

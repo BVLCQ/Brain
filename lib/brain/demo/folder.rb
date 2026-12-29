@@ -26,6 +26,8 @@ module Brain
       NAME = /\A#{PREFIX}\h{12}-\h{16}\z/
       MARK = "mark"
       STATUS = "status.json"
+      # Whose the previews of `brain extensions preview` are (Brain::Cli::ExtensionKit), instead of a Brain's.
+      COMMAND = Digest::SHA256.hexdigest("brain extensions preview")[0, 12]
       # There until somebody asks the demo to close, which is to take it away: that needs no room, and a full disk is just when he
       # wants the demo gone.
       OPEN = "open"
@@ -84,6 +86,9 @@ module Brain
       rescue SystemCallError
         nil
       end
+
+      # Whether it ends with the Brain that opened it: a draft's preview, and neither the bakery's demo nor a command's preview.
+      def ends_with_brain? = !previewed.nil? && !path.basename.to_s.start_with?("#{PREFIX}#{COMMAND}-")
 
       # Why this is not a demo's folder, or nil when it is one.
       def problem

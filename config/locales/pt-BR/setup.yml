@@ -110,6 +110,7 @@ pt-BR:
           server: "Preparando a demonstração: ligando (4 de 4)."
         meanwhile: "Pode levar alguns minutos. Dá para seguir com a configuração e voltar aqui depois."
         ready: "A demonstração está pronta. Ela vive até %{time} e depois se apaga sozinha."
+        ready_with_brain: "A demonstração está pronta, com a extensão da prévia ligada. Ela vive até %{time}, ou até o seu Brain parar, e depois se apaga sozinha."
         blocked: "Abre em outra aba. Se nenhuma aba abrir, o navegador bloqueou: permita que este endereço abra janelas e aperte de novo."
         closing: "Fechando e apagando a demonstração."
         failed:

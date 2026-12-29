@@ -168,7 +168,7 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
       assert_select "[data-draft-refused]", text: "Você já instalou a versão 1.0.0 a partir deste rascunho, e a instalada fica como está."
       assert_no_match(/não é igual a ele/, response.body)
       get "#{PAGE}?pedir=outra"
-      assert_select "[data-step=preview] p", text: /\AO seu agente abre um Brain descartável/
+      assert_select "[data-step=preview] p", text: /\AO seu agente abre um Brain descartável.+você também abre a prévia por aqui/
     end
   end
 
@@ -259,6 +259,11 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
       draft("encomendas_demo") { write_package("encomendas_demo") }
       get at("encomendas_demo")
       assert_select "[data-draft-preview=another]", text: /só uma abre por vez/
+      assert_select "button[aria-keyshortcuts=x]", text: "Fechar e apagar"
+      demo_says(state: "preparing", step: "content")
+      get at("encomendas_demo")
+      assert_select "[data-draft-preview=another] button[aria-keyshortcuts=x]", text: "Fechar e apagar"
+      demo_ready
       open_preview("encomendas_demo")
       assert_match(/só uma abre por vez/, flash[:alert])
       get new_settings_extension_draft_removal_path("encomendas_demo")

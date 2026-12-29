@@ -117,7 +117,7 @@ class Demo
     @folder = folder
   end
 
-  delegate :held?, :previewed, to: :@folder
+  delegate :held?, :previewed, :ends_with_brain?, to: :@folder
 
   # Whose preview it is, and of which files; nil in a demo of the bakery alone.
   def previewed_name = previewed&.basename&.to_s

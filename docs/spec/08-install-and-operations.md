@@ -407,7 +407,7 @@ conversa" (B-13):
 - **A preview of an extension** (`brain extensions preview`, [`11`](11-extensions.md) §10) is this demo with one step more,
   `package`: the package that was judged, in the demo's own folder, turned on after the bakery is there. Besides the
   bakery's, a demo has only it and the official extensions it requires. It has a name of its own, so it is neither the card's demo nor closed by it, and it ends with its command.
-  One opened on Criar com seu agente (P7-06f) is the card's demo with the draft on: one or the other at a time, and either page enters and closes it. Unlike the bakery's own, it ends with the Brain that opened it, stopped, restarted or killed.
+  One opened on Criar com seu agente (P7-06f) is the card's demo with the draft on: one or the other at a time, and either page enters and closes it. Unlike the bakery's own, it ends with the Brain that opened it, stopped, restarted or killed, and the card and the band say so.
 - **The card**, "Ver a demo", is the last on Boas-vindas, but in a demo and in the preview. With no demo it has Escolher, and Continuar
   opens one. Then it says where the demo stands (`Demo#state`), and its buttons follow: the step it is at, with Cancelar (`x`); ready,
   until when it lives, with Abrir a demo (the card's letter) and Fechar e apagar (`x`); closing; the step it failed on, or that it

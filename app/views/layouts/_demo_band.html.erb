@@ -6,7 +6,7 @@
   data-demo-band data-controller="demo-band">
   <p class="min-w-0 flex-1 basis-60">
     <strong><%= t("demo.band.text") %></strong>
-    <% if demo && (time = demo_end(demo)) %><%= t("demo.band.ends", time:) %><% end %>
+    <% if demo && (time = demo_end(demo)) %><%= t(demo.ends_with_brain? ? "demo.band.ends_with_brain" : "demo.band.ends", time:) %><% end %>
   </p>
   <% if demo %>
     <details class="min-w-0">

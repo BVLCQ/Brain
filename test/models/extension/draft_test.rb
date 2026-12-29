@@ -228,7 +228,7 @@ class Extension::DraftTest < ActiveSupport::TestCase
       demo_folders.each { FileUtils.rm_rf(it.path) }
       demo_ready
       assert_match(/só uma abre por vez/, assert_raises(Brain::Error::Validation) { preview_now }.message, "the bakery's own demo is not it either")
-      assert_equal %w[ preview supervise ], @spawned
+      assert_equal [ %w[ preview supervise ], [ true, false ] ], [ @spawned, @held ], "the draft's alone waits on a pipe, which one with none would read as the end of this Brain"
     end
   end
 
@@ -299,6 +299,22 @@ class Extension::DraftTest < ActiveSupport::TestCase
       assert_empty drafts.children
       assert_equal "closing", Demo.current.state
       assert_equal "do dono", outside.read
+    end
+  end
+
+  test "closes no demo but the draft's own when one is taken away" do
+    with_drafts do
+      draft("encomendas_demo") { write_package("encomendas_demo") }
+      preview_now
+      in_person { Extension::Draft.find("encomendas_demo").then { it.remove(shown: it.stamp) } }
+      assert_equal %w[ preparing pedidos_demo ], [ Demo.current.state, Demo.current.previewed_name ], "another draft's preview"
+
+      let_go
+      demo_folders.each { FileUtils.rm_rf(it.path) }
+      demo_ready
+      in_person { draft_now.remove(shown: stamp_now) }
+      assert_empty drafts.children
+      assert_equal "ready", Demo.current.state, "the bakery's"
     end
   end
 

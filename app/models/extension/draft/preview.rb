@@ -26,8 +26,8 @@ class Extension::Draft::Preview
 
   def openable? = @draft.present? && standing.in?(%w[ none failed ended ]) && @draft.reading.ok? && Demo.available? && @draft.missing.none?
   def closable? = standing.in?(%w[ another preparing ready failed ended ])
-  # Which of its own words the button that closes it has.
-  def closing = @stood
+  # Which of the demo's words the button that closes it has: one in this draft's way is closed, however far it got.
+  def closing = standing == "another" ? "ready" : @stood
 
   # What the page watches: another demo in its place, ready as this one was, is another.
   def mark = [ @name, @stood, @step, @demo&.ends_at&.to_i ]

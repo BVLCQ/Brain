@@ -9,7 +9,7 @@
       <p><span class="loading loading-spinner loading-xs align-middle" aria-hidden="true"></span> <%= t(".preparing.#{@demo_step || "start"}") %></p>
       <p class="mt-1 text-muted"><%= t(".meanwhile") %></p>
     <% when "ready" %>
-      <p><%= t(".ready", time: demo_end(@demo)) %></p>
+      <p><%= t(@demo.ends_with_brain? ? ".ready_with_brain" : ".ready", time: demo_end(@demo)) %></p>
       <p class="mt-1 text-muted"><%= t(".blocked") %></p>
     <% when "closing" %>
       <p><span class="loading loading-spinner loading-xs align-middle" aria-hidden="true"></span> <%= t(".closing") %></p>

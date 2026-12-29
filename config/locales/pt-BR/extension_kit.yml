@@ -73,7 +73,7 @@ pt-BR:
           read_at: "Conferido às %{time}, nos arquivos daquele momento. Com esta página aberta, o Brain confere de novo quando eles mudam."
         preview:
           title: "3. Prévia"
-          text: "O seu agente abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Ela some quando a prévia termina."
+          text: "O seu agente abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Se ele escreve num rascunho do Brain, você também abre a prévia por aqui. Esse Brain some quando ela termina."
           what: "Um Brain descartável, em outra aba, com a padaria demo e esta extensão ligada. Nada dele toca os seus dados."
           waits: "Dá para abrir quando a validação passar."
           gone: "O rascunho %{name} não está mais aqui. Esta é a prévia dele, como ele era quando ela abriu."

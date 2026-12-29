@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "digest"
 require "fileutils"
 require "json"
 require "rbconfig"
@@ -33,7 +32,7 @@ module Brain
       CHECK_TIME = 180
       POLL = 0.25
       # Whose demos these are (Demo::Folder.key): the previews', never a Brain's own.
-      KEY = Digest::SHA256.hexdigest("brain extensions preview")[0, 12]
+      KEY = Demo::Folder::COMMAND
 
       # `built` says whether the release has the pages' styles and scripts, which a checkout may not.
       def initialize(release: RELEASE, base: Dir.tmpdir, ruby: RbConfig.ruby, built: File.directory?(File.join(release, "public/assets")))

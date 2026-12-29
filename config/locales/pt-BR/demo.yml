@@ -6,6 +6,7 @@ pt-BR:
       name: "Aviso da demonstração"
       text: "Esta é a demonstração. Nada aqui é seu."
       ends: "Ela vive até %{time} e depois se apaga, com tudo o que você fizer nela."
+      ends_with_brain: "Ela vive até %{time}, ou até o seu Brain parar, e depois se apaga, com tudo o que você fizer nela."
       close: "Fechar e apagar"
       sure: "Apaga agora tudo o que você fez aqui. Não dá para desfazer."
       confirm: "Apagar agora"

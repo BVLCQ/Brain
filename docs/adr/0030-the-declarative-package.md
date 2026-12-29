@@ -412,7 +412,8 @@ StandardError` does not catch.
 75. **The page's preview of a draft is the demo of Boas-vindas with the draft in it** (P7-06f; N-03, P-17, beside item 65). So it is one at a time with that demo, ends by itself after 4 hours, survives a double press and has none of his data, keys, memory or agents, by the rules that are there already.
     What is its own:
     - It opens the files the page said were sound, by their digest, and the texts laid in it are the ones read for that press, never the folder's again. When the draft is another by then, nothing opens and the page says so. A change after it opened is told beside it, and it stays as it was.
-    - It ends with the Brain that opened it, stopped, restarted or killed: its program holds the end of a pipe of that process, as the command's preview does (item 52). The bakery's own demo outlives a restart; a stranger's package does not.
+    - It ends with the Brain that opened it, stopped, restarted or killed: its program holds the end of a pipe of that process, as the command's preview does (item 52). The bakery's own demo outlives a restart; a stranger's package does not, and the page, the card of Boas-vindas and the band inside say so.
+    - It may be open beside a preview of his agent's, which is a demo of the command's: each has a session cookie by its own name, so entering one leaves him in the other.
     - Only he opens, enters or closes it, on the page. Another demo that is open is his to close, there too. Deleting the draft closes its preview, and the dialog says so. One whose draft is gone from the disk keeps its place on the page, to enter and close.
     - An extension that needs one he installed, and not only what ships with Brain, has no preview, and the page names what it lacks.
     - *Fallback:* a preview for each draft, with a limit on how many, or one that outlives a restart.

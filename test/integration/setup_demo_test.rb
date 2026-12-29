@@ -225,6 +225,29 @@ class SetupDemoTest < ActionDispatch::IntegrationTest
     assert folder.asked_to_close?
   end
 
+  test "says of a draft's preview that it ends with his Brain too, on the card and inside, and of no other demo" do
+    demo_ready
+    get "/configuracao/inicio"
+    assert_select "#demo-standing", text: /até o seu Brain parar/, count: 0
+
+    folder = demo_ready
+    folder.package.join("pedidos_demo").mkpath
+    get "/configuracao/inicio"
+    assert_select "#demo-standing", text: /com a extensão da prévia ligada\. Ela vive até [^,]+, ou até o seu Brain parar, e depois se apaga sozinha/
+    inside_the_demo(folder)
+    get "/"
+    assert_select "[data-demo-band]", text: /Ela vive até [^,]+, ou até o seu Brain parar, e depois se apaga/
+
+    command, lock = Brain::Demo::Folder.create(base: @base, key: Brain::Demo::Folder::COMMAND)
+    @locks << lock
+    command.data.mkpath
+    command.package.join("pedidos_demo").mkpath
+    command.say(state: "ready", port: 20_124, ends_at: 1.hour.from_now.to_i)
+    inside_the_demo(command)
+    get "/"
+    assert_select "[data-demo-band]", text: /Ela vive até \S+ e depois se apaga/
+  end
+
   test "has no demo to open inside the demo, nor an app to install" do
     inside_the_demo
     get "/configuracao/inicio?caminho=ver-a-demo"

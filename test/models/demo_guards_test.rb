@@ -101,6 +101,22 @@ class DemoGuardsTest < ActiveSupport::TestCase
     assert_equal [ "plugin tmp_restart", nil ], plugins
   end
 
+  # Cookies ignore ports, so all that are open at once on this computer are told apart by name alone (P7-06f).
+  test "has a session cookie of its own, not his Brain's nor another demo's, that ends when it must have ended" do
+    script = "require './config/environment'; puts Rails.application.config.session_options.values_at(:key, :expire_after, :httponly, :same_site).map { |value| value.is_a?(ActiveSupport::Duration) ? value.to_i : value }.join(' ')"
+    ran = %w[ a b ].map do |own|
+      data = @base.join("#{Brain::Demo::Folder::PREFIX}#{"0" * 12}-#{own * 16}", "data").tap(&:mkpath)
+      Open3.popen2({ "BRAIN_DEMO" => "1", "BRAIN_DATA_DIR" => data.to_s }, RbConfig.ruby, "-e", script, chdir: Rails.root.to_s)
+    end
+    first, second = ran.map { |input, output, child| output.read.lines.last.to_s.split.tap { [ input, output ].each(&:close) && child.join } }
+
+    [ first, second ].each { assert_match(/\A_brain_demo_session_\h{12}\z/, it.first) }
+    assert_not_equal first.first, second.first
+    assert_no_match(/a{12}|0{12}/, first.first, "nor a word of its folder")
+    assert_equal [ Brain::Demo::Supervisor::LIFETIME.to_s, "true", "strict" ], first.drop(1)
+    assert_equal [ "_brain_session", nil ], Rails.application.config.session_options.values_at(:key, :expire_after)
+  end
+
   private
     def throwaway?(database) = DemoContent.send(:throwaway?, database.to_s)
 

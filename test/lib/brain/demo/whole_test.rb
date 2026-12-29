@@ -37,7 +37,7 @@ class Brain::Demo::WholeTest < ActiveSupport::TestCase
     assert_equal [ false, true ], [ left.path.exist?, other.path.exist? ], "its supervisor deleted what this Brain's last one left"
     entered = get(URI(acting_as(:owner) { demo.link }))
     cookie = entered["set-cookie"].split(";").first
-    assert_match(/\A_brain_demo_session=/, cookie, "a cookie of its own, since cookies ignore ports")
+    assert_match(/\A_brain_demo_session_\h{12}=/, cookie, "a cookie of its own, since cookies ignore ports")
     home = URI(entered["location"])
     page = get(home + "/tarefas/nova", "Cookie" => cookie)
     assert_equal "200", page.code

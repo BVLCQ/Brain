@@ -1,18 +1,19 @@
 require_relative "demo_fixtures"
 
-# A demo for the pages' tests (P8-04l), with no program started: the spawner notes what it was told and keeps the folder's lock, as
+# A demo for the pages' tests (P8-04l), with no program started: the spawner notes what it was told (`@spawned`, and `@held`: whether
+# that program is told when this Brain ends) and keeps the folder's lock, as
 # the supervisor would, and the test says what the supervisor says (`demo_says`). `let_go` is that supervisor's death.
 module DemoStandIn
   include DemoFixtures
 
   def before_setup
     @said_before = [ Demo.base, Demo.spawner, Demo.availability ]
-    @spawned, @locks = [], []
+    @spawned, @held, @locks = [], [], []
     super
     base = @base
     Demo.base = -> { base }
     Demo.availability = -> { true }
-    Demo.spawner = ->(argv, **told) { @spawned << argv[2]; @locks << told[:lock].dup if told[:lock] }
+    Demo.spawner = ->(argv, **told) { @spawned << argv[2]; @held << told.fetch(:held, false); @locks << told[:lock].dup if told[:lock] }
     @health_machine.data_dir = @owner
   end
 
