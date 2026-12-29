@@ -71,7 +71,7 @@ module CatalogSamples
     "settings.source_remove" => -> { { id: slack_source("slack-amostra-tirar").id } },
     "settings.repository_remove" => -> { { id: Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
     "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); { agent: "claude-code" } },
-    "settings.door_on" => { door: "backup" }, "settings.door_off" => -> { DoorSetting.of([ "focus" ]).sole.turn_on; { door: "focus" } },
+    "settings.door_on" => { door: "backup" }, "settings.door_off" => -> { Extension.turn_on("focus"); DoorSetting.of([ "focus" ]).sole.turn_on; { door: "focus" } },
     "settings.number_key_set" => { page: "decisoes" }, "settings.number_key_reset" => -> { Preference.current.set_number_key("pessoas", "9"); { page: "pessoas" } },
     # A time the owner set for the Auto-sync (P4-11a), unless the add's example already did; the time is in the body.
     "settings.auto_sync_time_remove" => -> {
