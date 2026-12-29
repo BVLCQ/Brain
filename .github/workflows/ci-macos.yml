@@ -54,4 +54,4 @@ jobs:
 
       - name: Extension matrix
         if: matrix.part == 'extensions'
-        run: bin/rails db:test:prepare && script/extension-matrix
+        run: bin/rails db:test:prepare tailwindcss:build && script/extension-matrix

@@ -248,7 +248,7 @@ class CiHardeningTest < ActiveSupport::TestCase
     assert_equal [ %w[ UTC UTC ], %w[ GMT+3 Etc/GMT+3 ], %w[ extensions UTC ] ], parts.map(&:values)
     assert_equal [ false, "${{ matrix.zone }}" ], [ job.dig("strategy", "fail-fast"), job.dig("env", "TZ") ]
     assert_equal [ "matrix.part != 'extensions'", "matrix.part == 'extensions'" ], steps.pluck("if")
-    assert_equal [ "bin/rails db:test:prepare test", "bin/rails db:test:prepare && script/extension-matrix" ], steps.pluck("run")
+    assert_equal [ "bin/rails db:test:prepare test", "bin/rails db:test:prepare tailwindcss:build && script/extension-matrix" ], steps.pluck("run")
   end
 
   private

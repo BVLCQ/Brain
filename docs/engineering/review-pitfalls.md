@@ -738,3 +738,36 @@ runs the three probes before the push.
      meanwhile (P7-03b). Ask again after, from the database and not from the request's query cache.
 169. **A name judged and a name connected to are two questions.** The resolver may answer the second time with another address,
      and a proxy in the environment asks again (P7-03b). Give the connection the address that was judged.
+170. **A foreign key added to a table with triggers.** On SQLite `add_reference … foreign_key: true` builds the table again,
+     and Rails does not copy triggers: `events` would have lost its immutability in silence (P8-13). Use `ADD COLUMN …
+     REFERENCES`, and prove "not rebuilt" by the rows written (`total_changes()`), not by the table's root page.
+171. **A digest taken from a raw row and again from its model.** A blob in a text column is UTF-8 on one side and binary on the
+     other, so what was to be shut stayed open (P8-13). Give both one encoding first.
+172. **A mutant red for another reason.** The test was red with the line there too (P8-13, P6-06j). Run it whole and green
+     before its mutants, and read where the error was raised.
+173. **What an agent said, read as the outcome.** Where a look follows a write, the ending is the look's, and a later look
+     changes it (P6-08b). A row a test writes by hand has to be one the real flow can leave.
+174. **"It is on the page" is not "he can read it".** The same field is whole in one place, cut in another and nothing in a
+     third (P7-06g). Ask what each place draws of the longest text, of a "no" and of a value of the kind before.
+175. **An undo that passes what the switch refuses.** A rule added to turning on holds for the undo of turning off too (P3-16b).
+176. **A guard that knows only some of the writers.** `Service#updating?` asked the updater's and the restore's jobs, and
+     `script/install` stops Brain too: a press meanwhile brought the old one back (P8-03b). What starts a thing takes one
+     lock, and what must keep it stopped holds that lock.
+177. **A lock on a descriptor, handed to a child that outlives the shell.** Close it (`9>&-`) for what is left running (P8-03b).
+178. **A press that ends the page's refresh.** A link of another scheme cancels `<meta http-equiv="refresh">` in Chromium
+     (P8-03b). Open it in a frame.
+179. **`:focus` asked while another window has the keyboard.** On Linux the browser's question about an address takes it, and
+     `:focus` matches nothing (P8-03b). Ask `document.activeElement`.
+180. **A stand-in that one round of a loop kills.** The next round found it dead, on Linux alone, where the check stops Brain by
+     its pid (P8-03c). Start it in each round; and a lane whose code asks which system it runs on tries its files in the
+     CI's own image once.
+181. **A strict cookie after an arrival from another site.** The page that opens from a file, a mail or a program is a
+     cross-site arrival, and the redirect after it loses the `Strict` cookie too (spec/01 §8). Arrive from Brain's own page.
+182. **A library loaded before Bundler.** `require` at the top of a file that a plain script loads takes the system's copy, and
+     Bundler then refuses its own (the catalog, on a clean Linux). Load it after `bundler/setup`.
+183. **A hover in the colour of the ground.** A card's edge or fill became the page's own colour, so the hover erased it
+     (Revisão). A card on the ground gains edge and shadow ([`ui-style.md`](../design/ui-style.md)).
+184. **A job split off without what an earlier step made.** `bin/rails test` builds the CSS and `script/extension-matrix` does
+     not, so the matrix in a job of its own had no page to export (`ci-macos.yml`). Run the new job's steps on a clean checkout.
+185. **A sample that leans on a switch another test leaves on.** `settings.door_off` turned off a door whose extension was off
+     (P6-08c). A sample puts on what it needs, and who changes one runs every file that uses the samples.
