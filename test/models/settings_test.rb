@@ -71,7 +71,7 @@ class SettingsTest < ActiveSupport::TestCase
   end
 
   test "door setting is off by default and lists its destinations" do
-    door = DoorSetting.new(door: "feedback")
+    door = DoorSetting.new(door: "exports")
 
     assert door.valid?
     assert_not door.enabled
@@ -105,7 +105,18 @@ class SettingsTest < ActiveSupport::TestCase
       slot_models: { "embeddings" => "vetor-demo" }).valid?
   end
 
-  test "door settings list the doors Portas offers, saved or off by default, without the dropped feedback door" do
+  # P-07: no screen made such a row, and one made by hand is read in words, closed, in no list.
+  test "door setting of the dropped feedback door is closed, unlisted and named in words" do
+    assert_not DoorSetting.new(door: "feedback").valid?
+    row = DoorSetting.new(door: "feedback", enabled: true).tap { it.save!(validate: false) }
+
+    assert row.reload.valid?, "a saved row stays valid"
+    assert_not row.open?
+    assert_not_includes DoorSetting.listed.map(&:door), "feedback"
+    assert_equal "uma porta que não está mais aqui", row.title
+  end
+
+  test "door settings list the doors Portas offers, saved or off by default" do
     DoorSetting.create!(door: "backup", enabled: true, destinations: [ "/srv/backups-demo" ])
 
     doors = DoorSetting.listed

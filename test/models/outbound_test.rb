@@ -180,7 +180,7 @@ class OutboundTest < ActiveSupport::TestCase
     PRESENCE_CASES.each_key do |who|
       assert_no_difference -> { Event.count } do
         acting_as(who) do
-          assert_raises(Outbound::Refused, who.to_s) { Outbound.request("door.github", "https://api.github.com/repos", payload_class: "none") }
+          assert_raises(Outbound::Refused, who.to_s) { Outbound.request("memory.llm", "https://api.openai.com/v1", payload_class: "none") }
           Outbound.request("memory.models_catalog", "http://localhost:1234/v1/models", payload_class: "none")
         end
       end

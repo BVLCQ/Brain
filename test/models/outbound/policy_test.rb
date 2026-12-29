@@ -105,29 +105,14 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     assert_not policy.allows?("memory.models_catalog")
   end
 
-  test "opens door.github only with the feedback door on" do
-    assert_not policy.allows?("door.github"), "no door saved"
+  # P-07: the feedback door is gone, and a row of it that somebody made by hand opens nothing.
+  test "knows no purpose of the dropped feedback door" do
+    DoorSetting.new(door: "feedback", enabled: true).save!(validate: false)
 
-    door = DoorSetting.create!(door: "feedback", enabled: false)
-    assert_not policy.allows?("door.github"), "off"
-
-    DoorSetting.create!(door: "exports", enabled: true)
-    assert_not policy.allows?("door.github"), "another door on"
-
-    door.update!(enabled: true)
-    assert policy.allows?("door.github")
-  end
-
-  test "closes a door's purpose while the door's extension is off, with the owner's consent kept (O-07)" do
-    DoorSetting.singleton_class.alias_method :declared_before_test, :declared
-    DoorSetting.define_singleton_method(:declared) { { "feedback" => "batches" } }
-    DoorSetting.create!(door: "feedback", enabled: true)
-
-    assert_not policy.allows?("door.github"), "consented, but its extension is off"
+    assert_not_includes Outbound::PURPOSES, "door.github"
     assert_equal :purpose_off, policy.refusal_for("door.github", REMOTE)
-  ensure
-    DoorSetting.singleton_class.alias_method :declared, :declared_before_test
-    DoorSetting.singleton_class.remove_method :declared_before_test
+    assert_raises(ArgumentError) { Outbound.request("door.github", "https://api.github.com/repos", payload_class: "none") }
+    assert_equal 0, EgressEntry.count
   end
 
   test "keeps the purposes with no setting yet closed, every setting on" do
@@ -176,11 +161,12 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
   end
 
   test "reads the settings afresh for each policy" do
-    door = DoorSetting.create!(door: "feedback", enabled: true)
-    assert_nil policy.refusal_for("door.github", REMOTE)
+    memory = MemorySetup.create!(mode: "embed", providers: { "embeddings" => "openai" }, consents: { "embeddings" => "2026-12-14T10:00:00-03:00" })
+    openai = Outbound::Destination.new(URI("https://api.openai.com/v1/embeddings"))
+    assert_nil policy.refusal_for("memory.embeddings", openai)
 
-    door.update!(enabled: false)
-    assert_equal :purpose_off, policy.refusal_for("door.github", REMOTE)
+    memory.update!(mode: "none")
+    assert_equal :purpose_off, policy.refusal_for("memory.embeddings", openai)
   end
 
   private

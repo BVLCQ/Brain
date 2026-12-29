@@ -6,11 +6,7 @@ class DoorSetting < ApplicationRecord
   include Eventable
 
   # The Core's own doors (spec/06). An extension declares its door in its manifest (N-07), as Foco does.
-  DOORS = %w[ exports backup feedback ].freeze
-
-  # The doors Configurações › Portas lists, in spec/06's order. P-07 dropped the feedback door; its setting stays valid
-  # until the door's code goes, but no screen offers it.
-  LISTED = (DOORS - %w[ feedback ]).freeze
+  DOORS = %w[ exports backup ].freeze
 
   # The doors whose being open is itself a protection of the owner's: with the weekly backup closed he loses his copies. For
   # every other one, closing is the safe side, which anyone may take (ADR-0003, D-11).
@@ -74,7 +70,7 @@ class DoorSetting < ApplicationRecord
     # Each listed door's setting, saved or the default one (off, no destinations), then those of the doors the
     # extensions that are on declare.
     def listed
-      of(LISTED | declared.select { |_door, extension| Brain::Extensions.on?(extension) }.keys)
+      of(DOORS | declared.select { |_door, extension| Brain::Extensions.on?(extension) }.keys)
     end
 
     # The page of the extension that declares the door, where what it did is undone, or its record's; nil for one of the Core's.
@@ -154,12 +150,12 @@ class DoorSetting < ApplicationRecord
     consent_void? && declaration_fingerprint.present?
   end
 
-  # The door's name: the Core's from Portas, an extension's from its own locale.
+  # The door's name: the Core's from Portas, an extension's from its own locale. A row whose door nobody here declares any more says so.
   def title
     if extension
       I18n.t("#{extension}.doors.#{door}.name", default: door)
     else
-      I18n.t(door, scope: "configurations.doors.show.names")
+      I18n.t(door, scope: "configurations.doors.show.names", default: :gone)
     end
   end
 

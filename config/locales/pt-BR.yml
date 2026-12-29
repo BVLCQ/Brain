@@ -5655,6 +5655,7 @@ pt-BR:
         purpose: "O que o Brain pode levar para fora ou copiar, porta por porta. Nenhuma funciona antes de você ligar."
         doors: "Portas"
         names:
+          gone: "uma porta que não está mais aqui"
           exports: "Exportações para o Drive"
           backup: "Backup"
         does:
@@ -5734,8 +5735,8 @@ pt-BR:
             reranker: "reordenação da memória"
             decider: "decisor da memória"
             models_catalog: "lista de modelos"
+          gone: "um motivo que o Brain não tem mais"
           door:
-            github: "porta do GitHub"
             calendar: "porta do Google Agenda"
             drive: "porta do Google Drive"
             docs: "porta do Google Docs"

@@ -55,9 +55,9 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
     assert_not_includes Configurations::Overview.new.attention.map { it.setting.key }, "memory"
   end
 
-  test "counts the doors that are on, leaving out the dropped feedback door" do
+  test "counts the doors that are on, and no row of a door that is gone" do
     acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
-    DoorSetting.create!(door: "feedback", enabled: true)
+    DoorSetting.new(door: "feedback", enabled: true).save!(validate: false)
 
     assert_equal [ "ok", "1 de 2 ligada · o backup roda sozinho" ], level_and_summary("doors")
     assert_equal [ "falta", "nenhum backup ainda" ], level_and_summary("backup")

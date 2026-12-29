@@ -59,7 +59,7 @@ module SettingsHelper
     elsif Outbound::EXTENSION_PURPOSE.match?(entry.purpose)
       t("configurations.privacy.show.purposes.extension_own", extension: Extension::Natives.title_of(entry.purpose.delete_prefix("extension.")))
     else
-      entry.purpose
+      t("configurations.privacy.show.purposes.gone")
     end
   end
 

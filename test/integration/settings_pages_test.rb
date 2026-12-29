@@ -126,6 +126,15 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-egress=remote]", text: /procurar atualização.*example\.com/m
   end
 
+  test "Privacidade says a purpose Brain no longer has in words, never its key" do
+    EgressEntry.new(purpose: "door.github", host: "api.github.com", classification: "remote", allowed: false, bytes_out: 0, payload_class: "none").save!(validate: false)
+    sign_in_as_owner
+    get settings_privacy_path
+
+    assert_select "tr[data-egress=remote]", text: /um motivo que o Brain não tem mais.*api\.github\.com/m
+    assert_no_match(/door\.github/, response.body)
+  end
+
   test "Privacidade words a door run's row: the connector carried it, never a host of Brain's own" do
     acting_as(:owner) { Extension.turn_on("google", consent: %w[drive]) }
     harness = Harness.first

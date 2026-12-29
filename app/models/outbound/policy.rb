@@ -9,8 +9,6 @@
 #   typed "ok" to its hosted provider (P5-08, spec/05 §3: P-10 does not cover it), and the decider speaks `https`
 #   only, a local network included; a local decider on this machine is loopback, which always goes;
 # - the models catalog: memory on, with at least one slot open;
-# - `door.github`: the feedback door open (J-06): switched on, and its extension on when an extension declares it
-#   (DoorSetting#open?, O-07);
 # - `memory.server`: never. It is the Hindsight container Brain runs on loopback, so a remote memory server is refused
 #   in every mode, whatever the consents; only the slots behind it (LLM, embeddings…) may leave, each by its own rule.
 #
@@ -43,8 +41,6 @@ class Outbound::Policy
     "memory.llm" => "llm", "memory.embeddings" => "embeddings", "memory.reranker" => "reranker",
     "memory.decider" => "decider"
   }.freeze
-
-  DOORS = { "door.github" => "feedback" }.freeze
 
   UPDATES = %w[ update.check update.download ].freeze
 
@@ -89,7 +85,6 @@ class Outbound::Policy
     when *LOCAL_ONLY then false
     when *MEMORY_SLOTS.keys then slot_open?(MEMORY_SLOTS.fetch(purpose))
     when "memory.models_catalog" then MEMORY_SLOTS.values.any? { slot_open?(it) }
-    when *DOORS.keys then DoorSetting.find_by(door: DOORS.fetch(purpose))&.open? || false
     when *UPDATES, *INSTALLS then true
     when CATALOG then Extension::Catalog.wanted? || Current.voice == "owner"
     when PACKAGE then Current.voice == "owner"

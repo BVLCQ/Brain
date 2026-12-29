@@ -9,7 +9,6 @@ require "net/http"
 module Outbound
   PURPOSES = %w[
     memory.server memory.llm memory.embeddings memory.reranker memory.decider memory.models_catalog
-    door.github
     update.check update.download
     install.runtime
     extensions.catalog extensions.package extensions.repository

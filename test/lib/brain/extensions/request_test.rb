@@ -49,7 +49,7 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
   test "refuses a purpose the manifest does not declare, or one Outbound does not know, sending and listing nothing" do
     stub_request(:any, /.*/)
 
-    [ "memory.llm", "door.github", "extension.caderno", "memory.vault", "", nil ].each do |purpose|
+    [ "memory.llm", "door.docs", "extension.caderno", "memory.vault", "", nil ].each do |purpose|
       error = assert_raises(Brain::Extensions::Refused, purpose.inspect) do
         Brain::Extensions.request("caderno", purpose, HEALTH, payload_class: "none")
       end

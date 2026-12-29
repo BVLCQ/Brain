@@ -51,7 +51,7 @@ class OutboundOnlyTest < ActiveSupport::TestCase
   test "ignores comments and ordinary words" do
     [
       "# Net::HTTP is forbidden here", "  # curl http://127.0.0.1:3000/up", "uri = URI(url)", "URI.parse(url).host",
-      "t(\".curly\")", "socket_path = path", "http_status = 200", "Outbound.request(\"door.github\", url, payload_class: \"none\")",
+      "t(\".curly\")", "socket_path = path", "http_status = 200", "Outbound.request(\"update.check\", url, payload_class: \"none\")",
       "self.ncurses = true", "scope :local, -> { where(classification: \"local\") }"
     ].each { |code| assert_empty offences_in(code), code }
   end
