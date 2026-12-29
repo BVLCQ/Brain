@@ -80,7 +80,8 @@ class ExtensionsOffTest < ActionDispatch::IntegrationTest
         body = body.merge(gate_answer(entry, always: false).deep_stringify_keys) unless entry.gate == "none" || entry.verb == "GET"
         call(entry, path, body)
       end
-      assert_empty left, entry.name
+      # Procurar atualização is that one look, asked for now (P3-16e).
+      entry.name == "settings.update_check" ? assert_equal(UPDATE, left.uniq, entry.name) : assert_empty(left, entry.name)
       answered += 1 if response.successful?
       drain_memory_runs(started_before)
     end

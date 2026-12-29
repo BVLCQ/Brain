@@ -508,7 +508,8 @@ them, the live job's steps, how the last update ended, and Novidades.
   GitHub's, over https; a redirect is followed by hand, each hop its own listed call, so a redirect to `http` or to any
   other host is refused. There is no setting to turn the daily check off, and it sends nothing of the owner's.
 - **The check** runs daily (`Update::CheckJob`, unattended) and on every icon click (`bin/rails brain:update:check`, which
-  `brain open` starts in the background, §3), and when the owner presses "Procurar atualização". It records what it found in
+  `brain open` starts in the background, §3), and when the owner presses "Procurar atualização" or an agent
+  calls `settings.update_check`, which any presence may. It records what it found in
   `<data>/update/state.json`, never downloads a package, and says why in plain words when it cannot look.
 - **An apply** is the owner's act, in person (no CLI verb, no MCP tool, no agent, no unattended run), from "Atualizar agora"
   on a Brain that `script/install` set up (a checkout has no `versions/` to switch). It is a live job (E-12) kept in
@@ -693,9 +694,10 @@ them, the live job's steps, how the last update ended, and Novidades.
   Then come the extensions' checks. The Hindsight and Google-tools rows arrive with the tasks that build those
   parts, through the same list or an extension's `health_check`.
 - A run is kept for 15 minutes (`Health::Report`). The page, Visão geral, the CLI and MCP read that run, and each row
-  shows when it ran. "Checar de novo" runs the checks again, and so does every fix.
+  shows when it ran. "Checar de novo" (`health.recheck`) runs the checks again, and so does every fix.
 - A fix (`Health::Fix`) is an owner act (ADR-0003), but the search's, a fact anybody may run. The owner, or an agent relaying him, runs it; an agent alone or an
-  unattended run is refused before anything changes. Each fix records its event, `health_<check>_repaired`, and
+  unattended run is refused before anything changes. By command (`health.fix`, `health.fix_safe`, P3-16e) a relay runs only the
+  fixes marked safe: the others are his, on the card that says what they do. Each fix records its event, `health_<check>_repaired`, and
   declares its undo or why it has none:
   - instance, «Reparar»: makes the folder 0700;
   - database, «Reparar»: first keeps a copy of each database that failed, made by SQLite's online backup, in
@@ -772,6 +774,7 @@ text: what a picture or the video shows is not searched. The browser has no addr
 - **Logs:** `<data>/log/` (rotated); Auto-sync run logs are kept per run.
 - **Support bundle:** one button. It zips the logs and the Health results (no data, no secrets) for
   troubleshooting.
+  - It is his in person (P3-16e): no command makes it, and nothing of it goes through MCP.
   - It is on Saúde and on Instância, and the browser downloads it as `brain-suporte-<time>.zip`
     (`Health::SupportBundle`).
   - It holds only what provably carries neither data nor secrets:

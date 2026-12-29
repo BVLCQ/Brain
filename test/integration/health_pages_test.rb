@@ -184,12 +184,12 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_equal "2 checagens precisam de você. Cada uma tem o botão que conserta.", response.parsed_body["summary"]
   end
 
-  test "keeps every write of Saúde from an agent's token" do
+  test "keeps every fix of Saúde, and its bundle, from an agent alone" do
     @health_machine.mode = 0o755
 
     with_tokens do
       [ settings_health_finding_fix_path("instance", format: :json), settings_health_safe_fixes_path(format: :json),
-        settings_health_check_path(format: :json), settings_health_support_bundle_path(format: :json) ].each do |path|
+        settings_health_support_bundle_path(format: :json) ].each do |path|
         post path, headers: bearer(WRITE_TOKEN)
         assert_response :forbidden, path
       end

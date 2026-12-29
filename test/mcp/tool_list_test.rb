@@ -118,7 +118,7 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     tools = mcp_tools(token: mcp_token(:relay)).index_by { it["name"] }
 
     assert tools["brain_tasks"].dig("inputSchema", "properties").key?("quote")
-    assert_not tools["brain_health"].dig("inputSchema", "properties").key?("quote")
+    assert_not tools["brain_forms"].dig("inputSchema", "properties").key?("quote")
   end
 
   test "hides from each token the actions its voice is refused outright, and shows what evidence or a yes could lift" do

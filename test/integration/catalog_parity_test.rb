@@ -8,14 +8,6 @@ require "test_helper"
 class CatalogParityTest < ActionDispatch::IntegrationTest
   include TestExtension, CommandControls, SweepMemoryRuns
 
-  # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face. The list only
-  # shrinks (the test below fails while a write is on both), and the ones left are the row P3-16e of the plan, each with who may do it today.
-  NOT_YET_COMMANDS = {
-    "configurations/update_checks#create" => "Procurar atualização: it only looks", "configurations/update_installations#create" => "Atualizar agora: an owner act",
-    "configurations/health_checks#create" => "Checar de novo: it only looks", "configurations/health_fixes#create" => "one check's fix: an owner act, with its undo",
-    "configurations/safe_health_fixes#create" => "the fixes marked safe: an owner act", "configurations/support_bundles#create" => "a file the browser downloads, with no data in it"
-  }.freeze
-
   # The one action every served extension command goes through (ExtensionCommandsController): a write route the catalog
   # lists as many commands, one per extension command that is on (P3-02), so it stands for them below.
   EXTENSION_DOOR = "extension_commands#call".freeze
@@ -64,6 +56,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # So is the folder a goal's exports go to (P6-04), and the one they go to when a goal has none (P6-08): an agent names no folder of his computer.
   # So is the temporary copy of his Brain 2 that an import kept (P9-01d): an agent neither reads where it is nor takes it away.
   # So is turning a native extension on, whose code runs inside Brain with all it can do (N-06, ADR-0002, P3-16b's amendment).
+  # So is Atualizar agora, which replaces the program (B-16, spec/08 §5), and so is the support bundle, a file his browser hands him
+  # (spec/08 §9): what is in it goes through no command (P3-16e).
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
@@ -79,6 +73,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     setup/demos#create setup/demos#destroy setup/demo_entries#create
     setup/memories#create setup/memory_installs#create goals/export_folders#update configurations/export_folders#update
     configurations/native_extensions#create
+    configurations/update_installations#create configurations/support_bundles#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.
@@ -164,15 +159,13 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "counts every write behind the owner's pages as a command or as one still to be" do
+  test "counts every write behind the owner's pages as a command or as his in person" do
     commands = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }
     writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - DEVELOPMENT - [ EXTENSION_DOOR ] - TOKEN_DOORS
 
-    assert_empty writes - commands - NOT_YET_COMMANDS.keys - OWNER_IN_PERSON, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
+    assert_empty writes - commands - OWNER_IN_PERSON, "a write that is neither a command nor listed in OWNER_IN_PERSON with its rule"
     assert_empty OWNER_IN_PERSON - writes, "listed in OWNER_IN_PERSON but not a route any more"
     assert_empty OWNER_IN_PERSON & commands, "a write the owner makes in person only became a command"
-    assert_empty NOT_YET_COMMANDS.keys - writes, "listed in NOT_YET_COMMANDS but not a route any more"
-    assert_empty NOT_YET_COMMANDS.keys & commands, "a command still listed in NOT_YET_COMMANDS: take it off"
     assert_empty TOKEN_DOORS - app_routes.map { endpoint(it) }, "listed in TOKEN_DOORS but not a route any more"
     assert_empty TOKEN_DOORS & commands, "a program's door became a command: take it off TOKEN_DOORS"
   end

@@ -35,6 +35,8 @@ class Health::Fix
     # (Current.undoing). The undo records first, so a refusal leaves the files as they are.
     def track(action, particulars: {}, kind: "owner_act")
       Autonomy::Policy.authorize(kind, action:)
+      # How his relayed words came in, as Eventable's own events say (D-06); an undo carries the fix's particulars, never its `via`.
+      particulars = particulars.stringify_keys.except("via").merge({ "via" => (Current.via if Current.voice == "relay") }.compact)
       prov, source = Eventable::DEFAULT_PROVENANCE.fetch(Current.voice, Eventable::DEFAULT_PROVENANCE["system"])
       Event.create! action:, eventable_type: name, particulars:, prov:, source:, occurred_on: Current.today,
         undoes_event: Current.undoing, presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name,

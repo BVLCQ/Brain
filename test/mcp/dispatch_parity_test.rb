@@ -74,6 +74,8 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
       Extension.find_or_create_by!(name: "forno_painel") { it.kind, it.version, it.source = Extension::Native::KIND, "1.0.0", "extensions-dev" }.update_columns(enabled: true)
       { "name" => "forno_painel" }
     },
+    # Saúde's fix (P3-16e), of a data folder that others may read.
+    "health.fix" => -> { @health_machine.mode = 0o755; { "finding_check" => "instance" } },
     # Configurações' writes (P3-13): a page whose key the owner set, so a reset gives it back, and a memory slot whose
     # vendor takes a key (the demo's memory runs locally).
     "settings.area_update" => { "slug" => "producao" }, "settings.number_key_set" => { "page" => "decisoes" },
@@ -111,6 +113,8 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   # an agent proposed to it (C-10), made again before each command that takes it, as the relay test applies one and
   # discards the next.
   SETUPS = {
+    "settings.update_check" => -> { stub_request(:get, Update::Source::DEFAULT_URL).to_return(body: "[]") },
+    "health.fix_safe" => -> { @health_machine.mode = 0o755 },
     "settings.profile_update" => -> { profile }, "settings.profile_propose" => -> { profile },
     "settings.profile_apply" => -> { proposed_profile }, "settings.profile_discard" => -> { proposed_profile },
     "settings.source_add" => -> { turn_on "slack" },
@@ -142,7 +146,8 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   end
 
   # What a face takes from the disk, which no rollback gives back: put there again before the other face.
-  ON_DISK = { "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)") } }.freeze
+  ON_DISK = { "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)") },
+    **%w[ health.fix health.fix_safe ].index_with { -> { @health_machine.mode = 0o755 } } }.freeze
 
   test "answers every Core command's example the same by MCP as by the JSON face, events included" do
     token = mcp_token(:write)
@@ -151,7 +156,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     each_core_entry do |entry, group, action|
       params = example_of(entry)
       json = by_json_face(entry, params, token)
-      ON_DISK[entry.name]&.call
+      ON_DISK[entry.name]&.then { instance_exec(&it) }
       mcp = by_mcp(group, action, params, token)
 
       assert_equal json[:body]["ok"], mcp[:body]["ok"], "#{entry.name}: #{json[:body]} vs #{mcp[:body]}"
@@ -522,7 +527,8 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     def recorded(rollback:)
       last = Event.maximum(:id).to_i
       outcome = nil
-      ActiveRecord::Base.transaction(requires_new: true) do
+      # Not joinable, as a request's own is: a look for a release refuses to call out inside one of the app's.
+      ActiveRecord::Base.transaction(requires_new: true, joinable: false) do
         body = yield
         events = Event.where("id > ?", last).order(:id).map { { "action" => it.action, "presence" => it.presence, "actor" => it.actor_name, "via" => it.particulars["via"], "quote" => it.quote } }
         outcome = { body:, events: }

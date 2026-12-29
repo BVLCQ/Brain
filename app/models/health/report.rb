@@ -52,10 +52,12 @@ class Health::Report
   end
 
   # Runs one check's fix for whoever speaks now (Health::Fix#run), then the checks again. Answers the new report and the
-  # fix's event, or nil when the fix found nothing to change.
+  # fix's event, or nil when the fix found nothing to change. One that is not safe moves or picks between files of his, so he
+  # presses it on its card, which says what it does: nobody runs it for him, with his words or without.
   def fix(check)
     finding = self[check]
     repair = finding&.repair or raise Brain::Error::Validation.new(I18n.t("health.fixes.nothing", check: finding&.title || check), field: "check")
+    raise Brain::Error::ForbiddenPresence, I18n.t("health.fixes.in_person", check: finding.title) unless repair.safe? || Current.voice == "owner"
 
     event = repair.run(Health::Checks.machine)
     [ self.class.run, event ]
@@ -64,6 +66,7 @@ class Health::Report
   # "Corrigir tudo o que é seguro": the fixes marked safe of the checks that ask for one, never another. One that is refused
   # leaves the others to go on. Answers the new report, the checks now in order and those that are not.
   def fix_safe
+    Autonomy::Policy.authorize("owner_act", action: "health.fix_safe")
     tried = problems.select { it.repair&.safe? }.each { attempt(it.repair) }.map(&:check)
     report = self.class.run
 

@@ -283,3 +283,12 @@ options are in [the checklist](../plan/checklists/P3-16.md). The readings, which
    less is already his in person. *Fallback:* an owner act that takes a relay, as before.
 4. **A restart that an agent or an unattended run causes waits** for the runs and the files on their way; his own press does not wait.
    *Fallback:* every restart at once.
+
+## Amendment: the writes of Atualização and Saúde as commands (P3-16e, interpretation, 2026-12-29)
+
+`settings.update_check`, `health.recheck`, `health.fix` and `health.fix_safe` are commands. The readings, which the owner may overrule:
+
+1. **A relay runs only the safe fixes of Saúde** (spec/03 §5). *Fallback:* all of them, as spec/08 §6 reads alone.
+2. **The support bundle is his in person**, as what opens on his screen is (P3-16's amendment above). *Fallback:* a command that says only
+   what is in it.
+3. **An update is started by him in person** by a rule that was already there (B-16, spec/08 §5).

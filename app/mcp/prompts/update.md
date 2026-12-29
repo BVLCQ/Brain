@@ -43,7 +43,8 @@ sem mudar o plano.
    fortes*; sem ele, proponha.
 4. **O brief do dia:** depois de tudo, escreva o brief no formato do prompt `brief` e grave com
    `brain_records.write` (`kind` `brief`). Sem nada novo desde a última atualização, grave um brief que diz só isso.
-5. **Recibo:** fontes lidas, sem novidade e com falha; originais processados; o que a Saúde aponta (`brain_health.checks`).
+5. **Recibo:** fontes lidas, sem novidade e com falha; originais processados; o que a Saúde aponta (`brain_health.checks`), que só
+   se conserta com as palavras do dono (`brain_health.fix_safe`).
 
 Proibido numa rodada automática: ferramentas que escrevem fora do Brain, aprovar ou aplicar uma porta, publicar, mudar a
 estrutura do plano. As pastas e os one-pagers das oportunidades são a exceção que o dono aprovou uma vez, ao ligar a

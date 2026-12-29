@@ -190,6 +190,30 @@ Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de 
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: nenhum
 
+### `brain_health.fix`
+
+Faz o conserto de uma checagem de Saúde que pede um (finding_check, como check em health.checks) e refaz as checagens. Só os marcados como seguros (safe), que não apagam nada: os outros o dono faz no cartão, até quando repassam as palavras dele. É do dono: um agente sozinho só refaz a busca.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
+- Parâmetros: `finding_check` (o código do registro, no caminho)
+
+### `brain_health.fix_safe`
+
+Faz de uma vez os consertos marcados como seguros das checagens que pedem um, e diz quais ficaram em ordem e quais não. Nenhum apaga nada, e os que pedem uma decisão do dono ficam de fora.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
+- Parâmetros: nenhum
+
+### `brain_health.recheck`
+
+Refaz agora todas as checagens de Saúde e responde com elas, como health.checks. Só olha: não conserta nada.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
 ## brain_inbox
 
 ### `brain_inbox.agent_run`
@@ -1065,6 +1089,14 @@ Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro).
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
 - Parâmetros: `theme` (auto | brain | brain-dark, obrigatório)
+
+### `brain_settings.update_check`
+
+Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada. Atualizar é só do dono, em Configurações › Atualização e Novidades.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
 
 ## brain_sources
 

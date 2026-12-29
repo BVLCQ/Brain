@@ -16,7 +16,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
 
   # The command layer's JSON face (ADR-0002): every declared command, whose controller opens its action to agents and
   # checks the token's scope and voice (Commandable). The catalog is the one list; Saúde's checks are `brain health
-  # --json` and `brain_health` (B-07), and its fixes, not yet commands, stay the owner's.
+  # --json` and `brain_health` (B-07), and its fixes are commands the model keeps from an agent alone (P3-16e).
   # The commands extensions register (P3-02) go through one door, which answers each by the catalog's entry for it and
   # is the owner's alone for any path the catalog does not list (`not_found`, test/integration/extension_commands_test.rb).
   AGENT_FACES = (Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" } + %w[ extension_commands#call ]).freeze
@@ -225,6 +225,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     open = app_routes.select { endpoint(it).in?(AGENT_FACES + TOKEN_DOORS + SIGN_IN + PUBLIC) }
     assert_equal (AGENT_FACES + TOKEN_DOORS + SIGN_IN + PUBLIC).sort, open.map { endpoint(it) }.uniq.sort
 
+    stub_request(:get, Update::Source::DEFAULT_URL).to_return(body: "[]") # Procurar atualização looks at it
     Brain::BearerAuth.with_tokens(TOKENS) do
       open.each do |route|
         reset!

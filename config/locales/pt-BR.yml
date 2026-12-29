@@ -2063,6 +2063,7 @@ pt-BR:
         service: "Ligar de novo"
         memory: "Reparar"
       nothing: "%{check}: não há o que consertar agora."
+      in_person: "%{check}: este conserto mexe em arquivos do dono, ou pede uma escolha dele. Só ele o faz, no cartão de Saúde, que diz antes o que acontece. Nada mudou."
       moves_restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nenhum arquivo muda de lugar. Nada mudou: tente de novo em alguns minutos."
       moves_occupied: "Outro arquivo já tem o nome, ou o disco não deixa devolvê-lo sem arriscar outro arquivo. Nada mudou na pasta."
       service_refused: "O sistema não religou o serviço de login."
@@ -4131,12 +4132,17 @@ pt-BR:
       settings:
         developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
         native_off: "para ligar de novo, o dono a liga no Modo desenvolvedor, onde ela passa outra vez pela checagem"
+        update_check: "a consulta só lê: o que ela achou fica à espera do dono em Atualização"
         rule_withdraw: "liberar de novo é ato do dono, com portão: o agente pergunta quando for negado"
         area_add: "uma área nunca é removida: o id curto dela é o código que os processos e as oportunidades guardam"
         profile_propose: "uma proposta não muda o perfil: ela espera o dono, que a aplica ou a descarta no Perfil"
         credential_set: "a chave anterior não fica guardada em lugar nenhum: para voltar, cole-a de novo"
       probes:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
+      health:
+        recheck: "a checagem só olha: não há o que desfazer"
+        fix: "só um dos consertos seguros tem volta, o que devolve os originais que faltavam ao lugar: ele se desfaz no próprio registro em Atividade (events.undo). Permissão da pasta, busca e serviço de login não têm um antes para onde voltar"
+        fix_safe: "cada conserto fica no seu próprio registro em Atividade: o que devolve os originais que faltavam ao lugar se desfaz ali, e os outros não têm um antes para onde voltar"
       sources:
         report: "uma leitura que aconteceu ou falhou fica no histórico da fonte; a próxima leitura conta por cima dela"
         repos_fetch: "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir do último commit visto"
@@ -4263,12 +4269,16 @@ pt-BR:
         undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. Desfazer a criação de um objetivo ou projeto é recusado, com os códigos, quando algo mudou dentro dele depois. Uma remoção de objetivo ou projeto gravada por uma versão antiga, cujo evento só dá os códigos do que havia dentro, devolve só ele: avise o dono antes. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta."
       health:
         checks: "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma."
+        recheck: "Refaz agora todas as checagens de Saúde e responde com elas, como health.checks. Só olha: não conserta nada."
+        fix: "Faz o conserto de uma checagem de Saúde que pede um (finding_check, como check em health.checks) e refaz as checagens. Só os marcados como seguros (safe), que não apagam nada: os outros o dono faz no cartão, até quando repassam as palavras dele. É do dono: um agente sozinho só refaz a busca."
+        fix_safe: "Faz de uma vez os consertos marcados como seguros das checagens que pedem um, e diz quais ficaram em ordem e quais não. Nenhum apaga nada, e os que pedem uma decisão do dono ficam de fora."
       settings:
         developer_mode_on: "Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele."
         developer_mode_off: "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar."
         extension_on: "Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma dúvida da checagem, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela."
         extension_off: "Desliga uma extensão, com as que dependem dela. Nada é apagado: os registros, as escolhas e o consentimento das portas ficam para quando ela voltar. Qualquer presença pode desligar. Uma nativa se desliga por settings.native_off."
         native_off: "Desliga uma extensão nativa: as telas e os comandos dela saem na hora, e os dados ficam. O código sai da memória quando o Brain reinicia, o que espera terminar o que estiver rodando. Qualquer presença pode desligar; ligar de novo é só do dono, na tela."
+        update_check: "Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada. Atualizar é só do dono, em Configurações › Atualização e Novidades."
         rule_withdraw: "Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como settings.show a mostra); qualquer presença pode tirar. Uma execução que já começou termina com o que tinha."
         show: "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, agentes e o que está liberado para cada um, preferências e teclas de número. Uma chave só aparece como definida ou ausente."
         profile_update: "Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose)."

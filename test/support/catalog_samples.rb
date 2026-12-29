@@ -62,6 +62,8 @@ module CatalogSamples
     "settings.extension_on" => -> { Extension.find_or_create_by!(name: "granola") { it.version = "1.0.0" }.update_columns(enabled: false); { extension_name: "granola" } },
     "settings.extension_off" => -> { Extension.find_or_create_by!(name: "jira") { it.version = "1.0.0" }.update_columns(enabled: true); { extension_name: "jira" } },
     "settings.native_off" => -> { { name: native_sample } },
+    # Saúde's fix (P3-16e), of a data folder that others may read, which is a safe one.
+    "health.fix" => -> { @health_machine.mode = 0o755; { finding_check: "instance" } },
     # Configurações' writes (P3-13).
     "settings.area_update" => { slug: "producao" },
     "settings.shift_remove" => -> { { id: Shift.add(days: "7", start_time: "09:00", end_time: "12:00").sole.id } },
@@ -83,6 +85,8 @@ module CatalogSamples
   # What a command acts on that its path does not name, made once per test as the owner: the profile, and the change an
   # agent proposed to it (C-10), which the demo's fixtures leave out (a fresh install has no profile).
   SETUPS = {
+    # A look at the feed of releases, which has none (P3-16e), and a data folder that others may read.
+    "settings.update_check" => -> { no_release }, "health.fix_safe" => -> { @health_machine.mode = 0o755 },
     # A retired process for the reinstate's example, as the examples run one after another (P3-11a).
     "processes.reinstate" => -> { processes_processes(:caixa).tap { it.retire(reason: "virou máquina") unless it.status == "aposentado" } },
     # A document is linked to a process while its extension is on (P3-11c). The unlink's setup makes the link it lifts, and
@@ -211,6 +215,8 @@ module CatalogSamples
         acting_as(:owner) { instance_exec(&setup) }
       end
     end
+
+    def no_release = stub_request(:get, Update::Source::DEFAULT_URL).to_return(body: "[]")
 
     # A native extension's row, on, whose code is not in this process.
     def native_sample

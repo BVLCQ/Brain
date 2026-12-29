@@ -310,8 +310,8 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_memory` | `recall`, `reflect`, `dossier`, `status`; the mental models in full mode (P5-07): `models_list`, `model_show`, and the owner's `models_sync` and `models_refresh`; `cost` (P5-09: the month's memory cost by operation and model in US dollars, computed from the server's recorded usage and the providers' measured prices, a line without a price saying «custo não estimado»; the owner reads it on Memória's Custo do mês); /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id; with `reflect: true`, the memory's reflection on the question instead of the routed recall, P5-07b), `conversations_list`, `conversation_rename`, `conversation_delete`. Rename and delete are the owner's: an agent may only continue a conversation (P-15) |
 | `brain_focus` (the `focus` extension's, while it is on; P6-02b) | `show`, `file` (the plan as an `.ics` file, P6-02d), `plan`, `move` (relay), `take_out` (relay), `apply` and `remove` (doors, P6-02e: relay, with the `digest` that `show` gave under `on_calendar`): the model works the plan out, so `plan` takes no params |
 | `brain_doors` | `export`, `export_show`, `export_send`, `export_drop`, `backup`. The opportunities' folders and one-pagers have no tool here: Brain makes them, on Pastas no Drive or in a round of Auto-sync (P6-06b), and the extension's own commands serve the rest |
-| `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only), `egress` (the register, P6-01c: the 100 newest rows, newest first — the calls and the door runs, never the content). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set`, `shift_add`, `shift_remove`, `source_add`, `source_update`, `source_remove`, `repository_add`, `repository_remove`, `door_on`, `door_off`, `rule_withdraw` (#138: a permission he gave an agent, taken back by any presence; `show` lists what each agent holds), `theme_set`. P3-16b's: `extension_on`, `extension_off`, `native_off` |
-| `brain_health` | `checks`, `fix` (safe fixes) |
+| `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only), `egress` (the register, P6-01c: the 100 newest rows, newest first — the calls and the door runs, never the content). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set`, `shift_add`, `shift_remove`, `source_add`, `source_update`, `source_remove`, `repository_add`, `repository_remove`, `door_on`, `door_off`, `rule_withdraw` (#138: a permission he gave an agent, taken back by any presence; `show` lists what each agent holds), `theme_set`. P3-16b's and P3-16e's: `extension_on`, `extension_off`, `native_off`, `update_check` (it looks and installs nothing) |
+| `brain_health` | `checks`, `recheck`, `fix` and `fix_safe` (relay; the fixes marked safe only, P3-16e) |
 
 `brain_review.queue` gives each item a `plan`: every line the owner's gate would show him of what his yes writes and settles
 (#102), or null when a yes alone approves nothing (a question that grants no rule, a door, an extension's item) or the act
@@ -474,9 +474,9 @@ and an unattended run or the system never acts on a door's.
 ## 7. Tests (M-02)
 
 - **Catalog parity.** Every command has a route, an HTML control (or a `ui` reason), a JSON success on
-  demo fixtures, a CLI resolution (`--dry-run`) and an MCP `describe` entry with the same schema. The writes the owner's
-  pages make before they are commands are listed (`CatalogParityTest::NOT_YET_COMMANDS`), so a write that is neither
-  fails the test; the six left are P3-16e's, each with its reason. The parity test runs
+  demo fixtures, a CLI resolution (`--dry-run`) and an MCP `describe` entry with the same schema. A write of the
+  owner's pages that no command serves is his in person by a rule (`CatalogParityTest::OWNER_IN_PERSON`, each with it), so one that is
+  neither fails the test. The parity test runs
   with the test extension on, and every official extension with commands, so theirs take every check the Core's do. The extension commands that are
   registered and not served yet (`CatalogParityTest::NOT_YET_SERVED`) are named, and the list only shrinks.
 - **Undo declared.** Every command that writes names an inverse that is a command, or why it has none

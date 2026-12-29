@@ -1476,6 +1476,84 @@
       "ui": true
     },
     {
+      "name": "health.fix",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/saude/checagens/:finding_check/conserto",
+      "summary": "Faz o conserto de uma checagem de Saúde que pede um (finding_check, como check em health.checks) e refaz as checagens. Só os marcados como seguros (safe), que não apagam nada: os outros o dono faz no cartão, até quando repassam as palavras dele. É do dono: um agente sozinho só refaz a busca.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "gate_required",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "só um dos consertos seguros tem volta, o que devolve os originais que faltavam ao lugar: ele se desfaz no próprio registro em Atividade (events.undo). Permissão da pasta, busca e serviço de login não têm um antes para onde voltar",
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "health.fix_safe",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/saude/consertos-seguros",
+      "summary": "Faz de uma vez os consertos marcados como seguros das checagens que pedem um, e diz quais ficaram em ordem e quais não. Nenhum apaga nada, e os que pedem uma decisão do dono ficam de fora.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "gate_required",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "cada conserto fica no seu próprio registro em Atividade: o que devolve os originais que faltavam ao lugar se desfaz ali, e os outros não têm um antes para onde voltar",
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "health.recheck",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/saude/checagem",
+      "summary": "Refaz agora todas as checagens de Saúde e responde com elas, como health.checks. Só olha: não conserta nada.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a checagem só olha: não há o que desfazer",
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "inbox.agent_run",
       "owner": "core",
       "method": "POST",
@@ -5910,6 +5988,32 @@
       "example": {
         "theme": "brain-dark"
       },
+      "ui": true
+    },
+    {
+      "name": "settings.update_check",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/atualizacao/checagem",
+      "summary": "Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada. Atualizar é só do dono, em Configurações › Atualização e Novidades.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a consulta só lê: o que ela achou fica à espera do dono em Atualização",
+      "example": {},
       "ui": true
     },
     {

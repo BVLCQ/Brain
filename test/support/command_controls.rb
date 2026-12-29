@@ -49,6 +49,10 @@ module CommandControls
     # The extensions' switches, on a card that turns on or off at once (P3-16b).
     "settings.extension_on" => "/configuracoes/extensoes", "settings.extension_off" => "/configuracoes/extensoes",
     "settings.native_off" => -> { native_sample; "/configuracoes/extensoes/modo-desenvolvedor" },
+    # Atualização's and Saúde's buttons (P3-16e).
+    "settings.update_check" => "/configuracoes/atualizacao",
+    "health.recheck" => "/configuracoes/saude",
+    **%w[ health.fix health.fix_safe ].index_with { -> { @health_machine.mode = 0o755; "/configuracoes/saude" } },
     # Revisão's (P3-08): the open item's decision, a question's own page, and a duplicate pair, which a task like
     # TASK-0908 makes (the newer code leaves, the older stays).
     "actions.merge" => -> { duplicate_pair_page }, "actions.not_dup" => -> { duplicate_pair_page },

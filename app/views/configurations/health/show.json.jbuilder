@@ -17,4 +17,4 @@ json.data do
     json.screen health_link(finding)&.path
   end
 end
-json.summary problems.any? ? t("configurations.health.show.purpose.problems", count: problems.size) : t("configurations.health.show.purpose.ok")
+json.summary @summary || (problems.any? ? t("configurations.health.show.purpose.problems", count: problems.size) : t("configurations.health.show.purpose.ok"))
