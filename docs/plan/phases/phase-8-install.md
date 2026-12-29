@@ -9,8 +9,8 @@ apply themselves safely, and Health fixes what it finds. Spec:
 **Exit:** user 2's acceptance run (A-06) meets the targets set in P0-04, or the gaps are listed with fixes planned.
 The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 
-**The phone (N-14) is P8-13 to P8-19**, added on 2026-12-29: the owner reaches his installed Brain from his phone through his own Tailscale. The three UI rows wait for
-his pick of `celular` in the prototype, and P8-13 to P8-15 do not. The switch (P9-03) waits for P8-13 to P8-18. The Phase 8 report (P8-10) does not wait for them, as it
+**The phone (N-14) is P8-13 to P8-19**, added on 2026-12-29: the owner reaches his installed Brain from his phone through his own Tailscale. The three UI rows build
+version A of `celular`, which he picked in the prototype (P-21). The switch (P9-03) waits for P8-13 to P8-18. The Phase 8 report (P8-10) does not wait for them, as it
 does not for P8-11 and P8-12: what they built goes in the final report (P10-06).
 
 **P8-04 is twelve rows**, one PR each ([plan](../plans/P8-04.md), [checklist](../checklists/P8-04.md)). The whole of it: the 10 steps (Brain 2's `WEB_STEPS` minus "A conversa") plus "O que você quer usar" (N-09: the official extensions, Hindsight and the agent's sources checked; later steps show only what the choice needs) and "Instalar como app" (Q-12), each with live jobs; the memory step holds the provider keys and there is no separate "Chaves e portas" step (P-09), so the wizard has 11 steps; "Goals e projetos" offers describe, upload or by hand, as in Brain 2; the demo path from Boas-vindas, and its import option only once `brain2_import` registers it through its wizard-step entry (P9-01), never as a placeholder (N-13); "Sobre você" and "Goals e projetos" accept files; skipping a step that carries information creates a task; every step reachable later; "Pronto" (`wz-pronto` B) is built without its key card and without "Guardei", since the backup has no recovery key (P-20); "olhar o demo" opens a separate, throwaway instance (P-17).

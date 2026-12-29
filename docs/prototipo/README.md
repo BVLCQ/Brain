@@ -111,11 +111,11 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `imp-origem`, `imp-relatorio`, `imp-troca` (extensoes.js) | #117 P9-01, #119 P9-03 |
 | `wz-*`, 11 steps since `wz-chaves` merged into `wz-memoria` (configuracao.js) | #110 P8-04 |
 | `inst-falha` (configuracao.js) | #108 P8-02, #113 P8-07 |
-| `celular` (celular.js) — **waits for the owner's pick** | P8-16, P8-17, P8-18 |
+| `celular` (celular.js), pick A (P-21) | P8-16, P8-17, P8-18 |
 
-## Waiting for a pick: `celular`, Brain on his phone
+## `celular`, Brain on his phone: the owner picked A
 
-Asked by the owner on 2026-12-29 (N-14): "Já na 3.0: Entra no plano agora; mostro o desenho das telas antes de construir." One screen, one pick:
+Asked by the owner on 2026-12-29 (N-14): "Já na 3.0: Entra no plano agora; mostro o desenho das telas antes de construir." On the same day, after using the four in this prototype, he picked **A** (P-21). One screen, one pick:
 it settles the page at the computer and what the phone shows, because the two ends of one pairing cannot be picked apart.
 
 **Its scenes.** `#/celular/<cena>`: eleven at the computer (`desligada`, `falta`, `deslogado`, `https`, `funnel`, `pronto`, `parear`, `confirmar`, `vencido`,

@@ -68,7 +68,7 @@ continues with the tasks that do not wait for him meanwhile.
 | When the platform passes its acceptance | turns Bugbot off; adds the tailnet's name to the private term list and uploads it again; registers the GitHub App "Brain" early (Q-02) for the issue intake; moves any platform service off ports 3000–3002; answers Q-09 (how the preview signs in; the preview itself needs no `go`, ADR-0009 §7) | P0-09 |
 | End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-21 |
 | Phase 8 | installs on the second, clean machine as a newcomer (user 2) | P8-09 |
-| Phase 8 | picks the version of `celular` in the prototype and answers Q-144 (what a phone may do); later, uses his own phone | P8-16, P8-19 |
+| Phase 8 | answers Q-144 (what a phone may do; `celular` is picked, A, P-21); later, uses his own phone | P8-16, P8-19 |
 | Phase 9 | imports his real instance, uses it, and switches (user 1) | P9-04 |
 | Phases 3 and 7 | picks the letter for the Extensões screens | P3-14, P7-06 |
 | Phase 7 | nothing: on 2026-12-28 he told the build driver to create `BVLCQ/brain-extensions` (public) and its merge workflow (N-04) | P7-05 |

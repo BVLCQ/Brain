@@ -80,6 +80,7 @@ window.ESCOLHAS = {
   // Depois da explicação dos cinco portões, em 2026-12-15.
   "portoes": "d",
   // Rodada 3, em 2026-12-15.
-  "pergunta": "l"
-  // Espera a escolha do dono: "celular" (N-14, pedida em 2026-12-29). Até lá, mostra a recomendada (A).
+  "pergunta": "l",
+  // O Brain no celular (N-14), em 2026-12-29.
+  "celular": "a"
 };
