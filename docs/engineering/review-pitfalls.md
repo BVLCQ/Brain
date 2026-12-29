@@ -744,7 +744,7 @@ runs the three probes before the push.
 171. **A digest taken from a raw row and again from its model.** A blob in a text column is UTF-8 on one side and binary on the
      other, so what was to be shut stayed open (P8-13). Give both one encoding first.
 172. **A mutant red for another reason.** The test was red with the line there too (P8-13, P6-06j). Run it whole and green
-     before its mutants, and read where the error was raised.
+     before its mutants, and read why each one failed (151).
 173. **What an agent said, read as the outcome.** Where a look follows a write, the ending is the look's, and a later look
      changes it (P6-08b). A row a test writes by hand has to be one the real flow can leave.
 174. **"It is on the page" is not "he can read it".** The same field is whole in one place, cut in another and nothing in a
@@ -757,7 +757,8 @@ runs the three probes before the push.
 178. **A press that ends the page's refresh.** A link of another scheme cancels `<meta http-equiv="refresh">` in Chromium
      (P8-03b). Open it in a frame.
 179. **`:focus` asked while another window has the keyboard.** On Linux the browser's question about an address takes it, and
-     `:focus` matches nothing (P8-03b). Ask `document.activeElement`.
+     `:focus` matches nothing; once the driver was never answered again (P8-03b). A test uses an address Chrome refuses with
+     no question (`hcp:`).
 180. **A stand-in that one round of a loop kills.** The next round found it dead, on Linux alone, where the check stops Brain by
      its pid (P8-03c). Start it in each round; and a lane whose code asks which system it runs on tries its files in the
      CI's own image once.
@@ -771,3 +772,11 @@ runs the three probes before the push.
      not, so the matrix in a job of its own had no page to export (`ci-macos.yml`). Run the new job's steps on a clean checkout.
 185. **A sample that leans on a switch another test leaves on.** `settings.door_off` turned off a door whose extension was off
      (P6-08c). A sample puts on what it needs, and who changes one runs every file that uses the samples.
+186. **A method put over one that a hook has wrapped.** `DiskFixtures::Seam` wraps a method for the whole process. `LoaderTest` took
+     its own away and left the class with none: 86 errors, in one order of the tests alone. To save `method(:x)` and define it
+     back does the same, since that may be the wrapper. Use `just_before` on it.
+187. **Set up before the server listens.** `rails server` loads the app before Puma's launcher, so an initializer that asks for
+     Puma's port gets nothing (P8-14). Do it in `after_booted`, and test it by the real command, started twice.
+188. **A second Brain on the machine.** A port, a file or a name chosen "beside the first" may be the second's (P8-14, #383).
+189. **A line break inside a title.** A title with `\v` became a line of its own in a document, read as his
+     note (P6-06g). Among Brain's words, a text of somebody else's is on one line, by `squish`: `\v`, `\f`, U+0085, U+2028 and U+2029 too.

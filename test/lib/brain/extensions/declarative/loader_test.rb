@@ -1,11 +1,12 @@
 require "test_helper"
 require "support/package_fixtures"
 require "support/child_brain"
+require "support/disk_fixtures"
 
 # How the packages of the data folder load (P7-01b, spec/11 §7, ADR-0030): after Brain's own, dependencies first, each
 # one that breaks a rule left out with its reason, the others in, nothing written and the owner's switch as he set it.
 class Brain::Extensions::Declarative::LoaderTest < ActiveSupport::TestCase
-  include PackageFixtures, ChildBrain
+  include PackageFixtures, ChildBrain, DiskFixtures
 
   test "loads the sound packages after Brain's own, with their skills, and reads none while a test gives no folder" do
     assert_nil Brain::Extensions::Declarative.root
@@ -79,20 +80,19 @@ class Brain::Extensions::Declarative::LoaderTest < ActiveSupport::TestCase
     end
   end
 
+  # By the hook, not by a method of its own: another test may have wrapped `read` for the whole process (DiskFixtures::Seam), and one
+  # put over it and taken away leaves the class with no `read` at all.
   test "survives whatever a read raises, a stack that ends included" do
     write_package("a_demo")
     write_package("b_demo")
-    original = Brain::Extensions::Declarative::Package.method(:read)
     [ SystemStackError, NoMethodError, Errno::EIO ].each do |error|
-      Brain::Extensions::Declarative::Package.define_singleton_method(:read) { |dir, **options| dir.basename.to_s == "a_demo" ? raise(error) : original.call(dir, **options) }
+      look = ->(dir, *) { dir.basename.to_s == "a_demo" ? raise(error) : just_before(Brain::Extensions::Declarative::Package, :read, &look) }
+      just_before(Brain::Extensions::Declarative::Package, :read, &look)
       with_packages do |registry|
         assert_equal [ %w[ b_demo ], %w[ a_demo ] ], [ registry.packages.keys, registry.broken.keys ], error.name
         assert_equal I18n.t("extensions.refusals.package_failed"), registry.broken["a_demo"].message
       end
     end
-  ensure
-    Brain::Extensions::Declarative::Package.singleton_class.remove_method(:read)
-    Brain::Extensions::Declarative::Package.define_singleton_method(:read, original)
   end
 
   test "starts with no package at all when what Brain already has does not hold together" do

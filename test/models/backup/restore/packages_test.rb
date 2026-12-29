@@ -1,11 +1,12 @@
 require "test_helper"
+require "support/disk_fixtures"
 require "support/package_fixtures"
 require "turbo/broadcastable/test_helper"
 
 # The packages a restore brings back (issue #372, ADR-0025 item 30): only what is not there, judged as any package is, off, once the
 # restore is told, and nothing that is there now lost.
 class Backup::Restore::PackagesTest < ActiveSupport::TestCase
-  include Restoring, NativeFixtures, PackageFixtures, Turbo::Broadcastable::TestHelper
+  include Restoring, NativeFixtures, PackageFixtures, DiskFixtures, Turbo::Broadcastable::TestHelper
 
   setup do
     @native_dir, Brain::NativeExtensions.data_dir = Brain::NativeExtensions.data_dir, data
@@ -252,7 +253,8 @@ class Backup::Restore::PackagesTest < ActiveSupport::TestCase
     [ ArgumentError, SystemStackError ].each do |error|
       FileUtils.rm_rf(@packages)
       restore(copy)
-      failing(Brain::Extensions::Declarative::Package, :read, error) { told }
+      just_before(Brain::Extensions::Declarative::Package, :read) { raise error, "plantado" }
+      told
       assert_equal({ "packages_failed" => [ "pedidos_demo" ] }, particulars.slice("packages", "packages_left", "packages_failed"), error.name)
       assert Backup::Restore.job.read["settled"]
       assert_not Backup::Restore::Told.new.being_told?
@@ -317,14 +319,6 @@ class Backup::Restore::PackagesTest < ActiveSupport::TestCase
       source
       write_rows live_path, %w[ extensions ]
       make_copy(at: 1.day.ago)
-    end
-
-    def failing(owner, method, error)
-      original = owner.method(method)
-      owner.define_singleton_method(method) { |*, **| raise error, "plantado" }
-      yield
-    ensure
-      owner.define_singleton_method(method, original)
     end
 
     def plan(copy) = Backup::Restore::Plan.of(copy: copy.name).lines.map(&:to_s)
