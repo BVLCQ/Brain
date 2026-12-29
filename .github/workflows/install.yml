@@ -113,11 +113,11 @@ jobs:
   # An Intel Mac (P8-11): the Ruby is the release's own, built here as release.yml builds it, and gone from the build's
   # folder before the install, which must take it from the release. The runner ends with release.yml's (Q-147).
   # No merge waits for it. A release does: script/release refuses to tag while an Install run on main is unfinished or red.
-  # The time limit is a guess, to bring down once a real run shows how long the Ruby takes.
+  # The first run took 21 minutes, 20 of them to build the Ruby and the package (2026-12-29).
   install-macos-intel:
     name: install-macos-intel
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 50
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

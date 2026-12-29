@@ -8,22 +8,25 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A run that began ends, and of the merges behind it the last one waits: on a busy day most were cancelled by the next merge.
 concurrency:
   group: ci-macos-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  # Three parts side by side, each on a runner of its own: one after the other they no longer fit (the suite alone takes
-  # half an hour on the hosted runner, 2026-12-29). One that fails does not stop the others, so a run says all it knows.
+  # Three parts, each a job with a time limit of its own (the suite alone takes half an hour on the hosted runner, 2026-12-29), and
+  # one after the other: GitHub often has a single arm64 Mac for us, and cancels a job that waits a quarter of an hour for one. A part
+  # that fails does not stop the others, so a run says all it knows.
   test-macos:
     name: Tests (macos-latest, ${{ matrix.part }})
     runs-on: macos-latest
     timeout-minutes: 50
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - part: UTC
