@@ -10,6 +10,7 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
   def new
     set_store
     @card = Extension::Store.card(params[:extension_name])
+    @kept = Extension::Kept.of(@card.name, Extension::Installable::CATALOG) if @card
     @back_on = Extension.switched_on.exists?(name: @card&.name)
     @aside = @card&.again && Extension::Shelf.there?(@card.name)
   end
@@ -30,7 +31,8 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
   end
 
   private
-    def installation = Extension::Installation.new(params[:extension_name], shown: params[:shown])
+    def installation = Extension::Installation.new(params[:extension_name], shown: params[:shown], takes_records: takes_records?)
+    def takes_records? = params[:take_records] == "1"
     def back = settings_extension_store_path
 
     def go_back(outcome, name) = redirect_to(back, status: :see_other, notice: said(outcome, name))

@@ -1,0 +1,20 @@
+{
+  "name": "P7-06b-registros",
+  "description": "Installing one from another place than the removed one of its name, which left records: the dialog says how many and where that one came from, and the press waits for a box that is never ticked for him.",
+  "seed": "As P7-06b.json, with a copy of the package in /tmp/forno-antiga/vitrine_demo too; then, with the server still stopped, one from there is installed, keeps three records and is removed: bin/rails runner 'Current.set(presence: %(owner), via: %(ui)) { offer = Extension::Offer.take(%(/tmp/forno-antiga/vitrine_demo)); offer.installation(shown: offer.shown).call; Extension.turn_on(%(vitrine_demo)); type = Brain::Extensions.registry.packages.fetch(%(vitrine_demo)).types.first; [ %(Pão de queijo), %(Broa de milho), %(Sonho) ].each { |assunto| Brain::Extensions.run(%(vitrine_demo.create)) { ExtensionRecord.add(type, { %(assunto) => assunto }) } }; Extension.find_by!(name: %(vitrine_demo)).remove }'. The scenario installs nothing.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes"},
+    {"wait_for": "#install-from"},
+    {"fill": "#extension-source", "value": "/tmp/forno-demo/vitrine_demo"},
+    {"click": "[data-command=offer-read]"},
+    {"wait_for": "dialog#extension-offer[open] [data-records-kept=another]"},
+    {"expect_text": "Há 3 registros guardados por uma extensão com este mesmo nome"},
+    {"click": "dialog#extension-offer [data-command=store-confirm]"},
+    {"wait_for": "#take-records:focus"},
+    {"wait_for": "dialog#extension-offer[open]"},
+    {"screenshot": "p7-06b-registros"}
+  ]
+}

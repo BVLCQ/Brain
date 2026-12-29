@@ -176,6 +176,9 @@ and the usage fold do:
     unknown purpose, verb or a URL that is not `http(s)` with a host is a programming error (`ArgumentError`), and
     nothing is written or sent. So is a call made inside a transaction (#125): a rollback would take its row back from
     the register, and a write would hold SQLite's one lock while the host answers. A caller asks first and writes after.
+  - With `limit:` (bytes) or `deadline:` (the monotonic clock) the whole exchange is held, whatever the answer (P7-06b, `Outbound::Bounded`): the deadline runs from the question of
+    where a given name leads to the last byte, the handshake and the headers included; the lines around a body are counted, 64 KB of them at most between two pieces of it; and the body of an answer that is
+    no success is not read, only its code and headers. Either one needs `into:`. A call that gives neither is as before.
   - `Outbound::Destination` judges the URL alone, never a DNS answer (only `extension.<name>` and `extensions.repository` have their name resolved and judged, by `Outbound::Address`, and only once all else let it go): `localhost` and loopback addresses (`127/8`,
     `::1`, and IPv4 written as IPv6) are `local`; every other host is `remote`, a private local network included.
     Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,

@@ -22,10 +22,12 @@ class Extension::Commit::Pack
   # How far a size written byte by byte may go: past it, it is no size but a way to keep Brain counting.
   WIDEST = 42
   DIGEST = 20
+  # The longest name a file or a folder has on a disk.
+  LONGEST_NAME = 255
   # What it begins with: the word, the version and how many objects.
   HEADER = 12
 
-  # `deadline` is by the monotonic clock, and holds the opening of the objects too.
+  # `deadline` is by the monotonic clock, and holds the opening of the objects and the reading of the trees too.
   def initialize(bytes, deadline: nil)
     @bytes, @whole, @deadline = bytes.b, 0, deadline
     raise Unreadable, "not a pack" if @bytes.bytesize < HEADER + DIGEST
@@ -44,19 +46,25 @@ class Extension::Commit::Pack
   # The digest of the tree a commit is of.
   def tree_of(commit) = content("commit", commit)[/\Atree (\h{40})\n/, 1] || raise(Unreadable, "a commit with no tree")
 
-  # [ [ mode, name, digest ], … ]
+  # Each [ mode, name, digest ] of a tree, one at a time: a tree of the largest size has some ninety thousand, and who asks may want one.
   def entries(tree)
-    content, at, entries = content("tree", tree), 0, []
-    while at < content.bytesize
-      mode, name = content.unpack1("Z*", offset: at).split(" ", 2)
-      at += mode.to_s.bytesize + name.to_s.bytesize + 2
-      digest = content.byteslice(at, DIGEST).to_s
-      raise Unreadable, "a tree cut short" unless name && digest.bytesize == DIGEST
+    return enum_for(:entries, tree) unless block_given?
 
-      entries << [ mode, name, digest.unpack1("H*") ]
-      at += DIGEST
+    content, at = content("tree", tree), 0
+    while at < content.bytesize
+      keep_time
+      finish = content.index("\0".b, at) || raise(Unreadable, "a tree cut short")
+      raise Unreadable, "a name longer than any" if finish - at > FILE.bytesize + 1 + LONGEST_NAME
+
+      mode, name = content.byteslice(at, finish - at).split(" ", 2)
+      raise Unreadable, "a name longer than any" if name.to_s.bytesize > LONGEST_NAME
+
+      digest = content.byteslice(finish + 1, DIGEST)
+      raise Unreadable, "a tree cut short" unless name && digest&.bytesize == DIGEST
+
+      yield mode, name, digest.unpack1("H*")
+      at = finish + 1 + DIGEST
     end
-    entries
   end
 
   # A file's bytes, or nil when it was too large to be sent.
@@ -65,9 +73,12 @@ class Extension::Commit::Pack
   private
     def content(kind, digest) = @by_name[[ kind, digest ]] || raise(Unreadable, "no such #{kind}")
 
-    def read_object
+    def keep_time
       raise Overdue, "still reading past the deadline" if @deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) > @deadline
+    end
 
+    def read_object
+      keep_time
       start = @at
       byte = next_byte
       type, size, shift = (byte >> 4) & 7, byte & 15, 4

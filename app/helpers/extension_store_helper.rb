@@ -19,4 +19,14 @@ module ExtensionStoreHelper
 
   def store_words(words) = words.map { "“#{it}”" }.to_sentence.presence
   def store_needs(card) = (card.of("requires") + card.of("requires_capability")).map { Brain::Extensions.registry.manifest(it) ? Brain::Extensions.registry.shown_title(it) : "“#{it}”" }.to_sentence.presence
+
+  # Where the extension that kept the records came from (Extension::Kept).
+  def kept_from(place)
+    case place&.fetch("from", nil)
+    when "catalog" then t("configurations.extension_stores.kept.from.catalog")
+    when "folder" then t("configurations.extension_stores.kept.from.folder", path: Extension::Shelf.written(place["path"]))
+    when "git" then t("configurations.extension_stores.kept.from.git", url: place["url"])
+    else t("configurations.extension_stores.kept.from.unknown")
+    end
+  end
 end

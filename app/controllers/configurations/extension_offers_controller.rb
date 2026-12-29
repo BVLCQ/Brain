@@ -17,7 +17,7 @@ class Configurations::ExtensionOffersController < Configurations::BaseController
     set_list
     @offer = Extension::Offer.find(params[:token])
     @card = @offer&.card
-    @back_on, @namesake = @offer&.back_on?, @offer&.namesake?
+    @back_on, @namesake, @kept = @offer&.back_on?, @offer&.namesake?, @offer&.kept
     @aside = @card&.again && Extension::Shelf.there?(@card.name)
   end
 end

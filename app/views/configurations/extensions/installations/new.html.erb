@@ -15,7 +15,7 @@
     <p class="text-xs text-muted wrap-anywhere"><%= t("configurations.extension_stores.install.whose", author: @card.author) %>
       <span class="font-mono" data-store-pin><%= t("configurations.extension_stores.install.pin", sha: @card.sha.first(12), digest: @card.digest.delete_prefix("sha256:").first(12)) %></span></p>
 
-    <%= render "configurations/extensions/installations/boxes", card: @card, writes: t("configurations.extension_stores.install.writes_own") %>
+    <%= render "configurations/extensions/installations/boxes", card: @card, writes: t(@kept.nil? || @kept.same_place? ? "configurations.extension_stores.install.writes_own" : "configurations.extension_stores.install.writes_kept") %>
 
     <% if store_needs(@card) %><p class="text-sm"><%= t("configurations.extension_stores.install.needs", what: store_needs(@card)) %></p><% end %>
     <% if @card.again %><p class="text-sm wrap-anywhere" data-store-again><%= t(@back_on ? "configurations.extension_stores.install.again_on" : "configurations.extension_stores.install.again_off") %><% if @aside %> <%= t("configurations.extension_stores.install.again_aside", path: Extension::Shelf.written(Extension::Shelf.kept)) %><% end %></p><% end %>
@@ -24,8 +24,9 @@
 
     <% if @card.installable? %>
       <%= form_with url: settings_extension_installation_path(@card.name), method: :post, class: "contents" do %>
-        <%= hidden_field_tag :shown, @card.shown, id: nil %>
+        <%= hidden_field_tag :shown, Extension::Installation.shown(@card.shown, @kept), id: nil %>
         <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? %>
+        <%= render "configurations/extensions/installations/kept", kept: @kept if @kept %>
         <%= render "application/dialog_actions", back: settings_extension_store_path, command: "store-confirm", data: { turbo_submits_with: t("configurations.extension_stores.install.submitting") },
           submit: @card.again ? t("configurations.extension_stores.install.submit_again") : t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit") %>
       <% end %>

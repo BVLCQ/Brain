@@ -39,9 +39,42 @@ module OffersInBrowser
         assert_equal 0, evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
       end
     end
+
+    test "asks for a box of his before one takes what another of its name left, and reads well with it" do
+      folder = his { write_records }
+      records_left
+      %w[ light dark ].each do |scheme|
+        emulate_color_scheme(scheme)
+        visit settings_extensions_path
+        fill_in FIELD, with: folder.to_s
+        click_on "Ler e mostrar"
+        assert_selector "dialog#extension-offer[open] [data-records-kept=another]", text: "Há 2 registros guardados por uma extensão com este mesmo nome, que veio do catálogo."
+        assert_no_axe_violations
+        assert_equal 0, evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+      end
+      within("dialog#extension-offer") do
+        assert_no_checked_field "take_records"
+        click_on "Instalar e ligar"
+        assert_equal "take-records", evaluate_script("document.activeElement.id")
+      end
+      assert_selector "dialog#extension-offer[open]"
+      assert_not Extension.exists?(name: "pedidos_demo")
+      check "take_records"
+      click_on "Instalar e ligar"
+      assert_selector "#toasts", text: "“Demo pedidos_demo” instalada e ligada."
+      assert_selector "article[data-extension=pedidos_demo] [data-extension-origin=local]"
+    end
   end
 
   private
+    # One of the catalog's was here, kept two orders and was removed.
+    def records_left
+      entry = admit
+      install(entry)
+      turn_on_package
+      acting_as(:owner) { 2.times { add_order } && Extension.find_by!(name: "pedidos_demo").remove }
+    end
+
     def his
       here, @packages = @packages, @repositories.join("do dono").tap(&:mkpath)
       yield

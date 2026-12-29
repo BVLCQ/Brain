@@ -21,6 +21,7 @@
     {"click": "[data-command=offer-read]"},
     {"wait_for": "dialog#extension-offer[open]"},
     {"expect_text": "ninguém conferiu esta extensão"},
+    {"expect_text": "o Brain desliga esta também"},
     {"screenshot": "p7-06b-dialogo"},
     {"click": "dialog#extension-offer [data-command=store-confirm]"},
     {"wait_for": "article[data-extension=vitrine_demo] [data-extension-state=on]"},

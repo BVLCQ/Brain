@@ -3,7 +3,7 @@ class Configurations::ExtensionOffers::InstallationsController < Configurations:
   private
     def installation
       offer = Extension::Offer.find(params[:extension_offer_token]) || Brain::Extensions::Declarative.refuse(:offer_gone)
-      offer.installation(shown: params[:shown])
+      offer.installation(shown: params[:shown], takes_records: takes_records?)
     end
 
     def back = settings_extensions_path

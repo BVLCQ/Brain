@@ -6,6 +6,10 @@ module Extension::Installable
 
   CATALOG = { "from" => "catalog" }.freeze
   LOCAL = %w[ folder git ].freeze
+  INSTALLS = %w[ extension_installed extension_reinstalled ].freeze
+
+  # Where the last install among `events`, newest first, was from; nil with none.
+  def self.place_in(events) = events.where(action: INSTALLS).pick(:particulars)&.slice("from", "path", "url")
 
   included do
     acts :installed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { remove(prov:, source:) }
@@ -16,7 +20,7 @@ module Extension::Installable
   def place
     case source
     when CATALOG["from"] then CATALOG
-    when *LOCAL then events.where(action: %w[ extension_installed extension_reinstalled ]).order(id: :desc).pick(:particulars)&.slice("from", "path", "url")
+    when *LOCAL then Extension::Installable.place_in(events.order(id: :desc))
     end
   end
 

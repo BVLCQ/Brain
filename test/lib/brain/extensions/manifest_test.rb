@@ -196,6 +196,7 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal %w[ memory.server extension.batches ], parse(MINIMAL.merge("outbound" => %w[ memory.server extension.batches ])).outbound
     # A door run's purpose names a row of the egress register, never a call an extension could declare (P6-01c).
     assert_refused("outbound") { parse(MINIMAL.merge("outbound" => %w[ door.drive ])) }
+    Outbound::PURPOSES.grep(/\Aextensions\./).tap { assert_equal 3, it.size }.each { |brains| assert_refused("outbound") { parse(MINIMAL.merge("outbound" => [ brains ])) } }
     # Another extension's purpose carries what he said yes to for that one (R4).
     assert_refused("outbound") { parse(MINIMAL.merge("outbound" => %w[ extension.focus ])) }
   end

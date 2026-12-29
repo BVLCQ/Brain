@@ -16,7 +16,8 @@ pt-BR:
       install_unread: "Nada foi instalado: o Brain não conseguiu ler o catálogo agora, e sem a lista das retiradas ele não instala. Tente de novo daqui a pouco."
       install_removed: "Nada foi instalado. %{words}"
       install_unlisted: "Nada foi instalado: %{extension} não está mais no catálogo."
-      install_moved: "Nada foi instalado: o catálogo mudou esta extensão depois que você abriu a tela. Abra de novo e leia o que ela pede agora."
+      install_moved: "Nada foi instalado: o catálogo mudou esta extensão depois que você abriu a tela, ou mudou o que o Brain guarda com o nome dela. Abra de novo e leia o que está lá agora."
+      install_records: "Nada foi instalado: há registros guardados com este nome, de uma extensão que pode ser outra. Abra de novo e marque que você aceita que esta os leia e mude."
       install_already: "%{extension} já está instalada."
       install_folder_taken: "Nada foi instalado: já existe algo com o nome %{extension} na pasta de extensões do Brain, e ele não apaga o que não instalou."
       install_busy: "Outra instalação está em andamento. Espere ela acabar e tente de novo."
@@ -24,7 +25,7 @@ pt-BR:
       install_unreachable: "Nada foi instalado: o repositório dela não respondeu a tempo. Confira a conexão e tente de novo."
       install_unreadable: "Nada foi instalado: o que o repositório mandou não é o commit fixado, inteiro."
       install_too_large: "Nada foi instalado: o repositório mandou mais do que uma extensão pode ter."
-      install_slow: "Nada foi instalado: ler o que o repositório mandou passou de %{seconds} segundos, e o Brain parou."
+      install_slow: "Nada foi instalado: receber e ler o que o repositório manda passou de %{seconds} segundos, e o Brain parou."
       install_folder: "Nada foi instalado: o commit fixado não tem a pasta que o catálogo diz."
       install_digest: "Nada foi instalado: os arquivos não são os que o catálogo admitiu."
       install_differs: "Nada foi instalado: o que a extensão diz de si não é o que o catálogo diz dela."
@@ -40,6 +41,8 @@ pt-BR:
       offer_no_repository: "Esse endereço não entregou um repositório Git. Confira o endereço: um repositório fechado, vazio ou que mudou de lugar não serve."
       offer_none: "Esse repositório não tem uma extensão: nenhum manifesto, extension.yml, no começo dele nem em até duas pastas abaixo."
       offer_many: "Esse repositório tem mais de uma extensão, e o endereço não diz qual. Baixe o repositório e instale a pasta da que você quer."
+      offer_wide: "Esse repositório tem pastas demais para o Brain procurar a extensão. Baixe o repositório e instale a pasta da que você quer."
+      offer_disk: "O disco recusou a gravação do que o Brain leu, e nada foi instalado. Confira o espaço livre neste computador e tente de novo."
       offer_no_place: "O Brain não sabe de onde esta extensão veio. Escreva o endereço da pasta ou do repositório dela."
       offer_moved: "Nada foi instalado: algo mudou depois que você abriu a tela. Leia a pasta ou o endereço de novo."
       offer_gone: "O Brain não guarda mais essa leitura, que vale por uma hora. Leia a pasta ou o endereço de novo."
@@ -127,6 +130,7 @@ pt-BR:
         reads_no_more: "Nada mais."
         writes: "O que ela escreve"
         writes_own: "Só registros dela, à parte dos seus. O catálogo não diz quais são."
+        writes_kept: "Registros dela, e os que já estão guardados com este nome, ditos no aviso. O catálogo não diz quais são."
         network: "Rede"
         network_none: "Nenhuma. Ela não se conecta a nada."
         network_asked: "Instalar não abre a rede: ela só se conecta depois do seu “ok”, dado à parte, em Instaladas."
@@ -152,6 +156,19 @@ pt-BR:
         submit_on: "Instalar e ligar"
         submit_again: "Instalar de novo"
         submitting: "Instalando…"
+      kept:
+        same:
+          one: "Há 1 registro guardado com este nome, de quando você a instalou deste mesmo lugar. Ela volta a encontrá-lo."
+          other: "Há %{count} registros guardados com este nome, de quando você a instalou deste mesmo lugar. Ela volta a encontrá-los."
+        another:
+          one: "Há 1 registro guardado por uma extensão com este mesmo nome, que veio %{from}. Esta pode ser outra. Se você a instalar, ela passa a poder ler e mudar esse registro."
+          other: "Há %{count} registros guardados por uma extensão com este mesmo nome, que veio %{from}. Esta pode ser outra. Se você a instalar, ela passa a poder ler e mudar esses registros."
+        from:
+          catalog: "do catálogo"
+          folder: "da pasta %{path}"
+          git: "do repositório %{url}"
+          unknown: "de um lugar que o Brain não sabe qual é"
+        accept: "Entendi, e quero que esta extensão leia e mude o que já está guardado com este nome."
       installed:
         "on": "%{title} instalada e ligada."
         "off": "%{title} instalada, ainda desligada. Leia antes de ligar."
@@ -167,7 +184,7 @@ pt-BR:
         hint: "Escreva o endereço inteiro da pasta da extensão, ou o endereço https do repositório público dela. O Brain lê os arquivos e mostra o que ela pede; nada é instalado antes de você ler e apertar Instalar. Com um endereço https, o site dele fica sabendo o endereço da sua conexão e qual repositório você pediu. Ela entra como local, não listada."
       show:
         title: "Instalar %{title} · v%{version} · local, não listada"
-        unlisted: "Local, não listada: ninguém conferiu esta extensão. Ela não veio do catálogo; se descobrirem um problema nela, a lista das retiradas não avisa; e ela não se atualiza sozinha. Instale só se você confia em quem a fez."
+        unlisted: "Local, não listada: ninguém conferiu esta extensão. Ela não veio do catálogo, então pode ser que ninguém avise você de um problema nela. Se o catálogo retirar uma extensão com este mesmo nome, o Brain desliga esta também. Ela não se atualiza sozinha. Confie nela só se você confia em quem a fez."
         namesake: "O catálogo tem outra extensão com este mesmo nome, e esta não é ela."
         from_folder: "Da pasta %{path}, neste computador."
         from_git: "Do repositório %{url}."
@@ -177,6 +194,9 @@ pt-BR:
         writes:
           one: "Só registros dela, à parte dos seus:"
           other: "Só registros dela, de %{count} tipos, à parte dos seus:"
+        writes_kept:
+          one: "Registros dela, e os que já estão guardados com este nome, ditos no aviso:"
+          other: "Registros dela, de %{count} tipos, e os que já estão guardados com este nome, ditos no aviso:"
         writes_nothing: "Nada: ela não guarda registros."
         checks_folder: "O que está escrito aqui saiu dos próprios arquivos dela, lidos uma vez. São esses que o Brain instala, mesmo que a pasta mude agora. Ele copia os arquivos, e não muda nem apaga a sua pasta. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
         checks_git: "O que está escrito aqui saiu dos próprios arquivos dela, neste commit, o mais novo quando o Brain leu ou o que você já tinha. São esses que ele instala, mesmo que o repositório mude agora. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."

@@ -331,11 +331,19 @@ StandardError` does not catch.
     (a hard link to a database). The places refused are those of a repository (G-04), and all of Brain's data. The address is kept in the event of the install, to read it again, and is on no list or activity entry.
     - *Fallback:* only folders inside one he names in Configurações.
 56. **A Git address is any public `https` name he writes, under a purpose of its own** (P7-06b; R4, Q-132). `extensions.package` stays with `github.com`, so nothing the catalog says could lead Brain elsewhere. `extensions.repository` asks for his presence on the page, and has its name judged as a package's hosts are
-    (item 32). Brain asks for `HEAD` by git's protocol and pins the commit it says. A repository that does not answer at `<address>.git` is not found, and a private one is not either: Brain sends no key. The package is looked for in up to two folders below the top, each tree once.
+    (item 32). Brain asks for `HEAD` by git's protocol and pins the commit it says. A repository that does not answer at `<address>.git` is not found, and a private one is not either: Brain sends no key. The package is looked for in up to two folders below the top, each tree once. The answer is held by size and by time whatever it says, its headers too (`Outbound::Bounded`), and so are the names and the folders it is looked for in.
     - *Fallback:* a short list of hosts.
 57. **The same name from another place is another extension** (P7-06b; N-04, R14). One is installed again only from where it came: the catalog, that folder or that address. A stranger's package by the name of one he has would otherwise come with its switch, its key and his yes to the network. For the same reason
     a name the catalog has too is installed with a word that this one is not it. What it asks for more than before waits for his yes, as in item 49.
     - *Fallback:* the switch goes off and the key goes when the place is another.
+58. **What outlives a removal is found again by name, so he is told whose it was** (P7-06b; R14, N-04). `ExtensionRecord.of` goes by the names of the extension and of the type, and a removal keeps the records. The next extension of the name, from anywhere, would read and change them while its dialog said
+    "à parte dos seus". With no row and records kept, an install, the catalog's too, compares its place with that of the last extension that had the name (the installs of the row the last event of the name is about, so one he put in the folder himself, after one of the catalog's, is unknown). The same place: he is told
+    the count. Another, or unknown: the count, the place, and a box he ticks, checked on the server. It is no refusal, since his own extension whose folder moved must come back. What else is under a name after a removal was looked at, one by one:
+    - *Does not go to the next one*: the switch, his yes to what it reads, to its skill and to its network are of the row, whose id is never used again; the key goes at the removal; the folder is set aside or gone; doors are of extensions that ship with Brain or are native.
+    - *Goes with the records*: an open proposal in Revisão about one of them, which he alone accepts; the link another extension's record has to one of them; the numbers of its codes, which go on. None of them is read by the new one but through the records.
+    - *Stays and gives nothing*: the number key he gave its page, which opens the new one's; the names of its routines and exports in the history; its skill in the agents' folders until the next Conectar (item 10), whose new text waits for his yes by content. Records of extensions are in neither the search nor the memory.
+    - *Left as it was*: a package he puts in the packages' folder by hand and turns on goes through no install, so no dialog says it.
+    - *Fallback:* the records are kept under the row's id, and a new install finds none until he hands them over.
 
 ## Consequences
 

@@ -1,8 +1,8 @@
 # Installing what an offer holds (P7-06b, ADR-0030 items 54 and 57): the steps of any install (Extension::Installation), with the offer in
 # the catalog's place. Its texts are here already, so his press asks nothing of anybody; the list of the removed is the last one read.
 class Extension::Offer::Installation < Extension::Installation
-  def initialize(offer, shown: nil)
-    super(offer.name, shown:)
+  def initialize(offer, shown: nil, takes_records: false)
+    super(offer.name, shown:, takes_records:)
     @offer, @entry = offer, offer.facts
   end
 
@@ -20,11 +20,11 @@ class Extension::Offer::Installation < Extension::Installation
       Extension::Offer.refuse_others
       Extension::Catalog.refuse_listed(@name)
       refuse_installed
-      refuse :offer_moved unless @offer.shown == @shown
-
+      refuse_moved
       @entry
     end
 
+    def refuse_moved = (refuse :offer_moved unless @offer.shown == @shown)
     def fetch = @offer.texts
     def pin = { commit: @offer.commit, place: @offer.place }
     def told(package) = Extension::Offer.facts_of(package) == @entry ? package : refuse(:offer_moved)

@@ -45,11 +45,12 @@ module StoreFixtures
   def offered = @packages.dirname.join("#{@packages.basename}-offered")
 
   # His press on the dialog that showed `entry`.
-  def install(entry, who: :owner)
-    acting_as(who) { Extension::Installation.new(entry["name"], shown: shown(entry)).call }
+  def install(entry, who: :owner, **)
+    acting_as(who) { Extension::Installation.new(entry["name"], shown: shown(entry), **).call }
   end
 
-  def shown(entry) = Extension::Catalog::Index.fingerprint(entry)
+  # What that dialog has back now, with what it says is kept under the name.
+  def shown(entry) = Extension::Installation.shown(Extension::Catalog::Index.fingerprint(entry), Extension::Kept.of(entry["name"], Extension::Installable::CATALOG))
 
   # A file of his in the package's folder, as he would leave one there.
   def leave_a_note(name = "pedidos_demo") = @packages.join(name, "anotacoes.txt").write("ligar para o contador")

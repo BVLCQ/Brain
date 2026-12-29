@@ -32,6 +32,10 @@
       </p>
       <%= render "configurations/extensions/activations/steps", steps: @steps, name: @activation.name %>
 
+      <% @activation.unlisted.each do |title| %>
+        <div role="note" class="alert alert-soft alert-warning text-sm" data-extension-unlisted><span><%= theirs(title) %> · <%= t("configurations.extension_offers.show.unlisted") %></span></div>
+      <% end %>
+
       <% if @waiting.any? %>
         <div class="rounded-box border border-warning/50 p-3" data-extension-waiting="<%= @waiting.size %>">
           <p class="font-medium"><%= t("configurations.extensions.activations.new.waiting", count: @waiting.size) %></p>

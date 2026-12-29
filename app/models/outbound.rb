@@ -47,11 +47,12 @@ module Outbound
   NETWORK_ERRORS = [ Timeout::Error, SystemCallError, SocketError, IOError, OpenSSL::SSL::SSLError, Net::ProtocolError, Net::HTTPBadResponse,
     Net::HTTPHeaderSyntaxError, Zlib::Error, TooManyRedirects ].freeze
 
-  # A body that grew past the limit the caller set: the read stops there, so a huge answer never fills the disk or memory.
+  # A body that grew past the limit the caller set, or lines around it with no end (Bounded): the read stops there, so a huge answer never
+  # fills the disk or memory.
   class TooLarge < StandardError; end
 
-  # A body still arriving when the caller's whole deadline passed: each read has its own timeout, but a slow trickle
-  # within it could otherwise last for ever.
+  # A call still going when the caller's whole deadline passed: each wait has its own timeout, but a slow trickle within it
+  # could otherwise last for ever.
   class Overdue < StandardError; end
 
   # A call the policy refused (F-06 `door_closed`). Nothing left the machine; the register lists the refusal.
@@ -73,8 +74,10 @@ module Outbound
     # class says what the body carries (EgressEntry::PAYLOAD_CLASSES); the caller declares it, as it knows the data.
     # With `into:` (an IO), a successful response's body is written there as it arrives, never held in memory, and the
     # response comes back with its body unread. With `limit:` the bytes are counted as they arrive and the read stops with
-    # TooLarge once they pass it (`into:` is then needed to read the body from). With `deadline:` (a monotonic clock
-    # reading) the streamed read stops with Overdue once the clock passes it. `timeout:` is the most seconds the call may
+    # TooLarge once they pass it. With `deadline:` (a monotonic clock reading) the whole call, from the question of where the name
+    # leads to the last byte, stops with Overdue once the clock passes it. Either one needs `into:`, and holds whatever the answer:
+    # one that is no success comes back with its code and headers and its body not read, not even from the connection, and the
+    # lines around a body are counted too (Bounded). `timeout:` is the most seconds the call may
     # wait to connect, and then for each read or write. `bearer:` (a callable) is the key the call carries, read once every
     # question is answered, so one taken back while a name was asked does not go. Never inside a transaction: a rollback would take the call's row
     # back from the register (H-06), and a write would hold SQLite's one lock for as long as the host takes to answer.
@@ -86,11 +89,12 @@ module Outbound
       raise ArgumentError, "an Outbound URL carries no user or password" if uri.userinfo
       headers = Headers.plain(headers)
       raise ArgumentError, "an Outbound timeout is a positive number of seconds" unless timeout.is_a?(Numeric) && timeout.positive? && timeout.finite?
+      raise ArgumentError, "an Outbound limit or deadline needs an IO to write the answer into" if (limit || deadline) && into.nil?
       raise ArgumentError, "an Outbound call never runs inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
 
       destination = Destination.new(uri)
       refusal = judge(purpose, destination)
-      refusal, address, lost = locate(destination, timeout) if refusal.nil? && given_name?(purpose)
+      refusal, address, lost = locate(destination, timeout, deadline) if refusal.nil? && given_name?(purpose)
       # The name may have taken seconds to answer, and he may have closed the network or turned the extension off meanwhile.
       refusal = judge(purpose, destination) if address
       headers = Headers.plain(headers.merge("Authorization" => "Bearer #{ActiveRecord::Base.uncached(&bearer)}")) if bearer && refusal.nil? && lost.nil?
@@ -127,23 +131,32 @@ module Outbound
       # Where a name somebody gave leads (Address): the refusal when that is no place on the internet, the address to
       # connect to, or why the name leads nowhere, which the caller hears once the call is in the register, as
       # one that did not leave.
-      def locate(destination, timeout)
-        address = Address.public_of(destination.host, timeout: [ OPEN_TIMEOUT, timeout ].min)
+      def locate(destination, timeout, deadline)
+        address = within(deadline) { Address.public_of(destination.host, timeout: [ OPEN_TIMEOUT, timeout ].min) }
         [ (:private_address unless address), address ]
-      rescue *NETWORK_ERRORS => error
+      rescue Overdue, *NETWORK_ERRORS => error
         [ nil, nil, error ]
+      end
+
+      # The block, given up with Overdue once the deadline passes, wherever it waits: a name, a connection, a handshake, a line or a body.
+      def within(deadline, &)
+        return yield unless deadline
+
+        left = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        raise Overdue, "the deadline passed before the call" unless left.positive?
+
+        Timeout.timeout(left, Overdue, "the call was still going past its deadline", &)
       end
 
       def same_origin?(*uris) = uris.map { [ it.scheme, it.host&.downcase, it.port ] }.uniq.one?
 
-      def stream(response, into, limit, deadline)
+      def stream(response, into, limit)
         raise TooLarge, "the answer is larger than #{limit} bytes" if limit && response["content-length"].to_i > limit
 
         received = 0
         response.read_body do |chunk|
           received += chunk.bytesize
           raise TooLarge, "the answer is larger than #{limit} bytes" if limit && received > limit
-          raise Overdue, "the answer was still arriving past its deadline" if deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
           into.write(chunk)
         end
@@ -164,12 +177,22 @@ module Outbound
         request = verb.new(uri, headers)
         request.body = body if body
 
-        Net::HTTP.start(uri.hostname, uri.port, (:ENV unless address), ipaddr: address, use_ssl: uri.scheme == "https", open_timeout: [ OPEN_TIMEOUT, timeout ].min,
-          read_timeout: timeout, write_timeout: timeout) do |http|
-          if into
-            http.request(request) { |response| stream(response, into, limit, deadline) if response.is_a?(Net::HTTPSuccess) }
-          else
-            http.request(request)
+        within(deadline) do
+          catch do |unread|
+            Net::HTTP.start(uri.hostname, uri.port, (:ENV unless address), ipaddr: address, use_ssl: uri.scheme == "https", open_timeout: [ OPEN_TIMEOUT, timeout ].min,
+              read_timeout: timeout, write_timeout: timeout) do |http|
+              http.extend(Bounded) if limit || deadline
+              next http.request(request) unless into
+
+              http.request(request) do |response|
+                if response.is_a?(Net::HTTPSuccess)
+                  stream(response, into, limit)
+                elsif limit || deadline
+                  # Leaving by here closes the connection with the body still in it; going on would read it all.
+                  throw unread, response
+                end
+              end
+            end
           end
         end
       end

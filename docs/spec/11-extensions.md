@@ -735,8 +735,9 @@ Official extensions ship in the release and update with it.
   - **Desfazer**, and removing one, take away the row and, loaded or not, the folder Brain installed. Records it wrote stay. A folder that is not as it was admitted is never deleted: it goes whole to `<data>/extensions-set-aside/`,
     which no start reads, and the notice and Instaladas say where. One he put in the packages' folder himself stays there.
   - The page's process has it at once. The process that runs the jobs reads packages at a start, so Brain starts again by itself within 5 minutes, once, when nothing is at work and no update is running; the same for one it left out whose folder is right again. One that was loaded, or went away, may ask for it again.
-- **Installing one that nobody checked** (P7-06b; N-04, R3; [ADR-0030](../adr/0030-the-declarative-package.md) items 54 to 57; `/configuracoes/extensoes/de-fora`): on Instaladas he writes the address of a folder of
-  this computer, or the `https` address of a public repository, and presses **Ler e mostrar**. It is marked "local, não listada", and the dialog says what that means: nobody checked it, the list of the removed says nothing of a problem in it, and it does not update itself.
+- **Installing one that nobody checked** (P7-06b; N-04, R3; [ADR-0030](../adr/0030-the-declarative-package.md) items 54 to 58; `/configuracoes/extensoes/de-fora`): on Instaladas he writes the address of a folder of
+  this computer, or the `https` address of a public repository, and presses **Ler e mostrar**. It is marked "local, não listada", and the dialog says what that means: nobody checked it, so a problem in it may be told to nobody; the list of the removed
+  goes by the name, so it turns this one off too when the catalog removes another of the same name; and it does not update itself. The dialog that turns it on says so again.
   1. His press reads the place once. The texts are judged as an install judges them (step 4 above), and by the catalog's own rules (§10, `validate`), so one the kit passes is one that installs. A name the catalog lists as removed is refused, by the last list read. A refusal
      comes back beside the field, which keeps what he wrote; the log has neither.
   2. What was read waits in `<data>/extensions-offered/`, his alone, for an hour and the last 5. The dialog is made from it: the four boxes, with the types of record it writes by name, where it came from, the commit and the digest. His press has back a fingerprint of all of that, and
@@ -745,6 +746,9 @@ Official extensions ship in the release and update with it.
     one of his home. One with no `extension.yml` is said to be no package, and nothing of what is in it is said.
   - **A repository** is `https://<name>/<path>` with a public name, and no user, password, port or query. Brain asks, by `extensions.repository` ([`01`](01-architecture.md) §7), which commit it is at, then for that commit, as in step 3. The one folder with an `extension.yml`, at the top or up to two
     below, is the package; with none or more than one, nothing is installed. The name is resolved and judged first, and the connection goes to the address that was judged. No redirect is followed.
+  - **What a removed one of the name left** (item 58; the catalog's install too). Its records stay (R14) and are found by the name, so the dialog says how many there are. When the new one comes from the same place as the last one of the name, that is all. From another place, or when Brain does not know
+    where that one came from, it says where it came from, that this one will be able to read and change them, and the press needs a box he ticks; without it, nothing is installed. The count and the place are in the fingerprint his press has back. Nothing else of a removed one goes to the next of its name.
+  - **What a repository may cost**: 60 seconds for all of it, 32 MB, 50,000 objects; names of 255 bytes; 2,000 folders at one level and 3,000 in all, each looked into once.
   - **Instalar de novo**, on the card of one that broke, reads the place it came from again: the folder as it is now, or the repository at the commit he has. One of the same name from anywhere else, the catalog included, does not take its place, nor its switch and key.
 
 ## 10. The agent kit

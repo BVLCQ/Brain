@@ -15,18 +15,24 @@ class Extension::Installation
   # The names the catalog turned off when it was read, whatever became of the install; and where the folder that was there is now, if one was.
   attr_reader :turned_off, :set_aside
 
-  def initialize(name, shown:)
-    @name, @shown, @turned_off = name.to_s, shown.to_s, []
+  # What the dialog of the catalog's has back: the entry it showed, and what it said is kept under the name.
+  def self.shown(entry, kept) = kept ? Digest::SHA256.hexdigest(JSON.generate([ entry, kept.shown ])) : entry
+
+  # `takes_records` is the box he ticks for what another one of the name left (Extension::Kept).
+  def initialize(name, shown:, takes_records: false)
+    @name, @shown, @takes_records, @turned_off = name.to_s, shown.to_s, takes_records, []
   end
 
   # Answers the extension.
   def call
     @entry = current_entry
     refuse_installed
+    refuse_records_of_another
     texts = fetch unless left_there?
 
     Extension::Shelf.alone do
       refuse_installed
+      refuse_moved
       left_there? ? row.install(told(same_loaded), **pin) : place(texts || refuse(:install_busy))
     end
     row
@@ -45,11 +51,21 @@ class Extension::Installation
       refuse :install_unread if Extension::Catalog.error
 
       Extension::Catalog.refuse_listed(@name)
-      entry = Extension::Catalog.entry(@name) || refuse(:install_unlisted, extension: @name)
-      refuse :install_moved unless Extension::Catalog::Index.fingerprint(entry) == @shown
-
-      entry
+      @entry = Extension::Catalog.entry(@name) || refuse(:install_unlisted, extension: @name)
+      refuse_moved
+      @entry
     end
+
+    # What he was shown is what there is, the records kept under the name too.
+    def refuse_moved
+      refuse :install_moved unless self.class.shown(Extension::Catalog::Index.fingerprint(@entry), kept) == @shown
+    end
+
+    def refuse_records_of_another
+      refuse :install_records if !@takes_records && kept&.then { !it.same_place? }
+    end
+
+    def kept = Extension::Kept.of(@name, pin[:place])
 
     def fetch = Extension::Commit.new(repo: @entry["repo"], sha: @entry["sha"], subdir: @entry["subdir"]).texts
 

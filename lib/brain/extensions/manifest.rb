@@ -191,9 +191,10 @@ module Brain
         # An extension's purpose (`extension.<name>`) is its own alone.
         def own_purpose?(purpose) = !::Outbound::EXTENSION_PURPOSE.match?(purpose) || purpose == "extension.#{@document["name"]}"
 
-        # The Outbound purposes the extension may call through Brain::Extensions.request, each on Outbound's closed list.
+        # The Outbound purposes the extension may call through Brain::Extensions.request, each on Outbound's closed list. Those Brain
+        # brings extensions in by are its own: one could go to a host nobody showed him, with his press on another thing.
         def outbound_purposes?(value)
-          value.is_a?(Array) && value.all? { it.is_a?(String) && ::Outbound.purpose?(it) && own_purpose?(it) } && value.uniq.size == value.size
+          value.is_a?(Array) && value.all? { it.is_a?(String) && ::Outbound.purpose?(it) && !it.start_with?("extensions.") && own_purpose?(it) } && value.uniq.size == value.size
         end
     end
   end

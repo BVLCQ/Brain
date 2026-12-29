@@ -24,7 +24,7 @@
     </p>
 
     <%= render "configurations/extensions/installations/boxes", card: @card,
-      writes: @offer.records.any? ? safe_join([ t("configurations.extension_offers.show.writes", count: @offer.records.size), " ", safe_join(@offer.records.map { theirs(it) }, ", "), "." ]) : t("configurations.extension_offers.show.writes_nothing") %>
+      writes: @offer.records.any? ? safe_join([ t(@kept.nil? || @kept.same_place? ? "configurations.extension_offers.show.writes" : "configurations.extension_offers.show.writes_kept", count: @offer.records.size), " ", safe_join(@offer.records.map { theirs(it) }, ", "), "." ]) : t("configurations.extension_offers.show.writes_nothing") %>
 
     <% if @offer.doubts.any? %><%= render "configurations/extensions/doubts", doubts: @offer.doubts, on: false %><% end %>
     <% if store_needs(@card) %><p class="text-sm"><%= t("configurations.extension_stores.install.needs", what: store_needs(@card)) %></p><% end %>
@@ -34,6 +34,7 @@
     <%= form_with url: settings_extension_offer_installation_path(@offer), method: :post, class: "contents" do %>
       <%= hidden_field_tag :shown, @card.shown, id: nil %>
       <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? %>
+      <%= render "configurations/extensions/installations/kept", kept: @kept if @kept %>
       <%= render "application/dialog_actions", back: settings_extensions_path, command: "store-confirm", data: { turbo_submits_with: t("configurations.extension_stores.install.submitting") },
         submit: @card.again ? t("configurations.extension_stores.install.submit_again") : t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit") %>
     <% end %>

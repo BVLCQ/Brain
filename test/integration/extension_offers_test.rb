@@ -22,7 +22,7 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_select "dialog#extension-offer" do
         assert_select "h2", text: "Instalar “Demo pedidos_demo” · v1.0.0 · local, não listada"
-        assert_select "[data-offer-unlisted]", text: /ninguém conferiu esta extensão.*a lista das retiradas não avisa; e ela não se atualiza sozinha/
+        assert_select "[data-offer-unlisted]", text: /ninguém conferiu esta extensão.*Se o catálogo retirar uma extensão com este mesmo nome, o Brain desliga esta também\. Ela não se atualiza sozinha/
         assert_select "[data-offer-place]", text: /\ADa pasta \S+do dono\/pedidos_demo, neste computador\. digest \h{12}\z/
         assert_select "[data-store-box]", 4
         assert_select "[data-store-box=reads] li:first-child", text: "Atenção, lê o que é mais seu: as transcrições das reuniões"
@@ -65,6 +65,7 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_match %r{/configuracoes/extensoes/pedidos_demo/ligar/confirmar}, response.location
       follow_redirect!
       assert_select "dialog#extension-activation", text: /Leia os pedidos da padaria/
+      assert_select "dialog#extension-activation [data-extension-unlisted]", text: /“Demo pedidos_demo” · Local, não listada: ninguém conferiu esta extensão/
       assert_not Extension.find_by!(name: "pedidos_demo").enabled
     end
   end
@@ -112,6 +113,69 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_select "[data-offer-refusal]", text: /leva a um endereço que não é da internet/
       read("http://git.forno-demo.com/heitor-demo/pedidos")
       assert_select "[data-offer-refusal]", text: /Use o endereço https do repositório/
+    end
+  end
+
+  test "says what a removed one of the name left: what the same folder finds again, and what another takes only by the box he ticks" do
+    admit
+    folder = his { write_records }
+    in_store do
+      acting_as(:owner) { Extension::Catalog.read_now }
+      read(folder)
+      follow_redirect!
+      assert_select "[data-records-kept]", 0
+      press
+      leave_orders(2)
+
+      read(folder)
+      follow_redirect!
+      assert_select "[data-records-kept=same]", text: "Há 2 registros guardados com este nome, de quando você a instalou deste mesmo lugar. Ela volta a encontrá-los."
+      assert_select "[data-store-box=writes]", text: /Só registros dela, à parte dos seus/
+      assert_select "input[name=take_records]", 0
+
+      get "/configuracoes/extensoes/pedidos_demo/instalar/confirmar"
+      assert_select "[data-store-box=writes]", text: /Registros dela, e os que já estão guardados com este nome, ditos no aviso\./
+      assert_select "[data-records-kept=another]", text: /Há 2 registros guardados por uma extensão com este mesmo nome, que veio da pasta \S+do dono\/pedidos_demo\. Esta pode ser outra\. Se você a instalar, ela passa a poder ler e mudar esses registros\./
+      assert_select "form [data-records-kept] input[type=checkbox][name=take_records][required]:not([checked])", 1
+      press
+      assert_match "marque que você aceita", flash[:alert]
+      assert_not Extension.exists?(name: "pedidos_demo")
+      press(take_records: "1")
+      assert_equal "catalog", Extension.find_by!(name: "pedidos_demo").source
+      leave_orders(1)
+
+      read(folder)
+      follow_redirect!
+      assert_select "[data-records-kept=another]", text: /Há 3 registros .* que veio do catálogo\./
+      assert_select "[data-store-box=writes]", text: /Registros dela, e os que já estão guardados com este nome, ditos no aviso: “Pedido”\./
+      assert_select "input[name=take_records][required]:not([checked])", 1
+      press
+      assert_match "marque que você aceita", flash[:alert]
+      press(take_records: "1")
+      assert_equal "folder", Extension.find_by!(name: "pedidos_demo").source
+      get "/configuracoes/extensoes/pedidos_demo/instalar/confirmar"
+      assert_select "[data-records-kept]", 0
+    end
+  end
+
+  test "a disk that takes nothing more is a sentence beside the field, and one beside the list at his press" do
+    folder = his { write_connected("pedidos_demo", reads: %w[ tasks ]) }
+    in_store do
+      [ Errno::ENOSPC, Errno::EROFS, Errno::EACCES ].each do |error|
+        just_before(File, :rename) { raise error }
+        read(folder)
+        assert_response :unprocessable_entity, error
+        assert_select "[data-offer-refusal]", text: /O disco recusou a gravação do que o Brain leu, e nada foi instalado/
+        assert_select "input[name=extension_source][value='#{folder}']"
+      end
+      Seam::HOOKS.clear
+      read(folder)
+      follow_redirect!
+      just_before(File, :rename) { raise Errno::ENOSPC }
+      press
+      assert_redirected_to LIST_PAGE
+      assert_match "O disco recusou a gravação", flash[:alert]
+      assert_not Extension.exists?(name: "pedidos_demo")
     end
   end
 
@@ -202,8 +266,14 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
     def read(place) = post(OFFERS, params: { extension_source: place.to_s })
 
     # The press on the dialog that is on the page, with all its form has.
-    def press
+    def press(**more)
       @pressed = (css_select("dialog form[method=post]").first if response.successful?)&.then { |form| [ form["action"], form.css("input[type=hidden]").to_h { |field| [ field["name"], field["value"] ] } ] } || @pressed
-      post @pressed.first, params: @pressed.last
+      post @pressed.first, params: { **@pressed.last, **more }
+    end
+
+    # The one that is installed keeps `count` more orders, and is removed.
+    def leave_orders(count)
+      turn_on_package
+      acting_as(:owner) { count.times { add_order } && Extension.find_by!(name: "pedidos_demo").remove }
     end
 end

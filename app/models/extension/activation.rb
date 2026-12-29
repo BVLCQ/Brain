@@ -98,6 +98,12 @@ class Extension::Activation
     @doubts ||= turning_on.filter_map { registry.packages[it] }.reject { it.doubts.empty? }.to_h { [ it.manifest.title, it.doubts.map(&:message) ] }
   end
 
+  # The titles of the packages he is asked about that did not come from the catalog: nobody checked them, and he is told so again here.
+  def unlisted
+    asked = turning_on | (asks_again? ? [ name ] : [])
+    @unlisted ||= (asked & registry.packages.keys - Extension.where(source: Extension::Installable::CATALOG["from"]).pluck(:name)).map { title_of(it) }
+  end
+
   # Whether turning it on moves nothing else and has no text or door for him to answer.
   def by_itself?
     refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none? && skills.none? && doubts.none?

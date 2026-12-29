@@ -18,6 +18,9 @@ class Extension::Commit
 
   # With no folder known, how far down the repository's one package is looked for.
   DEPTH = 2
+  # And how many folders it looks into there: at one level, and in all.
+  WIDEST = 2_000
+  MOST = 3_000
   MAX_HEAD_BYTES = 64.kilobytes
 
   # Of a repository that nobody pinned (Extension::Offer::Repository), both are known once the texts were read: the commit it is at, and the folder.
@@ -38,13 +41,13 @@ class Extension::Commit
     @texts
   rescue Pack::TooLarge, Outbound::TooLarge
     refuse :install_too_large
-  rescue Pack::Overdue
+  rescue Pack::Overdue, Outbound::Overdue
     refuse :install_slow, seconds: WHOLE
   rescue Wire::Missing
     refuse_missing
   rescue Pack::Unreadable, Wire::Unreadable
     @sha ? refuse(:install_unreadable) : refuse_missing
-  rescue Outbound::Overdue, *Outbound::NETWORK_ERRORS
+  rescue *Outbound::NETWORK_ERRORS
     refuse :install_unreachable
   end
 
@@ -65,22 +68,28 @@ class Extension::Commit
       end
     end
 
-    # The one folder that has a manifest, at the top or a little below. Each is looked at once, however many times the repository names it.
+    # The one folder that has a manifest, at the top or a little below. Each tree is looked into once, however many times the repository
+    # names it, and one seen before is dropped before a path is made of it: a few bytes can name one tree thousands of times.
     def found_folder
-      level, seen, packages = [ [ "", @pack.tree_of(@sha) ] ], Set.new, []
-      (DEPTH + 1).times do
-        level = level.select { |_, tree| seen.add?(tree) }.flat_map do |path, tree|
-          raise Pack::Overdue if Process.clock_gettime(Process::CLOCK_MONOTONIC) > @deadline
+      level, seen, found = [ [ nil, @pack.tree_of(@sha) ] ], Set.new, nil
+      (0..DEPTH).each do |depth|
+        level = level.each_with_object([]) do |(path, tree), below|
+          if @pack.entries(tree).any? { |_, name, _| name == Brain::Extensions::Declarative::Package::MANIFEST }
+            refuse :offer_many if found
+            found = [ path, tree ]
+          elsif depth < DEPTH
+            @pack.entries(tree).each do |mode, name, inner|
+              next unless mode == Pack::FOLDER && seen.add?(inner)
 
-          entries = @pack.entries(tree)
-          next packages.push([ path, tree ]) && [] if entries.any? { |_, name, _| name == Brain::Extensions::Declarative::Package::MANIFEST }
-
-          entries.filter_map { |mode, name, inner| [ [ path.presence, name ].compact.join("/"), inner ] if mode == Pack::FOLDER }
+              refuse :offer_wide if below.size == WIDEST || seen.size > MOST
+              below << [ [ path, name ].compact.join("/"), inner ]
+            end
+          end
         end
       end
-      refuse packages.none? ? :offer_none : :offer_many unless packages.one?
 
-      @subdir, tree = packages.first
+      @subdir, tree = found || refuse(:offer_none)
+      @subdir ||= ""
       tree
     end
 

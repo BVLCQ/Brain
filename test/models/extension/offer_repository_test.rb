@@ -83,21 +83,64 @@ class Extension::OfferRepositoryTest < ActiveSupport::TestCase
     end
   end
 
-  test "looks at each folder once, however many names the repository gives it" do
-    leaf = [ "tree", "100644 README.md\0".b + [ "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391" ].pack("H*") ]
-    name = ->((kind, text)) { OpenSSL::Digest.hexdigest("SHA1", "#{kind} #{text.bytesize}\0".b + text) }
-    wide = ->(inner) { [ "tree", (1..400).map { "40000 #{format("%03d", it)}\0".b + [ name.(inner) ].pack("H*") }.join ] }
-    trees = [ leaf, wide.(leaf) ].then { it + [ wide.(it.last) ] }
-    commit = [ "commit", "tree #{name.(trees.last)}\n\noi\n".b ]
-    head = "#{name.(commit)} HEAD\n"
-    stub_request(:post, "#{URL}.git/git-upload-pack").to_return({ body: format("%04x%s0000", head.bytesize + 4, head) }, { body: answer_with(pack_of(*trees, commit)) })
-    looked = 0
+  test "looks into each folder once, however many names the repository gives it" do
+    leaf = folder_of("README.md" => nil)
+    wide = ->(inner) { folder_of((1..400).to_h { [ format("%03d", it), inner ] }) }
+    answer_by_hand(leaf, middle = wide.(leaf), wide.(middle))
+    looked = Hash.new(0)
     original = Extension::Commit::Pack.instance_method(:entries)
-    Extension::Commit::Pack.define_method(:entries) { |tree| (looked += 1) && original.bind_call(self, tree) }
+    Extension::Commit::Pack.define_method(:entries) do |tree, &each|
+      looked[tree] += 1 if each
+      original.bind_call(self, tree, &each)
+    end
     in_store { assert_equal :offer_none, refused { take(URL) }.reason }
-    assert_equal 3, looked
+    assert_equal({ name_of(leaf) => 1, name_of(middle) => 2, name_of(wide.(middle)) => 2 }, looked, "once for a manifest, and once for what is below it")
   ensure
     Extension::Commit::Pack.define_method(:entries, original) if original
+  end
+
+  test "keeps nothing of a name longer than any, nor of one tree named thousands of times, however little the repository sent" do
+    leaf = folder_of("README.md" => nil)
+    many = folder_of([ [ "a", leaf ] ] * 5_000)
+    in_store do
+      answer_by_hand(leaf, many, folder_of("n" * 256 => many))
+      assert_equal :install_unreadable, refused { take(URL) }.reason
+      answer_by_hand(leaf, folder_of("n" * 100_000 => leaf))
+      assert_equal :install_unreadable, refused { take(URL) }.reason
+
+      answer_by_hand(leaf, many, folder_of("n" * 255 => many))
+      assert_equal :offer_none, refused { take(URL) }.reason, "its 5,000 names are of one folder, so they do not count as many"
+    end
+  end
+
+  test "takes a tree that is none of git's for one it cannot read" do
+    in_store do
+      [ "\0", " ", "100644", "100644 a", "100644 a\0", "100644 a\0abc", "\0#{"x" * 20}", "100644\0#{"x" * 20}", "x" * 300, "40000 #{"n" * 256}\0#{"x" * 20}" ].each do |text|
+        answer_by_hand([ "tree", text.b ])
+        assert_equal :install_unreadable, refused { take(URL) }.reason, text.inspect.first(60)
+      end
+    end
+  end
+
+  test "stops looking in a repository with more folders than it looks into, at one level or in all" do
+    leaves = (1..6).map { folder_of("#{it}.md" => nil) }
+    halves = leaves.each_slice(3).map { |three| folder_of(three.each_with_index.to_h { |leaf, n| [ "f#{n}", leaf ] }) }
+    top = folder_of("um" => halves.first, "dois" => halves.last)
+    in_store do
+      { [ 6, 8 ] => :offer_none, [ 5, 8 ] => :offer_wide, [ 6, 7 ] => :offer_wide }.each do |(widest, most), reason|
+        answer_by_hand(*leaves, *halves, top)
+        stub_const(Extension::Commit, :WIDEST, widest) { stub_const(Extension::Commit, :MOST, most) { assert_equal reason, refused { take(URL) }.reason, [ widest, most ].inspect } }
+      end
+    end
+  end
+
+  test "reads no tree past the time it has for all of it" do
+    leaf = folder_of("README.md" => nil)
+    top = folder_of((1..50).to_h { [ it.to_s, leaf ] })
+    pack = Extension::Commit::Pack.new(pack_of(leaf, top), deadline: Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.3)
+    read = 0
+    assert_raises(Extension::Commit::Pack::Overdue) { pack.entries(name_of(top)).each { (read += 1) && sleep(0.1) } }
+    assert_operator read, :<, 10
   end
 
   test "comes back from the repository at the commit he has, and never at one he was not shown" do
@@ -124,6 +167,21 @@ class Extension::OfferRepositoryTest < ActiveSupport::TestCase
       folder = away { write ? write.call : write_records }
       beside, folder, subdir = beside.merge(folder.glob("**/*").select(&:file?).to_h { [ it.relative_path_from(folder).to_s, it.binread ] }), folder.join("nada").tap(&:mkpath), "vazia" if subdir == "."
       commit_package(folder, repo:, subdir:, beside:).tap { serve(repo) }
+    end
+
+    # Trees written by hand: { name => the tree it leads to, or nil for an empty file }.
+    def folder_of(entries)
+      empty = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      [ "tree", entries.map { |name, tree| "#{tree ? "40000" : "100644"} #{name}\0".b + [ tree ? name_of(tree) : empty ].pack("H*") }.join ]
+    end
+
+    def name_of((kind, text)) = OpenSSL::Digest.hexdigest("SHA1", "#{kind} #{text.bytesize}\0".b + text)
+
+    # The repository answers with a commit of the last of `trees`.
+    def answer_by_hand(*trees)
+      commit = [ "commit", "tree #{name_of(trees.last)}\n\noi\n".b ]
+      head = "#{name_of(commit)} HEAD\n"
+      stub_request(:post, "#{URL}.git/git-upload-pack").to_return({ body: format("%04x%s0000", head.bytesize + 4, head) }, { body: answer_with(pack_of(*trees.uniq, commit)) })
     end
 
     def take(url) = in_person { Extension::Offer.take(url) }

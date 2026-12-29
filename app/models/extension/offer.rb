@@ -68,6 +68,9 @@ class Extension::Offer
           sweep
           new(token, held)
         end
+      rescue Brain::DiskRefusal, SystemCallError => error
+        Rails.error.report(error, handled: true)
+        Declarative.refuse :offer_disk
       end
 
       # A repository's bytes had no judge yet: they are text, and no more than a package may have, before any of them is read or written.
@@ -119,8 +122,12 @@ class Extension::Offer
       author: nil, repo: place["url"], sha: commit, shown:, installed: row.present? && !again?, again: again?)
   end
 
-  # Of all the dialog says, what would become of one he has already too: his press has this back.
-  def shown = Digest::SHA256.hexdigest(JSON.generate([ @held.except("texts"), again?, back_on? ]))
+  # Of all the dialog says, his press has this back: what would become of one he has already, whether the catalog has another, and what is
+  # kept under the name too.
+  def shown = Digest::SHA256.hexdigest(JSON.generate([ @held.except("texts"), again?, back_on?, namesake?, kept&.shown ]))
+
+  # What a removed one of the name left, which this one would find.
+  def kept = Extension::Kept.of(name, place)
 
   # Whether it takes the place of one that came from the same place and broke, which comes back with its switch as he left it.
   def again? = row&.reinstallable?(facts["digest"], place:) || false
@@ -129,7 +136,7 @@ class Extension::Offer
   # Whether the catalog has another by this name: this one is not it.
   def namesake? = Extension::Catalog.entry(name).then { it.present? && it["digest"] != facts["digest"] }
 
-  def installation(shown: nil) = Installation.new(self, shown:)
+  def installation(...) = Installation.new(self, ...)
 
   private
     def row = @row ||= Extension.find_by(name:)

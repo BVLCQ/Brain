@@ -143,6 +143,7 @@ class ExtensionStoreTest < ActionDispatch::IntegrationTest
       assert_match %r{/configuracoes/extensoes/pedidos_demo/ligar/confirmar}, response.location
       follow_redirect!
       assert_select "dialog#extension-activation [data-extension-skills-shown]", text: /Leia os pedidos da padaria/
+      assert_select "[data-extension-unlisted]", 0
     end
   end
 
