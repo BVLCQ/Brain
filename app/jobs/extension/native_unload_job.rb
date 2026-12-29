@@ -6,9 +6,9 @@ class Extension::NativeUnloadJob < ApplicationJob
 
   WAIT = 30.seconds
 
-  def self.look_later(names) = set(wait: WAIT).perform_later(names)
+  def self.look_later = set(wait: WAIT).perform_later
 
-  def perform(names)
-    self.class.look_later(names) if Extension::Natives.leave_memory(names) == :waiting
+  def perform
+    self.class.look_later if Extension::Natives.leave_memory == :waiting
   end
 end

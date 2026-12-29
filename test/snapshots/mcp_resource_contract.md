@@ -900,7 +900,7 @@ Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só
 
 ### `brain_settings.developer_mode_off`
 
-Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.
+Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam quando o código das nativas sai da memória, o que espera terminar o que estiver rodando. Qualquer presença pode desligar.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -948,7 +948,7 @@ Desliga uma extensão, com as que dependem dela. Nada é apagado: os registros, 
 
 ### `brain_settings.extension_on`
 
-Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma dúvida da checagem, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela.
+Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma rotina de um pacote, uma dúvida da checagem, um pacote fora do catálogo que ele nunca ligou, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: não pode

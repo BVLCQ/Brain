@@ -1123,6 +1123,7 @@ pt-BR:
       native_requires: "Extensão %{extension}: precisa de %{other}, que está desligada. Ligue %{other} antes. Nada foi ligado."
       native_developer_mode: "Extensão %{extension}: ligue o modo desenvolvedor antes de ligar uma extensão nativa. Nada foi ligado."
       native_missing: "Extensão %{extension}: não está na pasta extensions-dev. Nada foi ligado."
+      native_unknown: "Extensão %{extension}: não há uma nativa com esse nome neste Brain. Nada foi desligado."
       native_refused: "Extensão %{extension}: %{why} Nada foi ligado."
       native_check_failed: "Extensão %{extension}: não passou na checagem e ficou desligada. %{why}"
       native_busy: "Extensão %{extension}: ela já está sendo checada agora. Espere essa checagem terminar e tente de novo; nada foi ligado."
@@ -4274,8 +4275,8 @@ pt-BR:
         fix_safe: "Faz de uma vez os consertos marcados como seguros das checagens que pedem um, e diz quais ficaram em ordem e quais não. Nenhum apaga nada, e os que pedem uma decisão do dono ficam de fora."
       settings:
         developer_mode_on: "Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele."
-        developer_mode_off: "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar."
-        extension_on: "Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma dúvida da checagem, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela."
+        developer_mode_off: "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam quando o código das nativas sai da memória, o que espera terminar o que estiver rodando. Qualquer presença pode desligar."
+        extension_on: "Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma rotina de um pacote, uma dúvida da checagem, um pacote fora do catálogo que ele nunca ligou, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela."
         extension_off: "Desliga uma extensão, com as que dependem dela. Nada é apagado: os registros, as escolhas e o consentimento das portas ficam para quando ela voltar. Qualquer presença pode desligar. Uma nativa se desliga por settings.native_off."
         native_off: "Desliga uma extensão nativa: as telas e os comandos dela saem na hora, e os dados ficam. O código sai da memória quando o Brain reinicia, o que espera terminar o que estiver rodando. Qualquer presença pode desligar; ligar de novo é só do dono, na tela."
         update_check: "Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada. Atualizar é só do dono, em Configurações › Atualização e Novidades."
@@ -6163,6 +6164,7 @@ pt-BR:
           memory: "o que mudou da memória enquanto ela estava desligada vai agora para o servidor, num job em Memória"
           already_on: "%{title} já estava ligada"
           doors_wait:
+          stale: "Esta página era de antes de uma atualização do Brain. Nada foi ligado: confira de novo aqui e confirme."
             one: "%{doors} fica fechada até o dono consentir, em Configurações › Portas"
             other: "%{doors} ficam fechadas até o dono consentir, em Configurações › Portas"
           reads_wait:
@@ -6245,6 +6247,7 @@ pt-BR:
       destroy:
         turned_off: "Modo desenvolvedor desligado. As garantias voltaram e as extensões nativas foram desligadas."
     native_extensions:
+        turned_off_waits: "Modo desenvolvedor desligado: as telas e os comandos das extensões nativas já saíram. O código delas ainda está na memória, e as garantias só voltam quando terminar o que está rodando agora e o Brain reiniciar."
       create:
         turned_on: "%{title} passou na checagem e foi ligada. O Brain reinicia para carregá-la."
       destroy:

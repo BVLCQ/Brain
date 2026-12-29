@@ -18,7 +18,7 @@ class Configurations::NativeExtensionsController < Configurations::BaseControlle
     waits = Extension::Natives.restart_waits? && Extension::Natives.running.include?(extension.name)
     respond_with_summary t("configurations.native_extensions.destroy.#{waits ? "turned_off_waits" : "turned_off"}", title: extension.name), turned_off: extension.name
   rescue ActiveRecord::RecordNotFound
-    respond_with_refusal Brain::Extensions::Refused.new(:native_missing, field: "name", extension: params[:name].to_s)
+    respond_with_refusal Brain::Extensions::Refused.new(:native_unknown, field: "name", extension: params[:name].to_s)
   end
 
   private

@@ -413,8 +413,10 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
   cannot turn extensions on, and an agent alone does not turn on one the owner turned off, nor a chain that needs it
   (D-11): he does, or the agent relays his words.
   By command (`settings.extension_on`, P3-16b) an agent, with his words or without, turns on only what the dialog has nothing to show
-  him of (`Extension::Activation#refuse_unseen`): a skill that is not Brain's, a reading of what he wrote, a host, a doubt of the lint or
-  an extension that would go off is refused, naming it. A door he never consented to stays closed and the answer says so; one he did
+  him of (`Extension::Activation#refuse_unseen`): a skill that is not Brain's, a reading of what he wrote, a host, a routine of
+  a package (Brain's own extensions' are not asked about), a doubt of the lint, or an extension that would go off is refused, naming it. So is
+  a package that did not come from the catalog and that he never turned on by his own press, whose dialog says that nobody checked it. The
+  undo of a turning off turns on, so it refuses the same, judging the package as it is now, whoever turned it off; his own undo works. A door he never consented to stays closed and the answer says so; one he did
   comes back, so an agent alone needs his words for it. The dialog's answer travels under `gate`, which only his session has.
 - **Turning off** (`Extension#turn_off`) first turns off whatever is on and would lose something it requires: a
   requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
@@ -662,7 +664,8 @@ declarative extension is `reports`.
   it. One name is checked by one move at a time (a lock per name beside the boot file): another move turning the same
   one on is refused while it runs. Turning one off takes its points out of the registry at once, and Brain starts again
   so its code leaves memory: at once when he pressed it, and once nothing is at work when an agent or an unattended run did
-  (`Extension::NativeUnloadJob`), so none of them cuts a job of his. Developer mode turned off turns every native extension off.
+  (`Extension::NativeUnloadJob`, one look for all that went off), so none of them cuts a run of his, a file of his on its way, an update or
+  a restore. Until then the guarantees are not back, and developer mode turned off says so. Developer mode turned off turns every native extension off.
 - Its tables are its own. One that puts a trigger on a table of the Core is not supported: no copy of that Brain can be
   restored ([`06`](06-doors.md) §6).
 - Their pages follow the same layout rules as every page: the Core draws the page header, and the template fills the

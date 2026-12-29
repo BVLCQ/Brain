@@ -27,7 +27,8 @@ class Configurations::DeveloperModesController < Configurations::BaseController
 
   def destroy
     Preference.current.turn_off_developer_mode(**agent_provenance)
-    respond_with_summary t("configurations.developer_modes.destroy.turned_off")
+    waits = Extension::Natives.restart_waits? && Extension::Natives.running.any?
+    respond_with_summary t("configurations.developer_modes.destroy.#{waits ? "turned_off_waits" : "turned_off"}")
   end
 
   private

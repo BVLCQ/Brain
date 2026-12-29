@@ -13,6 +13,7 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
   include OverExtensions
 
   before_action :set_activation
+  rescue_from Brain::Error::Usage, with: :show_again
 
   def new
     set_list
@@ -39,6 +40,14 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
   end
 
   private
+    # A page opened before an update of Brain may send what this version does not read: he sees the dialog as it is now.
+    def show_again(error)
+      return render_error(error) if request.format.json?
+
+      redirect_to new_settings_extension_activation_path(params[:extension_name], return_to: url_from(params[:return_to])), status: :see_other,
+        alert: t("configurations.extensions.activations.create.stale")
+    end
+
     def set_activation
       @activation = Extension::Activation.new(params[:extension_name])
       @return_path = return_path

@@ -395,7 +395,9 @@ pt-BR:
         skills: "uma skill que não é do Brain"
         sensitive: "a leitura de algo que ele escreveu ou disse a alguém"
         network: "uma conexão com endereços de fora"
+        routine: "uma rotina, que roda sozinha no Auto-sync"
         doubts: "uma dúvida da checagem do pacote"
+        unlisted: "um pacote fora do catálogo, que ninguém conferiu e que ele nunca ligou"
         replaces: "outra extensão, que seria desligada"
       reopens_door:
         one: "A extensão %{extension} não foi ligada: a porta %{doors}, que o dono já tinha aberto, voltaria com ela. Pergunte a ele e repasse as palavras dele. Nada mudou."

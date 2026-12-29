@@ -100,8 +100,7 @@ class Extension::Activation
 
   # The titles of the packages he is asked about that did not come from the catalog: nobody checked them, and he is told so again here.
   def unlisted
-    asked = turning_on | (asks_again? ? [ name ] : [])
-    @unlisted ||= (asked & registry.packages.keys - Extension.where(source: Extension::Installable::CATALOG["from"]).pluck(:name)).map { title_of(it) }
+    @unlisted ||= out_of_catalog(turning_on | (asks_again? ? [ name ] : [])).map { title_of(it) }
   end
 
   # Whether turning it on moves nothing else and has no text or door for him to answer.
@@ -113,7 +112,6 @@ class Extension::Activation
 
   # Turns it on for whoever speaks now, with what the dialog showed him (Switchable#turn_on). What the dialog is there to show is for
   # his eyes: with any of it, nothing turns on for another voice, his own words relayed included. A door never consented to stays closed.
-  # One he consented to before comes back with its extension (O-07), so an agent alone does not bring it back.
   def turn_on(prov: nil, source: nil, **shown)
     Extension.transaction do
       Extension::Activation.new(name).refuse_unseen
@@ -121,6 +119,7 @@ class Extension::Activation
     end
   end
 
+  # Asked by the switch and by the undo of a turning off (Switchable), which turns on what the switch would.
   def refuse_unseen
     return if Current.voice == "owner"
 
@@ -130,21 +129,34 @@ class Extension::Activation
     refuse_reopening
   end
 
-  # An agent alone brings back no door he had opened, by the switch or by the undo of one (Switchable).
-  def refuse_reopening
-    return unless Current.voice == "agent" && restored_doors.any?
-
-    raise Brain::Error::GateRequired, I18n.t("extensions.refusals.reopens_door", extension: title, doors: restored_doors.map(&:title).to_sentence, count: restored_doors.size)
-  end
-
   def title_of(other)
     registry.manifest(other)&.title || other
   end
 
   private
-    # What of it only the dialog says.
+    # What of it only the dialog says, and that nobody checked a package he never turned on himself.
     def unseen
-      { skills: skills.any?, sensitive: summary.sensitive.present?, network: summary.network?, doubts: doubts.any?, replaces: turning_off.any? }.select { _2 }.keys
+      { skills: skills.any?, sensitive: summary.sensitive.present?, network: summary.network?, routine: routine?, doubts: doubts.any?,
+        unlisted: (out_of_catalog(turning_on) - turned_on_by_him).any?, replaces: turning_off.any? }.select { _2 }.keys
+    end
+
+    # A door he consented to comes back with its extension (O-07), so an agent alone does not bring it back.
+    def refuse_reopening
+      return unless Current.voice == "agent" && restored_doors.any?
+
+      raise Brain::Error::GateRequired, I18n.t("extensions.refusals.reopens_door", extension: title, doors: restored_doors.map(&:title).to_sentence, count: restored_doors.size)
+    end
+
+    # Whether a package that turns on runs something by itself in Auto-sync's round, with nobody present.
+    def routine? = turning_on.any? { registry.packages[it]&.manifest&.routines.present? }
+
+    def out_of_catalog(names)
+      names & registry.packages.keys - Extension.where(source: Extension::Installable::CATALOG["from"]).pluck(:name)
+    end
+
+    # Of what turns on, what he turned on before by his own press.
+    def turned_on_by_him
+      Extension.where(name: turning_on, id: Event.where(eventable_type: "Extension", action: "extension_enabled", presence: "owner").select(:eventable_id)).pluck(:name)
     end
 
     def summary

@@ -107,20 +107,20 @@ module Extension::Natives
     # memory too, once nothing would be cut when it was not him who pressed it (restart_waits?).
     def turn_off(name, prov: nil, source: nil)
       row = Extension.native.find_by!(name: name.to_s)
-      going = going_off_with(row)
+      going, awaited = going_off_with(row), leaving?
       write_file { it["on"] -= going }
       row.turn_off_native(prov:, source:)
-      unload(going)
+      unload(going, awaited:)
       row.reload
     end
 
     # Developer mode went off: every native extension goes off with it, a pending restore is dropped, and nothing native
     # loads at the next start. The boot file first, then the rows.
     def turn_off_all(prov: nil, source: nil)
-      names = state.read["on"] | running
+      names, awaited = state.read["on"] | running, leaving?
       write_file { it.merge!("developer_mode" => false, "on" => [], "restore" => nil) }
       Extension.native.switched_on.find_each { it.turn_off_native(prov:, source:) }
-      ActiveRecord.after_all_transactions_commit { unload(names) }
+      ActiveRecord.after_all_transactions_commit { unload(names, awaited:) }
     end
 
     # Developer mode came on: the boot file may load native extensions again (none is on yet).
@@ -211,19 +211,21 @@ module Extension::Natives
       :done
     end
 
-    # What the restart that loads an extension would cut: a run some process has, or a file of the owner's on its way into Brain or back.
+    # What the restart that loads an extension would cut: a run some process has (a copy and an import are runs), a file of the
+    # owner's on its way into Brain or back, or an update or a restore, whose first halves are jobs of this server and no runs.
     def something_at_work?
-      Run.where(id: Run::Lock.ids).any? { Run::Lock.held?(it) } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
+      Run.where(id: Run::Lock.ids).any? { Run::Lock.held?(it) } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way? ||
+        Update.job.running? || Update.job.unsettled? || Backup::Restore.under_way?
     end
 
     # Whether a restart asked for now waits (Extension::NativeUnloadJob): he may press it over his own job, and an agent or a
     # run with nobody present never cuts one.
     def restart_waits? = Current.voice != "owner" && something_at_work?
 
-    # The code of these, which went off while something was at work, leaves memory: Brain starts again, or :waiting while that
-    # would still cut something. One turned on again meanwhile stays.
-    def leave_memory(names)
-      if ((running & names) - state.read["on"]).none? then :done
+    # The code that went off while something was at work leaves memory: Brain starts again, or :waiting while that would still cut
+    # something. One turned on again meanwhile stays.
+    def leave_memory
+      if !leaving? then :done
       elsif something_at_work? then :waiting
       else
         Brain::NativeExtensions.restart
@@ -271,13 +273,18 @@ module Extension::Natives
         Extension.native.where(name: names).pluck(:name) | [ row.name ]
       end
 
+      # Whether code a start loaded is still in memory after going off.
+      def leaving? = (Brain::NativeExtensions.required - state.read["on"]).any?
+
       # Once the file no longer lists them: their pages and commands leave this process, and Brain starts again when their
-      # code ran in it.
-      def unload(names)
+      # code ran in it. The look that comes later is one for all of them: `awaited` when another that went off left it.
+      def unload(names, awaited:)
         names.each { Brain::Extensions.registry.forget(it) if Brain::Extensions.registry.manifest(it) }
         return if (running & names).none?
 
-        restart_waits? ? Extension::NativeUnloadJob.look_later(names) : Brain::NativeExtensions.restart
+        if !restart_waits? then Brain::NativeExtensions.restart
+        elsif !awaited then Extension::NativeUnloadJob.look_later
+        end
       end
 
       # Takes out of the boot file every name whose row is off or gone, judged under the file's lock; answers them.
