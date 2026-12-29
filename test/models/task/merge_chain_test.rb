@@ -142,6 +142,39 @@ class Task::MergeChainTest < ActiveSupport::TestCase
     assert_equal @before, whole
   end
 
+  # Nothing names the reopening the first undo left on the duplicate: the redo's own drop, there too, is what takes the task past it.
+  test "offers nothing older of a duplicate whose merge was undone and made again" do
+    acting_as(:owner) { @first.reload.edit(title: "Cardápio de Natal") }
+    edited = @first.events.where(action: "task_updated").order(:id).last
+    one = merge(@first, @middle)
+    assert_equal :superseded, refusal_of(edited).key
+    2.times do
+      apart = undo(one).find { it.action.task_unmerged? }
+      assert_equal :undoable, edited.undo_state, "the merge is undone"
+      one = undo(apart).find { it.action.task_merged? }
+
+      assert_nil edited.undo_state, "the merge stands again"
+      assert_equal :superseded, refusal_of(edited).key
+    end
+
+    undo one
+    undo edited
+    assert_equal @before, whole
+  end
+
+  test "undoes the second merge of a chain, makes it again, and still refuses the first" do
+    one, two = merge(@first, @middle), merge(@middle, @last)
+    chained = whole
+    two = undo(undo(two).find { it.action.task_unmerged? }).find { it.action.task_merged? }
+
+    assert_nil one.undo_state
+    assert_equal :superseded, refusal_of(one).key
+    assert_equal chained, whole
+
+    [ two, one ].each { undo it }
+    assert_equal [ @before, %w[ TASK-0903 TASK-0908 ] ], [ whole, tasks(:forno_novo).blocked_by.reload.map(&:code).sort ], "TASK-0902 waits for one of them, not for both"
+  end
+
   test "keeps the owner's word on who merged what, in a pair taken apart one merge after the other" do
     one = merge(@first, @middle)
     acting_as(:owner) { @first.reload.reopen }

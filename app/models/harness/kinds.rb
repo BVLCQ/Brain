@@ -31,7 +31,7 @@ module Harness::Kinds
     # own session id, for the next answer) and the permissions it was denied (each a question, as the system). Not
     # idempotent: a run interrupted mid-session stops as failed, and the owner decides whether to resume again. One session
     # has one agent: another resume of it, of this question or of another asked there, waits.
-    Run.define :question_resume, as: :owner_act, alone: ->(arguments, but) { Question.busy_session(arguments["session"], but:) } do
+    Run.define :question_resume, as: :owner_act, reads_originals: true, alone: ->(arguments, but) { Question.busy_session(arguments["session"], but:) } do
       step(:agent) { |run| Harness::Kinds.resume(run) }
     end
   end

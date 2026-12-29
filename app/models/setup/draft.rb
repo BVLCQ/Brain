@@ -13,7 +13,7 @@ module Setup::Draft
   class << self
     # The kind, defined when the app is prepared (config/initializers/setup_draft.rb), as InboxDump's is.
     def define
-      Run.define KIND.to_sym, as: :owner_act, in_person: true, voice: :system, alone: "setup.drafts.refusals.running" do
+      Run.define KIND.to_sym, as: :owner_act, in_person: true, voice: :system, reads_originals: true, alone: "setup.drafts.refusals.running" do
         step(:agent) { |run| (run.arguments["step"] == Setup::PlanDraft.step.key ? Setup::PlanDraft : Setup::Draft).agent_step(run) }
       end
     end

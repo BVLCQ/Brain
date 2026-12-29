@@ -186,6 +186,18 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     end
   end
 
+  test "restores a copy made after he deleted a note's version before, which its list names" do
+    source
+    add_file("nota-antes.md", nil)
+    add_file("nota-agora.md")
+    add_edit("nota-antes.md", "nota-agora.md")
+    copy = other_copy
+    assert_equal 0, copy.incomplete
+
+    assert_equal %w[ nota-antes.md ], JSON.parse(copy.path.join("manifest.json").read)["let_go"]
+    assert_equal "succeeded", restore(copy)["status"]
+  end
+
   test "refuses a copy whose rows or list lead outside it, or do not agree, before anything is made" do
     secret = @workspace.join("segredo.txt").tap { it.write("do dono") }
     lost = ->(name) { ->(db, list) { db.execute("INSERT INTO active_storage_blobs (key, filename, service_name, byte_size, created_at) SELECT ?, 'x', service_name, 1, created_at FROM active_storage_blobs LIMIT 1", [ name ]); list["missing"] << name } }

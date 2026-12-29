@@ -1,7 +1,8 @@
 # The quick note (`n`, Documentos, P3-12b): what the owner types lands in the inbox as an original of kind `notes`,
 # whose file is the text itself (C-02, ADR-0006) — one original like any other, so the same bytes are one original
 # (E-16): the same note twice finds the first and records nothing, as the drop's duplicate does. It waits for the agent
-# with everything else, and its `captured` event's undo discards it, which is the toast's Desfazer.
+# with everything else, and its `captured` event's undo discards it, which is the toast's Desfazer. That event says the text was
+# typed here (`typed`), which no file that comes in has: only such a note may be edited (Original::NoteLocks).
 module Original::Noteable
   extend ActiveSupport::Concern
 
@@ -15,10 +16,13 @@ module Original::Noteable
       captured_at ||= Current.time
 
       capture io: StringIO.new(note_body(text)), filename: note_filename(text, captured_at), kind: "notes",
-        captured_at:, origin: "enviado", prov:, source:
+        captured_at:, origin: "enviado", prov:, source:, particulars: { typed: true }
     end
 
     def note_body(text) = text.end_with?("\n") ? text : "#{text}\n"
+
+    # One line end for them all: a browser sends its own (\r\n), and makes one of a lone \r.
+    def note_lines(text) = text.gsub(/\r\n?/, "\n")
 
     def note_filename(text, captured_at)
       day = captured_at.in_time_zone(Current.zone).strftime("%Y-%m-%d")

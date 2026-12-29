@@ -139,7 +139,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - **What counts for a part counts for its act (P3-16d).** Once a merge is undone, the drop it made stands in nobody's way: with A
     merged into B and B into C, undoing the second opens the first. Whether an undo stands is read on the record of the event
     it undid, and not on the other records it wrote on (the duplicate, a note on a blocked task). A change that an undo of something
-    older took the record back past stands in nobody's way either (his own drop of a duplicate, once the merge is undone).
+    older took the record back past stands in nobody's way either (his own drop of a duplicate, once the merge is undone). An undo
+    does that only while it is in force: it holds, and no newer undo in force took the record back past it in turn. So when a merge is
+    undone and made again, the reopening in between counts for nothing, and what the duplicate had before the merge is closed again.
   - **Another record can be in the way** (`undo_held_up`, asked of the model). Desfazer is not offered on a merge whose
     duplicate he reopened since, or merged into a third task, nor on the undo of a merge whose duplicate changed since. One asked for
     all the same is refused (`validation`, `pair_changed`) naming what to take back first, the newest first, and after that it goes
@@ -511,6 +513,13 @@ What the owner said of the pair comes first, before the decider is asked and aga
   - **Immutability.** The file is never replaced, detached or purged, and `sha256`, `key` and `content_hash` are
     never rewritten. The one exception is a quick note he edits before an agent reads it (P3-16c, `Original::NoteEditable`): the
     original points at a new file, with that file's `sha256`, and the one before stays whole on the disk, for Desfazer.
+    - A quick note is one whose `captured` event says it was typed in Brain (`typed`). A file sent in the setup, a note Brain 2 kept
+      and one written before the event said so are not.
+    - It is read, and neither the edit nor its undo changes it any more, once anything rests on it (`Original::NoteLocks`): its
+      artifact, a signal read from it, a draft of the setup it was handed to, or an event of any record whose `source` has its
+      code in any form, one undone since included.
+    - It waits while a run is at work whose kind says that its agent may read the originals (`Run.define …, reads_originals: true`:
+      Auto-sync, the inbox, a resumed question, the setup's draft).
 - **Snapshots** (`Original.snapshot`, G-02; Brain 2's `snapshot`):
   - The content is hashed without its `_pull:` lines and the blank space around it.
   - A pull whose hash is the key's last pull is silence: nothing is written or recorded, once that pull's file was read

@@ -49,13 +49,22 @@ module BackupWorkspace
 
   def writing(&) = Backup::Source.open(live_path, readonly: false, &)
 
-  def add_event(database, action = "teste")
+  def add_event(database, action = "teste", particulars: {})
     now = Time.current.utc.strftime("%Y-%m-%d %H:%M:%S.%6N")
-    columns = { "action" => action, "presence" => "owner", "created_at" => now, "particulars" => "{}" }
+    columns = { "action" => action, "presence" => "owner", "created_at" => now, "particulars" => particulars.to_json }
     required = database.table_info("events").select { it["notnull"] == 1 && it["dflt_value"].nil? && it["name"] != "id" }.map { it["name"] }
     required.each { |name| columns[name] ||= name.end_with?("_at") ? now : (name.end_with?("_id") ? 1 : "x") }
     columns = columns.slice(*database.table_info("events").map { it["name"] })
     database.execute("INSERT INTO events (#{columns.keys.join(", ")}) VALUES (#{([ "?" ] * columns.size).join(", ")})", columns.values)
+  end
+
+  # A note edited in Brain, as Original::NoteEditable leaves it: the original points at the new file, and the event names both. By their keys.
+  def add_edit(before, after)
+    writing do |live|
+      ids = live.execute("SELECT key, id FROM active_storage_blobs").to_h
+      add_event(live, "original_note_edited", particulars: { before: { file: ids[before] }, after: { file: ids[after] } })
+      live.execute("INSERT INTO active_storage_attachments (name, record_type, record_id, blob_id, created_at) VALUES ('file', 'Original', ?, ?, '2026-12-18')", [ ids[after], ids[after] ])
+    end
   end
 
   # A stored file with its row, as Active Storage leaves them. `bytes: nil` leaves the row with no file.

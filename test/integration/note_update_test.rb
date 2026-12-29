@@ -66,7 +66,7 @@ class NoteUpdateTest < ActionDispatch::IntegrationTest
     acting_as(:agent) { Artifact.write(original: @note, kind: "documento", title: "O forno", prov: "observado", source: @note.code) }
     save "Tarde demais"
     assert_response :unprocessable_entity
-    assert_select "[data-form-error]", text: /o agente já leu #{@note.code}/
+    assert_select "[data-form-error]", text: /já há registro no Brain que se apoia no texto de #{@note.code}/
     assert_select "textarea", text: "Tarde demais"
 
     other = quick_note("Comprar lenha")
@@ -79,7 +79,7 @@ class NoteUpdateTest < ActionDispatch::IntegrationTest
       assert_select "[data-command=inbox-note-update]", count: 0
       get edit_document_note_path(locked)
       assert_redirected_to document_path(locked.code)
-      assert_match(/\A#{locked.code}|\Ao agente já leu/, flash[:alert])
+      assert_match(/\A#{locked.code}|\Ajá há registro no Brain/, flash[:alert])
     end
   end
 
@@ -107,6 +107,18 @@ class NoteUpdateTest < ActionDispatch::IntegrationTest
     assert_equal "#{text}\n", @note.reload.note_text
     get edit_document_note_path(@note)
     assert_equal text, css_select("textarea").sole.text.delete_prefix("\n")
+  end
+
+  # As a browser reads the box and sends it back.
+  test "a note saved as it was shown records nothing, its blank lines at the end included" do
+    [ "um\n\n", "\n\num\n", "um\rdois" ].each do |text|
+      @note = quick_note(text)
+      kept = @note.note_text
+      get edit_document_note_path(@note)
+      shown = Nokogiri::HTML5(response.body).at_css("textarea").text
+      assert_no_difference("Event.count", text.inspect) { save shown.gsub(/\r\n?|\n/, "\r\n"), version: shown_version }
+      assert_equal kept, @note.reload.note_text
+    end
   end
 
   test "takes the owner's words from a relay, and nothing from an agent alone or the routine" do

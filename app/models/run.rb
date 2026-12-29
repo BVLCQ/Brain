@@ -95,8 +95,8 @@ class Run < ApplicationRecord
       end
     end
 
-    def define(name, as:, in_person: false, isolated: false, voice: :starter, alone: nil, &steps)
-      kind = Run::Kind.new(name, as:, in_person:, isolated:, voice:, alone:)
+    def define(name, as:, in_person: false, isolated: false, voice: :starter, alone: nil, reads_originals: false, &steps)
+      kind = Run::Kind.new(name, as:, in_person:, isolated:, voice:, alone:, reads_originals:)
       kind.instance_eval(&steps)
       raise ArgumentError, "#{name}: a run's kind has steps" if kind.steps.empty?
 

@@ -104,8 +104,10 @@ module Event::Undoable
       parts = undone_through(events)
       open = events.select { acts[it.id]&.undo && !acts[it.id].irreversible && !spent.include?(it) && !parts.key?(it.id) }
       later = later_changes(open, ignoring:)
-      undoers, holds = undo_chains([ *open.map(&:id), *later.values.flat_map(&:to_a).flatten ])
-      gone = without_record(open, ignoring:).to_set | held_up(open, ignoring:)
+      undoers, holds = undo_chains([ *open.map(&:id), *later.values.flatten(1).map(&:first) ])
+      free = open.reject { |event| (undoers[event.id].any? && !holds.(event.id)) || still_over(event, later[event.id], holds).any? }
+      free -= without_record(free, ignoring:)
+      undoable = (free - held_up(free, ignoring:)).to_set
       elsewhere = undone_elsewhere(events)
 
       events.to_h do |event|
@@ -116,7 +118,7 @@ module Event::Undoable
           elsif act&.irreversible || spent.include?(event)
             :irreversible
           elsif act&.undo && !parts.key?(event.id)
-            if undoers[event.id].any? && !holds.(event.id) then :undone elsif still_over(later[event.id], holds).none? && !gone.include?(event) then :undoable end
+            if undoers[event.id].any? && !holds.(event.id) then :undone elsif undoable.include?(event) then :undoable end
           end
         [ event.id, state ]
       end
@@ -159,15 +161,13 @@ module Event::Undoable
     # What the record of each of these events did after it that still holds and writes over it ({ id => [ ids ] }).
     def standing_after(events, ignoring: [])
       later = later_changes(events, ignoring:)
-      _, holds = undo_chains(later.values.flat_map(&:to_a).flatten)
-      later.transform_values { still_over(it, holds) }
+      _, holds = undo_chains(later.values.flatten(1).map(&:first))
+      events.to_h { [ it.id, still_over(it, later[it.id], holds) ] }
     end
 
-    # What each of these events' records did after it that writes over it, standing or not, each with the later undos that take the record
-    # back past it too ({ id => { id => [ ids ] } }), since what one of those took back writes over nothing any more: a later
-    # change of the same record (an event of an area with no record, a Saúde fix, among the events of its own action), or
-    # a later undo of something older than it, which takes the record back past it. An undo of the event itself is its
-    # undo, and an undo of a later change counts through whether that change still holds, so neither is listed.
+    # What each of these events' records did after it, standing or not, the newest first, each with the event it undoes, if it is an
+    # undo ({ id => [ [ id, undoes ] ] }): the later changes of the same record (of an event of an area with no record, a Saúde fix,
+    # the events of its own action). Which of them write over it is for `still_over` to say.
     #
     # A change on the record's other side (`beside:`, Eventable.acts) writes over nothing of this one's, nor does an event that stands
     # alone (`apart:`), over which nothing is written either.
@@ -189,10 +189,7 @@ module Event::Undoable
         aside, alone = beside[event.eventable_type], apart[event.eventable_type]
         candidates = alone.include?(event.action) ? [] : candidates.reject { |_, _, action,| alone.include?(action) } if alone.any?
         candidates = candidates.select { |_, _, action,| aside.include?(action) == aside.include?(event.action) } if aside.any?
-        candidates = candidates.filter_map { |*, id, undoes| [ id, undoes ] if id > event.id }
-        over = candidates.filter_map { |id, undoes| id if undoes.nil? || undoes < event.id }
-        undos = candidates.select(&:last)
-        [ event.id, over.index_with { |id| undos.filter_map { |later, undoes| later if later > id && undoes < id } } ]
+        [ event.id, candidates.filter_map { |*, id, undoes| [ id, undoes ] if id > event.id }.sort_by { |id, _| -id } ]
       end
     end
 
@@ -209,8 +206,22 @@ module Event::Undoable
     end
 
     private
-      def still_over(later, holds)
-        later.filter_map { |id, taken_back_by| id if holds.(id) && taken_back_by.none?(&holds) }
+      # Of what the record did after this event, what writes over it: a change, or an undo of something older than it, which takes the
+      # record back past it. An undo of the event itself is its undo, and one of a later change counts through whether that change holds.
+      #
+      # An undo takes the record back past everything between what it undoes and itself, so none of that writes over anything while the
+      # undo is in force: it holds, and no newer undo in force took the record back past it in turn. Nothing names the reopening a
+      # merge's undo leaves on the duplicate, so when the merge is made again, the drop recorded there is what tells it is over (P3-16d).
+      # Read the newest first, how far back the undos in force reach is all there is to know.
+      def still_over(event, later, holds)
+        reach = nil
+
+        later.filter_map do |id, undoes|
+          next if (reach && reach < id) || !holds.(id)
+
+          reach = [ reach, undoes ].compact.min if undoes
+          id if undoes.nil? || undoes < event.id
+        end
       end
 
       def refuse_together(events)
@@ -289,7 +300,7 @@ module Event::Undoable
     undone_by.exists? && !Event.standing?(id)
   end
 
-  # The record changed after this, and that change still holds (Event.later_changes says what counts as one).
+  # The record changed after this, and that change still holds (`still_over` says what counts as one).
   #
   # `ignoring` are events that go with this one (what one request recorded, undone together): they do not count.
   def superseded?(ignoring: [])

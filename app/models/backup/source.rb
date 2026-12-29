@@ -13,6 +13,17 @@ class Backup::Source
     database&.close
   end
 
+  # The files a quick note had before he edited it, or before he undid the edit (Original::NoteEditable), that nothing points at now, in
+  # this database. A copy takes them like any other, but they are no document of Brain's: one he deletes from the folder is not missing
+  # (its Desfazer refuses in words). A file nothing points at for any other reason is not one of these, and is told as ever.
+  def self.earlier_versions(database)
+    database.execute(<<~SQL).flatten.to_set
+      SELECT id FROM active_storage_blobs WHERE id NOT IN (SELECT blob_id FROM active_storage_attachments) AND id IN (
+        SELECT json_extract(particulars, '$.before.file') FROM events WHERE action = 'original_note_edited'
+        UNION SELECT json_extract(particulars, '$.after.file') FROM events WHERE action = 'original_note_edited')
+    SQL
+  end
+
   attr_reader :database
 
   def initialize(database: ActiveRecord::Base.connection_db_config.database, services: ActiveStorage::Blob.services)
@@ -41,10 +52,13 @@ class Backup::Source
     { "key" => row.first, "service_name" => row.last } if row
   end
 
-  # The documents Brain should have today: the files its rows name, each with its place under the files folder.
+  # The documents Brain should have today: the files its rows name, each with its place under the files folder, but for a note's
+  # versions before.
   def documents
-    rows = self.class.open(database) { |live| live.prepare("SELECT id, key, service_name, byte_size, checksum FROM active_storage_blobs ORDER BY id") { it.execute.each_hash.to_a } }
-    rows.each { it["path"] = relative_path_of(it) }
+    rows, earlier = self.class.open(database) do |live|
+      [ live.prepare("SELECT id, key, service_name, byte_size, checksum FROM active_storage_blobs ORDER BY id") { it.execute.each_hash.to_a }, self.class.earlier_versions(live) ]
+    end
+    rows.reject { earlier.include?(it["id"]) }.each { it["path"] = relative_path_of(it) }
   end
 
   # Whether a document is in Brain now as its row says it is, by its bytes.

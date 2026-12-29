@@ -58,6 +58,21 @@ class Original::NoteEditableTest < ActiveSupport::TestCase
     assert_no_difference("Event.count") { assert_not edit("um\ndois\n") }
   end
 
+  test "keeps the lines at the end of the note, and saves nothing when what the form showed comes back" do
+    [ "um\n\n", "um\n\n\n", "\n\num", " um \n", "um\rdois", "um\n \n" ].each do |text|
+      note = quick_note(text)
+      kept = note.note_text
+      [ note.note_shown, note.note_shown.gsub(/\r\n?|\n/, "\r\n"), kept ].each do |sent|
+        assert_no_difference("Event.count", text.inspect) { assert_not acting_as(:owner) { note.edit_note(text: sent) } }
+      end
+      assert_equal kept, note.reload.note_text
+    end
+
+    note = quick_note("um\n\n")
+    acting_as(:owner) { note.edit_note(text: note.note_shown.sub("um", "dois")) }
+    assert_equal "dois\n\n", note.reload.note_text
+  end
+
   test "changes only in his voice" do
     assert_unchanged(Brain::Error::GateRequired, /é do dono/) { acting_as(:agent) { @note.edit_note(text: "outra", **provenance_of(:agent)) } }
     assert_unchanged(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { @note.edit_note(text: "outra", **provenance_of(:unattended)) } }
@@ -108,9 +123,71 @@ class Original::NoteEditableTest < ActiveSupport::TestCase
     end
   end
 
-  test "is read once a task, a decision or a question names it as its source" do
-    acting_as(:agent) { Task.open(title: "Pedir o orçamento do forno", prov: "observado", source: @note.code) }
+  # Whatever the record, in whatever form its source names the note: an agent read it, and what it wrote rests on the words it read.
+  test "is read once anything in Brain rests on it, and neither the edit nor its undo changes it from then on" do
+    edit("Segunda versão")
+    edited = @note.events.order(:id).last
+    code = @note.code
+    cites = { prov: "observado", source: code }
+
+    {
+      "a task" => -> { Task.open(title: "Pedir o orçamento do forno", **cites) },
+      "a decision" => -> { Decision.make(title: "Comprar o forno misto", decided_by: "eu", **cites) },
+      "a win" => -> { Win.record(title: "Forno orçado", **cites) },
+      "a proposal" => -> { Proposal.propose(kind: "mudar-prazo", summary: "Mudar o prazo", target: tasks(:cardapio), due_on: Date.new(2026, 12, 21), evidence: "ele escreveu", **cites) },
+      "its artifact, whatever source that names" => -> { Artifact.write(original: @note, kind: "documento", title: "O forno", prov: "observado", source: "reunião da obra") },
+      "a signal, and what rests on it" => -> {
+        signal = Evidence.record(kind: "meeting_happened", original: @note, prov: "observado", source: "reunião da obra")
+        tasks(:cardapio).close(how: "combinado na reunião", evidence: signal, prov: "observado", source: "reunião da obra")
+      },
+      "a person" => -> { Person.add(name: "Padeiro Teste", **cites) },
+      "an edit of a task" => -> { tasks(:cardapio).edit(title: "Cardápio de Natal", **cites) },
+      "a note on a task" => -> { tasks(:cardapio).add_note("ele quer o forno misto", **cites) },
+      "its code in small letters" => -> { Task.open(title: "Pedir o orçamento", prov: "observado", source: code.downcase) },
+      "its code with a line" => -> { Task.open(title: "Pedir o orçamento", prov: "observado", source: "#{code}, linha 1") },
+      "its code after another" => -> { Task.open(title: "Pedir o orçamento", prov: "observado", source: "SRC-0901 e SRC-#{code[/[1-9]\d*/]}") },
+      "a fact undone since" => -> { tasks(:cardapio).then { |task| task.add_note("ele quer o forno misto", **cites); task.events.order(:id).last.undo(prov: "observado", source: "engano") } }
+    }.each do |what, happens|
+      ApplicationRecord.transaction do
+        acting_as(:agent, &happens)
+        @note.reload
+
+        assert_equal :note_read, @note.note_locked, what
+        assert_unchanged(Brain::Error::Validation, /já há registro no Brain que se apoia no texto de #{code}/) { edit("Terceira versão") }
+        assert_nil edited.reload.undo_state, what
+        assert_unchanged(Brain::Error::Validation, /já há registro no Brain/) { acting_as(:owner) { edited.undo } }
+        raise ActiveRecord::Rollback
+      end
+      @note.reload
+    end
+  end
+
+  test "is not read by a fact about another original, nor by what he says of the note himself" do
+    number = @note.code[/[1-9]\d*/]
+    acting_as(:agent) { [ "SRC-#{number}0", "SRC-1#{number}", "PSRC-#{number}", "TASK-0#{number}", "página #{number}" ].each { |source| tasks(:cardapio).add_note("sobre #{source}", prov: "observado", source:) } }
+    acting_as(:relay) { @note.edit_note(text: "Trocar por forno misto", prov: "declarado", source: @note.code) }
+
+    assert_nil @note.reload.note_locked
+    assert_equal :undoable, @note.events.order(:id).last.undo_state
+  end
+
+  test "is read by the draft of the setup it was handed to" do
+    run_of Setup::Draft::KIND, status: :failed, arguments: { step: "sobre", originals: [ "SRC-0901", "#{@note.code}0" ] }
+    assert_nil @note.note_locked
+    run_of Setup::Draft::KIND, status: :failed, arguments: { step: "sobre", originals: [ "SRC-0901", @note.code ] }
     assert_equal :note_read, @note.note_locked
+  end
+
+  # Each of them may hold the text there was. Which they are is test/static/run_readers_test.rb's to say.
+  test "waits for every kind of run whose agent may read it" do
+    Run.kinds.each_value do |kind|
+      ApplicationRecord.transaction do
+        run_of kind.name, status: :queued
+        locked = :note_being_read if kind.reads_originals?
+        assert_equal [ locked ], [ @note.note_locked ], kind.name
+        raise ActiveRecord::Rollback
+      end
+    end
   end
 
   test "locks a note processed after its artifact" do
@@ -122,6 +199,29 @@ class Original::NoteEditableTest < ActiveSupport::TestCase
   test "is for a note written in Brain, and no file that came in" do
     assert_equal :not_a_note, originals(:manual_forno).note_locked
     assert_unchanged(Brain::Error::Validation, /não é uma nota rápida/) { acting_as(:owner) { originals(:manual_forno).edit_note(text: "outra") } }
+  end
+
+  # What he sends in the setup comes in by the same door as a note, with the same kind and the same origin.
+  test "is no file of his that Brain took for a note, nor a note of Brain 2's" do
+    upload = acting_as(:owner) { Original.capture(io: StringIO.new("Notas do forno\n"), filename: "notas-do-forno.md", kind: "notes", source: "configuração") }
+    assert_equal %w[ notes enviado ], [ upload.kind, upload.origin ]
+    assert_equal :not_a_note, upload.note_locked
+
+    imported = acting_as(:owner) do
+      Original.create!(kind: "notes", captured_at: Time.current, sha256: "a" * 64, file: { io: StringIO.new("De antes"), filename: "nota.md" }).tap { it.track_event :captured, prov: "doc", source: "notas/nota.md", particulars: it.state }
+    end
+    assert_equal [ "enviado", :not_a_note ], [ imported.origin, imported.note_locked ]
+  end
+
+  # Atividade asks of up to 300 entries at once.
+  test "says what a page of edits offers in as many reads as one of them takes" do
+    one = edits_of(@note, 2)
+    many = one + 6.times.flat_map { |n| edits_of(quick_note("Nota número #{n}"), 3) }
+    asked = { warm: Event.undo_states(many) }
+    counts = [ one, many ].map { |events| queries_in { asked[events] = Event.undo_states(events) } }
+
+    assert_equal [ 20, 7 ], [ asked[many].size, asked[many].values.count(:undoable) ]
+    assert_equal counts.first + 2 * 6, counts.last, "for each note more, only the file and the text of the one edit it may offer"
   end
 
   test "never makes two originals of one text, in the edit or in its undo" do
@@ -140,6 +240,7 @@ class Original::NoteEditableTest < ActiveSupport::TestCase
     first = @note.file.blob
     edit("Segunda versão")
     first.service.delete(first.key)
+    assert_empty Original.with_missing_file, "the note has its file; a version before is no document"
     assert_nil @note.events.order(:id).last.undo_state
     assert_unchanged(Brain::Error::Validation, /não está mais na pasta/) { acting_as(:owner) { @note.events.order(:id).last.undo } }
 
@@ -151,6 +252,21 @@ class Original::NoteEditableTest < ActiveSupport::TestCase
   end
 
   private
+    def run_of(kind, status:, arguments: {})
+      Run.insert({ kind:, status: Run::STATUSES.fetch(status), arguments:, presence: "owner", actor_kind: "owner", created_at: Time.current, updated_at: Time.current })
+    end
+
+    def edits_of(note, count)
+      count.times { |n| acting_as(:owner) { note.edit_note(text: "#{note.code} versão #{n} #{SecureRandom.hex(4)}") } }
+      note.events.where(action: "original_note_edited").order(:id).to_a
+    end
+
+    def queries_in(&)
+      count = 0
+      ActiveSupport::Notifications.subscribed(->(*, payload) { count += 1 unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) }, "sql.active_record", &)
+      count
+    end
+
     def edit(text, **) = acting_as(:owner) { @note.edit_note(text:, **) }
 
     def write_artifact

@@ -39,7 +39,7 @@ class MemoryRenewalPagesTest < ActionDispatch::IntegrationTest
       assert_select "[data-gate-preview] li", text: /Tudo é mandado de novo do que o Brain guarda: #{sent["memory"]} documentos .* e #{sent["knowledge"]} para a base/
       assert_select "[data-gate-preview] li", text: "O texto deles não sai desta máquina."
       assert_select "[data-gate-preview] li", { text: /exportado|volta à versão anterior|chave recusada/, count: 0 }, "nothing of the other way, nor of the full mode"
-      assert_select "[data-gate-warning]", text: /Se a versão nova falhar antes de passar nas checagens, o Brain volta para a antiga; depois delas, não volta mais\./
+      assert_select "[data-gate-warning]", text: /Desfazer tira o job da fila enquanto ele não começa\. Depois, se a versão nova falhar antes de passar nas checagens, o Brain volta para a antiga; passadas elas, não volta mais\./
     end
 
     accept

@@ -204,7 +204,7 @@ class Backup::Copy
     def list?(list)
       list.is_a?(Hash) && list["format"].in?([ FORMAT, WITH_PACKAGES ]) && %w[ mark token ].all? { list[it].is_a?(String) } && WHYS.include?(list["why"]) &&
         list["moment"].is_a?(String) && Time.iso8601(list["moment"]) && list["bytes"].is_a?(Integer) && list["rows"].is_a?(Hash) &&
-        list["events"].is_a?(Hash) && (list["core"] || []).then { it.is_a?(Array) && it.all?(Integer) } && %w[ missing changed entries ].all? { list[it].is_a?(Array) } && entries?(list["entries"]) && packages?(list)
+        list["events"].is_a?(Hash) && (list["core"] || []).then { it.is_a?(Array) && it.all?(Integer) } && %w[ missing changed entries ].all? { list[it].is_a?(Array) } && (list["let_go"] || []).is_a?(Array) && entries?(list["entries"]) && packages?(list)
     end
 
     def entries?(entries)

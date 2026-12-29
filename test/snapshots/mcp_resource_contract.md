@@ -266,7 +266,7 @@ Cria um original do que você escrever: uma nota de texto (kind notes) que esper
 
 ### `brain_inbox.note_update`
 
-Muda o texto de uma nota rápida que ainda espera na caixa de entrada: o código e a hora em que chegou ficam, e o nome segue a primeira linha. É do dono: um agente só repassa a fala dele. É recusado depois que um agente leu a nota (há um artefato ou um registro que a cita) e enquanto um lê a caixa. Mande em read_version a que inbox.extract_text devolveu: se a nota mudou desde então, nada é gravado. O events.undo devolve o texto de antes.
+Muda o texto de uma nota rápida que ainda espera na caixa de entrada: o código e a hora em que chegou ficam, e o nome segue a primeira linha. É do dono: um agente só repassa a fala dele. É recusado depois que algo no Brain se apoia no texto dela (um artefato, um sinal ou qualquer registro com ela como fonte) e enquanto roda um agente que pode estar lendo a nota. Mande em read_version a que inbox.extract_text devolveu: se a nota mudou desde então, nada é gravado. O events.undo devolve o texto de antes.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode

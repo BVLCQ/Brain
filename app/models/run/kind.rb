@@ -25,6 +25,9 @@
 # locale key when what is in the way is another of its kind, or a callable that gets the run's arguments and the run to
 # leave out (`but`) and answers the words, or nil when nothing is. Starting, Tentar de novo and Continuar all ask it (Run),
 # so the three refuse alike. Without it, its runs may go side by side.
+#
+# A kind whose agent may read the owner's originals says so, `reads_originals: true`: while one is at work, a note it may have
+# before it is not edited (Original::NoteLocks). A new kind that starts an agent is asked of by test/static/run_readers_test.rb.
 class Run::Kind
   Step = Data.define(:key, :idempotent, :owner, :work)
 
@@ -32,8 +35,9 @@ class Run::Kind
 
   attr_reader :name, :as, :steps, :alone
 
-  def initialize(name, as:, in_person: false, isolated: false, voice: :starter, alone: nil)
+  def initialize(name, as:, in_person: false, isolated: false, voice: :starter, alone: nil, reads_originals: false)
     @name, @as, @steps, @in_person, @isolated, @voice, @alone = name.to_s, as.to_s, [], in_person == true, isolated == true, voice.to_sym, alone
+    @reads_originals = reads_originals == true
     raise ArgumentError, "#{name}: a run's kind is one of #{Autonomy::Policy::KINDS.join(", ")} (ADR-0003)" unless Autonomy::Policy::KINDS.include?(@as)
     raise ArgumentError, "#{name}: a run's steps speak with its starter's voice or the system's" unless VOICES.include?(@voice)
   end
@@ -44,6 +48,10 @@ class Run::Kind
 
   def isolated?
     @isolated
+  end
+
+  def reads_originals?
+    @reads_originals
   end
 
   def system_voice?

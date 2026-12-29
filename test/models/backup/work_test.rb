@@ -113,6 +113,27 @@ class Backup::WorkTest < ActiveSupport::TestCase
     assert_equal %w[ inteiro mudado ], names_in(copy).sort
   end
 
+  # He may take an old version of a note away by hand: no document of his points at it, and its undo refuses in words (P3-16c).
+  test "says nothing of a note's version before that he deleted, and still says a document is missing" do
+    source
+    [ "antes", "agora", "depois", "perdida" ].each { |key| add_file(key, (key if key.in?(%w[ agora depois ]))) }
+    assert_equal 4, source.documents.size
+    add_edit("antes", "agora")
+    add_edit("depois", "perdida")
+
+    copy = make_copy
+    list = JSON.parse(copy.path.join("manifest.json").read)
+    assert_equal [ %w[ perdida ], [], %w[ antes ] ], list.values_at("missing", "changed", "let_go")
+    assert_equal 1, copy.incomplete
+    assert_equal %w[ agora depois ], names_in(copy).sort
+
+    stored_path("depois").write("mudada à mão")
+    copy = make_copy(at: 1.minute.from_now)
+    assert_equal 1, copy.incomplete, "an old version changed by hand is no document changed"
+    assert_equal "mudada à mão", stored_in(copy, "depois").read, "it goes in the copy all the same"
+    assert_equal %w[ agora perdida ], source.documents.map { it["key"] }.sort
+  end
+
   # On a disk that ignores case the second folder is the first one, and the disk names it as the first was named.
   test "makes the copy when two folders' names differ only by case, or by how an accent is written" do
     source
@@ -358,6 +379,8 @@ class Backup::WorkTest < ActiveSupport::TestCase
       yield
       going.shelve
     end
+
+    def stored_in(copy, key) = copy.path.join("arquivos", source.relative_path_of("key" => key, "service_name" => "test"))
 
     def names_in(copy) = copy.path.join("arquivos").then { it.exist? ? it.find.select(&:file?).map { |file| file.basename.to_s } : [] }
 

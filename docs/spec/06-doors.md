@@ -342,7 +342,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - `doors.backup` (`brain_doors.backup`) makes one now: the owner's, or relayed. It takes no parameter.
   - Brain deletes a copy only when every document in it that Brain should still have is either whole in Brain today, or in a
     copy that stays and that was read back just now (`Backup::Pruning`). Of one missing or changed today, the last version any
-    copy has stays too. So more may stay than the owner's number, and the page
+    copy has stays too. The version a quick note had before he edited it (P3-16c) goes in every copy, but is no document Brain should
+    have: once he deletes it from the folder, no copy calls it missing and none stays for it. So more may stay than the owner's number, and the page
     says which, what for, the space they take and how it ends. A copy that misses originals is a warning on the page, in Saúde and in Visão geral. What a disk
     does not let go is named, never said to be gone.
   - The weekly copy runs with nobody asked, so its door has words of its own (`Backup::Consent`) and its consent is for

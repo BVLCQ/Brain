@@ -43,7 +43,7 @@ class Original < ApplicationRecord
     # the row that names them commits, so a save that fails leaves no original (apps/brain #86). The kind comes from the
     # name unless the caller read the content and knows better.
     def capture(io:, filename:, kind: nil, captured_at: nil, reference: false, extracted_text: nil, key: nil, content_hash: nil,
-      origin: "enviado", prov: "doc", source: nil)
+      origin: "enviado", prov: "doc", source: nil, particulars: {})
       kind = kind.nil? ? classify(filename) : known_kind(:captured, kind)
       captured_at ||= Current.time
       sha256 = sha256_of(io)
@@ -55,7 +55,7 @@ class Original < ApplicationRecord
           file_key = browsable_key(filename:, kind:, captured_at:, sha256:)
           file = ActiveStorage::Blob.build_after_unfurling(key: file_key, io:, filename:)
           Original::Shelf.place(whole, file_key)
-          create_captured(kind:, captured_at:, sha256:, reference:, extracted_text:, key:, content_hash:, origin:, file:, prov:, source:)
+          create_captured(kind:, captured_at:, sha256:, reference:, extracted_text:, key:, content_hash:, origin:, file:, prov:, source:, particulars:)
         end
       end
     rescue ActiveRecord::RecordNotUnique

@@ -150,7 +150,7 @@ class Backup::Work
     # document Brain still has is never left out. Brain waits once for all the files it did not find whole, never once for each.
     def copy_files(last:)
       raise Errno::EIO if place.join(Backup::Copy::FILES).exist? && Backup::Eraser.new(place.join(Backup::Copy::FILES)).call.positive?
-      report = { "entries" => [], "missing" => [], "changed" => [] }
+      report = { "entries" => [], "missing" => [], "changed" => [], "let_go" => [] }
       wanting = []
 
       blobs.each do |blob|
@@ -183,6 +183,7 @@ class Backup::Work
     # changed. One that never stops is no copy rather than a copy without it.
     def follow(wanting, report)
       seen = {}
+      earlier = wanting.any? ? Backup::Source.open(place.join(Backup::Copy::DATABASE)) { Backup::Source.earlier_versions(it) } : Set.new
       FOLLOWS.times do |look|
         sleep patience.first if look.positive? && wanting.any?
 
@@ -195,12 +196,20 @@ class Backup::Work
           next unless settled
 
           report["entries"] << entry.except("whole") if entry
-          report[entry ? "changed" : "missing"] << blob["key"] unless whole
+          report[loss_of(entry, earlier: earlier.include?(blob["id"]))]&.push(blob["key"]) unless whole
           true
         end
         return if wanting.empty?
       end
       raise Backup::Refused, :files_moving
+    end
+
+    # Which list of the copy a file that did not go in whole is on, or nil for none. A note's version before is no document of his: gone, it is on a list of
+    # its own, which a restore reads and nobody is told of, and changed by hand it is on none.
+    def loss_of(entry, earlier:)
+      if earlier then ("let_go" unless entry)
+      else entry ? "changed" : "missing"
+      end
     end
 
     def blobs
@@ -290,7 +299,7 @@ class Backup::Work
         "format" => packages["names"].any? ? Backup::Copy::WITH_PACKAGES : Backup::Copy::FORMAT, "mark" => Backup.mark, "token" => @token, "why" => @why, "moment" => database["moment"],
         "brain" => Brain::Constants::VERSION, "schema" => Backup::Copy.schema(place.join(Backup::Copy::DATABASE)), "core" => Backup::Copy.core(place.join(Backup::Copy::DATABASE)),
         "events" => database["events"], "rows" => Backup::Export.rows(place.join(Backup::Copy::DATABASE)),
-        "packages" => packages["names"], "packages_left" => packages["left"], "missing" => files["missing"], "changed" => files["changed"], "bytes" => entries.sum { it["size"] }, "entries" => entries))
+        "packages" => packages["names"], "packages_left" => packages["left"], "missing" => files["missing"], "changed" => files["changed"], "let_go" => files["let_go"].to_a, "bytes" => entries.sum { it["size"] }, "entries" => entries))
       { "files" => files["entries"].size }
     end
 

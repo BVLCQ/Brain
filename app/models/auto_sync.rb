@@ -23,7 +23,7 @@ module AutoSync
     # (runs.kinds.auto_sync.steps); the agent step may not run again after a crash in its middle, as a session resumed
     # blind could repeat what it did.
     def define
-      Run.define KIND.to_sym, as: :owner_act, isolated: true, voice: :system, alone: ->(_arguments, but) { AutoSync.busy(but:) } do
+      Run.define KIND.to_sym, as: :owner_act, isolated: true, voice: :system, reads_originals: true, alone: ->(_arguments, but) { AutoSync.busy(but:) } do
         step(:services, idempotent: true) { AutoSync::Steps.services }
         step(:repositories, idempotent: true, owner: "git_repos") { AutoSync::Steps.repositories }
         step(:agent) { |run| AutoSync::Agent.run(run) }

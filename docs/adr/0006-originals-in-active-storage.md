@@ -107,5 +107,14 @@ Not done yet:
 **A quick note he edits points at a new file; no file is written over.** While the note waits in the inbox and no agent has read it,
 `inbox.note_update` stores the new text as a file of its own, in the note's folder, and the original's attachment and sha256 move to it
 (`Original::NoteEditable`). The file before stays whole beside it, its blob kept, and Desfazer goes back to it. The event names both
-files and copies no text. Everything else is never replaced, as in §3. If overruled: an edit is a new original and the old one is
-discarded, or the files before go once the undo is past.
+files and copies no text. Everything else is never replaced, as in §3.
+
+- **Which notes.** The `captured` event of a text typed in Brain says so (`typed`), and only such a note is edited. A `.md` file sent in
+  the setup has the same kind and origin, so neither tells them apart. A note imported from Brain 2 is not editable: nothing says
+  whether it was typed or brought in. A note written before the event said it stays as it is too, and a new one says what changed.
+- **What "read" means.** Anything in Brain that rests on the note: its artifact, a signal, a draft of the setup it was handed to, or any
+  event whose source has its code. An agent of his that only read it through MCP and wrote nothing leaves no trace, and does not count.
+- **The file before.** It goes in the backups while it is on the disk. If he deletes it by hand, no document is missing: nothing points at
+  it, and only that edit's Desfazer is refused.
+
+If overruled: an edit is a new original and the old one is discarded, or the files before go once the undo is past.

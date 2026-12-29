@@ -36,7 +36,7 @@ class Documents::NotesController < DocumentsController
       redirect_to document_path(edited_note.code), status: :see_other,
         alert: Form::Definition.owner_words(Original.refusal(:note_edited, locked, code: edited_note.code).message)
     else
-      show_form edit_form("text" => edited_note.note_text.delete_suffix("\n"), "read_version" => edited_note.note_version)
+      show_form edit_form("text" => edited_note.note_shown, "read_version" => edited_note.note_version)
     end
   end
 

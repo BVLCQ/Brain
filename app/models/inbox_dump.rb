@@ -17,7 +17,7 @@ module InboxDump
     # The kind, defined when the app is prepared (config/initializers/inbox_dump.rb), so `Run.start` knows it before
     # anything references this file, and again after a reload in development, when Run comes back empty.
     def define
-      Run.define KIND.to_sym, as: :owner_act, voice: :system, alone: "inbox_dump.refusals.running" do
+      Run.define KIND.to_sym, as: :owner_act, voice: :system, reads_originals: true, alone: "inbox_dump.refusals.running" do
         step(:agent) { |run| InboxDump.agent_step(run) }
       end
     end

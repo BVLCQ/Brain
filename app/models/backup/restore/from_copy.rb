@@ -76,12 +76,13 @@ class Backup::Restore::FromCopy < Backup::Restore::Origin
     def package_files = under(Backup::Copy::PACKAGES)
     def under(folder) = @list["entries"].select { it["path"].start_with?("#{folder}/") }
 
-    # The files of the list are the files the rows name, one for one, but for those Brain had already lost when it copied.
+    # The files of the list are the files the rows name, one for one, but for those Brain had already lost when it copied, and a
+    # note's versions before that he had deleted.
     def judge_files
       named = rows.to_h { |blob| [ "#{Backup::Copy::FILES}/#{place_of(blob)}", blob["key"] ] }
       listed = files.map { it["path"] }
       refuse :copy_hostile, "files no row names" if (listed - named.keys).any?
-      refuse :copy_hostile, "rows with no file" if (named.except(*listed).values - @list["missing"]).any?
+      refuse :copy_hostile, "rows with no file" if (named.except(*listed).values - @list["missing"] - @list["let_go"].to_a).any?
     end
 
     def rows
