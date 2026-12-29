@@ -1,5 +1,5 @@
 # A one-pager's payload as he reads it before his yes (Doors::OnePager): what happens, in which folder, what the agent does first, and, to be made, all
-# the text of it, a line of the Doc a line (`text`, which Gate::Document draws in a box of its own). Of a sync, the text is each line that changes, before and after; of a suggestion, the suggestion.
+# the text of it, a line of the Doc a line (`text`, which Gate::Document draws in a box of its own). Of a sync, the text is each line that changes, before and after; of an upgrade, each new row and where it goes; of a suggestion, the suggestion.
 class Doors::OnePager::Sheet
   def initialize(payload)
     @payload = payload
@@ -8,13 +8,15 @@ class Doors::OnePager::Sheet
   def make? = @payload["act"] == Doors::OnePager::MAKE
 
   def sync? = @payload["act"] == Doors::OnePager::SYNC
+  def upgrade? = @payload["act"] == Doors::OnePager::UPGRADE
   def suggest? = @payload["act"] == Doors::OnePager::SUGGEST
   # Whether it has a text to read apart: one to write, whole or some lines of it.
-  def text? = make? || (sync? && writing.any?) || (suggest? && @payload.key?("suggestion"))
+  def text? = make? || (sync? && writing.any?) || (suggest? && @payload.key?("suggestion")) || (upgrade? && !@payload["sent"])
 
   def lines
     return sync_lines if sync?
     return suggest_lines if suggest?
+    return upgrade_lines if upgrade?
 
     first = make? ? (@payload["doc"] ? "check" : "make") : "trash"
     said = make? ? [ *("unsure" if @payload["unsure"]), *("unsettled" if @payload["unsettled"]), *Doors::OnePager::WARNINGS.select { @payload[it] }, "looks_first", "yours_after", "sources" ] : [ *("unsettled_trash" if @payload["unsettled"]), *%w[ only_as_left for_30_days still_a_source ] ]
@@ -25,6 +27,7 @@ class Doors::OnePager::Sheet
   def text
     return changes if sync?
     return @payload["suggestion"] if suggest?
+    return new_rows if upgrade?
 
     title, head, body, detail = @payload.values_at(*Doors::OnePager::CONTENT)
     rows = (head + body).map { |_key, label, text| "#{label}: #{text}" }
@@ -48,6 +51,16 @@ class Doors::OnePager::Sheet
     def suggest_lines
       said = text? ? [ "suggest", *("unsure_suggestion" if @payload["unsure"]), *("restored_suggestion" if @payload["restored"]), *%w[ only_suggests at_the_end your_name ], *("suggests_watched" if @payload["watched"].any?) ] : %w[ suggest_reads ]
       [ *said, "never", "knows" ].map { say(it) }
+    end
+
+    def upgrade_lines = [ *(text? ? %w[ upgrade upgrade_only_whole upgrade_after upgrade_no_undo ] : %w[ upgrade_reads ]), "never", "knows" ].map { say(it) }
+
+    # Each new row, where it goes, and its text, a line of it a line.
+    def new_rows
+      labels = (@payload["rows"] + @payload["adds"]).to_h { [ it[0], it[1] ] }
+      @payload["adds"].flat_map.with_index do |(_key, label, text, above), at|
+        [ *("" if at.positive?), label, above ? I18n.t("doors.one_pager.sheet.below", row: labels[above]) : I18n.t("doors.one_pager.sheet.on_top"), *text.split("\n") ]
+      end
     end
 
     def changes

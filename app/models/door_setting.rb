@@ -44,7 +44,7 @@ class DoorSetting < ApplicationRecord
   acts :closing_brought_back, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { put_closing_aside(*event.particulars.values_at("code", "closing"), prov:, source:) }
 
   # His yes to a record's one-pager in its folder (Doors::OnePager::Sending).
-  acts :page_asked, :page_sync_asked, :page_suggestion_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
+  acts :page_asked, :page_sync_asked, :page_rows_asked, :page_suggestion_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
   # A line of its Resumo that is his, and that he leaves as it is (Deixar como está), so that Brain asks no more about it; and asked about again (Voltar a perguntar).
@@ -362,12 +362,13 @@ class DoorSetting < ApplicationRecord
       .select { |_, event| event.action == "door_setting_line_left" }.transform_values { it.particulars.slice(*ANSWER) }
   end
 
-  # The same, to its one-pager, made in the record's folder, its Resumo kept in step, a suggestion left in it, or put in the trash (Doors::OnePager::Sending).
+  # The same, to its one-pager, made in the record's folder, its Resumo kept in step, new rows put there, a suggestion left in it, or put in the trash (Doors::OnePager::Sending).
   def record_page_asked(code, act:, prov: nil, source: nil)
     case act
     when Doors::OnePager::TRASH then track_event :page_trash_asked, prov:, source:, particulars: { door:, code: }
     when Doors::OnePager::SUGGEST then track_event :page_suggestion_asked, prov:, source:, particulars: { door:, code: }
     when Doors::OnePager::SYNC then track_event :page_sync_asked, prov:, source:, particulars: { door:, code: }
+    when Doors::OnePager::UPGRADE then track_event :page_rows_asked, prov:, source:, particulars: { door:, code: }
     else track_event :page_asked, prov:, source:, particulars: { door:, code: }
     end
   end

@@ -93,7 +93,7 @@ class ActivityLinesTest < ActiveSupport::TestCase
   # door's is what the run goes out under, on a line of its own that he can take back until it went. Foco's two are the same (Focus::Plan::Sendable), and so are a folder's (Doors::Folder::Sending).
   # The one that stays is spent by none of its runs (Approval.standing).
   test "has no door behind a command's gate, whose approval would read as spent before the door ran, but those that approve both" do
-    assert_equal %w[ doors.export_send focus.apply focus.remove opportunity_drive.make opportunity_drive.remove opportunity_drive.page_make opportunity_drive.page_sync opportunity_drive.page_suggest opportunity_drive.page_remove opportunity_drive.copy_make opportunity_drive.copy_remove opportunity_drive.close opportunity_drive.reopen opportunity_drive.rename_over opportunity_drive.sync ], Brain::Commands::Catalog.declarations(ExtensionCommand.all).select { it.kind == "door" && it.gate != "none" }.map(&:name)
+    assert_equal %w[ doors.export_send focus.apply focus.remove opportunity_drive.make opportunity_drive.remove opportunity_drive.page_make opportunity_drive.page_sync opportunity_drive.page_add_rows opportunity_drive.page_suggest opportunity_drive.page_remove opportunity_drive.copy_make opportunity_drive.copy_remove opportunity_drive.close opportunity_drive.reopen opportunity_drive.rename_over opportunity_drive.sync ], Brain::Commands::Catalog.declarations(ExtensionCommand.all).select { it.kind == "door" && it.gate != "none" }.map(&:name)
   end
 
   test "falls back by the last word only for an action nobody declared" do

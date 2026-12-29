@@ -100,7 +100,7 @@ module CatalogSamples
     "focus.apply" => -> { sends_to_the_calendar }, "focus.remove" => -> { sends_to_the_calendar },
     # A folder to make, and one Brain made to take out (P6-06a).
     "opportunity_drive.make" => -> { folders_on_drive }, "opportunity_drive.remove" => -> { folders_on_drive },
-    "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_sync" => -> { folders_on_drive }, "opportunity_drive.page_suggest" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
+    "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_sync" => -> { folders_on_drive }, "opportunity_drive.page_add_rows" => -> { folders_on_drive }, "opportunity_drive.page_suggest" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
     "opportunity_drive.copy_make" => -> { folders_on_drive }, "opportunity_drive.copy_remove" => -> { folders_on_drive },
     "opportunity_drive.close" => -> { closings_on_drive }, "opportunity_drive.reopen" => -> { closings_on_drive }, "opportunity_drive.later" => -> { closings_on_drive }, "opportunity_drive.bring_back" => -> { closings_on_drive },
     "opportunity_drive.rename" => -> { renames_on_drive }, "opportunity_drive.rename_back" => -> { renames_on_drive }, "opportunity_drive.rename_over" => -> { renames_on_drive },
@@ -140,7 +140,7 @@ module CatalogSamples
     "focus.move" => -> { shown_block.merge("end" => (shown_block["end"].to_time - 15.minutes).strftime("%H:%M")) }, "focus.take_out" => -> { shown_block.slice("plan", "block", "seal") },
     "focus.apply" => -> { sends_to_the_calendar[:apply] }, "focus.remove" => -> { sends_to_the_calendar[:remove] },
     "opportunity_drive.make" => -> { folders_on_drive[:make] }, "opportunity_drive.remove" => -> { folders_on_drive[:remove] },
-    "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_sync" => -> { folders_on_drive[:page_sync] }, "opportunity_drive.page_suggest" => -> { folders_on_drive[:page_suggest] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] },
+    "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_sync" => -> { folders_on_drive[:page_sync] }, "opportunity_drive.page_add_rows" => -> { folders_on_drive[:page_add_rows] }, "opportunity_drive.page_suggest" => -> { folders_on_drive[:page_suggest] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] },
     "opportunity_drive.copy_make" => -> { folders_on_drive[:copy_make] }, "opportunity_drive.copy_remove" => -> { folders_on_drive[:copy_remove] },
     "opportunity_drive.close" => -> { closings_on_drive[:close] }, "opportunity_drive.reopen" => -> { closings_on_drive[:reopen] },
     "opportunity_drive.later" => -> { closings_on_drive[:later] }, "opportunity_drive.bring_back" => -> { closings_on_drive[:bring_back] },
@@ -263,11 +263,12 @@ module CatalogSamples
         page = { code: "OPP-0091", detail: "Um caderno de encomendas no balcão." }
         copies = %w[ SRC-0902 SRC-0903 ].map { { code: "OPP-0091", original: it } }
         copies.each { DocLink.link(target: it[:code], kind: "fonte", ref: it[:original]) }
-        [ [ "make", page.slice(:code) ], [ "page_make", page ], [ "copy_make", copies.first ] ].each { |act, body| sent_to_the_drive(act, body) }
+        # Written by a Brain that did not have one of the rows, for there to be one to add.
+        a_drive_apart.without_the_rows("evolucao") { [ [ "make", page.slice(:code) ], [ "page_make", page ], [ "copy_make", copies.first ] ].each { |act, body| sent_to_the_drive(act, body) } }
         one_pager = OpportunityDrive::Entry.find!("OPP-0091").one_pager
         papers = OpportunityDrive::Entry.find!("OPP-0091").copies
 
-        { page_make: { **page, digest: one_pager.making(page[:detail]).digest }, page_sync: { code: "OPP-0091", digest: one_pager.syncing.digest },
+        { page_make: { **page, digest: one_pager.making(page[:detail]).digest }, page_sync: { code: "OPP-0091", digest: one_pager.syncing.digest }, page_add_rows: { code: "OPP-0091", digest: one_pager.adding.digest },
           page_suggest: { code: "OPP-0091", detail: "Reservar o forno às sextas.", digest: one_pager.suggesting("Reservar o forno às sextas.").digest }, page_remove: { code: "OPP-0091", digest: one_pager.removing.digest },
           copy_make: { **copies.last, digest: papers.making("SRC-0903").digest }, copy_remove: { **copies.first, digest: papers.removing("SRC-0902").digest },
           make: { code: "OPP-0092", digest: OpportunityDrive::Entry.find!("OPP-0092").making.digest }, remove: { code: "OPP-0091", digest: OpportunityDrive::Entry.find!("OPP-0091").removing.digest } }

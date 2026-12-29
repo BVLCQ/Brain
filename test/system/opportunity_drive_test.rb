@@ -48,6 +48,13 @@ module DriveFolders
       send_page "page_sync"
     end
 
+    # A one-pager of a Brain that did not have the row.
+    def lacks_a_row
+      open_the_drive
+      send_folder "OPP-0091" if folders.empty?
+      without_the_rows("evolucao") { send_page "page_make", "detail" => "Um caderno de encomendas no balcão." }
+    end
+
     def send_page(act, **body)
       acting_as(:owner) { Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.#{act}" }.call("code" => "OPP-0091", **body) } }
       run_the_send
@@ -161,6 +168,34 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     run_the_send
     assert_selector "[data-one-pager=none]"
     assert_empty docs
+  end
+
+  test "puts with l the row a one-pager made before does not have, which he reads before his yes, and says why where it may not" do
+    lacks_a_row
+    visit "/portfolio/pastas/OPP-0091"
+    assert_selector "[data-one-pager-lacking]", text: "Falta no Resumo, que uma versão nova do Brain trouxe: Evolução da solução."
+    each_theme { assert_selector "[data-one-pager-lacking]" }
+
+    visit "/portfolio/pastas/OPP-0091"
+    find("main h1").click
+    press "l"
+    approve "Acrescentar as linhas", text: "Evolução da solução" do
+      assert_selector "[data-gate-payload] li", text: "Abaixo de: Sugestão"
+      assert_no_axe_violations
+    end
+    assert_selector "[data-folder-sending]"
+    run_the_send
+    assert_no_selector "[data-one-pager-lacking]"
+    assert_includes docs.values.sole["body"].ranges, "brain:evolucao"
+
+    drive.delete docs.keys.sole
+    lacks_a_row
+    docs.values.sole["body"].type_at_end "Minha linha."
+    send_page "page_add_rows"
+    visit "/portfolio/pastas/OPP-0091"
+    assert_selector "[data-one-pager-lacking]", text: "escreva você a linha no documento"
+    assert_no_button "Acrescentar ao Resumo do one-pager de OPP-0091 as linhas que faltam"
+    assert_no_axe_violations
   end
 
   test "gives the folder the new name with n at one press, puts the one of before back with v, and over a name somebody gave n asks first" do
@@ -337,6 +372,23 @@ class OpportunityDriveMobileTest < MobileSystemTestCase
     run_the_send
     assert_selector "[data-suggestion=waiting]"
     assert_controls_in_reach "main"
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    assert_no_axe_violations
+  end
+
+  test "keeps the row that is lacking, its gate and why it may not go in inside the screen, at 390 and at 360 px, with the widest letters" do
+    lacks_a_row
+    visit "/portfolio/pastas/OPP-0091"
+    assert_controls_in_reach "main"
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    click_button "Acrescentar ao Resumo do one-pager de OPP-0091 as linhas que faltam"
+    assert_selector "dialog#gate-dialog[open] [data-gate-payload]", text: "Abaixo de: Sugestão"
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+
+    docs.values.sole["body"].type_at_end "Minha linha."
+    send_page "page_add_rows"
+    visit "/portfolio/pastas/OPP-0091"
+    assert_selector "[data-one-pager-lacking]", text: "não é mais o que o Brain deixou"
     at_phone_widths { |width| with_wide_letters { assert_inside width } }
     assert_no_axe_violations
   end

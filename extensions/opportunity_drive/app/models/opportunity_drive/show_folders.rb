@@ -31,7 +31,7 @@ module OpportunityDrive
         # What would be written comes with the Detalhamento, so `opportunity_drive.page_make` says it, and its digest; and so does `opportunity_drive.page_suggest` of a suggestion.
         def page(one_pager)
           { "state" => one_pager.state, "linked" => one_pager.linked, "linked_elsewhere" => one_pager.linked_elsewhere, "made_by_brain" => one_pager.mine, "unsure" => one_pager.unsure, "url" => one_pager.url,
-            "seen_at" => one_pager.page.seen_at&.iso8601, "may_be_made" => one_pager.offered?, "sync" => yes(one_pager.syncing), "apart" => one_pager.apart.map { it.to_h.stringify_keys },
+            "seen_at" => one_pager.page.seen_at&.iso8601, "may_be_made" => one_pager.offered?, "sync" => yes(one_pager.syncing), "lacking" => one_pager.lacking, "add_rows" => yes(one_pager.adding), "barred" => one_pager.barred, "apart" => one_pager.apart.map { it.to_h.stringify_keys },
             "may_suggest" => one_pager.suggestible?, "suggestions" => one_pager.suggestions.map { { "text" => it.text, "state" => it.state, "changed_beside" => it.apart, "left_at" => it.at.iso8601 } }, "look_at_suggestions" => yes(one_pager.looking), "remove" => yes(one_pager.removing) }
         end
 

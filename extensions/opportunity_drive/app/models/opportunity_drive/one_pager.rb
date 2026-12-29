@@ -60,7 +60,17 @@ module OpportunityDrive
 
     # With another one linked it is only looked at, and only while nobody knows if the last writing went in: the Desfazer waits for that look.
     def to_sync
-      { page:, code:, title:, head: summary.head, body: summary(written_at: page.written_at).body, look: linked.present? } if page.there? && mine && (linked.nil? || page.in_doubt)
+      @to_sync ||= { page:, code:, title:, head: summary.head, body: summary(written_at: page.written_at).body, look: linked.present? } if page.there? && mine && (linked.nil? || page.in_doubt)
+    end
+
+    # The rows a version of Brain brought after it wrote this one, by their names; what his yes to put them there would do, and why Brain puts none there now, in words.
+    def lacking = linked.nil? && to_sync ? Brain::Extensions::OnePagers.lacking(page, to_sync[:body]) : []
+    def adding = lacking.any? ? @adding ||= @around.adding(code)&.then { Plan.new(payload: it) } : nil
+    def barred = (Brain::Extensions::OnePagers.barred(page) if lacking.any?)
+    def unadded
+      if lacking.any? then :opportunity_page_rows_barred
+      else linked || to_sync.nil? ? :opportunity_page_rows_nowhere : :opportunity_page_rows_none
+      end
     end
 
     # The lines of the Resumo that are his now: each with its label, why (the reason, and in words), what Brain has for it, what he can do, the digest of all that, and whether he left it as it is, so that

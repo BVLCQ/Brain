@@ -1,13 +1,13 @@
 # The opportunities' folders on the owner's Google Drive (J-05, N-02): one for each opportunity he chooses, made by his agent
 # through Google's connector, inside the folder he named, each time with his yes to that very folder (ADR-0007), or by a round of Auto-sync
 # under one yes of his that stays (J-05). In a folder that is there, the opportunity's one-pager, a Google Doc, each with his yes to that very
-# text, and its Resumo kept in step, each time with his yes to the lines that change, and in its Detalhamento suggestions alone, each with his yes to its text; and in its Fontes a copy of each document he says yes to. Once the
+# text, and its Resumo kept in step, each time with his yes to the lines that change, the rows a newer Brain brought put there, each time with his yes to those rows, and in its Detalhamento suggestions alone, each with his yes to its text; and in its Fontes a copy of each document he says yes to. Once the
 # opportunity ended, its folder is closed, with his yes to that one; and after its title changed the two take the new name at one press of his, or, where somebody else named them, with his yes to that name (J-08). The Core runs the door (Doors::Folder, Doors::OnePager, Doors::Copy).
 name: opportunity_drive
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Pastas no Drive"
-summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma, ou com um sim só, que você deixa valendo. Nela, o one-pager da oportunidade, com o seu sim ao texto inteiro, as sugestões do agente, só como sugestão e cada uma com o seu sim, e cópias dos documentos dela, cada cópia com o seu sim. Quando a oportunidade termina, a pasta é fechada, também com o seu sim, e quando o título muda, ela ganha o nome novo quando você pede."
+summary: "Cria no seu Google Drive uma pasta para cada oportunidade que você escolher, com o seu sim a cada uma, ou com um sim só, que você deixa valendo. Nela, o one-pager da oportunidade, com o seu sim ao texto inteiro, as linhas que uma versão nova do Brain trouxer, também com o seu sim a elas, as sugestões do agente, só como sugestão e cada uma com o seu sim, e cópias dos documentos dela, cada cópia com o seu sim. Quando a oportunidade termina, a pasta é fechada, também com o seu sim, e quando o título muda, ela ganha o nome novo quando você pede."
 category: portfolio
 requires:
   opportunities: ">=1.0 <2"
@@ -34,6 +34,7 @@ doors:
       remove: per_item_exact_payload
       page_make: per_item_exact_payload
       page_sync: per_item_exact_payload
+      page_add_rows: per_item_exact_payload
       page_suggest: per_item_exact_payload
       page_remove: per_item_exact_payload
       copy_make: per_item_exact_payload

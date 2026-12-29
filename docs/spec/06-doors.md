@@ -441,8 +441,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 **Built so far** (P6-06a, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md)): the root folder, named by him in person on Pastas no
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
-uses it, makes no other, and outside a closing (below) never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
-built yet is part k.
+uses it, makes no other, and outside a closing (below) never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
@@ -457,6 +456,8 @@ puts in the trash the one Brain made, as it left it.
 - **The Resumo in step** (P6-06d, ADR-0034 items 9 to 11). `opportunity_drive.page_sync` (Atualizar o Resumo) puts what Brain has now in the lines that changed, the title included, each time with his yes to those lines, before and after. It is offered for
   the one Brain created and wrote, and writes only inside the ranges it named that the look finds as it left them (`replaceNamedRangeContent`, by the revision just read). A line somebody edited, moved, unmarked or commented on is his: nothing is written, and the outcome names it and says why. One that reads what Brain has now already is left alone, and the others go.
   All the lines he approved go, or none. When none changed it is Conferir o Resumo, which only looks. After half a writing, or one nobody could check, the outcome says of each line what became of it. This has no Desfazer, and the gate says so. Nothing of it happens by itself (Q-125).
+- **A row it lacks** (P6-06k, ADR-0034 items 21 to 24). When a newer Brain gives the Resumo a row that a document made before does not have, the page says which. In the one Brain created and wrote, while the whole text is as Brain left it and nothing is open on the Resumo, Acrescentar ao Resumo (`opportunity_drive.page_add_rows`) puts it in its place, each time with his yes to those very rows. Anywhere else nothing
+  is written, and one line says why and what he can do. The place is Brain's to work out, the look has to find each row there and the table no longer nor shorter, and the writing names the revision it read. The look after it compares the text of the body, and what is suggested, with those of before plus these rows; anything else is a failure that says so. From then on the row is kept in step as the others. Until a look saw what became of a writing, only Conferir o Resumo is left. It has no Desfazer, and the gate says so. Nothing of it happens by itself.
 - **When the two disagree**, the page names each line that is his, why, and what Brain has for it, and what he can do. Of the problem and the suggestion it asks which counts: he puts Brain's text in the document, or corrects the opportunity. The lines Brain builds from the fields he corrects there. Once a look finds that the two agree, the line is kept in step again,
   unless its mark is gone: that one he keeps by hand. Brain overwrites neither.
 - **Suggestions** (P6-06h, ADR-0034 items 18 to 20). `opportunity_drive.page_suggest` (Deixar uma sugestão) leaves a text for the Detalhamento at the end of the one Brain created and wrote, in the Docs API's suggest mode alone, each with his yes to that very text (2,000 characters at most). The look after it tells a suggestion from a text that went straight in, which is a
@@ -527,9 +528,9 @@ above. The rest of what parts c to i build has no standing yes yet; ADR-0003's "
     opportunity joined a project after the one-pager was written, the row's first line says the Detalhamento
     describes the earlier idea. One that was dropped has no such first line.
   - The doc's title is a named range too, and follows the opportunity's title.
-  - **Upgrade** (P6-06k, not built: it writes outside the ranges Brain named, which ADR-0034 item 9 rules out until the owner answers Q-126). A one-pager written with an older layout (from Brain 2, or an earlier Brain 3) is upgraded in
-    place: the missing rows and ranges are inserted without touching the Detalhamento, and the links written are
-    recorded, so the next sync finds nothing to do. Until a doc is upgraded, sync writes only the ranges it has,
+  - **Upgrade** (P6-06k, on Q-126's default B). A one-pager an earlier Brain 3 wrote gets the rows it lacks in
+    place, with their ranges, without touching the Detalhamento, each time with his yes and only while nobody changed its text. One
+    from Brain 2 stays as it is, and the page says so. Until a doc is upgraded, sync writes only the ranges it has,
     and does not fail.
 - **Detalhamento: owned by the editors.**
   - The agent writes it once, at creation: proposal, procedures, what to do and not do, and a timeline.

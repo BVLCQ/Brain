@@ -1,0 +1,25 @@
+{
+  "name": "P6-06k-mobile",
+  "description": "Pastas no Drive, one opportunity whose one-pager lacks a row a newer Brain brought, the gate with that row, and one whose text somebody changed, where the page says why Brain adds none. Mobile.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner '%w[ harness_machine drive doc_body one_pagers ].each { require \"./test/support/fake_#{it}\" }; Class.new { include FakeOnePagers; def initialize = @harness_machine = Harness.machine = FakeHarnessMachine.new; def acting_as(_) = Current.set(presence: \"owner\", via: \"ui\") { yield }; def connect_agent = Harness.of(\"claude-code\").update!(mcp_registered: true); def ask(act, code = \"OPP-0004\", **more) = acting_as(:owner) { ExtensionCommand.served.find { it.name == \"opportunity_drive.#{act}\" }.call({ \"code\" => code, **more.stringify_keys }); Run.order(:id).last.execute_now }; def fill = (open_the_drive; without_the_rows(\"evolucao\") { ask(\"make\"); ask(\"page_make\", detail: \"## Proposta\\nUm cardápio com foto, no balcão.\"); ask(\"make\", \"OPP-0001\"); ask(\"page_make\", \"OPP-0001\", detail: \"Encomendas pelo telefone.\") }; docs.values.last[\"body\"].type_at_end(\"Falar com heitor-demo sobre as sextas.\"); ask(\"page_add_rows\", \"OPP-0001\"); @harness_machine.remove) }.new.fill'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The seed turns it on, makes two opportunities' folders and their one-pagers as a Brain that did not have the row Evolução da solução, and in the second one somebody typed a line before Brain was asked to add the row, with the tests' fake agent on the tests' fake Drive, in a home folder of its own that it removes; no agent runs and nothing is sent. The agent is marked as connected in the demo's row alone, and the capture opens the dialog and never says yes.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas/OPP-0004"},
+    {"wait_for": "[data-one-pager=there] [data-one-pager-lacking]"},
+    {"expect_text": "Falta no Resumo, que uma versão nova do Brain trouxe: Evolução da solução."},
+    {"screenshot": "P6-06k-mobile-falta"},
+    {"click": "[data-command=drive-page-add-rows]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "Abaixo de: Sugestão"},
+    {"expect_text": "Não tem Desfazer no Brain"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06k-mobile-sim"},
+    {"goto": "/portfolio/pastas/OPP-0001"},
+    {"wait_for": "[data-one-pager-lacking]"},
+    {"expect_text": "o texto do documento não é mais o que o Brain deixou"},
+    {"screenshot": "P6-06k-mobile-nao-pode"}
+  ]
+}

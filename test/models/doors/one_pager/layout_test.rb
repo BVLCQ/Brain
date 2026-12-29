@@ -27,6 +27,22 @@ class Doors::OnePager::LayoutTest < ActiveSupport::TestCase
     assert_equal [ "Área", "Tipo", "Status", "Problema", "Ganho esperado" ], body.bold
   end
 
+  test "says where the text of each row of the second table begins, and puts new ones first, between, after one another and last" do
+    before = written(PAYLOAD)
+    found = before.marked.index_by { it[:name].delete_prefix("brain:") }.slice("problema", "ganho")
+    table = found["ganho"][:table]
+    assert_equal found.transform_values { it.values_at(:row, :start) }, layout.offsets.transform_values { |places| places.map { it + table } }
+    assert_equal found["ganho"][:table_end], layout.ending + table
+
+    adds = [ [ "topo", "Topo 🥐", "no alto", nil ], [ "um", "Um", "duas 📱\nlinhas", "problema" ], [ "dois", "Dois", "b", "um" ], [ "fim", "Fim", "c", "ganho" ] ]
+    whole = PAYLOAD.merge("body" => Doors::OnePager::Layout.joined(PAYLOAD["body"], adds))
+    assert_equal %w[ topo problema um dois ganho fim ], whole["body"].map(&:first)
+
+    before.apply JSON.parse(JSON.generate(layout.adding(adds, table:)))
+    fresh = written(whole)
+    assert_equal [ fresh.text, fresh.bold, fresh.marked.sort_by { it[:name] } ], [ before.text, before.bold, before.marked.sort_by { it[:name] } ], "as if it had been written with them"
+  end
+
   test "reads simple Markdown line by line, with nothing hidden and no mark left" do
     assert_equal [ [ "h3", "Proposta" ], [ "p", "Leia o guia (https://padaria.example/guia) hoje" ], [ "ul", "um" ], [ "ul", "dois" ], [ "ol", "três" ], [ "h4", "Fim" ] ],
       Doors::OnePager::Layout.lines("## Proposta\r\n\r\nLeia o **[guia](https://padaria.example/guia)** `hoje`\n- um\n* dois\u2028 1. três\n#### Fim\n\u200B\n** **\uE000")

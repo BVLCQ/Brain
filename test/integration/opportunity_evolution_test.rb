@@ -124,7 +124,7 @@ class OpportunityEvolutionTest < ActionDispatch::IntegrationTest
   end
 
   test "leaves a document made before the row as it is, and keeps its other lines in step" do
-    without_the_row { make CODE }
+    without_the_rows("evolucao") { make CODE }
     his { change_status("priorizada") }
     sync
     assert_equal [ "Priorizada", false ], [ row("status"), body(CODE).ranges.include?("brain:evolucao") ]
@@ -137,15 +137,6 @@ class OpportunityEvolutionTest < ActionDispatch::IntegrationTest
     def body(code) = doc(code)["body"]
     def row(key) = body(CODE).in_range("brain:#{key}")
     def shown(code) = OpportunityDrive::ShowFolders.call("code" => code)["folders"].sole["one_pager"]
-
-    # As a Brain from before the row lays a Resumo out.
-    def without_the_row
-      body = OpportunityDrive::Summary.instance_method(:body)
-      OpportunityDrive::Summary.define_method(:body) { body.bind_call(self).reject { it[0] == "evolucao" } }
-      yield
-    ensure
-      OpportunityDrive::Summary.define_method(:body, body)
-    end
 
     def ask(act, code, **more)
       get dev_session_path

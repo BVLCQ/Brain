@@ -16,6 +16,7 @@ module OpportunityDrive
     def process(code) = code && (@processes ||= Brain::Extensions.find_records(all("process_code")))[Brain::Extensions.code(code)]&.then { titled(it["code"], it["title"]) }
     def links(code) = (@links ||= Brain::Extensions::Docs.of_each(all("code"))).fetch(code, [])
     def syncing(code) = (@syncing ||= Brain::Extensions::OnePagers.syncing(@one_pagers.filter_map(&:to_sync), addresses: ->(codes) { addresses(codes) }))[code]
+    def adding(code) = (@adding ||= Brain::Extensions::OnePagers.upgrading(@one_pagers.filter_map { it.to_sync if it.lacking.any? }, addresses: ->(codes) { addresses(codes) }))[code]
     # Where the one-pagers of these codes are, for the ones that name them in a text: the one he linked, or the one the last look saw in the folder that is there.
     def addresses(codes)
       codes = codes.select { it.start_with?("OPP-") }

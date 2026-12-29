@@ -4,16 +4,47 @@ class Doors::OnePager::Standing
   # `state` is Doors::OnePager::Place's; `id` the Doc Brain knows; `detail` the Detalhamento he last approved; `seen_at` when an agent last looked;
   # `known_at` when one last saw a Doc, or created one.
   # `suggestions` are the ones Brain left in its Docs (Doors::OnePager::Suggestions).
-  attr_reader :state, :id, :detail, :seen_at, :known_at, :suggestions
+  # `looked` is the last look that could say something.
+  attr_reader :state, :id, :detail, :seen_at, :known_at, :suggestions, :looked
 
   # What Brain wrote in a Doc: when, the payload it came from, the text it left in each line of the Resumo, by its key, the ones it was sent to put there since
   # and no look read, and the lines that are his now, with why (Doors::OnePager::APART).
   # `since` has, of each line that is his, the look that first found it so; `was`, of each that is Brain's again, what he was asked of it when it came back.
-  Written = Struct.new(:doc, :at, :content, :lines, :sent, :apart, :since, :was, keyword_init: true) do
-    def text
-      title, head, body, detail = content.values_at(*Doors::OnePager::CONTENT)
-      head, body = [ head, body ].map { |table| table.map { |key, label, _| [ key, label, lines[key] ] } }
-      Doors::OnePager::Layout.new("title" => lines[Doors::OnePager::TITLE] || title, "head" => head, "body" => body, "detail" => detail).text
+  # `seen` is what the last look at its lines said of the whole document, if it did; and `upgrade` the last rows Brain was sent to put in it (Doors::OnePager::Upgrade).
+  Written = Struct.new(:doc, :at, :content, :lines, :sent, :apart, :since, :was, :seen, :upgrade, keyword_init: true) do
+    def text = layout.text
+    def seal = Doors::OnePager.seal(text)
+    # One of its two tables as it is now.
+    def table(name) = content[name].map { |key, label, _| [ key, label, lines[key] ] }
+
+    # The same with some rows more, and those rows taken in. A label may be another in Brain by now: here it is the one that was written.
+    def with(adds) = dup.tap { it.content, it.lines = content.merge("body" => Doors::OnePager::Layout.joined(content["body"], adds)), lines.merge(adds.to_h { |key, _, text, _| [ key, text ] }) }
+    def take(adds) = with(adds).then { self.content, self.lines = it.content, it.lines }
+
+    # Where the second table begins, by a look: nil unless it ends, and each of its rows the look was asked for and the text in it begin, where Brain counts them. So nothing in it is longer or
+    # shorter than what Brain wrote, a blank or a picture included, which the texts do not tell.
+    def table_at(look)
+      ending = layout.ending
+      places = layout.offsets.slice(*look["rows"].keys).map { |key, offset| look["grid"][key]&.then { |table, *found| table if table && found == [ *offset, ending ].map { it + table } } }.uniq
+      places.first if places.size == 1
+    end
+    def fits?(look) = table_at(look).present?
+
+    # Whether rows may go in, by that look: why not, or nil. What a look did not say, the next one does, before anything is written.
+    def barred
+      if apart.any? then "apart"
+      elsif seen.nil? then nil
+      elsif seen["settled"] != seal then "edited"
+      elsif !seen["clear"] then "remarked"
+      elsif !fits?(seen) then "displaced"
+      end
+    end
+
+    # What a look says of it. The rows Brain was sent to put there are judged first: from then on they are lines as the others.
+    def look(doc, rows, attempt)
+      upgrade.judge(self, doc, attempt) if upgrade&.pending? && !doc["empty"] && doc.key?("grid") && upgrade.told_by?(doc["rows"])
+      doc["rows"].each { |key, found| read(rows.assoc(key), found, attempt) if lines.key?(key) }
+      self.seen = (doc if doc.key?("grid"))
     end
 
     # A line whose text is one of Brain's is Brain's again, whoever wrote it there. What nobody could read stays as it was known.
@@ -34,6 +65,12 @@ class Doors::OnePager::Standing
 
     # What identifies what he is asked of a line, with the text Brain has for it now: another text, another reason, another Doc, or a line that was Brain's again in between, is another question.
     def question(key, now) = Approval.digest([ doc, key, since[key] || was[key], apart[key] || Doors::OnePager::RESUMED, now ])
+
+    private
+      def layout
+        title, detail = content.values_at("title", "detail")
+        Doors::OnePager::Layout.new("title" => lines[Doors::OnePager::TITLE] || title, "head" => table("head"), "body" => table("body"), "detail" => detail)
+      end
   end
 
   class << self
@@ -60,7 +97,7 @@ class Doors::OnePager::Standing
       case run.kind
       when Doors::OnePager::LOOK then look(run, payload)
       when Doors::OnePager::TEXT then wrote(run, payload)
-      when Doors::OnePager::ROWS then @written[payload["doc"]]&.sent = Doors::OnePager.written(payload).to_h { |key, _, _, now| [ key, now ] }
+      when Doors::OnePager::ROWS then changed(payload)
       when Doors::OnePager::SUGGESTION then @suggestions.ask(run, payload)
       else ask(run, payload) if payload["act"] == Doors::OnePager::MAKE
       end
@@ -86,7 +123,20 @@ class Doors::OnePager::Standing
   # that Brain may take them up again.
   def resumed(code, left) = lines.any? ? @written[id].was.select { |key, was| left[[ code, key ]].to_h.values_at("question", "kept").include?(was) } : {}
   # Whether Brain was sent to change the Resumo and no look says since if it did.
-  def in_doubt? = lines.values.any?(&:many?)
+  def in_doubt? = lines.values.any?(&:many?) || adding?
+  # The same, of rows it was sent to put there; and the last of those, with what was found of them.
+  def adding? = lines.any? && upgrade&.pending? == true
+  def upgrade = @written[id]&.upgrade
+  # The second table as Brain wrote it, `[key, label, text]`, and where the last look found that it begins.
+  def tables = lines.any? ? %w[ head body ].index_with { |name| @written[id].table(name) } : {}
+  def table_at = @written[id].table_at(@written[id].seen)
+  # Why no row may go in the one that is there, by what is known now, or nil.
+  def barred
+    if in_doubt? then "doubt"
+    elsif suggestions.unread?(id) then "suggested"
+    else @written[id].barred
+    end
+  end
   # Whether a look ever saw a text in this Doc: one that is empty since then was emptied by somebody, and is his.
   def texted?(doc) = @texts.include?(doc)
   # Whether Brain may still write in the empty one that is there.
@@ -108,13 +158,20 @@ class Doors::OnePager::Standing
       place = Doors::OnePager.place(run.attempt.report, id)
       run.attempt.report["docs"].each { settle(it) }
       @suggestions.read(run)
-      @seen_at = run.attempt.created_at
+      @seen_at, @looked = run.attempt.created_at, run.attempt.id
       # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late.
       return if place.state == "none" && @asked == run.approval_id
 
       @state, @id, @same, @asked = place.state, place.id, place.same, nil
       @known_at = @seen_at unless place.state == "none"
-      run.attempt.report["docs"].each { |doc| doc["rows"]&.each { |key, found| @written[doc["id"]]&.read(payload["rows"].assoc(key), found, run.attempt.id) } }
+      run.attempt.report["docs"].each { |doc| @written[doc["id"]]&.look(doc, Doors::OnePager.read_rows(payload), run.attempt.id) if doc["rows"] }
+    end
+
+    def changed(payload)
+      written = @written[payload["doc"]] or return
+      if payload["act"] == Doors::OnePager::UPGRADE then written.upgrade = Doors::OnePager::Upgrade.new(rows: payload["adds"], before: written.seen)
+      else written.sent = Doors::OnePager.written(payload).to_h { |key, _, _, now| [ key, now ] }
+      end
     end
 
     def settle(doc)

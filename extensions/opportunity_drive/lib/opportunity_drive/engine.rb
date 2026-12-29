@@ -24,6 +24,8 @@ module OpportunityDrive
         example: { code: "OPP-0091", detail: "## Proposta\nUm caderno de encomendas no balcão." }, ui: true
       ext.command "opportunity_drive.page_sync", summary: "opportunity_drive.commands.page_sync", kind: "door", gate: "exact_payload", irreversible: "opportunity_drive.irreversible.page_sync",
         with: "OpportunityDrive::SyncPage", path: "/opportunity_drive/page_sync", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.page_add_rows", summary: "opportunity_drive.commands.page_add_rows", kind: "door", gate: "exact_payload", irreversible: "opportunity_drive.irreversible.page_add_rows",
+        with: "OpportunityDrive::AddPageRows", path: "/opportunity_drive/page_add_rows", params: ASKED, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.page_suggest", summary: "opportunity_drive.commands.page_suggest", kind: "door", gate: "exact_payload", irreversible: "opportunity_drive.irreversible.page_suggest",
         with: "OpportunityDrive::SuggestPage", path: "/opportunity_drive/page_suggest", params: { **ASKED, detail: { type: :string, max: 2_000, input: :textarea, cut: false } },
         example: { code: "OPP-0091", detail: "Reservar o forno às sextas. Fonte: reunião de 12/12 com a cozinha." }, ui: true

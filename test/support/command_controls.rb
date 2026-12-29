@@ -103,7 +103,7 @@ module CommandControls
     "opportunity_drive.make" => "/portfolio/pastas", "opportunity_drive.remove" => "/portfolio/pastas", "opportunity_drive.root" => "/opportunity_drive/root",
     "opportunity_drive.sync" => "/portfolio/pastas", "opportunity_drive.sync_stop" => "/portfolio/pastas",
     # Its one-pager (P6-06c): the form that takes the Detalhamento, and a button on the opportunity's card.
-    "opportunity_drive.page_make" => "/opportunity_drive/page_make?code=OPP-0091", "opportunity_drive.page_sync" => "/portfolio/pastas",
+    "opportunity_drive.page_make" => "/opportunity_drive/page_make?code=OPP-0091", "opportunity_drive.page_sync" => "/portfolio/pastas", "opportunity_drive.page_add_rows" => "/portfolio/pastas",
     "opportunity_drive.page_suggest" => "/opportunity_drive/page_suggest?code=OPP-0091",
     "opportunity_drive.page_remove" => "/portfolio/pastas",
     "opportunity_drive.copy_make" => "/portfolio/pastas", "opportunity_drive.copy_remove" => "/portfolio/pastas",

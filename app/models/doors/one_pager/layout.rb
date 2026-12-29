@@ -43,6 +43,15 @@ class Doors::OnePager::Layout
         end
       end
     end
+
+    # The rows of a table with these after the ones they follow (`[key, label, text, the key of the row above, or nil]`): one may follow another of them.
+    def joined(body, adds) = adds.reduce(body) { |rows, (*row, above)| rows.dup.insert(place(rows, adds, above), row) }
+
+    # The place in the table for a row that follows `above`, or, while that one is not there either, the one that one follows.
+    def place(rows, adds, above)
+      above = adds.assoc(above)&.last while above && !rows.assoc(above)
+      above ? rows.index { it[0] == above } + 1 : 0
+    end
   end
 
   def initialize(payload)
@@ -67,7 +76,29 @@ class Doors::OnePager::Layout
     @requests
   end
 
+  # Where each row of the second table begins, and the text in it, counted from where that table does; and where the table ends. The table, each row, each cell and the end of the table take
+  # one index, and a cell ends in a line end.
+  def offsets = @body.each_with_index.to_h { |(key, label, _), at| [ key, [ row_offset(at), row_offset(at) + 4 + size(label) ] ] }
+  def ending = row_offset(@body.size) + 1
+
+  # The requests that put rows in the second table of a Doc that has it as Brain left it, from the last to the first, so that none moves the place of the next. `table` is where it begins.
+  def adding(adds, table:)
+    @requests = []
+    adds.map { [ it, self.class.place(@body, adds, it.last) ] }.each_with_index.sort_by { |(_, place), at| [ place, at ] }.reverse_each do |((key, label, text), place), _|
+      ask "insertTableRow", tableCellLocation: { tableStartLocation: { index: table }, rowIndex: [ place - 1, 0 ].max, columnIndex: 0 }, insertBelow: place.positive?
+
+      at = table + row_offset(place)
+      insert at + 4, text
+      name key, at + 4, size(text)
+      embolden at + 4, size(text), false
+      insert at + 2, label
+      embolden at + 2, size(label), true
+    end
+    @requests
+  end
+
   private
+    def row_offset(at) = 1 + @body.first(at).sum { |_, label, text| 5 + size(label) + size(text) }
     def summary = I18n.t("doors.one_pager.layout.summary")
     def detailing = I18n.t("doors.one_pager.layout.detail")
 
@@ -96,7 +127,7 @@ class Doors::OnePager::Layout
           text, key = rows[row][column]
           at = 5 + row * (2 * rows[row].size + 1) + 2 * column
           insert at, text
-          key ? name(key, at, size(text)) : ask("updateTextStyle", range: range(at, size(text)), textStyle: { bold: true }, fields: "bold")
+          key ? name(key, at, size(text)) : embolden(at, size(text), true)
         end
       end
     end
@@ -111,6 +142,7 @@ class Doors::OnePager::Layout
     def insert(at, text) = ask("insertText", location: { index: at }, text:)
     def style(at, length, named) = ask("updateParagraphStyle", range: range(at, length), paragraphStyle: { namedStyleType: named }, fields: "namedStyleType")
     def name(key, at, length) = ask("createNamedRange", name: "#{Doors::OnePager::RANGE}#{key}", range: range(at, length))
+    def embolden(at, length, bold) = ask("updateTextStyle", range: range(at, length), textStyle: { bold: }, fields: "bold")
     def range(at, length) = { startIndex: at, endIndex: at + length }
     def ask(request, **fields) = @requests << { request => fields }
     def size(text) = text.encode(Encoding::UTF_16LE).bytesize / 2

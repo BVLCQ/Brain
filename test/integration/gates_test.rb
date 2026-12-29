@@ -119,6 +119,8 @@ class GatesTest < ActionDispatch::IntegrationTest
     "opportunity_drive.page_remove" => { command: "opportunity_drive.page_remove", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/page_remove", body: {}, done: -> { Run.exists?(kind: "page_send", status: "na-fila") }, real: true, approvals: 2 },
     # And the lines of its Resumo that changed since (P6-06d).
     "opportunity_drive.page_sync" => { command: "opportunity_drive.page_sync", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/page_sync", body: {}, done: -> { Run.exists?(kind: "page_send", status: "na-fila") }, real: true, approvals: 2 },
+    # The rows a newer Brain brought (P6-06k).
+    "opportunity_drive.page_add_rows" => { command: "opportunity_drive.page_add_rows", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/page_add_rows", body: {}, done: -> { Run.exists?(kind: "page_send", status: "na-fila") }, real: true, approvals: 2 },
     # And a suggestion left in it (P6-06h).
     "opportunity_drive.page_suggest" => { command: "opportunity_drive.page_suggest", gate: "exact_payload", alone: "gate_required", path: "/opportunity_drive/page_suggest", body: {}, done: -> { Run.exists?(kind: "page_send", status: "na-fila") }, real: true, approvals: 2 },
     # The copy of one of its documents, in the folder's Fontes (P6-06e).
@@ -162,7 +164,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   PLANNED = %w[
     actions.merge proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
-    decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove opportunity_drive.make opportunity_drive.remove opportunity_drive.page_make opportunity_drive.page_sync opportunity_drive.page_suggest opportunity_drive.page_remove opportunity_drive.copy_make opportunity_drive.copy_remove opportunity_drive.close opportunity_drive.reopen opportunity_drive.rename_over opportunity_drive.sync
+    decisions.supersede opportunities.promote memory.rebuild memory.update focus.apply focus.remove opportunity_drive.make opportunity_drive.remove opportunity_drive.page_make opportunity_drive.page_sync opportunity_drive.page_add_rows opportunity_drive.page_suggest opportunity_drive.page_remove opportunity_drive.copy_make opportunity_drive.copy_remove opportunity_drive.close opportunity_drive.reopen opportunity_drive.rename_over opportunity_drive.sync
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
   OWN = { "inbox.move" => "files", "settings.door_on" => "declaration", "doors.export_send" => %w[ kind export title folder document expects create_if_gone content ] }.freeze

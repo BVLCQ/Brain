@@ -40,6 +40,8 @@ class Doors::OnePager::Suggestions
   end
 
   def of(doc) = @left.values.select { it.doc == doc }
+  # Whether one was sent there and no look could read the document since: what else changed in it is still to be told.
+  def unread?(doc) = of(doc).any?(&:before)
   # The ones he refused in another one-pager of the opportunity. Of one that was missing there no look will say more.
   def refused_before(doc) = @left.values.select { it.doc != doc && it.state.in?(%w[ refused missing ]) }
   def one(doc, lines) = @left[[ doc, self.class.seal(lines) ]]

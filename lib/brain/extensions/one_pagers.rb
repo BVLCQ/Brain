@@ -60,6 +60,24 @@ module Brain
         # The lines a sync would write, `[label, what Brain has now]`.
         def changes(payload) = ::Doors::OnePager.written(payload).map { it.values_at(1, 3) }
 
+        # The rows that a version of Brain brought after it wrote a one-pager, to be put there (P6-06k): asked for as in `syncing`, for many at once, by the record's code. Only for one that lacks some, and where
+        # nothing Brain knows is in the way (`barred`); each row goes below the one it follows in `body`.
+        def upgrading(asked, addresses: nil)
+          asked = asked.select { |one| one[:page].then { lacking(it, one[:body]).any? && barred(it).nil? } }
+          return {} if asked.empty?
+
+          tables, = laid(asked, addresses:)
+          agent = ::Doors::AgentRun.agent&.slug
+          asked.zip(tables).to_h { |one, laid| [ one[:code], with_new_rows(one, laid, agent) ] }
+        end
+
+        # The names of the rows of `body` that the one Brain created and wrote does not have, and why Brain puts none there now, in words, or nil.
+        def lacking(page, body)
+          there = page.known&.tables&.values&.flatten(1)&.map(&:first)
+          there.blank? ? [] : body.reject { it.first.in?(there) }.map { layout.plain(it[1]) }
+        end
+        def barred(page) = page.known.barred&.then { ::Doors::OnePager.barred(it) }
+
         # A text for the Detalhamento of the one Brain created and wrote, to be left there as a suggestion, in the simple Markdown of the Detalhamento, and the ones left before, which are only read. With a
         # blank text it is only a look at those. nil with neither, and for any other one-pager. `addresses` as in `making`.
         def suggesting(page, code:, text:, addresses: nil)
@@ -131,11 +149,32 @@ module Brain
             page, code, title, look = asked.values_at(:page, :code, :title, :look)
             known, named = page.known, ::Doors::OnePager.titles_for(code, title)
             return unless named
+            # Rows Brain was sent to put there, and nobody saw since: until a look says if they went in, that is all there is to ask.
+            return upgrade_of(known, code, agent, tables, adds: known.upgrade.rows, sent: true) if known.adding?
 
             rows = [ [ ::Doors::OnePager::TITLE, ::I18n.t("doors.one_pager.layout.title"), named["title"] ], *tables.flatten(1) ].filter_map { |key, label, now| [ key, label, known.lines[key], now ] if known.lines[key] }
             watched = rows.select { |key, _, left, now| look || left == [ now ] || page.apart.key?(key) }.map(&:first)
 
             { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::SYNC, "agent" => agent, **known.place, "code" => code, "doc" => known.id, "rows" => rows, "watched" => watched }.compact
+          end
+
+          def with_new_rows(asked, tables, agent)
+            known, keys = asked[:page].known, tables.last.map(&:first)
+            there = known.tables["body"].map(&:first)
+            news = tables.last.reject { it.first.in?(known.lines.keys) }
+            adds = news.map { |row| [ *row, keys.first(keys.index(row.first)).reverse.find { it.in?(there) || news.assoc(it) } ] }
+
+            upgrade_of(known, asked[:code], agent, tables, adds:)
+          end
+
+          # Every line that is there is only read, in the order of the document and by the name it has there.
+          def upgrade_of(known, code, agent, tables, adds:, sent: nil)
+            has = tables.flatten(1).to_h { |key, _, now| [ key, now ] }
+            rows = known.tables.values.flatten(1).map { |key, label, text| [ key, label, [ text ], has[key] || text ] }
+            rows.unshift([ ::Doors::OnePager::TITLE, ::I18n.t("doors.one_pager.layout.title"), known.lines[::Doors::OnePager::TITLE], known.lines[::Doors::OnePager::TITLE].last ])
+
+            { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::UPGRADE, "agent" => agent, **known.place, "code" => code, "doc" => known.id,
+              "rows" => rows, "watched" => rows.map(&:first), "body" => known.tables["body"].map(&:first), "adds" => adds, "sent" => sent }.compact
           end
 
           # The two tables of each, as they are written, and what spelled their codes: a row with nothing to read in it says so. `beside` are the other texts that go with them.

@@ -9,6 +9,9 @@
 # The Resumo of one that is there is kept in step by an act of its own, `sync`: in place of the texts, "rows" => every line Brain wrote there, `[key, label, [what
 # Brain left there, one or two], what Brain has now]`, and "watched" => the keys of those that are only read.
 #
+# The rows a version of Brain brought after it was written are put there by another, `upgrade`: a sync's payload where every line is only read, with "body" => the keys of the second table, in its
+# order, and "adds" => the new rows, `[key, label, text, the key of the row above, or nil]`; and "sent" => true when they were sent already and nobody saw if they went in: then it only looks.
+#
 # The Detalhamento is the editors' after it was written: there the agent only leaves a suggestion (J-05), by another act of its own, `suggest`: in place of the texts, "suggestion" => the
 # lines of it, as they are written, "watched" => the ones left before that are not in the text, each its lines, which are only read, "unsure" => true when this very one was sent and nobody saw it there, and "restored" as above.
 # With no "suggestion" it only looks.
@@ -24,7 +27,7 @@
 # What comes back is kept as ids and answers to Brain's questions, never a title or a text: what is in his documents is not Brain's to keep.
 module Doors::OnePager
   KIND, TEXT, ROWS, SUGGESTION, LOOK = "one_pager", "one_pager_text", "one_pager_rows", "one_pager_suggestion", "one_pager_look"
-  MAKE, SYNC, SUGGEST, TRASH = "make", "sync", "suggest", "trash"
+  MAKE, SYNC, UPGRADE, SUGGEST, TRASH = "make", "sync", "upgrade", "suggest", "trash"
   READS = %w[ get_file_metadata search_files read_doc ].freeze
   CREATES, WRITES, TRASHES = "create_file", "update_doc", "trash_file"
   # What each kind of turn needs in the door's list, by operation.
@@ -34,7 +37,8 @@ module Doors::OnePager
   CONTENT = %w[ title head body detail ].freeze
   # What may make it a second one, said before his yes, as a folder's.
   WARNINGS = %w[ restored imported ].freeze
-  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", "unsettled", *WARNINGS ], SYNC => [ *PLACE, "rows", "watched" ], SUGGEST => [ *PLACE, "suggestion", "watched", "unsure", "restored" ], TRASH => [ *PLACE, "seal", "unsettled" ] }.freeze
+  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", "unsettled", *WARNINGS ], SYNC => [ *PLACE, "rows", "watched" ], UPGRADE => [ *PLACE, "rows", "watched", "body", "adds", "sent" ],
+    SUGGEST => [ *PLACE, "suggestion", "watched", "unsure", "restored" ], TRASH => [ *PLACE, "seal", "unsettled" ] }.freeze
   # Every range Brain names in the Doc, so that it can find there what is its own.
   RANGE = "brain:"
   TITLE = "titulo"
@@ -76,6 +80,7 @@ module Doors::OnePager
       return false unless !payload.key?("unsettled") || payload["unsettled"] == true
       return payload.key?("doc") && payload["seal"].to_s.match?(/\A\h{64}\z/) if payload["act"] == TRASH
       return payload.key?("doc") && steps?(payload["rows"], payload["watched"]) if payload["act"] == SYNC
+      return payload.key?("doc") && steps?(payload["rows"], payload["watched"]) && added?(*payload.values_at("rows", "watched", "body", "adds", "sent")) if payload["act"] == UPGRADE
       return payload.key?("doc") && left?(*payload.values_at("suggestion", "watched", "unsure", "restored")) if payload["act"] == SUGGEST
 
       return false unless payload.values_at(*WARNINGS).compact.all? { it.is_a?(String) && it.match?(Doors::Folder::MOMENT) } && payload["unsure"].in?([ nil, true ])
@@ -95,9 +100,9 @@ module Doors::OnePager
     # What the agent is handed: to look, where and for which code; to create, that and the name; to write, the Doc and Brain's own requests.
     def handed(payload, kind: KIND)
       case kind
-      when LOOK then payload.slice("root", "folder", "code", "doc").merge(payload["act"] == SYNC ? { "ranges" => payload["rows"].map { "#{RANGE}#{it[0]}" } } : {})
+      when LOOK then payload.slice("root", "folder", "code", "doc").merge(payload["act"].in?([ SYNC, UPGRADE ]) ? { "ranges" => read_rows(payload).map { "#{RANGE}#{it[0]}" } } : {})
       when TEXT then payload.slice("doc", "name").merge("requests" => Layout.new(payload).requests)
-      when ROWS then payload.slice("doc", "revision").merge("requests" => written(payload).map { |key, _, _, now| { "replaceNamedRangeContent" => { "namedRangeName" => "#{RANGE}#{key}", "text" => now } } })
+      when ROWS then payload.slice("doc", "revision").merge("requests" => payload["act"] == UPGRADE ? new_rows(payload) : written(payload).map { |key, _, _, now| { "replaceNamedRangeContent" => { "namedRangeName" => "#{RANGE}#{key}", "text" => now } } })
       when SUGGESTION then payload.slice("doc", "revision").merge("requests" => [ { "insertText" => { "endOfSegmentLocation" => {}, "text" => "\n#{payload["suggestion"].join("\n")}" } } ])
       else payload.slice("act", "folder", "code", "name", *(%w[ doc revision ] if payload["act"] == TRASH))
       end
@@ -107,13 +112,19 @@ module Doors::OnePager
     def prompt(payload, kind:)
       case kind
       when KIND then "#{KIND}.#{payload["act"]}"
-      when LOOK then { SYNC => "one_pager_rows_look", SUGGEST => "one_pager_suggestions_look" }.fetch(payload["act"], LOOK)
+      when LOOK then { SYNC => "one_pager_rows_look", UPGRADE => "one_pager_rows_look", SUGGEST => "one_pager_suggestions_look" }.fetch(payload["act"], LOOK)
       else kind
       end
     end
 
     # The lines a sync writes.
     def written(payload) = payload["rows"].reject { it[0].in?(payload["watched"]) }
+
+    # The lines a look is asked for: the ones Brain wrote, and the new ones, which are there once they went in.
+    def read_rows(payload) = payload["rows"] + payload["adds"].to_a.map { |key, label, text, _| [ key, label, [ text ], text ] }
+
+    # Why no row goes in a Doc now, in words (Doors::OnePager::Standing#barred).
+    def barred(reason) = I18n.t("doors.one_pager.barred.why", why: I18n.t(reason, scope: "doors.one_pager.barred"))
 
     # The digest of all the text in a Doc, its spacing apart: how a table is read back line by line is the agent's to choose.
     def seal(text) = Approval.digest(bare(text))
@@ -176,6 +187,20 @@ module Doors::OnePager
         keys.uniq.size == keys.size && watched.uniq.size == watched.size && (watched - keys).empty?
       end
 
+      def added?(rows, watched, body, adds, sent)
+        return false unless sent.in?([ nil, true ]) && watched.size == rows.size && rows.all? { it[2].one? } && [ body, adds ].all? { it.is_a?(Array) && it.any? } && body.uniq.size == body.size && (body - rows.map(&:first)).empty?
+        return false unless adds.all? { it.is_a?(Array) && it.size == 4 } && body.size + adds.size <= BODY_MAX && rows?(adds.map { it.first(3) }, BODY_MAX)
+
+        there = body.dup
+        (adds.map(&:first) & rows.map(&:first)).empty? && [ adds.map(&:first), adds.map(&:last) ].all? { it.uniq.size == adds.size } && adds.all? { |key, _, _, above| (above.nil? || above.in?(there)).tap { there << key } }
+      end
+
+      # The second table as it is, and what puts the new rows in it, from where the look found that it begins.
+      def new_rows(payload)
+        body = payload["body"].map { payload["rows"].assoc(it) }.map { |key, label, left, _| [ key, label, left.sole ] }
+        Layout.new("body" => body).adding(payload["adds"], table: payload["table"])
+      end
+
       def left?(suggestion, watched, unsure, restored)
         return false unless watched.is_a?(Array) && [ suggestion, *watched ].compact.all? { |lines| lines.is_a?(Array) && lines.any? && lines.all? { text?(it) } }
         return watched.any? && unsure.nil? && restored.nil? unless suggestion
@@ -200,7 +225,9 @@ module Doors::OnePager
         return failed(:not_doc) if files.any? { it["id"] == payload["doc"] }
 
         docs = docs.map { answered(it, payload) }
-        return failed(:unsaid) if payload["act"] == SYNC && docs.any? { it["id"] == payload["doc"] && !it["trashed"] && it["rows"].nil? }
+        return failed(:unsaid) if payload["act"].in?([ SYNC, UPGRADE ]) && docs.any? { it["id"] == payload["doc"] && !it["trashed"] && it["rows"].nil? }
+        # One that says nothing of the rest of the Doc, or of where its lines are, is no look at whether rows may go in, nor at whether they did.
+        return failed(:unsaid) if payload["act"] == UPGRADE && docs.any? { it["id"] == payload["doc"] && !it["trashed"] && !it.key?("grid") }
         return failed(:unsaid) if payload["act"] == SUGGEST && docs.any? { it["id"] == payload["doc"] && !it["trashed"] && it["suggestions"].nil? }
         unsaid = payload["doc"] && docs.pluck("id").exclude?(payload["doc"]) && document["gone"] != payload["doc"]
         return failed(:unsaid) if unsaid || document["found"] > files.size + docs.count { it["here"] && it["paged"] && !it["trashed"] }
@@ -225,7 +252,7 @@ module Doors::OnePager
 
       def asked_of(doc, payload)
         case payload["act"]
-        when SYNC then { "rows" => lines_of(doc, payload) }
+        when SYNC, UPGRADE then { "rows" => lines_of(doc, payload), **whole_of(doc, payload) }
         when SUGGEST then suggestions_of(doc, payload)
         else {}
         end
@@ -234,13 +261,29 @@ module Doors::OnePager
       # What a look says of the suggestions: of each it was asked for, by the digest of its text, where it is (`found_in`), and a digest of all the text of the Doc (`settled`), of all that is only
       # suggested in it (`suggested`) and of all that is suggested to go (`struck`). nil for each when the agent did not tell them apart.
       def suggestions_of(doc, payload)
-        text, suggested, struck = doc.values_at("text", "suggested", "struck")
-        return { "suggestions" => nil } unless text.is_a?(String) && [ suggested, struck ].all? { |list| list.is_a?(Array) && list.all?(String) }
-
-        suggested = suggested.join("\n")
-        { "settled" => seal(text), "suggested" => seal(suggested), "struck" => seal(struck.join("\n")),
+        digests = digests_of(doc) or return { "suggestions" => nil }
+        text, suggested = doc["text"], doc["suggested"].join("\n")
+        { **digests,
           "suggestions" => [ payload["suggestion"], *payload["watched"] ].compact.to_h { |lines| [ Suggestions.seal(lines), found_in(text, suggested, lines) ] } }
       end
+
+      def digests_of(doc)
+        text, *lists = doc.values_at("text", "suggested", "struck")
+        { "settled" => seal(text), **%w[ suggested struck ].zip(lists.map { seal(it.join("\n")) }).to_h } if text.is_a?(String) && lists.all? { |list| list.is_a?(Array) && list.all?(String) }
+      end
+
+      # What says if rows may go in, and if they did: the digests of the text of the Doc; where each line is (`grid`: where its table, its row and its text begin, and where the table ends); and
+      # whether nobody has a comment or a suggestion open on the Resumo, the names of its rows included (`clear`). Nothing when the agent left any of it out.
+      def whole_of(doc, payload)
+        digests, marks, open = digests_of(doc), *doc.values_at("marked", "resumo")
+        return {} unless digests && marks.is_a?(Array) && doc["unplaced"].is_a?(Integer) && marks.all? { placed?(it) }
+        return {} unless open.is_a?(Hash) && open["comments"].is_a?(Integer) && open["suggestions"].in?([ true, false ])
+
+        { **digests, "grid" => marks.to_h { [ it["name"].to_s.delete_prefix(RANGE), it.values_at("table", "row", "start", "table_end") ] }.slice(*read_rows(payload).map(&:first)),
+          "clear" => doc["unplaced"].zero? && [ open, *marks ].all? { it["comments"] == 0 && it["suggestions"] == false } }
+      end
+
+      def placed?(mark) = mark.is_a?(Hash) && mark["start"].is_a?(Integer) && %w[ table row table_end ].all? { mark.key?(it) && (mark[it].nil? || mark[it].is_a?(Integer)) }
 
       # `at` is "suggested", "text" or "out", and `whole` whether it is so in lines of its own, and not only inside a longer text. Of one that is suggested, `rests` has the digest of what is suggested
       # besides it, for each place it may be taken from: Google may join two that are side by side.
@@ -260,7 +303,7 @@ module Doors::OnePager
         marked = doc["marked"]
         return unless marked.is_a?(Array) && marked.all? { it.is_a?(Hash) && it["name"].is_a?(String) }
 
-        payload["rows"].to_h { |row| [ row[0], line_of(marked.select { it["name"] == "#{RANGE}#{row[0]}" }, *row, placed: doc["unplaced"] == 0) ] }
+        read_rows(payload).to_h { |row| [ row[0], line_of(marked.select { it["name"] == "#{RANGE}#{row[0]}" }, *row, placed: doc["unplaced"] == 0) ] }
       end
 
       def line_of(marks, key, label, left, now, placed:)

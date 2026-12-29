@@ -35,6 +35,8 @@ Brain lhe passar um desses trabalhos:
 - **O Resumo** (as tabelas) é do Brain: o que mudou no Brain muda na tabela com o sim do dono, e só dentro das faixas que o Brain marcou
   e ninguém mexeu. Nunca escreva fora delas. Para atualizar, leia em `opportunity_drive.show` o `sync` do one-pager, mostre a ele cada linha, antes e
   depois, e, com o ok dele, chame `opportunity_drive.page_sync` com o código e o `digest`.
+  Se `lacking` tiver linhas, uma versão nova do Brain trouxe linhas que este documento não tem: mostre o `add_rows` a ele e, com o ok dele, chame
+  `opportunity_drive.page_add_rows` com o código e o `digest` de `add_rows`. Se `add_rows` vier vazio, `barred` diz por que não dá: conte a ele, e não escreva a linha por fora.
 - **Criar o one-pager.** Ele fica na pasta da oportunidade, que tem de existir antes, e cada um pede o sim do dono àquele texto. Escreva o
   Detalhamento (proposta, procedimentos, o que fazer e não fazer, linha do tempo), mostre a ele e, com o ok dele, chame
   `opportunity_drive.page_make` com o código e o texto em `detail`. O Brain responde o texto inteiro que vai e o digest: mostre isso e, com

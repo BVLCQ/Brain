@@ -3,7 +3,7 @@
 module FakeOnePagers
   include FakeDrive
 
-  PAGE_TURNS = { "Olhe no Google Drive a pasta e o one-pager" => :look_rows, "Olhe no Google Drive a pasta e as sugestões" => :look_suggestions, "Deixe no Documento do Google" => :suggest, "Troque no Documento do Google" => :sync,
+  PAGE_TURNS = { "Olhe no Google Drive a pasta e o one-pager" => :look_rows, "Olhe no Google Drive a pasta e as sugestões" => :look_suggestions, "Deixe no Documento do Google" => :suggest, "Faça no Documento do Google" => :sync,
     "Olhe no Google Drive a pasta e os documentos" => :look, "Crie no Google Drive o Documento" => :create, "Ponha na lixeira do Google Drive o Documento" => :trash,
     "Escreva no Documento do Google" => :write }.freeze
   NEEDS = { look_suggestions: %w[ get_file_metadata read_doc search_files ], suggest: %w[ get_file_metadata read_doc search_files update_doc ], look_rows: %w[ get_file_metadata read_doc search_files ], sync: %w[ get_file_metadata read_doc search_files update_doc ], look: %w[ get_file_metadata read_doc search_files ], create: %w[ create_file get_file_metadata read_doc search_files ],
@@ -14,6 +14,20 @@ module FakeOnePagers
 
   # A Doc somebody put there, with a text of theirs.
   def put_doc(name, parent:, text: "", **more) = put(name, parent:, body: FakeDocBody.new(text), "comments" => 0, "suggestions" => false, **more)
+
+  # The Resumo as a Brain laid it out before it had these rows.
+  module Older
+    mattr_accessor :lacks, default: []
+    def body = super.reject { it[0].in?(Older.lacks) }
+  end
+
+  def without_the_rows(*keys)
+    OpportunityDrive::Summary.prepend Older
+    Older.lacks = keys
+    yield
+  ensure
+    Older.lacks = []
+  end
 
   def docs = drive.select { |_, it| it["body"] && !it["trashed"] }
   def page_turns = turns.filter_map { it[:turn] }
@@ -54,13 +68,15 @@ module FakeOnePagers
         item = drive[doc[:id]]
         doc[:marked] = item["body"].marked.select { it[:name].in?(asked["ranges"]) }.map { { comments: 0, suggestions: false, **it, **item.dig("marks", it[:name]).to_h } }
         # In another tab of the same Doc, which a look that is not asked for all of them leaves out.
-        doc[:marked] += item["other_tab"].to_a.map { { name: it, text: "", whole: true, label: nil, comments: 0, suggestions: false } } if prompt.include?("em qualquer aba do documento")
+        doc[:marked] += item["other_tab"].to_a.map { { name: it, text: "", whole: true, label: nil, start: 1, row: nil, table: nil, table_end: nil, comments: 0, suggestions: false } } if prompt.include?("em qualquer aba do documento")
         doc[:unplaced] = item["unplaced"].to_i
+        next unless prompt.include?("sem os trechos que têm suggestedInsertionIds") && %w[ start row table table_end resumo ].all? { prompt.include?("#{it}, o") }
+        doc.update(suggested: item["body"].suggested.dup, struck: item["body"].struck.dup, resumo: { comments: 0, suggestions: false, **item["resumo"].to_h })
       end
     end
 
     def sync_page(asked, prompt)
-      raise "a write names the revision it was looked at" unless prompt.include?('writeControl {"requiredRevisionId": o revision') && asked["requests"].all? { it.keys == %w[ replaceNamedRangeContent ] }
+      raise "a write names the revision it was looked at" unless prompt.include?('writeControl {"requiredRevisionId": o revision') && (asked["requests"].flat_map(&:keys).uniq - %w[ insertTableRow insertText createNamedRange updateTextStyle ]).then { it.empty? || it == %w[ replaceNamedRangeContent ] }
       return { status: "falhou", reason: "mudou" } if read_page(asked["doc"])[:revision] != asked["revision"]
 
       drive.fetch(asked["doc"])["body"].apply(asked["requests"])

@@ -14,6 +14,8 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
   MARKED = [ { "name" => "brain:titulo", "text" => "OPP-0091: Encomendas", "whole" => true, "label" => nil, "comments" => 0, "suggestions" => false },
     { "name" => "brain:problema", "text" => "Pedidos se\nperdem", "whole" => true, "label" => "Problema", "comments" => 0, "suggestions" => false } ].freeze
   SUGGEST = TRASH.except("seal").merge("act" => "suggest", "suggestion" => [ "Forno", "• às sextas" ], "watched" => [ [ "Outra coisa" ] ]).freeze
+  UPGRADE = SYNC.merge("act" => "upgrade", "rows" => [ [ "titulo", "Título", [ "OPP-0091: Encomendas" ], "OPP-0091: Outra" ], [ "problema", "Problema", [ "Pedidos\nse perdem" ], "Pedidos somem" ] ], "watched" => %w[ titulo problema ],
+    "body" => %w[ problema ], "adds" => [ [ "ganho", "Ganho", "2 h\npor mês", "problema" ], [ "arquivos", "Arquivos", "não consta", "ganho" ] ]).freeze
   LOOK, WRITE = "one_pager_look", "one_pager_text"
 
   test "hands over one act on one Doc, in the opportunity's folder, and nothing else" do
@@ -73,6 +75,38 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     watching = SYNC.merge("watched" => %w[ problema ])
     assert_raises(ArgumentError) { Doors::AgentRun.send(:with_what_was_seen, watching, watching.merge("revision" => "r7", "watched" => []), learned) }
     assert_raises(ArgumentError) { part.(SYNC.merge("revision" => "r7", "rows" => [ [ "problema", "Problema", [ "a" ], "outro" ] ])) }
+  end
+
+  test "hands over, to put new rows in, each with its place, and none that could land elsewhere or twice" do
+    [ UPGRADE, UPGRADE.merge("sent" => true), UPGRADE.merge("adds" => [ [ "ganho", "Ganho", "2 h", nil ] ]) ].each { assert Doors::OnePager.shaped?(it), it.inspect }
+    adds = ->(*rows) { { "adds" => rows } }
+    { "no document" => { "doc" => nil }, "a line it would change" => { "watched" => %w[ titulo ] }, "a line with two texts" => { "rows" => [ [ "problema", "Problema", %w[ a b ], "c" ] ], "watched" => %w[ problema ] }, "no table" => { "body" => [] },
+      "a table of other lines" => { "body" => %w[ problema area ] }, "a line of the table twice" => { "body" => %w[ problema problema ] }, "no row" => adds.(), "a row that is there" => adds.([ "problema", "Problema", "a", nil ]), "the title's" => adds.([ "titulo", "Título", "a", nil ]),
+      "a row twice" => adds.([ "ganho", "Ganho", "a", nil ], [ "ganho", "Ganho", "a", "problema" ]), "two at one place" => adds.([ "ganho", "Ganho", "a", "problema" ], [ "arquivos", "Arquivos", "a", "problema" ]), "below none" => adds.([ "ganho", "Ganho", "a", "area" ]),
+      "below one that comes after" => adds.([ "ganho", "Ganho", "a", "arquivos" ], [ "arquivos", "Arquivos", "a", "problema" ]), "no text" => adds.([ "ganho", "Ganho", "", nil ]), "no place" => adds.([ "ganho", "Ganho", "a" ]),
+      "too many" => adds.(*("a".."z").each_cons(2).map { |above, key| [ "x#{key}", "L", "a", above == "a" ? nil : "x#{above}" ] }), "a yes that is no yes" => { "sent" => false } }.each do |what, change|
+      assert_not Doors::OnePager.shaped?(UPGRADE.merge(change)), what
+    end
+
+    assert_equal %w[ brain:titulo brain:problema brain:ganho brain:arquivos ], Doors::OnePager.handed(UPGRADE, kind: LOOK)["ranges"]
+    requests = Doors::OnePager.handed(UPGRADE.merge("revision" => "r7", "table" => 40), kind: "one_pager_rows")["requests"]
+    assert_equal [ 40, 0, true ], requests.first["insertTableRow"].then { [ it[:tableCellLocation][:tableStartLocation][:index], it[:tableCellLocation][:rowIndex], it[:insertBelow] ] }
+    learned = Doors::AgentRun::LEARNED.fetch(Doors::OnePager)
+    assert_raises(ArgumentError) { Doors::AgentRun.send(:with_what_was_seen, UPGRADE, UPGRADE.merge("adds" => [ [ "ganho", "Ganho", "outro", nil ] ]), learned) }
+  end
+
+  test "knows nothing of new rows from a look that leaves out the rest of the document, or where a line is" do
+    whole = THERE.merge("marked" => MARKED.map { it.merge("start" => 9, "row" => 5, "table" => 3, "table_end" => 40) }, "resumo" => { "comments" => 0, "suggestions" => false }, "unplaced" => 0, "suggested" => [], "struck" => [ "fim" ])
+    found = look([ whole ], UPGRADE)
+    doc = found[:report]["docs"].sole
+    assert_equal [ "ok", true, { "titulo" => [ 3, 5, 9, 40 ], "problema" => [ 3, 5, 9, 40 ] }, "unmarked" ], [ found[:status], doc["clear"], doc["grid"], doc["rows"]["ganho"] ]
+    assert_no_match(/Pedidos|fim/, found[:report].to_json)
+    assert_equal false, look([ whole.merge("marked" => [ whole["marked"][0], whole["marked"][1].merge("comments" => 1) ]) ], UPGRADE)[:report]["docs"].sole["clear"]
+    [ { "comments" => 1 }, { "suggestions" => true } ].each { |open| assert_equal false, look([ whole.merge("resumo" => whole["resumo"].merge(open)) ], UPGRADE)[:report]["docs"].sole["clear"], "on the name of a row" }
+
+    [ whole.except("suggested"), whole.merge("struck" => "fim"), whole.except("unplaced"), whole.except("resumo"), whole.merge("resumo" => { "comments" => 0 }), *%w[ start row table table_end ].map { |key| whole.merge("marked" => whole["marked"].map { it.except(key) }) } ].each do |short|
+      assert_equal [ "falhou", "ok" ], [ look([ short ], UPGRADE)[:status], look([ short ], SYNC)[:status] ]
+    end
   end
 
   test "hands over a suggestion in the suggest mode's one request, at the end, and never what it looks for" do

@@ -1,4 +1,4 @@
-<%# An opportunity's one-pager, in its folder: whose it is, the form that asks for one (what goes is read in its gate), what changed in its Resumo and which lines are his now, each with what he can do, the ones he left as they are, the suggestions left in it, and the way back of the one Brain made. %>
+<%# An opportunity's one-pager, in its folder: whose it is, the form that asks for one (what goes is read in its gate), what changed in its Resumo, the rows it lacks and which lines are his now, each with what he can do, the ones he left as they are, the suggestions left in it, and the way back of the one Brain made. %>
 <% if one_pager.offered? || one_pager.there? || one_pager.mine || one_pager.note %>
   <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-one-pager="<%= one_pager.unsure ? "unsure" : (one_pager.linked ? "linked" : one_pager.state) %>"
     data-controller="refocus" data-action="turbo:render@document->refocus#land">
@@ -15,6 +15,9 @@
     <% end %>
     <% if one_pager.syncing&.changes&.any? %>
       <p data-one-pager-changes><%= t("opportunity_drive.page.one_pager.changes", rows: one_pager.syncing.changes.map(&:first).to_sentence) %></p>
+    <% end %>
+    <% if one_pager.lacking.any? %>
+      <p data-one-pager-lacking><%= t("opportunity_drive.page.one_pager.lacking", rows: one_pager.lacking.to_sentence) %> <%= one_pager.barred || t("opportunity_drive.page.one_pager.lacking_offer") %></p>
     <% end %>
     <% if one_pager.apart.any? %>
       <div class="flex w-full flex-col gap-2" data-action="turbo:submit-start->refocus#expect">
@@ -70,6 +73,10 @@
           <% label, name = one_pager.syncing.changes.any? ? %w[ sync_page sync_page_one ] : %w[ read_page read_page_one ] %>
           <%= hotkey_button_to t(label, scope: "opportunity_drive.page.actions"), extension_command_path("opportunity_drive/page_sync"), key: ("u" if page.one?), method: :post, params: { code: one_pager.code },
             class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(name, scope: "opportunity_drive.page.actions", code: one_pager.code) }, data: { command: "drive-page-sync" } %>
+        <% end %>
+        <% if one_pager.adding %>
+          <%= hotkey_button_to t("opportunity_drive.page.actions.add_rows"), extension_command_path("opportunity_drive/page_add_rows"), key: ("l" if page.one?), method: :post, params: { code: one_pager.code },
+            class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.add_rows_one", code: one_pager.code) }, data: { command: "drive-page-add-rows" } %>
         <% end %>
         <% if one_pager.suggestible? %>
           <%= hotkey_link_to t("opportunity_drive.page.actions.suggest"), extension_command_form_path("opportunity_drive/page_suggest", code: one_pager.code), key: ("s" if page.one?),
