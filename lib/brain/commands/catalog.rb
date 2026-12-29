@@ -130,8 +130,7 @@ module Brain
 
           def controllers
             ApplicationController.descendants.select do |controller|
-              location = controller.name && Object.const_source_location(controller.name)&.first.to_s
-              location.start_with?(ROOT)
+              controller.name && Object.const_source_location(controller.name)&.first.to_s.start_with?(ROOT)
             end
           end
 

@@ -8,6 +8,13 @@ class CommandsCatalogTest < ActionDispatch::IntegrationTest
 
   READ = "token-leitura"
 
+  test "leaves out a controller with no name, which is nobody's page" do
+    unnamed = Class.new(TasksController)
+
+    assert_nil unnamed.name
+    assert_includes Brain::Commands::Catalog.declarations.map(&:name), "actions.open"
+  end
+
   test "matches the contract snapshot" do
     expected = Rails.root.join(Brain::Commands::Catalog::SNAPSHOT).read
     actual = "#{JSON.pretty_generate(Brain::Commands::Catalog.snapshot)}\n"
