@@ -3,7 +3,7 @@
     ask for the same things. It opens modal as the page loads (dialog_controller): Esc presses its visible Cancelar and ⌘↵
     (Ctrl+↵) its visible submit button, from a field too. An edit sends only what changed (U11, form_controller). %>
 <% back = form.back %>
-<%= render layout: "application/dialog", locals: { id: "form-dialog", title: form.title, back:, width: "scroll-pb-20 sm:max-w-2xl",
+<%= render layout: "application/dialog", locals: { id: "form-dialog", title: form.title, back:,
   data: { live_fresh_on_submit: true, form_dialog: form.name } } do %>
   <%= form_with url: form.url, method: form.method, scope: form.scope, class: "flex flex-col gap-3",
     data: { controller: "form", form_changed_only_value: form.changed_only, form_preview_url_value: form_preview_path(format: :json),
@@ -21,7 +21,7 @@
     </div>
 
     <%= render "application/dialog_actions", back:, submit: form.submit, command: "form-submit", data: { form_target: "submit" },
-      class: "sticky bottom-0 z-10 mt-0 bg-base-100 py-2" %>
+      class: class_names("mt-0", "after:hidden": form.aside) %>
   <% end %>
 
   <% if form.aside %>

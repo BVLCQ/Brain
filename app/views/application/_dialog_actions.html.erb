@@ -1,6 +1,7 @@
 <%# Cancelar (Esc) and the dialog's one action (⌘↵, or the key the owner's pick shows for it: `key` and its `key_label`),
-    as the prototype's dialogs end. `command` names the action for the keyboard sweep (data-command). %>
-<div class="modal-action flex-wrap items-center <%= local_assigns[:class] %>">
+    as the prototype's dialogs end. `command` names the action for the keyboard sweep (data-command). The row stays at the
+    foot of a dialog that scrolls, and the strip under it, the box's own padding, is covered too. %>
+<div class="modal-action sticky bottom-0 z-10 flex-wrap items-center bg-base-100 py-2 after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-base-100 <%= local_assigns[:class] %>">
   <%= link_to back, class: "btn btn-ghost", data: { dialog_target: "dismiss" }, aria: { keyshortcuts: "Escape" } do %>
     <%= t("dialogs.cancel") %> <kbd class="kbd kbd-xs text-2xs max-shell:hidden"><%= t("dialogs.esc") %></kbd>
   <% end %>

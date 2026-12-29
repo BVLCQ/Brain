@@ -41,6 +41,6 @@
   <% if difference.network_ends? %><p data-update-network><%= t("#{scope}.network_ends") %></p><% end %>
   <% if difference.key_going.any? %><p class="wrap-anywhere" data-update-key><%= t("#{scope}.key_going", hosts: difference.key_going.to_sentence) %></p><% end %>
   <% if offer.not_newer? %><p data-update-older><%= t("#{scope}.not_newer", had: offer.had_version, version: offer.facts["version"]) %></p><% end %>
-  <p class="text-muted" data-update-stays><%= t(offer.on? ? "#{scope}.stays_on" : "#{scope}.stays_off") %></p>
+  <p class="text-muted" data-update-stays><%= t(offer.on? ? (difference.known? ? "#{scope}.stays_on" : "#{scope}.comes_back") : "#{scope}.stays_off") %></p>
   <p class="text-muted"><%= t("#{scope}.no_way_back") %></p>
 </section>

@@ -2,12 +2,13 @@
     the page loads (dialog_controller): Esc presses its Cancelar and ⌘↵ (Ctrl+↵) its submit button, from a field too. A
     live refresh leaves it as the owner has it, open, with what he ticked or typed (data-live-keep, P2-14). Its backdrop
     is the light dim of `.modal-backdrop`, never a blur (U14). Configurações › Extensões' dialogs, a command's form
-    (forms/_dialog) and a gate's (gates/_dialog) are each one. %>
+    (forms/_dialog) and a gate's (gates/_dialog) are each one. A tall one scrolls under its presses, which stay in view at
+    its foot (dialog_actions), and what takes the focus stops above them (scroll-pb-20). %>
 <%= tag.dialog id:, class: "modal modal-bottom sm:modal-middle", aria: { labelledby: "#{id}-title" },
   data: { controller: "dialog", live_keep: true,
     action: "cancel->dialog#cancel keydown->dialog#settle pointerdown->dialog#settle input->dialog#settle keydown.meta+enter->dialog#submit keydown.ctrl+enter->dialog#submit turbo:before-cache@document->dialog#close",
     **local_assigns.fetch(:data, {}) } do %>
-  <div class="modal-box flex flex-col gap-3 <%= local_assigns[:width] || "sm:max-w-2xl" %>">
+  <div class="modal-box flex scroll-pb-20 flex-col gap-3 <%= local_assigns[:width] || "sm:max-w-2xl" %>">
     <div class="flex items-start gap-2">
       <h2 id="<%= id %>-title" class="min-w-0 flex-1 text-lg font-semibold break-words"><%= title %></h2>
       <%= link_to back, class: "btn btn-ghost btn-sm btn-circle", aria: { label: t("dialogs.close") } do %>

@@ -5,10 +5,10 @@ class Extension::Difference
   ASKS = %w[ reads hosts credential routines requires requires_capability pages ].freeze
 
   # A type of record, by the package's word for it, with how many of them he has. `change` is `new`, `gone` or `other`, and of an `other`:
-  # the fields it shows no more and the states it has no more, those that are of another form or came to be required, by their words, whether it goes back to an older version of them, and the letters of its codes before and after, when they are others.
-  # `stateless` is whether it has no states at all now, and `hidden` how many of his records have something written that nothing will show.
-  Type = Data.define(:name, :label, :change, :count, :hidden, :gone, :states, :stateless, :other, :older, :prefix) do
-    def initialize(hidden: 0, gone: [], states: [], stateless: false, other: [], older: false, prefix: nil, **) = super
+  # the fields it shows no more, the `cut` ones, which it may show in part, and the states it has no more, those that are of another form or came to be required, by their words, whether it goes back to an older version of them, and the letters of its codes before and after, when they are others.
+  # `stateless` is whether it has no states at all now, `pageless` whether the page it had is gone, and `hidden` how many of his records have something written that nothing will show whole.
+  Type = Data.define(:name, :label, :change, :count, :hidden, :gone, :cut, :pageless, :states, :stateless, :other, :older, :prefix) do
+    def initialize(hidden: 0, gone: [], cut: [], pageless: false, states: [], stateless: false, other: [], older: false, prefix: nil, **) = super
   end
 
   # What agents may do with the records of a type that no agent could before: make one, read them, write in `fields`, and take one from a state to another,
@@ -20,7 +20,7 @@ class Extension::Difference
   def self.forms_of(package)
     package.types.to_h do |type|
       fields = type.fields.to_h { |name, field| [ name, { "label" => type.texts.dig("fields", name), "required" => field.required, "form" => Digest::SHA256.hexdigest([ field.type, field.required, field.property, field.to ].to_json) } ] }
-      [ type.name, { "label" => type.label, "version" => type.schema_version, "prefix" => type.prefix, "fields" => fields, "seen" => (package.screens.shows if package.screens&.type == type).to_a, "states" => type.moves&.states.to_a.to_h { [ it, type.state_label(it) ] },
+      [ type.name, { "label" => type.label, "version" => type.schema_version, "prefix" => type.prefix, "fields" => fields, "draws" => (package.screens.draws if package.screens&.type == type).to_a, "states" => type.moves&.states.to_a.to_h { [ it, type.state_label(it) ] },
         "his" => ways_of(type.moves&.all.to_a.select(&:his?)), "agents" => agents_of(type, package.commands.select { it.type == type }) } ]
     end
   end
@@ -84,13 +84,17 @@ class Extension::Difference
       return Type.new(name:, label: is["label"], change: "new", count: count_of(name)) if was.nil?
       return gone_type(name, was["label"]) if is.nil?
 
-      # A field its page showed and shows no more is as gone as one it does not have.
-      gone = was["fields"].slice(*(was["fields"].keys - is["fields"].keys), *(was["seen"] - is["seen"] if is["seen"]))
+      dropped = was["fields"].keys - is["fields"].keys
+      # A field its page draws less of than it did hides something, wherever else it still is; an offer read by a Brain before this one says nothing of its page.
+      less = is["draws"] ? was["draws"].each_with_index.flat_map { |drawn, place| drawn - is["draws"][place].to_a }.uniq - dropped : []
+      cut, unseen = less.partition { is["draws"].last.to_a.include?(it) }
+      pageless = was["draws"].any? && is["draws"] == []
       other = is["fields"].reject { |field, now| was["fields"][field] ? was["fields"][field]["form"] == now["form"] : !now["required"] }.values.pluck("label")
       states = was["states"].except(*is["states"].keys).values
       older = is["version"] < was["version"]
       prefix = [ was["prefix"], is["prefix"] ] if was["prefix"] != is["prefix"]
-      changed_type(name, is, gone: gone.keys, words: gone.values.pluck("label"), states:, other:, older:, prefix:)
+      gone, cut = [ dropped + (pageless ? [] : unseen), cut ].map { |names| was["fields"].slice(*names).values.pluck("label") }
+      changed_type(name, is, hides: dropped + less, gone:, cut:, pageless:, states:, other:, older:, prefix:)
     end
 
     # With nothing to compare with, what the records themselves say: what is written in them that the new version does not have, by the names it was written with.
@@ -100,17 +104,17 @@ class Extension::Difference
       own = records.where(record_type: name)
       fields, states, version = Extension.uncached { [ own.joins(", json_each(extension_records.document)").distinct.pluck(Arel.sql("json_each.key")), own.distinct.pluck(:state).compact, own.maximum(:schema_version) ] }
       gone = fields.sort - is["fields"].keys - [ ExtensionRecord::READ ]
-      changed_type(name, is, gone:, words: gone, states: states.sort - is["states"].keys, older: is["version"] < version)
+      changed_type(name, is, hides: gone, gone:, states: states.sort - is["states"].keys, older: is["version"] < version)
     end
 
     def gone_type(name, label) = count_of(name).then { |count| Type.new(name:, label:, change: "gone", count:, hidden: count) }
 
-    # `gone` are the names of the fields, and `words` what they are called.
-    def changed_type(name, is, gone:, words:, states:, older:, other: [], prefix: nil)
-      return unless older || prefix || [ gone, other, states ].any?(&:any?)
+    # `hides` are the fields by name, and `gone` and `cut` what those are called.
+    def changed_type(name, is, hides:, gone:, states:, older:, cut: [], pageless: false, other: [], prefix: nil)
+      return unless older || prefix || [ hides, other, states ].any?(&:any?)
 
       stateless = states.any? && is["states"].empty?
-      Type.new(name:, label: is["label"], change: "other", count: count_of(name), hidden: hidden_in(name, gone, stateless), gone: words, states:, stateless:, other:, older:, prefix:)
+      Type.new(name:, label: is["label"], change: "other", count: count_of(name), hidden: hidden_in(name, hides, stateless), gone:, cut:, pageless:, states:, stateless:, other:, older:, prefix:)
     end
 
     def hidden_in(name, fields, stateless)

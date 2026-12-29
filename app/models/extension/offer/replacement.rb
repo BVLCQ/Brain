@@ -3,6 +3,8 @@
 # row, its event, both folders and what is loaded change together, or go back together.
 class Extension::Offer::Replacement < Extension::Offer::Installation
   def update? = true
+  # Whether the one he had was on by his switch and not loaded, so it works again only now.
+  def comes_back? = @comes_back || false
 
   private
     def refuse_installed = (refuse :offer_moved unless @offer.update?)
@@ -24,6 +26,7 @@ class Extension::Offer::Replacement < Extension::Offer::Installation
       refuse :install_digest unless Declarative::Package.digest_of(texts) == digest
 
       before, had = registry, row.content_digest
+      @comes_back = row.enabled && !@offer.difference.known?
       Extension::Shelf.beside(@name, texts) do |folder|
         package, placed = told(judged(folder)), nil
         row.update_to(package, **pin) do |event|

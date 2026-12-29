@@ -37,12 +37,12 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
     def takes_records? = params[:take_records] == "1"
     def back = settings_extension_store_path
 
-    # One that is on stays on. What it asks for beyond what he had accepted has the dialog that shows it, at once.
+    # One that is on stays on, or works again when it had not loaded. What it asks for beyond what he had accepted has the dialog that shows it, at once.
     def updated(name, activation)
       if activation.asks_again?
-        redirect_to new_settings_extension_activation_path(name, return_to: back), status: :see_other, notice: said(:updated_asks, name)
+        redirect_to new_settings_extension_activation_path(name, return_to: back), status: :see_other, notice: said(@installation.comes_back? ? :restored_asks : :updated_asks, name)
       else
-        go_back(activation.on? ? :updated_on : :updated_off, name)
+        go_back(if !activation.on? then :updated_off elsif @installation.comes_back? then :restored_on else :updated_on end, name)
       end
     end
 

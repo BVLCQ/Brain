@@ -1,5 +1,5 @@
 # What P7-06g's scenarios start from, in a development checkout with the bakery's demo: two packages installed from a folder, on and with records, and
-# the next version of each written there. The one of `fornadas_demo` has a type and a field no more. `balcao_demo` has a file of somebody's beside its own, so
+# the next version of each written there. The one of `fornadas_demo` has a type and a field no more, and another only on the list, which cuts it. `balcao_demo` has a file of somebody's beside its own, so
 # the start leaves it out and nobody can say what its next version changes. Run it with the server stopped, by `bin/rails runner`.
 abort "only in development" unless Rails.env.development?
 
@@ -27,9 +27,9 @@ def install(name, records)
 end
 
 name, text, number = { "type" => "text", "required" => true, "max" => 80 }, { "type" => "text" }, { "type" => "integer", "min" => 0, "max" => 500 }
-words = { "fornada" => "Fornada", "sobra" => "Sobra", "pao" => "Pão", "quantos" => "Quantos", "recado" => "Recado", "produto" => "Produto", "sobrou" => "Sobrou", "reserva" => "Reserva", "cliente" => "Cliente" }
-page = { "list" => { "record" => "fornada" }, "detail" => {} }
-baking = { title: "Caderno de fornadas", summary: "Anota o que saiu do forno e o que sobrou.", words:, screens: page }
+words = { "fornada" => "Fornada", "sobra" => "Sobra", "pao" => "Pão", "quantos" => "Quantos", "recado" => "Recado", "saiu" => "Como saiu", "produto" => "Produto", "sobrou" => "Sobrou", "reserva" => "Reserva", "cliente" => "Cliente" }
+page = ->(detail) { { "list" => { "record" => "fornada", "texts" => [ "saiu" ] }, "detail" => detail } }
+baking = { title: "Caderno de fornadas", summary: "Anota o que saiu do forno e o que sobrou.", words: }
 counter = { title: "Encomendas do balcão", summary: "Anota o que pediram no balcão.", words: }
 
 # What a run before left: `demo:reset` forgets the extensions and the export, and leaves their files, which Brain would not write over.
@@ -40,14 +40,14 @@ end
 Export::Folder.default.path.glob("brain-records-{fornadas,balcao}_demo.{html,md}").each(&:delete)
 
 Current.set(presence: "owner", via: "ui") do
-  write_package "fornadas_demo", version: "1.0.0", records: { "fornada" => [ "FOR", { "pao" => name, "quantos" => number, "recado" => text } ], "sobra" => [ "SOB", { "produto" => name, "sobrou" => number } ] }, **baking
-  install "fornadas_demo", [ [ "fornada", { "pao" => "Pão francês", "quantos" => 120, "recado" => "Forno 2 esquentou demais" } ], [ "fornada", { "pao" => "Broa de milho", "quantos" => 40 } ],
+  write_package "fornadas_demo", version: "1.0.0", records: { "fornada" => [ "FOR", { "pao" => name, "quantos" => number, "recado" => text, "saiu" => text } ], "sobra" => [ "SOB", { "produto" => name, "sobrou" => number } ] }, screens: page.({}), **baking
+  install "fornadas_demo", [ [ "fornada", { "pao" => "Pão francês", "quantos" => 120, "recado" => "Forno 2 esquentou demais", "saiu" => "Dourou por igual, com a casca fina. As da prateleira de cima passaram do ponto, e as de baixo pediram mais dois minutos de forno." } ], [ "fornada", { "pao" => "Broa de milho", "quantos" => 40 } ],
     [ "sobra", { "produto" => "Pão de queijo", "sobrou" => 6 } ], [ "sobra", { "produto" => "Sonho", "sobrou" => 2 } ] ]
   write_package "balcao_demo", version: "1.0.0", records: { "reserva" => [ "RES", { "cliente" => name, "recado" => text } ] }, **counter
   install "balcao_demo", [ [ "reserva", { "cliente" => "Pousada da serra", "recado" => "Entregar antes das 7h" } ] ]
 end
 Brain::Extensions::Declarative.root.join("balcao_demo/anotacoes.txt").write("ligar para o contador")
 
-write_package "fornadas_demo", version: "2.0.0", records: { "fornada" => [ "FOR", { "pao" => name, "quantos" => number } ] }, **baking
+write_package "fornadas_demo", version: "2.0.0", records: { "fornada" => [ "FOR", { "pao" => name, "quantos" => number, "saiu" => text } ] }, screens: page.({ "fields" => %w[ pao quantos ] }), **baking
 write_package "balcao_demo", version: "2.0.0", records: { "reserva" => [ "RES", { "cliente" => name } ] }, **counter
 puts "fornadas_demo and balcao_demo 1.0.0 are installed, and 2.0.0 of each is in #{FOLDER}; exports go to #{Export::Folder.default.path}"

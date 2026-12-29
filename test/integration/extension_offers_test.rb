@@ -351,6 +351,55 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "says what its page will show in part, or that it has no page any more, and not that each field goes" do
+    folder = his { write_screens }
+    in_store do
+      read(folder)
+      follow_redirect!
+      press
+      turn_on_package
+      acting_as(:owner) { add_order({ "recado" => "sem sal", "pago" => false }) }
+      own = "“Pedido”, de que você tem 1 registro."
+      { SCREENS.slice("board").merge("detail" => { "fields" => %w[ cliente paes entrega canal tarefa ] }) =>
+          "#{own} Deixa de mostrar “Total”, e o que está escrito ali fica guardado. Deixa de mostrar por inteiro “Recado” e “Pago”: pode aparecer só uma parte, ou nada, e o que está escrito ali fica guardado.",
+        {} => "#{own} Esta versão não tem mais uma página para eles." }.each do |screens, words|
+        his { write_screens(screens:, commands: COMMANDS, manifest: { "version" => "2.0.0" }) }
+        post OFFERS, params: { newer: "pedidos_demo" }
+        follow_redirect!
+        assert_select "[data-update-records] li", { count: 1, text: words }
+        assert_select "[data-records-export=update]", 1
+      end
+      his { write_screens(records: records_with(fields: { "recado" => nil }), screens: {}, commands: COMMANDS, manifest: { "version" => "2.0.0" }) }
+      post OFFERS, params: { newer: "pedidos_demo" }
+      follow_redirect!
+      assert_select "[data-update-records] li", text: "#{own} Esta versão não tem mais uma página para eles. Deixa de mostrar “Recado”, e o que está escrito ali fica guardado."
+    end
+  end
+
+  # What he had did not load, so it is off for now though he left it on.
+  { "on" => [ true, [], "Ela está parada agora, porque o Brain não conseguiu carregá-la, mas você a deixou ligada: com esta versão ela volta a funcionar, ligada.", "“Demo pedidos_demo” atualizada. Ela voltou a funcionar, ligada, como você a deixou." ],
+    "on, and it asks more" => [ true, %w[ tasks ], "Ela está parada agora, porque o Brain não conseguiu carregá-la, mas você a deixou ligada: com esta versão ela volta a funcionar, ligada.", "“Demo pedidos_demo” atualizada. Ela voltou a funcionar, ligada, como você a deixou. Falta você ler o que ela pede a mais." ],
+    "off" => [ false, [], "Ela continua desligada.", "“Demo pedidos_demo” atualizada. Ela continua desligada." ] }.each do |switch, (left_on, reads, stays, notice)|
+    test "an update of one that did not load says that it works again as he left it: #{switch}" do
+      folder = his { write_records }
+      in_store do
+        read(folder)
+        follow_redirect!
+        press
+        left_on ? turn_on_package : acting_as(:owner) { Extension.find_by!(name: "pedidos_demo").turn_off }
+        Brain::Extensions.registry.forget("pedidos_demo")
+        his { write_records(manifest: { "version" => "2.0.0", "reads" => reads }) }
+        post OFFERS, params: { newer: "pedidos_demo" }
+        follow_redirect!
+        assert_select "[data-update-stays]", text: /\A#{Regexp.escape(stays)}/
+        assert_select "[data-update-stays]", text: /continua ligada/, count: 0
+        press
+        assert_equal notice, flash[:notice]
+        assert_equal left_on, Brain::Extensions.on?("pedidos_demo")
+      end
+    end
+  end
+
   # Each way one comes in and is updated: how he has the first version, how the next one gets there, and what his press asks.
   { "the store" => [ ->(write) { admit(&write) && (Extension.exists?(name: "pedidos_demo") || install(@index["pedidos_demo"])) }, { newer: "pedidos_demo" }, LIST_PAGE ],
     "his folder" => [ ->(write) { his(&write).then { read(it) unless Extension.exists?(name: "pedidos_demo") } }, { newer: "pedidos_demo" }, LIST_PAGE ],

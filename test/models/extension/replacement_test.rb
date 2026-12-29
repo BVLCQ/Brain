@@ -148,18 +148,21 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
     in_store do
       press(take(folder))
       turn_on_package
-      acting_as(:owner) { 2.times { add_order({ "recado" => "sem sal", "canal" => "balcao" }) } && add_order }
+      acting_as(:owner) { 2.times { add_order({ "recado" => "sem sal, " * 27, "canal" => "balcao" }) } && add_order({ "pago" => false }) }
       stateless = { records: { "pedido" => RECORDS["pedido"].except("states", "moves").merge("computed" => RECORDS["pedido"]["computed"].except("atrasado")) }, screens: { "list" => { "record" => "pedido" }, "detail" => {} }, commands: COMMANDS.slice("create", "revise") }
       { "nothing of them" => [ changed.(), nil ],
         "a type with none of his goes" => [ pages.merge(records: records_with), [ "nota", 0 ] ],
         "a type goes" => [ { records: note, commands: {}, screens: {} }, [ "pedido", 3 ] ],
-        "a field goes" => [ changed.(fields: { "recado" => nil }).merge(screens: detail.("canal").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
-        "a field is called something else" => [ changed.(fields: { "recado" => nil, "bilhete" => { "type" => "text" } }).merge(screens: detail.("canal", "bilhete").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
+        "a field goes" => [ changed.(fields: { "recado" => nil }).merge(screens: detail.("canal", "pago").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
+        "a field is called something else" => [ changed.(fields: { "recado" => nil, "bilhete" => { "type" => "text" } }).merge(screens: detail.("canal", "pago", "bilhete").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
         "a field he never filled goes" => [ changed.(fields: { "paes" => nil }).merge(screens: detail.("cliente", "recado", "total", "entrega", "canal", "tarefa", "pago")), [ "pedido", 0 ] ],
         "a field is of another kind" => [ changed.(fields: { "recado" => { "type" => "integer", "min" => 0, "max" => 9 } }), [ "pedido", 0 ] ],
         "a state goes" => [ changed.(states: %w[ recebido producao pronto ], moves: RECORDS["pedido"]["moves"].except("entregar"), computed: nil).merge(screens: { "board" => { "record" => "pedido" }, "detail" => {} }, commands: COMMANDS.except("entregar")), [ "pedido", 0 ] ],
         "it has no states any more" => [ stateless, [ "pedido", 3 ] ],
         "its page shows a field no more" => [ changed.().merge(screens: detail.("cliente", "paes", "total", "pago", "entrega", "canal", "tarefa").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
+        "a long text is on the board's card alone, which cuts it" => [ changed.().merge(screens: detail.("cliente", "paes", "total", "pago", "entrega", "canal", "tarefa")), [ "pedido", 2 ] ],
+        "a no is among the chips alone, which say only a yes" => [ changed.().merge(screens: detail.("cliente", "recado", "paes", "total", "entrega", "canal", "tarefa")), [ "pedido", 1 ] ],
+        "a text came to be the day of the timeline, which draws only a day" => [ changed.(fields: { "recado" => { "type" => "date" } }).merge(screens: detail.("cliente", "paes", "total", "pago", "entrega", "canal", "tarefa").except("board").merge("timeline" => { "record" => "pedido", "date" => "recado" })), [ "pedido", 2 ] ],
         "its page is of another type" => [ changed.().merge(screens: { "list" => { "record" => "nota" }, "detail" => {} }), [ "pedido", 3 ] ],
         "it has no page any more" => [ changed.().merge(screens: {}), [ "pedido", 3 ] ] }.each do |what, (package, hidden)|
         his { write_records(**package, manifest: { "version" => "2.0.0" }) }
@@ -169,12 +172,41 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
         assert_empty difference.types, what if hidden.nil?
       end
 
+      his { write_records(**changed.().merge(screens: detail.("cliente")), manifest: { "version" => "2.0.0" }) }
+      assert_equal [ %w[ Paes Total Tarefa ], %w[ Recado Pago Entrega Canal ], false ], newer.difference.types.sole.then { [ it.gone, it.cut, it.pageless ] }, "on no screen, and on one that may draw part of it"
+      press(newer)
+      { "a card goes on cutting what it cut" => [ changed.().merge(screens: detail.("cliente")), nil ],
+        "the record's page has it whole again" => [ pages.merge(changed.()), nil ],
+        "a text of the card came to be the day of the timeline" => [ changed.(fields: { "recado" => { "type" => "date" } }).merge(screens: detail.("cliente").except("board").merge("timeline" => { "record" => "pedido", "date" => "recado" })), [ %w[ Recado ], true ] ] }.each do |what, (package, hidden)|
+        his { write_records(**package, manifest: { "version" => "2.5.0" }) }
+        assert_equal hidden, newer.difference.types.sole.then { [ it.cut, it.hidden.positive? ] }, what if hidden
+        assert_equal !hidden.nil?, newer.difference.hides?, what
+      end
+
       acting_as(:owner) { mine.turn_off }
       his { write_records(records: note, commands: {}, screens: {}, manifest: { "version" => "2.0.0" }) }
       assert newer.difference.hides?, "off"
       press(newer)
       his { write_records(records: note, commands: {}, screens: {}, manifest: { "version" => "3.0.0" }) }
       assert_not newer.difference.hides?, "what went with the version before does not go again"
+    end
+  end
+
+  test "his press is refused when he wrote, after he read the dialog, in a field that the new version hides" do
+    folder = his { write_records }
+    in_store do
+      press(take(folder))
+      turn_on_package
+      order = acting_as(:owner) { add_order }
+      his { write_records(records: records_with(fields: { "recado" => nil }), manifest: { "version" => "2.0.0" }) }
+      offer = newer
+      shown = offer.shown
+      assert_not offer.difference.hides?, "the dialog offered no export"
+
+      acting_as(:owner) { Brain::Extensions.run("pedidos_demo.revise") { order.reload.revise({ "recado" => "sem sal" }) } }
+      assert_equal :offer_moved, refused { in_person { offer.installation(shown:).call } }.reason
+      assert_equal "1.0.0", mine.version
+      assert offer.difference.hides?
     end
   end
 

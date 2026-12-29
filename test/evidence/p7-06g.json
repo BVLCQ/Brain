@@ -1,6 +1,6 @@
 {
   "name": "P7-06g",
-  "description": "Updating an extension on Instaladas to a version that has a type of record and a field no more: the dialog that says how many of his records no screen will show, with their export marked; the notice that names the file; and the dialog of one that is not loaded, which says what his own records show and offers the same export.",
+  "description": "Updating an extension on Instaladas to a version that has a type of record and a field no more: the dialog that says how many of his records no screen will show, with their export marked; the notice that names the file; and the dialog of one that is not loaded, which says what his own records show and offers the same export and that it works again.",
   "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset, then bin/rails runner test/evidence/P7-06g-seed.rb. It writes two packages of the bakery in /tmp/forno-demo, installs them from there with records, and leaves their next versions in that folder. Then start the server. The scenario updates one, so run both again before the other one. No Git address and no catalog is read.",
   "viewports": ["desktop"],
   "themes": ["light"],
@@ -10,6 +10,7 @@
     {"click": "article[data-extension=fornadas_demo] [data-command=extension-update]"},
     {"wait_for": "dialog#extension-offer[open] [data-records-export=update]"},
     {"expect_text": "nenhuma tela os mostra"},
+    {"expect_text": "Deixa de mostrar por inteiro"},
     {"screenshot": "p7-06g-dialogo"},
     {"wait_for": "dialog#extension-offer #export-records:checked"},
     {"click": "dialog#extension-offer [data-command=store-confirm]"},
@@ -19,7 +20,10 @@
     {"goto": "/configuracoes/extensoes#extension-balcao_demo"},
     {"click": "article[data-extension=balcao_demo] [data-command=extension-update]"},
     {"wait_for": "dialog#extension-offer[open] [data-update-unknown]"},
-    {"expect_text": "Deixa de mostrar"},
-    {"screenshot": "p7-06g-sem-carregar"}
+    {"expect_text": "com esta versão ela volta a funcionar, ligada"},
+    {"screenshot": "p7-06g-sem-carregar"},
+    {"click": "dialog#extension-offer [data-command=store-confirm]"},
+    {"wait_for": "#toasts:has-text('Ela voltou a funcionar, ligada')"},
+    {"screenshot": "p7-06g-voltou"}
   ]
 }

@@ -65,8 +65,11 @@ module Brain
         # The moves of the type, by the state each goes from: in the package's own order, so each has the same key everywhere.
         def moves = own.select(&:move)
 
-        # The fields of a record that these screens show, somewhere.
-        def shows = [ type.title, beside, *texts, *chips, *(order if timeline?), *fields ].compact & type.fields.keys
+        # The fields of a record by how much of what is written in them these screens draw, each list with those before it: whole, on the record's
+        # page; cut when it is long; that, but for a no; and a day alone.
+        def draws
+          [ [ type.title, *fields ], [ beside ], [ *texts, *chips ], [ (order if timeline?) ] ].each_with_object([]) { |drawn, lists| lists << ([ *lists.last, *drawn ] & type.fields.keys) }
+        end
 
         # `address` is the page's own; its commands stay under the package's name.
         def register(points, address: type.extension)

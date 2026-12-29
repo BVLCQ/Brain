@@ -89,6 +89,38 @@ module OffersInBrowser
       assert_selector "article[data-extension=pedidos_demo] [data-extension-state=on]"
       assert_empty Extension.find_by!(name: "pedidos_demo").reads_to_accept
     end
+
+    test "keeps the presses of a tall dialog in view, over no field he is at and not over its last line" do
+      folder = his { write_records }
+      in_person { Extension::Offer.take(folder.to_s).then { it.installation(shown: it.shown).call } }
+      turn_on_package
+      acting_as(:owner) { add_order({ "recado" => "sem sal" }) }
+      his { write_records(records: { "fornada" => { **PackageFixtures::RECORDS["pedido"], "prefix" => "FOR" } }, commands: { "create" => { "act" => "create", "record" => "fornada" } }, manifest: { "version" => "2.0.0", "reads" => %w[ transcripts tasks people ] }) }
+      visit settings_extensions_path
+      within("article[data-extension=pedidos_demo]") { click_on "Ler de novo a pasta de “Demo pedidos_demo”, para atualizar" }
+      assert_selector "dialog#extension-offer[open] #export-records"
+      measured = evaluate_async_script(<<~JS)
+        const done = arguments[0]
+        Promise.all(document.querySelector("#extension-offer").getAnimations({ subtree: true }).map(it => it.finished)).then(() => {
+          const box = document.querySelector("#extension-offer .modal-box"), edge = (selector, side) => box.querySelector(selector).getBoundingClientRect()[side]
+          const row = () => edge(".modal-action", "top"), seen = () => [ edge("[data-command=store-confirm]", "bottom") - innerHeight, box.getBoundingClientRect().bottom - innerHeight ]
+          box.scrollTop = 0
+          const first = seen(), foot = box.getBoundingClientRect(), under = document.elementFromPoint(foot.left + 40, foot.bottom - 6).closest(".modal-action") !== null
+          box.querySelector("#export-records").blur()
+          box.scrollTop += edge("#export-records", "bottom") - edge("[data-command=store-confirm]", "bottom")
+          box.querySelector("#export-records").focus()
+          const field = edge("#export-records", "bottom") - row()
+          box.scrollTop = box.scrollHeight
+          done({ tall: box.scrollHeight - box.clientHeight, first, under, field, last: edge("[data-records-export]", "bottom") - row(), end: seen() })
+        })
+      JS
+      assert_operator measured["tall"], :>, 40, "it scrolls"
+      assert_operator measured["first"].max, :<=, 0, "Atualizar is on the screen before he scrolls"
+      assert measured["under"], "and nothing is read below them"
+      assert_operator measured["field"], :<=, 0, "the box he is at is over the row"
+      assert_operator measured["last"], :<=, 0, "and so is the last line, at the end"
+      assert_operator measured["end"].max, :<=, 0
+    end
   end
 
   private
