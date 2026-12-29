@@ -12,6 +12,9 @@ module DeclarativePagesHelper
   # the title it was typed with; and so may a reading whose type is none any more.
   def package_title(card, text = card.title) = card.type.snapshot && card.reading ? tag.bdi(text) : theirs(text)
 
+  # Whether a value is somebody's words on a record whose numbers are Brain's, which is said beside it, as its file says it.
+  def package_beside_brains?(card, shown) = card.reading.present? && shown.value.is_a?(WORDS) && card.type.fields[shown.name]&.type == "text" && shown.name != card.type.snapshot&.title
+
   # The form of a package's command, to be drawn on its page.
   def package_form(command)
     served = ExtensionCommand.new(Brain::Extensions.registry.command(command.key))

@@ -17,7 +17,10 @@
   <% card.fields.each do |shown| %>
     <div class="min-w-0">
       <dt class="text-xs text-muted"><%= package_word(shown.label) %></dt>
-      <dd><%= package_field(shown) %></dd>
+      <dd>
+        <%= package_field(shown) %>
+        <% if package_beside_brains?(card, shown) %><p class="text-xs text-muted" data-not-brains><%= t("extension_snapshots.not_brains") %></p><% end %>
+      </dd>
     </div>
   <% end %>
 </dl>

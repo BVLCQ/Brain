@@ -26,9 +26,14 @@ class Narrative < ApplicationRecord
       end
     end
 
-    # The newest of a kind, of those dated `on` some days when it says which.
+    # The newest of a kind. Of those dated `on` some days it is the last written, whichever of the days it is dated: a correction may well be
+    # dated the first of them.
     def latest(kind, on: nil)
-      where({ kind:, written_on: on }.compact).order(written_on: :desc, id: :desc).first
+      if on
+        where(kind:, written_on: on).order(id: :desc).first
+      else
+        where(kind:).order(written_on: :desc, id: :desc).first
+      end
     end
 
     private

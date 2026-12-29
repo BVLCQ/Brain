@@ -77,17 +77,16 @@ class NarrativeTest < ActiveSupport::TestCase
     assert_equal newer, Narrative.latest("brief")
   end
 
-  test "reads the latest of some days, their first and their last among them" do
+  test "reads the last written of some days, their first and their last among them, whatever day of them it is dated" do
     days = Date.new(2026, 12, 7)..Date.new(2026, 12, 13)
     write = ->(body, date) { acting_as(:agent) { Narrative.write(kind: "week", body:, occurred_on: Date.parse(date), prov: "observado") } }
 
     assert_nil Narrative.latest("week", on: days), "the one there is, is of the Monday after"
     monday = write.("Segunda", "2026-12-07")
     assert_equal monday, Narrative.latest("week", on: days)
-    sunday = write.("Domingo", "2026-12-13")
-    write.("Antes", "2026-12-06")
-    write.("Terça", "2026-12-08")
-    assert_equal sunday, Narrative.latest("week", on: days), "by its day, and not by when it was written"
-    assert_equal write.("Domingo, de novo", "2026-12-13"), Narrative.latest("week", on: days)
+    assert_equal write.("Domingo", "2026-12-13"), Narrative.latest("week", on: days)
+    corrected = write.("Segunda, corrigida", "2026-12-07")
+    [ "2026-12-06", "2026-12-14" ].each { write.("De fora", it) }
+    assert_equal corrected, Narrative.latest("week", on: days)
   end
 end

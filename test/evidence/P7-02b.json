@@ -1,6 +1,6 @@
 {
   "name": "p7-02b-relatorios",
-  "description": "Relatórios (the owner's pick E of `relatorios`): the week's report with what an agent wrote of the week, said as the agent's and before Brain's numbers; and a period, asked with its two days, refused when they are the wrong way round, then made.",
+  "description": "Relatórios (the owner's pick E of `relatorios`): the week's report with what an agent wrote of the week, said as the agent's and before Brain's numbers; the comment on it, with the same said beside it; and a period, asked with its two days, refused when they are the wrong way round, then made.",
   "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset, then the extension on, as his press on Ligar does, and the week's text, as his agent writes it: bin/rails runner 'Current.set(presence: \"owner\") { Extension.turn_on(\"reports\") }; Current.set(presence: \"agent\", actor_name: \"claude-code\") { Narrative.write(kind: \"week\", prov: \"observado\", body: \"## O radar\\n- PROJ-1 anda; falta o orçamento da reforma, com o Caio-demo (TASK-0008)\\n- PROJ-2 espera o cardápio\\n\\n## Próximos 14 dias\\n- TASK-0011: pedir três orçamentos de exaustão\\n\\n## O foco\\n- Fechar o cardápio com a Marina-demo antes da reforma\") }'. Then start the server. Before a second capture, the same again.",
   "viewports": [
     "desktop"
@@ -19,6 +19,13 @@
     {"expect_text": "Não foi calculado pelo Brain."},
     {"expect_text": "Os números e as listas são do Brain"},
     {"screenshot": "p7-02b-semana-com-texto"},
+    {"click": "[data-record=REL-0001] [data-command=package-edit]"},
+    {"wait_for": "dialog[open] textarea"},
+    {"fill": "dialog[open] textarea", "value": "A reforma atrasou dois dias por causa da exaustão, e o cardápio andou bem."},
+    {"click": "dialog[open] button[type=submit]"},
+    {"wait_for": "[data-record=REL-0001] [data-not-brains]"},
+    {"expect_text": "Escrito por uma pessoa ou por um agente, e não calculado pelo Brain."},
+    {"screenshot": "p7-02b-semana-com-comentario"},
     {"select": "[data-field=tipo] select", "value": "periodo"},
     {"wait_for": "[data-field=de] input"},
     {"wait_for": "[data-field=ate] input"},

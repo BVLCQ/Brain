@@ -1,10 +1,10 @@
 require "test_helper"
-require "support/package_fixtures"
+require "support/reading_package"
 
 # Who turns a package on, and when one is on (P7-01b, ADR-0030 items 5, 6 and 8): one that brings a skill, a text his agents
 # follow, only by the owner himself, who was shown it as it is now; and one whose package is not loaded, never.
 class Extension::PackagesTest < ActiveSupport::TestCase
-  include PackageFixtures
+  include ReadingPackage
 
   test "turns a package with a skill on only by the owner in person, with what he was shown, and one without by any voice present" do
     write_package
@@ -45,15 +45,29 @@ class Extension::PackagesTest < ActiveSupport::TestCase
   end
 
   test "says first, by itself, that a package reads what is most his, and never turns that one on straight from its switch" do
-    write_package("vitrine_demo", skill: nil, manifest: { "reads" => %w[ tasks originals transcripts memory.read ] })
+    write_package("vitrine_demo", skill: nil, manifest: { "reads" => %w[ tasks originals transcripts memory.read narratives ] })
     write_package("balcao_demo", skill: nil, manifest: { "reads" => %w[ tasks shifts ] })
 
     with_packages do
       activation = Extension::Activation.new("vitrine_demo")
       assert_equal [ false, true ], [ activation.immediate?, Extension::Activation.new("balcao_demo").immediate? ]
-      assert_equal [ "Atenção, lê o que é mais seu: os documentos originais, as transcrições das reuniões e a memória", "Lê tarefas" ], activation.permissions
+      assert_equal [ "Atenção, lê o que é mais seu: os documentos originais, as transcrições das reuniões, a memória e os resumos que os agentes escrevem", "Lê tarefas" ], activation.permissions
       assert_equal [ "Lê tarefas e os turnos" ], Extension::Activation.new("balcao_demo").permissions
       assert_nil Extension::Permissions.new([ Brain::Extensions.registry.manifest("focus") ]).sensitive
+    end
+  end
+
+  test "says the records of an extension that hold what agents wrote as it says what is most his, and those of another as the rest" do
+    write_package("vitrine_demo", skill: nil, manifest: { "requires" => { "reports" => ">=1.0" }, "reads" => %w[ tasks reports.report ] })
+    write_reading("fichas_demo")
+    write_package("balcao_demo", skill: nil, manifest: { "requires" => { "fichas_demo" => ">=1.0" }, "reads" => %w[ fichas_demo.ficha ] })
+
+    with_packages do
+      turn_on "reports", "fichas_demo"
+      activation = Extension::Activation.new("vitrine_demo")
+      assert_equal [ "Atenção, lê o que é mais seu: os registros de Relatórios", "Lê tarefas" ], activation.permissions
+      assert_equal [ false, true ], [ activation.immediate?, Extension::Activation.new("balcao_demo").immediate? ]
+      assert_equal [ true, false, false ], %w[ reports.report reports.outro fichas_demo.ficha ].map { Extension::Permissions.sensitive?(it) }
     end
   end
 

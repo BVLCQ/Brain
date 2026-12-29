@@ -76,17 +76,17 @@ class ExtensionRecord < ApplicationRecord
     # went away later is no reason to refuse another change.
     def refuse_unfit(verb, type, document, only: type.fields.keys)
       if (key, field, words = type.problem_in(document))
-        raise refusal(verb, key, field:, name: field, **words)
+        raise refusal(verb, key, field:, name: type.field_label(field), **words)
       end
 
       type.people.select { document.key?(it.name) && only.include?(it.name) }.each do |field|
-        raise refusal(verb, :person_missing, field: field.name, name: field.name, value: document[field.name]) unless Person.exists?(slug: document[field.name])
+        raise refusal(verb, :person_missing, field: field.name, name: type.field_label(field.name), value: document[field.name]) unless Person.exists?(slug: document[field.name])
       end
       links = type.links.select { document.key?(it.name) }
-      links.each { |link| raise refusal(verb, :field_link, field: link.name, name: link.name, **link.bounds) unless Codes.split(document[link.name])&.first == link.to }
+      links.each { |link| raise refusal(verb, :field_link, field: link.name, name: type.field_label(link.name), **link.bounds) unless Codes.split(document[link.name])&.first == link.to }
       fresh = links.select { only.include?(it.name) }
       there = Brain::Extensions::Declarative::Links.standing(fresh.map { document[it.name] })
-      fresh.each { |link| raise refusal(verb, :link_missing, field: link.name, name: link.name, value: document[link.name]) unless there.include?(document[link.name]) }
+      fresh.each { |link| raise refusal(verb, :link_missing, field: link.name, name: type.field_label(link.name), value: document[link.name]) unless there.include?(document[link.name]) }
     end
 
     # What each of these records says, with what the links are to asked once for all of them.

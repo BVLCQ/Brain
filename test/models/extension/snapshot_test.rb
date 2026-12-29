@@ -53,7 +53,7 @@ class Extension::SnapshotTest < ActiveSupport::TestCase
     turn_on "reports"
     assert_nil Snapshot.take("week", "2026-12-11").to_h(text: "week")["text"], "the one there is, is of another week"
     assert_nil Snapshot.take("week", "2026-12-14").to_h["text"], "nobody asked for it"
-    assert_equal({ "day" => "2026-12-14", "body" => narratives(:semana).body.strip }, Snapshot.take("week", "2026-12-14").to_h(text: "week")["text"], "an older one says no name")
+    assert_equal({ "day" => "2026-12-14", "body" => narratives(:semana).body.strip }, Snapshot.take("week", "2026-12-14").to_h(text: "week")["text"].except("titles"), "an older one says no name")
 
     long = "#{"x" * 60}\n" * 400
     acting_as(:agent) { Narrative.write(kind: "recap", body: long, prov: "observado", occurred_on: Date.new(2026, 12, 31)) }
@@ -63,6 +63,30 @@ class Extension::SnapshotTest < ActiveSupport::TestCase
     assert_equal [ "x" * 60 ], text["body"].lines(chomp: true).uniq, "no line is cut in two"
     acting_as(:agent) { Narrative.write(kind: "recap", body: "\n#{"x" * 30_000}", prov: "observado", occurred_on: Date.new(2026, 12, 31)) }
     assert_equal Snapshot::TEXT, Snapshot.take("month", "2026-12-01").to_h(text: "recap").dig("text", "body").size, "a text of one line is cut in it, and is not lost"
+  end
+
+  test "cuts a text where most of it stays: at a line, at a space, and never inside a character" do
+    turn_on "reports"
+    limit, family = Snapshot::TEXT, "👩‍👩‍👧‍👦"
+    cut = lambda do |body|
+      acting_as(:agent) { Narrative.write(kind: "recap", body:, prov: "observado", occurred_on: Date.new(2026, 12, 1)) }
+      Snapshot.take("month", "2026-12-01").to_h(text: "recap")["text"].values_at("body", "cut")
+    end
+
+    assert_equal [ "Resumo do mês\n#{"x" * (limit - 14)}", true ], cut.("Resumo do mês\n#{"x" * 30_000}"), "a short line first is not all of it"
+    assert_equal [ "x" * 15_000, true ], cut.("#{"x" * 15_000}\n#{"y" * 15_000}")
+    assert_equal [ ([ "TASK-0901" ] * 2_000).join(" "), true ], cut.(([ "TASK-0901" ] * 2_100).join(" ")), "half a code is another record's"
+    assert_equal [ "xy" + family * ((limit - 2) / family.size), true ], cut.("xy" + family * 4_000)
+    assert_equal [ "x" * limit, nil ], cut.("x" * limit)
+  end
+
+  test "keeps the title of what the agent's text names, but of what he only watches and of what nobody confirmed" do
+    turn_on "reports"
+    Win.find_by!(code: "WIN-0902").update_columns(ref_type: "Task", ref_id: Task.find_by!(code: "TASK-0904").id)
+    acting_as(:agent) { Narrative.write(kind: "week", prov: "observado", body: "PROJ-91, `task-0901`, WIN-0901, TASK-0904, WIN-0902, PROP-0901 e TASK-9999") }
+
+    assert_equal({ "PROJ-91" => "Reforma da loja", "TASK-0901" => Task.find_by!(code: "TASK-0901").title, "WIN-0901" => Win.find_by!(code: "WIN-0901").title },
+      Snapshot.take("week", "2026-12-11").to_h(text: "week").dig("text", "titles"))
   end
 
   test "offers the weeks and the months there are, the running one first, across a year's end" do

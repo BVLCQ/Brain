@@ -9,13 +9,14 @@ class Extension::Snapshot::Kept
   def told = I18n.t("extension_snapshots.told", day: Date.iso8601(@kept["day"]).strftime("%d/%m/%Y"))
 
   # What was written of the same days, which is not Brain's (AgentText); nil when nothing was, or the reading takes none. A code of it opens its
-  # record, and says nothing of how that one stands now: the report is of its own day.
+  # record, with the title that one had when the report was made and nothing of how it stands now: the report is of its own day. One with no
+  # title kept, of what he only watches or in a report made before they were kept, is the code alone.
   def text
     return if @kept["text"].nil?
 
     @text ||= begin
       body = @kept["text"]["body"]
-      AgentText.new(body, tags: AgentText::Tags.new(AgentText.new(body, tags: {}).codes).to_h.transform_values { it.with(status: nil, tone: nil) })
+      AgentText.new(body, tags: AgentText::Tags.new(AgentText.new(body, tags: {}).codes).to_h.transform_values { it.with(title: titles[it.code], status: nil, tone: nil) })
     end
   end
 
@@ -41,13 +42,16 @@ class Extension::Snapshot::Kept
   def sources = @kept["sources"].map { |code, title| Brain::Extensions::Exports.source(code, title) }
 
   private
+    def titles = @kept["text"].fetch("titles", {})
+
     # The text as one section of a file, under Brain's heading: a heading of the text's own is a line of it, since the headings of a file say
-    # whose each part is. A code of it is text here (Export::Prose), and never a record looked up.
+    # whose each part is. A code of it is the title kept with it, and with none is a code like any other (Export::Prose); no record is looked up.
     def written
       return if @kept["text"].nil?
 
       exports = Brain::Extensions::Exports
-      blocks = AgentText.new(@kept["text"]["body"], tags: {}).sections.flat_map do |section|
+      tags = titles.to_h { |code, title| [ code, AgentText::Text.new(text: title) ] }
+      blocks = AgentText.new(@kept["text"]["body"], tags:).sections.flat_map do |section|
         [ (exports.paragraph(line(section.title)) if section.title), *section.blocks.map { written_block(it) } ].compact
       end
       exports.section(I18n.t("extension_snapshots.text.heading"), exports.paragraph(text_told), *blocks)

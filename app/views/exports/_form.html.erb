@@ -35,7 +35,7 @@
     <p id="export-link-hint" class="text-xs text-muted"><%= t("exports.panel.link_hint") %></p>
     <% if refused %><p id="export-link-refused" role="alert" class="text-sm text-error"><%= t("exports.refusals.drive_link") %></p><% end %>
   <% end %>
-  <div><%= tag.button submit, type: "submit", **hotkey_options(key, class: "btn btn-primary btn-sm h-auto max-w-full whitespace-normal", data: { command: "export" }) %></div>
+  <div><%= tag.button submit, type: "submit", **hotkey_options(key, class: "btn btn-primary btn-sm h-auto min-h-8 max-w-full whitespace-normal", data: { command: "export" }) %></div>
 <% end %>
 <% if (export = panel.last) %>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted" data-export-last>

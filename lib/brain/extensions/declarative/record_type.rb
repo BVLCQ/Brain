@@ -65,6 +65,9 @@ module Brain
         # A word of the package's in a sentence of Brain's: in the quotation marks that say it is not Brain's, unless the package is.
         def worded(word) = @official || word.nil? ? word : "“#{word}”"
 
+        # A field as the page names it, for a sentence a person reads; by its own name when it is none of the package's.
+        def field_label(field) = texts.dig("fields", field) || field
+
         # A state by its label; by its own name when the package has it no more.
         def state_label(state) = texts.dig("states", state) || state
 

@@ -41,7 +41,7 @@
         <div class="flex min-w-0 flex-col gap-3" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate in-place:opened->navigable-list#select"
           data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
           <% if rows.dated.any? %>
-            <ul class="timeline timeline-vertical timeline-compact" data-timeline>
+            <ul class="timeline timeline-vertical timeline-compact timeline-snap-icon" data-timeline>
               <% rows.dated.each_with_index do |card, index| %>
                 <%= tag.li id: "record-#{card.code}", class: "group", tabindex: -1, aria: { labelledby: "row-#{card.code}", current: ("true" if rows.open?(card)) },
                   data: { card: card.code, navigable_list_target: token_list("item", start: rows.open?(card)) } do %>

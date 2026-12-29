@@ -1550,7 +1550,7 @@ a routine of an extension only reads, since Auto-sync never writes what an exten
 | B No: Início offers it with one press on Monday | nothing is written without you; one press a week |
 | C Yes, and an agent writes the comment too | the week comes told in words; a text you did not ask for, under your numbers |
 
-**Recommendation: A.** **Default until the owner answers: no routine; Gerar makes it. P7-02b builds the answer.**
+**Recommendation: A.** **Default until the owner answers: no routine; Gerar makes it. P7-02d builds the answer.**
 
 ### Q-132 From which sites may you install an extension that nobody checked? (2026-12-28)
 

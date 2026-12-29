@@ -377,7 +377,7 @@ class HisYesOnPackageTest < ActionDispatch::IntegrationTest
 
     write_records(records: records_with(schema_version: 2, fields: { "paes" => { "type" => "integer", "min" => 3, "max" => 9 } }))
     read_packages
-    assert_equal(0, wrote { assert_match "'paes'", assert_raises(Brain::Error::Validation) { accept(proposal) }.message })
+    assert_equal(0, wrote { assert_match "“Paes”", assert_raises(Brain::Error::Validation) { accept(proposal) }.message })
 
     FileUtils.rm_rf(@packages.join("pedidos_demo"))
     read_packages
@@ -411,7 +411,7 @@ class HisYesOnPackageTest < ActionDispatch::IntegrationTest
       next if field == :pago # not the other answer: against nothing of his
 
       assert_equal "value", response.parsed_body.dig("error", "field"), response.body
-      assert_match "'#{field}'", response.parsed_body.dig("error", "message")
+      assert_match "“#{field.to_s.upcase_first}”", response.parsed_body.dig("error", "message")
     end
   end
 

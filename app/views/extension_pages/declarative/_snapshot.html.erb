@@ -16,7 +16,7 @@
       <% section.blocks.each do |block| %>
         <% case block %>
         <% when Export::Document::List %>
-          <ul class="list-inside list-disc text-sm"><% block.items.each do |item| %><li><%= item %></li><% end %></ul>
+          <ul class="list-disc pl-5 text-sm"><% block.items.each do |item| %><li><%= item %></li><% end %></ul>
         <% when Export::Document::Table %>
           <div class="b-more-x overflow-x-auto" data-controller="strip" data-action="scroll->strip#mark" tabindex="0" role="group" aria-label="<%= section.heading %>">
             <table class="table table-sm">

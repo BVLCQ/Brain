@@ -64,8 +64,8 @@ module AgentTextHelper
     # pitfall 54, as the recall answer's codes are): the panel's frame has none of the records' pages.
     def agent_text_tag(record)
       label = [ record.title, record.status ].compact_blank.join(" · ")
-      chip = link_to(record.path, class: "b-code", title: label, data: { agent_tag: record.code, turbo_frame: "_top" }) do
-        safe_join [ record.code, tag.span(" · #{label}", class: "sr-only") ]
+      chip = link_to(record.path, class: "b-code", title: label.presence, data: { agent_tag: record.code, turbo_frame: "_top" }) do
+        safe_join [ record.code, (tag.span(" · #{label}", class: "sr-only") if label.present?) ].compact
       end
 
       if record.tone

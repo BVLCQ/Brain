@@ -34,7 +34,7 @@ module Brain
           end
 
           def refuse(reason, field = reading.from)
-            raise ::ExtensionRecord.refusal(:created, reason, field:, name: field, option: @type.texts.dig("options", @snapshot.by, @option))
+            raise ::ExtensionRecord.refusal(:created, reason, field:, name: @type.field_label(field), option: @type.texts.dig("options", @snapshot.by, @option))
           end
       end
     end

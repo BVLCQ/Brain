@@ -42,9 +42,15 @@ class DeclarativeReadingsTest < ActionDispatch::IntegrationTest
 
     get "/fichas_demo/FIC-0001"
     assert_select "#row-FIC-0001", text: /“Números do Brain”/
+    assert_select "[data-not-brains]", { count: 0 }, "nothing on it is Brain's"
     get "/fichas_demo/FIC-0002"
     assert_select "#row-FIC-0002", text: /Projeto · Reforma da loja/
     assert_select "#row-FIC-0002", { text: /“/, count: 0 }
+    assert_select "[data-fields] dd", text: /Projeto · Reforma da loja/
+    assert_select "[data-not-brains]", { count: 0 }, "Brain wrote the title"
+    ExtensionRecord.find_by!(code: "FIC-0002").then { |made| made.update_columns(document: made.document.merge("nota" => "Ficou bom")) }
+    get "/fichas_demo/FIC-0002"
+    assert_select "[data-not-brains]", 1
   end
 
   test "makes no reading again over one a newer version of the package wrote" do

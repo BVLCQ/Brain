@@ -12,6 +12,6 @@
         <% end %>
       </nav>
     <% end %>
-    <%= render "exports/panel", panel: Export::Panel.new(Export::Kind.find(chosen.key), code), submit: t(".submit_html", label: package_word(chosen.label)) %>
+    <%= render "exports/panel", panel: Export::Panel.new(Export::Kind.find(chosen.key), code), submit: tag.span(t(".submit_html", label: package_word(chosen.label))) %>
   </div>
 <% end %>

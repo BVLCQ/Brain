@@ -3,8 +3,13 @@
 # on together (spec/11 §5.6), so the screen never says less than the manifests do. Each line is plain words, never a
 # command.
 class Extension::Permissions
-  # Whether a scope is of what he wrote or said to somebody, which a package is never let read without a word of his (R6).
-  def self.sensitive?(scope) = Brain::Extensions::Declarative::Package::SENSITIVE.include?(scope.split(".").first)
+  # Whether a scope is of what he wrote or said to somebody, which a package is never let read without a word of his (R6). So are the records
+  # of another extension that keep what an agent wrote (`narratives`): whoever reads them reads that too.
+  def self.sensitive?(scope)
+    area, record = scope.split(".", 2)
+    Brain::Extensions::Declarative::Package::SENSITIVE.include?(area) ||
+      Brain::Extensions.registry.package(area)&.types.to_a.any? { it.name == record && it.snapshot&.texts.present? }
+  end
 
   # Scopes of the Core and of other extensions, by their names.
   def self.names_of(scopes) = new([]).labels(scopes)

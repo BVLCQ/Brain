@@ -412,7 +412,7 @@ What the owner said of the pair comes first, before the decider is asked and aga
 - `Narrative` holds agent texts: `brief`, `week`, `recap`. Fields are kind, date (`written_on`) and body (minimal
   Markdown, **untrusted**; E-22): stored exactly as written, and escaped where it is shown. An empty body is refused.
   A newer text of a kind replaces the older one where it is read (`Narrative.latest`); both stay. `week` and `recap` are of the
-  `reports` extension (K-03, P7-02b): one is written only while an extension that is on shows it, whoever writes, and the newest dated in a week
+  `reports` extension (K-03, P7-02b): one is written only while an extension that is on shows it, whoever writes, and the last written of those dated in a week
   or a month is on the report of those days, as its writer's ([ADR-0030](../adr/0030-the-declarative-package.md) items 66 and 67).
 - **Domain methods.** Each records one event, and its inverse is next to it (E-11, D-07):
 

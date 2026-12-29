@@ -65,8 +65,10 @@ class ReportsTest < ActionDispatch::IntegrationTest
       assert_no_difference(-> { ExtensionRecord.count }, asked.inspect) { ask_by_json(asked) }
       assert_includes [ 400, 422 ], response.status, asked.inspect
       assert_equal field, response.parsed_body.dig("error", "field"), asked.inspect
-      assert_no_match(/missing|%\{/, response.parsed_body.dig("error", "message"))
+      assert_no_match(/missing|%\{|'#{field}'/, response.parsed_body.dig("error", "message"), "no name but the one on the form")
     end
+    ask_by_json({ tipo: "projeto" })
+    assert_match(/falta o campo “Qual projeto”\z/, response.parsed_body.dig("error", "message"))
     ask_by_json({ tipo: "retrato" })
     patch_comment "REL-0001", titulo: "Outro título"
     assert_equal "Retrato do painel", report.document["titulo"]
@@ -147,6 +149,54 @@ class ReportsTest < ActionDispatch::IntegrationTest
     assert_equal "Do mês", report("REL-0002").snapshot.dig("text", "body")
   end
 
+  test "takes a correction dated with the report's own day over a text of a later one" do
+    { "week" => [ { tipo: "semana", semana: "2026-12-07" }, "2026-12-07", "2026-12-11" ], "recap" => [ { tipo: "recap", mes: "2026-12-01" }, "2026-12-01", "2026-12-10" ] }.each.with_index(1) do |(kind, (asked, own, later)), number|
+      write_text "Rascunho", kind:, date: later
+      ask asked
+      write_text "Corrigido", kind:, date: own
+      ask asked
+      assert_equal [ own, "Corrigido" ], report("REL-000#{number}").snapshot["text"].values_at("day", "body"), kind
+    end
+  end
+
+  test "says who wrote the text, a person or an agent with no name, and that it is longer than what is here, on the page and in both files" do
+    cut = "O texto é maior, e aqui está só o começo."
+    { owner: "Escrito por uma pessoa", agent: "Escrito por um agente" }.each do |who, said|
+      Current.set(**PRESENCE_CASES.fetch(who), actor_name: nil) { Narrative.write(kind: "week", body: "x" * 30_000, prov: "observado") }
+      ask tipo: "semana", semana: Current.today.iso8601
+      told = "#{said}, com a data de #{Current.today.strftime("%d/%m/%Y")}. Não foi calculado pelo Brain. #{cut}"
+
+      get "/relatorios/REL-0001"
+      assert_select "[data-snapshot-text-told]", text: told
+      files_of("REL-0001").then { [ it["md"], Nokogiri::HTML5(it["html"]).text ] }.each { |file| assert_includes file, told }
+    end
+
+    write_text "Curto"
+    ask tipo: "semana", semana: Current.today.iso8601
+    get "/relatorios/REL-0001"
+    assert_no_match cut, response.body
+  end
+
+  test "names what the text names as it was called when the report was made, on the page and in both files" do
+    write_text "PROJ-91 anda, e TASK-0904 também"
+    ask tipo: "semana", semana: Current.today.iso8601
+    assert_not_includes report.snapshot["sources"].map(&:first), "PROJ-91", "the text alone names it"
+    acting_as(:owner) { Project.find_by!(code: "PROJ-91").revise(title: "Outro nome") }
+
+    get "/relatorios/REL-0001"
+    assert_select "a[data-agent-tag=PROJ-91][title='Reforma da loja']", text: "PROJ-91 · Reforma da loja"
+    assert_select "a[data-agent-tag=TASK-0904]:not([title])", text: "TASK-0904"
+    files_of("REL-0001").each_value do |file|
+      assert_includes file, "Reforma da loja anda, e um registro interno também"
+      assert_no_match(/Outro nome|DAS de novembro/, file)
+    end
+
+    report.then { |kept| kept.update_columns(document: kept.document.tap { it["_snapshot"]["text"].delete("titles") }) }
+    get "/relatorios/REL-0001"
+    assert_select "a[data-agent-tag=PROJ-91]:not([title])", text: "PROJ-91"
+    files_of("REL-0001").each_value { assert_includes it, "um registro interno anda, e um registro interno também" }
+  end
+
   test "writes what is hostile in the agent's text as text, on the page and in both files" do
     write_text "## #{HOSTILE}\n- #{HOSTILE}\n\n#{HOSTILE}"
     ask tipo: "semana", semana: Current.today.iso8601
@@ -215,6 +265,8 @@ class ReportsTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 0, 0 ], [ css_select("[data-record] img").size, css_select("[data-record] b").size, css_select("[data-record] a[href^=javascript]").size ]
     assert_select "[data-record] bdi", text: /“<img src=x/
     assert_includes css_select("#row-REL-0001").text, "Reforma <b>x</b>"
+    assert_select "[data-fields] dd", text: /“<img src=x.*Escrito por uma pessoa ou por um agente, e não calculado pelo Brain\.\z/m
+    assert_select "[data-not-brains]", 1, "what Brain wrote, and a choice, say nothing of it"
 
     files = files_of("REL-0001")
     page = Nokogiri::HTML5(files["html"])
@@ -386,7 +438,7 @@ class ReportsTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def write_text(body, kind: "week") = mcp_call("brain_records", { action: "write", params: { kind:, body:, prov: "observado" } }, token: mcp_token(:write)).then { |_, failed| assert_not failed }
+    def write_text(body, kind: "week", **dated) = mcp_call("brain_records", { action: "write", params: { kind:, body:, prov: "observado", **dated } }, token: mcp_token(:write)).then { |_, failed| assert_not failed }
     def ask(asked) = post("/reports/generate", params: asked, headers: { **FORM, "Referer" => "http://#{host}/relatorios" })
     def ask_by_json(asked) = post("/reports/generate", params: asked, headers: json, as: :json)
     def json = { "Accept" => "application/json" }
