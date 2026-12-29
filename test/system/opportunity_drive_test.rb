@@ -111,6 +111,54 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     assert_empty docs
   end
 
+  test "gives the folder the new name with n at one press, puts the one of before back with v, and over a name somebody gave n asks first" do
+    open_the_drive
+    send_folder "OPP-0091"
+    was, now = "OPP-0091: Encomendas de Natal por mensagem", "OPP-0091: Encomendas de Páscoa"
+    acting_as(:owner) { Opportunities::Opportunity.find_by!(code: "OPP-0091").rename("Encomendas de Páscoa") }
+    visit "/portfolio/pastas/OPP-0091"
+    assert_selector "[data-rename=brain] [data-rename-payload]", text: "de “#{was}” para “#{now}”"
+    find("main h1").click
+    press "n"
+    assert_selector "[data-folder-sending]"
+    assert_no_selector "dialog[open]"
+    run_the_send
+    assert_selector "[data-folder-last]", text: "O nome no Drive é o que você pediu."
+    assert_equal now, folders.values.sole["name"]
+    each_theme { assert_selector "[data-rename-back]" }
+
+    visit "/portfolio/pastas/OPP-0091"
+    find("main h1").click
+    press "v"
+    assert_selector "[data-folder-sending]"
+    run_the_send
+    assert_selector "[data-rename=brain]"
+    assert_equal was, folders.values.sole["name"]
+
+    # The page he has open is of another title by the time he presses.
+    acting_as(:owner) { Opportunities::Opportunity.find_by!(code: "OPP-0091").rename("Pães de Páscoa") }
+    find("main h1").click
+    press "n"
+    assert_text "mudou desde que esta página foi mostrada"
+    assert_selector "[data-rename-payload]", text: "Pães de Páscoa"
+    assert_equal was, folders.values.sole["name"]
+
+    named_by_somebody "OPP-0091: Natal da Marina-demo", "OPP-0091"
+    find("main h1").click
+    press "n"
+    assert_selector "[data-folder-sending]"
+    run_the_send
+    assert_selector "[data-rename=his]", text: "Natal da Marina-demo"
+    each_theme { assert_selector "[data-rename=his]" }
+    visit "/portfolio/pastas/OPP-0091"
+    find("main h1").click
+    press "n"
+    approve "Trocar o nome", text: "de “OPP-0091: Natal da Marina-demo” para “OPP-0091: Pães de Páscoa”"
+    run_the_send
+    assert_selector "[data-folder-last]", text: "O nome no Drive é o que você pediu."
+    assert_equal "OPP-0091: Pães de Páscoa", folders.values.sole["name"]
+  end
+
   test "says what nobody knows, and passes axe with every state on the page" do
     open_the_drive
     every_state

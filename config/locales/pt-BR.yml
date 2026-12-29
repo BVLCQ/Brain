@@ -4252,7 +4252,7 @@ pt-BR:
         source_remove: "Tira uma fonte da lista: ela não é mais lida."
         repository_add: "Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia."
         repository_remove: "Para de acompanhar um repositório."
-        door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato, ou, nas pastas de oportunidades, por um sim à parte que ele deixa valendo; só o backup, depois de ligado, roda sozinho toda semana."
+        door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato, ou, nas pastas de oportunidades, por um sim à parte que ele deixa valendo (e ali um nome que o Brain deu muda quando ele pede, sem portão); só o backup, depois de ligado, roda sozinho toda semana."
         door_off: "Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege os dados do dono e só ele desliga (ou quem repassa a fala dele)."
         egress: "Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou."
         theme_set: "Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro)."
@@ -5604,7 +5604,7 @@ pt-BR:
         door_consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo em Portas para ela voltar a executar."
         door_consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a em Portas para ela voltar a executar."
         register: "O que saiu pelo conector"
-        register_note: "Cada execução de porta fica no registro de saídas: o que saiu é o conteúdo que você aprovou, identificado pelo digest, e o tráfego com o Google é do conector do seu agente."
+        register_note: "Cada execução de porta fica no registro de saídas: o que saiu é o conteúdo que você aprovou ou pediu, identificado pelo digest, e o tráfego com o Google é do conector do seu agente."
         register_empty: "Nada saiu pelo conector ainda. Cada execução de porta aparece aqui, com o digest do que você aprovou."
         register_columns:
           when: "Quando"
@@ -5622,6 +5622,7 @@ pt-BR:
           calendar_removal: "blocos de tarefas fechadas, para tirar da agenda"
           drive_folder: "uma pasta no Drive"
           drive_folder_look: "uma conferida no Drive"
+          drive_folder_name: "o nome de uma pasta no Drive"
           one_pager: "um one-pager no Drive"
           one_pager_text: "o texto de um one-pager no Drive"
           one_pager_rows: "o Resumo de um one-pager no Drive"
@@ -5936,7 +5937,7 @@ pt-BR:
           consent: "Dar o meu consentimento: %{door}"
           consent_note:
             each: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato."
-            one_yes: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela."
+            one_yes: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela, ou peça lá para mudar um nome que o próprio Brain deu."
           restored: "o consentimento de antes volta"
           restored_note:
             each: "Cada envio pela porta ainda pede você, no conteúdo exato."

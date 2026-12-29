@@ -141,7 +141,7 @@ pt-BR:
         unrecorded: "O Brain só põe na lixeira a pasta que ele mesmo criou e registrou. Nada foi ao Drive."
         unsure_unshown: "O Brain já pediu esta pasta e não sabe se ela foi criada, e isso não foi dito a você. Nada foi ao Drive."
         unseen: "Mostre ao dono o que vai ao Drive agora, e mande o digest do que ele viu junto com o sim dele. Nada foi ao Drive."
-        later: "Você aprovou outro pedido para esta pasta depois deste. Este não vai mais."
+        later: "Você fez outro pedido para esta pasta depois deste. Este não vai mais."
         changed: "O que você aprovou mudou: o nome da oportunidade ou a pasta de oportunidades é outro, ou o Brain sabe agora de uma coisa que você não leu. Nada foi ao Drive: veja como está e aprove de novo."
         extension_off: "A extensão desta porta está desligada: nada foi ao Drive."
         cut_short: "O pedido parou no meio, depois de o agente ter ido ao Drive, e o Brain não sabe se a pasta foi criada. Veja o seu Drive antes de aprovar outro pedido."
@@ -178,10 +178,12 @@ pt-BR:
         kind:
           drive_folder: "respondeu ao pedido sobre uma pasta do seu Drive"
           drive_folder_look: "conferiu uma pasta do seu Drive pela porta, sem gravar nada"
+          drive_folder_name: "respondeu ao pedido de mudar o nome de uma pasta do seu Drive"
       attempt_failed:
         kind:
           drive_folder: "não concluiu o pedido sobre uma pasta do seu Drive"
           drive_folder_look: "não conseguiu conferir uma pasta do seu Drive pela porta"
+          drive_folder_name: "não concluiu o pedido de mudar o nome de uma pasta do seu Drive"
   events:
     undo:
       # Of what is undone by an act of its own on the page the words name, and what the line says while there is nothing to press for it.

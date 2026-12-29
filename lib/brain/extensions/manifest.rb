@@ -19,9 +19,9 @@ module Brain
       # Every run of an extension's door is approved item by item on its exact payload (O-07, R7, ADR-0003).
       APPROVAL = "per_item_exact_payload"
       # Where a door runs (spec/06 §2): through the agent — which declares at least the tool it may use (ADR-0007:
-      # the owner keeps the tool list for each door) — or on this machine, which carries none. `tools_from:` and the
-      # fields of the actions a door runs land with the door runner that runs them (P6-01).
-      DOOR_FIELDS = %w[ via tools approval unattended ].freeze
+      # the owner keeps the tool list for each door) — or on this machine, which carries none. `tools_from:` and `undo:`
+      # land with the door runner that runs them (P6-01).
+      DOOR_FIELDS = %w[ via tools approval unattended interactive_only ].freeze
       VIA = %w[ agent local ].freeze
       # A connector tool's name is the agent's own (ADR-0007 §4, P0-07 §2): the `google` doors declare
       # `mcp__claude_ai_Google_Calendar__create_event`, capitals included — a shape one of Brain's tools never has,
@@ -51,6 +51,10 @@ module Brain
       # What a ruling lets a door do with nobody present, by extension and door (D-10, ADR-0003 Amendment): P-11 alone, which takes the future
       # focus blocks of closed tasks out of the owner's calendar. The list is closed, as the one above is, and for the same manifests.
       UNATTENDED = { [ "focus", "focus" ] => %w[ remove_closed ] }.freeze
+
+      # What a ruling lets a door do at one press of his, with no gate of its own, by extension and door (J-08): the new name of what Brain named, after the title
+      # changed, and the way back. Never with nobody present. The list is closed as the ones above are, and for the same manifests.
+      INTERACTIVE_ONLY = { [ "opportunity_drive", "opportunity_drive" ] => %w[ rename rename_back ] }.freeze
 
       FIELDS = %w[ name version requires_brain title summary category requires enhances requires_capability capabilities
         exports reads records doors routines egress credential outbound ].freeze
@@ -109,6 +113,8 @@ module Brain
       # The purposes it may call out for: those of the Core's it lists, and its own when it declares a host.
       def purposes = egress.any? ? outbound | [ own_purpose ] : outbound
       def own_purpose = "extension.#{name}"
+      # Whether a door of it does this at one press of his, with no gate of its own (INTERACTIVE_ONLY).
+      def interactive_only?(action) = doors.values.any? { it["interactive_only"].to_a.include?(action) }
 
       private
         def read(field, default = :required)
@@ -142,7 +148,8 @@ module Brain
           value.is_a?(Hash) && value.all? do |door, fields|
             KEY.match?(door.to_s) && fields.is_a?(Hash) && approval?(door.to_s, fields["approval"]) &&
               fields.keys.all? { |field| DOOR_FIELDS.include?(field.to_s) } && via?(fields) && tools?(fields) &&
-              unattended?(door.to_s, fields.fetch("unattended", []))
+              named?(UNATTENDED, door.to_s, fields.fetch("unattended", [])) &&
+              named?(INTERACTIVE_ONLY, door.to_s, fields.fetch("interactive_only", [])) && (fields["interactive_only"].to_a & fields["approval"].keys).empty?
           end
         end
 
@@ -175,8 +182,9 @@ module Brain
             approval.all? { |action, mode| KEY.match?(action.to_s) && [ APPROVAL, standing[action.to_s] ].compact.include?(mode) }
         end
 
-        def unattended?(door, actions)
-          allowed = @official ? UNATTENDED.fetch([ @document["name"], door ], []) : []
+        # Whether a ruling names each of these actions of the door in its closed list.
+        def named?(rulings, door, actions)
+          allowed = @official ? rulings.fetch([ @document["name"], door ], []) : []
           actions.is_a?(Array) && (actions - allowed).empty? && actions.uniq.size == actions.size
         end
 

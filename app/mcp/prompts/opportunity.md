@@ -54,6 +54,10 @@ Brain lhe passar um desses trabalhos:
   automática. Leia em `opportunity_drive.show` o `close`, mostre a ele cada linha de `does` e, com o ok dele, chame `opportunity_drive.close` com o
   código e o `digest`. A descartada pede dois: o primeiro só olha o que há dentro; o segundo é à lista do que vai para a lixeira. Leia a lista
   inteira para ele, primeiro o que o Brain não tem registro de ter criado. Da lixeira só ele restaura, no Drive, em 30 dias.
+- **Mudar o nome da pasta** depois que o título mudou não tem portão, mas só quando o dono pede. Leia o `rename` em `opportunity_drive.show`, mostre a ele
+  cada linha de `does` do `apply` e, se ele quiser, chame `opportunity_drive.rename` com o código, o `digest` e as palavras dele. Se `whose` for `unread`, isso
+  só lê o nome. Se for `his`, alguém deu o nome que está lá: diga isso, leia o `over` e só com o ok dele a trocar esse nome chame
+  `opportunity_drive.rename_over`. Para voltar ao de antes, o `back` e `opportunity_drive.rename_back`, também sem portão.
 - Fora disso, renomear, mover ou apagar não é deste trabalho.
 
 ## Triagem

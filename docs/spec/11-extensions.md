@@ -65,7 +65,7 @@ One public API serves official, declarative and native local extensions. An exte
 Every extension has an `extension.yml`. The validator generates the capability summary from it, so a summary cannot
 disagree with what the extension does.
 
-The one below is what `opportunity_drive` declares once all its parts are built; today's has the folders and the making of the one-pagers (P6-06a, P6-06b, P6-06c), the copies of the documents (P6-06e), and the closing of the folders (P6-06f).
+The one below is what `opportunity_drive` declares once all its parts are built; today's has the folders and the making of the one-pagers (P6-06a, P6-06b, P6-06c), the copies of the documents (P6-06e), the closing of the folders (P6-06f), and their new names (P6-06i).
 
 ```yaml
 name: opportunity_drive
@@ -88,7 +88,8 @@ doors:
     approval:
       sync: on_enable
       close: per_item_exact_payload
-    interactive_only: [close, rename]
+      rename_over: per_item_exact_payload
+    interactive_only: [rename, rename_back]
     undo: {close: restore_or_strip_prefix, rename: rename_back}
 routines:
   - {name: sync_resumo, in: auto_sync}
@@ -107,14 +108,16 @@ Each door in `doors` is a mapping whose `approval` lists the actions that need o
 (O-07, R7): any other mode, a door without one, or an empty one refuses the manifest. `via` is where the door runs:
 `agent` (the default), whose `tools` list is what the Core's runner allows the agent on every run — at least one, and
 only what the door declared ([ADR-0007](../adr/0007-google-through-the-agents-connector.md), P4-12) — or `local`, on
-this machine, which declares none. The fields of the actions a door runs (`interactive_only:`, `undo:`) land with the
-door runner that runs them (P6-01); until then they refuse the manifest, which is read strictly. An action the door
+this machine, which declares none. `undo:` lands with the
+door runner that runs it (P6-01); until then it refuses the manifest, which is read strictly. An action the door
 runs that is
-not listed has no gate of its own and follows its ruling: an interactive-only one (the §4 example's `rename`, J-08) or
+not listed has no gate of its own and follows its ruling: an interactive-only one, declared under `interactive_only:` (the §4 example's `rename`, J-08), or
 one declared under `unattended:` ([`ADR-0003`](../adr/0003-autonomy-approvals-and-undo.md) Amendment, Foco's
 `remove_closed`, P-11). `unattended:` is a list, and the parser accepts only what a ruling names, by extension and door, of an official
 extension (`Manifest::UNATTENDED`): today that one action. It is part of what the owner consents to on the door, so a manifest that adds one
-asks his consent again. The extension runs it in its routine by `Brain::Extensions::Calendar.take_out`, which only takes out. The one standing approval a ruling names is `opportunity_drive`'s `sync: on_enable` (J-05,
+asks his consent again. The extension runs it in its routine by `Brain::Extensions::Calendar.take_out`, which only takes out.
+`interactive_only:` is a list too, closed in the same way (`Manifest::INTERACTIVE_ONLY`: `opportunity_drive`'s `rename` and `rename_back`) and part of the same consent; an action in it is in no `approval`. Its command is a `door` with no gate: it goes
+at one press of the owner's, or by any words of his an agent relays in an interactive session, never with nobody present, and always with the `digest` of what he was shown (P6-06i). The one standing approval a ruling names is `opportunity_drive`'s `sync: on_enable` (J-05,
 [`06`](06-doors.md) door 6), allowed on that extension's door alone and only when the extension is official, loaded
 from `extensions/`: a manifest of that name from anywhere else is refused.
 `egress` lists the hosts the extension reaches by itself, each once, under its own purpose, `extension.<name>`, which it never writes in
@@ -160,7 +163,7 @@ showed, and `turns` and `last` answer how it went. A relayed yes names the paylo
 read in words, never as JSON. Since P6-06a a folder on his Drive goes the same way, through `Brain::Extensions::Drive`: `making` and `trashing` answer the
 payload, worked out by the Core from what it knows, `folders` and `last` what stands there and how the last send went, `root` and `set_root` the folder the
 door works in, which he alone names; `trouble`, `digest` and `send_out` are the ones of the calendar. His yes that stays (P6-06b) is `standing`, `standing_payload`, `let` and `stop`, and its routine calls `make_missing`,
-which asks the extension which records may have a folder and does the rest by itself. The folder of a record that ended is closed through `Brain::Extensions::Closings` (P6-06f): `of_each` answers, for the records the extension says ended and how, what his next yes would do, its way back and whether he put it aside, and `put_aside!` and `bring_back!` record that. A record's one-pager (P6-06c) is `Brain::Extensions::OnePagers`: `making` takes the
+which asks the extension which records may have a folder and does the rest by itself. The folder of a record that ended is closed through `Brain::Extensions::Closings` (P6-06f): `of_each` answers, for the records the extension says ended and how, what his next yes would do, its way back and whether he put it aside, and `put_aside!` and `bring_back!` record that. Its new name after the title changed goes through `Brain::Extensions::Renames` (P6-06i): `of_each` answers, for the titles the extension gives, what his next press would rename, whose the names of now are, and the way back; the names Brain gave need no yes apart, and one somebody else gave does. A record's one-pager (P6-06c) is `Brain::Extensions::OnePagers`: `making` takes the
 rows of its two tables and the Detalhamento and answers the payload, laid out and spelled by the Core, `trashing` the one Brain made, `syncing` the Resumos to keep in step, many at once, `changes` the lines one of them would write, `pages` and `last` what stands there (a page is handed back whole to `syncing` and `trashing`), and `Brain::Extensions::Docs.of_each` the links of many records; the refusal of a relay's yes carries the text he has to be shown. The copies of a record's documents (P6-06e) are `Brain::Extensions::DriveCopies`: `of_each` takes the originals of many records, by their codes, and answers which may go and what stands of each copy, `making` and `trashing` the payload of one, and `last` how the last send went; which originals are documents is the Core's to say. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
 `source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),

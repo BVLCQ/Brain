@@ -84,7 +84,8 @@ module Brain
 
       # An action in the catalog (spec/03 §1). A command that writes declares its undo, or why it has none (R11). It is
       # named under the extension, so it never stands in for a Core command or another extension's; and a door shows
-      # the owner its exact payload (R7): the catalog lets no extension lower a Core gate.
+      # the owner its exact payload (R7), but for an action its manifest declares `interactive_only:`, which a ruling lets go at one press (J-08):
+      # the catalog lets no extension lower a Core gate.
       #
       # With `with:` it is also served (P3-02): the Core answers `verb` at `path` (inside `/<extension>/`, a GET for a
       # read and a write otherwise), checks the token's scope, the voice, the params against `params:` and their
@@ -101,7 +102,7 @@ module Brain
         end
         refuse :command_foreign, field: "command", command: name.to_s unless name.to_s.start_with?("#{manifest.name}.")
         refuse :command_area, field: "command", area: manifest.name if CORE_COMMAND_AREAS.include?(manifest.name) || CORE_TOOL_AREAS.include?(manifest.name)
-        refuse :door_gate, field: "gate", command: name.to_s if kind == "door" && gate != "exact_payload"
+        refuse :door_gate, field: "gate", command: name.to_s if kind == "door" && gate != "exact_payload" && !(gate == "none" && manifest.interactive_only?(name.to_s.delete_prefix("#{manifest.name}.")))
         refuse :command_undo, field: "inverse", command: name if kind != "read" && inverse.present? == irreversible.present?
 
         # What only a served command has is refused on one that is not: it would never be answered.

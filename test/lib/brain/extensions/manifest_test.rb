@@ -104,6 +104,21 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal doors, parse(MINIMAL.merge("doors" => doors)).doors
   end
 
+  test "lets a door act at one press, with no gate, only where a ruling names the action, of an official extension" do
+    door = { "via" => "agent", "tools" => [ "update_file" ], "approval" => { "close" => "per_item_exact_payload" }, "interactive_only" => %w[ rename rename_back ] }
+    document = MINIMAL.merge("name" => "opportunity_drive", "doors" => { "opportunity_drive" => door })
+    ours = Brain::Extensions::Manifest.parse(document, true)
+    assert_equal [ true, true, false, false ], %w[ rename rename_back close rename_over ].map { ours.interactive_only?(it) }
+
+    assert_refused("doors") { parse(document) }
+    [ %w[ remove ], %w[ rename rename ], "rename", nil ].each do |actions|
+      assert_refused("doors") { Brain::Extensions::Manifest.parse(document.merge("doors" => { "opportunity_drive" => door.merge("interactive_only" => actions) }), true) }
+    end
+    # An action either has his yes or goes without one: the two at once would say both.
+    both = door.merge("approval" => { "rename" => "per_item_exact_payload" })
+    assert_refused("doors") { Brain::Extensions::Manifest.parse(document.merge("doors" => { "opportunity_drive" => both }), true) }
+  end
+
   test "refuses a door that declares one of Brain's own tools as its agent's (ADR-0007)" do
     # The declaration the review proved end to end: the names resolve in a door run, whose config registers
     # Brain's own MCP server, so an unattended run would gain Brain's tools by declaration.

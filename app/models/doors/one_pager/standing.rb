@@ -30,18 +30,21 @@ class Doors::OnePager::Standing
 
   class << self
     # Each opportunity's, by its code: of the ones the door ever had to do with, whatever the folder.
-    def all(door, runs: Doors::OnePager::Sending.runs(door))
+    def all(door, code = nil, runs: Doors::OnePager::Sending.runs(door))
       payloads = runs.order(:id).map { it.arguments["payload"] }.index_by { Approval.digest(it) }
       return {} if payloads.empty?
 
       rows = EgressEntry.door_runs.where(door:, payload_digest: payloads.keys).includes(:attempt).order(:id)
-      rows.group_by { payloads[it.payload_digest]["code"] }.transform_values { |runs| new(runs.map { [ it, payloads[it.payload_digest] ] }) }
+      # The name of its file is changed by a send of the folder's (J-08).
+      renamed = Doors::Folder::Renaming::Names.left(door, code)
+      rows.group_by { payloads[it.payload_digest]["code"] }.transform_values { |runs| new(runs.map { [ it, payloads[it.payload_digest] ] }, renamed:) }
     end
 
-    def of(door, code) = all(door, runs: Doors::OnePager::Sending.runs(door, code)).fetch(code) { new([]) }
+    def of(door, code) = all(door, code, runs: Doors::OnePager::Sending.runs(door, code)).fetch(code) { new([]) }
   end
 
-  def initialize(runs)
+  def initialize(runs, renamed: {})
+    @renamed = renamed
     @state, @created, @places, @texts = "none", Set.new, {}, Set.new
     @empties, @asked_to_write, @unsettled = {}, {}, Set.new
     @written = {}
@@ -78,8 +81,8 @@ class Doors::OnePager::Standing
   def unsettled?(doc = id) = !texted?(doc) && (@unsettled.include?(doc) || @asked_to_write.key?(doc))
   # Whether the last look read there the text his yes was to.
   def same? = there? && @same == true
-  # Where Brain created it, and what it called it.
-  def place = @places[id]
+  # Where Brain created it, and what it last called it.
+  def place = @places[id]&.then { @renamed[id] ? it.merge("name" => @renamed[id]) : it }
   # Whether one was asked for and nothing read since says whether it was created.
   def unsure? = @asked.present?
 

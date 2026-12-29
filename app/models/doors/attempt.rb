@@ -25,7 +25,7 @@ class Doors::Attempt < ApplicationRecord
   DRIVE_FILE, DRIVE_DOC = "drive_file", "drive_doc"
   # `calendar_events`, `calendar_look` and `calendar_removal` are the calendar's (Doors::Calendar): a turn that writes, one that only looks, and
   # one with nobody present that only takes out.
-  # `drive_folder` and `drive_folder_look` are an opportunity's folder's (Doors::Folder), in turns too.
+  # `drive_folder`, `drive_folder_look` and `drive_folder_name` are an opportunity's folder's (Doors::Folder), in turns too.
   # `one_pager`, `one_pager_text`, `one_pager_rows` and `one_pager_look` are an opportunity's one-pager's (Doors::OnePager): created empty, then written, and its Resumo kept in step.
   # `source_copy`, `source_copy_shelf` and `source_copy_look` are of the copy of a document of an opportunity's in the Fontes of its folder (Doors::Copy).
   IN_TURNS = [ Doors::Calendar, Doors::Folder, Doors::OnePager, Doors::Copy ].freeze
@@ -52,7 +52,10 @@ class Doors::Attempt < ApplicationRecord
 
   acts :succeeded, :failed, as: :fact
 
-  # Every run is approved item by item, but the one Auto-sync does by itself (P-11, Doors::Calendar::Removal). A door under a standing
+  # The turns he may ask for with no yes to them apart (J-08, Doors::AgentRun.interactive): one that gives another name to what Brain named, and the looks around it.
+  FREE = [ Doors::Folder::NAME, Doors::Folder::LOOK ].freeze
+
+  # Every run is approved item by item, but the one Auto-sync does by itself (P-11, Doors::Calendar::Removal) and those of FREE. A door under a standing
   # approval (J-05, P6-06b) relaxes this too.
   belongs_to :approval, optional: true
   belongs_to :harness
@@ -69,7 +72,7 @@ class Doors::Attempt < ApplicationRecord
   validates :door, :kind, :payload_digest, :status, presence: true
   validates :status, inclusion: { in: STATUSES }
   validates :presence, inclusion: { in: Current::PRESENCES }
-  validates :approval, presence: true, unless: -> { presence == "unattended" }
+  validates :approval, presence: true, unless: -> { presence == "unattended" || kind.in?(FREE) }
   validate :tools_are_a_list, :report_is_a_mapping, :denials_are_a_list, :read_back_is_a_mapping
 
   class << self

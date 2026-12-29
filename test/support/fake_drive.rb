@@ -12,6 +12,8 @@ module FakeDrive
   attr_accessor :half
 
   def drive = @drive ||= { ROOT => { "name" => "Oportunidades", "parent" => "meu-drive-demo", "trashed" => false } }
+  # Somebody gives another name, on Drive, to the folder that has this code in its name.
+  def named_by_somebody(name, code) = drive.values.find { it["name"].start_with?("#{code}:") }["name"] = name
   # What each run was handed, with the operations it was allowed.
   def turns = @turns ||= []
 
@@ -113,6 +115,7 @@ module FakeDrive
         @made = put(asked["name"], parent: asked["root"])
         { status: "ok", folder: read(@made) }
       elsif asked["act"].in?(%w[ close done reopen ]) then close_on(asked, allowed, prompt)
+      elsif asked["act"] == "rename" then rename_on(asked, allowed, prompt)
       else
         raise "trash_file is not allowed" unless allowed.include?("trash_file")
 
@@ -143,6 +146,22 @@ module FakeDrive
         turned.each { |id| drive[id]["name"] = asked["act"] == "done" ? "[Done] #{drive[id]["name"]}" : drive[id]["name"].delete_prefix("[Done] ") }
         { status: "ok", renamed: turned }
       end
+    end
+
+    # The names it was given, over the ones it was told are there: none when one is another, or when Drive refuses (`"locked"`), and with the mark of a closed one kept.
+    def rename_on(asked, allowed, prompt)
+      raise "it has #{allowed}" unless allowed.sort == %w[ get_file_metadata search_files update_file ]
+      raise "it may send more than a name" unless prompt.include?("Mande só fileId e title. Nunca mande outra pasta (parentId)")
+
+      mark = /\A\s*\[done\]\s*/i
+      now = asked["things"].to_h { [ it["id"], drive[it["id"]]["name"].sub(mark, "") ] }
+      return { status: "falhou", reason: "mudou" } if prompt.include?("nem was nem name") && asked["things"].any? { now[it["id"]] != it["was"] && now[it["id"]] != it["name"] }
+      return { status: "falhou", reason: "recusado" } if prompt.include?("canEdit for false") && asked["things"].any? { drive[it["id"]]["locked"] }
+
+      turned = asked["things"].select { now[it["id"]] == it["was"] }
+      turned = turned.first(half) if half
+      turned.each { drive[it["id"]]["name"] = "#{"[Done] " if prompt.include?("só se o nome que você leu já começava") && drive[it["id"]]["name"].match?(mark)}#{it["name"]}" }
+      { status: "ok", renamed: turned.pluck("id") }
     end
 
     def read(id) = { id:, **drive.fetch(id).slice("name", "parent", "trashed").symbolize_keys, folder: !drive[id]["file"] }

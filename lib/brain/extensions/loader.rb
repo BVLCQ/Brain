@@ -58,7 +58,7 @@ module Brain
           manifest.doors.each do |door, fields|
             @registry.register(:door, extension: manifest.name, key: door, via: fields.fetch("via", "agent"),
               tools: fields.fetch("tools", []).freeze, approval: fields.fetch("approval", {}).freeze,
-              **{ unattended: fields["unattended"].presence&.freeze }.compact)
+              **{ unattended: fields["unattended"].presence&.freeze, interactive_only: fields["interactive_only"].presence&.freeze }.compact)
           end
         end
 

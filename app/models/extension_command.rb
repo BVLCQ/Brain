@@ -62,12 +62,12 @@ class ExtensionCommand
   end
 
   # Whether the owner's page has a form for it (P3-11a): a write with a control (`ui: true`), whose GET at its address
-  # opens the form over the extension's page. A move of a package has none: it is one press, and there is nothing to fill in.
+  # opens the form over the extension's page. A move of a package has none, nor has a door's action with no gate (J-08): it is one press, and there is nothing to fill in.
   def form?
     !declaration.read? && declaration.ui && !press?
   end
 
-  def press? = of_package&.act == "move"
+  def press? = of_package&.act == "move" || (entry.attributes[:kind] == "door" && entry.attributes[:gate] == "none")
 
   # Whether it edits a record: its class answers the values its form opens with (`form_values`, ADR-0002's amendment).
   def edits?

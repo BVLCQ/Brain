@@ -93,6 +93,21 @@ it. The options are in the task's checklist ([`P6-06`](../plan/checklists/P6-06.
     - **A yes is to one ending, too.** The payload of each act of a closing names the last event that moved the stage (`moved`), so a yes from before the opportunity opened again does not count after it ended again: comparing what would be done now would not notice.
 25. **What waits is in Revisão as a door**, decided on the opportunity's page in Pastas no Drive. An extension that keeps no records may put there the records its page is about: those of the extensions it requires.
     - *Fallback:* a card on the page alone.
+26. **The rename after a title change has no gate of its own** (P6-06i), as J-08 says: "interactively, with no gate of its own (it keeps what Brain created)". Pastas no Drive shows, beside the button, the name each one has, as last known, and the new one. He presses, or asks his agent in an interactive
+    session in any words of his, and the run goes: no approval waits, and none is recorded. The Core works out the ids and the names, and refuses a run of this kind that would change a name Brain did not give. The door's manifest declares the two acts in `interactive_only:`, a closed list as P-11's `unattended:` is.
+    An agent alone, Auto-sync and any unattended run are refused, and the yes that stays (item 11) is of folders to make, and covers none.
+    - *Fallback:* the rename asks for a yes to the exact names each time, as a closing does.
+27. **"What Brain created" ends at a name somebody else gave.** That one is outside J-08. The look finds it, nothing changes, neither the folder nor the one-pager, and the page shows it. Only his yes to that very name puts Brain's over it (`opportunity_drive.rename_over`, on its exact payload). Brain knows a name when it gave it or when a look read it;
+    one that no look read is read first, at a press with no gate either, for that run has only the tools that read. The name is kept to be shown, as a closing's list is (item 19). One with something nobody sees, or too long to be shown whole, is his to change in Drive.
+    - *Fallback:* the title always wins, or a name somebody changed is never offered again.
+28. **A press is on what he was shown.** It carries the digest of it, and the payload names the last event that changed the title or the stage, as a closing's does (item 24): when either moved, or a name did, since the page was drawn, the press is refused in words, and so is a run that waited, though the title came back. The same
+    holds for his yes over a name somebody gave.
+    - *Fallback:* the names alone are compared.
+29. **"Desfazer o nome" puts back the names of before**, with no gate, while the ones Brain gave are still there. A name somebody gave since stops it, and is only replaced as item 27 says. It goes back one step, and the page then offers the title's name again: the title is still the new one.
+    - *Fallback:* the way back is to change the title back.
+30. **What is renamed, and what is not.** The folder that is in its place and the one-pager Brain made in it, of an opportunity that is open or delivered. A `[Done] ` stays. A dropped one's folder keeps its name: it goes to the trash. A one-pager he linked or took out is his.
+    What waits to be renamed is on Pastas no Drive, and not in Revisão: a name that is behind stops nothing. Atividade records each rename, and the doc link keeps no `renamed_from`: the door's runs have the names.
+    - *Fallback:* it waits in Revisão too.
 
 The undo of a folder a round made is on Pastas no Drive, with his yes, as for any other (item 4), and its line in Atividade and in "O que o agente fez sozinho" has a Desfazer that leads there, where he gives it: the sheet of the one yes says that each folder has one, so no line says that there is none. P-13 lets Foco's Desfazer be the yes to put a block back, and gives this door nothing. "O que o agente fez sozinho" lists each folder a round made, beside Foco's removals (D-03): neither rests on a signal, and the list says that he let it.
 
@@ -106,4 +121,7 @@ The undo of a folder a round made is on Pastas no Drive, with his yes, as for an
 - The connector may refuse to change a file it did not make. Brain then says that the folder is where it was.
 - The door asks for one more tool (`update_file`), so his consent to it is asked again, and the yes that stays ends with it (item 13).
 - Only a look that was asked for a folder by its id says that it is nowhere. One that was not says nothing of a folder in the trash.
-- The rename after a title change is P6-06i's.
+- The connector may refuse a name too: it usually changes only the files it made. The agent is told to look at `canEdit` first and not to ask for access; Brain says it in plain words, and he changes the name in Drive.
+- The door's declaration has one more act with a yes (`rename_over`) and two with none (`interactive_only: [rename, rename_back]`), and no new tool. It changed, and what runs with no yes is what his consent to the door has to be to, so that consent is asked again, and the yes that stays ends with it (item 13).
+- What is renamed at a press leaves a row in the egress register and an attempt with no approval, of a kind of its own (`drive_folder_name`): no other run of a folder may have none, but a look and a round's.
+- After a rename the Desfazer of the folder and of the one-pager go by the new name, which is Brain's.

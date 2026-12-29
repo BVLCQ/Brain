@@ -101,6 +101,8 @@ module CommandControls
     # The closing of one that ended (P6-06f): a button on its card, Agora não beside it, and the way back of each.
     "opportunity_drive.close" => "/portfolio/pastas", "opportunity_drive.reopen" => "/portfolio/pastas",
     "opportunity_drive.later" => "/portfolio/pastas", "opportunity_drive.bring_back" => "/portfolio/pastas",
+    # Its new name after the title changed, and the one of before (P6-06i).
+    "opportunity_drive.rename" => "/portfolio/pastas", "opportunity_drive.rename_back" => "/portfolio/pastas", "opportunity_drive.rename_over" => "/portfolio/pastas",
     # Relatórios' (P7-02): Gerar on the page, and the comment's form at the command's own address.
     "reports.generate" => "/relatorios", "reports.comment" => "/reports/comment?code=REL-0001",
     # The doc links' (P3-11c): the Core command's forms over the processes' record page; the Desligar needs the link

@@ -160,7 +160,7 @@ calendar's file (P6-02d), `p` is Pôr na agenda (or Atualizar a agenda, or Confe
 
 Pastas no Drive (P6-06a, the owner's pick B of `drive-pastas`) has `r` (Escolher a pasta, or Trocar a pasta). On one opportunity's own page there
 `p` is Criar a pasta (or Conferir e repor) and `t` is Desfazer, each opening its gate; on the list, where each card has its own, Tab reaches them. Its one-pager has `o` (Escrever o one-pager, or Conferir e repor), which opens its form, `u` (Atualizar o Resumo, or Conferir o Resumo, P6-06d), which opens its gate, and `z` (Desfazer, P6-06c). Beside them `a` is Deixar o Auto-sync criar, which
-opens its gate, and `x` is Parar, while that yes stands (P6-06b). Of the closing of a folder (P6-06f), `f` is Ver o que há dentro, Pôr na lixeira or Fechar a pasta and `d` Desfazer o fechamento or Já restaurei: conferir, each opening its gate; `m` is Agora não and `b` Trazer de volta.
+opens its gate, and `x` is Parar, while that yes stands (P6-06b). Of the closing of a folder (P6-06f), `f` is Ver o que há dentro, Pôr na lixeira or Fechar a pasta and `d` Desfazer o fechamento or Já restaurei: conferir, each opening its gate; `m` is Agora não and `b` Trazer de volta. Of its name after the title changed (P6-06i), `n` is Mudar o nome or Ler o nome de agora and `v` Desfazer o nome, each acting at once; over a name somebody gave, `n` is Trocar pelo nome do Brain, which opens its gate.
 
 Portfólio › Processos (P3-11a, the owner's pick C of `processos`) has `n` (Novo processo, the page header's action). A
 process's page has `e` (Editar), `x` (Aposentar, which opens the reason gate's dialog, whose submit is ⌘↵) while the

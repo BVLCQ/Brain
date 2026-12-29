@@ -7,6 +7,9 @@ module OpportunityDrive
     ENDED = CLOSED_AS.keys.freeze
     # What moves a stage: a yes to close, and what he put aside, count only until the next one.
     MOVES = %w[ opportunity_status_changed ].freeze
+    # A press on its new name, or a yes to it, counts until the title, or the stage, changes again. A dropped one's folder goes to the trash, and keeps its name.
+    TITLED = %w[ opportunity_renamed opportunity_promoted ].concat(MOVES).freeze
+    UNNAMED = "descartada"
     ENDED_NOTES = { "unsure" => "unsure_ended", "many" => "many_ended", "moved" => "moved_ended" }.freeze
     # What the page says when there is nothing to make for one that is open.
     UNMADE_NOTES = { opportunity_folder_untitled: "untitled", opportunity_folder_inside: "inside" }.freeze
@@ -32,7 +35,17 @@ module OpportunityDrive
       def digest = Brain::Extensions::Closings.digest(payload)
     end
 
-    attr_reader :opportunity, :folder, :last, :one_pager, :copies, :closing
+    # The same, of what changes its name, and its one-pager's.
+    RenamingPlan = Data.define(:payload) do
+      def to_h = payload
+      def trouble = Brain::Extensions::Renames.trouble(DOOR, payload)
+      def lines = Brain::Extensions::Renames.lines(payload)
+      def changes = Brain::Extensions::Renames.changes(payload)
+      def destination = Brain::Extensions::Renames.destination(payload)
+      def digest = Brain::Extensions::Renames.digest(payload)
+    end
+
+    attr_reader :opportunity, :folder, :last, :one_pager, :copies, :closing, :renaming
 
     delegate :state, :there?, :mine, :unsure, to: :folder
 
@@ -43,10 +56,10 @@ module OpportunityDrive
         pages, asked = Brain::Extensions::OnePagers.pages(DOOR), Brain::Extensions::OnePagers.last(DOOR)
         copied = Brain::Extensions::DriveCopies.last(DOOR)
         opportunities = Brain::Extensions.records("opportunities.opportunity")
-        closings = closings_of(opportunities)
+        closings, renames = closings_of(opportunities), renames_of(opportunities)
         opportunities.map do |opportunity|
           code = opportunity["code"]
-          new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code], copied:, closing: closings[code])
+          new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code], copied:, closing: closings[code], renaming: renames[code])
         end.select(&:listed?).then { together(it) }
       end
 
@@ -58,11 +71,16 @@ module OpportunityDrive
         refuse(:opportunity_folder_unknown) unless opportunity && opportunity["code"].start_with?("OPP-")
 
         code = opportunity["code"]
-        together([ new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code], closing: closings_of([ opportunity ])[code]) ]).sole
+        together([ new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code], closing: closings_of([ opportunity ])[code],
+          renaming: renames_of([ opportunity ])[code]) ]).sole
       end
 
       def closings_of(opportunities)
         Brain::Extensions::Closings.of_each(DOOR, opportunities.to_h { [ it["code"], CLOSED_AS[it["status"]] ] }.compact, moves: MOVES)
+      end
+
+      def renames_of(opportunities)
+        Brain::Extensions::Renames.of_each(DOOR, opportunities.reject { it["status"] == UNNAMED }.to_h { [ it["code"], it["title"] ] }, moves: TITLED)
       end
 
       # What their one-pagers and their copies read is read once for all of them.
@@ -76,8 +94,8 @@ module OpportunityDrive
       def refuse(reason, **values) = raise(Brain::Extensions::Refused.new(reason, **values))
     end
 
-    def initialize(opportunity, folder, last = nil, page: nil, page_sent: nil, copied: {}, closing: nil)
-      @opportunity, @folder, @last, @closing = opportunity, folder, last, closing
+    def initialize(opportunity, folder, last = nil, page: nil, page_sent: nil, copied: {}, closing: nil, renaming: nil)
+      @opportunity, @folder, @last, @closing, @renaming = opportunity, folder, last, closing, renaming
       @one_pager, @copies = OnePager.new(self, page, page_sent), Copies.new(self, copied)
     end
 
@@ -90,6 +108,13 @@ module OpportunityDrive
     # What his next yes would do to close its folder, and to undo that; nil with nothing left to do.
     def to_close = @to_close ||= closing&.payload&.then { ClosingPlan.new(payload: it) }
     def to_reopen = @to_reopen ||= closing&.back&.then { ClosingPlan.new(payload: it) }
+    # The same, to give it, and its one-pager, the name the title has now, and to put back the ones of before; `to_rename_over` when somebody else gave the names of now,
+    # which only his yes to those very ones changes.
+    def new_names = @new_names ||= renaming&.payload&.then { RenamingPlan.new(payload: it) }
+    def to_rename = (new_names unless his_names?)
+    def to_rename_over = (new_names if his_names?)
+    def his_names? = renaming&.whose == "his"
+    def to_rename_back = @to_rename_back ||= renaming&.back&.then { RenamingPlan.new(payload: it) }
     # Whether its closing waits for him, and whether he put it aside.
     def closing_waits? = closing&.waits? == true
     def aside? = closing&.aside == true
@@ -122,7 +147,7 @@ module OpportunityDrive
     end
 
     # The last send's words may ask for another: they are shown while there is one to press.
-    def acts? = [ making, removing, to_close, to_reopen ].any?
+    def acts? = [ making, removing, to_close, to_reopen, new_names, to_rename_back ].any?
 
     private
       def plan(payload) = payload && Plan.new(payload:)

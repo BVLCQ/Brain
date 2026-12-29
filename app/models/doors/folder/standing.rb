@@ -7,6 +7,8 @@ class Doors::Folder::Standing
   attr_reader :state, :id, :seen_at, :known_at
   # Of its closing (Doors::Folder::Closing): what the last look for it found inside, and the folder's name then, when, and the folder that went to the trash.
   attr_reader :inside, :inside_name, :inside_at, :trashed
+  # What it and its one-pager are called there (Doors::Folder::Renaming::Names).
+  attr_reader :names
 
   # A folder that is out since Brain asked for it on `at`; `confirmed` when the agent said that it was the one who did it, and `gone` when it is not in the trash either.
   Trashed = Data.define(:id, :at, :confirmed, :gone)
@@ -36,16 +38,16 @@ class Doors::Folder::Standing
   end
 
   def initialize(runs)
-    @state, @names, @rounds, @seen, @gone = "none", {}, {}, [], []
-    @marks, @put, @marking = {}, {}, {}
-    runs.each { |run, payload| run.kind == Doors::Folder::LOOK ? look(run, payload["folder"]) : ask(run, payload) }
+    @state, @made, @rounds, @seen, @gone = "none", Set.new, {}, [], []
+    @marks, @put, @marking, @names = {}, {}, {}, Doors::Folder::Renaming::Names.new
+    runs.each { |run, payload| run.kind == Doors::Folder::LOOK ? look(run, payload) : ask(run, payload) }
   end
 
   def there? = state == "there"
-  # What Brain called the folder that is there when it made it; nil for one it found there, which is not Brain's to undo.
-  def name = (@names[id] if there?)
+  # What Brain last called the folder that is there, once it made it; nil for one it found there, which is not Brain's to undo.
+  def name = (names.left[id] if there? && made?(id))
   def mine? = name.present?
-  def made?(id) = @names.key?(id)
+  def made?(id) = @made.include?(id)
   # Whether a folder was asked for and nothing read since says whether it was made.
   def unsure? = @asked.present?
   # The rounds of Auto-sync that made a folder for it which a look then saw there, whatever became of it since.
@@ -70,17 +72,18 @@ class Doors::Folder::Standing
   def touched? = @touched == true || known_at.present?
 
   private
-    # `asked` is the folder it was asked for by its id, if any: only of that one does a look say that it is nowhere.
-    def look(run, asked)
+    # Only of the folder it was asked for by its id, if any, does a look say that it is nowhere.
+    def look(run, payload)
       return unless run.attempt&.ok?
 
       place = Doors::Folder.place(run.attempt.report, id || trashed&.id)
       @seen_at = run.attempt.created_at
       # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late. Under
       # his standing yes no look of a round says so, and his own press does (Doors::Folder::Round).
-      return if place.state == "none" && @asked == run.approval_id
+      return if place.state == "none" && @asked && @asked == run.approval_id
 
-      closed(run.attempt, place, asked)
+      closed(run.attempt, place, payload["folder"])
+      names.look(payload, run.attempt.report, @seen_at)
       place.state == "none" ? @gone |= [ id ].compact : @gone -= [ place.id ]
       @state, @id, @asked = place.state, place.id, nil
       @known_at = @seen_at unless place.state == "none"
@@ -106,13 +109,15 @@ class Doors::Folder::Standing
     def ask(run, payload)
       case payload["act"]
       when Doors::Folder::CLOSE then @binned = Trashed.new(id: payload["folder"], at: run.created_at, confirmed: run.attempt&.ok? == true, gone: false)
+      when Doors::Folder::RENAME then names.ask(payload)
       when Doors::Folder::DONE then @marking = payload["things"].reject { marked?(it) }.index_with { it.in?(run.attempt&.report.to_h["renamed"].to_a) }
       end
       return unless payload["act"] == Doors::Folder::MAKE
 
       @touched, @asked = true, run.approval_id
       if (made = run.attempt&.report.to_h["written"]&.first)
-        @names[made] = payload["name"]
+        @made << made
+        names.made(made, payload["name"])
         @rounds[made] = payload["round"] if payload["round"]
         @id, @known_at = made, run.attempt.created_at
       end

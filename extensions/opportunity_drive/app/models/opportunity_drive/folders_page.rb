@@ -28,7 +28,7 @@ module OpportunityDrive
     def in_trash = entries.select(&:trashed)
 
     # What stops any of them now, said once; what stops one alone is said on its card.
-    def trouble = @trouble ||= entries.filter_map { it.making || it.to_close || it.to_reopen }.first&.trouble
+    def trouble = @trouble ||= entries.filter_map { it.making || it.to_close || it.to_reopen || it.new_names || it.to_rename_back }.first&.trouble
     def sending? = Brain::Extensions::Drive.at_work?
     def local(time) = time.in_time_zone(Brain::Extensions.now.time_zone)
   end

@@ -38,7 +38,7 @@ Every door has the following:
 |---|---|
 | switch | Configurações › Portas: off by default, with what the door does in one sentence. Turning it on is the owner's consent (an owner act). An extension's door is listed while its extension is on, is open only then, and keeps its consent while it is off (O-07, [`11`](11-extensions.md) §5) |
 | connection | Google: the agent's connector, with the owner's tool list for each door ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)) |
-| approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). Door 6 may be approved once (J-05): by a yes of its own, on a sheet that says what goes with nobody asked, given by him in person on its page (§7). Without it, each folder has its own yes. The one door action Auto-sync may run is `focus`'s declared `remove_closed` (P-11, §3). |
+| approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). An action the manifest lists under `interactive_only:` has no gate, as its ruling says (J-08: door 6's rename of what Brain named, §7): the owner's press, or any words of his an agent relays, starts it, with the digest of what he was shown and no approval row, and it is refused to everyone else. Door 6 may be approved once (J-05): by a yes of its own, on a sheet that says what goes with nobody asked, given by him in person on its page (§7). Without it, each folder has its own yes. The one door action Auto-sync may run is `focus`'s declared `remove_closed` (P-11, §3). |
 | record | a model with its state machine and events (`PUB-`, `FOCUS-`…) |
 | undo | a compensating action, declared and tested (D-07); what it cannot restore is written on the screen |
 | route | a door run through the agent (Google), or local (exports to a folder, backup) |
@@ -112,7 +112,7 @@ copy, or from Brain 2, after it last knew of a folder, so there may be one he mo
 before Brain knew one of the last three does not go out. It takes turns under one yes, as a calendar's does: the first and the last only look (`drive_folder_look`), and the one between writes
 one thing, with the tools of that act alone. Brain keeps ids and answers to its own questions (is it a folder, is it in the root, does its name begin with the code, is it the name
 Brain gave, how many things are inside), never a title. The live job is `folder_send`, with a lock of its own. Once an
-agent was sent to write under a yes (its row in the egress register), whatever stops the job says that Brain does not know, never that nothing went, and neither act is asked for again: a folder he took
+agent was sent to write under a yes (its row in the egress register), or at a press that has none (`drive_folder_name`, a name Brain gave: Renaming, below), whatever stops the job says that Brain does not know, never that nothing went, and neither act is asked for again: a folder he took
 back from the trash stays.
 
 **An opportunity's one-pager** (P6-06c, `Doors::OnePager`) is the payload kind `one_pager`: one act (`make` or `trash`), the agent, the root's and the folder's ids, the code, the Doc's name and, to make it,
@@ -436,7 +436,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
 uses it, makes no other, and outside a closing (below) never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
-built yet is parts g to i.
+built yet is parts g, h and j.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
@@ -532,10 +532,13 @@ above. The rest of what parts c to i build has no standing yes yet; ADR-0003's "
   same name, so a run that failed halfway never leaves a second doc.
 - **"Relacionado"** shows each ID once: `Entregável — PROJ-8.4: Título — em PROJ-8: Projeto`.
 - **Closing** (J-08): built, above.
-- **Renaming after a title change** (J-08; P6-06i, not built). When the owner changes an opportunity's title, Brain lists the folder
-  and one-pager to rename (keeping a `[Done] ` already applied). The rename has no gate of its own (it keeps what
-  Brain created in line with Brain) and runs interactively, with the closing tool. It is recorded on the existing doc
-  link (`renamed_from`). Unattended runs only list it.
+- **Renaming after a title change** (J-08; P6-06i, [ADR-0033](../adr/0033-the-readings-of-the-opportunities-folders.md) items 26 to 30). When an opportunity's title changes, Pastas no Drive shows the folder and the
+  one-pager Brain made in it with the names they have and the ones the title gives, beside the button. `opportunity_drive.rename` changes them at that press, or when he asks his agent, with no gate of its own: it keeps what Brain
+  created. It is interactive only (`interactive_only:` in the manifest): no unattended run does it, nor the yes that stays. It runs with the closing tool, by `Doors::AgentRun.interactive`, and keeps a `[Done] ` already applied.
+  - The press carries the digest of what he was shown. When the title, the stage or a name moved since, it is refused in words, and so is a run that waited. A dropped opportunity's folder keeps its name.
+  - A name somebody else gave is left alone: nothing changes, he is shown it, and only his yes to that name (`opportunity_drive.rename_over`, on its exact payload) puts Brain's over it. One nobody read is read first, at a press too.
+  - `opportunity_drive.rename_back` puts back the names of before, with no gate, while the ones Brain gave are there.
+  - When Drive refuses, since the connector usually changes only the files it made, Brain says so, and he changes the name in Drive.
 - **What it never does.** It never deletes for good, moves or shares, and renames only as above. It refuses a folder
   outside the root and a second one-pager. Every ID appears as `ID: Título`, and an opportunity with a one-pager
   becomes a link.

@@ -1,0 +1,29 @@
+<%# The name of a folder, and of its one-pager, after the title changed: which names change, in the Core's own words, and whose they are. Of Brain's names the button acts at once, with the
+    digest of what is shown here; of somebody else's it opens the gate. Then the way back, with what it would put there. %>
+<% if entry.renaming.unshown %><p data-folder-unshown><%= t("opportunity_drive.page.rename.unshown") %></p><% end %>
+<% if entry.new_names %>
+  <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-rename="<%= entry.renaming.whose %>">
+    <p><%= t(entry.renaming.whose, scope: "opportunity_drive.page.rename.asks") %></p>
+    <ul class="w-full" data-rename-payload>
+      <% entry.new_names.lines.each do |line| %><li class="<%= class_names("break-words", "ml-4": line.nested) %>"><%= gate_line(line) %></li><% end %>
+    </ul>
+    <% unless page.trouble || page.sending? %>
+      <% if entry.to_rename_over %>
+        <%= hotkey_button_to t("opportunity_drive.page.rename.buttons.his"), extension_command_path("opportunity_drive/rename_over"), key: ("n" if page.one?), method: :post, params: { code: entry.code },
+          class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.rename.labels.his", code: entry.code) }, data: { command: "drive-folder-rename-over" } %>
+      <% else %>
+        <%= hotkey_button_to t(entry.renaming.whose, scope: "opportunity_drive.page.rename.buttons"), extension_command_path("opportunity_drive/rename"), key: ("n" if page.one?), method: :post, params: { code: entry.code, digest: entry.to_rename.digest },
+          class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t(entry.renaming.whose, scope: "opportunity_drive.page.rename.labels", code: entry.code) }, data: { command: "drive-folder-rename" } %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
+<% if entry.to_rename_back && !page.trouble && !page.sending? %>
+  <div class="flex w-full flex-col items-start gap-2" data-rename-back>
+    <ul class="w-full">
+      <% entry.to_rename_back.changes.each do |line| %><li class="break-words"><%= gate_line(line) %></li><% end %>
+    </ul>
+    <%= hotkey_button_to t("opportunity_drive.page.actions.rename_back"), extension_command_path("opportunity_drive/rename_back"), key: ("v" if page.one?), method: :post, params: { code: entry.code, digest: entry.to_rename_back.digest },
+      class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.rename_back_one", code: entry.code) }, data: { command: "drive-folder-rename-back" } %>
+  </div>
+<% end %>

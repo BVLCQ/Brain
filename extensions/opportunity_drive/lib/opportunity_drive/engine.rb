@@ -36,6 +36,12 @@ module OpportunityDrive
         with: "OpportunityDrive::LeaveClosing", path: "/opportunity_drive/later", params: CODE, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.bring_back", summary: "opportunity_drive.commands.bring_back", kind: "owner_act", inverse: "opportunity_drive.later",
         with: "OpportunityDrive::BringClosingBack", path: "/opportunity_drive/bring_back", params: CODE, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.rename", summary: "opportunity_drive.commands.rename", kind: "door", inverse: "opportunity_drive.rename_back",
+        with: "OpportunityDrive::RenameFolder", path: "/opportunity_drive/rename", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.rename_over", summary: "opportunity_drive.commands.rename_over", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.rename_back",
+        with: "OpportunityDrive::RenameFolderOver", path: "/opportunity_drive/rename_over", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.rename_back", summary: "opportunity_drive.commands.rename_back", kind: "door", inverse: "opportunity_drive.rename",
+        with: "OpportunityDrive::RenameFolderBack", path: "/opportunity_drive/rename_back", params: ASKED, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.root", summary: "opportunity_drive.commands.root", kind: "owner_act", in_person: true, inverse: "events.undo",
         with: "OpportunityDrive::ChooseRoot", path: "/opportunity_drive/root", params: { folder: { type: :string, max: 500, required: true } },
         example: { folder: "https://drive.google.com/drive/folders/pasta-da-padaria-demo" }, ui: true

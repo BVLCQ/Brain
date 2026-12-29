@@ -15,6 +15,7 @@
             <% if entry.folder.seen_at %><%= t("opportunity_drive.page.there.seen", at: page.local(entry.folder.seen_at).strftime("%d/%m, %H:%M")) %><% end %></p>
           <% if entry.marked? %><p data-folder-closed><%= t(entry.closing.by_brain ? (entry.closing.confirmed ? "by_brain" : "unconfirmed") : "his", scope: "opportunity_drive.page.closing.done") %></p><% end %>
           <% if entry.note %><p data-folder-note><%= t(entry.note, scope: "opportunity_drive.page.notes") %></p><% end %>
+          <% if entry.renaming %><%= render "opportunity_drive/pages/rename", page:, entry: %><% end %>
           <% unless page.trouble || page.sending? %>
             <div class="flex flex-wrap gap-2">
               <% if entry.making %>

@@ -46,13 +46,8 @@ module Doors::Folder::Closing
       end
     end
 
-    # What the look is asked besides.
-    def also(payload)
-      return "" unless act?(payload["act"])
-
-      asks = payload["act"].in?(NAMES) ? ("names" if page_of(payload)) : "inside"
-      asks ? "\n\n#{I18n.t(asks, scope: "doors.folder.closing.also", max: INSIDE_MAX)}" : ""
-    end
+    # What the look is asked besides: the one-pager's name, or what is inside.
+    def asks(payload) = payload["act"].in?(NAMES) ? ("names" if page_of(payload)) : "inside"
 
     # What a look adds to the report: `inside`, with the `name` of the folder, or `names`, each thing's mark and the digest of the rest of its name. Why nothing is known, in a word, when it
     # says less than it was asked. A folder that is not there any more has nothing to be said of.
@@ -81,14 +76,23 @@ module Doors::Folder::Closing
       folder ? ("trashed" if folder["trashed"]) : "gone"
     end
 
+    # A name as he reads it, on one line and with nothing nobody sees: his own words, kept only so that he can say yes to them.
+    def shown(name) = name.is_a?(String) ? AgentText::Cleaning.line(name).unicode_normalize(:nfc).truncate(Doors::Folder::NAME_MAX) : nil
+    def said?(name) = name.is_a?(String) && name == shown(name)
+
+    # The folder, and the one-pager when there is one to say something of, each as the agent read it and whether it is in its place; `:unsaid` when it left the one-pager out.
+    def things_in(document, payload, page)
+      doc, folder = document["doc"], document["folders"].find { it["id"] == payload["folder"] }
+      there = { payload["folder"] => [ folder, folder["parent"] == payload["root"] ] }
+      return there unless page
+      return :unsaid unless document.key?("doc") && (doc.nil? || (doc.is_a?(Hash) && doc["id"] == page && doc["name"].is_a?(String) && doc.key?("parent") && doc["trashed"].in?([ true, false ])))
+
+      there.merge(page => [ doc, doc.present? && doc["parent"] == payload["folder"] && !doc["trashed"] ])
+    end
+
     private
       def id?(value) = Doors::Folder.id?(value)
       def page_of(payload) = payload["things"]&.without(payload["folder"])&.first
-
-      # A name as he reads it, on one line and with nothing nobody sees: his own words, kept only so that he can say yes to them.
-      def shown(name) = name.is_a?(String) ? AgentText::Cleaning.line(name).unicode_normalize(:nfc).truncate(Doors::Folder::NAME_MAX) : nil
-
-      def said?(name) = name.is_a?(String) && name == shown(name)
 
       def listed?(items, folder)
         return false unless items.is_a?(Array) && items.size <= INSIDE_MAX && items.all? { whole?(it) }
@@ -103,13 +107,8 @@ module Doors::Folder::Closing
       end
 
       def names(document, payload)
-        doc, page = document["doc"], page_of(payload)
-        there = document["folders"].find { it["id"] == payload["folder"] }
-        said = { payload["folder"] => name(there, there["parent"] == payload["root"]) }.slice(*payload["things"])
-        return { "names" => said } unless page
-        return :unsaid unless document.key?("doc") && (doc.nil? || (doc.is_a?(Hash) && doc["id"] == page && doc["name"].is_a?(String) && doc.key?("parent") && doc["trashed"].in?([ true, false ])))
-
-        { "names" => said.merge(page => doc ? name(doc, doc["parent"] == payload["folder"] && !doc["trashed"]) : { "here" => false }) }
+        there = things_in(document, payload, page_of(payload))
+        there.is_a?(Symbol) ? there : { "names" => there.slice(*payload["things"]).transform_values { |item, here| item ? name(item, here) : { "here" => false } } }
       end
 
       def name(item, here)

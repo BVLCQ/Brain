@@ -89,12 +89,12 @@ class ExtensionCommandsController < ApplicationController
     end
 
     # The owner's page answers a refusal as the same form back over its page (422), with what he typed and the refusal
-    # beside its field, in his words (Formable's way, pitfall 9). A press of a package's page has no form to come back with (a move
+    # beside its field, in his words (Formable's way, pitfall 9). A press of a package's page, or of a door's with no gate, has no form to come back with (a move
     # that another tab made first), so it takes him back where he pressed, as Tarefas does; anything else is the command layer's answer.
     def render_error(error)
       if form_post? && served.form?
         show_form(form_definition(values: typed, error:), status: :unprocessable_entity)
-      elsif form_post? && served.of_package
+      elsif form_post? && (served.of_package || served.press?)
         redirect_back_or_to page_path, status: :see_other, alert: Form::Definition.owner_words(error.message)
       else
         super

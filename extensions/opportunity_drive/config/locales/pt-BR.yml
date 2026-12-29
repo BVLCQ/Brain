@@ -3,7 +3,7 @@ pt-BR:
     doors:
       opportunity_drive:
         name: "Pastas de oportunidade"
-        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. E copia para a subpasta Fontes um documento da oportunidade, cada um com o seu sim ao texto dele. Quando a oportunidade termina, fecha a pasta dela, sempre com outro sim seu: a entregue ganha “[Done]” no nome, e a descartada vai para a lixeira, com o que você leu que há dentro. Ela não compartilha nada nem muda permissões."
+        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. E copia para a subpasta Fontes um documento da oportunidade, cada um com o seu sim ao texto dele. Quando a oportunidade termina, fecha a pasta dela, sempre com outro sim seu: a entregue ganha “[Done]” no nome, e a descartada vai para a lixeira, com o que você leu que há dentro. Quando o título muda, dá o nome novo à pasta e ao one-pager quando você aperta o botão, em Pastas no Drive, ou pede ao seu agente; por cima de um nome que alguém deu no Drive, só com outro sim seu a esse nome. Ela não compartilha nada nem muda permissões."
     commands:
       show: "Mostra o que o Brain sabe da pasta de cada oportunidade no Drive, e o que cada sim do dono faria agora, com o digest."
       show_no_ui: "A página Pastas no Drive já mostra isso na tela."
@@ -20,6 +20,9 @@ pt-BR:
       make_missing: "Cria no Drive do dono, na rodada do Auto-sync, as pastas das oportunidades que não têm uma, enquanto vale o sim dele a isso."
       close: "Fecha no Drive do dono, pelo agente dele, a pasta de uma oportunidade que terminou. Entregue: põe “[Done] ” no nome da pasta e do one-pager. Descartada: primeiro olha o que há dentro, e só com outro sim, a essa lista, põe a pasta na lixeira. Só com o sim do dono: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
       reopen: "Desfaz o fechamento da pasta de uma oportunidade no Drive: tira o “[Done] ” que o Brain pôs ou, de uma pasta na lixeira, que só o dono restaura, confere se ela voltou. Só com o sim dele: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
+      rename: "Dá no Drive do dono, à pasta de uma oportunidade e ao one-pager que o Brain criou nela, o nome que o título tem agora. Só troca nome que o Brain deu, e não tem portão: basta o dono pedir, e quem repassa a fala dele manda o digest que opportunity_drive.show deu em apply. Se ninguém leu o nome de agora ainda, só manda o agente ler. O nome que alguém deu no Drive fica como está: esse é de opportunity_drive.rename_over."
+      rename_over: "Põe no Drive do dono o nome que o título dá no lugar de um que alguém deu à pasta de uma oportunidade, ou ao one-pager que o Brain criou nela. Só com o sim do dono a trocar esse nome: quem repassa a fala dele manda o digest que opportunity_drive.show deu em over."
+      rename_back: "Desfaz a última mudança de nome que o Brain pediu na pasta de uma oportunidade e no one-pager dela: põe de volta os nomes de antes, se os do Brain ainda estiverem lá. Não tem portão: basta o dono pedir, e quem repassa a fala dele manda o digest que opportunity_drive.show deu em back."
       later: "Deixa para depois o fechamento de uma pasta que espera o dono: sai da lista e de Revisão até algo mudar. Nada vai ao Drive."
       bring_back: "Traz de volta para a lista e para Revisão o fechamento de uma pasta que o dono deixou para depois. Nada vai ao Drive."
     irreversible:
@@ -130,6 +133,20 @@ pt-BR:
           until: "Posta na lixeira a seu pedido. O Google a guarda até %{day}."
           unconfirmed: "Saiu do lugar depois do seu pedido, mas o agente não confirmou que foi ele quem a tirou. Se está na lixeira, o Google a guarda até perto de %{day}."
         open_again: "A pasta de antes está na lixeira do Drive até perto de %{day}. Se quer essa, restaure-a no Drive e use o botão de conferir, mais abaixo; senão, crie outra."
+      rename:
+        asks:
+          brain: "O título da oportunidade mudou no Brain, e o nome no Drive ainda é o de antes:"
+          his: "O nome no Drive não é o que o Brain deu: alguém o mudou, e pode ter sido você. O Brain o deixa assim. Se quiser o nome do Brain no lugar dele, é isto que muda:"
+          unread: "O nome no Drive não é o que o título dá, e ninguém o leu para o Brain ainda. Ele fica assim. Se quiser trocá-lo, primeiro o agente o lê para você:"
+        buttons:
+          brain: "Mudar o nome"
+          his: "Trocar pelo nome do Brain"
+          unread: "Ler o nome de agora"
+        labels:
+          brain: "Mudar o nome da pasta de %{code} no Drive"
+          his: "Trocar pelo nome do Brain o que está no Drive, na pasta de %{code}"
+          unread: "Ler o nome de agora da pasta de %{code} no Drive"
+        unshown: "O nome no Drive tem algo que não se vê, ou é longo demais para o Brain mostrar inteiro, e por isso ele não o troca. Se quiser outro nome, mude-o você no Drive."
       root:
         title: "Pasta de oportunidades"
         text: "Se você escolher outra, o que já foi criado nesta fica onde está."
@@ -199,6 +216,8 @@ pt-BR:
         bring_back_one: "Trazer de volta o fechamento da pasta de %{code}"
         reopen: "Desfazer o fechamento"
         reopen_one: "Desfazer o fechamento da pasta de %{code}"
+        rename_back: "Desfazer o nome"
+        rename_back_one: "Desfazer o nome da pasta de %{code}"
         restored: "Já restaurei: conferir"
         restored_one: "Já restaurei a pasta de %{code}: conferir"
         open: "Abrir no Drive"
@@ -259,6 +278,10 @@ pt-BR:
       opportunity_folder_closed: "A pasta está fechada, com “[Done]” no nome: use antes Desfazer o fechamento, em Pastas no Drive."
       opportunity_folder_nothing_waits: "Não há fechamento desta pasta esperando você."
       opportunity_folder_not_aside: "Você não deixou para depois o fechamento desta pasta, ou ele já voltou."
+      opportunity_folder_nothing_to_rename: "Não há nome para mudar: o Brain não sabe de uma pasta desta oportunidade no lugar dela, ou os nomes já são os do título."
+      opportunity_folder_his_name: "Alguém deu no Drive o nome que está lá, e o Brain o deixa assim. Para pôr o do Brain no lugar, diga sim a trocar esse nome, em Pastas no Drive."
+      opportunity_folder_no_his_name: "Não há nome que alguém tenha dado para trocar pelo do Brain nesta oportunidade."
+      opportunity_folder_not_renamed: "O Brain só desfaz uma mudança de nome que ele mesmo pediu, enquanto o nome ainda é esse, e não há uma assim desta oportunidade."
       opportunity_folder_not_brains: "O Brain só desfaz a pasta que ele mesmo criou, e não há uma assim desta oportunidade."
   activities:
     approved:
@@ -273,6 +296,7 @@ pt-BR:
         copy_remove: "pôr na lixeira do Drive a cópia de um documento"
         close: "fechar no Drive a pasta de uma oportunidade que terminou"
         reopen: "desfazer o fechamento da pasta de uma oportunidade no Drive"
+        rename_over: "trocar no Drive o nome que alguém deu a uma pasta"
   forms:
     opportunity_drive:
       root:
@@ -333,6 +357,14 @@ pt-BR:
         title: "Desfazer o fechamento"
         submit: "Ver o que acontece"
         done: "Aprovado: o seu agente está cuidando da pasta."
+      rename:
+        done: "O seu agente está cuidando dos nomes no Drive."
+      rename_over:
+        title: "Trocar pelo nome do Brain"
+        submit: "Ver o que muda"
+        done: "Aprovado: o seu agente está cuidando dos nomes."
+      rename_back:
+        done: "O seu agente está pondo de volta os nomes de antes."
       later:
         title: "Agora não"
         submit: "Deixar para depois"
@@ -351,6 +383,7 @@ pt-BR:
         copy_remove: "Pôr na lixeira do seu Drive a cópia deste documento"
         close: "Fechar no seu Drive a pasta desta oportunidade"
         reopen: "Desfazer o fechamento da pasta desta oportunidade no seu Drive"
+        rename_over: "Trocar no seu Drive o nome que alguém deu à pasta desta oportunidade"
         make: "Criar no seu Drive a pasta desta oportunidade"
         remove: "Pôr na lixeira do seu Drive a pasta desta oportunidade"
         sync: "Deixar o Auto-sync criar as pastas que faltam"
@@ -363,6 +396,7 @@ pt-BR:
         copy_remove: "Pôr na lixeira"
         close: "Aprovar"
         reopen: "Aprovar"
+        rename_over: "Trocar o nome"
         make: "Criar a pasta"
         remove: "Pôr na lixeira"
         sync: "Deixar criar"

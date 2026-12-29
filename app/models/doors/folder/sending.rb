@@ -1,10 +1,10 @@
 # The live job that makes an opportunity's folder on his Drive, or puts it in the trash (Doors::Folder), for an extension's door. The run keeps
-# the payload, and its approval binds it. It looks first, always, and what the look after it finds is what counts, not what the agent
+# the payload, and its approval binds it; what gives another name to what Brain named has none (Doors::Folder::Renaming.free?). It looks first, always, and what the look after it finds is what counts, not what the agent
 # that wrote says.
 #
 # One yes asks for a folder once. When nothing says whether it was made, he is told, and the next yes shows it to him (`unsure`).
 class Doors::Folder::Sending
-  include Doors::Folder::Closing::Steps
+  include Doors::Folder::Closing::Steps, Doors::Folder::Renaming::Steps
 
   RUN = "folder_send"
   # The file a send holds while its agent is at work, and the agent too, which a restore looks for before it switches (Original::MoveLock).
@@ -52,10 +52,12 @@ class Doors::Folder::Sending
       ApplicationRecord.transaction do
         # The act's own event comes first: his yes in the gate is to it (Gateable).
         if Doors::Folder::Closing.act?(payload["act"]) then setting.record_closing_asked(payload["code"], act: payload["act"], prov:, source:)
+        elsif Doors::Folder::Renaming.act?(payload["act"]) then setting.record_rename_asked(payload["code"], back: payload["back"] == true, prov:, source:)
         else setting.record_folder_asked(payload["code"], trash: payload["act"] == Doors::Folder::TRASH, prov:, source:)
         end
-        approval = Approval.grant(setting, payload:, prov:, source:)
-        Run.start(RUN, arguments: { door: setting.door, approval: approval.id, command:, params:, payload: }, prov:, source:)
+        # What has no yes of its own is known by the runs of the door since then.
+        under = Doors::Folder::Renaming.free?(payload) ? { after: EgressEntry.maximum(:id).to_i } : { approval: Approval.grant(setting, payload:, prov:, source:).id }
+        Run.start(RUN, arguments: { door: setting.door, **under, command:, params:, payload: }, prov:, source:)
       end
     end
 
@@ -79,15 +81,16 @@ class Doors::Folder::Sending
   def initialize(run)
     @run = run
     @door, @command, @params, @payload = run.arguments.values_at("door", "command", "params", "payload")
-    @approval = Approval.find(run.arguments.fetch("approval"))
+    @approval, @after = (Approval.find(run.arguments.fetch("approval")) unless free?), run.arguments["after"]
   end
 
   def deliver
-    # A closing that was already asked for is only looked at: what he approved may be done, and then it is no longer there to ask for.
-    refuse_what_changed unless closing? && began?
+    # A closing, or a rename, that was already asked for is only looked at: what he approved may be done, and then it is no longer there to ask for.
+    refuse_what_changed unless (closing? || renaming?) && began?
     Doors::Apart.hold(LOCK) do |lock|
       @lock = lock
       if closing? then close(look)
+      elsif renaming? then follow(look)
       else @payload["act"] == Doors::Folder::MAKE ? make(look) : trash(look)
       end
     end
@@ -107,19 +110,22 @@ class Doors::Folder::Sending
       command = ExtensionCommand.served.find { it.name == @command } || stop(:extension_off)
       self.class.refuse_unrecorded(@door, @payload)
       now = command.plan(@params).rests_on
-      stop :changed unless now.slice(*what_stands) == @payload.slice(*what_stands) && (began? || untold(now).empty?)
+      stop(free? ? :names_moved_on : :changed) unless now.slice(*what_stands) == @payload.slice(*what_stands) && (began? || untold(now).empty?)
     end
 
     # What Brain knows now that he did not read before this yes, and that would have been said to him.
     def untold(now) = now.slice(*Doors::Folder::WARNINGS).to_a - @payload.to_a
 
     # Whether this send's agent was already sent to write: from then on nobody may say that nothing went.
-    def began? = self.class.began?(@approval, @payload)
+    def began?
+      free? ? EgressEntry.door_runs.exists?(kind: Doors::Folder::NAME, payload_digest: Approval.digest(@payload), id: @after.succ..) : self.class.began?(@approval, @payload)
+    end
 
     # One that a round of Auto-sync makes, under his standing yes: it writes in that round or not at all, and taken up later it only looks.
     def of_a_round? = @payload.key?("round")
     def in_doubt
       if closing? then doubt
+      elsif renaming? then :names_unknown
       else @payload["act"] == Doors::Folder::MAKE ? :cut_short : :trash_unknown
       end
     end
@@ -128,7 +134,12 @@ class Doors::Folder::Sending
     # A later send of the same folder: this one taken up again would undo what that one did.
     def later? = self.class.runs(@door, @payload["code"], root: @payload["root"]).exists?(id: @run.id.succ..)
 
-    def what_stands = closing? ? Doors::Folder::Closing::STANDS.fetch(@payload["act"]) : [ "act", "root", "code", "name", *("folder" if @payload["act"] == Doors::Folder::TRASH) ]
+    def what_stands
+      if closing? then Doors::Folder::Closing::STANDS.fetch(@payload["act"])
+      elsif renaming? then Doors::Folder::Renaming::STANDS
+      else [ "act", "root", "code", "name", *("folder" if @payload["act"] == Doors::Folder::TRASH) ]
+      end
+    end
 
     def look = look_again.tap { raise Run::Failure, (hidden? ? Doors::Folder::Round.words(:hidden) : it.message) unless it.ok? }
 
@@ -177,7 +188,11 @@ class Doors::Folder::Sending
 
     def place_in(seen) = Doors::Folder.place(seen.report, @payload["folder"])
     def staying(seen) = Doors::Folder.staying(seen.report, @payload["folder"])
-    def run(**) = Doors::AgentRun.public_send(of_a_round? ? :standing : :call, @door, payload: @payload, approval: @approval, lock: @lock.to_io, **)
+    def run(**)
+      return Doors::AgentRun.interactive(@door, action: @command.split(".").last, payload: @payload, lock: @lock.to_io, **) if free?
+
+      Doors::AgentRun.public_send(of_a_round? ? :standing : :call, @door, payload: @payload, approval: @approval, lock: @lock.to_io, **)
+    end
     def words(...) = self.class.words(...)
     def fail_with(...) = raise(Run::Failure, words(...))
 end

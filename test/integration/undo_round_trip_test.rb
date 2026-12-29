@@ -53,6 +53,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
     "opportunity_drive.make" => "the folder comes out by a send of its own, with his yes", "opportunity_drive.remove" => "the folder goes back by a send of its own, with his yes",
     "opportunity_drive.copy_make" => "the copy comes out by a send of its own, with his yes", "opportunity_drive.copy_remove" => "the copy goes back by a send of its own, with his yes to its text",
     "opportunity_drive.close" => "the closing comes back by a send of its own, with his yes, or by his own hand in Drive's trash", "opportunity_drive.reopen" => "the folder is closed again by a send of its own, with his yes",
+    "opportunity_drive.rename" => "the name of before comes back by a send of its own", "opportunity_drive.rename_over" => "the same, to the name somebody gave", "opportunity_drive.rename_back" => "the new name is offered again, by a send of its own",
     "opportunity_drive.page_make" => "the one-pager comes out by a send of its own, with his yes", "opportunity_drive.page_remove" => "the one-pager goes back by a send of its own, with his yes to its text",
     "opportunity_drive.sync" => "Parar, on the page he lands on, takes the yes back", "opportunity_drive.sync_stop" => "the yes he took back is given again on its own sheet, by him in person",
     "memory.rebuild" => "it cancels the job that is still to run", "memory.update" => "it cancels the job that is still to run",
@@ -264,7 +265,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
       result, queued = nil, enqueued_jobs.size
       Event.transaction(requires_new: true, joinable: false) { result = yield; raise ActiveRecord::Rollback }
       enqueued_jobs.slice!(queued..) # a job of a run that was taken back finds none
-      @folders_on_drive = @closings_on_drive = @a_drive_apart = @sends_to_the_calendar = nil # what an example put there was taken back with the rest
+      @folders_on_drive = @closings_on_drive = @renames_on_drive = @a_drive_apart = @sends_to_the_calendar = nil # what an example put there was taken back with the rest
       result
     end
 

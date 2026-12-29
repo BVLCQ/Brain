@@ -185,6 +185,14 @@ class Brain::Extensions::IdentityTest < ActiveSupport::TestCase
 
     points.command "batches.share", summary: "batches.commands.share", kind: "door", gate: "exact_payload", irreversible: "saiu"
     assert_equal [ "batches.share" ], registry.entries(:command).map(&:key)
+
+    # What a ruling lets go at one press (J-08) has no gate, and no other of the same door does without one.
+    door = { "tools" => [ "update_file" ], "approval" => { "close" => "per_item_exact_payload" }, "interactive_only" => [ "rename" ] }
+    points = Brain::Extensions::Points.new(registry, Brain::Extensions::Manifest.parse({ "name" => "opportunity_drive", "version" => "1.0.0", "requires_brain" => ">=3.0 <4", "doors" => { "opportunity_drive" => door } }, true))
+    [ [ "close", "none" ], [ "rename_over", "none" ], [ "rename", "confirm" ] ].each do |action, gate|
+      assert_refused(:door_gate) { points.command "opportunity_drive.#{action}", summary: "opportunity_drive.commands.rename", kind: "door", gate:, irreversible: "saiu" }
+    end
+    points.command "opportunity_drive.rename", summary: "opportunity_drive.commands.rename", kind: "door", irreversible: "saiu"
   end
 
   # R7, D-10: never approves

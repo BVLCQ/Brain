@@ -32,6 +32,9 @@ class DoorSetting < ApplicationRecord
   acts :folder_list_asked, :folder_close_asked, :folder_done_asked, :folder_reopen_asked, as: :door, beside: true,
     irreversible: "Drive only changes with another yes, on the extension's page; what is in its trash only he restores",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
+  # What he asked of its name after the title changed, or of the one of before (Doors::Folder::Renaming).
+  acts :folder_rename_asked, :folder_rename_back_asked, as: :door, beside: true, irreversible: "Drive only changes at another press of his: the name's own Desfazer, on the extension's page",
+    elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
   # A closing he put aside (Agora não), which waits for him nowhere until something changes, and brought back.
   acts :closing_put_aside, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { bring_closing_back(event.particulars["code"], prov:, source:) }
   acts :closing_brought_back, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { put_closing_aside(*event.particulars.values_at("code", "closing"), prov:, source:) }
@@ -106,7 +109,7 @@ class DoorSetting < ApplicationRecord
   # canonical: hash keys sorted (Approval.digest), and the tools as the set they are, sorted, for the allow-list the
   # restriction hands the agent has no order the owner consented to — a reorder is no change, a tool added or taken
   # out is. The runner runs by this registration, so the hashed shape and the enforced shape cannot drift. What the door does with
-  # nobody present (`unattended:`, P-11) is in it only where one is declared, so the consent to every other door stands.
+  # nobody present (`unattended:`, P-11), or at one press of his (`interactive_only:`, J-08), is in it only where one is declared, so the consent to every other door stands.
   #
   # Of the Core's, the backup alone declares (Backup.declaration): it runs with nobody asked, so the consent is to the folder
   # its copies go to.
@@ -114,12 +117,16 @@ class DoorSetting < ApplicationRecord
     return Backup.declaration if door == Backup::KIND
 
     entry&.attributes&.slice(:via, :tools, :approval)&.merge(extension: entry.extension, tools: Array(tools).sort,
-      **{ unattended: unattended.sort.presence }.compact)
+      **{ unattended: unattended.sort.presence, interactive_only: interactive_only.sort.presence }.compact)
   end
 
   # The actions of the door Auto-sync runs by itself, as the manifest declares them (P-11), and whether one is.
   def unattended = entry&.attributes&.fetch(:unattended, []).to_a
   def unattended?(action) = unattended.include?(action.to_s)
+
+  # Those that go at one press of his, or by his words, with no gate of their own (J-08), and whether one is.
+  def interactive_only = entry&.attributes&.fetch(:interactive_only, []).to_a
+  def interactive_only?(action) = interactive_only.include?(action.to_s)
 
   # Whether one yes of his that stays covers this action, as the manifest declares it where a ruling lets it (J-05).
   def standing?(action) = entry&.attributes&.fetch(:approval).to_h[action.to_s] == Brain::Extensions::Manifest::ON_ENABLE
@@ -264,6 +271,15 @@ class DoorSetting < ApplicationRecord
     when Doors::Folder::CLOSE then track_event :folder_close_asked, prov:, source:, particulars: { door:, code: }
     when Doors::Folder::DONE then track_event :folder_done_asked, prov:, source:, particulars: { door:, code: }
     else track_event :folder_reopen_asked, prov:, source:, particulars: { door:, code: }
+    end
+  end
+
+  # The same, to its new name, or to the one of before.
+  def record_rename_asked(code, back:, prov: nil, source: nil)
+    if back
+      track_event :folder_rename_back_asked, prov:, source:, particulars: { door:, code: }
+    else
+      track_event :folder_rename_asked, prov:, source:, particulars: { door:, code: }
     end
   end
 

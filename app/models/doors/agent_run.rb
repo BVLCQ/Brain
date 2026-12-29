@@ -85,6 +85,16 @@ class Doors::AgentRun
       start(setting, payload, with_connectors: connectors_alone?, look:, rest:, more:, lock:, prov: "sistema") { |_tools, payload| Doors::Folder::StandingYes.verify(setting, payload, only: approval, look:) }
     end
 
+    # A run the owner asked for at one press, or by his words, with no yes to it apart (J-08): of an action the door's manifest declares so, which only gives another name to
+    # what Brain named, or reads one (Doors::Folder::Renaming). His words need not be the literal yes, for there is no approval for them to give. All the rest of the rules are a run's.
+    def interactive(door, action:, payload:, look: false, rest: nil, more: false, lock: nil)
+      setting = setting_of(door)
+      Autonomy::Policy.authorize_interactive(setting, action)
+      raise ArgumentError, "a run with no yes only renames what Brain named" unless Doors::Folder::Renaming.free?(payload) && (look || !Doors::Folder::Renaming.reading?(payload))
+
+      start(setting, payload, with_connectors: true, look:, kind: (Doors::Folder::NAME unless look), rest:, more:, lock:) { nil }
+    end
+
     # Whether the agent can be handed this payload whole: its prompt is within what Brain sends, and a command line takes it (Harness::Restriction).
     def fits?(payload, kind: payload["kind"])
       prompt = prompt_for(payload, kind:, retry_of: nil)

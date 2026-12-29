@@ -16,19 +16,29 @@ module Brain
       # His yes to the payload and the run that carries it out, for the extension's own command (`exact_payload`): the voice is of
       # whoever called it, and an agent's `quote` is his literal words. `params` are that command's, which the Core asks again,
       # by its `plan`, whether what he approved still stands. That plan is also what he was shown, so nothing else goes out. An agent
-      # that relays him names the `digest` of what it showed him, a param of the command: a yes to an older one is no yes to this.
+      # that relays him names the `digest` of what it showed him, a param of the command: a yes to an older one is no yes to this. With no gate (`free?`), his own press names it too.
       def send_out(door, payload:, params:)
         setting, command = setting_of(door), ::Current.command
         caller = refuse_unshown(setting, payload, params)
-
-        if caller.fetch(:voice) == "relay" && params["digest"] != digest(payload)
-          raise ::Brain::Error::Validation.new(sending.words(:unseen), field: "digest", **unseen(payload))
-        end
+        refuse_unseen(caller, payload, params)
 
         as_the_caller(caller) { sending.start(setting, payload:, command:, params:, **provenance_of(caller)) }.id
       end
 
       private
+        # Whether this goes with no yes to it apart, as a ruling lets it (Renames): none of the others does.
+        def free?(_payload) = false
+
+        def refuse_unseen(caller, payload, params)
+          return if params["digest"] == digest(payload)
+
+          if caller.fetch(:voice) == "relay"
+            raise ::Brain::Error::Validation.new(sending.words(:unseen), field: "digest", **unseen(payload))
+          elsif free?(payload)
+            raise ::Brain::Error::Validation.new(sending.words(:stale), field: "digest")
+          end
+        end
+
         # What the refusal of an unseen payload carries, for a door whose reads do not show it (OnePagers).
         def unseen(_payload) = {}
 
@@ -49,6 +59,7 @@ module Brain
           unless served && served.declaration.kind == "door" && served.plan(params)&.rests_on == payload.as_json
             raise Refused.new(:door_unshown, field: "command", extension: setting.extension, command: command.to_s)
           end
+          raise Refused.new(:door_gate, field: "gate", extension: setting.extension, command:) if served.declaration.gate == "none" && !free?(payload)
 
           caller
         end

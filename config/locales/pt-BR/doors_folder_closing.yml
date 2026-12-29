@@ -117,10 +117,10 @@ pt-BR:
         out_for_good: "O agente não achou mais a pasta, nem na lixeira do Drive. O Brain não tem como trazê-la de volta."
         out_already: "A pasta já não estava lá quando o agente olhou: está na lixeira do Drive, ou não existe mais. O Brain não pediu isso."
         closing_moved: "A pasta está em outro lugar, ou sem o código no nome: ela é sua, e o Brain não mexeu nela."
-        closing_many: "O agente viu mais de uma pasta desta oportunidade ali. O Brain não mexeu em nenhuma: deixe só uma e aprove de novo."
-        closing_other: "O agente viu outra pasta desta oportunidade no lugar da que você aprovou. O Brain não mexeu em nenhuma."
+        closing_many: "O agente viu mais de uma pasta desta oportunidade ali. O Brain não mexeu em nenhuma: deixe só uma e peça de novo."
+        closing_other: "O agente viu outra pasta desta oportunidade no lugar da que você pediu. O Brain não mexeu em nenhuma."
         closing_none: "O agente não achou a pasta desta oportunidade. Nada mudou no Drive."
-        page_left: "O one-pager não está mais dentro da pasta, e você aprovou mudar o nome dos dois. Nada mudou no Drive: aprove de novo, só com o que está lá."
+        page_left: "O one-pager não está mais dentro da pasta, e você pediu para mudar o nome dos dois. Nada mudou no Drive: peça de novo, só com o que está lá."
         page_since: "O one-pager não está mais dentro da pasta, e o Brain não sabe como ficou o nome dele. Confira os dois no seu Drive."
         folder_since: "A pasta saiu do lugar enquanto o agente trabalhava, e o Brain não sabe como ficaram os nomes. Confira a pasta e o one-pager no seu Drive."
         done: "A pasta desta oportunidade está com “[Done]” no nome, e o one-pager também, se havia um para mudar."
@@ -131,7 +131,7 @@ pt-BR:
         reopened_already: "O “[Done]” já não estava no nome quando o agente olhou. O Brain não mudou nada."
         names_unknown: "O Brain não sabe se os nomes mudaram. Confira o seu Drive."
         names_other: "O nome mudou em mais do que o “[Done]”. Confira a pasta e o one-pager no seu Drive."
-        names_half: "Só um dos dois nomes mudou, o da pasta ou o do one-pager. Pastas no Drive oferece o que falta, com outro sim."
+        names_half: "Só um dos dois nomes mudou, o da pasta ou o do one-pager. Pastas no Drive oferece o que falta."
         names_still: "Os nomes continuam como estavam."
   activities:
     actions:

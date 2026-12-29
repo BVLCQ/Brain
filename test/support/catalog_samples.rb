@@ -91,6 +91,7 @@ module CatalogSamples
     "opportunity_drive.page_make" => -> { folders_on_drive }, "opportunity_drive.page_sync" => -> { folders_on_drive }, "opportunity_drive.page_remove" => -> { folders_on_drive },
     "opportunity_drive.copy_make" => -> { folders_on_drive }, "opportunity_drive.copy_remove" => -> { folders_on_drive },
     "opportunity_drive.close" => -> { closings_on_drive }, "opportunity_drive.reopen" => -> { closings_on_drive }, "opportunity_drive.later" => -> { closings_on_drive }, "opportunity_drive.bring_back" => -> { closings_on_drive },
+    "opportunity_drive.rename" => -> { renames_on_drive }, "opportunity_drive.rename_back" => -> { renames_on_drive }, "opportunity_drive.rename_over" => -> { renames_on_drive },
     "opportunity_drive.sync" => -> { folders_on_drive }, "opportunity_drive.sync_stop" => -> { folders_on_drive && let_the_rounds },
     "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
     # The report the examples name (P7-02): one Brain made, of the whole.
@@ -129,7 +130,9 @@ module CatalogSamples
     "opportunity_drive.page_make" => -> { folders_on_drive[:page_make] }, "opportunity_drive.page_sync" => -> { folders_on_drive[:page_sync] }, "opportunity_drive.page_remove" => -> { folders_on_drive[:page_remove] },
     "opportunity_drive.copy_make" => -> { folders_on_drive[:copy_make] }, "opportunity_drive.copy_remove" => -> { folders_on_drive[:copy_remove] },
     "opportunity_drive.close" => -> { closings_on_drive[:close] }, "opportunity_drive.reopen" => -> { closings_on_drive[:reopen] },
-    "opportunity_drive.later" => -> { closings_on_drive[:later] }, "opportunity_drive.bring_back" => -> { closings_on_drive[:bring_back] }
+    "opportunity_drive.later" => -> { closings_on_drive[:later] }, "opportunity_drive.bring_back" => -> { closings_on_drive[:bring_back] },
+    "opportunity_drive.rename" => -> { renames_on_drive[:rename] }, "opportunity_drive.rename_back" => -> { renames_on_drive[:rename_back] },
+    "opportunity_drive.rename_over" => -> { renames_on_drive[:rename_over] }
   }.freeze
 
   # The official extensions with commands to serve, from the registry: a new one is asked the day it is there. The tests' own stay out.
@@ -254,6 +257,25 @@ module CatalogSamples
         drain_sends
         a_drive_apart
         closings_made
+      end
+    end
+
+    # Three folders whose titles changed (P6-06i): one that still has the name of before, one that has the new one, and one that somebody named.
+    def renames_on_drive
+      @renames_on_drive ||= acting_as(:owner) do
+        drain_sends
+        a_drive_apart
+        waits, renamed, his = %w[ Panetone Colomba Rosca ].map do |title|
+          opportunity = Opportunities::Opportunity.add(title:, area: "atendimento")
+          sent_to_the_drive("make", { code: opportunity.code })
+          opportunity.rename("#{title} de encomenda")
+          { code: opportunity.code }
+        end
+        a_drive_apart.named_by_somebody("#{his[:code]}: a da Marina", his[:code])
+        [ renamed, his ].each { sent_to_the_drive("rename", { **it, digest: OpportunityDrive::Entry.find!(it[:code]).to_rename.digest }) }
+
+        { rename: [ waits, :to_rename ], rename_back: [ renamed, :to_rename_back ], rename_over: [ his, :to_rename_over ] }
+          .transform_values { |body, plan| { **body, digest: OpportunityDrive::Entry.find!(body[:code]).public_send(plan).digest } }
       end
     end
 

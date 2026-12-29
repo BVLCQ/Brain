@@ -80,6 +80,13 @@ class Autonomy::Policy
       end
     end
 
+    # What goes through a door at one press of the owner's, or by his words, with no yes to it apart (J-08): an action the door's manifest declares so. The
+    # table's door row says who may, so an agent alone, and a run with nobody present, are refused as they are of every door.
+    def authorize_interactive(setting, action)
+      authorize("door", action: "#{setting.door}.#{action}")
+      raise Brain::Error::GateRequired, I18n.t("approvals.refusals.required", approvable: setting.title) unless setting.interactive_only?(action)
+    end
+
     # What the owner decided, nobody else changes back (his ruling of 2026-12-22, D-11): an agent alone or an extension
     # gets `gate_required` and an unattended run `forbidden_presence`, in the same words, which say what to do instead.
     def refuse_over_owner(message, **details)

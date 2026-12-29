@@ -164,7 +164,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P6-06f | Fechar pastas | uma por vez, com o seu sim ao que há dentro, e com volta |
 | P6-06g | One-pager: Evolução da solução, links e documentos de layout antigo | nada muda no que alguém escreveu; o que falta entra só com o seu sim |
 | P6-06h | One-pager: sugestões no Detalhamento | o Detalhamento só recebe sugestão, cada uma com o seu sim ao texto dela |
-| P6-06i | Renomear pastas e “deixar como está” | o nome segue o título novo, menos o que você mudou; a linha que é sua sai da lista |
+| P6-06i | Renomear pastas | o nome segue o título novo quando você pede; o que você mudou só com o seu sim |
+| P6-06j | One-pager: “deixar como está” | a linha que é sua sai da lista, até algo mudar nela |
 | ~~P6-07~~ | ~~Sugestões e bugs como issues no GitHub (GitHub App)~~ — removida pelo dono em 2026-12-15 (P-07) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |
 | P6-09 | Relatório da fase 6 | rodada manual com contas reais registrada |
