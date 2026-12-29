@@ -259,7 +259,7 @@ and the usage fold do:
     the one just set: the owner would meet the sign-in page. So `/session/new` answers a cross-site arrival (`Sec-Fetch-Site`) with a page
     that opens the same address again, now from Brain, and only then is the code spent.
   - The session is Rails's encrypted cookie session, sent back only when the request changed it (`ChangedSessionStore`,
-    #104), and it gives the request the presence `owner` (L-02). JSON
+    #104), kept 400 days from that change (B-19), and it gives the request the presence `owner` (L-02). JSON
     actions also accept an agent's bearer token. A page without either answers 401 with a pointer to the app icon.
   - **Every action is the owner's unless it opens itself to agents** (#213). A bearer token authenticates any JSON
     request, by `.json` or by `Accept`, whatever its scopes, but an action that has not declared an agent face

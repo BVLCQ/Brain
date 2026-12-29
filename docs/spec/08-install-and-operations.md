@@ -235,6 +235,8 @@ no native shell, and there is nothing to package per platform.
   `brain open` focuses or opens its window instead of a tab, where the platform allows it. On macOS it finds Chrome's
   and Edge's web apps by their start URL (`CrAppModeShortcutURL` in `~/Applications/Chrome Apps.localized/` and
   `Edge Apps.localized/`), and Safari's by its bundle ID and name, and opens the session link in that app.
+- **One icon is enough (B-19).** The owner's session outlives the browser: 400 days from the last answer that changed it. So the installed
+  window opens signed in by its own icon, and the installer's icon is for who uses a tab, and for a Brain that is stopped.
 - The installed window must keep the owner signed in. Chrome's and Edge's web apps share the browser profile's cookies.
   Safari gives an installed app its own cookie store, so `brain open` hands that window its own one-time link. Each
   browser's install, and the window's session after it, is checked by hand on a real machine (P8-03's checklist).

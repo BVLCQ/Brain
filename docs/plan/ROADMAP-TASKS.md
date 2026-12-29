@@ -218,6 +218,7 @@ How to change it:
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |
+| P8-03b | 8 | The installed window starts a stopped Brain: "Ligar o Brain" on "O Brain está parado", on macOS, Linux and Windows | code | — | P8-03 | B-19, B-03, Q-12 |
 | P8-04a | 8 | Setup wizard: the frame, first run, Boas-vindas and Você e sua rotina ([checklist](checklists/P8-04.md); the other steps are the rows P8-04b to P8-04l) | UI | Sim — wz-inicio A, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10a P6-05c | B-13, B-14, N-13 |
 | P8-04b | 8 | Setup wizard: Sobre você, and a skipped step becomes a task; "Configuração guiada" on Visão geral and Início's banner | UI | Sim — wz-sobre C | P8-04a P4-11c | B-13, C-10, U6, U9 |
 | P8-04c | 8 | Setup wizard: Seu agente and O que você quer usar | UI | Sim — wz-agente C, wz-extensoes B | P8-04b | B-13, N-09, U4, U7 |

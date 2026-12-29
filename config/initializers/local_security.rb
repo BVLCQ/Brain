@@ -62,7 +62,9 @@ Rails.application.configure do
   # sign the owner out of his Brain, or out of another demo that is open (an extension's preview beside his agent's). The name is of
   # the demo's folder and does not say it. The browser forgets it when the demo must have ended (Brain::Demo::Supervisor::LIFETIME),
   # or every demo of a day would be sent with each request.
+  # The owner's own outlives the browser (B-19): his app's window opens signed in, with no other icon first. 400 days is the most Chrome
+  # keeps a cookie, counted from the last answer that changed the session.
   demo = Digest::SHA256.hexdigest(File.basename(File.dirname(ENV["BRAIN_DATA_DIR"].to_s))).first(12) if config.x.demo
   config.session_store ChangedSessionStore, httponly: true, same_site: :strict,
-    **(demo ? { key: "_brain_demo_session_#{demo}", expire_after: 4.hours } : { key: "_brain_session" })
+    **(demo ? { key: "_brain_demo_session_#{demo}", expire_after: 4.hours } : { key: "_brain_session", expire_after: 400.days })
 end

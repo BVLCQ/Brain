@@ -114,7 +114,7 @@ class DemoGuardsTest < ActiveSupport::TestCase
     assert_not_equal first.first, second.first
     assert_no_match(/a{12}|0{12}/, first.first, "nor a word of its folder")
     assert_equal [ Brain::Demo::Supervisor::LIFETIME.to_s, "true", "strict" ], first.drop(1)
-    assert_equal [ "_brain_session", nil ], Rails.application.config.session_options.values_at(:key, :expire_after)
+    assert_equal [ "_brain_session", 400.days ], Rails.application.config.session_options.values_at(:key, :expire_after)
   end
 
   private

@@ -64,6 +64,25 @@ class OwnerSessionTest < ActionDispatch::IntegrationTest
     assert_match(/;\s*samesite=strict/i, cookie)
   end
 
+  # B-19: the window of the installed app opens signed in after the browser was closed, with no other icon first.
+  test "keeps the owner signed in after the browser is closed, until 400 days after his last change" do
+    travel_to Time.zone.local(2026, 12, 29, 12) do
+      get new_session_path(code: LaunchCode.mint)
+
+      expires = Time.httpdate(session_cookie[/;\s*expires=([^;]+)/i, 1])
+      assert_in_delta 400.days.from_now, expires, 1.minute
+    end
+
+    kept = cookies["_brain_session"]
+    { 399 => :success, 401 => :unauthorized }.each do |days, answer|
+      travel_to Time.zone.local(2026, 12, 29, 12) + days.days do
+        reset!
+        get "/", headers: { "Cookie" => "_brain_session=#{Rack::Utils.escape(kept)}" }
+        assert_response answer
+      end
+    end
+  end
+
   # The toast rides this cookie from the save to the next page. A request that left before the save, answered after it,
   # would put the older session back over the toast (#104).
   test "sends the session cookie only when the request changed the session, so a slower answer never takes a toast away" do

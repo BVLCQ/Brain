@@ -41,6 +41,6 @@ pt-BR:
       messages:
         inside: "Você já está no app: esta é a janela do Brain, com você dentro."
         installing: "O navegador está instalando o Brain. Se a janela nova não abrir, siga o caminho abaixo."
-        installed: "O Brain está instalado como app neste navegador. O ícone que ele já tinha continua valendo: é por ele que o Brain liga."
+        installed: "O Brain está instalado como app neste navegador. No dia a dia, use só o ícone da janela nova: ela abre com você dentro. O ícone que ele já tinha só faz falta se o Brain estiver parado."
         dismissed: "Nada foi instalado. Quando quiser, o caminho abaixo continua valendo."
         unopened: "O navegador não abriu a janela de instalação. Siga o caminho abaixo."
