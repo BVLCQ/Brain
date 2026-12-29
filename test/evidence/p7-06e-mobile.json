@@ -1,6 +1,6 @@
 {
   "name": "P7-06e-mobile",
-  "description": "Removing an extension on Instaladas: Remover… on the card of one that came from a folder; the dialog that names the one that depends on it, how many records stay, their export marked, and that there is no Desfazer; the list without the two and the notice that names the file; and the address of one that ships with Brain, which says it is only turned off.",
+  "description": "Removing an extension on Instaladas: Remover… on the card of one that came from a folder; the dialog that names the one that depends on it, how many records stay, their export marked, and that there is no Desfazer; the list without the two and the notice that names the file; the dialog of one whose folder he put there himself; and the address of one that ships with Brain, which says it is only turned off.",
   "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset, then bin/rails runner test/evidence/P7-06e-seed.rb. It writes two packages of the bakery in /tmp/forno-demo, installs them from there and turns them on, and keeps two records in one. Then start the server. The scenario removes both, so run both again before the other one. No Git address and no catalog is read.",
   "viewports": [
     "mobile"
@@ -22,6 +22,9 @@
     {"click": "dialog#extension-removal [data-command=extension-remove]"},
     {"wait_for": "#toasts:has-text('brain-records-vitrine_demo.html')"},
     {"screenshot": "p7-06e-celular-removida"},
+    {"goto": "/configuracoes/extensoes/encomendas/remover/confirmar"},
+    {"wait_for": "[data-removal-folder=his]"},
+    {"screenshot": "p7-06e-celular-pasta-dele"},
     {"goto": "/configuracoes/extensoes/processes/remover/confirmar"},
     {"wait_for": "[data-removal-refused]"},
     {"screenshot": "p7-06e-celular-oficial"}

@@ -58,11 +58,11 @@ class Extension::Offer
     end
 
     # Only he, on the page: an agent may bring him here, and a skill of the package may be what asks the agent.
-    def refuse_others
+    def refuse_others(why = "install_owner")
       Demo.refuse_inside
       return if Current.voice == "owner" && Current.via == "ui" && Current.undoing.nil?
 
-      raise Brain::Error::ForbiddenPresence, I18n.t("extensions.refusals.install_owner")
+      raise Brain::Error::ForbiddenPresence, I18n.t(why, scope: "extensions.refusals")
     end
 
     # All that a package is and asks for, as its own files say it: one list for the dialog, for its fingerprint, and for what is held to it.

@@ -49,11 +49,17 @@ module Brain
       # requires. What only enhanced it, or has another provider of its capability on, stays on.
       def shutdown(name, on:)
         on &= @manifests.keys | [ name ]
-        off = [ name ]
-        while (dependent = (on - off).sort.find { loses_a_need?(it, off, on) })
-          off << dependent
-        end
-        order(off & on).reverse
+        order(lost_with(name, on:) & on).reverse
+      end
+
+      # What leaves with `name`, dependents first and `name` last. Two whose folders were changed by hand to need each other have no order, and
+      # leave together all the same: a refusal would keep both for good.
+      def leaving_with(name, on:)
+        shutdown(name, on:)
+      rescue Refused => error
+        raise unless error.reason == :dependency_cycle
+
+        lost_with(name, on:).reverse
       end
 
       # The installed extensions that would lose something they require without `name`: they block its removal.
@@ -73,6 +79,14 @@ module Brain
       end
 
       private
+        def lost_with(name, on:)
+          off = [ name ]
+          while (dependent = (on - off).sort.find { loses_a_need?(it, off, on) })
+            off << dependent
+          end
+          off
+        end
+
         def check_manifest(manifest)
           unless requirement(manifest.requires_brain).satisfied_by?(@brain_version)
             refuse :brain_version, manifest, field: "requires_brain", range: manifest.requires_brain, version: @brain_version.to_s

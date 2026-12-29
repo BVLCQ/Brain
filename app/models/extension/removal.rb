@@ -7,7 +7,10 @@
 # 3. The folders leave once that is told (Extension::Shelf.take_away), or at the next start when Brain dies first.
 class Extension::Removal
   # `folder` is what becomes of it: `gone`, `aside` when it has something Brain did not put there, `his` when he put it there himself, or `none`.
-  Leaving = Data.define(:name, :title, :kind, :on, :version, :digest, :types, :keys, :skills, :folder)
+  # `pages` are those that have a button of its own, and `too_big` is whether its records are too many for one file.
+  Leaving = Data.define(:name, :title, :kind, :on, :version, :digest, :types, :too_big, :keys, :skills, :pages, :folder) do
+    def his? = folder == "his"
+  end
 
   attr_reader :name, :exports, :removed
 
@@ -23,7 +26,12 @@ class Extension::Removal
   def official? = row ? row.kind == "official" : Brain::Extensions.registry.manifest(name).present? && !Brain::Extensions.registry.packages.key?(name)
 
   def title = title_of(name)
-  def title_of(other) = Brain::Extensions.registry.shown_title(other)
+  # A native that is off says its own in its folder.
+  def title_of(other)
+    if Brain::Extensions.registry.manifest(other).nil? && Extension.native.exists?(name: other) then "“#{Extension::Natives.title_of(other)}”"
+    else Brain::Extensions.registry.shown_title(other)
+    end
+  end
 
   # Dependents first, and it last.
   def leaving = @leaving ||= row ? row.leaving.filter_map { |member| Extension.find_by(name: member)&.then { leaving_of(it) } } : []
@@ -32,15 +40,22 @@ class Extension::Removal
   def strangers = dependents.reject { it.kind == "declarative" }
 
   def count = leaving.sum { |member| member.types.sum(&:count) }
-  # Those whose records are too many for one file.
-  def too_big = leaving.select { it.types.any? && Extension::Records.new(it.name).too_big? }
+  # Those whose records an export has, and those it cannot have.
+  def exported = leaving.select { it.types.any? && !it.too_big }
+  def too_big = leaving.select(&:too_big)
 
-  def shown = Digest::SHA256.hexdigest(JSON.generate(leaving.map(&:to_h)))
+  # The titles of those that may need one of these, and nobody can tell.
+  def unread = @unread ||= row ? row.unread.map { title_of(it.name) } : []
+
+  # Whether the one he removes is in a folder of his, which stays and has it on the list still.
+  def his? = leaving.last&.his?
+
+  def shown = Digest::SHA256.hexdigest(JSON.generate([ leaving.map(&:to_h), unread ]))
 
   def call
-    Extension::Offer.refuse_others
+    Extension::Offer.refuse_others("removal_owner")
     judge
-    @exports = Extension::Records.export(leaving.map(&:name)) if @export
+    @exports = Extension::Records.export(exported.map(&:name)) if @export
     Extension.transaction do
       Extension.uncached { self.class.new(name, shown: @shown, with_dependents: @with_dependents).judge }
       refuse :removal_records if @exports.any? { |export| export.basis != Extension.uncached { Extension::Records.new(export.subject_code).basis } }
@@ -57,16 +72,17 @@ class Extension::Removal
     refuse :removal_blocked, extension: name, dependents: dependents.map(&:title).to_sentence if dependents.any? && !@with_dependents
   end
 
-  # The folders that did not leave, though they had to: the next start tries again.
-  def left_there = leaving.select { it.name.in?(@removed) && it.digest && Extension::Shelf.there?(it.name) }
+  # Those of whose folder something is on the disk still: the next start tries again.
+  def left_there = leaving.select { it.name.in?(@removed) && Extension::Shelf.left?(it.name) }
 
   private
     def row = @row ||= Extension.find_by(name:)
 
     def leaving_of(extension)
+      package, records = Brain::Extensions.registry.packages[extension.name], Extension::Records.new(extension.name)
       Leaving.new(name: extension.name, title: title_of(extension.name), kind: extension.kind, on: extension.enabled, version: extension.version, digest: extension.content_digest,
-        types: Extension::Records.new(extension.name).types, keys: extension.key? ? extension.key_hosts : [],
-        skills: Brain::Extensions.registry.packages[extension.name]&.skills.to_a.map(&:name), folder: folder_of(extension))
+        types: records.types, too_big: records.too_big?, keys: extension.key? ? extension.key_hosts : [],
+        skills: package&.skills.to_a.map(&:name), pages: package&.pages.to_h.keys, folder: folder_of(extension))
     end
 
     def folder_of(extension)

@@ -7,7 +7,6 @@ class Configurations::Extensions::RemovalsController < Configurations::BaseContr
   def new
     set_list
     @removal = Extension::Removal.new(params[:extension_name])
-    @too_big = @removal.too_big.map(&:title)
   end
 
   def create
@@ -22,9 +21,13 @@ class Configurations::Extensions::RemovalsController < Configurations::BaseContr
     def back = Extension.exists?(name: @removal.name) ? new_settings_extension_removal_path(@removal.name) : settings_extensions_path
 
     def done
-      titles = @removal.leaving.map(&:title)
+      his, gone = @removal.leaving.partition(&:his?)
       asides = Extension::Shelf.asides_of(Event.where(id: Current.recorded_event_ids)).map { Extension::Shelf.written(it) }
-      [ t("configurations.extensions.removals.create.done", titles: Extension::Records.few(titles), count: titles.size), Extension::Records.said(@removal.exports), (t("configurations.extensions.removals.create.kept", count: @removal.count) if @removal.count.positive?),
-        (t("configurations.extensions.removals.create.aside", paths: Extension::Records.few(asides, limit: 1)) if asides.any?), (t("configurations.extensions.removals.create.left", titles: Extension::Records.few(@removal.left_there.map(&:title))) if @removal.left_there.any?) ].compact.join(" ")
+      [ said(:done, gone), said(:done_his, his), Extension::Records.said(@removal.exports), (t("configurations.extensions.removals.create.kept", count: @removal.count) if @removal.count.positive?),
+        (t("configurations.extensions.removals.create.aside", paths: Extension::Records.few(asides, limit: 1)) if asides.any?), said(:left, @removal.left_there) ].compact.join(" ")
+    end
+
+    def said(key, members)
+      t(key, scope: "configurations.extensions.removals.create", titles: Extension::Records.few(members.map(&:title)), count: members.size) if members.any?
     end
 end

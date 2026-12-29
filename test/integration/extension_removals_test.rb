@@ -2,10 +2,11 @@ require "test_helper"
 require "support/mcp_calls"
 require "support/store_fixtures"
 require "support/export_fixtures"
+require "support/reading_package"
 
 # Remover… on Configurações › Extensões (P7-06e; the owner's pick B of `ext-instaladas`): what leaves, what stays, and the export before.
 class ExtensionRemovalsTest < ActionDispatch::IntegrationTest
-  include StoreFixtures, DiskFixtures, ExportFixtures, McpCalls
+  include StoreFixtures, DiskFixtures, ExportFixtures, McpCalls, ReadingPackage
 
   LIST_PAGE = "/configuracoes/extensoes"
   DIALOG = "#{LIST_PAGE}/pedidos_demo/remover/confirmar"
@@ -78,6 +79,52 @@ class ExtensionRemovalsTest < ActionDispatch::IntegrationTest
       assert_match(/\A“Demo fornadas_demo” e “Demo pedidos_demo” removidas\. O registro/, flash[:notice])
       assert_not Extension.exists?(name: %w[ pedidos_demo fornadas_demo ])
       assert_equal 0, Export.count, "the box was not marked"
+    end
+  end
+
+  test "says of a folder he put there himself that it stays on the list, before the press and after" do
+    in_store do
+      write_records
+      read_packages
+      turn_on_package
+      get DIALOG
+      assert_select "[data-removal-folder=his]", text: /foi você quem pôs.*Ela continua na lista, desligada/
+      assert_select "[data-removal-irreversible]", text: /não tem Desfazer\. Para tê-la de novo, ligue-a na lista/
+      assert_select "dialog#extension-removal", { text: /instale-a/, count: 0 }
+      press
+      assert_equal "“Demo pedidos_demo” saiu do Brain, e continua na lista, desligada, porque a pasta dela é sua.", flash[:notice]
+      get LIST_PAGE
+      assert_select "[data-extension=pedidos_demo] [data-extension-state=off]"
+    end
+  end
+
+  test "says that its button leaves the pages, and names one whose needs cannot be read" do
+    in_store do
+      offer = in_person { Extension::Offer.take(his("fichas_demo") { write_reading(screens: { **SCREENS, "pages" => { "person" => "gerar" } }) }.to_s) }
+      in_person { offer.installation(shown: offer.shown).call }
+      @packages.join("quebrada_demo").mkpath
+      @packages.join("quebrada_demo/extension.yml").write("isto não é um manifesto")
+      Extension.create!(name: "quebrada_demo", version: "1.0.0", kind: "declarative", source: "local")
+      get "#{LIST_PAGE}/fichas_demo/remover/confirmar"
+      assert_select "[data-removal-pages]", text: "O botão que ela põe na página de cada pessoa sai também."
+      assert_select "[data-removal-unread]", text: "O Brain não conseguiu ler do que quebrada_demo precisa. Se for desta, ela vai deixar de funcionar."
+    end
+  end
+
+  test "offers the export of those that fit, and names before the press the one that does not" do
+    installed(records: 1) do
+      offer = in_person { Extension::Offer.take(his("fornadas_demo") { write_records("fornadas_demo", records: { "fornada" => { **PackageFixtures::RECORDS["pedido"], "prefix" => "FOR" } }, commands: { "create" => { "act" => "create", "record" => "fornada" } }, screens: {}, manifest: { "requires" => { "pedidos_demo" => ">=1.0" } }) }.to_s) }
+      in_person { offer.installation(shown: offer.shown).call }
+      ExtensionRecord.insert!({ extension: "fornadas_demo", record_type: "fornada", code: "FOR-0001", schema_version: 1, document: { "cliente" => "x" * 2.megabytes } })
+      before = Extension::Records::MAX_BYTES
+      silence_warnings { Extension::Records.const_set(:MAX_BYTES, 1.megabyte) }
+      get DIALOG
+      assert_select "[data-records-export=offered] label", text: "Exportar antes os registros de “Demo pedidos_demo”, em página HTML e em Markdown"
+      assert_select "[data-records-export=too-big]", text: /os registros de “Demo fornadas_demo” passam de 1 MB/
+      press(export_records: "1")
+      assert_match "brain-records-pedidos_demo.html.", flash[:notice]
+    ensure
+      silence_warnings { Extension::Records.const_set(:MAX_BYTES, before) } if before
     end
   end
 

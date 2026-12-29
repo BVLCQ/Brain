@@ -9,11 +9,26 @@ module Extension::Removable
     acts :removed, as: :owner_act, irreversible: "the installed row goes; the extension is installed again from where it came, and its records stayed"
   end
 
-  # The names a removal takes, dependents first and this one last. One that is not loaded still says in its folder what it needs.
+  # The names a removal takes, dependents first and this one last.
   def leaving
-    manifests = self.class.all.filter_map { it.manifest || (Extension::Shelf.manifest_of(it.name) if it.kind == "declarative") }
-    Brain::Extensions::Resolver.new(manifests).shutdown(name, on: self.class.pluck(:name))
+    needs = self.class.all.index_with(&:needs)
+    Brain::Extensions::Resolver.new(needs.values.compact).leaving_with(name, on: needs.keys.map(&:name))
   end
+
+  # The others that are there and do not let their needs be read: nobody knows whether they depend on this one.
+  def unread = self.class.where.not(id:).order(:name).select { it.needs.nil? && it.folder? }
+
+  # What it says it needs. One that is not loaded still says it in its folder, a native that is off among them (Extension::Natives).
+  def needs
+    return manifest if manifest
+
+    case kind
+    when "declarative" then Extension::Shelf.manifest_of(name)
+    when "native_local" then Extension::Natives.needs_of(name)
+    end
+  end
+
+  def folder? = native? ? Extension::Natives.folder.find(name).present? : kind == "declarative" && Extension::Shelf.there?(name)
 
   # Returns the names removed, dependents first.
   def remove(with_dependents: false, prov: nil, source: nil)

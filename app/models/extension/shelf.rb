@@ -43,7 +43,7 @@ module Extension::Shelf
 
       text = file.binread.force_encoding(Encoding::UTF_8)
       document = Declarative::StrictYaml.load(text, file: Declarative::Package::MANIFEST) if text.valid_encoding?
-      Brain::Extensions::Manifest.parse(document.slice("name", "version", "requires_brain", "title", "requires")) if document.is_a?(Hash) && document["name"] == name
+      Brain::Extensions::Manifest.parse(document.slice("name", "version", "requires_brain", "title", "requires", "requires_capability")) if document.is_a?(Hash) && document["name"] == name
     rescue Brain::Extensions::Refused, SystemCallError
       nil
     end
@@ -102,35 +102,31 @@ module Extension::Shelf
     end
 
     # A removed package's folder leaves its place whole, once whoever is installing has ended, and is deleted when it is what was admitted
-    # (`digest`), loaded or not. It is looked at once it is out, so nothing put in it meanwhile goes with it. One that does not go stays listed, off, and
-    # the next start tries again.
+    # (`digest`), loaded or not. It is looked at once it is out, so nothing put in it meanwhile goes with it. Its note goes last: while any of it is on
+    # the disk, where it was or beside, the next start tries again. Until then the list has the one that did not leave its place, off.
     def take_away(name, digest)
       Brain::NativeExtensions.exclusively(LOCK, wait: true) do
-        next if Extension.exists?(name:)
-
-        registry.forget(name)
-        registry.broken.delete(name)
-        AutoSync.define
-        next unless there?(name)
-
-        aside = set_aside(name)
-        FileUtils.rm_rf(aside) if digest_at(aside) == digest
+        erase going(name)
+        leave(name, digest) unless Extension.exists?(name:)
+        FileUtils.rm_f(note_of(name).path)
       end
-      FileUtils.rm_f(note_of(name).path)
     rescue SystemCallError => error
       Rails.error.report(error, handled: true, context: { extension: name })
     end
 
     # Written before a removal commits, so one cut right after it is ended by the next start and does not leave a folder with no row, which no button removes.
-    def note_leaving(name, digest) = note_of(name).write("name" => name, "digest" => digest)
+    def note_leaving(name, digest, going: going(name).map { it.basename.to_s }) = note_of(name).write("name" => name, "digest" => digest, "going" => going)
+
+    # Whether some of a removed one is on the disk still, though it had to go.
+    def left?(name) = note_of(name).path.exist?
 
     # A note of one whose row is there is of a removal that did not happen: `take_away` leaves that one alone.
     def finish_leaving
-      return unless root && ENV["BRAIN_CORE_ONLY"] != "1" && (notes = Update.directory.glob("#{LEAVING}*.json")).any? && Extension.table_exists?
+      return unless root && ENV["BRAIN_CORE_ONLY"] != "1" && notes.any? && Extension.table_exists?
 
-      notes.each do |path|
-        name, digest = Update::State.new(path).read.values_at("name", "digest")
-        name ? take_away(name, digest) : FileUtils.rm_f(path)
+      notes.each do |note|
+        name, digest = note.read.values_at("name", "digest")
+        name ? take_away(name, digest) : FileUtils.rm_f(note.path)
       end
     rescue StandardError => error
       Rails.error.report(error, handled: true)
@@ -157,8 +153,9 @@ module Extension::Shelf
 
     def bring_back(aside, name) = (File.rename(aside, root.join(name)) if aside.exist? && !there?(name))
 
-    # The folders that are set aside now, and those that these events, of a removal, left there.
-    def asides = root && kept.directory? ? kept.children.select(&:directory?).sort : []
+    # The folders that are set aside now, and those that these events, of a removal, left there. What is left of Brain's own copy, on its way
+    # out, is none of them.
+    def asides = beside_kept - notes.flat_map { going(it.read["name"].to_s) }
 
     def asides_of(events)
       removed = events.select { it.action == "extension_removed" }.to_h { [ it.particulars["extension"], it.created_at.in_time_zone.strftime(STAMP) ] }
@@ -193,6 +190,30 @@ module Extension::Shelf
           [ name, aside ] if aside
         end
       end
+
+      # Brain's own copies are named in the note before any of them is touched: one half deleted is told by nothing else.
+      def leave(name, digest)
+        registry.forget(name)
+        registry.broken.delete(name)
+        AutoSync.define
+        set_aside(name) if there?(name)
+        own = beside_kept.select { it.basename.to_s[ASIDE, 1] == name && digest && digest_at(it) == digest }
+        note_leaving(name, digest, going: own.map { it.basename.to_s }) if own.any?
+        erase own
+      end
+
+      # With its folders made writable, for one that is not keeps what is in it. What does not go raises.
+      def erase(folders)
+        folders.each do |folder|
+          folder.find { it.chmod(0o700) if it.lstat.directory? }
+          FileUtils.rm_r(folder)
+        end
+      end
+
+      # Of what is set aside, what a note says is going.
+      def going(name) = Array(note_of(name).read["going"]).then { |names| beside_kept.select { it.basename.to_s.in?(names) } }
+      def beside_kept = root && kept.directory? ? kept.children.select { it.directory? && !it.symlink? }.sort : []
+      def notes = Update.directory.glob("#{LEAVING}*.json").sort.map { Update::State.new(it) }
 
       def root = Declarative.root
       def registry = Brain::Extensions.registry

@@ -58,6 +58,9 @@ module Extension::Natives
       (Brain::Extensions.registry.manifest(name) || manifest_of(folder.find(name)).first)&.title.presence || name
     end
 
+    # The manifest in the folder of one, whatever is wrong with the rest of it, on or off; nil when it cannot be read, or is another's.
+    def needs_of(name) = manifest_of(folder.find(name)).first&.then { it if it.name == name }
+
     # The rows whose last check or start failed, for Saúde, while developer mode is on: with it off there is nothing the
     # owner could try again.
     def failures

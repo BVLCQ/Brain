@@ -1,11 +1,12 @@
 require "test_helper"
 require "support/store_fixtures"
 require "support/export_fixtures"
+require "support/native_fixtures"
 
 # Removing on the page (P7-06e, N-07, R14, ADR-0030 items 72 to 74): exactly what the dialog said, the records exported first, and dependents only
 # by the press that names them.
 class Extension::RemovalTest < ActiveSupport::TestCase
-  include StoreFixtures, DiskFixtures, ExportFixtures
+  include StoreFixtures, DiskFixtures, ExportFixtures, NativeFixtures
 
   setup { @his = @repositories.join("do-dono").tap(&:mkpath) }
 
@@ -103,10 +104,78 @@ class Extension::RemovalTest < ActiveSupport::TestCase
     end
   end
 
+  test "counts a native of his that is off, by the manifest in its own folder, and removes nothing" do
+    installed do
+      native("painel_demo", "requires" => { "pedidos_demo" => ">=1.0" })
+      assert_nil Brain::Extensions.registry.manifest("painel_demo")
+      assert_equal [ "“Forno painel_demo”" ], removal.strangers.map(&:title)
+      assert_not removal.possible?
+      assert_equal :removal_native, refused { press(with_dependents: true) }.reason
+      assert_raises(Brain::Extensions::Refused) { acting_as(:owner) { mine.remove } }
+      assert Extension.exists?(name: "pedidos_demo")
+    end
+  end
+
+  test "names one whose needs cannot be read, native or not, and holds his press to that; one whose folder is gone needs nothing" do
+    installed do
+      native("sumido_demo")
+      FileUtils.rm_rf(native_root.join("sumido_demo"))
+      native("solto_demo")
+      assert_empty removal.unread
+
+      seen = removal.shown
+      native_root.join("solto_demo/extension.yml").write("isto não é um manifesto")
+      assert_equal [ "“solto_demo”" ], removal.unread
+      assert_equal :removal_moved, refused { press(shown: seen) }.reason
+
+      install_dependent
+      @packages.join("fornadas_demo/extension.yml").write("nem isto")
+      read_packages
+      assert_equal %w[ fornadas_demo “solto_demo” ], removal.unread
+      assert_equal %w[ pedidos_demo ], press.removed
+    end
+  end
+
+  test "two that were changed by hand to need each other leave together, whichever he removes" do
+    installed do
+      install_dependent
+      @packages.join("pedidos_demo/extension.yml").then { |file| file.write(YAML.load(file.read).merge("requires" => { "fornadas_demo" => ">=1.0" }).to_yaml) }
+      Brain::Extensions.registry.forget("pedidos_demo")
+      assert_equal %w[ fornadas_demo pedidos_demo ], removal.leaving.map(&:name)
+      assert_equal %w[ pedidos_demo fornadas_demo ], removal("fornadas_demo").leaving.map(&:name)
+      assert_equal :removal_blocked, refused { press }.reason
+      assert_equal %w[ fornadas_demo pedidos_demo ], press(with_dependents: true).removed
+    end
+  end
+
+  test "a dependent that came in while the export was made is not taken by a press that never named it" do
+    installed(records: 1) do
+      just_after(Extension::Records, :export) { install_dependent }
+      assert_equal :removal_moved, refused { press(export: true, with_dependents: true) }.reason
+      assert_equal 2, Extension.where(name: %w[ fornadas_demo pedidos_demo ]).count
+    end
+  end
+
+  test "exports those that fit in a file when one of them does not, and his press is on which" do
+    installed(records: 1) do
+      install_dependent { write_records("fornadas_demo", records: { "fornada" => { **RECORDS["pedido"], "prefix" => "FOR" } }, commands: { "create" => { "act" => "create", "record" => "fornada" } }, screens: {}, manifest: { "requires" => { "pedidos_demo" => ">=1.0" } }) }
+      ExtensionRecord.insert!({ extension: "fornadas_demo", record_type: "fornada", code: "FOR-0001", schema_version: 1, document: { "cliente" => "x" * 2_000 } })
+      seen = removal.shown
+      with_limit(1_000) do
+        assert_equal [ %w[ fornadas_demo ], %w[ pedidos_demo ] ], [ removal.too_big.map(&:name), removal.exported.map(&:name) ]
+        assert_equal :removal_moved, refused { press(shown: seen, export: true, with_dependents: true) }.reason
+        assert_equal %w[ pedidos_demo ], press(export: true, with_dependents: true).exports.map(&:subject_code)
+      end
+    end
+  end
+
   test "is his alone, on the page" do
     installed do
       seen = removal.shown
-      %i[ agent relay unattended ].each { |who| assert_raises(Brain::Error::ForbiddenPresence, who.to_s) { acting_as(who) { Extension::Removal.new("pedidos_demo", shown: seen).call } } }
+      %i[ owner agent relay unattended ].each do |who| # the owner too, anywhere but on the page
+        error = assert_raises(Brain::Error::ForbiddenPresence, who.to_s) { acting_as(who) { Extension::Removal.new("pedidos_demo", shown: seen).call } }
+        assert_equal "Só o dono, na página do Brain, remove uma extensão.", error.message
+      end
       assert Extension.exists?(name: "pedidos_demo")
     end
   end
@@ -140,6 +209,53 @@ class Extension::RemovalTest < ActiveSupport::TestCase
     end
   end
 
+  test "a copy that did not go whole is told, is none of those that were changed, and goes at the next start" do
+    installed do
+      digest = mine.content_digest
+      just_after(File, :unlink) { raise Errno::EIO }
+      pressed = press
+      assert_equal %w[ pedidos_demo ], pressed.left_there.map(&:name)
+      left = Extension::Shelf.kept.children.sole
+      assert_not_equal digest, Extension::Shelf.digest_at(left), "half of it is gone, so it is told by the note alone"
+      assert_empty Extension::Shelf.asides
+      assert_empty Extension::Shelf.asides_of(Event.where(action: "extension_removed"))
+
+      Extension::Shelf.finish_leaving
+      assert_not left.exist?
+      assert_empty notes
+    end
+  end
+
+  test "a kill between setting it aside and the note of that leaves nothing after the next start, nor does a folder nobody may write in" do
+    installed do
+      just_after(Extension::Shelf, :set_aside) { raise Interrupt }
+      assert_raises(Interrupt) { press }
+      assert_equal 1, Extension::Shelf.kept.children.size
+      Extension::Shelf.finish_leaving
+      assert_empty Extension::Shelf.kept.children
+      assert_empty notes
+    end
+
+    installed do
+      @packages.join("pedidos_demo/locales").chmod(0o500)
+      assert_empty press.left_there
+      assert_empty Extension::Shelf.kept.children
+    end
+  end
+
+  test "what is left of it goes though he installed it again meanwhile, and the new one stays" do
+    installed do
+      just_after(File, :unlink) { raise Errno::EIO }
+      press
+      offer = in_person { Extension::Offer.take(@his.join("pedidos_demo").to_s) }
+      in_person { offer.installation(shown: offer.shown, takes_records: true).call }
+      Extension::Shelf.finish_leaving
+      assert_empty Extension::Shelf.kept.children
+      assert @packages.join("pedidos_demo").directory?
+      assert_empty notes
+    end
+  end
+
   test "a round after it runs nothing of it" do
     installed do
       press
@@ -160,9 +276,24 @@ class Extension::RemovalTest < ActiveSupport::TestCase
       end
     end
 
-    def install_dependent
-      offer = in_person { Extension::Offer.take(his { write_package("fornadas_demo", skill: nil, manifest: { "requires" => { "pedidos_demo" => ">=1.0" }, "declarative" => {} }) }.to_s) }
+    def install_dependent(&write)
+      write ||= -> { write_package("fornadas_demo", skill: nil, manifest: { "requires" => { "pedidos_demo" => ">=1.0" }, "declarative" => {} }) }
+      offer = in_person { Extension::Offer.take(his(&write).to_s) }
       in_person { offer.installation(shown: offer.shown).call }
+    end
+
+    # A native of his in its real folder, with its switch off.
+    def native(name, manifest = {})
+      write_native(name, manifest:)
+      Extension.create!(name:, version: "1.0.0", kind: "native_local", source: "local", enabled: false)
+    end
+
+    def with_limit(bytes)
+      before = Extension::Records::MAX_BYTES
+      silence_warnings { Extension::Records.const_set(:MAX_BYTES, bytes) }
+      yield
+    ensure
+      silence_warnings { Extension::Records.const_set(:MAX_BYTES, before) }
     end
 
     def his

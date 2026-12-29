@@ -29,6 +29,7 @@ pt-BR:
       few: "%{first} e mais %{count}"
     refusals:
       records_not_exported: "Os registros não foram exportados, e por isso nada mudou na extensão. %{why}"
+      removal_owner: "Só o dono, na página do Brain, remove uma extensão."
       removal_gone: "Esta extensão não está mais instalada."
       removal_ships: "%{title} não se remove por aqui: só dá para desligar."
       removal_moved: "Nada foi removido: algo mudou nesta extensão, nos registros dela ou em quem depende dela depois que você abriu a tela. Leia de novo o que sai agora."
@@ -318,8 +319,14 @@ pt-BR:
             other: "As skills %{names} deixam de ir aos seus agentes na hora. As cópias delas na pasta de um agente saem quando você apertar Conectar em Agentes."
           folder:
             aside: "A pasta dela não está como foi instalada. O Brain não a apaga: guarda-a em %{path}."
-            his: "A pasta dela foi você quem pôs lá, e o Brain não mexe nela. Enquanto a pasta estiver lá, ela continua na lista, desligada."
+            his: "A pasta dela foi você quem pôs na pasta de extensões, e o Brain não a apaga. Ela continua na lista, desligada, até você tirar a pasta de lá."
+          pages: "O botão que ela põe %{where} sai também."
+          unread:
+            one: "O Brain não conseguiu ler do que %{titles} precisa. Se for desta, ela vai deixar de funcionar."
+            other: "O Brain não conseguiu ler do que %{titles} precisam. Se for desta, elas vão deixar de funcionar."
           stays: "Os registros não são apagados, mas nenhuma tela os mostra sem a extensão. Ela volta a encontrá-los se você a instalar de novo do mesmo lugar."
+          stays_his: "Os registros não são apagados, mas nenhuma tela os mostra enquanto ela estiver desligada. Ela volta a encontrá-los se você a ligar de novo."
+          irreversible_his: "Remover não tem Desfazer. Para tê-la de novo, ligue-a na lista: ela volta sem a chave e sem o que você tinha aceitado."
           irreversible: "Remover não tem Desfazer: a extensão não fica guardada aqui. Para tê-la de novo, instale-a outra vez de onde ela veio. Ela volta sem a chave e sem o que você tinha aceitado."
           submit: "Remover"
           submit_two: "Remover as duas"
@@ -327,6 +334,7 @@ pt-BR:
           submitting: "Removendo…"
         export:
           label: "Exportar os registros antes, em página HTML e em Markdown"
+          label_of: "Exportar antes os registros de %{titles}, em página HTML e em Markdown"
           about: "Vão para a pasta de exportação deste computador, e abrem sem o Brain. Se já havia uma exportação deles, esta fica no lugar, e a anterior fica guardada. Se a exportação falhar, nada é removido."
           too_big: "Não dá para exportar antes: os registros de %{titles} passam de %{limit} MB, mais do que o Brain põe em um arquivo. Eles continuam guardados no Brain."
         create:
@@ -337,7 +345,12 @@ pt-BR:
             one: "O registro dela ficou guardado no Brain."
             other: "Os %{count} registros ficaram guardados no Brain."
           aside: "Uma pasta não estava mais como foi instalada: o Brain a guardou, e não a apaga: %{paths}."
-          left: "A pasta de %{titles} não saiu agora. O Brain tenta de novo quando iniciar."
+          done_his:
+            one: "%{titles} saiu do Brain, e continua na lista, desligada, porque a pasta dela é sua."
+            other: "%{titles} saíram do Brain, e continuam na lista, desligadas, porque as pastas delas são suas."
+          left:
+            one: "A pasta de %{titles} não saiu inteira do disco. O Brain tenta de novo quando iniciar."
+            other: "As pastas de %{titles} não saíram inteiras do disco. O Brain tenta de novo quando iniciar."
       update:
         newer: "Atualizar para v%{version}"
         newer_of: "Atualizar “%{title}” para v%{version}"
