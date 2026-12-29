@@ -56,9 +56,11 @@ class Backup::Restore::LettingGo::Comparison
       @strange ||= (there - here).any?
       shared = [ "id", *(there & here & %w[ created_at ]), *(there & here - %w[ id created_at ]) ]
       missing = altered = 0
-      kept.prepare("SELECT #{shared.map { quoted(it) }.join(", ")} FROM #{quoted(table)} ORDER BY id") do |rows|
+      # One said by how many is counted as the restore's gate counts it, on both sides: a phone that only asked to come in is none.
+      only = "(#{(Backup::Restore::Plan::ONLY[table] if @counted.include?(table)) || "1"})"
+      kept.prepare("SELECT #{shared.map { quoted(it) }.join(", ")} FROM #{quoted(table)} WHERE #{only} ORDER BY id") do |rows|
         rows.execute.each_slice(ROWS) do |slice|
-          same = today("SELECT #{shared.map { quoted(it) }.join(", ")} FROM #{quoted(table)} WHERE id BETWEEN #{slice.first.first.to_i} AND #{slice.last.first.to_i}").index_by(&:first)
+          same = today("SELECT #{shared.map { quoted(it) }.join(", ")} FROM #{quoted(table)} WHERE #{only} AND id BETWEEN #{slice.first.first.to_i} AND #{slice.last.first.to_i}").index_by(&:first)
           slice.each do |row|
             now = same[row.first]
             next if now == row

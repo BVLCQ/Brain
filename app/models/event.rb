@@ -7,6 +7,8 @@ class Event < ApplicationRecord
 
   belongs_to :eventable, polymorphic: true, optional: true
   belongs_to :undoes_event, class_name: "Event", optional: true
+  # The phone it was done from (N-14), said as the event is born or never. Empty for all else.
+  belongs_to :device, optional: true
 
   validates :action, :occurred_on, presence: true
   validates :presence, inclusion: { in: Current::PRESENCES }

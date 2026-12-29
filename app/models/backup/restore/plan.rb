@@ -5,7 +5,7 @@ class Backup::Restore::Plan
   # Every table is here once (rule A, ADR-0025 item 26; test/static/restore_coverage_test.rb): counted, by its type in the
   # history; said together, under a name of theirs; or left out, for a reason. The words are the locale's.
   COUNTED = %w[ tasks decisions originals goals projects deliverables people questions proposals wins task_notes conversations exports
-    extension_records ].freeze
+    extension_records devices ].freeze
   TOGETHER = {
     "profile" => %w[ profiles ], "areas" => %w[ areas ], "routine" => %w[ shifts ], "narratives" => %w[ narratives ], "artifacts" => %w[ artifacts artifact_people ],
     "links" => %w[ doc_links ], "agents" => %w[ harnesses ], "keys" => %w[ credentials ], "egress" => %w[ egress_entries ],
@@ -17,8 +17,8 @@ class Backup::Restore::Plan
     "a file's own row, told by its document" => %w[ active_storage_attachments active_storage_blobs active_storage_variant_records ],
     "Brain's own work, or made again from the records" => %w[ runs run_steps connections_probes doors_attempts memory_documents memory_usages search_records id_sequences ]
   }.freeze
-  # A conversation he deleted is not his any more (P-14); memory's keys go with its settings.
-  ONLY = { "conversations" => "discarded_at IS NULL", "credentials" => "key NOT LIKE 'memory.%'" }.freeze
+  # A conversation he deleted is not his any more (P-14); a phone that only asked to come in is none yet; memory's keys go with its settings.
+  ONLY = { "conversations" => "discarded_at IS NULL", "devices" => "status <> 'pareando'", "credentials" => "key NOT LIKE 'memory.%'" }.freeze
   # The history's types that are no table.
   NO_RECORD = %w[ Backup::Restore Uninstall Update::Apply Health::Fix Setup::Given Setup::ExtensionChoices ].freeze
 

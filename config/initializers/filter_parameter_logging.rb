@@ -17,6 +17,8 @@ Rails.application.config.filter_parameters += [
   /(?:\A|\[|%5B)credential(?:\z|[\[\]]|%5[BD])/i,
   # The launcher's one-time sign-in code (spec/01 §8), matched whole so other codes (TASK-0146) stay in the log.
   /\Acode\z/,
+  # The digests of a phone's pairing code and of its session (P8-13), as an access token's is by `token`.
+  /\A(?:code|session)_digest\z/,
   # An /ask conversation's text (P-14: a deleted conversation leaves no copy, the log included): the question in a
   # request, an MCP call's nested params and an SQL bind, the answer and the titles, and ⌘K's typed text (`q`), which
   # Perguntar ao Brain carries; a GET's query is filtered in its "Started" line too. Matched whole, so `question_id`

@@ -28,6 +28,8 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
       names: { given: "o repositório receitas-demo", gone: "o repositório receitas-demo" } },
     "agent" => { given: -> { AccessToken.issue(name: "agente-demo", scopes: %w[ read ]) }, gone: -> { token_of "agente-sumido" }, spoilt: -> { AccessToken.issue(name: "agente-demo", scopes: %w[ read ]); sql "UPDATE access_tokens SET name = CAST(x'ff0a' AS TEXT), scopes = '{' WHERE name = 'agente-demo'" },
       names: { given: "agente-demo", gone: "Agente sumido" } },
+    "device" => { given: -> { phone }, gone: -> { phone; sql "UPDATE devices SET kind = 'telefone-antigo'" }, spoilt: -> { phone; sql "UPDATE devices SET name = CAST(x'ff0a' AS TEXT), session_digest = x'ff', session_ends_at = 'sempre'" },
+      names: { given: "o acesso do celular Celular da bancada", gone: "o acesso do celular Celular da bancada" } },
     "rule" => { given: -> { grant }, gone: -> { grant; sql "UPDATE harnesses SET slug = 'agente-sumido', agent_kind = 'sumido' WHERE slug = 'claude-code'" }, spoilt: -> { grant; sql "UPDATE harnesses SET slug = 'Não é um nome' WHERE slug = 'claude-code'" },
       names: { given: "a permissão Read (Claude Code)" } },
     "approval" => { given: -> { approve }, gone: -> { approve; sql "UPDATE approvals SET approvable_id = 999999" }, spoilt: -> { approve; sql "UPDATE approvals SET created_at = 'ontem'" }, names: {} },
@@ -198,6 +200,7 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
     def source_of(kind) = Source.new(kind:, key: "forno", window: "7d").save!(validate: false)
     def preference(**values) = Preference.current.tap { it.assign_attributes(**values) }.save!(validate: false)
     def approve = DoorSetting.find_or_create_by!(door: "docs").then { Approval.create!(approvable: it, presence: "owner", via: "ui") }
+    def phone = Device.create!(status: "autorizado", name: "Celular da bancada", kind: "iphone", session_digest: "a" * 64, session_ends_at: 30.days.from_now)
     def rules = harnesses(:claude_code).rules_file
 
     def token_of(slug)

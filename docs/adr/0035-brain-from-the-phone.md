@@ -1,6 +1,6 @@
 # 0035 — Brain from the owner's phone
 
-**Status:** proposed (interpretation of N-14, B-01, N-01, N-02, L-02, D-10, D-11 and spec/01 §8; P8-13 to P8-18). Nothing of it is built. The owner may
+**Status:** proposed (interpretation of N-14, B-01, N-01, N-02, L-02, D-10, D-11 and spec/01 §8; P8-13 to P8-18). Only its tables are built (P8-13). The owner may
 overrule any item; each names its fallback. What a phone may do is his and still open ([Q-144](../plan/QUESTIONS.md)): item 9 says how any answer is
 held, not which. The facts about Tailscale, with their sources, are in [`../reference/tailscale.md`](../reference/tailscale.md).
 

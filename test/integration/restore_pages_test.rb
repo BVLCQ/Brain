@@ -141,6 +141,8 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     "Auto-sync turned on" => [ -> { Preference.current.change_auto_sync(enabled: true) }, "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: o Auto-sync." ],
     "a change undone" => [ -> { tasks(:vitrine).edit(title: "Outra"); Event.order(:id).last.undo }, "1 registro que mudou depois volta a ser como era." ],
     "a conversation deleted" => [ -> { Conversation.where(discarded_at: nil).first.discard }, "Volta 1 registro que hoje não existe mais." ],
+    "a phone that only asked to come in" => [ -> { Device.create!(code_digest: "a" * 64, code_ends_at: 2.minutes.from_now) }, "Nenhum registro seu falta nele nem muda" ],
+    "a phone he let in" => [ -> { Device.create!(status: "autorizado", name: "Celular da bancada", kind: "iphone", session_digest: "a" * 64, session_ends_at: 30.days.from_now) }, "1 celular" ],
     "a type nothing here knows" => [ -> { Event.create!(action: "x_y", eventable_type: "Mystery", eventable_id: 1, prov: "sistema", source: "x", occurred_on: Date.current, presence: "owner", actor_kind: "owner") },
       "registros que esta versão não sabe nomear" ],
     "a file moved in" => [ -> { Original.where(id: Original.capture(io: StringIO.new("x"), filename: "x.md")).update_all(origin: "movido") }, "1 desses documentos você moveu para o Brain: depois da troca, o arquivo só existe no Brain guardado" ]

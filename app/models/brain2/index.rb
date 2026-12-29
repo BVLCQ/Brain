@@ -44,8 +44,8 @@ module Brain2
     FORBIDDEN = /\b(insert|update|delete|drop|attach|detach|pragma|create|alter|vacuum|reindex)\b/i
 
     # The tables whose rows carry a secret (ADR-0004 item 3: a secret is never read back through any face — a
-    # credential's encrypted value, an access token's digest): a statement naming one is refused before it runs.
-    SECRET_TABLES = %w[ credentials access_tokens ].freeze
+    # credential's encrypted value, an access token's digest, a phone's): a statement naming one is refused before it runs.
+    SECRET_TABLES = %w[ credentials access_tokens devices ].freeze
 
     class << self
       # Brain 2's `_query_index`: the entity's fiche, then the person's, then one SELECT, then the open actions with

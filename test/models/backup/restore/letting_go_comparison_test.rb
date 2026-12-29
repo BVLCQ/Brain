@@ -35,7 +35,7 @@ class Backup::Restore::LettingGoComparisonTest < ActiveSupport::TestCase
     tables = ApplicationRecord.connection.tables.grep_v(Comparison::NOT_READ)
     assert_operator tables.size, :>, 50
     altered = tables.select do |table|
-      assert_said("#{table}, a record more", only_in(table)) { |db| add_row(db, table) }
+      assert_said("#{table}, a record more", only_in(table)) { |db| add_row(db, table, table == "conversations" ? { "discarded_at" => nil } : {}) }
       next if ApplicationRecord.connection.select_value("SELECT COUNT(*) FROM #{table}").zero?
 
       assert_said("#{table}, another content", another_in(table)) { |db| alter_row(db, table) }
@@ -49,6 +49,18 @@ class Backup::Restore::LettingGoComparisonTest < ActiveSupport::TestCase
     assert_said("a win recorded and withdrawn", history(1)) { |db| add_row(db, "events", "eventable_type" => "Win", "action" => "win_withdrawn", "particulars" => %({"text":"a fornada de Natal"})) }
     assert_said("a key of memory's", group("every_key")) { |db| add_row(db, "credentials", "key" => "memory.llm", "value" => "chave-a") }
     assert_said("a repository", group("repositories")) { |db| add_row(db, "repositories", "path" => "/srv/receitas-demo") }
+  end
+
+  # As the restore's gate counts them (Backup::Restore::Plan::ONLY). A key of memory's is still said, as it goes with the folder.
+  test "says nothing of a pairing that only waited, nor of a conversation he had deleted there" do
+    phone = { "name" => "Celular da bancada", "kind" => "iphone" }
+    { "devices" => [ { "status" => "pareando", **phone }, { "status" => "retirado", **phone }, "1 celular" ],
+      "conversations" => [ { "discarded_at" => "2026-12-19 10:00:00" }, { "discarded_at" => nil }, "1 conversa" ] }.each do |table, (none, one, words)|
+      assert_said("#{table}, one that counts", say("let_go_only", what: words)) { |db| add_row(db, table, one) }
+      database = @kept.join("storage", primary)
+      Backup::Source.open(database, readonly: false) { |db| db.execute("PRAGMA ignore_check_constraints = ON"); add_row(db, table, none) }
+      assert_equal say("let_go_same"), lines.first, table
+    end
   end
 
   test "tells the same number made again after the two parted from the same record changed" do

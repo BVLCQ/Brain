@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_114500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_154200) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -211,6 +211,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_114500) do
     t.check_constraint "weight >= 1", name: "deliverables_weight_positive"
   end
 
+  create_table "devices", force: :cascade do |t|
+    t.string "status", default: "pareando", null: false
+    t.string "name"
+    t.string "kind"
+    t.string "code_digest"
+    t.datetime "code_ends_at"
+    t.integer "code_tries", default: 0, null: false
+    t.string "session_digest"
+    t.datetime "session_ends_at"
+    t.datetime "last_used_at"
+    t.datetime "taken_away_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["session_digest"], name: "index_devices_on_session_digest", unique: true, where: "session_digest IS NOT NULL"
+    t.index ["status"], name: "index_devices_on_the_pairing_one", unique: true, where: "status = 'pareando'"
+    t.check_constraint "(status = 'pareando') = (code_digest IS NOT NULL) AND (code_digest IS NULL) = (code_ends_at IS NULL)", name: "devices_code_while_pairing"
+    t.check_constraint "(status = 'retirado') = (taken_away_at IS NOT NULL)", name: "devices_taken_away"
+    t.check_constraint "status <> 'autorizado' OR (session_digest IS NOT NULL AND session_ends_at IS NOT NULL)", name: "devices_session_ends"
+    t.check_constraint "status = 'pareando' OR (name IS NOT NULL AND kind IS NOT NULL)", name: "devices_named"
+    t.check_constraint "status IN ('pareando', 'autorizado', 'retirado')", name: "devices_status"
+  end
+
   create_table "doc_links", force: :cascade do |t|
     t.string "target_code", null: false
     t.string "kind", null: false
@@ -309,9 +331,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_114500) do
     t.json "particulars", default: {}, null: false
     t.integer "undoes_event_id"
     t.datetime "created_at", null: false
+    t.integer "device_id"
     t.index ["action"], name: "index_events_on_action"
     t.index ["code"], name: "index_events_on_code"
     t.index ["created_at"], name: "index_events_on_created_at"
+    t.index ["device_id"], name: "index_events_on_device_id"
     t.index ["eventable_type", "eventable_id"], name: "index_events_on_eventable"
     t.index ["undoes_event_id"], name: "index_events_on_undoes_event_id"
   end
@@ -885,6 +909,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_114500) do
   add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
   add_foreign_key "egress_entries", "approvals"
   add_foreign_key "egress_entries", "harnesses"
+  add_foreign_key "events", "devices"
   add_foreign_key "events", "events", column: "undoes_event_id"
   add_foreign_key "evidences", "originals"
   add_foreign_key "exports", "approvals"

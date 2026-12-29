@@ -373,7 +373,8 @@ class alone, as every command's is (`config/initializers/refusals_out_of_the_log
     `delete`, `drop`, `attach`, `detach`, `pragma`, `create`, `alter`, `vacuum`, `reindex`) in it — read on the raw
     statement, a word inside a string literal included. A statement naming a secret-bearing table is refused as
     `usage` (ADR-0004 item 3: a secret is never read back through any face): `credentials` (the owner's secrets,
-    encrypted at rest — the values never leave, not even as ciphertext) and `access_tokens` (the token digests). The
+    encrypted at rest — the values never leave, not even as ciphertext), `access_tokens` (the token digests) and
+    `devices` (the digests of a phone's code and session, P8-13). The
     name is judged on the statement with each string literal a placeholder and the comments gone, so a `--` inside a
     literal cannot hide the reference after it, quoting (`"credentials"`, `` `credentials` ``, `[credentials]`),
     `main.`-qualifying or comment-splitting (`cred/**/entials`) refuses, and a literal or comment naming the table is

@@ -46,7 +46,7 @@ module Restoring
   def in_person(&) = Current.set(presence: "owner", via: "ui", &)
   def choose(path) = in_person { Preference.current.arrange_backup({ "folder" => path.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
 
-  OPENINGS = %w[ door_settings extensions sources repositories memory_setups credentials preferences access_tokens approvals ].freeze
+  OPENINGS = %w[ door_settings extensions sources repositories memory_setups credentials preferences access_tokens devices approvals ].freeze
 
   # From the page to the end, as the owner asks for it: what is open in this process is what is open in the Brain that leaves.
   def restore(copy)
@@ -176,6 +176,8 @@ module Restoring
   # A file's openings in this process's Brain, until the transaction around it is undone.
   def become(file)
     connection = ApplicationRecord.connection
+    # An event may name a phone, and its row goes before the file's comes.
+    connection.execute("PRAGMA defer_foreign_keys = ON")
     Backup::Source.open(file) do |brain|
       OPENINGS.each do |table|
         connection.execute("DELETE FROM #{table}")

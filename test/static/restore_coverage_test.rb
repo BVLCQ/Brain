@@ -7,7 +7,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
 
   # The kind of opening (Backup::Restore::Side#openings) each event changes. By its start: every event of that record.
   OPENED_BY = { "door_setting_" => "door", **%w[ extension_enabled extension_disabled extension_installed extension_reinstalled extension_updated extension_removed extension_skills_accepted extension_reads_accepted ].index_with("extension"),
-    **%w[ extension_egress_ extension_credential_ ].index_with("network"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
+    **%w[ extension_egress_ extension_credential_ ].index_with("network"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "device_" => "device", "question_" => "rule",
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze
   # Those that open nothing: a record's, how the app looks, and Brain's own work. A watched link's source is the opening.
@@ -69,6 +69,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
         Source.create!(kind: "slack", key: "cobertura", window: "7d")
         Repository.create!(path: "/srv/cobertura-demo")
         AccessToken.create!(name: "agente-demo", scopes: %w[ read ])
+        Device.create!(status: "autorizado", name: "Celular da bancada", kind: "iphone", session_digest: "a" * 64, session_ends_at: 1.day.from_now)
         run = Run.create!(kind: "question_resume", status: "concluido", presence: "owner", actor_kind: "owner", arguments: { "harness" => harnesses(:claude_code).id })
         question = Question.record_denials([ Harness::AllowRule::Denial.new(tool: "Read", detail: nil) ], run:).sole
         Current.set(presence: "owner", via: "ui") { question.respond(answer: Question::ALLOW_ALWAYS) }

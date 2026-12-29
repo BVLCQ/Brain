@@ -22,10 +22,12 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     "source:slack/padaria" => [ -> { Source.add(kind: "slack", key: "padaria") }, -> { Source.find_by!(key: "padaria").remove }, -> { Source.find_by!(key: "padaria").revise(target: "o canal dos sócios", window: "2d") } ],
     "repository" => [ -> { Repository.create!(path: "/srv/receitas-demo") }, -> { Repository.find_by!(path: "/srv/receitas-demo").remove } ],
     "rule" => [ -> { denial.respond(answer: "liberar sempre") }, -> { denial.retract_answer(reason: "não precisa mais") } ],
-    "agent" => [ -> { AccessToken.issue(name: "agente-demo", scopes: %w[ read write ]) }, -> { AccessToken.find_by!(name: "agente-demo").revoke } ]
+    "agent" => [ -> { AccessToken.issue(name: "agente-demo", scopes: %w[ read write ]) }, -> { AccessToken.find_by!(name: "agente-demo").revoke } ],
+    "device" => [ -> { phone("Celular da bancada") }, -> { Device.sole.update!(status: "retirado", taken_away_at: Time.current) } ]
   }.freeze
 
   def self.door(name) = DoorSetting.of([ name ]).first
+  def self.phone(name, ends: 30.days.from_now, **) = Device.create!(status: "autorizado", name:, kind: "iphone", session_digest: Digest::SHA256.hexdigest(name), session_ends_at: ends, **)
   def self.claude = Harness.find_by!(slug: "claude-code")
   def self.denial = Question.where(kind: "permissao").order(:id).last
 
@@ -191,7 +193,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
 
   test "opens nothing on a computer that never had it, and keeps the copy's own settings for when he does" do
     self.class.denial.update!(answer: nil)
-    fresh = another_brain { [ DoorSetting, Extension, Source, Repository, AccessToken, MemorySetup, Credential ].each(&:delete_all); Preference.delete_all }
+    fresh = another_brain { [ DoorSetting, Extension, Source, Repository, AccessToken, Device, MemorySetup, Credential ].each(&:delete_all); Preference.delete_all }
     going_live(fresh) do
       assert_empty open_now
       assert_equal [ %w[ 06:00 ], "openai" ], [ AutoSync::Settings.current.times, MemorySetup.current.provider_of("llm") ]
@@ -199,6 +201,36 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     going_live(@all_on, arriving: fresh) do
       assert_empty open_now, "nor does the other way round, and what he set today is there"
       assert_equal [ %w[ 06:00 ], "openai", "chave-a" ], [ AutoSync::Settings.current.times, MemorySetup.current.provider_of("llm"), Credential.sole.value ]
+    end
+  end
+
+  # The copy is opened on a computer that has none of his phones, or here, after he took one away or authorised another (P8-13).
+  test "lets in only the phones that both Brains let in, keeps the row and the name of the others, and says which" do
+    in_person { self.class.phone("Android do forno") }
+    copy = another_brain
+    waiting = -> { Device.create!(code_digest: "b" * 64, code_ends_at: 2.minutes.from_now) }
+    elsewhere = changed { Device.delete_all; instance_exec(&waiting) }
+    said = Event.create!(action: "task_closed", device: Device.find_by!(name: "Android do forno"), presence: "owner", actor_kind: "owner", occurred_on: Current.today)
+    going_live(elsewhere, arriving: copy) do |told|
+      assert_equal [ [ "Android do forno", "retirado" ], [ "Celular da bancada", "retirado" ] ], Device.order(:name).pluck(:name, :status)
+      assert Device.all.all? { it.taken_away_at && it.valid? }
+      assert_equal "Android do forno", said.reload.device.name
+      assert_equal [ "Android do forno", "Celular da bancada" ], told["stays_off"].select { |key,| key.start_with?("device:") }.values.sort
+      assert_no_match(/#{Device.pluck(:session_digest).join("|")}/, Backup::Restore::Closing.last.particulars.to_json)
+    end
+
+    today = changed { Device.find_by!(name: "Android do forno").update!(status: "retirado", taken_away_at: Time.current); phone("Celular novo") }
+    going_live(today, arriving: copy) do |told|
+      assert_equal [ [ "Android do forno", "retirado" ], [ "Celular da bancada", "autorizado" ] ], Device.order(:name).pluck(:name, :status)
+      assert_equal [ [ "Android do forno" ], [ "Celular novo" ] ], told.values_at("stays_off", "goes_off").map { |names| names.select { |key,| key.start_with?("device:") }.values }
+    end
+  end
+
+  test "a phone that ended unused is off, to the second" do
+    freeze_time
+    [ [ 1.second.from_now, true ], [ Time.current, false ], [ 1.second.ago, false ] ].each do |ends, on|
+      Device.sole.update!(session_ends_at: ends)
+      assert_equal on, open_now.any? { it.start_with?("device:") }, ends.to_s
     end
   end
 
@@ -309,7 +341,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     def another_brain(...) = with_the_files_as_they_are { super }
 
     def claude_name = self.class.claude.name
-    def plain(key) = key.sub(/\A(agent|rule|repository):.*/, "\\1")
+    def plain(key) = key.sub(/\A(agent|device|rule|repository):.*/, "\\1")
     def open_now = Backup::Restore::Side.live.openings.select { |key, row| row["on"] && Backup::Restore::Openings::ALWAYS.exclude?(key) }.keys
     def rows(file = nil) = file ? Backup::Restore::Side.at(file, &:openings) : Backup::Restore::Side.live.openings
     def changed(&change) = another_brain { in_person { self.class.class_exec(&change) } }

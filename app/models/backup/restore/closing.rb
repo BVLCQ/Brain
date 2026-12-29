@@ -77,6 +77,7 @@ class Backup::Restore::Closing
         when "source" then named.(Source.all) { "#{it.kind}/#{it.key}" }.each { it.update_columns(enabled: false) }
         when "repository" then named.(Repository.all) { Backup::Restore::Side.mark_of(it.path) }.each(&:delete)
         when "agent" then AccessToken.active.each { it.update_columns(revoked_at: Time.current) if name.in?([ it.harness&.slug, "/#{it.name.scrub}" ]) }
+        when "device" then named.(Device.where(status: "autorizado")) { Backup::Restore::Side.mark_of(it.session_digest) }.each { it.update_columns(status: "retirado", taken_away_at: Time.current) }
         when "approval" then named.(Approval.active, &:created_at_before_type_cast).each { it.update_columns(withdrawn_at: Time.current) }
         end
       end
@@ -105,6 +106,8 @@ class Backup::Restore::Closing
         when "source" then Source.find_by!(**%i[ kind key ].zip(name.split("/", 2)).to_h).keep(enabled: on, **chosen.symbolize_keys, source:)
         when "repository" then Repository.find { Backup::Restore::Side.mark_of(it.path) == name }.remove(source:)
         when "agent" then revoke Backup::Restore::Side.live.openings.dig(key, "tokens") - chosen["tokens"]
+        # No act of his takes it away yet (P8-14): the row alone, said by this restore's own event, as when one cannot be written.
+        when "device" then shut kind, name
         when "rule" then Question.where(answer: Question::ALLOW_ALWAYS).select { it.grant == name }.each { it.take_rule_back(source:) }
         when "approval" then Approval.active.find { it.created_at_before_type_cast.to_s == name }.withdraw(source:)
         end

@@ -221,6 +221,9 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - **An agent's access is the agent's, not a token's.** It is on while any of its tokens works, however many were revoked as its
       scopes changed or it connected again. Of the tokens, those both Brains know work after; one with none of today's left is told
       apart, to be connected again. Of two terminals of one name with only one left, the gate says that part of it stops.
+    - **A phone's access** (P8-13, N-14) is on after when its session works in both. So a copy opened on another computer lets no phone in, one he
+      took away since the copy stays out, and one he authorised since is told as going off. The row stays, `retirado`, with its name. No act of his takes
+      a phone away before P8-14, so this writes the row alone, and the restore's own event names it.
     - **A record its own model refuses is shut in its row alone**, and named with those that are off: a door or an extension that
       nothing declares any more, or one with something in it that cannot be read. It is never left on, and it never keeps Brain from
       coming up. What no words here know is said by its own name, so the page with the way back always opens
@@ -272,7 +275,7 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 
     | What the kept Brain has | What the gate does with it |
     |---|---|
-    | the main records (`COUNTED`, and those of extensions) | compared row by row, every column: how many are not in today's, how many are different |
+    | the main records (`COUNTED`, and those of extensions) | compared row by row, every column: how many are not in today's, how many are different. As in a restore's gate, a conversation he had deleted and a phone that only asked to come in are none (P8-13) |
     | the other records and groups (`TOGETHER`), what is extracted, the rows of the files | the same, said by the name of their group |
     | the openings: doors and their approvals, extensions, sources, repositories, the agents' accesses, memory's settings, preferences | the same rows, said by name. Whether each would be on is a restore's question, and is not asked |
     | every pasted key, memory's too | compared as stored, encrypted; said as "as chaves coladas" |

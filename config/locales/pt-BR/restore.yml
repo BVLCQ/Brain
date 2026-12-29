@@ -69,6 +69,7 @@ pt-BR:
       source: "a fonte %{name}"
       repository: "o repositório %{name}"
       agent: "o acesso de %{name}"
+      device: "o acesso do celular %{name}"
       rule: "a permissão %{name} (%{agent})"
       backup_settings: "a pasta e o horário das cópias"
     # What the gate says, a line each (Backup::Restore::Plan).
@@ -182,6 +183,7 @@ pt-BR:
         conversations: { one: "1 conversa", other: "%{count} conversas" }
         exports: { one: "1 exportação", other: "%{count} exportações" }
         extension_records: { one: "1 registro de extensão declarativa", other: "%{count} registros de extensões declarativas" }
+        devices: { one: "1 celular", other: "%{count} celulares" }
         others: { one: "1 registro de extensão", other: "%{count} registros de extensões" }
     refused:
       no_storage: "O Brain não abriu porque a última restauração foi interrompida e uma das pastas dos dados não está no lugar, em %{data}. O que a restauração guardou está em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas antes de mover qualquer uma."

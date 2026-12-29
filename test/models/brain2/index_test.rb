@@ -208,6 +208,7 @@ class Brain2::IndexTest < ActiveSupport::TestCase
     refused = [
       "SELECT key, value FROM credentials",
       "SELECT token_digest FROM access_tokens",
+      "SELECT session_digest FROM devices",
       "SELECT * FROM credentials WHERE key = 'github'",
       "SELECT 1 FROM main.credentials",
       'SELECT 1 FROM "credentials"',

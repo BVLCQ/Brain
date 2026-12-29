@@ -78,7 +78,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
         actor_kind (owner | agent | autosync | system | import | extension) · actor_name (harness slug, run id)
         presence (owner | agent | unattended | system) · prov · source · quote (owner's words when relayed)
         occurred_on · particulars (JSON: before/after, reason, evidence_id, approval_id, warnings)
-        undoes_event_id (nullable) · created_at
+        undoes_event_id (nullable) · device_id (the phone it was done from; empty for all else) · created_at
 ```
 
 - **Immutable.** SQLite triggers raise on `UPDATE` and `DELETE` of `events`, and a recorded `Event` is read-only.
@@ -922,6 +922,15 @@ by their codes (spec/11 §5.4).
     never `relay`, and an expiry at most a few hours ahead, which the run's end may bring forward by revoking it.
   - The database holds `presence` to `agent` or `unattended` (a check constraint), so no other voice can come from a
     token.
+- `Device` (a phone he let in: N-14, [ADR-0035](../adr/0035-brain-from-the-phone.md) items 6, 7 and 10; P8-13 made the table, and nothing pairs
+  one until P8-14) has: status (`pareando`, `autorizado`, `retirado`), name, kind (`iphone`, `android`, `outro`), the digest of the pairing code with
+  when it ends and how many tries it had, the digest of the session with when it ends, last used, and taken away. Neither the code nor the session is stored.
+  - A pairing is a row too, the one he authorises, so it may have no name or kind yet; its code's digest is there only while it is `pareando`.
+    The database holds that, the three statuses, one pairing at a time and one phone for each session.
+  - A phone taken away keeps its row, so `events.device_id` still names it. That column is filled as the event is born, or never.
+  - After a restore only a phone that got in in both Brains still does ([ADR-0025](../adr/0025-the-readings-of-the-backup.md) item 25). The row of one
+    that got in in the copy alone stays, `retirado`. Any other stays as it came: `autorizado` with a session that had ended, in a copy older than the phone's 30 days, or `pareando`,
+    in one that caught it pairing. So `session_ends_at` is always judged with the status.
 - `AutoSyncRun` has: token, schedule, steps with results, and status.
 - `Harness` has: agent kind, config folder (the agent's own login folder, spec/07 §6; empty means the agent's default
   account), MCP registered, CLI installed, skill installed, hook installed, last seen. A test's result lives in its

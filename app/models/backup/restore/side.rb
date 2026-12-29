@@ -23,8 +23,9 @@ class Backup::Restore::Side
       end
     end
 
-    # What tells a value from another, and says nothing of it: a token, a folder, a key.
-    def mark_of(value) = Digest::SHA256.hexdigest("restore/#{value.is_a?(Hash) ? JSON.generate(Approval.canonical(value)) : value.to_s.scrub}").first(16)
+    # What tells a value from another, and says nothing of it: a token, a folder, a key. The same whether a row was read here (`rows`)
+    # or by its model, which gives bytes that are no text as they are.
+    def mark_of(value) = Digest::SHA256.hexdigest("restore/#{value.is_a?(Hash) ? JSON.generate(Approval.canonical(value)) : value.to_s.dup.force_encoding(Encoding::UTF_8).scrub}").first(16)
 
     # The marks a restore may have left of an opening that is as it is now: before `target` was kept, a source with none had no word of it.
     def marks_of(row) = [ mark_of(row), (mark_of(row.except("target")) if row.is_a?(Hash) && row.key?("target") && row["target"].nil?) ].compact
@@ -64,13 +65,13 @@ class Backup::Restore::Side
 
   # In the order they are written: the folder of the copies before the consent to it.
   def openings
-    @openings ||= { **settings, **doors, **extensions, **networks, **sources, **repositories, **agents, **rules, **approvals }
+    @openings ||= { **settings, **doors, **extensions, **networks, **sources, **repositories, **agents, **devices, **rules, **approvals }
   end
 
   # The name of each one whose key does not say it.
   def names
     @names ||= token_rows.to_h { [ agent_key(it), it["agent"].presence || it["name"] ] }
-      .merge(repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", File.basename(it["path"]) ] }, rule_rows.to_h { |key, _, agent| [ key, agent ] })
+      .merge(repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", File.basename(it["path"]) ] }, device_rows.to_h { [ device_key(it), it["name"] ] }, rule_rows.to_h { |key, _, agent| [ key, agent ] })
   end
 
   # Memory's keys as they are stored, encrypted: they go with its settings, so no key ever meets another provider.
@@ -155,7 +156,6 @@ class Backup::Restore::Side
 
     # Each agent with its tokens that work; an Auto-sync run's own ends with its run. A terminal's has no agent but its name.
     def agents
-      now = Time.current.utc.strftime("%Y-%m-%d %H:%M:%S")
       token_rows.group_by { agent_key(it) }.transform_values do |rows|
         working = rows.select { it["revoked_at"].nil? && (it["expires_at"].nil? || it["expires_at"] > now) }
         { "on" => working.any?, "tokens" => working.map { self.class.mark_of(it["token_digest"]) }.sort }
@@ -163,6 +163,14 @@ class Backup::Restore::Side
     end
 
     def agent_key(row) = "agent:#{row["slug"] || "/#{row["name"]}"}"
+
+    # Each phone by its session, on while that gets in: until he takes it away, or it ends unused.
+    def devices = device_rows.to_h { [ device_key(it), { "on" => it["status"] == "autorizado" && it["session_ends_at"].to_s > now } ] }
+
+    def device_key(row) = "device:#{self.class.mark_of(row["session_digest"])}"
+
+    # As the database writes a moment, down to the second.
+    def now = @now ||= Time.current.utc.strftime("%Y-%m-%d %H:%M:%S")
 
     # What he let an agent do for good ("liberar sempre", Question::Answerable).
     def rules = rule_rows.to_h { |key,| [ key, { "on" => true } ] }
@@ -176,6 +184,11 @@ class Backup::Restore::Side
     end
 
     def repository_rows = @repository_rows ||= rows("SELECT path FROM repositories")
+
+    # A pairing that waits is no phone yet.
+    def device_rows
+      @device_rows ||= rows("SELECT name, status, session_digest, session_ends_at FROM devices WHERE status <> 'pareando' AND session_digest IS NOT NULL")
+    end
 
     def token_rows
       @token_rows ||= rows("SELECT access_tokens.*, harnesses.name AS agent, harnesses.slug FROM access_tokens LEFT JOIN harnesses ON harnesses.id = access_tokens.harness_id WHERE presence = 'agent'")
