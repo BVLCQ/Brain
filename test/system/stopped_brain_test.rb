@@ -15,6 +15,8 @@ class StoppedBrainTest < ApplicationSystemTestCase
     assert pressed, "Enter pressed nothing"
     assert_equal offline_path, current_path
     Timeout.timeout(20) { sleep 0.5 until page.evaluate_script("String(performance.timeOrigin)") != pressed }
-    assert_selector "a:focus", text: "Ligar o Brain"
+    # Not `:focus`: on Linux the browser's question, over the page, has the window's focus until he answers it.
+    assert_selector "main a", text: "Ligar o Brain"
+    assert_equal "Ligar o Brain", page.evaluate_script("document.activeElement.textContent.trim()")
   end
 end
