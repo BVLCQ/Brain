@@ -251,17 +251,14 @@ class Brain2::ComparisonTest < ActiveSupport::TestCase
       Brain2::Import.sweep
       assert_predicate copy, :there?
     end
-    real = Backup::Restore.method(:under_way?)
-    Backup::Restore.define_singleton_method(:under_way?) { true }
-    Brain2::Import.sweep
-    assert_predicate copy, :there?
-    Backup::Restore.define_singleton_method(:under_way?, real)
-
-    settled = Backup::Restore.method(:unsettled?)
-    Backup::Restore.define_singleton_method(:unsettled?) { true }
-    Brain2::Import.sweep
-    assert_predicate copy, :there?, "a restore nobody was told of"
-    Backup::Restore.define_singleton_method(:unsettled?, settled)
+    of_a_restore(:under_way?) do
+      Brain2::Import.sweep
+      assert_predicate copy, :there?
+    end
+    of_a_restore(:unsettled?) do
+      Brain2::Import.sweep
+      assert_predicate copy, :there?, "a restore nobody was told of"
+    end
 
     Brain2::Import.sweep
     assert_not_predicate copy, :there?
@@ -396,6 +393,17 @@ class Brain2::ComparisonTest < ActiveSupport::TestCase
   end
 
   private
+    # While the block runs, a restore answers yes to that question. What goes back is the method of its own: `method` alone may hand over the
+    # hook another test put over it (DiskFixtures::Seam), which then calls a `super` that is not there, in every test after this one.
+    def of_a_restore(question)
+      own = Backup::Restore.method(question)
+      own = own.super_method until own.owner == Backup::Restore.singleton_class
+      Backup::Restore.define_singleton_method(question) { true }
+      yield
+    ensure
+      Backup::Restore.define_singleton_method(question, own)
+    end
+
     def start
       looked = acting_as(:owner) { Brain2::Import.look(@folder.to_s).symbolize_keys }
       acting_as(:owner) { Brain2::Import.start(**looked) }
