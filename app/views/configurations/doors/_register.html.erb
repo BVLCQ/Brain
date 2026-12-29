@@ -1,0 +1,42 @@
+<%# What left by this door (the pick D's Registro): each run of the agent, the newest first, a page at a time. Nothing is undone here: each line
+    has the way to the page where it is. What the agent said is its own words, set apart from Brain's. %>
+<section class="flex min-w-0 flex-col gap-2" aria-labelledby="door-register" data-door-register>
+  <h3 id="door-register" class="scroll-mt-4 text-xs uppercase tracking-wider text-muted"><%= t(".title") %></h3>
+  <% if register.lines.any? %>
+    <% if register.lines.any? { door_run_path(it) } %><p class="text-xs text-muted"><%= t(".undone_there") %></p><% end %>
+    <ul class="flex min-w-0 flex-col">
+      <% register.lines.each do |line| %>
+        <li id="<%= dom_id(line.entry, :door_run) %>" class="flex min-w-0 flex-col gap-1 border-t border-base-300 py-2 text-sm first:border-t-0" data-door-run="<%= line.state %>">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="min-w-0 grow basis-full wrap-anywhere sm:basis-0"><%= door_run_what(line) %></span>
+            <%= door_run_badge(line) %>
+            <% if (path = door_run_path(line)) %>
+              <% open = line.code && line.own ? t(".open", code: line.code) : t(".open_page") %>
+              <%= link_to open, path, class: "btn btn-ghost btn-xs", aria: { label: t(".open_of", open:, what: door_run_what(line), at: settings_time(line.created_at)) } %>
+            <% end %>
+          </div>
+          <% if (said = door_run_told(line)).present? %><p class="wrap-anywhere"><%= said %></p><% end %>
+          <%# A send's words are its step's, as its page shows them; of what Auto-sync took out, they are Brain's own. %>
+          <% if line.ending&.at %>
+            <p class="wrap-anywhere" data-door-ending><%= t(".at_the_end", at: settings_time(line.ending.at)) %>
+              <span class="b-theirs-box block"><%= Gate::Line::Marks.visible(line.ending.words.to_s) %></span></p>
+          <% elsif line.ending&.words %>
+            <p class="wrap-anywhere" data-door-ending><%= line.ending.words %></p>
+          <% end %>
+          <% if line.agent_said %><p class="wrap-anywhere" data-agent-said><%= t(".agent_said") %> <%= theirs(line.agent_said) %></p><% end %>
+          <% if line.refused_tools.positive? %><p class="text-warning" data-refused-tools><%= t(".refused_tools", count: line.refused_tools) %></p><% end %>
+          <p class="text-xs text-muted wrap-anywhere"><%= door_run_facts(line) %></p>
+          <% unless path %><p class="text-xs text-muted" data-no-way><%= t(".no_way") %></p><% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-sm text-muted" data-register-empty><%= register.first? ? t(".empty") : t(".no_older") %></p>
+  <% end %>
+  <% if register.older || !register.first? %>
+    <nav class="flex flex-wrap gap-2" aria-label="<%= t(".pager") %>">
+      <% unless register.first? %><%= link_to t(".newest"), settings_doors_path(porta: register.door, anchor: "door-register"), class: "btn btn-ghost btn-sm", data: { register_newest: true } %><% end %>
+      <% if register.older %><%= link_to t(".older"), settings_doors_path(porta: register.door, antes: register.older, anchor: "door-register"), class: "btn btn-ghost btn-sm", data: { register_older: true } %><% end %>
+    </nav>
+  <% end %>
+</section>

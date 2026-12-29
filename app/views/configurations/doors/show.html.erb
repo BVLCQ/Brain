@@ -1,7 +1,8 @@
 <%# Portas (spec/06 §2), the owner's pick D of `cfg-portas` ("Lista e detalhe"): the doors on the left, each on or off,
     and the one chosen on the right with what it does, whose it is, where its sends go and by whom, whether the agent has its tools, and
     its switch. Turning a door on is the owner's consent, confirmed in the gate's dialog; each run through it is still approved on its exact
-    payload. Every door starts off. Exportações is in the list for its folder, and has no switch to turn on (_exports). %>
+    payload. Every door starts off. Under its facts is what left by it (_register); a door of an extension that is off, or gone, is here only for
+    that. Exportações is in the list for its folder, and has no switch to turn on (_exports). %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -24,10 +25,19 @@
     </ul>
   </nav>
 
-  <% if @door %>
+  <% if @door.in?(@past) %>
+    <section class="card min-w-0 flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
+      <div class="card-body gap-3">
+        <h2 id="door-detail" class="text-lg font-semibold"><%= door_past_name(@door) %></h2>
+        <p class="text-sm text-muted" data-door-past><%= @door.extension ? t(".past.off") : t(".past.gone") %>
+          <% if @door.extension %><%= link_to t(".past.open"), settings_extensions_path, class: "link" %><% end %></p>
+        <%= render "configurations/doors/register", register: @register %>
+      </div>
+    </section>
+  <% elsif @door %>
     <% void = @door.enabled && !@door.consented? %>
     <% exports = @door.door == "exports" %>
-    <section class="card flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
+    <section class="card min-w-0 flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
       <div class="card-body gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <h2 id="door-detail" class="flex-1 text-lg font-semibold"><%= exports ? t("configurations.doors.exports.title") : @door.title %></h2>
@@ -68,6 +78,12 @@
               data: { command: "door-off" } %>
           <% end %>
         </div>
+        <% if @register %>
+          <%= render "configurations/doors/register", register: @register %>
+        <% elsif !exports %>
+          <p class="text-sm text-muted" data-backup-register><%= t("configurations.doors.register.backup") %>
+            <%= link_to t("configurations.doors.register.backup_open"), settings_backup_path, class: "link" %></p>
+        <% end %>
       </div>
     </section>
   <% end %>
@@ -75,4 +91,8 @@
 <div class="flex flex-col gap-1 text-xs text-muted" data-doors-foot>
   <p><%= t(".out", count: @out) %> <%= t(".note") %></p>
   <% if @hidden.positive? %><p data-doors-hidden><%= t(".hidden", count: @hidden) %></p><% end %>
+  <% if @past.any? %>
+    <p data-doors-past><%= t(".past.left") %>
+      <%= safe_join(@past.map { link_to(door_past_name(it), settings_doors_path(porta: it.door), class: "link", data: { past_door: it.door }) }, " · ") %></p>
+  <% end %>
 </div>

@@ -101,6 +101,9 @@ class Doors::AgentRun
       prompt.length <= room(kind) && Harness::Restriction.line_takes?(prompt)
     end
 
+    # The name a payload is held by while an agent is at it, which tells whether one still is (Doors::Register).
+    def claim_on(door, digest) = "door-#{door}-#{digest}"
+
     # How long a prompt of this kind may be.
     def room(kind) = kind.in?([ Doors::OnePager::TEXT, Doors::OnePager::ROWS, Doors::Copy::KIND ]) ? Harness::Restriction::DOOR_PROMPT_MAX : Harness::Restriction::PROMPT_MAX
 
@@ -260,7 +263,7 @@ class Doors::AgentRun
       # key names the payload, so the file is never a run's (`Run::Lock.ids` reads run ids alone). The empty file stays:
       # another process may have just opened it, and would then lock a file that is gone while a third locks a new one.
       def with_claim_on(setting, payload, &)
-        Run::Lock.hold_kind("door-#{setting.door}-#{Approval.digest(payload)}", wait: false, &)
+        Run::Lock.hold_kind(claim_on(setting.door, Approval.digest(payload)), wait: false, &)
       rescue Run::Lock::Busy
         raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.under_way", door: setting.title), field: "door")
       end

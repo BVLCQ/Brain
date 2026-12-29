@@ -1,0 +1,84 @@
+{
+  "name": "P6-08b",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, before its server starts: bin/rails demo:reset, then bin/rails runner test/evidence/P6-08b-seed.rb. The sends that go in turns ran for real, with the tests' fake agent on the tests' fake Drive and calendar; the rows of Docs are made up. No agent is started and nothing is sent. P6-08b-mobile.json runs on the same demo.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=opportunity_drive"
+    },
+    {
+      "wait_for": "[data-door-run=unchecked]"
+    },
+    {
+      "expect_text": "O agente não respondeu. O Brain ainda não conferiu."
+    },
+    {
+      "expect_text": "pelo sim que você deixou valendo"
+    },
+    {
+      "expect_text": "bastou o seu pedido"
+    },
+    {
+      "expect_text": "O Brain não sabe se a pasta foi criada"
+    },
+    {
+      "screenshot": "P6-08b-registro"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=docs"
+    },
+    {
+      "wait_for": "[data-register-older]"
+    },
+    {
+      "expect_text": "Ver as mais antigas"
+    },
+    {
+      "screenshot": "P6-08b-registro-docs"
+    },
+    {
+      "click": "[data-register-older]"
+    },
+    {
+      "wait_for": "[data-register-newest]"
+    },
+    {
+      "screenshot": "P6-08b-mais-antigas"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=focus"
+    },
+    {
+      "wait_for": "[data-door-past]"
+    },
+    {
+      "expect_text": "A extensão desta porta está desligada"
+    },
+    {
+      "expect_text": "Ainda não se sabe se 1 bloco saiu da agenda."
+    },
+    {
+      "screenshot": "P6-08b-extensao-desligada"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=backup"
+    },
+    {
+      "wait_for": "[data-backup-register]"
+    },
+    {
+      "expect_text": "Abrir Backup"
+    },
+    {
+      "screenshot": "P6-08b-backup"
+    }
+  ]
+}

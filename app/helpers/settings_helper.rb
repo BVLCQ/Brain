@@ -63,6 +63,46 @@ module SettingsHelper
     end
   end
 
+  DOOR_RUN_BADGES = { "under_way" => "badge-info", "unanswered" => "badge-warning", "looked" => "badge-ghost", "unseen" => "badge-warning", "part" => "badge-ghost", "done" => "badge-success",
+    "warned" => "badge-warning", "unconfirmed" => "badge-warning", "unchecked" => "badge-ghost", "unknown" => "badge-warning", "failed" => "badge-error" }.freeze
+
+  # A door of an extension that is off, or gone. Nobody here names one that is gone, so its own name goes beside the words, as somebody else's.
+  def door_past_name(door) = door.extension ? door.title.upcase_first : safe_join([ door.title.upcase_first, theirs(door.door) ], " ")
+
+  def door_run_badge(line) = tag.span(t(line.state, scope: "configurations.doors.register.states"), class: class_names("badge badge-sm badge-soft", DOOR_RUN_BADGES.fetch(line.state)))
+
+  # A run of a door (Doors::Register::Line) in words: what it took, and of which record when one tells.
+  def door_run_what(line)
+    what = t(line.kind, scope: "configurations.connections.show.register_kind", default: t("configurations.doors.register.gone_kind")).upcase_first
+    line.code ? t("configurations.doors.register.what_of", what:, code: line.code) : what
+  end
+
+  # What is known of the run itself, before how its act ended (Doors::Register::Acts): of a turn that wrote, what its agent said of it, and no more.
+  def door_run_told(line)
+    say = ->(key) { t(key, scope: "configurations.doors.register") }
+    why = line.attempt.message.presence || say.("no_reason") if line.attempt&.falhou?
+
+    if line.in_turns? && !line.look? && line.state != "under_way"
+      claim = line.attempt ? why || say.("claimed") : say.("silent")
+      line.ending&.words ? (claim if line.ending.at.nil?) : "#{claim} #{say.("ended.#{line.state}")}"
+    else
+      [ say.("ended.#{line.state}"), (why unless line.ending&.words) ].compact.join(" ")
+    end
+  end
+
+  # When, who asked, which agent took it, under whose yes, and the digest of what he approved.
+  def door_run_facts(line)
+    say = ->(key, **values) { t(key, scope: "configurations.doors.register", **values) }
+    who = line.presence == "agent" && line.asked_by.nil? ? "agent_unknown" : line.presence
+
+    [ settings_time(line.created_at), say.("who.#{who.in?(Current::PRESENCES) || who == "agent_unknown" ? who : "unknown"}", name: (Gate::Line.id(line.asked_by) if line.asked_by)),
+      line.harness ? say.("by", name: line.harness.name) : say.("by_unknown"), (say.("again") if line.attempt&.retry_of_id),
+      say.("yes.#{line.yes}", at: settings_time(line.approval&.created_at)), say.("digest", digest: "#{line.payload_digest.first(12)}…") ].compact.join(" · ")
+  end
+
+  # The page where a run is undone: the extension's, or the export's own.
+  def door_run_path(line) = line.page || (export_path(line.code) if line.code)
+
   # Where a yes of his is taken back (Configurations::Privacy): the one page that edits it.
   def privacy_consent_path(consent)
     kind, name = consent.page

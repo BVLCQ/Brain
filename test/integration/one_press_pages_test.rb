@@ -12,8 +12,8 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   PROV = { prov: "observado", source: "SRC-0901" }.freeze
   # Texts kept and shown on no page, or only in an open form's own field.
   UNSHOWN = {
-    "is read as JSON, or by nobody, and is on no page" => %w[ areas.note artifacts.source conversations.previous_title doors_attempts.actor_name
-      doors_attempts.denials doors_attempts.message doors_attempts.read_back doors_attempts.report duplicate_pairs.reason
+    "is read as JSON, or by nobody, and is on no page" => %w[ areas.note artifacts.source conversations.previous_title
+      doors_attempts.denials doors_attempts.read_back duplicate_pairs.reason
       exports.destinations exports.formats exports.links
       focus_plans.basis focus_plans.blocks focus_plans.left_out focus_plans.source focus_plans.zone narratives.body
       plan_changes.approval_actor plan_changes.approval_quote plan_changes.diff plan_changes.evidence
@@ -219,6 +219,8 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), new_settings_extension_removal_path("pedidos_demo"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
+          -> { a_door_run_that_failed && settings_doors_path(porta: "docs") },
+          -> { a_send_that_failed && settings_doors_path(porta: "opportunity_drive") },
           -> { a_plan_for_his_calendar && "/foco" },
           -> { papers_that_may_go && folders_on_drive && closings_on_drive && renames_on_drive && lines_on_drive && "/portfolio/pastas" },
           -> { goals(:sem_sustos).update_columns(export_folder: nil) && acting_as(:owner) { "/exportacoes/#{export_to_drive.code}" } },
@@ -262,6 +264,24 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     # Only a text file goes up to Fontes (P6-06e), and its name says that it is one: the hostile name ends as one does.
     def papers_that_may_go
       Original.where(code: %w[ SRC-0902 SRC-0903 ]).each { |paper| paper.file.blob.then { it.update_columns(filename: "#{it.filename}.md") } }
+    end
+
+    # What the agent said of a run that failed, and the name it came by, on its door's register (P6-08b).
+    def a_door_run_that_failed
+      entry = EgressEntry.new(purpose: "door.docs", classification: "remote", allowed: true, bytes_out: 0, payload_class: "owner_text", door: "docs", kind: "drive_doc", payload_digest: "ab" * 32, harness: harnesses(:claude_code),
+        tools: [], presence: "agent").tap { it.save!(validate: false) }
+      Doors::Attempt.new(door: "docs", kind: "drive_doc", payload_digest: entry.payload_digest, presence: "agent", actor_kind: "agent", actor_name: hostile("doors_attempts.actor_name"), status: "falhou", harness: entry.harness,
+        egress_entry: entry, tools: [], report: { "message" => hostile("doors_attempts.report") }, denials: [], read_back: {}).save!(validate: false)
+    end
+
+    # How a send to his Drive ended, in the words of its step, on its door's register (P6-08b).
+    def a_send_that_failed
+      Extension.find_by!(name: "opportunity_drive").update_columns(enabled: true)
+      payload = { "kind" => "drive_folder", "code" => "OPP-0091" }
+      run = Run.create!(kind: "folder_send", status: "falhou", presence: "owner", actor_kind: "owner", arguments: { "door" => "opportunity_drive", "payload" => payload }, created_at: 1.minute.ago)
+      run.steps.create!(key: "send", label: "x", position: 0, state: "falhou", message: hostile("run_steps.message"))
+      EgressEntry.new(purpose: "door.opportunity_drive", classification: "remote", allowed: true, bytes_out: 0, payload_class: "owner_text", door: "opportunity_drive", kind: "drive_folder", payload_digest: Approval.digest(payload),
+        harness: harnesses(:claude_code), tools: [], presence: "owner").save!(validate: false)
     end
 
     # The setup's Memória, there while a memory extension is on, with its failure's card (P8-04e).

@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Portas and Privacidade in a browser (P6-08): the default folder by the keyboard, and both pages at a phone's width with all there is.
+# Portas and Privacidade in a browser (P6-08, P6-08b): the default folder by the keyboard, and both pages at a phone's width with all there is.
 class PortasSystemTest < ApplicationSystemTestCase
   include DiskFixtures, GoalFolderFixtures
 
@@ -48,4 +48,53 @@ class PortasMobileSystemTest < MobileSystemTestCase
       assert_no_axe_violations
     end
   end
+
+  test "fits a door's register on a phone, whatever the agent wrote, and the older ones are one press away" do
+    turn_on "google"
+    door = DoorSetting.of([ "docs" ]).sole.tap(&:save!)
+    acting_as(:owner) do
+      22.times do |n|
+        approval = Approval.grant(door, via: "ui", payload: "n#{n}")
+        entry = EgressEntry.record_door_run(door: "docs", kind: "drive_doc", payload_digest: approval.payload_digest, harness: harnesses(:claude_code), tools: [], approval:)
+        next if n.odd?
+
+        Doors::Attempt.create!(door: "docs", kind: "drive_doc", payload_digest: entry.payload_digest, presence: "owner", actor_kind: "owner", status: "falhou", message: "O Doc não bateu com o que foi aprovado.",
+          harness: harnesses(:claude_code), approval:, egress_entry: entry, tools: [], report: { "message" => "fornada_#{"longa" * 90} <b>\u2028fim" }, denials: [ { "tool" => "Bash" } ] * 2, read_back: {})
+      end
+    end
+
+    visit settings_doors_path(porta: "docs")
+    assert_selector "[data-door-run]", count: 20
+    with_wide_letters { assert_nothing_past_the_edge }
+    assert_nothing_past_the_edge
+    assert_no_axe_violations
+    click_on "Ver as mais antigas"
+    assert_selector "[data-door-run]", count: 2
+    assert_operator page.evaluate_script("document.getElementById('door-register').getBoundingClientRect().top"), :<, 400, "the older ones open at the register, not at the top of the page"
+    click_on "Voltar às mais novas"
+    assert_selector "[data-door-run]", count: 20
+    assert_selector "[data-door-run=unanswered]", text: "sem resposta", minimum: 1
+  end
+
+  test "fits how a send ended on a phone, however long its words are" do
+    turn_on "opportunity_drive"
+    payload = { "kind" => "drive_folder", "code" => "OPP-0091" }
+    run = Run.create!(kind: "folder_send", status: "falhou", presence: "owner", actor_kind: "owner", arguments: { "door" => "opportunity_drive", "payload" => payload }, created_at: 1.minute.ago)
+    run.steps.create!(key: "send", label: "Enviar", position: 0, state: "falhou", message: "fornada_#{"longa" * 90}", finished_at: Time.current)
+    EgressEntry.new(purpose: "door.opportunity_drive", classification: "remote", allowed: true, bytes_out: 0, payload_class: "owner_text", door: "opportunity_drive", kind: "drive_folder",
+      payload_digest: Approval.digest(payload), harness: harnesses(:claude_code), tools: [], presence: "owner").save!(validate: false)
+
+    visit settings_doors_path(porta: "opportunity_drive")
+    assert_selector "[data-door-run=unconfirmed] [data-door-ending]", text: "Ao fim do pedido"
+    with_wide_letters { assert_nothing_past_the_edge }
+    assert_nothing_past_the_edge
+    assert_no_axe_violations
+  end
+
+  private
+    def assert_nothing_past_the_edge
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0
+      over = page.evaluate_script("[...document.querySelectorAll('[data-door-register], [data-door-register] *')].filter(it => it.getBoundingClientRect().right > innerWidth).map(it => it.outerHTML.slice(0, 120))")
+      assert_empty over
+    end
 end

@@ -40,10 +40,15 @@ class Doors::Calendar::Removal
     # Each event the rounds asked for, by what the looks of the door found after that; the last ask of one speaks for it.
     def asked_out(door)
       asked = Run.where(kind: AutoSync::KIND, created_at: SINCE.ago..).order(:id).flat_map(&:asked_out).select { it["door"] == door }
+      became(asked, door).group_by { it.event["id"] }.values.map { |asks| asks.find(&:out?) || asks.last }
+    end
+
+    # What the looks of the door found since of each of these asks (Run#asked_out), in their order; with `by`, those until then.
+    def became(asked, door, by: nil)
       return [] if asked.empty?
 
-      attempts = Doors::Attempt.where(door:, id: asked.pluck("after").min.succ..).order(:id).to_a
-      asked.map { |ask| Asked.new(event: ask["event"], state: state_of(ask, attempts)) }.group_by { it.event["id"] }.values.map { |asks| asks.find(&:out?) || asks.last }
+      attempts = Doors::Attempt.where(door:, id: asked.pluck("after").min.succ.., created_at: ..by).order(:id).to_a
+      asked.map { |ask| Asked.new(event: ask["event"], state: state_of(ask, attempts)) }
     end
 
     # Of what the rounds asked for, the events whose end is still open and that one could look for now: the door open, and the agent it has

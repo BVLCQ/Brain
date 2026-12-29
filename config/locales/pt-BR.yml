@@ -5698,6 +5698,11 @@ pt-BR:
         title: "Portas"
         purpose: "O que o Brain pode levar para fora ou copiar, porta por porta. Nenhuma funciona antes de você ligar."
         doors: "Portas"
+        past:
+          left: "Ver o que já saiu por portas que não estão na lista:"
+          "off": "A extensão desta porta está desligada: nada sai por aqui agora. O que já saiu continua abaixo, e a página onde se desfaz abre quando você ligar a extensão."
+          gone: "A extensão desta porta não está mais aqui: nada sai por ela. O que já saiu continua abaixo."
+          open: "Abrir Extensões"
         names:
           gone: "uma porta que não está mais aqui"
           exports: "Exportações para o Drive"
