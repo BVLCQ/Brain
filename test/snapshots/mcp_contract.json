@@ -1209,7 +1209,7 @@
       },
       {
         "name": "brain_records",
-        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê. O week e o recap só se gravam com a extensão que os mostra ligada (Relatórios), e a data (date) diz de que semana ou de que mês são.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -2111,7 +2111,7 @@
       },
       {
         "name": "brain_records",
-        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê. O week e o recap só se gravam com a extensão que os mostra ligada (Relatórios), e a data (date) diz de que semana ou de que mês são.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -2969,7 +2969,7 @@
       },
       {
         "name": "brain_records",
-        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê. O week e o recap só se gravam com a extensão que os mostra ligada (Relatórios), e a data (date) diz de que semana ou de que mês são.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -3368,17 +3368,6 @@
       ]
     },
     {
-      "name": "recap",
-      "description": "Um documento datado e compartilhável com a história e o impacto de um goal, de um projeto ou de um período. Use quando o dono pedir recap, impacto, retrospectiva ou 'o que fizemos em X'.",
-      "arguments": [
-        {
-          "name": "pedido",
-          "description": "O goal, o projeto ou o período (de uma data a outra).",
-          "required": false
-        }
-      ]
-    },
-    {
       "name": "setup",
       "description": "Instalar e configurar o Brain: agora são telas do próprio Brain."
     },
@@ -3415,10 +3404,6 @@
     {
       "name": "upgrade",
       "description": "Atualizar o Brain: agora é a tela Configurações › Atualização e Novidades."
-    },
-    {
-      "name": "week",
-      "description": "A revisão da semana: os próximos 14 dias, o radar dos goals, as tarefas envelhecendo, o foco sugerido e a hora das propostas de mudança no plano. Use às sextas, ou quando o dono pedir 'minha semana'."
     }
   ],
   "resources": [

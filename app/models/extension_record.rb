@@ -182,8 +182,8 @@ class ExtensionRecord < ApplicationRecord
   def asked_again(there)
     snapshot = type&.snapshot
     reading = snapshot&.readings&.[](document[snapshot.by]) or return
-    subject = document[reading.from]
-    { snapshot.by => document[snapshot.by], reading.from => subject }.compact if reading.from.nil? || (subject && (linked.exclude?(reading.from) || there.include?(subject)))
+    subject = document.slice(*reading.asked).compact
+    { snapshot.by => document[snapshot.by], **subject } if subject.size == reading.asked.size && linked.slice(*reading.asked).values.all? { there.include?(it) }
   end
 
   # Goes from one state to another by a move the package declares, and by nothing else. It is judged on the state as it is now, so

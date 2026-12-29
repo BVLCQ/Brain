@@ -61,6 +61,18 @@ class ExtensionSkillsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "lists what a stranger's skill asks for in its own quotation marks" do
+    dir = write_package
+    file = dir.join("mcp/prompts/pedidosdemo.md")
+    file.write(file.read.sub("\n---\n", "\nargument: O pedido a conferir\n---\n"))
+    load_packages
+    turn_on_package
+
+    mcp_rpc("prompts/list", {}, token: mcp_token(:read), id: 9)
+    listed = response.parsed_body.dig("result", "prompts").find { it["name"] == "pedidosdemo" }
+    assert_equal [ "“O pedido a conferir”" ], listed["arguments"].map { it["description"] }
+  end
+
   test "shows him the whole of a skill that is not Brain's, letter by letter what Conectar writes" do
     long = (1..500).map { "#{it}. <b>Pão</b> & “bolo” <script>alert(1)</script> #{"ã" * 20}" }.join("\n\n")
     pile = "\u0301" * 40

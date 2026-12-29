@@ -198,7 +198,9 @@ How to change it:
 | P7-01f | 7 | Declarative runtime, part f: the screens (board, detail, form), the commands served from a package, the sample `encomendas` on the demo | UI | Sim — encomendas A | P7-01e | N-03, R10, R11, P-19 |
 | P7-01g | 7 | Declarative runtime, part g: the `list` and `timeline` components, right before their first user (P7-02) | UI | Sim — relatorios E | P7-01f | N-03, R10, P-19 |
 | P7-02 | 7 | `reports` as the first declarative extension: the page and its five kinds (part b is P7-02b; [checklist](checklists/P7-02.md)) | UI | Sim — relatorios E, encomendas A | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f P7-01g P6-03a P6-03b P6-03c | K-03, N-02, O-03 |
-| P7-02b | 7 | `reports`, part b: the `week` and `recap` prompts and notes, the weekly routine, a period, Relatório on a person's and a project's page | UI | Sim — relatorios E | P7-02 | K-03, N-02, O-03 |
+| P7-02b | 7 | `reports`, part b: the `week` and `recap` prompts and notes, and a period ([checklist](checklists/P7-02b.md)) | UI | Sim — relatorios E | P7-02 | K-03, N-02, O-03 |
+| P7-02c | 7 | `reports`, part c: Relatório on a person's and on a project's page | UI | Sim — relatorios E | P7-02b | K-03, N-02, O-03 |
+| P7-02d | 7 | `reports`, part d: the weekly routine, as the owner answers Q-124 (until then, none) | UI | Sim — relatorios E | P7-02b | K-03, D-10, Q-124 |
 | P7-03a | 7 | Hard-rule enforcement, part a: each rule with what holds it ([checklist](checklists/P7-03.md)); the fingerprint, the reads, the lint and the title of a package judged at load; no key or header of his past its host; zero requests with every extension off, proven over pages, commands, jobs and schedule | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f | N-05, J-07, H-06 |
 | P7-03b | 7 | Hard-rule enforcement, part b: an extension's own egress — the declared hosts, his typed consent bound to that declaration, addresses judged after the name is resolved — and its own credential | code | — | P7-03a | J-07, H-06, R4, R8 |
 | P7-04 | 7 | The agent kit ([checklist](checklists/P7-04.md)) | UI | Sim — ext-criar A | P7-03a | N-03, F-07 |
@@ -208,7 +210,7 @@ How to change it:
 | P7-06c | 7 | The store, part c: updating to a new pin, from the catalog, the folder or the Git address it came from (it stays on, and its changed skill waits for the owner's yes: built in P7-01b, Q-74) ([checklist](checklists/P7-06.md)) | UI | Sim — ext-loja A, ext-instalar A | P7-06b | N-04, R3, R14, R15 |
 | P7-06e | 7 | The store, part e: removing an extension on the page, with what depends on it when he says so, and the export of its records offered first; the export offered too before an update that drops a type of record ([checklist](checklists/P7-06.md)) | UI | Sim — ext-instaladas B, ext-loja A | P7-06c | N-04, N-07, R14 |
 | P7-06d | 7 | The store, part d: Criar com seu agente follows the agent's draft, from its validation to its install as a local extension ([checklist](checklists/P7-04.md)) | UI | Sim — ext-criar A | P7-04 P7-06b | N-03, F-07 |
-| P7-07 | 7 | End to end and the report | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f P7-01g P7-02 P7-02b P7-03a P7-03b P7-04 P7-05 P7-06 P7-06b P7-06c P7-06d P7-06e | N-08, N-10 |
+| P7-07 | 7 | End to end and the report | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f P7-01g P7-02 P7-02b P7-02c P7-03a P7-03b P7-04 P7-05 P7-06 P7-06b P7-06c P7-06d P7-06e | N-08, N-10 |
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |

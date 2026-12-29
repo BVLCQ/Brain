@@ -60,7 +60,7 @@ declarative:
 - `name`, `title`, o nome de um tipo, o de uma skill e o `prefix` são só dela: um do Brain ou de outra extensão é recusado, com o motivo.
 - `title` e `summary` não dizem que ela é do Brain nem oficial. Nenhuma palavra que vai para a tela tem aspas, de nenhum tipo, nem crase.
 - `declarative.address` muda o endereço da página, que é o nome dela: letras minúsculas, números e hífens (`address: sobras-do-dia`).
-- `reads: [tasks, people]` diz o que uma skill dela lê do Brain, e o dono vê antes de ligar: `tasks`, `areas`, `people`, `questions`, `planning`, `decisions`, `wins`, `shifts`, `sources`, `originals`, `transcripts`, `memory`. Notas e conversas 1:1, nunca. Peça só o que a skill usa.
+- `reads: [tasks, people]` diz o que uma skill dela lê do Brain, e o dono vê antes de ligar: `tasks`, `areas`, `people`, `questions`, `planning`, `decisions`, `wins`, `shifts`, `sources`, `originals`, `transcripts`, `memory`, `narratives` (os resumos que os agentes escrevem). Notas e conversas 1:1, nunca. Peça só o que a skill usa.
 - `requires: { outra: ">=1.0" }` precisa de outra extensão ligada; `enhances`, só melhora com ela.
 - `egress: [api.exemplo.com]` declara até 8 endereços de internet, e `credential`, qual deles recebe uma chave. Nenhuma parte de um pacote faz uma chamada hoje: não declare.
 - `routines` está em "Rotinas". `capabilities`, `exports`, `records`, `doors` e `outbound` na raiz do manifesto ainda não valem num pacote.
@@ -261,11 +261,12 @@ Um tipo pode guardar uma leitura que o Brain calcula. Uma `choice` obrigatória 
     day: gerado_em
     of:
       semana: { read: week, from: semana }      # from: um campo date opcional
+      periodo: { read: period, from: de, to: ate } # dois campos date opcionais, só dele
       projeto: { read: project, from: projeto } # from: um link para PROJ opcional
       retrato: { read: overview }
 ```
 
-`week` e `month` (de um `date`) e `overview` leem `planning`, `tasks`, `decisions` e `wins`; `project`, também `people`; `person` (de um `person`) lê `people`, `planning`, `tasks` e `decisions`.
+`week` e `month` (de um `date`), `period` e `overview` leem `planning`, `tasks`, `decisions` e `wins`; `project`, também `people`; `person` (de um `person`) lê `people`, `planning`, `tasks` e `decisions`. Com `text: true`, `week` e `month` trazem também o resumo que um agente escreveu daqueles dias, dito como do agente, e a extensão pede `narratives`.
 
 ## Antes de entregar
 

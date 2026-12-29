@@ -1,8 +1,9 @@
 # The agent's texts (Brain 2's derived notes in FRESH/notes): the daily brief, the week and the recap. The body is
 # minimal Markdown written by an agent, so it is untrusted (E-22): stored exactly as written, and escaped by the view
 # that shows it. Writing one is not a fact: an agent states its provenance, and needs no source. A newer text of a
-# kind replaces the older one where it is read; the history keeps both. The `week` and `recap` kinds move to the
-# `reports` extension when it lands (spec/02 §7, P7-02).
+# kind replaces the older one where it is read; the history keeps both. The brief is the Core's; the week and the recap
+# are on the reports of their days (`reports`, K-03), so one is written only while an extension that is on shows it. What
+# was written stays, whatever becomes of the extension.
 class Narrative < ApplicationRecord
   include Eventable
 
@@ -15,6 +16,8 @@ class Narrative < ApplicationRecord
 
   class << self
     def write(kind:, body:, prov: nil, source: nil, occurred_on: nil)
+      refuse_unshown(kind)
+
       transaction do
         narrative = create!(kind:, body:, written_on: occurred_on || Current.today)
         narrative.track_event :written, prov:, source:, occurred_on:,
@@ -23,8 +26,16 @@ class Narrative < ApplicationRecord
       end
     end
 
-    def latest(kind)
-      where(kind:).order(written_on: :desc, id: :desc).first
+    # The newest of a kind, of those dated `on` some days when it says which.
+    def latest(kind, on: nil)
+      where({ kind:, written_on: on }.compact).order(written_on: :desc, id: :desc).first
     end
+
+    private
+      def refuse_unshown(kind)
+        return if kind == "brief" || KINDS.exclude?(kind) || Extension::Snapshot.texts.include?(kind)
+
+        raise Brain::Error::Validation.new(I18n.t("narratives.refusals.unshown", action: "narrative_written", kind: I18n.t(kind, scope: "narratives.kinds")), field: "kind")
+      end
   end
 end

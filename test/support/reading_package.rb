@@ -13,6 +13,9 @@ module ReadingPackage
       "gente" => { "read" => "person", "from" => "quem" }, "tudo" => { "read" => "overview" } } } } }.freeze
   # The same type before it was a reading: its title is somebody's.
   TYPED = { "ficha" => RECORDS["ficha"].except("snapshot") }.freeze
+  # The same with one option more, a period, which is asked with two fields, and with the agent's text on the week's.
+  PERIOD = { "ficha" => RECORDS["ficha"].deep_merge("fields" => { "de" => { "options" => %w[ semana obra gente tudo tempo ] }, "inicio" => { "type" => "date" }, "fim" => { "type" => "date" } },
+    "snapshot" => { "of" => { "tempo" => { "read" => "period", "from" => "inicio", "to" => "fim" }, "semana" => { "text" => true } } }) }.freeze
   COMMANDS = { "gerar" => { "act" => "generate", "record" => "ficha" }, "anotar" => { "act" => "revise", "record" => "ficha" } }.freeze
   READS = %w[ planning.read tasks.read people.read decisions.read wins.read ].freeze
   SCREENS = { "list" => { "record" => "ficha" }, "detail" => {}, "form" => { "create" => "gerar" } }.freeze

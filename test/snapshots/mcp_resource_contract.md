@@ -670,7 +670,7 @@ Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o títu
 
 ### `brain_records.write`
 
-Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.
+Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê. O week e o recap só se gravam com a extensão que os mostra ligada (Relatórios), e a data (date) diz de que semana ou de que mês são.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

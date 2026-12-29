@@ -218,7 +218,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 - **Kinds** (Brain 2's `share` kinds plus), each registered by its owner ([`11`](11-extensions.md) §3):
   - the goal report: Core;
   - the opportunity map: the `opportunities` extension;
-  - the dashboard snapshot and the project, person, week and recap reports: the `reports` extension, as one kind, `reports_report`, of the report whose code
+  - the dashboard snapshot and the project, person, week, recap and period reports, with what an agent wrote of the week or the month under a heading that says so: the `reports` extension, as one kind, `reports_report`, of the report whose code
     it is given (P7-02). It says what the report says, of the day it was made, and only when it was exported.
 - **Formats.** Every export comes as **Markdown and HTML**. The HTML is **rich and interactive**:
   - one self-contained, offline file;

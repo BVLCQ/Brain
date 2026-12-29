@@ -8,6 +8,8 @@ reports:
         tipo: Tipo
         semana: Qual semana
         mes: Qual mês
+        de: Do dia
+        ate: Até o dia
         projeto: Qual projeto
         pessoa: Qual pessoa
         comentario: Comentário
@@ -15,6 +17,7 @@ reports:
         tipo:
           semana: Semana
           recap: Recap do mês
+          periodo: Período
           projeto: Projeto
           pessoa: Pessoa
           retrato: Retrato do painel

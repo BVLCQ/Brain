@@ -6,7 +6,7 @@ argument: "A exportação e o destino."
 
 # publish — a porta do espaço do time
 
-1. A exportação já existe (o prompt `share` ou o `recap`) e o dono pediu que ela fosse também ao Drive: `brain_doors.export`
+1. A exportação já existe (o prompt `share`) e o dono pediu que ela fosse também ao Drive: `brain_doors.export`
    com `drive`, o link da pasta que ele escolheu. Sem o link, pergunte a ele: nunca escolha a pasta. Isso não envia nada.
 2. Leia `brain_doors.export_show`. Se vier `trouble`, diga o que falta e pare.
 3. Mostre ao dono, inteiros, `payload` (o texto exato que sai), `destination` e cada um dos `warnings`. Espere o "ok" ou o

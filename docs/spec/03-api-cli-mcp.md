@@ -300,7 +300,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | Tool | Actions (examples) |
 |---|---|
 | `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `dupes`, `merge`, `not_dup` |
-| `brain_records` | decisions (`add`, `supersede`), wins (`record`, `revise`), narratives (`write`, with `kind` `brief`, `week` or `recap`; P3-10) |
+| `brain_records` | decisions (`add`, `supersede`), wins (`record`, `revise`), narratives (`write`, with `kind` `brief`, `week` or `recap`, the last two while `reports` is on; P3-10, P7-02b) |
 | `brain_people` | `resolve`, `add`, `update`, `alias`, `merge` |
 | `brain_planning` | `add_goal`, `revise_goal`, `close_goal`, `remove_goal`, the same four for a project (`*_project`), `add_deliverable`, `revise_deliverable`, `set_deliverable`, `declare_progress`, `retract_progress` (P3-09, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) item 2); `tree` (below), `export_goal` |
 | `brain_portfolio` | `areas_*`, `processes_*`, `opportunities_*`, `score`, `promote`, `rubric`; the document links are the Core's `docs` area (P3-11c, Brain 2's `doc link`/`doc unlink`): `link`, `unlink` |
@@ -426,7 +426,7 @@ class alone, as every command's is (`config/initializers/refusals_out_of_the_log
   `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`,
   `connect`, `focus`, `share`, `publish`, …; no `feedback` since P-07) is one Markdown file in
   `app/mcp/prompts/`. Those that read a source, `slack`, `gmail`, `drive`, `calendar`, and Brain 3's `jira` and `granola`, are in
-  `extensions/<extension>/mcp/prompts/`, and are served and installed only while that extension is on (P4-13f). `profile` is Brain 3's own: the proposal of the owner's profile from what he wrote in the setup's Sobre
+  `extensions/<extension>/mcp/prompts/`, and are served and installed only while that extension is on (P4-13f), as are `week` and `recap`, which are `reports`' (P7-02b). `profile` is Brain 3's own: the proposal of the owner's profile from what he wrote in the setup's Sobre
   você (P8-04b, [`08`](08-install-and-operations.md) §4), and so is `brain-extension` (P7-04). Each is rewritten to name tool actions instead of `./brain`. `outbox` is dropped (J-02).
   `init`, `setup`, `backup` and `upgrade` become one-line pointers to their screens. The same files feed
   `brain skill install`.

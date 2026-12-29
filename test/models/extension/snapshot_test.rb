@@ -38,6 +38,33 @@ class Extension::SnapshotTest < ActiveSupport::TestCase
     assert_equal "Recap de março de 2024", Snapshot.take("month", "2024-03-31").title
   end
 
+  test "says of a period its first day, its last and those between, and of a day alone" do
+    Win.find_by!(code: "WIN-0902").update_columns(delivered_on: "2026-12-10")
+    wins = ->(from, to) { rows(Snapshot.take("period", from, to), "Conquistas").map(&:first) }
+
+    assert_equal [ %w[ 10/12/2026 09/12/2026 ], %w[ 09/12/2026 ], %w[ 10/12/2026 ], [] ],
+      [ wins.("2026-12-09", "2026-12-10"), wins.("2026-12-09", "2026-12-09"), wins.("2026-12-10", "2027-01-31"), wins.("2026-12-11", "2026-12-31") ]
+    said = Snapshot.take("period", "2026-12-01", "2027-01-31")
+    assert_equal [ "2026-12-01", "Período de 01/12/2026 a 31/01/2027", false ], [ said.subject, said.title, said.future? ]
+    assert_predicate Snapshot.take("period", "2026-12-12", "2026-12-31"), :future?
+  end
+
+  test "takes the agent's text of the same days, whole or cut at a line, and says who wrote it" do
+    turn_on "reports"
+    assert_nil Snapshot.take("week", "2026-12-11").to_h(text: "week")["text"], "the one there is, is of another week"
+    assert_nil Snapshot.take("week", "2026-12-14").to_h["text"], "nobody asked for it"
+    assert_equal({ "day" => "2026-12-14", "body" => narratives(:semana).body.strip }, Snapshot.take("week", "2026-12-14").to_h(text: "week")["text"], "an older one says no name")
+
+    long = "#{"x" * 60}\n" * 400
+    acting_as(:agent) { Narrative.write(kind: "recap", body: long, prov: "observado", occurred_on: Date.new(2026, 12, 31)) }
+    text = Snapshot.take("month", "2026-12-01").to_h(text: "recap")["text"]
+    assert_equal [ "2026-12-31", "agent", true ], text.values_at("day", "by", "cut")
+    assert_operator text["body"].size, :<=, Snapshot::TEXT
+    assert_equal [ "x" * 60 ], text["body"].lines(chomp: true).uniq, "no line is cut in two"
+    acting_as(:agent) { Narrative.write(kind: "recap", body: "\n#{"x" * 30_000}", prov: "observado", occurred_on: Date.new(2026, 12, 31)) }
+    assert_equal Snapshot::TEXT, Snapshot.take("month", "2026-12-01").to_h(text: "recap").dig("text", "body").size, "a text of one line is cut in it, and is not lost"
+  end
+
   test "offers the weeks and the months there are, the running one first, across a year's end" do
     travel_to Time.zone.local(2027, 1, 2, 10)
     assert_equal [ [ "Semana 53 · 28/12 a 03/01/2027", "2026-12-28" ], [ "Semana 52 · 21/12 a 27/12/2026", "2026-12-21" ] ], Snapshot.offered("week").first(2)

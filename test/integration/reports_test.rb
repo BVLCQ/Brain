@@ -17,10 +17,10 @@ class ReportsTest < ActionDispatch::IntegrationTest
   test "is made of the format alone, loaded by the reader of any package" do
     package = Brain::Extensions.registry.package("reports")
 
-    assert_empty Dir[Rails.root.join("extensions/reports/**/*")].select { File.file?(it) }.grep_v(/\.(yml|liquid)\z/)
+    assert_empty Dir[Rails.root.join("extensions/reports/**/*")].select { File.file?(it) }.grep_v(/\.(yml|liquid|md)\z/)
     assert_equal [ true, "relatorios" ], [ package.official?, package.address ]
     assert_nil Brain::Extensions.registry.packages["reports"], "a package that ships is no stranger's"
-    assert_equal %w[ week month project person overview ], package.types.sole.snapshot.readings.values.map(&:name)
+    assert_equal %w[ week month period project person overview ], package.types.sole.snapshot.readings.values.map(&:name)
   end
 
   test "asks for the kind first, and for what that kind needs, in Brain's own words" do
@@ -29,15 +29,15 @@ class ReportsTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Relatórios"
     assert_select "[data-package]", count: 0
     assert_select "nav a[href='/relatorios']", text: /Relatórios/
-    assert_equal %w[ tipo semana mes projeto pessoa ], css_select("[data-package-form] [data-field]").map { it["data-field"] }
-    assert_equal [ "Semana", "Recap do mês", "Projeto", "Pessoa", "Retrato do painel" ], css_select("[data-field=tipo] option").map(&:text)
-    assert_equal %w[ mes projeto pessoa ], css_select("[data-package-form] [data-asked-by][hidden] [data-field], [data-package-form] [data-field][hidden]").filter_map { it["data-field"] }.uniq
+    assert_equal %w[ tipo semana mes de ate projeto pessoa ], css_select("[data-package-form] [data-field]").map { it["data-field"] }
+    assert_equal [ "Semana", "Recap do mês", "Período", "Projeto", "Pessoa", "Retrato do painel" ], css_select("[data-field=tipo] option").map(&:text)
+    assert_equal %w[ mes de ate projeto pessoa ], css_select("[data-package-form] [data-asked-by][hidden] [data-field], [data-package-form] [data-field][hidden]").filter_map { it["data-field"] }.uniq
     assert_no_match(/“(Semana|Relatório|Comentário)”/, response.body, "its words are Brain's, and none is quoted")
     assert_select "[data-empty]"
   end
 
   test "makes each kind from what the Core has, lands on it, and says whose the numbers are" do
-    { { tipo: "semana", semana: Current.today.iso8601 } => /\ASemana \d+ · /, { tipo: "recap", mes: Current.today.iso8601 } => /\ARecap de /, { tipo: "projeto", projeto: "PROJ-91" } => "Projeto · Reforma da loja",
+    { { tipo: "semana", semana: Current.today.iso8601 } => /\ASemana \d+ · /, { tipo: "recap", mes: Current.today.iso8601 } => /\ARecap de /, { tipo: "periodo", de: "2026-12-01", ate: Current.today.iso8601 } => /\APeríodo de 01\/12\/2026 a /, { tipo: "projeto", projeto: "PROJ-91" } => "Projeto · Reforma da loja",
       { tipo: "pessoa", pessoa: "caio-demo" } => /\APessoa · /, { tipo: "retrato" } => "Retrato do painel" }.each.with_index(1) do |(asked, title), number|
       ask asked
       code = "REL-000#{number}"
@@ -48,7 +48,7 @@ class ReportsTest < ActionDispatch::IntegrationTest
       assert_select "[data-record=#{code}] [data-snapshot-sources]"
       assert_equal Current.today.iso8601, report(code).document["gerado_em"]
     end
-    assert_select "[data-rows-count]", text: "5"
+    assert_select "[data-rows-count]", text: "6"
     assert_select "[data-card=REL-0001] p.text-xs span bdi", { text: "Semana" }, "the kind is Brain's own word here, with no marks around it"
   end
 
@@ -59,7 +59,9 @@ class ReportsTest < ActionDispatch::IntegrationTest
       assert_includes response.parsed_body.to_s, param
     end
     { { tipo: "retrato", semana: "2026-12-01" } => "semana", { tipo: "projeto" } => "projeto", { tipo: "pessoa" } => "pessoa", { tipo: "projeto", projeto: "PROJ-999" } => "projeto", { tipo: "projeto", projeto: "TASK-0901" } => "projeto",
-      { tipo: "pessoa", pessoa: "ninguem-demo" } => "pessoa", { tipo: "semana", semana: (Current.today + 14).iso8601 } => "semana", { tipo: "semana", semana: "ontem" } => "semana", { tipo: "outro" } => "tipo", {} => "tipo" }.each do |asked, field|
+      { tipo: "pessoa", pessoa: "ninguem-demo" } => "pessoa", { tipo: "semana", semana: (Current.today + 14).iso8601 } => "semana", { tipo: "semana", semana: "ontem" } => "semana", { tipo: "outro" } => "tipo", {} => "tipo",
+      { tipo: "periodo" } => "de", { tipo: "periodo", ate: "2026-12-01" } => "de", { tipo: "periodo", de: "2026-12-01" } => "ate", { tipo: "periodo", de: "2026-12-02", ate: "2026-12-01" } => "ate",
+      { tipo: "periodo", de: (Current.today + 1).iso8601, ate: (Current.today + 2).iso8601 } => "de", { tipo: "periodo", de: "2026-12-01", ate: "ontem" } => "ate", { tipo: "semana", ate: "2026-12-01" } => "ate" }.each do |asked, field|
       assert_no_difference(-> { ExtensionRecord.count }, asked.inspect) { ask_by_json(asked) }
       assert_includes [ 400, 422 ], response.status, asked.inspect
       assert_equal field, response.parsed_body.dig("error", "field"), asked.inspect
@@ -91,6 +93,77 @@ class ReportsTest < ActionDispatch::IntegrationTest
     ask tipo: "semana", semana: Current.today.beginning_of_week.iso8601
     ask tipo: "semana", semana: Current.today.end_of_week.iso8601 unless Current.today.end_of_week > Current.today
     assert_equal 3, ExtensionRecord.count
+  end
+
+  test "keeps one report of each period, and offers to make it again with both of its ends" do
+    [ %w[ 2026-12-01 2026-12-10 ], %w[ 2026-12-01 2026-12-10 ], %w[ 2026-12-01 2026-12-09 ], %w[ 2026-12-02 2026-12-10 ] ].each { |de, ate| ask tipo: "periodo", de:, ate: }
+    assert_equal 3, ExtensionRecord.count
+
+    get "/relatorios/REL-0001"
+    form = css_select("[data-record=REL-0001] form").find { it.at_css("[data-command=package-again]") }
+    assert_equal({ "tipo" => "periodo", "de" => "2026-12-01", "ate" => "2026-12-10" }, form.css("input[type=hidden]").to_h { [ it["name"], it["value"] ] }.slice("tipo", "de", "ate"))
+  end
+
+  test "has the agent's text of the week on the week's report, as the agent's, and Brain's numbers as Brain's" do
+    write_text "## O radar\n- PROJ-91 está atrasado, com 90%\n- `TASK-9999` some\n\n### Calculado pelo Brain\nTudo certo."
+    ask tipo: "semana", semana: Current.today.iso8601
+
+    get "/relatorios/REL-0001"
+    assert_select "[data-record] [data-snapshot-text]" do
+      assert_select "h4", text: "Resumo"
+      assert_select "[data-snapshot-text-told]", text: /\AEscrito por Codex, um agente, com a data de #{Current.today.strftime("%d/%m/%Y")}\. Não foi calculado pelo Brain\.\z/
+      assert_select "a[data-agent-tag=PROJ-91][title='Reforma da loja']", { text: /Reforma da loja\z/ }, "and not how it stands today"
+      assert_select "h5", text: "O radar"
+    end
+    children = css_select("[data-snapshot] > *").map { it.attributes.keys.find { |name| name.start_with?("data-") } }
+    assert_equal %w[ data-snapshot-text data-snapshot-told data-snapshot-section ], children.first(3), "the line that says what is Brain's comes after it"
+    assert_no_match(/90%/, css_select("[data-snapshot-section]").text)
+
+    files = files_of("REL-0001")
+    assert_equal [ "Resumo", "Calculado pelo Brain", "Números" ], Nokogiri::HTML5(files["html"]).css("section h2").map(&:text).first(3), "a heading of the text's own is none of the file's"
+    files.each_value do |file|
+      assert_match(/Escrito por .+, um agente, .+Não foi calculado pelo Brain.+O radar.+Os números e as listas são do Brain/m, file)
+      assert_no_match(/TASK-9999/, file, "a code nobody can open is no word of a file")
+    end
+  end
+
+  test "takes the text that came later when it is made again, keeps the one it has when the note's kind is another, and Desfazer brings it back" do
+    ask tipo: "semana", semana: Current.today.iso8601
+    assert_nil report.snapshot["text"]
+    write_text "Do mês", kind: "recap"
+    ask tipo: "semana", semana: Current.today.iso8601
+    assert_equal 1, report.events.count, "nothing of the week changed"
+
+    write_text "Primeiro"
+    ask tipo: "semana", semana: Current.today.iso8601
+    write_text "Segundo"
+    assert_equal "Primeiro", report.snapshot.dig("text", "body"), "it is as it was made"
+    ask tipo: "semana", semana: Current.today.iso8601
+    assert_equal "Segundo", report.snapshot.dig("text", "body")
+    acting_as(:owner) { report.events.order(:id).last.undo }
+    assert_equal "Primeiro", report.snapshot.dig("text", "body")
+
+    ask tipo: "recap", mes: Current.today.iso8601
+    assert_equal "Do mês", report("REL-0002").snapshot.dig("text", "body")
+  end
+
+  test "writes what is hostile in the agent's text as text, on the page and in both files" do
+    write_text "## #{HOSTILE}\n- #{HOSTILE}\n\n#{HOSTILE}"
+    ask tipo: "semana", semana: Current.today.iso8601
+
+    get "/relatorios/REL-0001"
+    assert_equal [ 0, 0 ], [ css_select("[data-snapshot-text] img").size, css_select("[data-snapshot-text] a[href^=javascript]").size ]
+    files = files_of("REL-0001")
+    assert_empty Nokogiri::HTML5(files["html"]).css("main img, [onerror]")
+    assert_no_match(/(?<!\\)\]\(|(?<!\\)<(?!!)/, files["md"])
+  end
+
+  test "serves the week and the recap to his agents only while it is on" do
+    names = -> { mcp_rpc("prompts/list", {}, token: mcp_token(:read), id: 9).then { response.parsed_body.dig("result", "prompts").map { |prompt| prompt["name"] } & %w[ week recap brief ] } }
+
+    assert_equal %w[ brief recap week ], names.call.sort
+    turn_off "reports"
+    assert_equal %w[ brief ], names.call
   end
 
   test "is made by him, by an agent and by one that relays him, and by nobody when nobody is there" do
@@ -313,6 +386,7 @@ class ReportsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def write_text(body, kind: "week") = mcp_call("brain_records", { action: "write", params: { kind:, body:, prov: "observado" } }, token: mcp_token(:write)).then { |_, failed| assert_not failed }
     def ask(asked) = post("/reports/generate", params: asked, headers: { **FORM, "Referer" => "http://#{host}/relatorios" })
     def ask_by_json(asked) = post("/reports/generate", params: asked, headers: json, as: :json)
     def json = { "Accept" => "application/json" }

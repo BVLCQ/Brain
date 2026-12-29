@@ -7,13 +7,20 @@ class Extension::Snapshot
   # How much one keeps: a table of so many rows says how many are left, and no cell is a page of text.
   ROWS = 100
   CELL = 300
+  # And of a text an agent wrote, which its own row has whole.
+  TEXT = 20_000
 
   class << self
     # The reading by its name, of what the record says; refused when that is not there.
-    def take(name, subject = nil) = const_get(name.camelize).new(*subject)
+    def take(name, *subject) = const_get(name.camelize).new(*subject)
 
     # What the form offers for the field that says of what, as pairs of words and value; nil for one he types.
     def offered(name) = const_get(name.camelize).offered
+
+    # The kinds of an agent's text (Narrative) that the readings of the extensions that are on take: who shows them.
+    def texts
+      Extension.turned_on.filter_map { Brain::Extensions.registry.package(it) }.flat_map(&:types).filter_map(&:snapshot).flat_map(&:texts).uniq
+    end
   end
 
   # What it is of, in the one form a record keeps: two askings of the same thing are the same report. Nil for one of everything.
@@ -21,10 +28,11 @@ class Extension::Snapshot
 
   def initialize = @sources = {}
 
-  # What the record keeps of it, as plain data: it is read with no package and with none of the code that made it.
-  def to_h
+  # What the record keeps of it, as plain data: it is read with no package and with none of the code that made it. With `text`, a kind of
+  # Narrative, also what was written of the same days, apart from what is Brain's.
+  def to_h(text: nil)
     sections = self.sections.map { |name, *blocks| { "heading" => t("sections.#{name}"), "blocks" => blocks.flatten.compact } }
-    { "day" => Current.today.iso8601, "sections" => sections, "sources" => @sources.to_a }
+    { "day" => Current.today.iso8601, "text" => (written(text) if text), "sections" => sections, "sources" => @sources.to_a }.compact
   end
 
   def title = t(self.class.name.demodulize.underscore, **named_after)

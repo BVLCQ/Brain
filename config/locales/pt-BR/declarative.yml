@@ -87,12 +87,19 @@ pt-BR:
       field_person: "%{action}: o campo '%{name}' é o identificador de uma pessoa"
       person_missing: "%{action}: a pessoa '%{value}', do campo '%{name}', não consta"
       snapshot_unasked: "%{action}: o campo '%{name}' não se pede com “%{option}”"
+      snapshot_backwards: "%{action}: o último dia, do campo '%{name}', não pode vir antes do primeiro"
       snapshot_future: "%{action}: o que o campo '%{name}' pede ainda não começou"
       link_missing: "%{action}: o registro '%{value}', do campo '%{name}', não consta"
   # What Brain reads of itself for a record of a package (Extension::Snapshot).
   extension_snapshots:
     whose: "Calculado pelo Brain"
     told: "Os números e as listas são do Brain, como estavam em %{day}."
+    text:
+      heading: "Resumo"
+      agent: "Escrito por %{name}, um agente, com a data de %{day}. Não foi calculado pelo Brain."
+      person: "Escrito por uma pessoa, com a data de %{day}. Não foi calculado pelo Brain."
+      unnamed: "Escrito por um agente, com a data de %{day}. Não foi calculado pelo Brain."
+      cut: "O texto é maior, e aqui está só o começo."
     whole: "Este não tem assunto: é o painel inteiro, como está agora."
     nothing: "Nada nesta seção."
     more:
@@ -101,6 +108,7 @@ pt-BR:
     suggested: "%{day} · sugerido"
     week: "Semana %{week} · %{from} a %{to}"
     month: "Recap de %{month}"
+    period: "Período de %{from} a %{to}"
     project: "Projeto · %{title}"
     person: "Pessoa · %{name}"
     overview: "Retrato do painel"
@@ -449,7 +457,6 @@ pt-BR:
       package_link_unknown: "Um campo liga a registros “%{key}”, que não são do Brain, nem do pacote, nem de uma extensão de que ele precisa."
       package_skills_differ: "As skills que o manifesto lista não são as que estão na pasta."
       package_skill: "A skill “%{file}” é inválida: ela começa com o nome do arquivo e uma descrição de uma linha, de até %{limit} caracteres, sem aspas, crase nem caractere invisível."
-      package_skill_argument: "A skill “%{file}” usa o campo 'argument', que um pacote ainda não pode usar nesta versão do Brain."
       package_skill_taken: "A skill “%{key}” já existe no Brain ou em outra extensão. O pacote precisa de outro nome para ela."
       package_hidden: "O arquivo “%{file}” tem caracteres invisíveis, que você não veria ao ler."
       package_needs: "Precisa de “%{dependency}”, que também não carregou."

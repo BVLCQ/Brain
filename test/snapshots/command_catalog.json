@@ -2787,7 +2787,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/resumos",
-      "summary": "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
+      "summary": "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê. O week e o recap só se gravam com a extensão que os mostra ligada (Relatórios), e a data (date) diz de que semana ou de que mês são.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",

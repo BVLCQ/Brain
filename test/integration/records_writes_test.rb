@@ -321,6 +321,7 @@ class RecordsWritesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     as_token("agente") { post_json narratives_path, { kind: "diario", body: "x", prov: "observado" } }
     assert_response :bad_request
+    turn_on "reports"
     as_token("agente") { post_json narratives_path, { kind: "week", body: "x" * (NarrativesController::BODY_LIMIT + 1), prov: "observado" } }
     assert_response :bad_request
     as_token("agente") { post_json narratives_path, { kind: "week", body: "x", date: "2026-02-30", prov: "observado" } }

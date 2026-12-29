@@ -411,7 +411,9 @@ What the owner said of the pair comes first, before the decider is asked and aga
     `PROJ-3.2`). Any other code, a goal's included, is refused.
 - `Narrative` holds agent texts: `brief`, `week`, `recap`. Fields are kind, date (`written_on`) and body (minimal
   Markdown, **untrusted**; E-22): stored exactly as written, and escaped where it is shown. An empty body is refused.
-  A newer text of a kind replaces the older one where it is read (`Narrative.latest`); both stay.
+  A newer text of a kind replaces the older one where it is read (`Narrative.latest`); both stay. `week` and `recap` are of the
+  `reports` extension (K-03, P7-02b): one is written only while an extension that is on shows it, whoever writes, and the newest dated in a week
+  or a month is on the report of those days, as its writer's ([ADR-0030](../adr/0030-the-declarative-package.md) items 66 and 67).
 - **Domain methods.** Each records one event, and its inverse is next to it (E-11, D-07):
 
   | Method | Event | Inverse |
@@ -1047,7 +1049,7 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 | `opportunity_drive` | none: a folder's state is worked out from the door's runs (`Doors::Folder::Standing`, P6-06a), and so is a one-pager's (`Doors::OnePager::Standing`, P6-06c) | — |
 | `focus` | `Focus::Plan` | `FOCUS-` (the extension registers it since P6-02b; the legacy `F-` resolves while it is on) |
 | `git_repos` | `Repository` | — |
-| `reports` | `ExtensionRecord` of the type `report`, since it is a declarative extension (P7-02); the `week` and `recap` kinds of `Narrative` (the brief stays Core) are read by it with P7-02b | `REL-` |
+| `reports` | `ExtensionRecord` of the type `report`, since it is a declarative extension (P7-02); the `week` and `recap` kinds of `Narrative` (the brief stays Core) are written while it is on, and are on its reports (P7-02b) | `REL-` |
 
 `Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01). `MemorySetup` stays in the
 Core too, because the Core's router and `Outbound::Policy` read it; `hindsight` sets it up through Core commands.

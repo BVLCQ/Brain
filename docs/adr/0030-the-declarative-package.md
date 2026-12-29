@@ -38,8 +38,7 @@ StandardError` does not catch.
    name; a file of the owner's stops the install, which says so. As an MCP prompt, a skill is served while its extension is on (F-07,
    O-05), with the same first line in its text and in the listed description, and Brain's rules always after it: only a prompt of
    Brain's own may be a pointer. What leaves Brain of a skill is one list of fields (`Extension::Skills::SENT`): both pages show it, the
-   fingerprint covers it, and what is sent is built from it. A package's skill has no `argument` yet, a second text that a prompt lists;
-   it is refused, as no package needs one.
+   fingerprint covers it, and what is sent is built from it. A package's skill had no `argument` until item 68.
    - *Fallback:* the prompt alone, with nothing written in the agent's folder (Q-73 B).
 6. **`<data>/extensions/<name>/`, read after the officials and the natives** (Q-53), once Rails has the locale and the Core's texts,
    against which a package is judged. One that breaks a rule, whatever the error, is left out with its reason, and so is whoever
@@ -219,14 +218,14 @@ StandardError` does not catch.
       list of words that grows with an update of Brain must not turn off what he read, accepted and works with.
     - It stays partial. A sentence nobody foresaw passes, and so does an address spelled out; a sentence quoted only to warn of it is refused.
     - *Fallback:* refuse a guess at every load too, whoever has the package.
-27. **What a package may say it reads is a closed list** (P7-03a; R6). `tasks`, `areas`, `people`, `questions`, `planning`, `decisions`, `wins`, `shifts`, `sources`, `originals`, `transcripts` and
-    `memory`, each alone or with `.read`, and the records of an extension it requires or enhances, which is never an area of the Core's: whose a name is, is not for the manifest to say. The last four are sensitive: the dialog says them first, by themselves, and
+27. **What a package may say it reads is a closed list** (P7-03a; R6). `tasks`, `areas`, `people`, `questions`, `planning`, `decisions`, `wins`, `shifts`, `sources`, `originals`, `transcripts`,
+    `memory` and `narratives` (item 66), each alone or with `.read`, and the records of an extension it requires or enhances, which is never an area of the Core's: whose a name is, is not for the manifest to say. The last five are sensitive: the dialog says them first, by themselves, and
     such a package never turns on straight from its switch. `notes`, `one_to_ones` and `private` are refused by a reason of their own. `credentials`, `tokens` and `transcript` are the Core's words, and no extension's name. A reading of Brain's
     (item 36) is the one thing that hands a package any of this, and it is held to what the owner accepted (P7-02): his Ligar keeps the package's `reads`, and one that says it reads more since makes no
     reading until he accepts it, in person and in the same dialog (`extension_reads_accepted`). It stays on meanwhile, and its card says so. One turned on before the event kept them, or by an agent, has none
     accepted; a switch that acts at once accepts all but the sensitive ones, which it did not show. An official extension's are Brain's own.
     - His yes to what it reads and his yes to its own hosts are two answers, and neither says the other.
-    - *Fallback:* refuse the four sensitive ones as well, until something serves them; or turn a package off when its `reads` grow.
+    - *Fallback:* refuse the sensitive ones as well, until something serves them; or turn a package off when its `reads` grow.
 28. **The fingerprint of a package is of all its files, and the load compares it** (P7-03a; R2). It is the SHA-256 of each file's path and content, in the order of the paths, each after
     its length in bytes and a colon, so any tool can work it out and no library's update changes it. A row whose `content_digest` is set runs only a package of that fingerprint;
     one changed on the disk is left out with the reason, with whoever requires it, and the switch stays. The installer writes it (P7-06). A package the owner put in the folder
@@ -364,6 +363,21 @@ StandardError` does not catch.
 62. **The version he has works until the last step** (P7-06c; R2). The new one is judged against everything but the old one. So is whoever depends on it: one whose range or link it would break stops the update, and so does a need that is off while its switch is on, loaded or not (installing again is held to the same). The row, its event, the two folders and what is loaded change in one transaction, and go back together. The
     registry is changed by putting another in its place, so no page finds the extension gone in between. A kill between the renames leaves the old folder set aside, by the fingerprint the row still has: the next start puts it back before it reads any package. Once a step is done, Brain's own copies set aside with the fingerprint of what came in or of what went out are deleted, or a later start would put one over a folder he changed. There is no Desfazer: the old version is not kept, and what the new one wrote may be of a form it does not know.
     - *Fallback:* the version before is kept for a day, and Desfazer brings it back while the new one wrote nothing.
+66. **What an agent wrote of a week or a month is on the report of those days, as the agent's** (P7-02b; K-01, K-03, E-22). An option of `snapshot` that is a `week` or a `month` may say `text: true`: the reading then takes the
+    newest `Narrative` of the kind `week` or `recap` dated in those days, and the record keeps it with who wrote it, beside what is Brain's and never inside it. On the page and in the files it is under Brain's own heading,
+    "Resumo", with a line that says who wrote it and that Brain did not work it out, before the line that says what is Brain's. A heading inside the text is a line of it in a file. The text is kept as it was that day, up to 20,000
+    characters cut at a line, and says when it was cut. A newer one is taken when he presses Gerar de novo, and Desfazer brings the older back.
+    - The scope is `narratives`, among the sensitive ones: such a text may repeat anything an agent read. `notes` stays refused, since it is his own notes that it names. An option that does not ask for the text needs nothing new, so no package he has stops loading.
+    - *Fallback:* the text in the record's comment, which is whoever writes there last; or drawn from the note at each look, so an old report would change under him.
+67. **The kinds `week` and `recap` are written only while an extension that is on shows them** (P7-02b; K-03, N-02). `notes.write` keeps them in its one list, so the catalog is the same on or off, and refuses the kind with a sentence that says what to
+    turn on. The brief is the Core's. What was written stays with the extension off, and is there when it comes back. With nobody there an agent may still write one, as in Brain 2; the report it goes on is not made then (item 36, Q-124).
+    - *Fallback:* the two kinds always taken, and shown nowhere while `reports` is off.
+68. **A skill of a package may say what its request holds** (P7-02b; F-07, amends item 5). `recap` is the first to need it: `argument` is one line judged as the description is, read by the same lint, quoted as a stranger's words where a prompt
+    lists it, shown with the skill's text before he turns it on, and part of the fingerprint.
+    - *Fallback:* the argument told inside the description.
+69. **A period is a reading asked with its two ends** (P7-02b; Brain 2's `share period`). `period` takes `from` and `to`, two optional dates of its own, both days in it. The last may not come before the first, and the first may not be still to come.
+    The days are typed, so its fields are no other reading's, whose days are chosen from a list. One report for each pair of days.
+    - *Fallback:* the week and the month alone.
 
 ## Consequences
 

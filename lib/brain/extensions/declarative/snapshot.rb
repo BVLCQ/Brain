@@ -10,17 +10,26 @@ module Brain
         # Where the document keeps what was read: a name no field may have (Part::NAME).
         KEY = "_snapshot"
         KEYS = %w[ by day of ].freeze
-        # The readings there are, each with the type of field that says of what, and what of the Core it reads (`reads`).
+        # The readings there are, each with the type of field that says of what, and what of the Core it reads (`reads`). A `period` is of two
+        # of those fields, the first day and the last; `text` is the kind of what an agent writes of the same days (Narrative).
         READINGS = {
-          "week" => { of: { type: "date" }, reads: %w[ planning tasks decisions wins ] },
-          "month" => { of: { type: "date" }, reads: %w[ planning tasks decisions wins ] },
+          "week" => { of: { type: "date" }, reads: %w[ planning tasks decisions wins ], text: "week" },
+          "month" => { of: { type: "date" }, reads: %w[ planning tasks decisions wins ], text: "recap" },
+          "period" => { of: { type: "date" }, ends: true, reads: %w[ planning tasks decisions wins ] },
           "project" => { of: { type: "link", to: "PROJ" }, reads: %w[ people planning tasks decisions wins ] },
           "person" => { of: { type: "person" }, reads: %w[ people planning tasks decisions ] },
           "overview" => { reads: %w[ planning tasks decisions wins ] }
         }.freeze
 
-        # What one option of the choice is: the reading, and the field that says of what; nil for one that is of everything.
-        Reading = Data.define(:name, :from)
+        # What the manifest says it reads, for a reading that takes the agent's text with it.
+        TEXTS = "narratives"
+
+        # What one option of the choice is: the reading, and the field that says of what, nil for one that is of everything; `to` is the field
+        # of a period's last day, and `text` the kind of the agent's text it takes, when the package asks for it.
+        Reading = Data.define(:name, :from, :to, :text) do
+          def asked = [ from, to ].compact
+          def reads = [ *READINGS.fetch(name)[:reads], *(TEXTS if text) ]
+        end
 
         # `by` is the choice, `title` and `day` the fields that are Brain's to write, and `readings` what each option is.
         attr_reader :by, :title, :day, :readings
@@ -35,28 +44,32 @@ module Brain
           of = declared["of"]
           refuse_at at + [ "of" ] unless of.is_a?(Hash) && of.keys.sort == fields[by].options.sort
           @readings = fields[by].options.index_with { reading(of[it], at + [ "of", it ]) }.freeze
+          refuse_shared_ends at + [ "of" ]
           freeze
         end
 
         # The fields Brain writes, and those a reading is asked for with.
         def brains = [ title, day ]
-        def asked = [ by, *readings.values.filter_map(&:from).uniq ]
+        def asked = [ by, *readings.values.flat_map(&:asked).uniq ]
         def fields = brains + asked
 
         # Whether the field is asked for when the choice is this one: the first of them, as the form opens.
-        def asks?(field, option) = field == by || readings[option.presence || readings.keys.first]&.from == field
+        def asks?(field, option) = field == by || !!readings[option.presence || readings.keys.first]&.asked&.include?(field)
 
         # The options a field is asked for with.
-        def options_of(field) = readings.select { |_, reading| reading.from == field }.keys
+        def options_of(field) = readings.select { |_, reading| reading.asked.include?(field) }.keys
 
         # The areas of the Core it reads, which the manifest says too (Package).
-        def reads = readings.values.flat_map { READINGS.fetch(it.name)[:reads] }.uniq
+        def reads = readings.values.flat_map(&:reads).uniq
+
+        # The kinds of an agent's text its readings take.
+        def texts = readings.values.filter_map(&:text).uniq
 
         # The params of the asking, with what the form draws: the choice, and each field while its option is the one chosen.
         def params(typed)
           asked.to_h do |name|
-            from = readings.values.find { it.from == name }
-            offered = -> { ::Extension::Snapshot.offered(from.name) } if from && @fields[name].type != "person"
+            from = readings.values.find { it.asked.include?(name) }
+            offered = -> { ::Extension::Snapshot.offered(from.name) } if from && from.to.nil? && @fields[name].type != "person"
             asking = { asked: ->(values) { asks?(name, values[by]) }, asked_by: { by => options_of(name) } } if from
             [ name, { **typed.fetch(name), required: name == by, **({ input: :select, choices: offered } if offered), **asking.to_h } ]
           end
@@ -65,20 +78,35 @@ module Brain
         # What the catalog shows of an asking.
         def example(fields)
           option, reading = readings.first
-          { by => option, reading.from => (fields[reading.from].sample if reading.from) }.compact
+          { by => option, **reading.asked.index_with { fields[it].sample } }
         end
 
         private
           def reading(declared, at)
-            declared = mapping(declared, at, known: %w[ read from ])
-            name, from = declared.values_at("read", "from")
+            declared = mapping(declared, at, known: %w[ read from to text ])
+            name, from, to, text = declared.values_at("read", "from", "to", "text")
             refuse_at at + [ "read" ] unless READINGS.key?(name)
 
-            wanted = READINGS.fetch(name)[:of]
-            field = @fields[from]
-            fits = wanted.nil? ? from.nil? : field && !field.required && brains.exclude?(from) && field.type == wanted[:type] && field.to == wanted[:to]
-            refuse_at at + [ "from" ] unless fits
-            Reading.new(name:, from:)
+            known = READINGS.fetch(name)
+            refuse_at at + [ "from" ] unless fits?(from, known[:of])
+            refuse_at at + [ "to" ] unless fits?(to, (known[:of] if known[:ends])) && (to.nil? || to != from)
+            refuse_at at + [ "text" ] unless text.nil? || text == false || (text == true && known.key?(:text))
+            Reading.new(name:, from:, to:, text: (known[:text] if text))
+          end
+
+          # Whether the field says what the reading is of: none, for a reading that asks for none.
+          def fits?(name, wanted)
+            return name.nil? if wanted.nil?
+
+            field = @fields[name]
+            field && !field.required && brains.exclude?(name) && field.type == wanted[:type] && field.to == wanted[:to]
+          end
+
+          # The days of a period are typed, and those of a week or a month chosen among the ones there are: no field is both.
+          def refuse_shared_ends(at)
+            readings.select { |_, reading| reading.to }.each do |option, reading|
+              refuse_at at + [ option ] if readings.except(option).values.flat_map(&:asked).intersect?(reading.asked)
+            end
           end
 
           def file = RecordType::FILE

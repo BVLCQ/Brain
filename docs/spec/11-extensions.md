@@ -443,7 +443,7 @@ to R1 and R5 (§8).
 | R3 | The capability summary is generated from the manifest and shown before install: what it reads, writes, which hosts it reaches, which routines it runs and when. | validator, the install screen |
 | R4 | No network by default. Egress only to declared `https` hosts, after the owner's typed consent, through `Outbound` with the purpose `extension.<name>`. With every extension off, zero outside requests. | `Outbound`, the privacy suite |
 | R5 | One writer: an extension writes only through its commands, and the Core records the event. No SQL and no table access. | runtime |
-| R6 | Scoped reads. Originals, transcripts and memory are sensitive scopes, shown prominently. Notes, one-to-ones and private items are never in a distributed extension's scope. | the extension's token |
+| R6 | Scoped reads. Originals, transcripts, memory and what agents wrote are sensitive scopes, shown prominently. Notes, one-to-ones and private items are never in a distributed extension's scope. | the extension's token |
 | R7 | Presence and gates are untouched: an extension never approves, never lowers a Core gate, never declares a door without `exact_payload` (an official door may use a standing approval only where an accepted decision names it, as ADR-0003's door row does for `opportunity_drive`'s sync: "door 6 (approved once, J-05)"), and its unattended routines never perform owner acts (D-10). | the command catalog |
 | R8 | Secrets only through the Core: the extension declares a credential, and the Core stores it and injects it only toward the declared host. Changing the host clears the key. The extension never reads the value. | `Credential`, `Outbound` |
 | R9 | Restricted agents: an extension's routines run with Brain's tools and the declared read tools, never a shell or a vendor bypass flag. | Auto-sync |
@@ -463,7 +463,7 @@ What holds each rule today, by file and test, and what is still to be built, is 
 - **R4** `egress` takes names of hosts on the internet alone: no address in numbers, no name of this machine or of a local network, no `xn--`. `outbound` never names another extension's
   purpose, and no `Outbound` URL carries a user or a password. `extension.<name>` is open only with the extension on and his typed yes to its hosts in force (P7-03b, "Reaching a host" above). He gives it, and
   takes it back, in **Ver a rede** on the extension's card; a declaration that changed voids it. With no manifest to read (a native that is off, a package left out of this start) his yes and the key stand, the row or the card says so, and he closes the network and deletes the key there; giving either needs the extension loaded. While it is missing the extension runs, with no network.
-- **R6** A package's `reads` is a closed list ([ADR-0030](../adr/0030-the-declarative-package.md) item 27), which no `requires` or `enhances` opens: sources, originals, transcripts and memory are said first in the dialog; notes, one-to-ones and private items are refused.
+- **R6** A package's `reads` is a closed list ([ADR-0030](../adr/0030-the-declarative-package.md) item 27), which no `requires` or `enhances` opens: sources, originals, transcripts, memory and `narratives`, the texts agents wrote (P7-02b), are said first in the dialog; notes, one-to-ones and private items are refused.
 - **R8** A memory slot's key goes only to the port of the address he chose, too. A redirect to another host, port or scheme takes along `Accept` and `User-Agent` alone, and a header of two lines is refused without repeating it.
   An extension's own key (P7-03b) is pasted by him in person on the same dialog, once his yes is in force, and never shown again. It is stored encrypted under the extension and the host, goes to that host alone, and is
   deleted with the extension, or when the host is another. A restore never brings one from the copy.
@@ -503,13 +503,14 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
 - `requires`, `enhances`, `requires_capability`, `reads` and `routines` have at most 32 items each, and `reads` names only what §6 lists.
 - A name is refused when a loaded or a native extension, an area of the Core's commands or tools, a constant or a root of
   the Core's texts has it, or an address of the Core's; so are the title of another extension, compared by letters and digits alone, a title in
-  more than one alphabet, and a skill's name already taken. A skill with an `argument` is refused until a package needs one.
+  more than one alphabet, and a skill's name already taken. A skill's `argument`, what the owner's request holds, is one line judged as its description is (P7-02b).
 - **Records** (P7-01c). `records.yml` has up to 16 types, by name: `prefix`, `schema_version` (from 1), `title` (a required text
   field) and up to 40 `fields`, each with a `type`: `text` (`max`, 500 unless it says, up to 10,000), `integer` (`min`, `max`),
   `money` (`"42.50"`), `boolean`, `date`, `choice` (`options`) or `link` (`to`, a code prefix), and `required`. A prefix or a type
   that is the Core's or another extension's refuses the package. A field may be a `person` too, kept by the slug and chosen by typing (P7-02). An empty value is not kept, and U+2028, U+2029 and U+0085 are.
 - **A reading of Brain's** (P7-02, [ADR-0030](../adr/0030-the-declarative-package.md) items 36 and 37). A type with `snapshot` is made by Brain: `by` is the choice, `day` the date Brain fills, and `of` says for each option which reading
-  it is (`read`: `week`, `month`, `project`, `person` or `overview`) and the field that says of what (`from`). Its command is `act: generate`, which takes those fields and no other; the title, the day and what was read are
+  it is (`read`: `week`, `month`, `period`, `project`, `person` or `overview`) and the field that says of what (`from`; a period has its last day in `to`). A `week` or a `month` with `text: true` also takes what an agent wrote of
+  those days (`reads: [narratives]`), said as the agent's (P7-02b, items 66 and 69). Its command is `act: generate`, which takes those fields and no other; the title, the day and what was read are
   Brain's, and a `revise` reaches only the rest. The same asked again makes that one again. The record keeps the reading whole, with its sources, whatever becomes of the package.
 - **`schema_version`** counts the revisions of a type's fields. An older record is read with today's fields, keeps those that
   left, and has to fit today's to be written; one of a newer version is read only; an undo puts back the version too.
@@ -577,7 +578,7 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
 - **Links** name the Core's `TASK`, `DEC`, `WIN`, `SRC`, `GOAL` and `PROJ`, the package's own records, and those of an extension it
   `requires`. The record has to be there when the link is written; `gone` says the links whose record went away since.
 - **Words**: a label for each type, field, option, state, move, computed value, template and routine, of up to 60 characters on one line, and no other key. No quotation
-  mark and no backtick, in these or in the title, the summary and a skill's description: Brain quotes them.
+  mark and no backtick, in these or in the title, the summary and a skill's description or argument: Brain quotes them.
 - Packages load after the officials and the natives, the required ones first. One that breaks a rule, whatever the error, is
   left out with its reason, and so is whoever requires it; Brain starts and the others load. Extensões shows it off with
   the reason and Saúde an error. Nothing is written: the owner's switch stays, and a repaired package comes back at the next

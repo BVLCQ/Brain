@@ -1027,6 +1027,7 @@ pt-BR:
         originals: "os documentos originais"
         transcripts: "as transcrições das reuniões"
         memory: "a memória"
+        narratives: "os resumos que os agentes escrevem"
     refusals:
       door_foreign: "Extensão %{extension}: a porta '%{door}' não é de uma extensão desta cadeia. Nada foi ligado."
       manifest_unreadable: "Manifesto de extensão ilegível (%{reason})."
@@ -1444,6 +1445,7 @@ pt-BR:
       done: "Escrito: %{kind}."
     refusals:
       body_blank: "%{action}: o resumo está vazio"
+      unshown: "%{action}: para gravar %{kind}, ligue antes uma extensão que mostre esse texto, como Relatórios"
   wins:
     no_result: "resultado não declarado"
     index:
@@ -4183,7 +4185,7 @@ pt-BR:
         link: "Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Vigiar (watch) um playbook ou um one-pager do Drive põe uma fonte em Fontes, relida quando o documento muda: é do dono, ou de quem cita as palavras dele. O que é com certeza o mesmo documento é ligado uma vez no mesmo registro (src-901 é o SRC-0901; os endereços e o id de um documento do Drive são um só): ligar de novo toma o lugar do anterior, e a resposta diz o que saiu (replaced). Na dúvida ficam os dois. Um agente sozinho não troca o que o dono ligou, nem liga de novo o que ele desligou ou o que pode ser ele."
         unlink: "Tira de um registro o documento ligado por este ref (docs.link o põe de volta). O documento em si continua onde está. A fonte que o link pôs em Fontes sai com o último link que a vigia; a que o dono pôs fica. Um agente sozinho não desliga o que o dono ligou."
       notes:
-        write: "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê."
+        write: "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê. O week e o recap só se gravam com a extensão que os mostra ligada (Relatórios), e a data (date) diz de que semana ou de que mês são."
       forms:
         preview: "Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada."
       people:

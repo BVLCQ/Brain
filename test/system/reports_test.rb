@@ -42,7 +42,7 @@ module ReportsCases
     test "asks only for what the kind needs, through a live refresh and an emptied form, and finds a person by typing" do
       visit "/relatorios"
       assert_asked "semana"
-      { "Recap do mês" => "mes", "Projeto" => "projeto", "Retrato do painel" => nil, "Pessoa" => "pessoa" }.each do |kind, field|
+      { "Recap do mês" => "mes", "Período" => %w[ de ate ], "Projeto" => "projeto", "Retrato do painel" => nil, "Pessoa" => "pessoa" }.each do |kind, field|
         select kind, from: "Tipo"
         assert_asked field
       end
@@ -69,6 +69,33 @@ module ReportsCases
       assert_asked({ "semana" => "semana", "pessoa" => "pessoa" }.fetch(find_field("Tipo").value))
     end
 
+    test "makes a period of two days he types, and says beside the field that they are the wrong way round" do
+      visit "/relatorios"
+      select "Período", from: "Tipo"
+      fill_in "Do dia", with: Date.new(2026, 12, 10)
+      fill_in "Até o dia", with: Date.new(2026, 12, 1)
+      click_button "Gerar"
+      within("dialog[open]") do
+        assert_selector "[data-field=ate]", text: "não pode vir antes do primeiro", wait: ANSWER
+        fill_in "Até o dia", with: Date.new(2026, 12, 11)
+        click_button "Gerar"
+      end
+      assert_selector "[data-record=REL-0001] h4", text: "Conquistas", wait: ANSWER
+      assert_selector "#row-REL-0001", text: "Período de 10/12/2026 a 11/12/2026"
+    end
+
+    test "shows what an agent wrote of the week as the agent's, inside the page's width" do
+      acting_as(:agent) { Narrative.write(kind: "week", prov: "observado", body: "## O radar\n- PROJ-91 espera a planta\n\n#{"semfim" * 60}") }
+      visit "/relatorios"
+      click_button "Gerar"
+      within("[data-record=REL-0001] [data-snapshot-text]") do
+        assert_selector "h4", text: "Resumo", wait: ANSWER
+        assert_text "Não foi calculado pelo Brain."
+        assert_selector "a[data-agent-tag=PROJ-91]"
+      end
+      assert_operator evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+    end
+
     test "says the area is off while the extension is" do
       turn_off "reports"
       visit "/tarefas"
@@ -82,9 +109,10 @@ module ReportsCases
   private
     def item(code) = "[data-card=#{code}]"
 
-    def assert_asked(field)
-      assert_selector "[data-package-form] [data-field=#{field}]" if field
-      (%w[ semana mes projeto pessoa ] - [ field ]).each { assert_no_selector "[data-package-form] [data-field=#{it}]" }
+    def assert_asked(*asked)
+      asked = asked.flatten.compact
+      asked.each { assert_selector "[data-package-form] [data-field=#{it}]" }
+      (%w[ semana mes de ate projeto pessoa ] - asked).each { assert_no_selector "[data-package-form] [data-field=#{it}]" }
     end
 end
 

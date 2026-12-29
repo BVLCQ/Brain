@@ -5,9 +5,11 @@ report:
   fields:
     titulo: { type: text, required: true, max: 200 }
     gerado_em: { type: date, required: true }
-    tipo: { type: choice, required: true, options: [semana, recap, projeto, pessoa, retrato] }
+    tipo: { type: choice, required: true, options: [semana, recap, periodo, projeto, pessoa, retrato] }
     semana: { type: date }
     mes: { type: date }
+    de: { type: date }
+    ate: { type: date }
     projeto: { type: link, to: PROJ }
     pessoa: { type: person }
     comentario: { type: text, max: 10000 }
@@ -15,8 +17,9 @@ report:
     by: tipo
     day: gerado_em
     of:
-      semana: { read: week, from: semana }
-      recap: { read: month, from: mes }
+      semana: { read: week, from: semana, text: true }
+      recap: { read: month, from: mes, text: true }
+      periodo: { read: period, from: de, to: ate }
       projeto: { read: project, from: projeto }
       pessoa: { read: person, from: pessoa }
       retrato: { read: overview }

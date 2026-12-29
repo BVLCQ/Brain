@@ -131,16 +131,16 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     install("claude")
     folder = File.join(@home, ".claude/skills/brain3")
     File.write(File.join(folder, "prompts/dump.md"), "minha versão")
-    File.delete(File.join(folder, "prompts/week.md"))
+    File.delete(File.join(folder, "prompts/todo.md"))
 
     failure = assert_raises(Brain::Cli::Failure) { install("claude") }
     assert_equal "validation", failure.code
     assert_includes failure.message, "prompts/dump.md"
     assert_equal "minha versão", File.read(File.join(folder, "prompts/dump.md"))
-    assert_not File.exist?(File.join(folder, "prompts/week.md")), "nothing was written while one file was refused"
+    assert_not File.exist?(File.join(folder, "prompts/todo.md")), "nothing was written while one file was refused"
 
     outcome = install("claude", force: true)
-    assert_equal %w[ prompts/dump.md prompts/week.md ], outcome.written.sort
+    assert_equal %w[ prompts/dump.md prompts/todo.md ], outcome.written.sort
     assert_equal Brain::SkillPack.find("dump").body, File.read(File.join(folder, "prompts/dump.md"))
 
     other = File.join(@home, ".hermes/skills/brain3/SKILL.md")
@@ -302,7 +302,7 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     install("codex")
     assert_equal :present, skill.status
 
-    File.delete(File.join(folder, "prompts/week.md"))
+    File.delete(File.join(folder, "prompts/todo.md"))
     assert_equal :stale, assert_unwritten(folder) { skill.status }, "a file of Brain's gone: Conectar writes it again"
 
     install("codex")
@@ -455,7 +455,7 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
 
   test "leaves the skills as they are when nobody knows what is on, and names those it left out" do
     everything = Brain::SkillPack.official_skills.values.flatten.map(&:name).sort
-    assert_equal %w[ calendar drive gmail granola jira slack ], everything
+    assert_equal %w[ calendar drive gmail granola jira recap slack week ], everything
     assert_equal everything, install("claude").left_out.sort
     assert_not File.exist?(File.join(@home, ".claude/skills/brain3/extensions"))
 
@@ -477,7 +477,7 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
 
     assert_equal [ "prompts/sumida.md" ], outcome.removed
     assert_equal %w[ gmail slack ], outcome.kept
-    assert_equal %w[ calendar drive granola jira ], outcome.left_out.sort
+    assert_equal %w[ calendar drive granola jira recap week ], outcome.left_out.sort
     assert_equal "o slack de antes", File.read(File.join(folder, "prompts/slack.md"))
     assert_match(/^- `prompts\/slack\.md`: Lê mensagens do Slack/, File.read(File.join(folder, "SKILL.md")))
     assert_empty install("claude").written
@@ -714,7 +714,7 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
       assert status.success?, "#{what}: #{err}"
       assert_includes out, "#{expected_files.size} arquivos gravados", what
       assert_match(/\Aaviso: o Brain não disse quais extensões estão ligadas\. .*#{reason.source}/, err, what)
-      assert_includes err, "Ficaram de fora as skills das extensões: calendar, drive, gmail, granola, jira, slack.", what
+      assert_includes err, "Ficaram de fora as skills das extensões: calendar, drive, gmail, granola, jira, recap, week, slack.", what
       assert_empty installed_extensions, what
       assert_not_includes out + err, "tok-demo", what
       login = [ "no token", "a refused token" ].include?(what)
@@ -728,7 +728,7 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     _out, err, status = answering(nil) { |env| cli_install(env) }
 
     assert status.success?, err
-    assert_includes err, "\nFicaram como estavam as skills das extensões: slack.\nFicaram de fora as skills das extensões: calendar, drive, gmail, granola, jira.\nAutorize este terminal"
+    assert_includes err, "\nFicaram como estavam as skills das extensões: slack.\nFicaram de fora as skills das extensões: calendar, drive, gmail, granola, jira, recap, week.\nAutorize este terminal"
     assert_equal "o slack de antes", File.read(File.join(folder, "prompts/slack.md"))
   end
 

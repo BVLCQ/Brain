@@ -5,6 +5,8 @@ require "test_helper"
 class NarrativeTest < ActiveSupport::TestCase
   include TaskTestHelper
 
+  setup { turn_on "reports" }
+
   test "writes a brief dated today and records it" do
     narrative = acting_as(:agent) { Narrative.write(kind: "brief", body: "## Hoje\n- TASK-0901", prov: "observado") }
 
@@ -20,6 +22,23 @@ class NarrativeTest < ActiveSupport::TestCase
       assert_equal "week", Narrative.write(kind: "week", body: "Semana 51").kind
       assert_equal Date.new(2026, 12, 1), Narrative.write(kind: "recap", body: "Novembro", occurred_on: Date.new(2026, 12, 1)).written_on
     end
+  end
+
+  # K-03: they are on the reports of their days, so with no extension that shows them there is nobody to write them for.
+  test "refuses the week and the recap while no extension that is on shows them, whoever writes, and keeps what was written" do
+    turn_off "reports"
+
+    %w[ week recap ].product(%i[ owner agent unattended ]).each do |kind, who|
+      refused = assert_raises(Brain::Error::Validation, "#{kind} #{who}") { acting_as(who) { Narrative.write(kind:, body: "Texto", prov: "observado") } }
+      assert_equal "kind", refused.details[:field]
+      assert_match(/ligue antes uma extensão que mostre esse texto, como Relatórios/, refused.message)
+    end
+    assert_equal narratives(:semana), Narrative.latest("week")
+    assert acting_as(:unattended) { Narrative.write(kind: "brief", body: "Texto", prov: "sistema") }.persisted?, "the brief is the Core's"
+  end
+
+  test "lets the night write the week's text, as Brain 2 did" do
+    assert_equal "unattended", acting_as(:unattended) { Narrative.write(kind: "week", body: "Semana 51", prov: "observado") }.events.sole.presence
   end
 
   test "refuses a kind it does not know, and an empty body" do
@@ -56,5 +75,19 @@ class NarrativeTest < ActiveSupport::TestCase
 
     newer = acting_as(:agent) { Narrative.write(kind: "brief", body: "Brief refeito", prov: "observado") }
     assert_equal newer, Narrative.latest("brief")
+  end
+
+  test "reads the latest of some days, their first and their last among them" do
+    days = Date.new(2026, 12, 7)..Date.new(2026, 12, 13)
+    write = ->(body, date) { acting_as(:agent) { Narrative.write(kind: "week", body:, occurred_on: Date.parse(date), prov: "observado") } }
+
+    assert_nil Narrative.latest("week", on: days), "the one there is, is of the Monday after"
+    monday = write.("Segunda", "2026-12-07")
+    assert_equal monday, Narrative.latest("week", on: days)
+    sunday = write.("Domingo", "2026-12-13")
+    write.("Antes", "2026-12-06")
+    write.("Terça", "2026-12-08")
+    assert_equal sunday, Narrative.latest("week", on: days), "by its day, and not by when it was written"
+    assert_equal write.("Domingo, de novo", "2026-12-13"), Narrative.latest("week", on: days)
   end
 end

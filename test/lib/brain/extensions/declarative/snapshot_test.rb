@@ -32,6 +32,28 @@ class Brain::Extensions::Declarative::SnapshotTest < ActiveSupport::TestCase
     assert_reason :package_part_key, option("semana", "count" => "wins")
   end
 
+  test "asks a period with its two ends, which are two dates of its own" do
+    snapshot = read(write(records: PERIOD, reads: [ *READS, "narratives.read" ])).types.sole.snapshot
+    assert_equal %w[ de dia obra quem inicio fim ], snapshot.asked
+    assert_equal [ %w[ tempo ], %w[ tempo ] ], [ snapshot.options_of("inicio"), snapshot.options_of("fim") ]
+    assert_equal [ true, false, false ], [ snapshot.asks?("fim", "tempo"), snapshot.asks?("fim", nil), snapshot.asks?("dia", "tempo") ]
+    assert_equal %w[ week ], snapshot.texts
+
+    [ nil, "inicio", "nome", "feito_em", "sumido" ].each { |to| assert_place "ficha.snapshot.of.tempo.to", period("to" => to), to.inspect }
+    assert_place "ficha.snapshot.of.tempo.from", period("from" => nil)
+    assert_place "ficha.snapshot.of.tempo", period("from" => "dia"), "the week's day is chosen, and a period's typed"
+    assert_place "ficha.snapshot.of.semana.to", option("semana", "to" => "dia")
+  end
+
+  test "takes an agent's text only where there is one, and only for a manifest that says it reads it" do
+    [ "sim", "week", 1 ].each { |text| assert_place "ficha.snapshot.of.semana.text", option("semana", "text" => text), text.inspect }
+    %w[ obra gente tudo ].each { |name| assert_place "ficha.snapshot.of.#{name}.text", option(name, "text" => true), name }
+    assert_place "ficha.snapshot.of.tempo.text", period("text" => true)
+
+    assert_includes assert_reason(:package_snapshot_reads, option("semana", "text" => true)).message, "narratives"
+    assert_empty read(write(records: option("semana", "text" => false))).types.sole.snapshot.texts
+  end
+
   test "refuses a reading its manifest does not say, a command that would write one, and one that would make another type" do
     READS.each { |scope| assert_includes assert_reason(:package_snapshot_reads, RECORDS, reads: READS - [ scope ]).message, scope.split(".").first }
 
@@ -121,6 +143,8 @@ class Brain::Extensions::Declarative::SnapshotTest < ActiveSupport::TestCase
     def write(...) = write_reading(...)
     def snapshot(changes) = { "ficha" => RECORDS["ficha"].merge("snapshot" => RECORDS["ficha"]["snapshot"].merge(changes)) }
     def option(name, changes) = snapshot("of" => RECORDS["ficha"]["snapshot"]["of"].then { it.merge(name => it[name].merge(changes)) })
+
+    def period(changes) = PERIOD.deep_merge("ficha" => { "snapshot" => { "of" => { "tempo" => changes } } })
 
     def read(dir) = Brain::Extensions::Declarative::Package.read(dir, reserved: Brain::Extensions::Declarative::Reserved.new(Brain::Extensions.registry))
     def refused(dir, why = nil) = assert_raises(Brain::Extensions::Refused, *why) { read(dir) }.tap { assert_no_match(/translation missing/i, it.message) }

@@ -1,6 +1,14 @@
-<%# What Brain read for a record (Extension::Snapshot::Kept), and of which day: its sections, then the records it speaks of, the only place a
+<%# What Brain read for a record (Extension::Snapshot::Kept), and of which day: what an agent wrote of the same days, said as the agent's and
+    before the line that says what is Brain's, then its sections, and the records it speaks of, the only place a
     code of it is. It is the same with its package off, updated or gone. %>
 <section class="flex min-w-0 flex-col gap-4" data-snapshot>
+  <% if read.text %>
+    <div class="flex min-w-0 flex-col gap-2 wrap-anywhere" data-snapshot-text>
+      <h4 class="text-sm font-semibold"><%= t("extension_snapshots.text.heading") %></h4>
+      <p class="text-xs text-muted" data-snapshot-text-told><%= read.text_told %></p>
+      <div class="text-sm"><%= agent_text read.text, heading: :h5 %></div>
+    </div>
+  <% end %>
   <p class="text-xs text-muted" data-snapshot-told><%= read.told %></p>
   <% read.sections.each do |section| %>
     <div class="flex min-w-0 flex-col gap-2" data-snapshot-section>

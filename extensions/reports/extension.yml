@@ -4,11 +4,12 @@ name: reports
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Relatórios"
-summary: "A semana, o recap do mês, um projeto, uma pessoa ou o painel, com os números do dia, para abrir aqui ou mandar a alguém."
+summary: "A semana, o recap do mês, um período, um projeto, uma pessoa ou o painel, com os números do dia, para abrir aqui ou mandar a alguém."
 category: reports
-reads: [planning.read, tasks.read, people.read, decisions.read, wins.read]
+reads: [planning.read, tasks.read, people.read, decisions.read, wins.read, narratives.read]
 declarative:
   address: relatorios
+  skills: [week, recap]
   records: [report]
   commands: [generate, comment, list, show]
   templates: [report]

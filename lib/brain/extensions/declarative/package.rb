@@ -23,7 +23,7 @@ module Brain
         # What of the Core a package may say it reads (R6): an area, or `<area>.read`. Those of SENSITIVE are said apart, before
         # the rest (Extension::Permissions); those of NEVER are in no distributed extension's reach. The records of another
         # extension are `<extension>.<record>`, of one it requires or enhances.
-        SENSITIVE = %w[ sources originals transcripts memory ].freeze
+        SENSITIVE = %w[ sources originals transcripts memory narratives ].freeze
         READS = (%w[ tasks areas people questions planning decisions wins shifts ] + SENSITIVE).freeze
         NEVER = %w[ notes one_to_ones private ].freeze
         SCOPE = /\A([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?\z/
@@ -150,8 +150,7 @@ module Brain
             refuse :package_hidden, file: file unless Cli::Terminal.clean(text) == text
 
             prompt = SkillPack.parse(text, name:, meta: -> { StrictYaml.load(it, file:) })
-            refuse :package_skill, file:, limit: TEXT_MAX unless line?(prompt.description, TEXT_MAX)
-            refuse :package_skill_argument, file: file unless prompt.argument.nil?
+            refuse :package_skill, file:, limit: TEXT_MAX unless [ prompt.description, *prompt.argument ].all? { line?(it, TEXT_MAX) }
             prompt
           rescue SkillPack::Invalid
             refuse :package_skill, file:, limit: TEXT_MAX
@@ -230,7 +229,7 @@ module Brain
           # What the package's texts may not ask, name nor claim (R13, R16, R17). A guess may be wrong, and refuses a package that is about to go
           # on, not one he has already.
           def judge_texts(known)
-            found = skills.flat_map { |skill| Lint.skill("#{skill.description}\n\n#{skill.body}").map { [ it, { key: skill.name } ] } }
+            found = skills.flat_map { |skill| Lint.skill([ skill.description, skill.argument, skill.body ].compact.join("\n\n")).map { [ it, { key: skill.name } ] } }
             found += @files.flat_map { |file, text| Lint.file(text).map { [ it, { file: } ] } } + posing
             sure, guesses = found.partition { |finding, _| finding.sure }.map { |all| all.map { |finding, where| Refused.new(finding.reason, field: "package", near: Declarative.quote(finding.near), **where) } }
 
