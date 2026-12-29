@@ -13,15 +13,21 @@ module Original::Noteable
     def note(text:, captured_at: nil, prov: "doc", source: nil)
       refuse_note(:note_text_blank, field: :text) if text.to_s.strip.blank?
       captured_at ||= Current.time
+
+      capture io: StringIO.new(note_body(text)), filename: note_filename(text, captured_at), kind: "notes",
+        captured_at:, origin: "enviado", prov:, source:
+    end
+
+    def note_body(text) = text.end_with?("\n") ? text : "#{text}\n"
+
+    def note_filename(text, captured_at)
       day = captured_at.in_time_zone(Current.zone).strftime("%Y-%m-%d")
       # A first line without a letter the name can keep is named by a digest of its own text, so two such notes of one
       # day do not share a name and the same note still finds itself (E-16).
       name = slug(text.lines.first.to_s, TITLE_SLUG)
       name = Digest::SHA256.hexdigest(text.to_s).first(8) if name == "item"
-      filename = "nota-#{name}-#{day}.md"
 
-      capture io: StringIO.new(text.end_with?("\n") ? text : "#{text}\n"), filename:, kind: "notes",
-        captured_at:, origin: "enviado", prov:, source:
+      "nota-#{name}-#{day}.md"
     end
 
     private

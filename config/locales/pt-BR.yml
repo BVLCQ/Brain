@@ -1520,6 +1520,15 @@ pt-BR:
       not_in_inbox: "%{action}: %{code} não está na inbox (%{status})"
       already_in_inbox: "%{action}: %{code} já está na inbox"
       note_text_blank: "%{action}: a nota está vazia; escreva o que quer anotar"
+      note_owner_only: "%{action}: mudar o que está escrito em %{code} é do dono, na sessão dele ou repassado com a fala dele"
+      not_a_note: "%{action}: %{code} não é uma nota rápida; só uma nota escrita no Brain se edita, e um arquivo fica como chegou"
+      note_not_in_inbox: "%{action}: %{code} já saiu da caixa de entrada, e só uma nota que ainda espera lá se edita"
+      note_read: "%{action}: o agente já leu %{code}, e o que ele registrou se apoia no texto como está; escreva uma nota nova com o que mudou"
+      note_being_read: "%{action}: o agente está lendo a caixa de entrada agora; espere ele terminar"
+      note_file_changed: "%{action}: o arquivo de %{code} não está na pasta como o Brain o guardou; nada foi gravado por cima"
+      note_changed_since: "%{action}: %{code} mudou depois que você abriu esta edição; nada foi gravado, e o que você escreveu continua aqui"
+      note_text_taken: "%{action}: esse mesmo texto já está no Brain como %{other}; nada mudou"
+      note_file_gone: "%{action}: o texto de antes de %{code} não está mais na pasta; nada mudou"
       already_seen: "%{action}: %{code} já está marcado como visto"
       not_seen: "%{action}: %{code} não está marcado como visto"
       artifact_required: "%{action}: %{code} não tem artefato — escreva o artefato ou descarte o original com um motivo"
@@ -1827,6 +1836,7 @@ pt-BR:
       download: "Baixar"
       seen: "Marcar como visto"
       discard: "Descartar com motivo"
+      edit_note: "Editar"
       in_inbox: "na caixa de entrada"
       discarded: "descartado: %{reason}"
       people:
@@ -2728,6 +2738,15 @@ pt-BR:
             label: "Nota"
             placeholder: "O que você quer anotar; a primeira linha vira o nome dela"
             hint: "Entra na caixa de entrada como um original: o agente o lê com tudo o mais."
+      note_update:
+        title: "Editar a nota %{code}"
+        submit: "Salvar"
+        done: "%{code} · nota editada."
+        unchanged: "%{code} · nada mudou na nota."
+        fields:
+          text:
+            label: "Nota"
+            hint: "Você edita até o agente ler a nota. A primeira linha é o nome dela."
     actions:
       fields:
         title:
@@ -3850,6 +3869,7 @@ pt-BR:
       narrative_written: "escreveu %{record}"
       original_captured: "registrou %{record}"
       original_discarded: "descartou %{record}"
+      original_note_edited: "editou a nota %{record}"
       original_processed: "processou %{record}"
       original_reclassified: "reclassificou %{record}"
       original_returned: "devolveu %{record} à inbox"
@@ -4227,6 +4247,7 @@ pt-BR:
         move: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões, se o disco dele estiver ligado; num disco exFAT ou FAT (quase todo pendrive) o desfazer não o devolve, e o arquivo passa a existir só no Brain (one_way): diga isso ao dono antes, e que copiar (capture) o deixa no disco; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked), como um arquivo vazio de um disco exFAT ou FAT (empty). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio."
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
         note: "Cria um original do que você escrever: uma nota de texto (kind notes) que espera na caixa de entrada como qualquer original, com a primeira linha como nome. O mesmo conteúdo duas vezes é um original só (nada é gravado de novo); o desfazer o descarta, como o de um envio."
+        note_update: "Muda o texto de uma nota rápida que ainda espera na caixa de entrada: o código e a hora em que chegou ficam, e o nome segue a primeira linha. É do dono: um agente só repassa a fala dele. É recusado depois que um agente leu a nota (há um artefato ou um registro que a cita) e enquanto um lê a caixa. Mande em read_version a que inbox.extract_text devolveu: se a nota mudou desde então, nada é gravado. O events.undo devolve o texto de antes."
         seen: "Marca um original como visto: o apontamento do dono de que olhou (o bloco \"Novos, ainda não vistos\" em Documentos). Não muda o registro; o desfazê-lo o traz de volta ao bloco."
         seen_all: "Marca como vistos todos os originais novos, um evento por original: o bloco \"Novos, ainda não vistos\" fica vazio. Até 51 marcas voltam juntas num Desfazer; acima disso, o recibo diz que cada uma volta sozinha."
       sources:

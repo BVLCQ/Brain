@@ -41,6 +41,7 @@ module CommandControls
     "inbox.capture" => "/documentos", "inbox.move" => "/documentos",
     # The writes of P3-12b: the note's form over Documentos, the marks on the reader and the caixa, the discard on the reader.
     "inbox.note" => "/documentos/notas/nova",
+    "inbox.note_update" => -> { "/documentos/#{sample(Brain::Commands::Catalog.find("inbox.note_update"), "document_id")}/nota/editar" },
     "inbox.seen" => -> { "/documentos/#{sample(Brain::Commands::Catalog.find("inbox.seen"), "document_id")}" },
     "inbox.seen_all" => "/documentos", "inbox.discard" => -> { "/documentos/#{sample(Brain::Commands::Catalog.find("inbox.discard"), "document_id")}" },
     "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); "/configuracoes/agentes?agente=claude-code" },

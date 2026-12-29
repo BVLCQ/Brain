@@ -104,14 +104,13 @@ refusal for the wrong reason passed as the right one. The [checklist](../plan/ch
 
 ## 6. Brain 2's forms
 
-Brain 2 had 65 forms ([`E-forms-map.md`](../reference/v2/E-forms-map.md)). Nine have no form here:
+Brain 2 had 65 forms ([`E-forms-map.md`](../reference/v2/E-forms-map.md)). Eight have no form here (the ninth, `note.edit`, came with P3-16c):
 
 | Form | Why |
 |---|---|
 | `outbox.draft`, `outbox.approve`, `outbox.cancel` | dropped by J-02: Slack messages, never used |
 | `feedback.new`, `feedback.withdraw`, `feedback.retract` | dropped by P-07: no feedback screen or door |
 | `publish.request`, `publish.approve` | out of the plan by N-11: they come with the team hub's extension |
-| `note.edit` | **missing**, though spec/04 §9 says it has a web page: P3-16c |
 
 Two more changed shape and no ruling names them, so the final report's map has to: `agent.arg` (words added to an agent's skill; today he
 asks in Perguntar ao Brain) and `open.set` (which program opens a file; today there is the reader and "Mostrar na pasta"). The other 54 are

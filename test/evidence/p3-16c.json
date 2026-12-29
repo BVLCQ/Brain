@@ -1,0 +1,36 @@
+{
+  "name": "p3-16c-editar-nota",
+  "description": "Editing a quick note no agent has read (P3-16c): Editar on the note's page, the note's own form over it, the note as it was saved, and Desfazer giving the text back.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": true,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/documentos/notas/nova"},
+    {"wait_for": "dialog[data-form-dialog][open]"},
+    {"fill": "textarea[name='document[text]']", "value": "Forno a lenha custa 18% menos na instalação\nver com o Caio-demo antes de fechar"},
+    {"click": "dialog[data-form-dialog] button:has-text('Salvar nota')"},
+    {"wait_for": "#toasts :text('na caixa de entrada: sua nota.')"},
+    {"click": "[data-inbox] a:has-text('nota-forno-a-lenha')"},
+    {"wait_for": "[data-reader]"},
+    {"screenshot": "p3-16c-a-nota"},
+    {"click": "a[data-command='inbox-note-update']"},
+    {"wait_for": "dialog[data-form-dialog][open]"},
+    {"expect_text": "Editar a nota"},
+    {"screenshot": "p3-16c-editar"},
+    {"fill": "textarea[name='document[text]']", "value": "Forno misto custa 9% menos na instalação\nver com o Caio-demo antes de fechar"},
+    {"click": "dialog[data-form-dialog] button:has-text('Salvar')"},
+    {"wait_for": "#toasts :text('nota editada.')"},
+    {"wait_for": "h1:has-text('nota-forno-misto')"},
+    {"screenshot": "p3-16c-editada"},
+    {"click": "#toasts button:has-text('Desfazer')"},
+    {"wait_for": "#toasts :text('Desfeito')", "timeout": 20000},
+    {"wait_for": "h1:has-text('nota-forno-a-lenha')"},
+    {"screenshot": "p3-16c-desfeita"}
+  ]
+}

@@ -1967,6 +1967,60 @@
       "ui": true
     },
     {
+      "name": "inbox.note_update",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/documentos/:document_id/nota",
+      "summary": "Muda o texto de uma nota rápida que ainda espera na caixa de entrada: o código e a hora em que chegou ficam, e o nome segue a primeira linha. É do dono: um agente só repassa a fala dele. É recusado depois que um agente leu a nota (há um artefato ou um registro que a cita) e enquanto um lê a caixa. Mande em read_version a que inbox.extract_text devolveu: se a nota mudou desde então, nada é gravado. O events.undo devolve o texto de antes.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "gate_required",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "read_version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "text": "Forno a lenha custa 18% menos na instalação, com a chaminé: conferir com a Sonia-demo antes de fechar."
+      },
+      "ui": true
+    },
+    {
       "name": "inbox.seen",
       "owner": "core",
       "method": "POST",

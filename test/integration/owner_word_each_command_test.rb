@@ -98,6 +98,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
     "door_setting_folders_ended" => "Brain's own record that what that yes was to changed: it stands no more either way",
     "door_setting_folder_made" => "Brain's own record of a folder a round made, and no word of his",
     **%w[ extension_egress_allowed extension_egress_closed extension_credential_set extension_credential_cleared ].index_with("only he in person opens an extension's network or gives its key, and closing is the safe side"),
+    "original_note_edited" => "an owner act either way, so no agent alone edits what he wrote or puts it back: Original::NoteEditableTest",
     "original_seen" => "a mark that he looked, which inbox.seen records and its undo alone restores; no decision of his is in it",
     "original_unseen" => "the mark's own undo, which puts the original back in the news and takes nothing he decided"
   })

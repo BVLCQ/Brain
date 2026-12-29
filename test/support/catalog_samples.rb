@@ -5,6 +5,7 @@ module CatalogSamples
   include DropFixtures
   include GitFixtures
   include FullMemory
+  include QuickNotes
   # The memory entries that start a job are drained through it, and `memory.update`'s example takes its world from it.
   include SweepMemoryRuns
 
@@ -49,6 +50,8 @@ module CatalogSamples
     # on an original of its own whose artifact is written, as the examples run one after another.
     "inbox.extract_text" => { document_id: "SRC-0905" }, "inbox.artifact_write" => { document_id: "SRC-0904" },
     "inbox.discard" => { document_id: "SRC-0905" }, "inbox.archive" => -> { { document_id: summarized_original.code } },
+    # The note he edits (P3-16c), one of its own, with no agent on the inbox: inbox.agent_run's example leaves one.
+    "inbox.note_update" => -> { InboxDump.active&.cancel; { document_id: quick_note.code } },
     # The notes and the marks (P3-12b): the note is the unseen one the seen_all example then marks with the rest.
     "inbox.seen" => { document_id: "SRC-0905" },
     # An export he asked to send to Drive (P6-03d), read, sent and left out: one of its own for each.

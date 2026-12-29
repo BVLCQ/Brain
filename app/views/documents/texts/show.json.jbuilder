@@ -8,6 +8,7 @@ json.data do
   json.total @slice.total
   json.next_offset @slice.next_offset
   json.note @text.note
+  json.read_version @original.note_version if @original.quick_note?
 end
 json.summary(
   if @text.source.nil?

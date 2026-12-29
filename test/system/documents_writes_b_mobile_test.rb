@@ -3,6 +3,8 @@ require "application_system_test_case"
 # The news block and the writes of P3-12b at a phone's width (E-21): the caixa, the block and the note's dialog stay on
 # the screen.
 class DocumentsWritesBMobileSystemTest < MobileSystemTestCase
+  include QuickNotes
+
   setup do
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
@@ -23,6 +25,16 @@ class DocumentsWritesBMobileSystemTest < MobileSystemTestCase
 
     visit document_path("SRC-0905")
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+
+    # A note whose first line is one long word, on its page and in its form.
+    note = quick_note("fornoalenha" * 8)
+    [ document_path(note), edit_document_note_path(note) ].each do |path|
+      visit path
+      assert_selector "[data-reader]", visible: :all
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0, path
+    end
+    assert_operator page.evaluate_script("document.querySelector('dialog[data-form-dialog] .modal-box').getBoundingClientRect().right - innerWidth"), :<=, 0
+    assert_no_axe_violations
   end
 
   # A title wraps between its words, never inside one (the inbox's rows shared the fault; #168's own scope stays there):

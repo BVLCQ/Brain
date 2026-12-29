@@ -1,0 +1,36 @@
+{
+  "name": "p3-16c-editar-nota-movel",
+  "description": "The edit of a quick note at a phone's width (390×844): the note's page, its form, the saved note and Desfazer.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/documentos/notas/nova"},
+    {"wait_for": "dialog[data-form-dialog][open]"},
+    {"fill": "textarea[name='document[text]']", "value": "Forno a lenha custa 18% menos na instalação\nver com o Caio-demo antes de fechar"},
+    {"click": "dialog[data-form-dialog] button:has-text('Salvar nota')"},
+    {"wait_for": "#toasts :text('na caixa de entrada: sua nota.')"},
+    {"click": "[data-inbox] a:has-text('nota-forno-a-lenha')"},
+    {"wait_for": "[data-reader]"},
+    {"screenshot": "p3-16c-mobile-a-nota"},
+    {"click": "a[data-command='inbox-note-update']"},
+    {"wait_for": "dialog[data-form-dialog][open]"},
+    {"expect_text": "Editar a nota"},
+    {"screenshot": "p3-16c-mobile-editar"},
+    {"fill": "textarea[name='document[text]']", "value": "Forno misto custa 9% menos na instalação\nver com o Caio-demo antes de fechar"},
+    {"click": "dialog[data-form-dialog] button:has-text('Salvar')"},
+    {"wait_for": "#toasts :text('nota editada.')"},
+    {"wait_for": "h1:has-text('nota-forno-misto')"},
+    {"screenshot": "p3-16c-mobile-editada"},
+    {"click": "#toasts button:has-text('Desfazer')"},
+    {"wait_for": "#toasts :text('Desfeito')", "timeout": 20000},
+    {"wait_for": "h1:has-text('nota-forno-a-lenha')"},
+    {"screenshot": "p3-16c-mobile-desfeita"}
+  ]
+}

@@ -52,6 +52,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     # original of its own whose artifact is written.
     "inbox.extract_text" => { "document_id" => "SRC-0905" }, "inbox.artifact_write" => { "document_id" => "SRC-0904" },
     "inbox.discard" => { "document_id" => "SRC-0905" },
+    "inbox.note_update" => -> { acting_as(:owner) { InboxDump.active&.cancel }; { "document_id" => quick_note.code } },
     # The mark of "visto" (P3-12b) on an original of its own, which nothing has seen yet; both faces run rolled back.
     "inbox.seen" => -> {
       acting_as(:agent) do

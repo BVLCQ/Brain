@@ -509,7 +509,8 @@ What the owner said of the pair comes first, before the decider is asked and aga
     - Either private name still on the disk with no lock held is a cut move: Saúde names it and settles it
       ([`08`](08-install-and-operations.md) §6).
   - **Immutability.** The file is never replaced, detached or purged, and `sha256`, `key` and `content_hash` are
-    never rewritten.
+    never rewritten. The one exception is a quick note he edits before an agent reads it (P3-16c, `Original::NoteEditable`): the
+    original points at a new file, with that file's `sha256`, and the one before stays whole on the disk, for Desfazer.
 - **Snapshots** (`Original.snapshot`, G-02; Brain 2's `snapshot`):
   - The content is hashed without its `_pull:` lines and the blank space around it.
   - A pull whose hash is the key's last pull is silence: nothing is written or recorded, once that pull's file was read

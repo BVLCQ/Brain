@@ -1,10 +1,10 @@
 # A source as it came in (`SRC-0042`; C-02, ADR-0006): a meeting transcript, a document, a snapshot an agent saved, an
 # owner's note. Its file lives in Active Storage, on the Disk service under the data directory, in a folder by year and
-# month (P-05, Original::Browsable), and is never replaced: the same bytes are one original (E-16). It waits in the inbox
-# until the agent writes its artifact and marks it processed, or until someone discards it with a reason (spec/07 §2).
+# month (P-05, Original::Browsable), and is never replaced, but for a quick note he edits before an agent reads it
+# (Original::NoteEditable): the same bytes are one original (E-16). It waits in the inbox until the agent writes its artifact and marks it processed, or until someone discards it with a reason (spec/07 §2).
 class Original < ApplicationRecord
   include Codeable, Eventable, Memorable, Refusable
-  include Browsable, Classifiable, Discardable, Droppable, Noteable, Processable, Restorable, Seenable, Snapshottable, Transcribable
+  include Browsable, Classifiable, Discardable, Droppable, Noteable, NoteEditable, Processable, Restorable, Seenable, Snapshottable, Transcribable
 
   self.code_prefix = "SRC"
 

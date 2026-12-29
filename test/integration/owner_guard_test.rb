@@ -6,7 +6,7 @@ require "test_helper"
 # `forbidden_presence` before it reads anything. A route added later with no entry here fails the sweep until someone
 # decides which it is.
 class OwnerGuardTest < ActionDispatch::IntegrationTest
-  include QueryCounting, TestExtension
+  include QueryCounting, TestExtension, QuickNotes
 
   # The test-only extension is on, so its page and settings panel are owner pages to sweep too (P2-12); so is the
   # `processes` extension, whose command's form is an owner page (P3-11a).
@@ -84,7 +84,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "document_processing" => { document_id: "SRC-0901" }, "document_discard" => { document_id: "SRC-0901" },
     "document_seen" => { document_id: "SRC-0901" },
     # The quick note's form (P3-12b), over Documentos, names no record.
-    "new_documents_note" => {},
+    "new_documents_note" => {}, "document_note" => { document_id: "SRC-0905" }, "edit_document_note" => -> { { document_id: quick_note.code } },
     "extension_page" => { path: "fornadas" },
     "extension_command" => { path: "batches/bake" },
     # The form of an extension's command with a control on the owner's page (P3-11a): the processes' extension is on for it.

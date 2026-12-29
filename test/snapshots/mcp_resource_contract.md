@@ -264,6 +264,14 @@ Cria um original do que você escrever: uma nota de texto (kind notes) que esper
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `text` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_inbox.note_update`
+
+Muda o texto de uma nota rápida que ainda espera na caixa de entrada: o código e a hora em que chegou ficam, e o nome segue a primeira linha. É do dono: um agente só repassa a fala dele. É recusado depois que um agente leu a nota (há um artefato ou um registro que a cita) e enquanto um lê a caixa. Mande em read_version a que inbox.extract_text devolveu: se a nota mudou desde então, nada é gravado. O events.undo devolve o texto de antes.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
+- Parâmetros: `document_id` (o código do registro, no caminho), `text` (texto, obrigatório), `read_version` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_inbox.seen`
 
 Marca um original como visto: o apontamento do dono de que olhou (o bloco "Novos, ainda não vistos" em Documentos). Não muda o registro; o desfazê-lo o traz de volta ao bloco.

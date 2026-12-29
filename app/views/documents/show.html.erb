@@ -12,6 +12,10 @@
     <%= hotkey_button_to t(".seen"), document_seen_path(reading.code), key: "s", class: "btn btn-ghost btn-sm",
       form: { class: "contents" }, data: { command: "inbox-seen" } %>
   <% end %>
+  <%# Editar (e, P3-16c): the note's own form, while no agent has read it. %>
+  <% if reading.original.note_locked.nil? %>
+    <%= hotkey_link_to t(".edit_note"), edit_document_note_path(reading.code), key: "e", class: "btn btn-ghost btn-sm", data: { command: "inbox-note-update" } %>
+  <% end %>
   <% if reading.original.inbox? %>
     <%= hotkey_button_to t(".discard"), document_discard_path(reading.code), key: "x", class: "btn btn-ghost btn-sm",
       form: { class: "contents" }, data: { command: "inbox-discard" } %>

@@ -101,3 +101,11 @@ Not done yet:
 - **No screen shows the Saúde finding yet.** Configurações › Saúde lists the checks in P2-11, and P8-07 adds the fix.
   "Mostrar na pasta" saying the file is missing came with the reader (P2-09, `Original::InFolder`), which also counts a
   link left in the file's place as missing.
+
+## Amendment (P3-16c, interpretation, 2026-12-29)
+
+**A quick note he edits points at a new file; no file is written over.** While the note waits in the inbox and no agent has read it,
+`inbox.note_update` stores the new text as a file of its own, in the note's folder, and the original's attachment and sha256 move to it
+(`Original::NoteEditable`). The file before stays whole beside it, its blob kept, and Desfazer goes back to it. The event names both
+files and copies no text. Everything else is never replaced, as in §3. If overruled: an edit is a new original and the old one is
+discarded, or the files before go once the undo is past.

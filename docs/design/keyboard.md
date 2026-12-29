@@ -155,7 +155,8 @@ ainda não vistos" has a row.
 
 The reader's "Ler de novo", there only while Brain could not read that PDF (#68), is `l`. Its "Marcar como visto", there
 only while the original is still new (P3-12b), is `s`, and "Descartar com motivo", there while it waits in the inbox, is
-`x` — the reason gate's own dialog opens over the page, and ⌘↵ is its Aceitar.
+`x` — the reason gate's own dialog opens over the page, and ⌘↵ is its Aceitar. On a quick note no agent has read, Editar is `e`
+(P3-16c): the note's own form, over its page.
 
 Foco (P6-02b, the owner's pick A of `foco`) has `r` (Planejar semana, or Recalcular), `j`/`k` and `↵` to pick a block, and on the
 picked block `e` (Ajustar, the keyboard's way to what dragging does) and `x` (Tirar do plano). `b` downloads the plan as his

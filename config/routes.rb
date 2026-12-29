@@ -393,6 +393,7 @@ Rails.application.routes.draw do
       resource :artifact, only: :create, path: "artefato"
       resource :processing, only: :create, path: "processamento"
       resource :discard, only: :create, path: "descarte"
+      resource :note, only: %i[ edit update ], path: "nota", path_names: { edit: "editar" }
       resource :seen, only: :create, path: "visto"
     end
   end

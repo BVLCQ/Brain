@@ -12,13 +12,17 @@ class DocumentsController < ApplicationController
   end
 
   def show
-    @reading = Original::Reading.new(params[:id], tab: params[:aba])
-    @dump_active = InboxDump.active
-    # The card is the dump's news while it runs and an hour past its end; an older one is the caixa's alone.
-    @inbox_dump = @dump_active || InboxDump.ended_within(InboxDump::NEWS_WINDOW)
+    load_reading(params[:id], tab: params[:aba])
   end
 
   private
+    def load_reading(code, tab:)
+      @reading = Original::Reading.new(code, tab:)
+      @dump_active = InboxDump.active
+      # The card is the dump's news while it runs and an hour past its end; an older one is the caixa's alone.
+      @inbox_dump = @dump_active || InboxDump.ended_within(InboxDump::NEWS_WINDOW)
+    end
+
     def load_page
       listing = Original::Listing.new(kind: params[:tipo])
 
