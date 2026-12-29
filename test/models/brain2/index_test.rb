@@ -76,7 +76,7 @@ class Brain2::IndexTest < ActiveSupport::TestCase
       "note" => "entidade sem tabela própria — último evento" }, Brain2::Index.fiche(connection, "MSG-0001"))
   ensure
     ActiveRecord::Base.establish_connection(connected)
-    FileUtils.rm_f(Dir["#{scratch}*"])
+    ScratchDatabase.remove(scratch)
   end
 
   test "answers Brain 2's person fiche by id, by alias and by the person's own name" do

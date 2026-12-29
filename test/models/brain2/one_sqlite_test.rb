@@ -21,7 +21,7 @@ class Brain2::OneSqliteTest < ActiveSupport::TestCase
   RUBY
 
   setup { @scratch = Rails.root.join("tmp/one_sqlite-#{Process.pid}-#{SecureRandom.hex(4)}.sqlite3") }
-  teardown { FileUtils.rm_f(Dir["#{@scratch}*"]) }
+  teardown { ScratchDatabase.remove(@scratch) }
 
   test "keeps every committed row after a raw query, a second process on the file and a kill" do
     seen = {}

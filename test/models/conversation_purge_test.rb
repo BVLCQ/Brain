@@ -32,7 +32,7 @@ class ConversationPurgeTest < ActiveSupport::TestCase
   setup do
     @connected = ActiveRecord::Base.connection_db_config
     @scratch = Rails.root.join("tmp/conversation_purge_test-#{Process.pid}.sqlite3")
-    FileUtils.rm_f(Dir["#{@scratch}*"])
+    ScratchDatabase.remove(@scratch)
     ActiveRecord::Base.establish_connection(@connected.configuration_hash.merge(database: @scratch.to_s, timeout: 100))
     ActiveRecord::Schema.verbose = false
     silence_stream($stdout) { load Rails.root.join("db/schema.rb") }
@@ -41,7 +41,7 @@ class ConversationPurgeTest < ActiveSupport::TestCase
   teardown do
     @reader&.close
     ActiveRecord::Base.establish_connection(@connected)
-    FileUtils.rm_f(Dir["#{@scratch}*"])
+    ScratchDatabase.remove(@scratch)
   end
 
   test "leaves no byte of a purged conversation's text in the database file or its log" do
@@ -100,7 +100,7 @@ class ConversationPurgeTest < ActiveSupport::TestCase
     # The database's files (the file, its log and the log's index) whose bytes hold the text: their names, never their
     # bytes, so a failure says where the text was left.
     def files_holding(text)
-      Dir["#{@scratch}*"].select { File.binread(it).include?(text.b) }.map { File.basename(it) }
+      ScratchDatabase.files(@scratch).select { File.binread(it).include?(text.b) }.map { File.basename(it) }
     end
 
     def silence_stream(stream)

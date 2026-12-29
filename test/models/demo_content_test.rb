@@ -19,7 +19,7 @@ class DemoContentTest < ActiveSupport::TestCase
     ActiveStorage::Blob.find_each { it.service.delete(it.key) } if ActiveStorage::Blob.table_exists?
   ensure
     ActiveRecord::Base.establish_connection(@connected)
-    FileUtils.rm_f(Dir["#{@scratch}*"])
+    ScratchDatabase.remove(@scratch)
   end
 
   test "previews no package outside a demo's own folder" do

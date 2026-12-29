@@ -20,7 +20,7 @@ class PlanningDemoTest < ActionDispatch::IntegrationTest
     ActiveStorage::Blob.find_each { it.service.delete(it.key) } if ActiveStorage::Blob.table_exists?
   ensure
     ActiveRecord::Base.establish_connection(@connected)
-    FileUtils.rm_f(Dir[@scratch.to_s + "*"])
+    ScratchDatabase.remove(@scratch)
   end
 
   test "lists under each deliverable of the demo only its own documents, one row per document (L-05)" do

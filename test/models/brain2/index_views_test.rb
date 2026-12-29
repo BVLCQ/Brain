@@ -121,7 +121,7 @@ class Brain2::IndexViewsTest < ActiveSupport::TestCase
     end
   ensure
     ActiveRecord::Base.establish_connection(connected)
-    FileUtils.rm_f(Dir["#{scratch}*"])
+    ScratchDatabase.remove(scratch)
   end
 
   private

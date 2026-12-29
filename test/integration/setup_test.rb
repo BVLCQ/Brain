@@ -6,13 +6,17 @@ class SetupPagesTest < ActionDispatch::IntegrationTest
   include TestExtension
 
   setup do
-    @previous_data_dir, ENV["BRAIN_DATA_DIR"] = ENV["BRAIN_DATA_DIR"], Dir.mktmpdir
+    @data_dir = Dir.mktmpdir
+    @previous_data_dir, ENV["BRAIN_DATA_DIR"] = ENV["BRAIN_DATA_DIR"], @data_dir
     get dev_session_path
   end
 
   teardown do
-    FileUtils.remove_entry(ENV["BRAIN_DATA_DIR"])
-    ENV["BRAIN_DATA_DIR"] = @previous_data_dir
+    # A setup that failed early made no folder, and the one in the environment is not this test's.
+    if @data_dir
+      FileUtils.remove_entry(@data_dir)
+      ENV["BRAIN_DATA_DIR"] = @previous_data_dir
+    end
   end
 
   test "opens the wizard from the launcher only while there is no owner, and Atualização wins" do

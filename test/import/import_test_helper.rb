@@ -28,7 +28,7 @@ module ImportTestHelper
       ActiveStorage::Blob.find_each { it.service.delete(it.key) } if ActiveStorage::Blob.table_exists?
     ensure
       ActiveRecord::Base.establish_connection(@connected)
-      FileUtils.rm_f(Dir["#{@scratch}*"])
+      ScratchDatabase.remove(@scratch)
       FileUtils.rm_rf(@instances)
     end
   end

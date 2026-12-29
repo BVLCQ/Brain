@@ -41,7 +41,7 @@ class Health::LiveDatabaseTest < ActiveSupport::TestCase
   RUBY
 
   setup { @scratch = Rails.root.join("tmp/live_database-#{Process.pid}-#{SecureRandom.hex(4)}.sqlite3") }
-  teardown { FileUtils.rm_rf(Dir["#{@scratch}*"]) }
+  teardown { ScratchDatabase.remove(@scratch) }
 
   test "keeps every committed row after a refused copy, a second process on the file and a kill" do
     seen, answer = {}, nil

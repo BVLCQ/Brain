@@ -60,7 +60,7 @@ class SchemaViewsTest < ActiveSupport::TestCase
     assert_not_includes dumped.string, "application=", "the dump carries no query tag"
   ensure
     ActiveRecord::Base.establish_connection(connected)
-    FileUtils.rm_f(Dir["#{scratch}*"])
+    ScratchDatabase.remove(scratch)
   end
 
   test "keeps the committed db/schema.rb's view blocks free of the query tag" do
