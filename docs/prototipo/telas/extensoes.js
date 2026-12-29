@@ -11,7 +11,7 @@
 
   // ---------------------------------------------------------------------------------------------- dados extras
   Object.assign(window.DADOS_INICIAIS, {
-    // As 12 oficiais (N-02), na ordem do desenho. O estado ligada/desligada fica em estado.extensoes (dados.js);
+    // As 13 oficiais (N-02, N-14), na ordem do desenho. O estado ligada/desligada fica em estado.extensoes (dados.js);
     // as que faltam lá (slack, jira, granola) entram quando o dono mexe nelas.
     ex_oficiais: [
       { id: "hindsight", nome: "Memória Hindsight", cat: "Memória", one: "O provedor de memória: runtime local, LM Studio com bge-m3, bancos, sincronização, reparo e custo.", requires: [], enhances: [],
@@ -38,6 +38,8 @@
         acrescenta: ["página Foco", "bloco “Foco da semana” no Início", "aba Foco na tarefa", "porta Foco", "passo 4 do Auto-sync"], perm: ["lê tarefas, turnos e a agenda livre", "escreve só registros FOCUS-", "passo 4 do Auto-sync"] },
       { id: "reports", nome: "Relatórios", cat: "Relatórios", one: "Semana, recap, relatórios de pessoa e de projeto, e o retrato do painel, em Markdown e HTML interativo.", requires: [], enhances: ["google"],
         acrescenta: ["página Relatórios", "ação “Relatório” em Pessoa e Projeto", "tipos de exportação", "rotina semanal"], perm: ["lê objetivos, tarefas, decisões, conquistas e pessoas", "rotina semanal"] },
+      { id: "tailscale", nome: "Celular pelo Tailscale", cat: "Instalação", one: "Dá ao seu celular um caminho até este computador, pela sua rede do Tailscale. Quem entra, você autoriza no Brain.", requires: [], enhances: [],
+        acrescenta: ["o caminho em Configurações › Celular", "checagem em Saúde"], perm: ["usa o Tailscale deste computador, só no endereço do Brain"] },
       { id: "brain2_import", nome: "Importar do Brain 2", cat: "Instalação", one: "Importa uma instância do Brain 2, mostra o relatório de conferência e faz a troca, com volta.", requires: [], enhances: [],
         acrescenta: ["opção no Boas-vindas", "Configurações › Instância › Importar do Brain 2", "Instância › Voltar para o Brain 2"], perm: ["lê a pasta do Brain 2 (nunca escreve nela)", "liga as extensões que guardam dados importados"] }
     ],
@@ -462,7 +464,7 @@
       '<a class="btn btn-sm btn-ghost" data-ir="#/ext-dev">Modo desenvolvedor</a></div>';
   }
   function paginaExt(c, ativa, conteudo, opts) {
-    var inicio = novo(c) && ativa === "ext-instaladas" ? '<div role="alert" class="alert alert-info alert-soft mb-4"><span>Instalação nova: as 12 oficiais vêm com o Brain. Ligue só o que você usa; da comunidade, ainda nada.</span></div>' : "";
+    var inicio = novo(c) && ativa === "ext-instaladas" ? '<div role="alert" class="alert alert-info alert-soft mb-4"><span>Instalação nova: as 13 oficiais vêm com o Brain. Ligue só o que você usa; da comunidade, ainda nada.</span></div>' : "";
     return B.moldura(c, "cfg-visao", migalhas([["Configurações", "#/cfg-visao"], ["Extensões", null]]) +
       B.cabecalho("Extensões", "Ligue só o que você usa. Ligar e desligar nunca apaga dados.") + abas(ativa) + avisoDev(c) + inicio + conteudo, opts);
   }

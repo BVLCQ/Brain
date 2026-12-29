@@ -48,21 +48,23 @@ for (const f of arquivos) {
 }
 const registradas = Object.values(ctx.Proto.telas);
 let desenhos = 0;
-function cenario(nome, preparar) {
+// Uma tela com def.cenas (celular.js) é desenhada em cada cena: #/<tela>/<cena>.
+function cenario(cenarioNome, preparar) {
   ctx.Proto.estado = JSON.parse(JSON.stringify(ctx.DADOS_INICIAIS));
   preparar(ctx.Proto.estado);
   for (const def of registradas) {
     const r = (def.rota_exemplo || def.nome).split("/");
     const chaves = def.rodada_atual || Object.keys(def.alternativas);
-    for (const k of Object.keys(def.alternativas)) {
+    for (const k of Object.keys(def.alternativas)) for (const params of [r.slice(1), ...(def.cenas || []).map((c) => [c])]) {
+      const nome = params.length && def.cenas ? `${cenarioNome}, cena ${params[0]}` : cenarioNome;
       try {
-        const html = def.alternativas[k].render({ estado: ctx.Proto.estado, params: r.slice(1), query: {}, esc: ctx.Proto.esc, P: ctx.Proto });
+        const html = def.alternativas[k].render({ estado: ctx.Proto.estado, params, query: {}, esc: ctx.Proto.esc, P: ctx.Proto });
         if (typeof html !== "string" || html.length < 40) problemas.push(`${def.nome}/${k} (${nome}): render devolveu pouco ou nada`);
         if (/undefined|\[object Object\]|NaN/.test(html.replace(/data-[a-z-]+="[^"]*"/g, ""))) problemas.push(`${def.nome}/${k} (${nome}): aparece "undefined", "NaN" ou "[object Object]" na tela`);
         desenhos++;
       } catch (e) { problemas.push(`${def.nome}/${k} (${nome}): erro ao desenhar: ${e.message}`); }
     }
-    if (nome === "com dados") {
+    if (cenarioNome === "com dados") {
       if (chaves.length < 4 && !def.versao_unica) problemas.push(`${def.nome}: a rodada tem ${chaves.length} versões (precisa de 4 ou 5)`);
       if (chaves.length > 5) problemas.push(`${def.nome}: a rodada tem ${chaves.length} versões (no máximo 5)`);
       if (!def.alternativas[def.recomendada]) problemas.push(`${def.nome}: sem versão recomendada válida`);

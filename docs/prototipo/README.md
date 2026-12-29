@@ -111,6 +111,38 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `imp-origem`, `imp-relatorio`, `imp-troca` (extensoes.js) | #117 P9-01, #119 P9-03 |
 | `wz-*`, 11 steps since `wz-chaves` merged into `wz-memoria` (configuracao.js) | #110 P8-04 |
 | `inst-falha` (configuracao.js) | #108 P8-02, #113 P8-07 |
+| `celular` (celular.js) — **waits for the owner's pick** | P8-16, P8-17, P8-18 |
+
+## Waiting for a pick: `celular`, Brain on his phone
+
+Asked by the owner on 2026-12-29 (N-14): "Já na 3.0: Entra no plano agora; mostro o desenho das telas antes de construir." One screen, one pick:
+it settles the page at the computer and what the phone shows, because the two ends of one pairing cannot be picked apart.
+
+**Its scenes.** `#/celular/<cena>`: eleven at the computer (`desligada`, `falta`, `deslogado`, `https`, `funnel`, `pronto`, `parear`, `confirmar`, `vencido`,
+`aparelhos`, `tirar`) and eight on the phone (`tel-parear`, `tel-numero`, `tel-inicio`, `tel-nao`, `tel-fora`, `tel-tirado`, `tel-iphone`, `tel-android`). The dashed bar
+"Cena", and each dashed button that starts with "Protótipo:", stand for what the other device does; they are not the app's, and `limpo=1` in the address hides them. On a wide window the phone
+is drawn; on a narrow one it takes the page. `conferir.mjs` draws every scene (`def.cenas`).
+
+| Version | How a phone gets in | Best for | Costs |
+|---|---|---|---|
+| **A · Uma página que acompanha** (recommended) | it reads a QR, and he confirms the number at the computer | one page, from nothing to ready; then nothing to remember | the way stays on until he turns it off; a phone leaves after 30 days without use |
+| B · O celular pede, o computador responde | the phone asks, and he presses, among three numbers at the computer, the one it shows | no code to read or type; what the phone may not do is set aside for the computer | whoever is in his network can ask while the page accepts (10 minutes); two tabs to learn; one more list to build |
+| C · Os dois lado a lado | the icon first, then a code typed in the window | the first time, with somebody who never did it | five steps, 8 characters typed on a phone; a page of its own on the phone, to build and keep |
+| D · Aberto por um tempo | A's QR, for a pass that ends in 7 days | the least time open | he has to remember to open it before leaving: at the office with the way closed, nothing opens it; a pass to renew each week |
+
+**Why A.** The way in is made once and then it is out of his way, with the same two protections as the others: the code that ends and the number on both screens. What the phone may not do is said before he touches it, and not
+after. B's "Deixar separado para o computador" can be added to A later without moving anything.
+
+**What a pick changes in [ADR-0035](../adr/0035-brain-from-the-phone.md).** A is what it reads. B changes item 7: no code, a window of 10 minutes, and the number chosen among three. C is item 8's fallback.
+D changes items 1 and 6: a way that closes at a time, and a device that ends in 7 days. The pick is recorded there with the pick log.
+
+**In every version:** the same failures, in the same words (`FALHAS`); the name of the computer that becomes public, accepted before it is; Tirar o acesso with no Desfazer, and saying so; Funnel closes the way; nothing of his kept on
+the phone; no command on screen. What the phone may do is drawn as [Q-144](../plan/QUESTIONS.md)'s option A and changes with his answer. `n` authorises, `s` confirms, `x` refuses, `v` looks again, `o` opens what is outside, `l` turns it on or off,
+`j`/`k` walk the devices, `r` takes the one in focus away, `z` all, `Esc` leaves. In the app the keys are declared in `keyboard.md` by P8-16.
+
+**Not specs:** the QR is a drawing that no camera reads; the address, the times and the number are invented. The icons' steps on iPhone and Android are to be read again on real phones (P8-19).
+
+**Changed with it:** Configurações has the section Celular, and the extensions' lists have the thirteenth official one.
 
 ## Pick log
 

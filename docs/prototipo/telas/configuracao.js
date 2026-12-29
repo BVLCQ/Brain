@@ -18,7 +18,7 @@
       turnos: [{ dias: "seg–sex", inicio: "08:00", fim: "12:00" }, { dias: "seg–sex", inicio: "13:30", fim: "17:30" }, { dias: "sáb", inicio: "07:00", fim: "11:00" }],
       sobre: { texto: "", faz: "", com: "", agora: "", arquivos: [] },
       agente: { id: null, escrita: false },
-      extensoes: { hindsight: true, google: true, slack: true, jira: true, granola: true, git_repos: false, processes: false, opportunities: false, opportunity_drive: false, focus: false, reports: false },
+      extensoes: { hindsight: true, google: true, slack: true, jira: true, granola: true, git_repos: false, processes: false, opportunities: false, opportunity_drive: false, focus: false, reports: false, tailscale: false },
       fontes: { gmail: true, gcal: true, drive: true, slack: true, jira: true, granola: true, github: true },
       alvos: {},
       // Memória: o modo e o provedor de cada slot (llm só no modo completo). As chaves são só de escrita (M-05): o
@@ -64,7 +64,8 @@
       { id: "opportunities", t: "Oportunidades", cat: "Portfólio", one: "Funil de oportunidades: estágios, ICE e rubrica, matriz, mapa exportável e promoção a projeto.", requires: [] },
       { id: "opportunity_drive", t: "Pastas de oportunidade no Drive", cat: "Portfólio", one: "Cria e mantém uma pasta e um one-pager no Google Drive para cada oportunidade, pelo seu agente.", requires: ["opportunities", "google"] },
       { id: "focus", t: "Foco", cat: "Agenda", one: "Planeja blocos de foco nos seus turnos e grava na sua agenda pelo agente, ou num arquivo ICS.", requires: [] },
-      { id: "reports", t: "Relatórios", cat: "Relatórios", one: "Semana, recap, relatórios de pessoa e de projeto, e o retrato do painel, em Markdown e HTML interativo.", requires: [] }
+      { id: "reports", t: "Relatórios", cat: "Relatórios", one: "Semana, recap, relatórios de pessoa e de projeto, e o retrato do painel, em Markdown e HTML interativo.", requires: [] },
+      { id: "tailscale", t: "Celular pelo Tailscale", cat: "Celular", one: "Dá ao seu celular um caminho até este computador, pela sua rede do Tailscale.", requires: [] }
     ],
     // O que a detecção encontra nesta máquina (fictício).
     wz_agentes: [
@@ -129,7 +130,7 @@
   // Pular um passo que carrega informação vira uma tarefa visível (U6).
   var PULAR = { sobre: "Completar seu perfil", agente: "Conectar seu agente", memoria: "Configurar a memória", plan: "Cadastrar seus objetivos e projetos" };
   var DIAS = ["seg–sex", "todo dia", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
-  var CAT = ["Memória", "Fontes", "Portfólio", "Agenda", "Relatórios"];
+  var CAT = ["Memória", "Fontes", "Portfólio", "Agenda", "Relatórios", "Celular"];
 
   function cfg(s) { return s.wz_cfg; }
   function visiveis(s) { return PASSOS.filter(function (p) { return p.id !== "memoria" || cfg(s).extensoes.hindsight; }); }
@@ -1050,7 +1051,7 @@
       } },
       c: { nome: "Pacotes prontos e ajuste fino", porque: "Escolhe um ponto de partida num clique e só depois mexe uma a uma, se quiser.", render: function (c) {
         var s = c.estado;
-        var PAC = [["essencial", "Essencial", "Memória e as fontes que o seu agente lê."], ["portfolio", "Gestão do portfólio", "Essencial + Processos, Oportunidades e as pastas no Drive."], ["tudo", "Tudo", "As 11 extensões oficiais."], ["minimo", "Só o básico", "Nenhuma extensão: tarefas, decisões e documentos."]];
+        var PAC = [["essencial", "Essencial", "Memória e as fontes que o seu agente lê."], ["portfolio", "Gestão do portfólio", "Essencial + Processos, Oportunidades e as pastas no Drive."], ["tudo", "Tudo", "As 12 extensões oficiais."], ["minimo", "Só o básico", "Nenhuma extensão: tarefas, decisões e documentos."]];
         return q(c, '<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">' + PAC.map(function (p) {
           return '<button class="flex flex-col items-start gap-1 rounded-box border border-base-300 bg-base-100 p-3 text-left cursor-pointer hover:bg-base-200" data-acao="wz_pacote" data-pacote="' + e(p[0]) + '"><span class="font-semibold">' + e(p[1]) + '</span><span class="text-xs text-muted">' + e(p[2]) + "</span></button>";
         }).join("") + "</div>" + conta(s) +

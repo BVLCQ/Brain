@@ -3,7 +3,7 @@
 // Uma tela sem escolha mostra a versão recomendada.
 // Registradas em 2026-12-15 (o dono colou "Copiar respostas" de Minhas escolhas). As telas em rodada nova
 // (pergunta, planejamento, relatorios, wz-memoria, wz-plan) e portoes ainda não tinham escolha; as da rodada 2 vêm no fim.
-// Todas as telas têm escolha.
+// Todas as telas de 2026-12-15 têm escolha.
 window.ESCOLHAS = {
   "estilos": "c",
   "mobile": "a",
@@ -81,4 +81,5 @@ window.ESCOLHAS = {
   "portoes": "d",
   // Rodada 3, em 2026-12-15.
   "pergunta": "l"
+  // Espera a escolha do dono: "celular" (N-14, pedida em 2026-12-29). Até lá, mostra a recomendada (A).
 };

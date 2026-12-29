@@ -1,5 +1,5 @@
 // Configurações, parte 2 (prefixo c2): Conexões, Portas, Privacidade, Backup e restaurar, Atualização e Novidades,
-// Aparência e Instância. As 15 seções dividem o mesmo submenu (o mesmo de configuracoes-1.js); as versões
+// Aparência e Instância. As 16 seções dividem o mesmo submenu (o mesmo de configuracoes-1.js); as versões
 // de cada tela mudam só a estrutura do conteúdo (cartões, tabela, lista e detalhe, passos, grupos), com os mesmos dados.
 // Regras: portas J-01..J-09 e spec/06 (1 Foco, 3 Exportações, 4 Backup, 6 Pastas de oportunidade; a 2 e a 5
 // do Brain 2 caíram; a 7 Sugestões e a conexão GitHub saíram: o dono vai usar o app próprio de feedbacks, 2026-12-15),
@@ -68,7 +68,7 @@
     atualizacao: { atual: "3.0.0", nova: "3.0.1", checado: "hoje, 06:00, pelo Auto-sync",
       versoes: [
         { v: "3.0.1", frase: "O Foco agora respeita os intervalos de almoço dos seus turnos.", mudancas: ["Foco: o planejador pula as pausas declaradas no turno.", "Saúde: a checagem da memória mostra a porta do servidor.", "Ir para: acha uma tarefa pelo número curto."] },
-        { v: "3.0.0", frase: "Extensões: ligue só o que você usa.", mudancas: ["12 extensões oficiais, cada uma liga e desliga sem perder dados.", "Portas novas: cada escrita para fora é aprovada, registrada e tem Desfazer.", "Instalar como app, com janela própria."] }] },
+        { v: "3.0.0", frase: "Extensões: ligue só o que você usa.", mudancas: ["13 extensões oficiais, cada uma liga e desliga sem perder dados.", "Portas novas: cada escrita para fora é aprovada, registrada e tem Desfazer.", "Instalar como app, com janela própria."] }] },
     teclas: { inicio: "1", tarefas: "2", revisao: "3", planejamento: "4", portfolio: "5", documentos: "6", pessoas: "7", foco: "8", relatorios: "9", decisoes: "", conquistas: "", linha: "", "cfg-visao": "" },
     app: { instalado: true, navegador: "Chrome" },
     instancia: { versao: "3.0.0", so: "mac", mcp: "brain", endereco: "http://127.0.0.1:8790", brain2: { trocado: -15, pasta: "~/Library/Application Support/Brain 2", voltou: false }, desinstalado: null },
@@ -116,10 +116,10 @@
     }).join("") + "</dl>";
   }
 
-  // ---------- o submenu comum das 15 seções ----------
+  // ---------- o submenu comum das 16 seções ----------
   var SECOES = [["cfg-visao", "Visão geral"], ["cfg-saude", "Saúde"], ["cfg-perfil", "Perfil"], ["cfg-rotina", "Rotina e Auto-sync"],
     ["cfg-agentes", "Agentes"], ["cfg-memoria", "Memória", "hindsight"], ["cfg-fontes", "Fontes"], ["cfg-repos", "Repositórios", "git_repos"],
-    ["cfg-conexoes", "Conexões"], ["cfg-portas", "Portas"], ["cfg-privacidade", "Privacidade"], ["cfg-backup", "Backup e restaurar"],
+    ["cfg-conexoes", "Conexões"], ["cfg-portas", "Portas"], ["celular", "Celular"], ["cfg-privacidade", "Privacidade"], ["cfg-backup", "Backup e restaurar"],
     ["cfg-atualizacao", "Atualização e Novidades"], ["cfg-aparencia", "Aparência"], ["cfg-instancia", "Instância"]];
   // O mesmo markup de configuracoes-1.js: menu-sm numa coluna w-56 (lg+) e abas roláveis no celular.
   function submenu(ativo) {

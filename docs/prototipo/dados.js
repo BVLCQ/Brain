@@ -143,7 +143,7 @@ window.DADOS_INICIAIS = {
     { id: "OPP-0006", titulo: "Painel de desperdício", area: "producao", processo: null, tipo: "Melhoria de processo", situacao: "ideia", problema: "sobra de pães no fim do dia sem medição" }
   ],
   etapas_oportunidade: ["ideia", "triagem", "priorizada", "em-andamento", "piloto", "validando", "entregue"],
-  // As 12 extensões oficiais (N-13, docs/mockups/wireframe/meta.json) e se estão ligadas nesta instância, mais a
+  // As 13 extensões oficiais (N-13, docs/mockups/wireframe/meta.json) e se estão ligadas nesta instância, mais a
   // Encomendas, uma extensão declarativa feita pelo agente do dono (comunidade).
   extensoes: [
     { id: "hindsight", nome: "Memória Hindsight", ligada: true }, { id: "google", nome: "Google (pelo seu agente)", ligada: true },
@@ -151,7 +151,7 @@ window.DADOS_INICIAIS = {
     { id: "git_repos", nome: "Repositórios Git", ligada: true }, { id: "processes", nome: "Processos", ligada: true },
     { id: "opportunities", nome: "Oportunidades", ligada: true }, { id: "opportunity_drive", nome: "Pastas de oportunidade no Drive", ligada: true },
     { id: "focus", nome: "Foco", ligada: true }, { id: "reports", nome: "Relatórios", ligada: true },
-    { id: "brain2_import", nome: "Importar do Brain 2", ligada: true },
+    { id: "tailscale", nome: "Celular pelo Tailscale", ligada: true }, { id: "brain2_import", nome: "Importar do Brain 2", ligada: true },
     { id: "encomendas", nome: "Encomendas (feita pelo seu agente)", ligada: true, comunidade: true }
   ],
   saude: [

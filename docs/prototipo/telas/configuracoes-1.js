@@ -130,10 +130,10 @@
   // Cmd+Enter salva o formulário (E-05, ⌘↵).
   var CMD_ENTER = ' onkeydown="if((event.metaKey||event.ctrlKey)&&event.key===\'Enter\'){event.preventDefault();this.requestSubmit();}"';
 
-  // ---------- o submenu comum às 15 seções (igual em configuracoes-2.js; Sugestões saiu por decisão do dono) ----------
+  // ---------- o submenu comum às 16 seções (igual em configuracoes-2.js; Sugestões saiu por decisão do dono) ----------
   var SECOES = [["Visão geral", "cfg-visao"], ["Saúde", "cfg-saude"], ["Perfil", "cfg-perfil"], ["Rotina e Auto-sync", "cfg-rotina"],
     ["Agentes", "cfg-agentes"], ["Memória", "cfg-memoria", "hindsight"], ["Fontes", "cfg-fontes"], ["Repositórios", "cfg-repos", "git_repos"],
-    ["Conexões", "cfg-conexoes"], ["Portas", "cfg-portas"], ["Privacidade", "cfg-privacidade"], ["Backup e restaurar", "cfg-backup"],
+    ["Conexões", "cfg-conexoes"], ["Portas", "cfg-portas"], ["Celular", "celular"], ["Privacidade", "cfg-privacidade"], ["Backup e restaurar", "cfg-backup"],
     ["Atualização e Novidades", "cfg-atualizacao"], ["Aparência", "cfg-aparencia"], ["Instância", "cfg-instancia"],
     null, ["Extensões", "ext-instaladas"]];
   function submenu(ativo) {
