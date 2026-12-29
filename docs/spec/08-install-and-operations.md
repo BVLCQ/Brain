@@ -766,6 +766,9 @@ text: what a picture or the video shows is not searched. The browser has no addr
 
 ## 9. Operations
 
+- **The phone** (N-14; planned, P8-13 to P8-18). An official extension, `tailscale`, off by default, gives the owner's phone a way to this Brain. The computer has to be on, awake and
+  signed in: Brain does not wake it nor keep it awake. On Linux, Tailscale asks once for the administrator's permission, which Brain never uses; the page leads him to Tailscale's own instructions. On Windows,
+  Tailscale runs on Windows and not inside WSL2. The facts and their sources: [`../reference/tailscale.md`](../reference/tailscale.md).
 - **Logs:** `<data>/log/` (rotated); Auto-sync run logs are kept per run.
 - **Support bundle:** one button. It zips the logs and the Health results (no data, no secrets) for
   troubleshooting.

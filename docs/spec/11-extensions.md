@@ -30,9 +30,10 @@ The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official ex
 | Memory | the memory contract (routed recall, labels, "não consta", memory and knowledge banks, the `none` mode); the dossier, in every mode (records only with memory off); /ask and its sessions; `MemorySetup`; the memory runtime's code (`Memory::Runtime`, `Services::Watch`, [ADR-0012](../adr/0012-the-memory-runtime-in-the-core.md)) | `hindsight` (runtime behaviour through the contract: its container's variables and verify checks; LM Studio and `bge-m3`, banks, sync, rebuild, repair, providers per slot, reflect and mental models in full mode, the decider: MLX on Apple Silicon, hosted elsewhere; the cost meter) |
 | Portfolio | — | `processes` (PROC-, hours per month, executors); `opportunities` (OPP-, stages, ICE and rubric, matrix, funnel, the opportunity map, promotion); `opportunity_drive` (folders and one-pagers) |
 | Doors | the door contract; local backup and restore | `focus` (Google Calendar through the agent, and ICS) |
+| Phone (N-14; planned, P8-13 to P8-18) | who gets in: the phone's own loopback port, pairing, the devices, what a phone may do, its name in History ([ADR-0035](../adr/0035-brain-from-the-phone.md)) | `tailscale` (the way there: finds Tailscale, turns the address on and off, says what fails, refuses Funnel) |
 | Install | installer, icon, login service; the wizard; updates; support bundle and uninstall | `brain2_import` (import, check report, switch and the way back) |
 
-**Outside the plan** (N-11): other memory providers (community extensions), the team hub client, phone access. Each may
+**Outside the plan** (N-11): other memory providers (community extensions) and the team hub client. Each may
 come later as a new extension that only adds. Media transcription is the owner's agent's job, not Brain's (G-11).
 **Dropped** (N-12): the on-demand backup copy to Drive through the agent.
 
@@ -57,6 +58,7 @@ One public API serves official, declarative and native local extensions. An exte
 | export kind | a Markdown and HTML export | [`06`](06-doors.md) §4 |
 | memory provider | an implementation of the memory contract | [`05`](05-memory.md); exactly one active |
 | health check, settings panel, wizard step | rows on Saúde, Configurações and the wizard | B-07, B-12, B-13 |
+| phone way (N-14; planned, P8-14) | how a phone reaches this Brain: one `https` address, its steps and failures, on and off | one on at a time; it never says who gets in, and gives no name of a person to the Core ([ADR-0035](../adr/0035-brain-from-the-phone.md)) |
 | import entry | how `brain2_import` writes this extension's Brain 2 records | [`09`](09-import-from-v2.md) |
 | instance import | what looks at another Brain's folder (`look`) and brings it in (`bring`), and names its keys (`keys`, given each provider's hosts) and hands them over (`key_values`), and has its own program count the goals on a copy (`goals`: the Core makes the copy's folder and runs the script; `state` tells whether his folder changed meanwhile); the Core holds the page, the gates, the job and the report | [`09`](09-import-from-v2.md); one, `brain2_import`'s |
 

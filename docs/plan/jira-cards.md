@@ -215,6 +215,13 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-10 | Relatório da fase 8 | publicado |
 | P8-11 | Release para Mac Intel | `macos-x86_64` gerado e instalado sem compilador |
 | P8-12 | Primeira execução da release | execução manual verde em todas as plataformas, com link |
+| P8-13 | Celular: as tabelas dos aparelhos | migração vai e volta limpa |
+| P8-14 | Celular: a entrada própria, a autorização e a sessão do aparelho | só o aparelho autorizado entra; o acesso tirado cai na hora |
+| P8-15 | Celular: o que ele pode fazer e o nome dele no histórico | o que não está na lista responde "Faça no computador" |
+| P8-16 | Celular: a tela para autorizar, ver e tirar aparelhos | autorizar, recusar, código vencido e tirar o acesso, na tela |
+| P8-17 | Extensão oficial do Tailscale | liga e desliga o endereço nos três sistemas; exposição pública recusada |
+| P8-18 | Celular: as telas vistas no aparelho | sem nada cortado em 360, 390 e 430 px; nada do dono guardado no celular |
+| P8-19 | (DONO) Usar o Brain no seu celular | dono usando fora de casa, ou a lista do que faltou |
 
 ## Fase 9 — Importação e virada
 

@@ -313,6 +313,9 @@ and the usage fold do:
     backup snapshots the primary database only ([`06`](06-doors.md) §6), so the cable file is never backed up; the
     rows SQLite frees may linger in the file until it is vacuumed, which is why the data directory as a whole is the
     owner's data (never read, never copied whole).
+- **The owner's phone** (N-14; planned, P8-13 to P8-18, [ADR-0035](../adr/0035-brain-from-the-phone.md), proposed). Brain keeps binding `127.0.0.1` only. A phone comes in by a second loopback port of its own,
+  which answers nothing while no extension gives a way in. What was accepted there is a phone's, whatever its headers say, and only a device the owner authorised at the computer
+  gets past the pairing page. `/mcp`, agents' tokens and the launcher's code are never answered there. A phone is the owner, but not in person.
 - CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
   script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,
   error pages and refusals carry it too.

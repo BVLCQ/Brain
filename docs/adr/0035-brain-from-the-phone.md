@@ -1,0 +1,104 @@
+# 0035 — Brain from the owner's phone
+
+**Status:** proposed (interpretation of N-14, B-01, N-01, N-02, L-02, D-10, D-11 and spec/01 §8; P8-13 to P8-18). Nothing of it is built. The owner may
+overrule any item; each names its fallback. What a phone may do is his and still open ([Q-144](../plan/QUESTIONS.md)): item 9 says how any answer is
+held, not which. The facts about Tailscale, with their sources, are in [`../reference/tailscale.md`](../reference/tailscale.md).
+
+## Context
+
+N-14 lets the owner reach his installed Brain from his phone, in 3.0, through his own Tailscale network. The way there is an official extension, off by
+default. Who gets in stays with the Core, because it is the trust boundary (N-01), and the Core names no vendor. Brain still listens on this machine alone,
+for one user (B-01).
+
+Today three things together say "this is the owner, at his computer": the port is on loopback, the host is a loopback name, and the session came from a code
+only his user can read. A proxy on this machine that brings a phone in breaks the first two: its requests come from `127.0.0.1` too. And `Current.voice ==
+"owner"` is what every "in person" rule asks (restore, keys, developer mode, uninstall). A phone that spoke as `owner` would pass all of them.
+
+One fact decided the shape. Tailscale's proxy picks what to serve by the name in the TLS handshake, and hands Brain the `Host` header the client wrote, whatever
+it is. So on one shared port, a device in the network could write `Host: localhost` and look like the computer.
+
+## Decision
+
+1. **Two halves, one point.** The Core has the devices, their sessions, the address it accepts and what a phone may do. An extension registers a `phone_way`: it
+   gives one address (`https`, one host, one port), its steps and failures, and turns the address on and off. One way is on at a time, as with the memory
+   provider. The Core has no word of Tailscale's.
+   - *Fallback:* all of it in the extension. It would hold the trust boundary, against N-01.
+2. **The phone comes in by a door of its own.** The same Puma listens on a second port of `127.0.0.1`, and a way sends its traffic there alone. A request is
+   a phone's when it was accepted on that socket. `Host`, `SERVER_PORT` (which Rack takes from `Host`), `X-Forwarded-*` and any header a vendor adds never decide
+   it. With no way on, that port answers 404, empty, to everything. If the port is taken at the start, Brain starts without it and the page says so.
+   - *Fallback:* one port, where any forwarded header or any host but loopback means a phone. It rests on a proxy that always adds the header.
+3. **At that door everything is refused unless it is named.** Named: the pages and commands of item 9, the pairing page, the assets, the manifest, the service worker, `/parado`
+   and `/cable` with a device's session. Never there: `/mcp`, `/session/new` (the launcher's code), `/commands`, `/up`, `/release`, `/dev`, Configurações, and **any
+   request with an `Authorization` header**, refused before the token is looked up. So an agent's token, stolen or not, opens nothing from
+   outside. The sweep of routes runs at both ports, so a new route fails until it is named or left out.
+   - *Fallback:* none; a list of what to refuse would let a new route in.
+4. **The address is exact.** `Host` must be the way's host and port, and an `Origin`, when there is one, must be that same `https` address. A write with no `Origin` is refused there,
+   since a browser always sends one. The scheme is `https` because the way says so, never because a header does. Every forwarded header and every header of the vendor's is
+   taken out before Rails reads it (Rails would take `request.host` from `X-Forwarded-Host`). Who the vendor says the person is
+   is never read: **being in his network is not enough**, and it is no part of the answer.
+   - *Fallback:* none.
+5. **TLS ends at the way's proxy, on this machine.** From there to Brain it is plain text on loopback, as the computer's own page is today. Brain holds no certificate and no key of the way's.
+   - *Fallback:* Brain ends TLS itself, and then has a private key to keep and renew.
+6. **The cookie is another one.** `__Host-brain_phone`: `Secure`, `HttpOnly`, `SameSite=Strict`, no `Domain`. It has 256 random bits, and Brain keeps only their
+   digest. Each request looks the device up, so one that was taken away is out at its next request. It is not `_brain_session`: neither door reads the other's cookie. Form tokens are bound to the
+   device. It is not changed on each use: an iPhone copies Safari's cookies into the window it puts on the home screen, and one copy would look like a thief.
+   It ends after **30 days without use**, and the devices' list says so.
+   - *Fallback:* 90 days. A device that never ends is refused.
+7. **Pairing takes both screens.** The owner, at the computer, presses Autorizar um celular. Brain shows a QR good for **2 minutes and one use**. The code goes after the `#`, so it is in no
+   log and in no line of the proxy's. For the window on the home screen, which has no camera of ours, the same code can be typed: 8 letters and digits, 5 tries in all, and then it is dead.
+   The phone that offers the code gets nothing yet: both screens show the same number, and the owner presses **Autorizar at the computer**. Only then
+   does the device exist. One pairing at a time. The code is kept as a digest, goes with Brain's restart, and is filtered from the log like the launcher's.
+   - *Fallback:* the QR alone lets the phone in. Whoever photographs the screen first, from inside the network, would be let in.
+8. **The home-screen window is the same device when the browser copies the cookie, and pairs itself when it does not.** WebKit says iOS 17.2 and later copy it when the window is made. So the
+   order taught is: authorise, then install. A window with no cookie shows the field for the code, never an error.
+   - *Fallback:* install first, then type the code inside the window (the prototype's option C).
+9. **A phone is the owner, but not in person.** The presence is `owner` and `via` is `phone`; the **voice is a new one, `phone`**. So each rule that asks for `voice == "owner"` refuses it with no
+   change. *In person* now means: the owner's session at the computer's own port. `Autonomy::Policy` gets a column for the voice, where a door and an approval
+   are refused, and an owner act and a fact pass only when the command declares `phone: true`. A new command, and one of an extension's, starts at the computer
+   only. The refusal is `forbidden_presence`, in the words "Faça no computador": no new code in F-06's list. What he decides from the phone counts as decided by him (D-11): `owner_voice?` includes it, and each of its callers is read again, one by one, in P8-15.
+   Desfazer from the phone takes back only what a phone may do. Q-144's answer is the list of `phone: true`, and nothing else.
+   - *Fallback:* the voice `owner` with a flag. Every rule already written would have to remember to look at it.
+10. **History names the device.** `events` gets a `device_id`, empty for all else, and the drawer says "Você, pelo iPhone". A device taken away keeps its row, so its past keeps its name. Pairing, taking away, and turning the way on and
+    off are events.
+    - *Fallback:* the name in the event's particulars, with no migration, and no way to list what one phone did.
+11. **A lost phone is one press.** Tirar o acesso ends the device at its next request, closes its live socket, and has no Desfazer (the reason: authorise it again). Tirar todos does it for all. Turning the extension
+    off closes the door first and removes the address after, so a Tailscale that does not answer cannot keep it open. The devices stay listed, with no way in. The refusal asks the browser to drop
+    what it kept (`Clear-Site-Data`). What somebody already read, nobody takes back, and the page says that the phone's own lock is the first protection.
+    - *Fallback:* turning the way off takes every device away too.
+12. **Nothing of his stays on the phone.** Every answer at that door is `no-store`, Turbo keeps no copy of a page, and the service worker keeps what it keeps today, `/parado` and its styles, with words
+    of the phone's: the computer is off or asleep, or Tailscale is off on this phone. Originals are read in the reader; Baixar stays at the computer, since a file saved on a phone outlives the access.
+    - *Fallback:* Baixar allowed, with a warning.
+13. **Limits count the door, not the address.** All comes from `127.0.0.1`, so a limit by address is one limit for all. Before a device is known: small bodies only, 10 requests to pair a minute for the whole door,
+    and one of Puma's threads at most, so a device of the network cannot hold the owner's pages at the computer.
+    - *Fallback:* a limit by what the proxy says the address is. It is a header, so no.
+14. **Funnel is refused in four places.** The address uses a port Funnel does not have (it has 443, 8443 and 10000). The extension does not turn on while Funnel shows either of Brain's ports. It looks again every
+    minute; if one is public, the Core closes the door and Saúde is red. And a request that says it came through Funnel is refused.
+    - *Fallback:* none.
+15. **The extension changes one thing in Tailscale: its own port.** It never signs in or out, never turns Tailscale or HTTPS on, never clears the whole configuration, and refuses a port that serves something else. It installs nothing:
+    the page opens the maker's download page. It reads this computer's own state and forgets the rest (the state lists every person and device of the network). An answer it does not know is "não deu para saber", never "pronto".
+    - *Fallback:* none.
+
+## Attacking it
+
+| What someone tries | What holds | What is left |
+|---|---|---|
+| A device of the network, not authorised | items 3, 4, 6: it meets the pairing page and nothing else | it learns that a Brain is there |
+| The same, writing `Host: localhost:8790` | item 2 | nothing |
+| It asks for `/mcp`, or an agent's JSON, with a stolen token | item 3 | nothing from outside; at the computer the token is as good as before |
+| A photo of the QR | items 7: one use, two minutes, and the number on both screens | the owner who presses without reading the number |
+| Guessing the typed code | item 7: 40 bits, 5 tries, 2 minutes | somebody in the network can kill a code, and he makes another |
+| A page on the internet that calls the address from the phone's browser | items 4 and 6: `Origin`, `SameSite=Strict`, no CORS | nothing |
+| Another program or user of the computer calls the second port | item 6: it has no device's cookie. It is as close as it is to the first port today | a program of his own user can read his browser's cookies, as today |
+| A stolen phone, unlocked | item 11, and item 9: no door, no setting, no key | it reads and changes tasks until he presses Tirar |
+| Someone takes over his Tailscale account | item 4: they reach the pairing page | they could serve another page at that address. Its name is right and its certificate is good, so a cookie would go to it; it is worth nothing at the computer, and Tirar todos ends it |
+| Funnel is turned on by hand | item 14 | up to a minute, in which the internet meets the pairing page |
+| The phone holds the threads with slow requests | item 13 | an authorised phone can still be slow for him |
+
+**What this design does not solve.** The computer has to be on, awake and signed in. Brain cannot wake it, and does not keep it awake by itself.
+
+## Consequences
+
+- N-14 is met with no server mode: both ports are on `127.0.0.1`, and with the extension off nothing is reachable.
+- One more thing has to be asked of each new command: may a phone do it? Silence is no.
+- The number of voices goes from six to seven, so every table that lists them is touched once, in P8-15.
+- No machine of the build has a Tailscale we may touch. The suite uses a fake program; the real one is proven by the owner (P8-19).

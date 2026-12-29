@@ -65,6 +65,7 @@ reasons for the rebuild were these:
 | presence | who is on the other end of a request: the owner, an agent in an interactive session, or nobody (Auto-sync) |
 | Auto-sync | the unattended routine (Brain 2 called it "noturno") |
 | team hub | a separate team product; a Brain client for it is outside Brain 3's plan (N-11; section I of the decisions) |
+| device ("aparelho") | a phone the owner authorised, once, at the computer (N-14); planned, P8-13 to P8-18 |
 | harness | a coding agent wired to Brain (CLI, MCP, recall hook) |
 | extension ("extensão") | a feature outside the Core: official (in this repository), declarative (from the catalog or the user's agent) or native local (developer mode); see [spec/11](../spec/11-extensions.md) |
 | Core | what every extension depends on: the trust boundary, the shared data and the daily loop (N-01) |

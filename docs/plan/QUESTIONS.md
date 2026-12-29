@@ -64,6 +64,7 @@ Q-129 came up building the copies in Fontes (P6-06e), is the owner's, and blocks
 Q-131 came up building the closing of the folders (P6-06f), is the owner's, and blocks no row: it decides what Brain does with a dropped folder that holds things Brain did not make.
 
 Q-132 came up building the install from a Git address (P7-06b), is the owner's, and blocks no row: it decides from which sites that address may be.
+Q-144 came up planning the phone (N-14), is the owner's, and blocks no row but the list in P8-15: it decides what a phone may do.
 On 2026-12-28 the owner was also shown what these built, to say only what he wanted changed, and he changed nothing: Q-44, Q-47,
 Q-48, Q-52, Q-59, Q-62, Q-65, Q-66, Q-73, Q-74, Q-75, Q-78, Q-91, Q-93, Q-99, Q-103, Q-105, Q-110, Q-113, Q-115 and Q-121.
 Each says so in its entry, and stands as built. The ones he was not shown (Q-33, Q-42, Q-43, Q-45, Q-46, Q-49 to Q-51, Q-53 to Q-58, Q-60,
@@ -719,6 +720,9 @@ says who uses it.
 **Answer:** A, on 2026-12-11 (Q-23). The app is for the desktop, and the narrow layout serves small windows. Phone
 access is outside the plan.
 
+*(Changed by the owner on 2026-12-29, N-14: the phone is in the plan for 3.0, through his own Tailscale network, as an official extension. It
+is close to C, with the vendor kept out of the Core, and B-01 stands: Brain still listens on this machine only.)*
+
 ### Q-23 Nothing deferred: what happens to the "later" items? (2026-12-11)
 
 The owner ruled that Brain 3 ships complete: a later version only adds, and never changes what shipped. He also asked
@@ -733,7 +737,7 @@ a team hub phase with no API to build on.
 | Local decider | built now: MLX on a Mac with Apple Silicon, a hosted decider on every other system (P5-08) |
 | Media transcription | the owner's agent transcribes with its own tools; Brain receives the text (G-11) |
 | Other memory providers | the Core ships the contract, `hindsight` and the mode `none`; other providers are community extensions, outside the plan |
-| Phone access | outside the plan (Q-22) |
+| Phone access | outside the plan (Q-22) *(in the plan since 2026-12-29, N-14)* |
 
 Recorded as N-11 (rewritten) and N-13. The phases are renumbered in the order of execution: the extension platform
 folds into Phases 1 to 4 and 8, the store and catalog become Phase 7, install Phase 8, import and switch Phase 9, and
@@ -1567,3 +1571,20 @@ write learns your connection's address and which repository you asked for.
 
 **Recommendation: A**, since the site is not what makes an extension safe: Brain judges the files the same way, and they run no program. **Default until the owner answers: A, built in P7-06b.** If B or C: a
 short list in `Outbound::Policy`. If D: the field takes only a folder.
+
+### Q-144 What may your phone do in Brain? (2026-12-29)
+
+You decided that your phone reaches Brain, once you authorise it at the computer (N-14). What is open is what it may do there. A phone goes
+in a pocket, is lent, and gets lost. Until you take its access away, whoever unlocks it does whatever Brain lets a phone do.
+
+In every option the phone reads your pages, History says what was done from it, and some things stay at the computer always: authorising
+another phone, the keys, the backup, extensions, and removing Brain.
+
+| Option | Trade-off |
+|---|---|
+| **A** It reads, creates and finishes: new tasks and notes, a task's date, done, reopened, and answers to your agent's questions. Sending or publishing outside, changing the plan and changing settings say "Faça no computador" | the day is taken care of away from the desk; a lost phone can touch tasks, each with Desfazer, and nothing leaves Brain. A document that waits for your yes waits until you are back ← **recommended** |
+| **B** It only reads | the least a lost phone can do; a task you remember in the street has to wait, or goes somewhere else |
+| **C** All you do at the computer, but for that list. Sending outside asks for the phone's own lock (face, finger or code) each time | nothing waits for you; what goes out does not come back, read on a small screen, and it is more to build |
+
+**Recommendation: A.** What goes wrong in it comes back with one press. **Default until the owner answers: A, built in P8-15.** If B: the list is empty and the phone's
+pages have no buttons that write. If C: a task of its own, before P8-18, for the phone's lock; the list grows.

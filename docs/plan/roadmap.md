@@ -3,7 +3,8 @@
 There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one row of the work list
 ([`ROADMAP-TASKS.md`](ROADMAP-TASKS.md), A-14 as amended on 2026-12-19) and one card in the owner's tracker
 ([`jira-cards.md`](jira-cards.md)). Tasks ship batched by scope, one PR per scope and one commit per
-task (A-14), and every PR title starts with its task IDs. The plan has **124 tasks** in 11 phases.
+task (A-14), and every PR title starts with its task IDs. The plan has **133 tasks** in 11 phases (a task built in
+parts counts once).
 
 **The phase number is the order of execution** (N-13). A task depends only on tasks of its own phase or of an earlier
 one, and a static test enforces it. Brain 3 ships complete: nothing is deferred to a later version, and nothing in the
@@ -24,12 +25,12 @@ screen in Phase 3, its agent and service points and the extension matrix in Phas
 | [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app; the decider | "memória pronta" with no terminal; eval green | 11 | 4 |
 | [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers (feedback dropped by P-07) | every door works on fakes and in a manual run; the privacy suite is complete | 8 | 5, P0-07 |
 | [7 Declarative extensions, kit, store and catalog](phases/phase-7-store-and-catalog.md) | anyone extends Brain with their agent, with no approval step | the P7-07 end to end on the three platforms | 7 | 6 |
-| [8 Install and operations](phases/phase-8-install.md) | one-command install, the installable app, wizard, updates, developer mode, Health | user 2's acceptance run | 12 | 7 |
+| [8 Install and operations](phases/phase-8-install.md) | one-command install, the installable app, wizard, updates, developer mode, Health, the owner's phone (N-14) | user 2's acceptance run | 19 | 7 |
 | [9 Import and switch](phases/phase-9-import-switch.md) | user 1 on Brain 3, with a way back | the owner switched | 5 | 8 |
 | [10 Close](phases/phase-10-close.md) | hardening, accessibility, guide, scale, retirement | `docs/reports/3.0.md` | 6 | 9 |
 
-Outside the plan (N-11): the team hub client, other memory providers and phone access. Each may come later as a new
-extension that only adds.
+Outside the plan (N-11): the team hub client and other memory providers. Each may come later as a new extension that only
+adds. Phone access is in the plan since 2026-12-29 (N-14, P8-13 to P8-19).
 
 ## Order of work
 
@@ -67,6 +68,7 @@ continues with the tasks that do not wait for him meanwhile.
 | When the platform passes its acceptance | turns Bugbot off; adds the tailnet's name to the private term list and uploads it again; registers the GitHub App "Brain" early (Q-02) for the issue intake; moves any platform service off ports 3000–3002; answers Q-09 (how the preview signs in; the preview itself needs no `go`, ADR-0009 §7) | P0-09 |
 | End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-21 |
 | Phase 8 | installs on the second, clean machine as a newcomer (user 2) | P8-09 |
+| Phase 8 | picks the version of `celular` in the prototype and answers Q-144 (what a phone may do); later, uses his own phone | P8-16, P8-19 |
 | Phase 9 | imports his real instance, uses it, and switches (user 1) | P9-04 |
 | Phases 3 and 7 | picks the letter for the Extensões screens | P3-14, P7-06 |
 | Phase 7 | nothing: on 2026-12-28 he told the build driver to create `BVLCQ/brain-extensions` (public) and its merge workflow (N-04) | P7-05 |
@@ -111,4 +113,5 @@ continues with the tasks that do not wait for him meanwhile.
 | Brain 2 keeps changing | A-04 freezes Brain 2 to fixes; P0-03 pins the oracle commit; any Brain 2 fix after the pin is recorded in `docs/reference/v2/12-v2-defects-and-fixes.md` with its Brain 3 task |
 | The declarative runtime grows into a poor programming language (the inner-platform effect) | built only to what its first users need (`reports`, then the agent-built extension of P7-07); algorithms stay in official native code (ADR-0010) |
 | Shipping the store and the catalog before the switch delays it (N-08) | the extension core is built in Phase 1 and each point with its subsystem; the importer and `import:check` run in Phase 1, so only the switch waits |
+| The phone opens a way in that somebody else uses (N-14) | a door of its own on loopback, closed unless the extension is on; each phone authorised at the computer; a list of what it may do; Funnel refused; a test for each attack ADR-0035 names |
 | The extension API churns while official extensions are built on it | contract snapshots of `exports` and of the API surface; the matrix runs dependents' suites on every change |

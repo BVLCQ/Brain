@@ -4,7 +4,7 @@
 satisfied, with a way back. Spec: [`../../spec/09-import-from-v2.md`](../../spec/09-import-from-v2.md).
 
 **The importer is the official `brain2_import` extension** (N-02), and it turns on the extensions that hold imported
-data. **The switch waits for the whole of 3.0** (N-08): P9-03 needs Phase 7.
+data. **The switch waits for the whole of 3.0** (N-08): P9-03 needs Phase 7, and the phone's tasks (N-14, P8-13 to P8-18).
 
 **Exit:** the owner runs on Brain 3 every day. His Brain 2 folder is untouched and can be started again.
 
@@ -15,6 +15,6 @@ data. **The switch waits for the whole of 3.0** (N-08): P9-03 needs Phase 7.
 | P9-01c | Import in the app: into a Brain that has records, and the import again | the imported Brain is built beside, takes this one's place through the restore's engine after a copy, and this one is kept, with "Voltar para a anterior"; so an import again replaces the imported database | the switch is killed at each step and one whole Brain is always there; nothing of today's is lost | C-07, C-08 | P9-01b, P6-05c |
 | P9-01d | Import in the app: Brain 2's own numbers | each goal's progress and health as Brain 2 works them out, beside Brain's (Q-111, A: its program run on a temporary copy, `python3 -I -B`, explicit cwd; the owner's yes is given, and the copy is deleted once the import matches) | equal numbers are said equal and different ones are marked; with no Python the report says so | C-07 | P9-01b |
 | P9-02 | Settings and secrets | settings mapped (owner, shifts from work hours, sources from `watch.toml`, memory setup, doors; one-pagers keep their links and named ranges, and older layouts are offered the `upgrade`, never a rewrite); secrets: **names listed, never values**; the owner re-enters them, or clicks once to import them encrypted ([checklist](../checklists/P9-02.md); offering the one-pagers' `upgrade` is P6-06's) | tests: values never shown or logged; mapping cases | B-12, M-05 | P9-01b |
-| P9-03 | The switch and the way back | one confirmed live job: back up; stop Brain 2's units and bridge (kept aside); re-register agents (`brain3` → `brain`); rename the app; rebuild memory (with the cost preview in full mode); history event. "Voltar para o Brain 2" restores the units and registrations | tests with a fake Brain 2 install; a rollback drill on the demo | B-10, C-07, H-02, N-08 | P9-02, P7-07 |
+| P9-03 | The switch and the way back | one confirmed live job: back up; stop Brain 2's units and bridge (kept aside); re-register agents (`brain3` → `brain`); rename the app; rebuild memory (with the cost preview in full mode); history event. "Voltar para o Brain 2" restores the units and registrations | tests with a fake Brain 2 install; a rollback drill on the demo | B-10, C-07, H-02, N-08, N-14 | P9-02, P7-07, P8-13, P8-14, P8-15, P8-16, P8-17, P8-18 |
 | P9-04 | **OWNER**: user 1 | the owner imports his real instance on his main machine, reads the check report, uses Brain 3 daily while Brain 2 stays untouched, then switches. Only counts and pass or fail go into the repository | the owner switched, or listed what blocks him | A-06 | P9-03 |
 | P9-05 | Report | `docs/reports/phase-9.md` | merged | — | P9-04 |
