@@ -23,12 +23,15 @@ class Configurations::Privacy
   def stayed = calls("local").values.sum
 
   def outside
-    @outside ||= grouped(@reach.outside, "remote") + doors.map { door_place(it) } + folders.select(&:first).map(&:last)
+    @outside ||= grouped(@reach.outside, "remote") + doors.map { door_place(it) } + folders_that(:synced)
   end
+
+  # The folders nobody can tell of: on neither side, and said before both.
+  def unsure = folders_that(:unknown)
 
   # What answers on this machine is said once, whatever it is for.
   def here
-    @here ||= [ (computer_place if @reach.here.any?), *folders.reject(&:first).map(&:last) ].compact
+    @here ||= [ (computer_place if @reach.here.any?), *folders_that(:own) ].compact
   end
 
   def consents
@@ -86,34 +89,42 @@ class Configurations::Privacy
         count: calls("remote").fetch("door.#{door.door}", 0))
     end
 
-    # Each folder of his that Brain writes to, with the service that takes it out, if Brain knows one: Brain's own exports folder, the
-    # one a goal has of its own, and the copies'.
+    def folders_that(whereabouts) = folders.filter_map { |place, said| said if place == whereabouts }
+
+    # Each folder that Brain writes to for him, with what it knows of where that is (LocalFolder#whereabouts): the exports', the one a
+    # goal has of its own, and the copies'.
     def folders
       @folders ||= [ [ "exports", Export::Folder.at(Export::Defaults.current.folder), nil ], [ "backup", Backup::Folder.current, nil ],
         *Goal.where.not(export_folder: [ nil, "" ]).order(:code).map { [ "goal", Export::Folder.at(it.export_folder), it.code ] } ].map do |key, folder, code|
-        service = folder.synced
-        [ service, Place.new(key: "folder.#{[ key, code ].compact.join(".")}", name: say("places.#{key}.name", code:), goes: say("places.#{key}.goes"),
-          by: service ? say("places.folder.synced", service:) : say("places.folder.#{folder.default? ? "own" : "his"}"),
+        whereabouts = folder.whereabouts
+        [ whereabouts, Place.new(key: "folder.#{[ key, code ].compact.join(".")}", name: say("places.#{key}.name", code:), goes: say("places.#{key}.goes"),
+          by: whereabouts == :synced ? say("places.folder.synced", service: folder.synced) : say("places.folder.#{folder.default? ? "own" : "his"}"),
           folder: (folder.path.basename.to_s.scrub unless folder.default?)) ]
       end
     end
 
+    # Those of the doors that are listed, and those kept by an extension that is off, which hold again with it (O-07). Its door is not on
+    # Portas; and of one whose code is not loaded, a native that is off or one that is gone, nobody here knows the door's name.
     def door_consents
-      on = DoorSetting.listed.select { it.enabled && it.consented? && it.persisted? }
-      given = Event.where(action: "door_setting_enabled", eventable_type: "DoorSetting", eventable_id: on.map(&:id)).group(:eventable_id).maximum(:created_at)
-      on.map { Consent.new(what: it.title, how: say("consents.door"), at: given[it.id], page: [ :doors, it.door ], theirs: false) }
+      listed = DoorSetting.listed.map(&:door)
+      given = DoorSetting.where(enabled: true).order(:door).select { listed.include?(it.door) || it.extension ? it.consented? : it.declaration_fingerprint.present? && it.declaration_fingerprint != DoorSetting::LEFT_BEHIND }
+      dates = Event.where(action: "door_setting_enabled", eventable: given).group(:eventable_id).maximum(:created_at)
+      given.map do |door|
+        on = listed.include?(door.door)
+        Consent.new(what: door.title.upcase_first, how: how("door", on:, off: door.extension ? "off" : "away"), at: dates[door.id], page: [ on ? :doors : :extensions, door.door ], theirs: false)
+      end
     end
 
     def memory_consents
       @setup.consents.compact_blank.map do |slot, at|
-        Consent.new(what: say("purposes.memory.#{slot}").upcase_first, how: say("consents.#{slot == "decider" ? "typed" : "memory"}"), at: Time.zone.parse(at.to_s), page: [ :memory ], theirs: false)
+        Consent.new(what: say("purposes.memory.#{slot}").upcase_first, how: how(slot == "decider" ? "typed" : "memory", on: Memory.extension), at: moment(at), page: [ :memory ], theirs: false)
       end
     end
 
     def network_consents
-      networks.select { it.state.in?(%w[ allowed kept ]) }.map do |network|
-        at = Event.where(action: Extension::Network::YES, eventable_type: "Extension", eventable_id: Extension.find_by(name: network.name)&.id).maximum(:created_at)
-        Consent.new(what: network.title, how: say("consents.network"), at:, page: [ :network, network.name ], theirs: !network.official)
+      Extension.order(:name).select { it.network_state.in?(%w[ allowed kept ]) }.map do |extension|
+        at = Event.where(action: Extension::Network::YES, eventable: extension).maximum(:created_at)
+        Consent.new(what: Extension::Natives.title_of(extension.name), how: how("network", on: extension.enabled), at:, page: [ :network, extension.name ], theirs: extension.kind != "official")
       end
     end
 
@@ -122,6 +133,15 @@ class Configurations::Privacy
         yes = Doors::Folder::StandingYes.of(door) if door.persisted? && door.one_yes?
         Consent.new(what: door.title, how: say("consents.standing"), at: yes.approval.created_at, page: [ :door, door.door ], theirs: false) if yes&.in_force?
       end
+    end
+
+    def how(key, on:, off: "off") = [ say("consents.#{key}"), (say("consents.#{off}") unless on) ].compact.join(" · ")
+
+    # When a consent of memory's was given, or nil: a restored or hand-made setup may hold anything.
+    def moment(text)
+      Time.zone.parse(text.to_s)
+    rescue ArgumentError
+      nil
     end
 
     def say(key, **) = I18n.t(key, scope: "configurations.privacy.show", **)

@@ -386,3 +386,10 @@ The owner answered Q-40 with D, so P6-05d leaves the plan and no copy carries a 
 - item 19: its fallback, signed copies, has no key to wait for. It would need one of its own.
 
 The row P6-05d of today is another: letting the kept Brain go (item 29).
+
+## Amendment (2026-12-29, P6-08): where a folder stands is read once
+
+Item 12 stands. What Brain sees of a folder is one of three, read in one place (`LocalFolder#whereabouts`) and said alike by the backup's
+form and consent, Portas and Privacidade: it goes, by the service its address names; it is Brain's own folder and stays, while the data
+folder is where an install puts it; and of any other, Brain cannot tell. The words for the last one name a network folder too. The consent
+to the weekly copy binds what it did, so nobody is asked again.

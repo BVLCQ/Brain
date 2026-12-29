@@ -106,6 +106,34 @@ class Backup::FolderTest < ActiveSupport::TestCase
     end
   end
 
+  # The one reading Privacidade, Portas and the backup's consent say (ADR-0025 item 12).
+  test "says that a folder stays only of Brain's own, where Brain keeps its data, and of one it does not know that nobody can tell" do
+    [ Backup::Folder, Export::Folder ].each do |kind|
+      [ File.join(Dir.home, "Documents"), File.join(Dir.home, "Desktop/Brain"), File.join(Dir.home, "Sync"), "/Volumes/nas/Brain" ].each do |path|
+        assert_equal :unknown, kind.new(path).whereabouts, "#{kind} #{path}"
+      end
+      assert_equal :synced, kind.new("/casa/Google Drive/Brain").whereabouts
+      assert_equal :own, kind.default.whereabouts
+
+      Health::Checks.machine.data_dir_usual = false
+      assert_equal :unknown, kind.default.whereabouts, "#{kind}: his data folder is somewhere he chose"
+      Health::Checks.machine.data_dir_usual = true
+      before, Health::Checks.machine.data_dir = Health::Checks.machine.data_dir, @workspace.join("Dropbox/dados").tap(&:mkpath)
+      assert_equal :synced, kind.default.whereabouts, "#{kind}: his data folder is in a synced one"
+      Health::Checks.machine.data_dir = before
+    end
+  end
+
+  test "is told by the consent in the same words, for each folder the copies may go to" do
+    says = ->(folder) { Backup::Consent.new(settings: Backup::Settings.new({ "folder" => folder })).lines.map(&:plain) }
+    unknown = I18n.t("backups.consent.unrecognized")
+
+    [ File.join(Dir.home, "Documents"), "/Volumes/nas/Brain" ].each { assert_includes says.(it), unknown, it }
+    assert_includes says.("/casa/Google Drive/Brain").join, "essa pasta é do Google Drive"
+    assert_includes says.(nil), I18n.t("backups.consent.own")
+    assert_not_includes says.(nil), unknown
+  end
+
   test "says how much room the disk has, and nothing for a folder that is gone" do
     assert_operator folder.free_bytes, :>, 1.megabyte
     assert_nil Backup::Folder.new(@workspace.join("nada")).free_bytes

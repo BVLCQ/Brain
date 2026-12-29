@@ -13,14 +13,6 @@ module Extension::Catalog::Source
   class << self
     def url = ENV["BRAIN_CATALOG_URL"].presence || DEFAULT_URL
 
-    # The one place its purpose may reach (Outbound::Policy): the catalog's own host and port, on this machine too.
-    def at?(uri)
-      home = URI(url)
-      [ home.hostname.to_s.downcase, home.port ] == [ uri.hostname.to_s.downcase, uri.port ]
-    rescue URI::InvalidURIError
-      false
-    end
-
     # The file's text, whole, or Extension::Catalog::Unreadable: an answer cut short would be a shorter list that reads well, and
     # Net::HTTP says nothing of one.
     def fetch(path, limit:)

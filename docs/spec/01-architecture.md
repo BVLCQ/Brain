@@ -225,13 +225,16 @@ and the usage fold do:
   every test starts from that rule again. With every door off and memory `none`, no purpose reaches a remote host.
 - The **Privacidade** screen shows the policy and the register in plain words (P6-08, the pick B of `cfg-privacidade`):
   - *Fica nesta máquina* and *Sai da máquina* list each destination with what goes, who opened it, its hosts and how many calls went in 30
-    days. Brain's own calls are read from the policy by `Outbound::Reach`, which asks `refusal_for` about each host the settings name, so an
-    allowed destination that is not on the page, or the reverse, turns `test/privacy/destinations_test.rb` red, in each memory mode, door
-    state and extension state. A door the agent carries is listed while it is open, by the services its tools reach and with no host; a folder
-    his exports or copies go to is on the side its service puts it, when Brain knows the service.
+    days. Brain's own calls are read from the policy by `Outbound::Reach`, which asks `refusal_for` about each host the settings name. The
+    policy lets a purpose of the Core's reach only those same addresses (`addresses_of`) and names no host itself, so the page and it cannot
+    part (`test/models/outbound/policy_test.rb`; the one exception is the address he types himself in the store, said as such). For the hosts
+    Brain knows, `test/privacy/destinations_test.rb` compares the two in each memory mode, door state and extension state. A door the agent carries is listed while it is open, by the services its tools reach and with no host; a folder
+    his exports or copies go to is on the side its service puts it, when Brain knows the service, and is said to stay only when it is Brain's
+    own, where an install puts it. Any other is on neither side: *Não dá para saber se sai*, before both (ADR-0025 item 12).
   - One card says what goes without passing by Brain, and so by no register: the memory server (P-18), what the owner's coding agent sends to
     its own provider and its connector, `git fetch`, and the programs the memory uses.
-  - The yeses he gave (doors, memory providers, extensions' hosts, the one that stays) and the extensions with a network of their own are
+  - The yeses he gave (doors, memory providers, extensions' hosts, the one that stays), those kept by an extension that is off
+    said so, and the extensions with a network of their own are
     listed with the way to the one page that edits each.
 
 ## 8. Security (local)

@@ -130,6 +130,16 @@ class LocalFolder
     known || to_s.scrub[CLOUD_STORAGE, 1]&.split("-")&.first
   end
 
+  # What Brain knows of where the files written here end up: the one reading that Privacidade, Portas and the backup's consent
+  # say (ADR-0025 item 12). `:synced`, by its address; `:own`, Brain's folder in the data folder, while that is where an install puts
+  # it; and `:unknown` of any other, since Mesa and Documentos may go to a cloud, and a network folder is another computer's.
+  def whereabouts
+    if synced then :synced
+    elsif default? && Health::Checks.machine.data_dir_usual? then :own
+    else :unknown
+    end
+  end
+
   private
     def refuse(reason) = raise(self.class.refused(reason))
 

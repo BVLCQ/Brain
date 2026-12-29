@@ -2,13 +2,14 @@
 # instead of the machine, so no test reads this computer's disk, zone or login service. Every value starts in order;
 # a test sets the one it breaks.
 class FakeHealthMachine
-  attr_accessor :data_dir, :data_folder, :installed, :mode, :writable, :free_bytes, :zone_source, :zone_name, :service,
+  attr_accessor :data_dir, :data_folder, :data_dir_usual, :installed, :mode, :writable, :free_bytes, :zone_source, :zone_name, :service,
     :service_enables, :log_file, :install_status_file, :login_start, :system_name, :quick_checks, :search_damaged, :search_standing
   attr_reader :reindexed, :enabled, :copies, :order
 
   def initialize(data_dir: Pathname(Dir.mktmpdir("brain-health-")))
     @data_dir = data_dir
     @data_folder = true
+    @data_dir_usual = true
     @installed = false
     @mode = 0o700
     @writable = true
@@ -35,6 +36,7 @@ class FakeHealthMachine
   def databases = quick_checks.keys.to_h { [ it, data_dir.join("storage/#{it}.sqlite3") ] }
   def data_folder? = data_folder
   def installed? = installed
+  def data_dir_usual? = data_dir_usual
   def storage_location = Brain::StorageLocation.new(data_dir)
   def data_dir_mode = mode
   def data_dir_writable? = writable

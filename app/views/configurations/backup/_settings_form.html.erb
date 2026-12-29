@@ -3,13 +3,15 @@
 <%= form_with url: settings_backup_path, method: :patch, scope: :backup, class: "grid grid-cols-1 gap-3 md:grid-cols-3", data: { backup_form: true } do |form| %>
   <label class="flex flex-col gap-1 md:col-span-3">
     <span class="text-sm"><%= t(".folder") %></span>
-    <%= form.text_field :folder, value: value.(:folder, folder), maxlength: Backup::Folder::MAX_LENGTH, autocomplete: "off", spellcheck: false,
+    <%= form.text_field :folder, value: value.(:folder, folder), autocomplete: "off", spellcheck: false,
       class: class_names("input w-full font-mono text-sm", "input-error": refusal), aria: { describedby: "backup-folder-note", invalid: (true if refusal) } %>
   </label>
   <div id="backup-folder-note" class="flex flex-col gap-1 text-xs text-muted md:col-span-3">
     <% if refusal %><p role="alert" class="text-sm text-error" data-backup-refusal data-live-until-asked><%= refusal %></p><% end %>
     <% if (service = folder.synced) %>
       <p data-backup-synced><%= t(".synced", service:) %></p>
+    <% elsif folder.whereabouts == :own %>
+      <p data-backup-own><%= t("backups.consent.own") %></p>
     <% else %>
       <p data-backup-unrecognized><%= t("backups.consent.unrecognized") %></p>
       <p><%= t(".drive_tip") %></p>

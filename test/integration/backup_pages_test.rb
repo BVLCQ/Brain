@@ -154,6 +154,23 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-backup-synced]", text: /é do Google Drive.*sua conta lá/
   end
 
+  test "says beside the field what it knows of the folder, in the consent's words, and refuses a paste too long whole" do
+    sign_in_as_owner
+    get settings_backup_path
+    assert_select "[data-backup-own]", text: I18n.t("backups.consent.own")
+    assert_select "[data-backup-unrecognized]", count: 0
+    assert_select "input[name='backup[folder]']:not([maxlength])"
+
+    choose folder
+    get settings_backup_path
+    assert_select "[data-backup-unrecognized]", text: I18n.t("backups.consent.unrecognized")
+    assert_select "[data-backup-own]", count: 0
+
+    patch settings_backup_path, params: { backup: { folder: "/#{"a" * LocalFolder::MAX_LENGTH}", weekday: 7, time: "03:00", keep: 8 } }
+    assert_response :unprocessable_content
+    assert_select "[data-backup-refusal]", text: /longo demais/
+  end
+
   test "says what stands with none, with one, and after one that stopped" do
     assert_equal %w[ ok off ], standing_on_health
     assert_equal "falta", overview_line.level

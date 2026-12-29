@@ -53,6 +53,22 @@
     },
     {
       "fill": "#exports_folder_path",
+      "value": "/tmp/brain-evidencia/Contadora"
+    },
+    {
+      "click": "[data-command=export-folder]"
+    },
+    {
+      "wait_for": "[data-export-unknown]"
+    },
+    {
+      "expect_text": "não dá para saber"
+    },
+    {
+      "screenshot": "P6-08-pasta-desconhecida"
+    },
+    {
+      "fill": "#exports_folder_path",
       "value": "/tmp/brain-evidencia/Google Drive/Exportações"
     },
     {
@@ -74,6 +90,12 @@
       "wait_for": "[data-privacy-side=outside]"
     },
     {
+      "wait_for": "[data-privacy-side=unsure] [data-place='folder.backup']"
+    },
+    {
+      "expect_text": "a extensão está desligada"
+    },
+    {
       "expect_text": "Quem leva é o Google Drive"
     },
     {
@@ -81,6 +103,21 @@
     },
     {
       "screenshot": "P6-08-privacidade"
+    },
+    {
+      "goto": "/configuracoes/backup"
+    },
+    {
+      "click": "summary[aria-keyshortcuts=o]"
+    },
+    {
+      "wait_for": "[data-backup-unrecognized]"
+    },
+    {
+      "click": "form[data-backup-form] input[type=time]"
+    },
+    {
+      "screenshot": "P6-08-backup"
     },
     {
       "goto": "/configuracoes/portas?porta=exports"

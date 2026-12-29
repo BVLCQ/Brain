@@ -113,6 +113,22 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     %w[ api.anthropic.com forno-demo.com ].each { assert_equal :purpose_off, refusal.(it), it }
   end
 
+  # Privacidade draws `addresses_of` (Outbound::Reach), so a host let through by any other rule would be on no page.
+  test "lets a purpose reach only the addresses the page reads, and names none of its own" do
+    MemorySetup.create!(mode: "full", consents: MemorySetup::SLOTS.index_with { CONSENT })
+    only = policy.tap { |it| it.define_singleton_method(:addresses_of) { |_| [ URI("https://so-aqui.forno-demo.com/") ] } }
+    asks = ->(purpose, host) { Current.set(presence: "owner", via: "ui") { only.refusal_for(purpose, Outbound::Destination.new(URI("https://#{host}/"))) } }
+
+    (Outbound::PURPOSES - Outbound::Policy::LOCAL_ONLY - [ Outbound::Policy::REPOSITORY ]).each do |purpose|
+      assert_nil asks.(purpose, "so-aqui.forno-demo.com"), purpose
+      %w[ api.github.com api.openai.com raw.githubusercontent.com get.docker.com ].each { |host| assert_equal :purpose_off, asks.(purpose, host), "#{purpose} #{host}" }
+    end
+
+    code = Rails.root.join("app/models/outbound/policy.rb").read.gsub(/^\s*#.*$/, "")
+    words = code.scan(/"([^"]*)"|%w\[([^\]]*)\]/).flat_map { it.compact.first.split }.grep(/\w\.\w/)
+    assert_empty words - Outbound::PURPOSES, "a host written in the policy"
+  end
+
   # P-07: the feedback door is gone, and a row of it that somebody made by hand opens nothing.
   test "knows no purpose of the dropped feedback door" do
     DoorSetting.new(door: "feedback", enabled: true).save!(validate: false)

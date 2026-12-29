@@ -196,6 +196,22 @@ class Health::MachineTest < ActiveSupport::TestCase
     ENV["TZ"] = zone
   end
 
+  # The one place that lets a page say that a folder of Brain's stays here (LocalFolder#whereabouts).
+  test "knows the data folder an install makes, and no other, not even by a shortcut that stands there" do
+    home = Pathname(File.realpath(@data_dir)).join("casa")
+    usual, moved = %w[ .local/share/brain Library/Application\ Support/Brain ].map { |it| home.join(it).tap(&:mkpath) }, home.join("Documents/brain").tap(&:mkpath)
+    @machine.define_singleton_method(:installed?) { true }
+
+    usual.each { |dir| with_data_dir(dir) { assert @machine.data_dir_usual?(home:), dir.to_s } }
+    with_data_dir(moved) { assert_not @machine.data_dir_usual?(home:) }
+    usual.first.rmdir && usual.first.make_symlink(moved)
+    with_data_dir(usual.first) { assert_not @machine.data_dir_usual?(home:), "a shortcut to another place" }
+    with_data_dir(home.join("nada")) { assert_not @machine.data_dir_usual?(home:), "one that is not there" }
+
+    @machine.define_singleton_method(:installed?) { false }
+    with_data_dir(moved) { assert @machine.data_dir_usual?(home:), "a checkout's or the demo's is not his data" }
+  end
+
   private
     # An installed Brain over a fake computer.
     def installed(fake)

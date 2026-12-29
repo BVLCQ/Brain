@@ -12,6 +12,7 @@
   <p class="text-xs text-muted" data-privacy-stayed><%= t(".stayed", count: @page.stayed) %></p>
 </div>
 
+<% if @page.unsure.any? %><%= render "configurations/privacy/side", side: "unsure", places: @page.unsure %><% end %>
 <div class="grid items-start gap-4 lg:grid-cols-2">
   <%= render "configurations/privacy/side", side: "here", places: @page.here %>
   <%= render "configurations/privacy/side", side: "outside", places: @page.outside %>

@@ -48,6 +48,9 @@ class Outbound::Policy
 
   CATALOG, PACKAGE, REPOSITORY = "extensions.catalog", "extensions.package", "extensions.repository"
 
+  # Purposes let through by the port too, and not by the host alone.
+  PORT_TOO = [ CATALOG, PACKAGE ].freeze
+
   # Purposes that only ever reach this machine.
   LOCAL_ONLY = %w[ memory.server ].freeze
 
@@ -101,7 +104,7 @@ class Outbound::Policy
     when *UPDATES then [ URI(Update::Source.url), *https(hosts_of(purpose)) ]
     else https(hosts_of(purpose))
     end
-  rescue URI::InvalidURIError
+  rescue URI::Error
     []
   end
 
@@ -136,13 +139,13 @@ class Outbound::Policy
       MemorySetup::SLOT_MODES[slot].include?(memory_setup.mode) && memory_setup.consents[slot].present?
     end
 
-    # A memory slot's calls go only to the provider the owner chose for it: the consent names it.
+    # A purpose goes only to `addresses_of`, which is what Privacidade draws, so no host is let through here that is not on that page; a
+    # memory slot's is the provider he chose for it. The one address nobody can list is the one he types himself.
     def chosen_host?(purpose, destination)
-      case purpose
-      when CATALOG then Extension::Catalog::Source.at?(destination.uri)
-      when REPOSITORY then Brain::Extensions::Manifest::HOST.match?(destination.host) && destination.uri.port == URI::HTTPS.default_port
-      when PACKAGE then hosts_of(purpose).include?(destination.host) && destination.uri.port == URI::HTTPS.default_port
-      else hosts_of(purpose).include?(destination.host)
+      if purpose == REPOSITORY
+        Brain::Extensions::Manifest::HOST.match?(destination.host) && destination.uri.port == URI::HTTPS.default_port
+      else
+        addresses_of(purpose).any? { it.hostname.to_s.downcase == destination.host && (PORT_TOO.exclude?(purpose) || it.port == destination.uri.port) }
       end
     end
 

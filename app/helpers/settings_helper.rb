@@ -69,6 +69,7 @@ module SettingsHelper
 
     case kind
     when :memory then settings_memory_path
+    when :extensions then settings_extensions_path
     when :network then settings_extension_network_path(name)
     when :door then DoorSetting.page(name)&.path || settings_doors_path(porta: name)
     else settings_doors_path(porta: name)

@@ -1,8 +1,10 @@
-<%# One side of Privacidade's two: what stays on this machine (`here`) or what goes (`outside`). `data-purposes` and `data-hosts` are the
+<%# One side of Privacidade's two: what stays on this machine (`here`) or what goes (`outside`); and, on
+    neither, the folders nobody can tell of (`unsure`). `data-purposes` and `data-hosts` are the
     policy's own words, which the privacy suite reads against the policy; beside them, each host is said on the page. %>
 <section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-<%= side %>" data-privacy-side="<%= side %>">
   <div class="card-body gap-3">
     <h2 id="privacy-<%= side %>" class="text-lg font-semibold"><%= t("configurations.privacy.show.sides.#{side}") %></h2>
+    <% if side == "unsure" %><p class="text-sm"><%= t("configurations.privacy.show.unsure") %></p><% end %>
     <% if places.any? %>
       <ul class="flex flex-col">
         <% places.each do |place| %>
@@ -10,7 +12,7 @@
               data-purposes="<%= place.purposes.join(" ") %>" data-hosts="<%= place.hosts.join(" ") %>">
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="min-w-0 font-medium wrap-anywhere"><%= place.theirs ? theirs(place.name) : place.name %></h3>
-              <span class="<%= class_names("badge badge-sm badge-soft", side == "here" ? "badge-success" : "badge-warning") %>"><%= t("configurations.privacy.show.sides.badge.#{side}") %></span>
+              <span class="<%= class_names("badge badge-sm badge-soft", { "here" => "badge-success", "outside" => "badge-warning", "unsure" => "badge-info" }.fetch(side)) %>"><%= t("configurations.privacy.show.sides.badge.#{side}") %></span>
             </div>
             <p class="text-sm text-muted"><%= place.goes %></p>
             <% if place.folder %><p class="text-xs text-muted wrap-anywhere"><%= t("configurations.privacy.show.places.folder.named") %> <%= theirs(place.folder) %></p><% end %>
@@ -27,5 +29,6 @@
     <% else %>
       <p class="text-sm text-muted"><%= t("configurations.privacy.show.sides.empty.#{side}") %></p>
     <% end %>
+    <% if side == "here" %><p class="border-t border-base-300 pt-3 text-xs text-muted" data-privacy-skills><%= t("configurations.privacy.show.skills") %></p><% end %>
   </div>
 </section>

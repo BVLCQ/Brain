@@ -103,12 +103,14 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
 
   test "Portas lists the Core's doors and those of the extensions that are on, each off until turned on" do
     DoorSetting.create!(door: "exports", enabled: true)
+    acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
     sign_in_as_owner
     get settings_doors_path
 
     assert_select "li[data-door]", count: 2
     assert_select "li[data-door=feedback]", count: 0
-    assert_select "li[data-door=exports] a", text: /ligada/
+    assert_select "li[data-door=backup] a", text: /\bligada/
+    assert_select "li[data-door=exports] a", text: /neste computador/
     assert_select "li[data-door=focus]", count: 0
 
     acting_as(:owner) { extensions(:focus).turn_on }

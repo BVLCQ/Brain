@@ -58,6 +58,14 @@ class GoalExportTest < ActionDispatch::IntegrationTest
     assert_nil goal.reload.export_folder
   end
 
+  test "refuses a paste too long, whole, and never cuts it" do
+    get PAGE
+    assert_select "#goal_export_folder_path:not([maxlength])"
+    patch FOLDER, params: { goal: { export_folder: "/#{"a" * LocalFolder::MAX_LENGTH}" } }
+    assert_response :unprocessable_entity
+    assert_select "#goal-export-folder-refused", text: /longo demais/
+  end
+
   test "names the service of a folder that a cloud keeps" do
     goal.update_columns(export_folder: his("Google Drive").to_s)
     get PAGE

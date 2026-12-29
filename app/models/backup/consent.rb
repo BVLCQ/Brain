@@ -23,7 +23,11 @@ class Backup::Consent
 
   private
     def uploads
-      @folder.synced ? line(:uploads, service: @folder.synced) : line(:unrecognized)
+      case @folder.whereabouts
+      when :synced then line(:uploads, service: @folder.synced)
+      when :own then line(:own)
+      else line(:unrecognized)
+      end
     end
 
     def line(key, **) = Gate::Line.say("backups.consent.#{key}", **)

@@ -11,12 +11,13 @@
       <% @doors.each do |door| %>
         <%# A listed door's extension is on, so a door on without its consent in force is void: never shown as working. %>
         <% void = door.enabled && !door.consented? %>
-        <% local = door.door == "exports" && !door.enabled %>
+        <%# Exportações is no door: what stands beside it is where its folder is, as Privacidade and the backup read it. %>
+        <% place = @exports.whereabouts if door.door == "exports" %>
         <li data-door="<%= door.door %>">
           <%= link_to settings_doors_path(porta: door.door), class: class_names("menu-active": door == @door), aria: { current: ("page" if door == @door) } do %>
-            <span class="<%= class_names("status shrink-0", "status-warning": void, "status-success": (door.enabled && !void) || local, "status-neutral": !door.enabled && !local) %>" aria-hidden="true"></span>
+            <span class="<%= class_names("status shrink-0", "status-warning": void || place.in?(%i[ synced unknown ]), "status-success": place ? place == :own : door.enabled && !void, "status-neutral": !door.enabled && !place) %>" aria-hidden="true"></span>
             <span class="flex-1"><%= door.door == "exports" ? t("configurations.doors.exports.title") : door.title %></span>
-            <span class="text-xs"><%= void ? t(".void") : (door.enabled ? t(".on") : (local ? t("configurations.doors.exports.here") : t(".off"))) %></span>
+            <span class="text-xs"><%= void ? t(".void") : (place ? t(place, scope: "configurations.doors.exports.whereabouts", service: @exports.synced) : (door.enabled ? t(".on") : t(".off"))) %></span>
           <% end %>
         </li>
       <% end %>

@@ -23,6 +23,9 @@ class Health::Machine
   # Seconds the system has to say how much of the disk is free: a network folder that is gone never answers.
   DISK_TIMEOUT = 5
 
+  # Where an install puts the data folder, in his home (Brain::Launcher::Instance).
+  USUAL_DATA_DIRS = [ "Library/Application Support/Brain", ".local/share/brain" ].freeze
+
   # The databases of the current environment, by name: the file each one is.
   def databases
     ActiveRecord::Base.configurations.configs_for(env_name: Rails.env).to_h { [ it.name, Pathname(it.database).expand_path(Rails.root) ] }
@@ -46,6 +49,14 @@ class Health::Machine
 
   def storage_location
     Brain::StorageLocation.new(data_dir)
+  end
+
+  # Whether an installed Brain's data is where the install puts it, and not in a place he chose, or that a shortcut leads to: only of that
+  # one can Brain say that it stays here. A checkout's and the demo's are nobody's data.
+  def data_dir_usual?(home: Dir.home)
+    !installed? || USUAL_DATA_DIRS.include?(data_dir.realpath.relative_path_from(Pathname(home).realpath).to_s)
+  rescue SystemCallError
+    false
   end
 
   # The data folder's permission bits, or nil when it is missing.

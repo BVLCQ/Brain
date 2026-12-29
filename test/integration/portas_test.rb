@@ -102,6 +102,33 @@ class PortasTest < ActionDispatch::IntegrationTest
     assert_select "[data-export-synced]", text: /Google Drive/
   end
 
+  # ADR-0025 item 12, in the list too: green and "neste computador" are Brain's own folder's alone.
+  test "says in the list and beside the folder what it knows of where the exports go" do
+    state = -> { get(PAGE) && css_select("[data-door=exports] a").sole.then { [ it.text.squish, it.css(".status-success").size ] } }
+    assert_equal [ "Exportações neste computador", 1 ], state.call
+
+    { his("Google Drive").to_s => "Exportações sai pelo Google Drive", File.join(Dir.home, "Documents") => "Exportações não dá para saber", "/Volumes/nas" => "Exportações não dá para saber" }.each do |folder, said|
+      Preference.current.tap { it.export_defaults = { "exports" => { "folder" => folder } } }.save!
+      assert_equal [ said, 0 ], state.call, folder
+      assert_select "[data-export-unknown]", { count: said.end_with?("saber") ? 1 : 0, text: /não sabe se algo copia os arquivos para fora/ }, folder
+    end
+
+    acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }
+    assert_equal [ "Exportações não dá para saber", 0 ], state.call, "the switch of before says nothing of the folder"
+
+    Preference.current.tap { it.export_defaults = {} }.save!
+    Health::Checks.machine.data_dir_usual = false
+    assert_equal [ "Exportações não dá para saber", 0 ], state.call
+  end
+
+  test "says that a paste too long is refused, and never cuts it" do
+    get PAGE
+    assert_select "#exports_folder_path:not([maxlength])"
+    patch FOLDER, params: { exports: { export_folder: "/#{"a" * LocalFolder::MAX_LENGTH}" } }
+    assert_response :unprocessable_entity
+    assert_select "#exports-folder-refused", text: /longo demais/
+  end
+
   test "lets no agent name the folder, by any voice" do
     %i[ relay write unattended ].each do |kind|
       patch FOLDER, params: { exports: { export_folder: his.to_s }, quote: "põe nessa pasta" }.to_json, headers: mcp_headers(mcp_token(kind)).merge("Accept" => "application/json")

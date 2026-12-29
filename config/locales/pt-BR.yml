@@ -5698,8 +5698,11 @@ pt-BR:
         see_page: "Abrir a página dela"
       exports:
         title: "Exportações"
-        here: "neste computador"
-        body: "Grava os relatórios e os objetivos que você exporta numa pasta deste computador. Não é uma porta: não precisa ligar nem aprovar."
+        whereabouts:
+          own: "neste computador"
+          synced: "sai pelo %{service}"
+          unknown: "não dá para saber"
+        body: "Grava os relatórios e os objetivos que você exporta na pasta abaixo. Não é uma porta: não precisa ligar nem aprovar."
         folder: "Pasta padrão"
         own: "a pasta de exportações do Brain, junto dos seus dados"
         synced: "Parece uma pasta do %{service}: o que é gravado nela pode sair deste computador."
@@ -5761,12 +5764,16 @@ pt-BR:
         sides:
           here: "Fica nesta máquina"
           outside: "Sai da máquina"
+          unsure: "Não dá para saber se sai"
           badge:
             here: "local"
             outside: "sai"
+            unsure: "não dá para saber"
           empty:
             here: "No exemplo, o Brain não se conecta a nenhum programa."
             outside: "No exemplo, o Brain não se conecta a lugar nenhum."
+        unsure: "O Brain grava aqui e não sabe se algo copia os arquivos para fora. Mesa e Documentos podem ir para o iCloud ou o OneDrive, e uma pasta de rede fica em outro computador."
+        skills: "As pastas de skills dos seus agentes também ficam aqui: quando você conecta um agente, a dele recebe textos do Brain e das extensões, e nenhum dado seu."
         calls:
           zero: "nenhuma chamada em 30 dias"
           one: "1 chamada em 30 dias"
@@ -5823,12 +5830,12 @@ pt-BR:
           folder:
             named: "Pasta:"
             own: "Na pasta de dados do Brain"
-            his: "Numa pasta que você escolheu. O Brain conhece alguns serviços de nuvem, não todos: se um deles copia esta pasta, os arquivos saem"
+            his: "Numa pasta que você escolheu"
             synced: "Quem leva é o %{service}, que copia esta pasta para fora. O Brain não vê esses envios"
         by_others:
           title: "O que sai sem passar pelo Brain"
           lead: "O registro abaixo tem só as chamadas do Brain e o que ele entrega ao seu agente por uma porta. Outros programas desta máquina também se conectam, e o Brain não vê:"
-          memory: "O servidor de memória: no modo completo ele manda os textos sozinho ao provedor que você escolheu, e no modo embed também, se os vetores forem feitos fora."
+          memory: "O servidor de memória: no modo completo ele manda os textos sozinho ao provedor que você escolheu, e no modo embed também, se os vetores ou a reordenação forem feitos fora."
           agents: "O seu agente de código: o que ele lê, no Brain também, vai para a empresa que o faz. É o conector dele que leva ao Google o que você aprova numa porta, e que lê as fontes."
           repositories: "O git: busca as novidades dos repositórios que você acompanha, no endereço que cada um já tem."
           programs: "Os programas que a memória usa, como o Docker e o LM Studio: baixam as próprias partes quando são instalados ou atualizados."
@@ -5842,6 +5849,8 @@ pt-BR:
           memory: "você escolheu um provedor de fora"
           typed: "você digitou ok"
           network: "você digitou ok aos endereços"
+          "off": "a extensão está desligada"
+          away: "a extensão está desligada ou não está mais aqui"
         networks:
           title: "Extensões e rede"
           rule: "Uma extensão só se conecta pelo Brain aos endereços que declara, e só depois do seu ok. Uma extensão nativa, do modo desenvolvedor, também pode se conectar sozinha."

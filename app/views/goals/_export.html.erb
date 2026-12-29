@@ -18,7 +18,7 @@
         <%= form.label :export_folder, t("planning.goal.export.other"), for: "goal_export_folder_path", class: "label text-sm" %>
         <div class="flex flex-wrap items-center gap-2">
           <%= form.text_field :export_folder, value: folder_typed, id: "goal_export_folder_path", class: "input input-sm min-w-0 flex-1 basis-56", required: true,
-                maxlength: LocalFolder::MAX_LENGTH, autocomplete: "off", spellcheck: false, placeholder: t("planning.goal.export.placeholder"),
+                autocomplete: "off", spellcheck: false, placeholder: t("planning.goal.export.placeholder"),
                 aria: { describedby: token_list("goal-export-folder-hint", "goal-export-folder-refused": folder_refusal), invalid: folder_refusal.present? || nil } %>
           <%= tag.button t("planning.goal.export.change"), type: "submit", **hotkey_options("t", class: "btn btn-sm", data: { command: "goal-export-folder" }) %>
         </div>

@@ -7,13 +7,15 @@
   <p class="text-sm wrap-anywhere" data-export-folder><%= folder.default? ? t(".own") : theirs(folder.path.basename.to_s.scrub) %></p>
   <% if (service = folder.synced) %>
     <p class="text-xs text-warning" data-export-synced><%= t(".synced", service:) %></p>
+  <% elsif folder.whereabouts == :unknown %>
+    <p class="text-xs text-warning" data-export-unknown><%= t("configurations.privacy.show.unsure") %></p>
   <% end %>
   <%= form_with url: settings_export_folder_path, method: :patch, scope: :exports, id: "exports_folder", class: "flex min-w-0 flex-col gap-1",
         data: { live_until_asked: refusal.present? || nil } do |form| %>
     <%= form.label :export_folder, t(".other"), for: "exports_folder_path", class: "label text-sm" %>
     <div class="flex flex-wrap items-center gap-2">
       <%= form.text_field :export_folder, value: typed, id: "exports_folder_path", class: "input input-sm min-w-0 flex-1 basis-56", required: true,
-            maxlength: LocalFolder::MAX_LENGTH, autocomplete: "off", spellcheck: false, placeholder: t(".placeholder"),
+            autocomplete: "off", spellcheck: false, placeholder: t(".placeholder"),
             aria: { describedby: token_list("exports-folder-hint", "exports-folder-refused": refusal), invalid: refusal.present? || nil } %>
       <%= tag.button t(".change"), type: "submit", **hotkey_options("t", class: "btn btn-sm", data: { command: "export-folder" }) %>
     </div>

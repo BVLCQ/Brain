@@ -235,7 +235,8 @@ same kept Brain, whose gate asks him to type ok; off while a backup or a restore
 Autorizar em Portas). The live job's card keeps `t`, `c` and `x`.
 
 Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which opens the confirm gate, whose Aceitar is
-`a`) or `d` (Desligar a porta) for the door it shows. Perfil (P3-13) has `e` (Editar, on Você), `a` and `x` (Aplicar and Descartar the change an agent proposed, while one
+`a`) or `d` (Desligar a porta) for the door it shows; on Exportações (P6-08), `t` (Trocar, of the folder typed) and `b` (Usar a pasta
+do Brain, while it is another). Perfil (P3-13) has `e` (Editar, on Você), `a` and `x` (Aplicar and Descartar the change an agent proposed, while one
 waits; the same letters as Revisão's aceitar and rejeitar) and `n` (Nova área, on Áreas). Atalhos gives no key to its own
 lines: one Salvar per page, and a number key there would collide with the keys it sets.
 
