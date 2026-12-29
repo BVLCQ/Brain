@@ -36,7 +36,7 @@ module OffersInBrowser
         click_on "Ler e mostrar"
         assert_selector "dialog#extension-offer[open]"
         assert_no_axe_violations
-        assert_equal 0, evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        assert_operator evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0, "nothing runs off the side"
       end
     end
 
@@ -50,7 +50,7 @@ module OffersInBrowser
         click_on "Ler e mostrar"
         assert_selector "dialog#extension-offer[open] [data-records-kept=another]", text: "Há 2 registros guardados por uma extensão com este mesmo nome, que veio do catálogo."
         assert_no_axe_violations
-        assert_equal 0, evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        assert_operator evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0, "nothing runs off the side"
       end
       within("dialog#extension-offer") do
         assert_no_checked_field "take_records"
