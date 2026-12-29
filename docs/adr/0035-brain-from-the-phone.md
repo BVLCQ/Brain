@@ -1,6 +1,6 @@
 # 0035 — Brain from the owner's phone
 
-**Status:** proposed (interpretation of N-14, B-01, N-01, N-02, L-02, D-10, D-11 and spec/01 §8; P8-13 to P8-18). Only its tables are built (P8-13). The owner may
+**Status:** proposed (interpretation of N-14, B-01, N-01, N-02, L-02, D-10, D-11 and spec/01 §8; P8-13 to P8-18). Its tables (P8-13) and the Core's door, closed to everything (P8-14), are built. The owner may
 overrule any item; each names its fallback. What a phone may do is his and still open ([Q-144](../plan/QUESTIONS.md)): item 9 says how any answer is
 held, not which. The facts about Tailscale, with their sources, are in [`../reference/tailscale.md`](../reference/tailscale.md).
 
@@ -102,3 +102,23 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - One more thing has to be asked of each new command: may a phone do it? Silence is no.
 - The number of voices goes from six to seven, so every table that lists them is touched once, in P8-15.
 - No machine of the build has a Tailscale we may touch. The suite uses a fake program; the real one is proven by the owner (P8-19).
+
+## Amendment (P8-14, interpretation, 2026-12-29): what building the door settled
+
+- **How the port is told** (item 2). `Brain::PhonePort` asks the accepted socket itself for its local port (`getsockname`). Puma's own `env["puma.socket"]` is that socket. When the system can no
+  longer say, the request is refused as a phone's. The number is 8840, or the next of ten that nobody has: apart from 8790 to 8799, which the installer gives the Brains
+  of one computer, so the phone's port of one never keeps another from starting, and from the memory's 8870 to 8989. A Puma plugin adds the listener to Puma's own, since `rails server` hands PORT over as the
+  user's and Puma then ignores every bind of the file, a second `port` line among them. The listener is opened in one step and handed over open, so nobody takes the number between the look and the use.
+  A checkout has the port only with `BRAIN_PHONE_PORT`; a demo and the preview, never. A number that is none stops nothing: Brain starts without the port, and Saúde says so.
+- **The number is known only once the server is up.** `rails server` loads the whole app before Puma's launcher runs the plugin. So an address left on is judged in `after_booted`, and not as Rails starts, when every way would
+  seem to lead to another port.
+- **In a container** that is told its PORT and publishes that one, the preview's switch opens no second port. Without the switch, with production and a data folder, there is one on the container's own 127.0.0.1, which nothing
+  outside it reaches, whatever `BINDING` says.
+- **What answers before the door does.** Puma refuses by itself a request that is no HTTP (400, a second `Host` among them), a body past 64 KB (413) and a verb it does not know (501). None says anything of Brain's. All else is 404, empty.
+- **The way is kept in a file of the data folder** (item 1), 0600, and not in a row, so no copy and no restore opens the door. It holds for the port it was turned on with: when Brain starts with another
+  number, the address would lead to some other program, so it is taken back and the owner turns it on again.
+  - The file's name says where the way stands. Turning on writes the leaving one first, asks the extension, records it, and renames it open last. Turning off renames it back first, and only then asks. A cut
+    anywhere leaves the door closed and the address remembered, and the next start asks for it again.
+  - An extension takes its way with it however it goes off: its switch, a native that did not load, developer mode, the catalog, a removal, a restore.
+- **The phone's listener holds 32 connections at most** (item 13), and the rest wait in the system's queue, which costs Brain no file. launchd gives a process 256 open files, and 300 idle connections at that port left the computer's own pages with none.
+  What is left: whoever keeps all 32 busy keeps his phone out, never his computer.

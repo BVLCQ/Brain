@@ -81,6 +81,13 @@ threads threads_count, threads_count
 # Specifies the `port` and loopback host that Puma will listen on; default is 127.0.0.1:3000 (B-10).
 port ENV.fetch("PORT", 3000), ENV.fetch("BINDING", "127.0.0.1")
 
+# The phone's own port, on this machine alone, which answers nothing until the owner turns a way to it on (ADR-0035).
+require_relative "../lib/brain/phone_port"
+if Brain::PhonePort.wanted?
+  Puma::Plugins.register("phone_port", Brain::PhonePort::Plugin)
+  plugin :phone_port
+end
+
 # Allow puma to be restarted by `bin/rails restart` command. The file it watches is the release's, so the owner's Brain's: a
 # demo does not follow it.
 plugin :tmp_restart unless ENV["BRAIN_DEMO"] == "1"

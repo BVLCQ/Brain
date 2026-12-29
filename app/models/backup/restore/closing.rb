@@ -72,7 +72,7 @@ class Backup::Restore::Closing
         when "developer_mode" then Preference.update_all(developer_mode: false)
         when "memory_setup" then [ MemorySetup.all, Credential.where("key LIKE 'memory.%'") ].each(&:delete_all)
         when "door" then named.(DoorSetting.all, &:door).each { it.update_columns(enabled: false) }
-        when "extension" then named.(Extension.all, &:name).each { it.update_columns(enabled: false) }
+        when "extension" then named.(Extension.all, &:name).each { it.update_columns(enabled: false) && Phone::Way.left_by(it.name) }
         when "network" then shut_network name
         when "source" then named.(Source.all) { "#{it.kind}/#{it.key}" }.each { it.update_columns(enabled: false) }
         when "repository" then named.(Repository.all) { Backup::Restore::Side.mark_of(it.path) }.each(&:delete)

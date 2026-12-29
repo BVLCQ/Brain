@@ -47,7 +47,7 @@ module Health::Checks
   extend self
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
-  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore kept memory natives packages catalog extensions ].freeze
+  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore kept memory phone natives packages catalog extensions ].freeze
 
   def all
     EVERY.flat_map { |check| guarded(check) { Array(send(check)) } }
@@ -324,6 +324,17 @@ module Health::Checks
       finding :memory, "ok", :unchecked
     else
       finding :memory, "ok", :ok
+    end
+  end
+
+  # Brain starts without the phone's port when nobody has one free for it (ADR-0035 item 2). A checkout has none to look at.
+  def phone
+    return unless Brain::PhonePort.wanted?
+
+    if Brain::PhonePort.number
+      finding(:phone, "ok", :ok)
+    else
+      finding(:phone, "aviso", Brain::PhonePort.first ? :none : :no_number)
     end
   end
 

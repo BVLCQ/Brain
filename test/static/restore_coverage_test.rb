@@ -10,8 +10,9 @@ class RestoreCoverageTest < ActiveSupport::TestCase
     **%w[ extension_egress_ extension_credential_ ].index_with("network"), "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "device_" => "device", "question_" => "rule",
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze
-  # Those that open nothing: a record's, how the app looks, and Brain's own work. A watched link's source is the opening.
-  OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ export_ extension_record_ focus_ goal_ health_ narrative_ opportunity_ original_ person_ process_
+  # Those that open nothing: a record's, how the app looks, and Brain's own work. A watched link's source is the opening. The phone's
+  # way is a file of the data folder, which no copy has, and stands only while its extension is on (Phone::Way).
+  OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ export_ extension_phone_way_ extension_record_ focus_ goal_ health_ narrative_ opportunity_ original_ person_ process_
     profile_ project_ proposal_ restore_ run_ setup_extensions_ setup_given shift_ task_ uninstall_ update_ win_ preference_export_folder_changed preference_login_start_changed preference_number_keys_changed preference_theme_changed ].freeze
   SETTINGS_OPEN = { "settings.door_" => "door", "settings.source_" => "source", "settings.repository_" => "repository", "settings.auto_sync_" => "auto_sync",
     "settings.developer_mode_" => "developer_mode", "settings.credential_set" => "memory_setup", "settings.rule_withdraw" => "rule", "settings.extension_" => "extension", "settings.native_off" => "extension" }.freeze

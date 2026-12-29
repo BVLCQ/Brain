@@ -266,6 +266,18 @@ module Brain
         register :instance_import, key.to_s, with: with.to_s
       end
 
+      # A way for the owner's phone to reach this Brain (N-14, ADR-0035): a class of the extension's own. `turn_on(port:)` sends the
+      # traffic of one address to that port of this machine and answers the address (`https://…`); `turn_off` takes it back, asked
+      # again too. `refuses`, when it has one, answers the headers that say a request may not come in (the open internet's). One per
+      # extension. The Core decides who gets in, and which way is on (Phone::Way).
+      def phone_way(key, with:)
+        unless Manifest::KEY.match?(key.to_s) && own_class?(with) && @registry.entries(:phone_way).none? { it.extension == manifest.name }
+          refuse :point_invalid, field: "phone_way", key: key.to_s, point: point_name(:phone_way)
+        end
+
+        register :phone_way, key.to_s, with: with.to_s
+      end
+
       # A routine of the manifest's `routines`, which the Core runs (Brain::Extensions.routine): Auto-sync's step the
       # extension owns, or a Core command that runs it on demand (P4-07: git_repos' fetch). Its class, the extension's
       # own, is called with no arguments as the extension, inside `command`, one of the extension's own (R5). A routine
@@ -349,7 +361,7 @@ module Brain
       end
 
       (Registry::POINTS - %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind
-        settings_panel health_check wizard_step subscription memory_provider import_entry instance_import routine skill resource
+        settings_panel health_check wizard_step subscription memory_provider import_entry instance_import phone_way routine skill resource
         source_kind export_kind door ]).each do |point|
         define_method(point) { |key, **attributes| register(point, key.to_s, **attributes) }
       end

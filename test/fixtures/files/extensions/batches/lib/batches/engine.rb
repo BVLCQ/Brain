@@ -33,6 +33,7 @@ module Batches
         template: "batches/settings/panel", with: "Batches::Oven"
       ext.health_check :oven, label: "batches.health.label", with: "Batches::OvenCheck"
       ext.wizard_step :batches, label: "batches.wizard.label", template: "batches/wizard/step"
+      ext.phone_way :balcao, with: "Batches::PhoneWay"
       ext.subscribe "task_closed", to: "Batches::ClosedTaskWatcher"
       ext.import_entry :batches, to: "Batches::Importer", types: %w[ batch.baked ]
     end

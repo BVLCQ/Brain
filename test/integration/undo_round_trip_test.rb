@@ -97,6 +97,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
   # What needs an agent, a calendar, a package or a folder of its own to happen is walked by the test that has one.
   ELSEWHERE = {
     "approval_granted" => "test/integration/approval_undo_test.rb",
+    "extension_phone_way_opened" => "test/models/phone/way_test.rb",
     "export_redone" => "test/models/export_test.rb", "export_refreshed" => "test/models/export/refresh_test.rb",
     **%w[ extension_record_moved extension_record_settled ].index_with { "test/models/extension_record_test.rb" },
     "extension_egress_allowed" => "test/models/extension/network_test.rb",

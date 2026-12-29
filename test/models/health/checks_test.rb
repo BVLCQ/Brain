@@ -35,6 +35,20 @@ class Health::ChecksTest < ActiveSupport::TestCase
     end
   end
 
+  test "says when no port was free for the phone, and nothing at all where Brain wants none" do
+    assert_not_includes Health::Checks.all.map(&:check), "phone"
+
+    ENV["BRAIN_PHONE_PORT"] = "8840"
+    assert_finding Health::Checks.phone, "aviso", I18n.t("health.checks.phone.none")
+    ENV["BRAIN_PHONE_PORT"] = "oitenta"
+    assert_finding Health::Checks.phone, "aviso", I18n.t("health.checks.phone.no_number")
+    Brain::PhonePort.number = 8841
+    assert_finding Health::Checks.phone, "ok", I18n.t("health.checks.phone.ok")
+  ensure
+    ENV.delete("BRAIN_PHONE_PORT")
+    Brain::PhonePort.number = nil
+  end
+
   test "finds the data folder the owner's alone" do
     assert_finding Health::Checks.instance, "ok", "Brain #{Brain::Constants::VERSION} · a pasta de dados é só sua."
   end

@@ -1,9 +1,12 @@
 require "test_helper"
 require "open3"
+require "support/free_ports"
 
 # config/puma.rb's reconciliation, run as Puma runs it: before any database opens, by renames, and with an exit that never
 # makes the service manager start it again and again (spec/08 §5 rule 6).
 class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
+  include FreePorts
+
   Killed = Class.new(Exception) # rubocop:disable Lint/InheritException
 
   setup do
@@ -17,7 +20,7 @@ class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
     FileUtils.cp(Rails.root.join("config/puma.rb"), @folder.join("config/puma.rb"))
     FileUtils.mkdir_p(@folder.join("lib/brain"))
     FileUtils.cp_r(Rails.root.join("lib/brain/updater"), @folder.join("lib/brain/updater"))
-    FileUtils.cp(Rails.root.join("lib/brain/storage_location.rb"), @folder.join("lib/brain/storage_location.rb"))
+    %w[ storage_location phone_port ].each { FileUtils.cp(Rails.root.join("lib/brain/#{it}.rb"), @folder.join("lib/brain/#{it}.rb")) }
   end
 
   teardown { @installation.remove }
@@ -156,7 +159,7 @@ class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
         bin.join(name).tap { it.write("#!/bin/sh\n#{body}\n") }.chmod(0o755)
       end
       folder.join("probe.ru").write("run ->(_) { [ 200, {}, [] ] }\n")
-      environment = { "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => @installation.data_dir.to_s, "HOME" => home.to_s, "PORT" => "0", "LANG" => "C.UTF-8",
+      environment = { "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => @installation.data_dir.to_s, "HOME" => home.to_s, "PORT" => "0", "BRAIN_PHONE_PORT" => free_run.to_s, "LANG" => "C.UTF-8",
         "PATH" => "#{bin}:/usr/bin:/bin", "BUNDLE_GEMFILE" => Rails.root.join("Gemfile").to_s, "BUNDLE_PATH" => ENV["BUNDLE_PATH"], "GEM_HOME" => ENV["GEM_HOME"] }.compact.merge(env)
       preload = Rails.root.join("lib/brain/launcher").then { |lib| %w[ instance runner start_link ].flat_map { |name| [ "-r", lib.join(name).to_s ] } }
       out = @installation.root.join("puma.out")
@@ -189,7 +192,7 @@ class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
       FileUtils.mkdir_p(folder.join("lib/brain"))
       FileUtils.rm_rf(folder.join("lib/brain/updater"))
       FileUtils.cp_r(Rails.root.join("lib/brain/updater"), folder.join("lib/brain/updater"))
-      FileUtils.cp(Rails.root.join("lib/brain/storage_location.rb"), folder.join("lib/brain/storage_location.rb"))
+      %w[ storage_location phone_port ].each { FileUtils.cp(Rails.root.join("lib/brain/#{it}.rb"), folder.join("lib/brain/#{it}.rb")) }
     end
 
     def kill_after(state)

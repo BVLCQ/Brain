@@ -30,7 +30,7 @@ The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official ex
 | Memory | the memory contract (routed recall, labels, "não consta", memory and knowledge banks, the `none` mode); the dossier, in every mode (records only with memory off); /ask and its sessions; `MemorySetup`; the memory runtime's code (`Memory::Runtime`, `Services::Watch`, [ADR-0012](../adr/0012-the-memory-runtime-in-the-core.md)) | `hindsight` (runtime behaviour through the contract: its container's variables and verify checks; LM Studio and `bge-m3`, banks, sync, rebuild, repair, providers per slot, reflect and mental models in full mode, the decider: MLX on Apple Silicon, hosted elsewhere; the cost meter) |
 | Portfolio | — | `processes` (PROC-, hours per month, executors); `opportunities` (OPP-, stages, ICE and rubric, matrix, funnel, the opportunity map, promotion); `opportunity_drive` (folders and one-pagers) |
 | Doors | the door contract; local backup and restore | `focus` (Google Calendar through the agent, and ICS) |
-| Phone (N-14; planned, P8-13 to P8-18) | who gets in: the phone's own loopback port, pairing, the devices, what a phone may do, its name in History ([ADR-0035](../adr/0035-brain-from-the-phone.md)) | `tailscale` (the way there: finds Tailscale, turns the address on and off, says what fails, refuses Funnel) |
+| Phone (N-14; the port and the point are built, P8-14; the rest is planned to P8-18) | who gets in: the phone's own loopback port, pairing, the devices, what a phone may do, its name in History ([ADR-0035](../adr/0035-brain-from-the-phone.md)) | `tailscale` (the way there: finds Tailscale, turns the address on and off, says what fails, refuses Funnel) |
 | Install | installer, icon, login service; the wizard; updates; support bundle and uninstall | `brain2_import` (import, check report, switch and the way back) |
 
 **Outside the plan** (N-11): other memory providers (community extensions) and the team hub client. Each may
@@ -58,7 +58,7 @@ One public API serves official, declarative and native local extensions. An exte
 | export kind | a Markdown and HTML export | [`06`](06-doors.md) §4 |
 | memory provider | an implementation of the memory contract | [`05`](05-memory.md); exactly one active |
 | health check, settings panel, wizard step | rows on Saúde, Configurações and the wizard | B-07, B-12, B-13 |
-| phone way (N-14; planned, P8-14) | how a phone reaches this Brain: one `https` address, its steps and failures, on and off | one on at a time; it never says who gets in, and gives no name of a person to the Core ([ADR-0035](../adr/0035-brain-from-the-phone.md)) |
+| phone way (N-14) | how a phone reaches this Brain: `ext.phone_way :key, with: "Class"`, a class of the extension's own. `turn_on(port:)` sends one `https` address to that port of this computer and answers the address; `turn_off` takes it back, and may be asked again; `refuses`, optional, answers the names of the headers that say a request may not come in | one for each extension and one on at a time (`Phone::Way`), turned on by the owner in person. The door closes before `turn_off` is called, and stays closed when that fails. It never says who gets in, and gives no name of a person to the Core ([ADR-0035](../adr/0035-brain-from-the-phone.md)) |
 | import entry | how `brain2_import` writes this extension's Brain 2 records | [`09`](09-import-from-v2.md) |
 | instance import | what looks at another Brain's folder (`look`) and brings it in (`bring`), and names its keys (`keys`, given each provider's hosts) and hands them over (`key_values`), and has its own program count the goals on a copy (`goals`: the Core makes the copy's folder and runs the script; `state` tells whether his folder changed meanwhile); the Core holds the page, the gates, the job and the report | [`09`](09-import-from-v2.md); one, `brain2_import`'s |
 
@@ -102,6 +102,7 @@ outbound: []                 # Outbound purposes the extension may call (hindsig
 
 The manifest is read strictly: an unknown key, or a value of the wrong shape, refuses the extension. Two more keys
 complete it: `capabilities` (what this extension provides, such as `memory.recall`) and `requires_capability` (§5).
+A phone's way (§3) needs no key of its own here: it opens nothing by itself, since the owner turns it on in person and the Core decides who gets in.
 `summary` is one line in PT-BR, what the extension does, shown on its card in Extensões (§9); `category` files it
 there, one of `memory`, `sources`, `portfolio`, `calendar`, `reports`, `operations`, `install` and `other` (the
 default). The permissions the turn-on dialog sums (R3) are generated from `reads`, `records`, `doors`, `routines`,

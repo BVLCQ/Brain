@@ -245,8 +245,9 @@ How to change it:
 | P8-11 | 8 | [Intel macOS release](checklists/P8-11.md) | code | — | P8-01 P8-02 | B-08 |
 | P8-12 | 8 | First release run ([checklist](checklists/P8-12.md)) | code | — | P8-01 | B-08, B-18 |
 | P8-13 | 8 | The phone, part 1: the tables — `devices` (a phone, its pairing and when it was taken away) and `events.device_id` ([checklist](checklists/P8-13.md)) | migration | — | P8-03 P4-12 | N-14, C-06 |
-| P8-14 | 8 | The phone, part 2: the Core's door — the second loopback port, the exact address, pairing, the device's session, and the extension point `phone_way` ([checklist](checklists/P8-14.md); ADR-0035) | code | — | P8-13 | N-14, B-01, N-01, N-02 |
-| P8-15 | 8 | The phone, part 3: what it may do, "Faça no computador", and its name in History ([checklist](checklists/P8-15.md)) | code | — | P8-14 | N-14, Q-144, D-10, D-11, L-02 |
+| P8-14 | 8 | The phone, part 2: the Core's door, closed — the second loopback port, which answers nothing, and the extension point `phone_way` ([checklist](checklists/P8-14.md); ADR-0035) | code | — | P8-13 | N-14, B-01, N-01, N-02 |
+| P8-14b | 8 | The phone, part 2b: the Core's door, open to his phone — the exact address, the list, pairing and the device's session ([checklist](checklists/P8-14.md); ADR-0035) | code | — | P8-14 | N-14, B-01, N-01, N-02 |
+| P8-15 | 8 | The phone, part 3: what it may do, "Faça no computador", and its name in History ([checklist](checklists/P8-15.md)) | code | — | P8-14b | N-14, Q-144, D-10, D-11, L-02 |
 | P8-16 | 8 | The phone, part 4: Configurações › Celular — authorise with a QR, the devices, taking one away ([checklist](checklists/P8-16.md)) | UI | Sim — celular A | P8-15 | N-14, P-01, E-02, L-07 |
 | P8-17 | 8 | The phone, part 5: the official extension `tailscale` — its checks, the address on and off, its failures, Funnel refused ([checklist](checklists/P8-17.md)) | UI | Sim — celular A | P8-16 P8-07 | N-14, N-02, N-10, L-07 |
 | P8-18 | 8 | The phone, part 6: what the phone sees, proven at real widths — pairing, the first page, a refusal, the computer off, access taken away, installing the window ([checklist](checklists/P8-18.md)) | UI | Sim — celular A | P8-16 P8-04g | N-14, E-21, Q-12, L-07 |
@@ -256,7 +257,7 @@ How to change it:
 | P9-01c | 9 | Import in the app: into a Brain that has records, and the import again, with the way back ([checklist](checklists/P9-01.md)) | UI | Sim — imp-origem A, imp-relatorio D | P9-01b P6-05c | C-07, C-08 |
 | P9-01d | 9 | Import in the app: Brain 2's own numbers for the goals in the report (Q-111 A: on a temporary copy, deleted once the import matches; his yes is given, [checklist](checklists/P9-01.md)) | UI | Sim — imp-relatorio D | P9-01b | C-07 |
 | P9-02 | 9 | Settings and secrets ([checklist](checklists/P9-02.md)) | code | — | P9-01b | B-12, M-05 |
-| P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P7-07 P8-13 P8-14 P8-15 P8-16 P8-17 P8-18 | B-10, C-07, H-02, N-08, N-14 |
+| P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P7-07 P8-13 P8-14 P8-14b P8-15 P8-16 P8-17 P8-18 | B-10, C-07, H-02, N-08, N-14 |
 | P9-04 | 9 | OWNER: user 1 | owner | — | P9-03 | A-06 |
 | P9-05 | 9 | Report | docs | — | P9-04 | — |
 | P10-01 | 10 | Hardening | code | — | P9-01a P9-01b P9-01c P9-01d P9-02 P9-03 P9-04 P9-05 | M-06 |

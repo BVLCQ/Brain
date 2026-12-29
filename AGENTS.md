@@ -98,6 +98,7 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   | 3000 | the main development server | yours |
   | 3001 / 3002 | evidence servers, base and head ([`docs/engineering/live-testing.md`](docs/engineering/live-testing.md)) | yours |
   | 8790 | the owner's **installed** Brain 3, with real data | never use, stop or kill |
+  | 8840, or the next free one | the installed Brain's port for the owner's phone (ADR-0035); a checkout has one only with `BRAIN_PHONE_PORT` | never use, stop or kill |
   | 8105 | the AI-Builder platform's deployed Brain, the live copy of `main` the deployer serves | never use, stop or kill |
   | 8787 | Brain 2's bridge | never use, stop or kill |
   | 1234 | the machine's LM Studio server | embeddings for development only; never stop it, and never load or unload its models |

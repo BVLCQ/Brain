@@ -91,6 +91,15 @@ PINNED_LITERALS = [
     ]
   },
   {
+    describes: "phone port",
+    defined_in: "lib/brain/constants.rb",
+    pattern: /PHONE_PORT\s*=\s*(\d+)/,
+    claims: [
+      { path: "AGENTS.md", pattern: /\|\s*(\d{4}), or the next free one\s*\| the installed Brain's port for the owner's phone/ },
+      { path: "docs/spec/01-architecture.md", pattern: /its own, port (\d{4}) or the next free one/ }
+    ]
+  },
+  {
     describes: "coexistence MCP server name",
     defined_in: "lib/brain/constants.rb",
     pattern: /MCP_SERVER_NAME\s*=\s*"([a-z0-9_-]+)"/,

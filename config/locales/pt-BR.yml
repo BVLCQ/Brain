@@ -280,6 +280,13 @@ pt-BR:
   access_tokens:
     refusals:
       voice: "Só você, na sua sessão, cria ou revoga um token: um agente não cria nem amplia o próprio acesso."
+  # The phone's door (N-14, ADR-0035): why a way is refused.
+  phones:
+    refusals:
+      in_person: "Só você, no computador, abre o caminho do celular."
+      no_port: "O Brain não achou uma porta livre para o celular neste computador. Reinicie o Brain e tente de novo."
+      no_way: "Esta extensão não está ligada, ou não abre caminho para o celular."
+      address: "A extensão não deu um endereço que o celular possa usar. O caminho continua fechado."
   # Configurações › Agentes (F-09, spec/07 §6): the agents Brain connects, and what it says when it writes nothing in an
   # agent's home, by the reason (Harness::Refused#reason). Never the file it is about (L-07).
   harnesses:
@@ -395,6 +402,7 @@ pt-BR:
         person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"
         person_introduced: "o Brain nunca fica sem o dono; o nome, o papel e o e-mail você muda quando quiser"
         approval_withdrawn: "uma aprovação retirada continua retirada: você aprova de novo"
+        extension_phone_way_closed: "um caminho fechado só abre de novo por você, no computador"
         access_token_revoked: "um token revogado continua revogado: o agente recebe um novo"
         harness_rules_withdrawn: "liberar é ato seu, com o portão que diz até onde vai: o agente pergunta de novo quando for negado"
         harness_disconnected: "o token do agente foi revogado de vez: conectar de novo cria outro"
@@ -1001,6 +1009,7 @@ pt-BR:
       wizard_step: "etapa da configuração"
       import_entry: "entrada de importação"
       instance_import: "importação de outro Brain"
+      phone_way: "caminho do celular"
       subscription: "inscrição em evento"
       resource: "recurso"
     categories:
@@ -1902,6 +1911,7 @@ pt-BR:
       update: "Atualização"
       memory: "Servidor de memória"
       natives: "Extensões nativas"
+      phone: "Porta do celular"
       native: "Extensão nativa %{name}"
     databases:
       primary: "principal"
@@ -2050,6 +2060,10 @@ pt-BR:
         off_with_server: "A memória está desligada, ou nenhuma extensão de memória está ligada. %{server}"
         unchecked: "O Brain ainda não olhou o servidor de memória; ele olha a cada 5 minutos."
         problem: "%{problem} O conserto inicia um job ao vivo, com cada passo à vista."
+      phone:
+        ok: "Pronta. Ela só responde com um caminho para o celular ligado."
+        none: "Nenhuma: o Brain não achou uma porta livre neste computador ao ligar, e nenhum celular entra. Feche o programa que a ocupa e reinicie o Brain."
+        no_number: "Nenhuma: o número de porta que este Brain recebeu para o celular não é um número de porta, e nenhum celular entra. Corrija o número e reinicie o Brain."
       natives:
         suspended:
           one: "Garantias suspensas: a extensão nativa %{names} tem acesso total ao Brain, fora das regras duras, enquanto o modo desenvolvedor a deixa ligada."
@@ -3849,6 +3863,8 @@ pt-BR:
       door_setting_enabled: "ligou %{record}"
       evidence_recorded: "registrou %{record}"
       extension_disabled: "desligou %{record}"
+      extension_phone_way_closed: "fechou o caminho do celular"
+      extension_phone_way_opened: "abriu o caminho do celular"
       extension_enabled: "ligou %{record}"
       extension_skills_accepted: "leu e aceitou o texto novo da skill de %{record}"
       extension_removed: "removeu %{record}"

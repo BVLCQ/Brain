@@ -1,0 +1,77 @@
+require "support/test_extension"
+
+# The phone's door with a way on (ADR-0035): the test-only extensions' ways, which turn an address on by noting it down, a
+# listener's socket that says the phone's port, and what a browser at that address sends.
+module PhoneDoor
+  extend ActiveSupport::Concern
+  include TestExtension
+
+  PORT = 8840
+  HOST = "padaria-demo.rede.example"
+  ORIGIN = "https://#{HOST}"
+  IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)"
+
+  # What an extension gives: `calls` is what it was asked, and `failing` makes its next calls fail.
+  class Way
+    class << self
+      attr_accessor :address, :calls, :failing, :kept
+
+      def turn_on(port:)
+        calls << [ :on, port ]
+        raise "o caminho não respondeu" if failing
+
+        address
+      end
+
+      # Whether the door was closed already when it was asked.
+      def turn_off
+        calls << [ :off, Phone::Way.kept.nil? ]
+        raise "o caminho não respondeu" if failing
+      end
+
+      def refuses = %w[ X-Praca-Publica ]
+    end
+  end
+
+  Listener = Struct.new(:ip_port) do
+    def to_io = self
+    def local_address = self
+  end
+
+  included do
+    setup do
+      @data_dir, @data_before = Dir.mktmpdir, ENV["BRAIN_DATA_DIR"]
+      ENV["BRAIN_DATA_DIR"] = @data_dir
+      Brain::PhonePort.number = PORT
+      [ Batches, Caderno ].each do |extension|
+        extension.const_set(:PhoneWay, Class.new(Way)) unless extension.const_defined?(:PhoneWay, false)
+        extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing = ORIGIN, [], false
+      end
+      turn_on_test_extension
+    end
+
+    teardown do
+      Brain::PhonePort.number = nil
+      @data_before ? ENV["BRAIN_DATA_DIR"] = @data_before : ENV.delete("BRAIN_DATA_DIR")
+      FileUtils.rm_rf(@data_dir)
+    end
+  end
+
+  def open_way
+    in_person { Phone::Way.turn_on("batches") }
+  end
+
+  def in_person(&) = Current.set(presence: "owner", via: "ui", &)
+
+  # A request the phone's listener accepted, as the way's proxy hands it over: in plain text, from this machine.
+  def door(verb, path, cookie: nil, host: HOST, origin: (ORIGIN unless verb.in?(%w[ GET HEAD ])), port: PORT, params: nil, **headers)
+    env = { "HTTP_HOST" => host, "HTTP_ORIGIN" => origin, "HTTP_COOKIE" => cookie, "HTTP_ACCEPT" => "text/html",
+      "HTTP_USER_AGENT" => IPHONE, "REMOTE_ADDR" => "127.0.0.1", "puma.socket" => Listener.new(port), params: }.merge(headers.transform_keys(&:to_s)).compact
+    Rack::MockRequest.new(Rails.application).request(verb, path, env)
+  end
+
+  def assert_nothing(answer, message = nil)
+    assert_equal [ 404, "" ], [ answer.status, answer.body ], message
+    assert_empty answer.headers.keys.map(&:downcase) - %w[ content-type cache-control content-length ], message
+  end
+end

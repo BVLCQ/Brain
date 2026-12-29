@@ -94,7 +94,8 @@ class DemoGuardsTest < ActiveSupport::TestCase
   test "follows no restart of the owner's release" do
     script = <<~RUBY
       puma = Class.new { def method_missing(name, *arguments) = puts([ name, *arguments ].join(" ")) }.new
-      puma.instance_eval(File.read(#{Rails.root.join("config/puma.rb").to_s.inspect}))
+      file = #{Rails.root.join("config/puma.rb").to_s.inspect}
+      puma.instance_eval(File.read(file), file)
     RUBY
     plugins = [ {}, { "BRAIN_DEMO" => "1" } ].map { |env| Open3.capture2(env, RbConfig.ruby, "-e", script).first[/plugin tmp_restart/] }
 

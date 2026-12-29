@@ -1,0 +1,211 @@
+require "test_helper"
+require "support/phone_door"
+
+# The address the phone reaches this Brain by (ADR-0035 items 1 and 11): one at a time, his alone to turn on, and closed first
+# whatever the extension does.
+class Phone::WayTest < ActiveSupport::TestCase
+  include DiskFixtures, PhoneDoor
+
+  test "asks the extension for the address, with the phone's port, and keeps it in a file of his alone" do
+    way = open_way
+
+    assert_equal [ [ :on, PORT ] ], Batches::PhoneWay.calls
+    assert_equal [ "batches", HOST, 443, ORIGIN, HOST ], [ way.extension, way.host, way.port, way.origin, way.authority ]
+    assert_equal way.origin, Phone::Way.open.origin
+    assert_equal 0o600, Phone::Way.path.stat.mode & 0o777
+    event = Event.last
+    assert_equal [ "extension_phone_way_opened", "owner", { "extension" => "batches", "address" => ORIGIN } ], [ event.action, event.presence, event.particulars ]
+  end
+
+  test "is his act in person: no agent, relaying him or not, no unattended run and no extension turns it on" do
+    [ { presence: "agent" }, { presence: "agent", quote: "liga o celular" }, { presence: "unattended" }, { presence: "system" },
+      { presence: "owner", actor_kind: "extension", actor_name: "batches" }, {} ].each do |who|
+      assert_raises(Brain::Error::ForbiddenPresence, who.inspect) { Current.set(who) { Phone::Way.turn_on("batches") } }
+    end
+    assert_nil Phone::Way.open
+    assert_empty Batches::PhoneWay.calls
+  end
+
+  test "one is on at a time: another closes the first, and takes its address back, before it opens" do
+    open_way
+    Extension.create!(name: "caderno", version: "1.0.0", enabled: true)
+    in_person { Phone::Way.turn_on("caderno") }
+
+    assert_equal "caderno", Phone::Way.open.extension
+    assert_equal [ [ :on, PORT ], [ :off, true ] ], Batches::PhoneWay.calls
+  end
+
+  test "closes the door before it asks the extension, and stays closed when that fails" do
+    open_way
+    Batches::PhoneWay.failing = true
+
+    assert_equal false, in_person { Phone::Way.turn_off }
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last, "the door was closed when it was asked"
+    assert_nil Phone::Way.open
+    assert_nothing door("GET", "/celular")
+    assert_equal "extension_phone_way_closed", Event.last.action
+  end
+
+  test "undoing the turning on closes it" do
+    open_way
+    in_person { Event.find_by!(action: "extension_phone_way_opened").undo }
+
+    assert_nil Phone::Way.kept
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last
+  end
+
+  test "an extension that goes off closes its door with the switch, and does not open it when it comes back" do
+    open_way
+    Batches::PhoneWay.failing = true
+
+    Extension.transaction do
+      turn_off_test_extension
+      assert_nil Phone::Way.open, "closed by the switch itself, before the address goes"
+    end
+    turn_on_test_extension
+    assert_nil Phone::Way.open
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last
+  end
+
+  test "opens nothing for an extension that failed, is off, has no way, or gave no address a phone can use" do
+    Batches::PhoneWay.failing = true
+    assert_raises(RuntimeError) { open_way }
+    Batches::PhoneWay.failing = false
+
+    [ nil, "", "http://#{HOST}", "https://localhost:8443", "https://#{HOST}/x", "https://#{HOST}?x", "https://user@#{HOST}", "https://#{HOST}:99999", "https://#{HOST}\nx", "https://PADARIA.example",
+      "https://#{HOST}:0", "https://a..example", "https://127.0.0.1 " ].each do |address|
+      Batches::PhoneWay.address = address
+      assert_raises(Brain::Error::Validation, address.inspect) { open_way }
+      assert_equal :off, Batches::PhoneWay.calls.last.first
+    end
+    %w[ caderno processes nenhuma ].each { |name| assert_raises(Brain::Error::Validation) { in_person { Phone::Way.turn_on(name) } } }
+    Brain::PhonePort.number = nil
+    assert_raises(Brain::Error::Validation) { open_way }
+
+    assert_nil Phone::Way.kept
+    assert_empty Event.where(action: "extension_phone_way_opened")
+  end
+
+  # A native that did not load, developer mode off, the catalog, a removal, and a restore that cannot count on the record.
+  test "goes with the extension however that one goes off or away, and never comes back with it" do
+    {
+      "a native that did not load" => ->(row) { row.fail_native("não carregou") },
+      "a native switched off" => ->(row) { row.turn_off_native },
+      "the catalog" => ->(row) { row.turn_off(removed: { "catalog" => "retirada" }) },
+      "a restore, in the row alone" => ->(row) { Backup::Restore::Closing.send(:shut, "extension", row.name) },
+      "a removal" => ->(row) { row.remove }
+    }.each do |what, off|
+      Extension.find_or_create_by!(name: "batches") { it.version = "1.0.0" }.update!(enabled: true)
+      open_way
+      Current.set(presence: "owner", via: "ui") { off.call(Extension.find_by!(name: "batches")) }
+
+      assert_nil Phone::Way.kept, what
+      assert_equal [ :off, true ], Batches::PhoneWay.calls.last, what
+    end
+  end
+
+  test "what goes with its extension is not in the way of undoing the switch" do
+    open_way
+    Current.set(presence: "owner", via: "ui", recorded_event_ids: []) do
+      @test_extension.reload.turn_off
+      assert_equal %w[ extension_disabled ], Event.where(id: Current.recorded_event_ids).pluck(:action)
+    end
+    assert_equal "extension_phone_way_closed", Event.last.action
+  end
+
+  # `Cut` is no StandardError, so nothing of Brain's handles it: what is on the disk is what a kill leaves.
+  Cut = Class.new(Exception) # rubocop:disable Lint/InheritException
+
+  test "cut anywhere while it turns on, the door is closed and the next start takes the address back" do
+    cuts = {
+      "asking" => [ Batches::PhoneWay.singleton_class, :turn_on ], "recording" => [ Extension, :phone_way_opened ], "opening" => [ Phone::Way.singleton_class, :path ]
+    }
+    cuts.each do |where, (owner, method)|
+      # `path` is asked for by the turning off that comes first, and by the opening last.
+      calls = 0
+      with_method(owner, method, ->(original, *args, **named) { (calls += 1) > (method == :path ? 1 : 0) ? raise(Cut) : original.call(*args, **named) }) do
+        assert_raises(Cut, where) { open_way }
+      end
+      assert_nil Phone::Way.open, where
+      assert_equal %w[ batches ], Phone::Way.leaving, where
+
+      Phone::Way.settle
+      assert_equal [ :off, true ], Batches::PhoneWay.calls.last, where
+      assert_empty Phone::Way.leaving, where
+      assert_equal Event.where(action: "extension_phone_way_opened").count, Event.where(action: "extension_phone_way_closed").count, where
+    end
+  end
+
+  test "a disk or a database that refuses while it turns on leaves the door closed, and the address taken back" do
+    full_disk = ->(_from, to) { to.to_s.end_with?(Phone::Way::FILE_NAME) ? raise(Errno::ENOSPC) : just_before(File, :rename, &full_disk) }
+    just_before(File, :rename, &full_disk)
+    assert_raises(Errno::ENOSPC) { open_way }
+    assert_equal [ nil, [], [ :off, true ] ], [ Phone::Way.kept, Phone::Way.leaving, Batches::PhoneWay.calls.last ]
+
+    with_method(Extension, :phone_way_opened, ->(*) { raise ActiveRecord::StatementTimeout }) { assert_raises(ActiveRecord::StatementTimeout) { open_way } }
+    assert_equal [ nil, [], [ :off, true ] ], [ Phone::Way.kept, Phone::Way.leaving, Batches::PhoneWay.calls.last ]
+  end
+
+  test "asks for the address back when the event cannot be written, and again at the next start when the extension fails" do
+    open_way
+    with_method(Extension, :phone_way_closed, ->(*) { raise ActiveRecord::StatementTimeout }) { assert in_person { Phone::Way.turn_off } }
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last
+
+    open_way
+    Batches::PhoneWay.failing = true
+    assert_equal false, in_person { Phone::Way.turn_off }
+    assert_equal %w[ batches ], Phone::Way.leaving
+    assert_equal ORIGIN, JSON.parse(Dir[File.join(@data_dir, "phone-way-leaving-*")].sole.then { File.read(it) })["address"]
+    Batches::PhoneWay.failing = false
+    Phone::Way.settle
+    assert_empty Phone::Way.leaving
+  end
+
+  test "an address whose port is no longer Brain's opens nothing, and is taken back at the start" do
+    open_way
+    Brain::PhonePort.number = PORT + 1
+    assert_nil Phone::Way.open
+
+    Phone::Way.settle
+    assert_equal [ :off, true ], Batches::PhoneWay.calls.last
+    assert_nil Phone::Way.kept
+    assert_equal "system", Event.last.presence
+  end
+
+  test "stays on through a start where nothing changed" do
+    open_way
+    Phone::Way.settle
+
+    assert_equal ORIGIN, Phone::Way.open.origin
+  end
+
+  test "a file that is not Brain's own words opens nothing" do
+    [ "", "{", "[]", "{}", "null", "1", "true", '"x"', "\xFF", { extension: "batches", address: 1, door: PORT }.to_json, { extension: "batches", address: "http://x", door: PORT }.to_json, { extension: "batches", address: ORIGIN }.to_json ].each do |text|
+      Phone::Way.path.write(text)
+      assert_nil Phone::Way.open, text
+      assert_nothing_raised { Phone::Way.turn_off }
+    end
+  end
+
+  test "a file that cannot be read opens nothing, and does not stop the turning off" do
+    Phone::Way.path.mkpath
+    assert_nil Phone::Way.open
+    assert Phone::Way.turn_off
+  end
+
+  test "writes the port when it is not the usual one, as a browser does" do
+    Batches::PhoneWay.address = "#{ORIGIN}:8444/"
+
+    assert_equal [ "#{HOST}:8444", "#{ORIGIN}:8444" ], open_way.then { [ it.authority, it.origin ] }
+  end
+
+  private
+    # The method of the class gives way, for the block, to one that gets the original first.
+    def with_method(owner, name, instead)
+      original = owner.instance_method(name)
+      silence_warnings { owner.define_method(name) { |*args, **named| instead.call(original.bind(self), *args, **named) } }
+      yield
+    ensure
+      silence_warnings { owner.define_method(name, original) }
+    end
+end
