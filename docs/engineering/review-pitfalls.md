@@ -780,3 +780,34 @@ runs the three probes before the push.
 188. **A second Brain on the machine.** A port, a file or a name chosen "beside the first" may be the second's (P8-14, #383).
 189. **A line break inside a title.** A title with `\v` became a line of its own in a document, read as his
      note (P6-06g). Among Brain's words, a text of somebody else's is on one line, by `squish`: `\v`, `\f`, U+0085, U+2028 and U+2029 too.
+190. **A teardown that deletes by a name its setup never set.** `Dir["#{@scratch}*"]` with `nil` is `Dir["*"]`: twelve files of a
+     checkout were deleted. And `remove_entry(ENV["BRAIN_DATA_DIR"])` deletes the folder of whoever runs the tests. Delete what
+     the test made, from its own variable; a scratch database goes by `ScratchDatabase`.
+191. **"What he approved is there" is not "only what he approved is there".** The look after a writing found the approved text and
+     called it a success, with one more sentence beside it (P6-06h). Compare all that the write could change with the look right
+     before it, and test it with an agent that does more than it was asked.
+192. **An error whose advice hides the error.** "Approve again" led to "it was already there" (P6-06h). A test follows each advice to
+     its end.
+193. **A look told what to find finds it.** An agent handed the expected text can echo it (P6-06h). Hand it the place, and compare here.
+194. **Secrets told apart by their place.** With a second `:secret` param, one piped line went to the first: a key overwritten for good,
+     with `ok: true` (P5-12). Each names itself, and what cannot be placed is refused.
+195. **A refusal of the whole where he changed a part.** Refusing any setup with local embeddings kept a restored Brain from changing
+     anything else (P5-12). Refuse what the act asks for, never what already stood there.
+196. **`phone: true` on a command opens params its form never shows.** Finishing a task could rewrite a win (P8-15). Name the params.
+     The same holds for any voice that gets a part of what the owner may do.
+197. **Pages listed by hand in a test.** A page of an extension with a form was a 500 on the phone, and the list did not have it
+     (P8-15). Sweep `RoutePages.all`, with the extensions on.
+198. **A placeholder shorter than what comes.** The page moves under his finger, and a phone test fails now and then (P5-12). Give it
+     the height of the content.
+199. **`host_cpu` is Ruby's processor, not the machine's.** Under Rosetta it says Intel (P5-12). Ask the system before refusing.
+200. **A command's text or params changed, and one snapshot left behind.** There are two: `mcp:snapshot` and `commands:snapshot`.
+201. **A form's refusal that uses the record a `before_action` loads.** The params are judged before a controller's own callbacks, so a
+     text over its limit was a 500 in four forms. `refused_form` loads its record. Test each form with a text too long.
+202. **A rescue that turns every domain error into a redirect with a toast.** It also swallows "you may not" (P8-15). A refusal by
+     presence gets past it.
+203. **A live entry drawn with the voice of the request that wrote it.** What a view hides from that caller is hidden in everyone's
+     stream (P8-15).
+204. **A command opened to a new voice with all its params.** One that no form shows (`input: :none`) comes along: a phone could rewrite
+     a win by closing a task (P8-15). List what that voice may give.
+205. **An append placed by where the last piece begins.** Its length may have changed, above all when the comparison ignores blanks
+     (P6-06k). Check where the container ends.

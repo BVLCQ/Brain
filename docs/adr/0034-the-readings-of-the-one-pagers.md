@@ -108,6 +108,11 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 
 ## Consequences
 
+- **The document's tables and what is in them go in one request, which Google's guide says cannot be done.** Its page on tables (read on 2026-12-29) says to
+  insert the table first, read where it begins, and write its cells by a second `batchUpdate`, since the indexes shift. Its page on batches says that requests
+  are applied in order, each on what the ones before left, and all or none; and its reference says where a new table begins. Brain works out each index from
+  that, in a document that is empty, as Brain 2 does. No real run of this Brain has shown it yet. If Google refuses, nothing is written and he is told.
+  - *Fallback:* two requests, with a look between them, under the same yes.
 - No table: what Brain knows is worked out from the door's runs (`Doors::OnePager::Standing`), as for the folder.
 - The answer of a look carries the text of the document through this computer. Brain compares it and keeps ids and answers to its own questions, never a name or a text.
 - The declaration of the door changed (two tools, two acts), so his consent to it is asked again.
