@@ -12,6 +12,10 @@
 # transaction rolled back whole when one fails, and its smoke check (the engine's `smoke_check`, in a transaction rolled
 # back after), on the owner's data. The answer is a JSON file: `ok`, or the reason and a detail.
 
+ENV["BRAIN_CORE_ONLY"] = "1"
+# First of all: a library loaded before Bundler is the Ruby's own, and stops the boot when the release has a newer one.
+require_relative "../config/application"
+require_relative "../lib/brain/native_extensions"
 require "json"
 require "pathname"
 
@@ -21,10 +25,6 @@ answer = lambda do |reason = nil, detail = nil|
   exit(reason.nil? ? 0 : 1)
 end
 answer.call("usage") unless %w[ load enable ].include?(mode) && root && name && result
-
-ENV["BRAIN_CORE_ONLY"] = "1"
-require_relative "../config/application"
-require_relative "../lib/brain/native_extensions"
 
 natives = Brain::NativeExtensions
 root = Pathname(root)
