@@ -24,6 +24,8 @@ module OpportunityDrive
     def waiting = entries.reject { it.there? || (it.ended? && it.trashed) }
     def there = entries.select(&:there?)
     def closings = entries.select(&:closing_waits?)
+    # Whether a button there changes names at a press: how that goes is said once.
+    def renames? = there.any? { it.to_rename || it.to_rename_back }
     def aside = entries.select(&:aside?)
     def in_trash = entries.select(&:trashed)
 

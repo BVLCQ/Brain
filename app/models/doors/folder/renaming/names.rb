@@ -1,5 +1,5 @@
 # What an opportunity's folder and its one-pager are called on his Drive, by their ids, as far as the runs of the door tell (Doors::Folder::Standing), the oldest first. A name is
-# Brain's (`given?`) when it is the one Brain made the thing with, one it was asked to give, or the very one the title gives; any other is somebody's.
+# Brain's (`given?`) when it is the one Brain made the thing with, or one it was asked to give; any other is somebody's, though it be the very one the title gives.
 class Doors::Folder::Renaming::Names
   class << self
     # The name Brain last left on each thing it renamed, by its id: for a one-pager, whose own runs do not know it (Doors::OnePager::Standing).
@@ -28,7 +28,7 @@ class Doors::Folder::Renaming::Names
     @given[id] << @called[id]
   end
 
-  def ask(payload) = payload["things"].each { @asked[it["id"]] = { **it, "back" => payload["back"] } }
+  def ask(payload) = payload["things"].each { @asked[it["id"]] = { **it, "back" => payload["back"], "by" => payload } }
 
   def look(payload, report, at)
     report["names"].to_h.each { |id, found| found["here"] ? @away.delete(id) : @away[id] = at }
@@ -46,7 +46,7 @@ class Doors::Folder::Renaming::Names
   def unshown?(id) = @unshown.include?(id)
   # Whether a look found it out of its place, and none saw it there since: `seen_at` is when another kind of look last did.
   def away?(id, seen_at) = @away.key?(id) && (seen_at.nil? || seen_at <= @away[id])
-  # The name it had before the one Brain gave it, while it has that one.
+  # The name it had before the last change Brain asked for, if that one changed it, while it has the name Brain gave it then.
   def before(id) = (@before[id] if @called[id] == @left[id])
 
   private
@@ -63,7 +63,6 @@ class Doors::Folder::Renaming::Names
       return if !folder["here"] || !folder["coded"] || folder["trashed"] || folder["done"]
 
       if folder["same"]
-        @given[folder["id"]] << name
         @unshown.delete(folder["id"])
         told(folder["id"], name)
       elsif @called.fetch(folder["id"], name) == name then told(folder["id"], nil)
@@ -78,6 +77,13 @@ class Doors::Folder::Renaming::Names
 
       @left[id] = now
       @given[id] << now unless asked["back"]
-      asked["back"] ? @before.delete(id) : @before[id] = asked["was"]
+      asked["back"] ? @before.delete(id) : keep(id, asked)
+    end
+
+    # What a change left as it was has no way back of its own any more: that way would undo two at once.
+    def keep(id, asked)
+      @before = {} unless @last.equal?(asked["by"])
+      @last = asked["by"]
+      @before[id] = asked["was"]
     end
 end

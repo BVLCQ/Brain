@@ -16,6 +16,9 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
     /conteúdo exato|só age sozinho|\bseu sim a cada\b|\bprecisam do dono\b/i)
   EXCEPTION = /um sim (só|à parte|valendo|que você deixa valendo)|pelo sim que você deixa valendo|Auto-sync só faz o que você deixou|Você não deixou o Auto-sync/i
 
+  # What an act with no gate adds to it.
+  PRESS = /ou (peça|é) a troca[^.]* de um nome que o próprio Brain deu/
+
   # The texts that state the rule and say nothing of the exception, each with why it is true.
   TRUE_AS_IT_IS = {
     "extensions.permissions.doors" => "of the doors with no such yes: `doors_with_one_yes` is said of the others",
@@ -58,7 +61,23 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
 
     assert_operator stated.size, :>, 15, "the rule is read"
     assert_equal TRUE_AS_IT_IS.keys.sort, silent.sort, (silent - TRUE_AS_IT_IS.keys).map { "#{it}: #{texts[it]}" }.join("\n")
-    assert_empty texts.select { |key, text| key.end_with?(".one_yes") && !text.match?(EXCEPTION) }.keys
+    assert_empty texts.select { |key, text| key.end_with?(".one_yes", ".one_press") && !text.match?(EXCEPTION) }.keys
+  end
+
+  # A name Brain gave changes at his press, with no approval (J-08): what says that each send waits for one tells of that too, of a door that has such an act, and of no other.
+  test "every text of how a door's sends are approved has one for a door with an act that has no gate, and only that door says it" do
+    ones, presses = %w[ one_yes one_press ].map { |how| texts.select { |key, _| key.end_with?(".#{how}") } }
+    assert_operator ones.size, :>=, 6
+    assert_equal ones.keys.map { it.delete_suffix("one_yes") }.sort, presses.keys.map { it.delete_suffix("one_press") }.sort
+    assert_empty presses.reject { |_, text| sentences(text).select { it.match?(RULE) }.then { |said| said.any? && said.all? { it.match?(PRESS) } } }.keys
+    assert_empty texts.select { |key, text| key.end_with?(".one_yes", ".each") && text.match?(PRESS) }.keys
+
+    doors = Brain::Extensions.registry.manifests.flat_map { it.doors.keys }.map { DoorSetting.new(door: it) }
+    assert_equal({ "opportunity_drive" => "one_press" }, doors.reject { it.approved == "each" }.to_h { [ it.door, it.approved ] })
+    assert_equal %w[ opportunity_drive ], doors.select { it.interactive_only.any? }.map(&:door), "another one needs words of its own"
+    folders = drive_door
+    folders.define_singleton_method(:interactive_only) { [] }
+    assert_equal "one_yes", folders.approved
   end
 
   test "with that yes in force no page says that each send waits for him, and Rotina says what goes and where it stops" do
@@ -97,16 +116,18 @@ class DoorWordsTest < ActionDispatch::IntegrationTest
     acting_as(:owner) { drive_door.turn_off }
     get dev_session_path
     post settings_door_switch_path("opportunity_drive"), headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
-    assert_match "a não ser que você deixe um sim valendo, à parte, na página dela", response.body
+    assert_match "a não ser que você deixe um sim valendo, à parte, na página dela, ou peça a troca de um nome que o próprio Brain deu", response.body
     post settings_door_switch_path("opportunity_drive"), params: { gate: { ticket: } }
-    assert_equal "Pastas de oportunidade ligada. Cada envio ainda passa por você, a não ser que você deixe um sim valendo, na página dela.", flash[:notice]
+    assert_equal "Pastas de oportunidade ligada. Cada envio ainda espera a sua aprovação, a não ser que você deixe um sim valendo, na página dela, ou peça a troca de um nome que o próprio Brain deu.", flash[:notice]
+    get PORTAS
+    assert_match PRESS, response.body
 
     acting_as(:owner) { Extension.find_by!(name: "opportunity_drive").turn_off }
     get new_settings_extension_activation_path("opportunity_drive")
-    assert_select "[data-extension-door-restored=opportunity_drive]", text: /a não ser que você deixe um sim valendo, à parte, na página dela/
+    assert_select "[data-extension-door-restored=opportunity_drive]", text: PRESS
     acting_as(:owner) { drive_door.turn_off }
     get new_settings_extension_activation_path("opportunity_drive")
-    assert_select "[data-extension-door-asked=opportunity_drive]", text: /a não ser que você deixe um sim valendo, à parte, na página dela/
+    assert_select "[data-extension-door-asked=opportunity_drive]", text: PRESS
   end
 
   setup { open_the_drive }

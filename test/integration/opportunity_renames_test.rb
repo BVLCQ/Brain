@@ -26,7 +26,7 @@ class OpportunityRenamesTest < ActionDispatch::IntegrationTest
 
     titled "Encomendas de Páscoa"
     get "/portfolio/pastas/#{CODE}"
-    assert_select "[data-rename=brain]", /O título da oportunidade mudou.*de “#{NAME}” para “#{NEW}”.*Muda o nome do one-pager/m
+    assert_select "[data-rename=brain]", /de “#{NAME}” para “#{NEW}”.*Muda o nome do one-pager.*O título mudou no Brain/m
     assert_select "[data-rename] [data-command=drive-folder-rename][aria-keyshortcuts=n]", 1
     turns.clear
     approvals = Approval.count
@@ -97,6 +97,114 @@ class OpportunityRenamesTest < ActionDispatch::IntegrationTest
     # His name comes back, and is his again: nothing of it is said to be Brain's.
     change_names "rename_back"
     assert_equal [ HIS, "his" ], [ drive[@folder]["name"], rename["whose"] ]
+  end
+
+  test "a folder he made is his, though its name is the very one the title gave: Brain found it, and only his yes changes its name" do
+    drive.delete(@folder)
+    @folder = put(NAME)
+    ask "make"
+    accept
+    assert_equal [ "there", false ], shown.values_at("state", "made_by_brain")
+    titled "Encomendas de Páscoa"
+
+    assert_equal [ "his", nil ], rename.values_at("whose", "apply")
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-rename=his]", /Não foi o Brain que deu o nome que está no Drive/
+    assert_no_match(/alguém o mudou/, response.body, "nobody changed it: he named it")
+    was = sends.count
+    press "rename", digest: rename.dig("over", "digest")
+    assert_equal was, sends.count
+    assert_equal NAME, drive[@folder]["name"]
+
+    ask "rename_over"
+    accept
+    assert_equal NEW, drive[@folder]["name"]
+  end
+
+  test "a one-pager he gave the title's name himself is his: Brain does not say it was its doing, nor undo it, nor change it at a press" do
+    with_one_pager
+    titled "Encomendas de Páscoa"
+    drive[page]["name"] = "One-pager — #{NEW}"
+    change_names
+    assert_match "mudou depois do seu pedido", outcome
+    assert_equal [ @folder ], plan.payload["things"].pluck("id"), "he already gave the other one that name"
+    change_names
+    assert_equal [ NEW, "One-pager — #{NEW}" ], names
+    assert_equal [ @folder ], back.payload["things"].pluck("id")
+
+    titled "Pães"
+    assert_equal [ "brain", [ @folder ] ], [ rename["whose"], plan.payload["things"].pluck("id") ]
+    change_names
+    assert_equal [ "OPP-0091: Pães", "One-pager — #{NEW}" ], names
+    assert_equal "his", rename["whose"]
+  end
+
+  test "the way back is of the last change alone: a one-pager the second one left behind stays where it is" do
+    with_one_pager
+    titled "Encomendas de Páscoa"
+    change_names
+    titled "Pães"
+    self.half = 1
+    change_names
+    self.half = nil
+    assert_equal [ "OPP-0091: Pães", "One-pager — #{NEW}" ], names
+
+    assert_equal [ [ @folder, NEW ] ], back.payload["things"].map { it.values_at("id", "name") }
+    change_names "rename_back"
+    assert_equal [ NEW, "One-pager — #{NEW}" ], names
+    assert_nil rename["back"]
+  end
+
+  test "a way back that was half done still offers the other half" do
+    with_one_pager
+    titled "Encomendas de Páscoa"
+    change_names
+    self.half = 1
+    change_names "rename_back"
+    self.half = nil
+    assert_equal [ page ], back.payload["things"].pluck("id")
+    change_names "rename_back"
+    assert_equal [ NAME, @page_name ], names
+  end
+
+  test "a name somebody gave the folder does not hold the one-pager's: the press that finds it stops, the next is of the other, and the yes is to that one" do
+    with_one_pager
+    titled "Encomendas de Páscoa"
+    drive[@folder]["name"] = HIS
+    change_names
+    assert_equal [ "falhou", HIS, @page_name ], [ sends.last.status, *names ]
+
+    assert_equal [ "brain", [ page ] ], [ rename["whose"], plan.payload["things"].pluck("id") ]
+    change_names
+    assert_equal [ HIS, "One-pager — #{NEW}" ], names
+    assert_equal [ "his", [ @folder ] ], [ rename["whose"], OpportunityDrive::Entry.find!(CODE).to_rename_over.payload["things"].pluck("id") ]
+  end
+
+  test "beside a press there are the names and one short line, what holds for all is said once, and the gate says it all" do
+    with_one_pager
+    titled "Encomendas de Páscoa"
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-rename=brain]" do
+      assert_select "li", 2
+      assert_select "p", 1
+      assert_select "p[data-rename-note]", "O título mudou no Brain, e o nome no Drive ainda é o de antes."
+    end
+    assert_select "[data-rename-how]", text: /o agente olha antes/, count: 1
+    assert_equal 1, response.body.scan(/o agente olha antes/i).size
+
+    change_names
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-rename-back] li", 2
+    assert_select "[data-rename-back] p", 0
+    assert_select "[data-rename-how]", 1
+
+    titled "Pães"
+    drive[@folder]["name"] = HIS
+    drive[page]["name"] = "One-pager — OPP-0091 da Marina"
+    2.times { change_names if rename["apply"] }
+    ask "rename_over"
+    assert_match(/O agente olha antes.*não pede ao agente para compartilhar nada/, gate_text)
+    assert_no_match(/\[Done\]/, gate_text, "there is no mark to keep")
   end
 
   test "the way back leaves alone a name somebody gave since" do
@@ -268,6 +376,9 @@ class OpportunityRenamesTest < ActionDispatch::IntegrationTest
     ask "close"
     accept
     titled "Encomendas de Páscoa"
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-rename-note]", "O título mudou no Brain. O “[Done]” na frente continua no nome."
+    assert_includes rename.dig("apply", "does"), "Só o nome muda. O “[Done]” na frente continua lá, e o que há dentro fica como está"
     change_names
     assert_equal "[Done] #{NEW}", drive[@folder]["name"]
     assert closing_done?
@@ -277,6 +388,13 @@ class OpportunityRenamesTest < ActionDispatch::IntegrationTest
     assert_nil shown["rename"]
     press "rename", digest: "x"
     assert_match "Não há nome para mudar", flash[:alert]
+  end
+
+  test "a mark he put himself after the page was drawn stops nothing, and stays" do
+    titled "Encomendas de Páscoa"
+    drive[@folder]["name"] = "[Done] #{NAME}"
+    change_names
+    assert_equal [ "concluido", "[Done] #{NEW}" ], [ sends.last.status, drive[@folder]["name"] ], outcome
   end
 
   test "a folder he moved, deleted, or that is one of two, is not renamed" do
@@ -356,6 +474,7 @@ class OpportunityRenamesTest < ActionDispatch::IntegrationTest
     def rename = shown["rename"]
     def closing_done? = shown.dig("closing", "done")
     def plan = OpportunityDrive::Entry.find!(CODE).to_rename
+    def back = OpportunityDrive::Entry.find!(CODE).to_rename_back
     def gate_text = Nokogiri::HTML5.fragment(response.body[/<dialog.*<\/dialog>/m]).text.squish
     def ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
 

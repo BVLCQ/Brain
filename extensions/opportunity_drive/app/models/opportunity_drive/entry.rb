@@ -115,6 +115,9 @@ module OpportunityDrive
     def to_rename_over = (new_names if his_names?)
     def his_names? = renaming&.whose == "his"
     def to_rename_back = @to_rename_back ||= renaming&.back&.then { RenamingPlan.new(payload: it) }
+    # How the page asks for his yes over a name that is not Brain's, and what it says under a press that needs none.
+    def rename_asked = renaming.renamed_since? ? "his" : "found"
+    def rename_note = renaming.whose == "brain" && renaming.marked? ? "brain_done" : renaming.whose
     # Whether its closing waits for him, and whether he put it aside.
     def closing_waits? = closing&.waits? == true
     def aside? = closing&.aside == true

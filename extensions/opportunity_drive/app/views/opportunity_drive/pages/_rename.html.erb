@@ -1,12 +1,13 @@
 <%# The name of a folder, and of its one-pager, after the title changed: which names change, in the Core's own words, and whose they are. Of Brain's names the button acts at once, with the
-    digest of what is shown here; of somebody else's it opens the gate. Then the way back, with what it would put there. %>
+    digest of what is shown here, and beside it are the names and one line; of somebody else's it opens the gate, and all he would say yes to is here. Then the way back, with what it would put there. %>
 <% if entry.renaming.unshown %><p data-folder-unshown><%= t("opportunity_drive.page.rename.unshown") %></p><% end %>
 <% if entry.new_names %>
   <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-rename="<%= entry.renaming.whose %>">
-    <p><%= t(entry.renaming.whose, scope: "opportunity_drive.page.rename.asks") %></p>
+    <% if entry.to_rename_over %><p><%= t(entry.rename_asked, scope: "opportunity_drive.page.rename.asks") %></p><% end %>
     <ul class="w-full" data-rename-payload>
-      <% entry.new_names.lines.each do |line| %><li class="<%= class_names("break-words", "ml-4": line.nested) %>"><%= gate_line(line) %></li><% end %>
+      <% (entry.to_rename_over ? entry.new_names.lines : entry.new_names.changes).each do |line| %><li class="<%= class_names("break-words", "ml-4": line.nested) %>"><%= gate_line(line) %></li><% end %>
     </ul>
+    <% if entry.to_rename %><p class="text-muted" data-rename-note><%= t(entry.rename_note, scope: "opportunity_drive.page.rename.notes") %></p><% end %>
     <% unless page.trouble || page.sending? %>
       <% if entry.to_rename_over %>
         <%= hotkey_button_to t("opportunity_drive.page.rename.buttons.his"), extension_command_path("opportunity_drive/rename_over"), key: ("n" if page.one?), method: :post, params: { code: entry.code },

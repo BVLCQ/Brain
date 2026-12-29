@@ -3,7 +3,7 @@
 #
 #   { "kind" => Doors::Folder::KIND, "act" => RENAME, "agent" => …, "root" => …, "code" => "OPP-0001", "folder" => its id, "moved" => the id of the last event that changed its
 #     record's title or stage, "things" => [ { "id", "was" => the name it has now, as last known, "name" => the new one } ], "made" => the ids of what Brain recorded as it
-#     created it, "given" => of those whose name now is one Brain gave, "back" => true when it puts a name of before back }
+#     created it, "given" => of those whose name now is one Brain gave, "done" => of those that have the mark of a closed one, as last seen, "back" => true when it puts a name of before back }
 #
 # To change the names Brain gave has no gate of its own, for it keeps what Brain created (`free?`); over a name somebody gave, his yes to that very one is needed. With no `was`, nobody
 # read the name yet: that press only sends the agent to read it (`reading?`), and has no gate either. A name is compared, and given, without the [Done] of a closed one, which stays.
@@ -11,8 +11,9 @@
 # before he says that Brain's goes over it.
 module Doors::Folder::Renaming
   RENAME = Doors::Folder::RENAME
-  FIELDS = %w[ kind act agent root code folder moved things made given back ].freeze
-  STANDS = (FIELDS - [ "agent" ]).freeze
+  FIELDS = %w[ kind act agent root code folder moved things made given done back ].freeze
+  # A mark he put, or took, meanwhile stops nothing: whichever it is, it stays.
+  STANDS = (FIELDS - %w[ agent done ]).freeze
   WAS, NEW, OTHER = "was", "name", "other"
   DONE = /\A\s*\[done\]\s*/i
 
@@ -29,7 +30,7 @@ module Doors::Folder::Renaming
 
       ids = things.pluck("id")
       return false unless ids.uniq.size == ids.size && (ids.size == 1 || ids.include?(folder)) && things.map { it.key?("was") }.uniq.size == 1
-      return false unless payload.values_at("made", "given").all? { it.is_a?(Array) && (it - ids).empty? }
+      return false unless payload.values_at("made", "given", "done").all? { it.is_a?(Array) && (it - ids).empty? }
 
       !payload.key?("back") || (payload["back"] == true && !reading?(payload))
     end

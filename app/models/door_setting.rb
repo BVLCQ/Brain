@@ -319,8 +319,12 @@ class DoorSetting < ApplicationRecord
 
   # Whether the door has such an action: what is said of its sends is then not that each waits for him.
   def one_yes? = entry&.attributes&.fetch(:approval).to_h.value?(Brain::Extensions::Manifest::ON_ENABLE)
-  # The words for how its sends are approved, where a sentence has one for each case.
-  def approved = one_yes? ? "one_yes" : "each"
+  # The words for how its sends are approved, where a sentence has one for each case: `one_press` tells also of what goes at his press with no approval (J-08).
+  def approved
+    if one_yes? then interactive_only.any? ? "one_press" : "one_yes"
+    else "each"
+    end
+  end
 
   # Whether something leaves by it with nobody asked, under that yes.
   def lets_rounds? = Doors::Folder::StandingYes.of(self).in_force?

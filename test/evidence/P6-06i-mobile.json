@@ -11,6 +11,7 @@
     {"wait_for": "[data-rename=brain]"},
     {"expect_text": "Forno novo, comprado em consórcio"},
     {"expect_text": "Mudar o nome"},
+    {"expect_text": "O título mudou no Brain, e o nome no Drive ainda é o de antes."},
     {"screenshot": "P6-06i-titulo-mobile"},
     {"goto": "/portfolio/pastas"},
     {"wait_for": "[data-rename=his]"},

@@ -6,7 +6,7 @@ class Doors::Folder::RenamingTest < ActiveSupport::TestCase
   FOLDER = { "id" => ID, "was" => "OPP-0091: Encomendas", "name" => "OPP-0091: Pães" }.freeze
   DOC = { "id" => PAGE, "was" => "One-pager — OPP-0091: Encomendas", "name" => "One-pager — OPP-0091: Pães" }.freeze
   RENAME = { "kind" => "drive_folder", "act" => "rename", "agent" => "claude-code", "root" => ROOT, "code" => "OPP-0091", "folder" => ID, "moved" => 7, "things" => [ FOLDER, DOC ], "made" => [ ID, PAGE ],
-    "given" => [ ID ] }.freeze
+    "given" => [ ID ], "done" => [] }.freeze
   READ = RENAME.merge("things" => [ FOLDER.except("was") ], "made" => [], "given" => []).freeze
   THERE = { "id" => ID, "name" => FOLDER["was"], "parent" => ROOT, "folder" => true, "trashed" => false, "items" => 1 }.freeze
   PAPER = { "id" => PAGE, "name" => DOC["was"], "parent" => ID, "trashed" => false }.freeze
@@ -20,7 +20,7 @@ class Doors::Folder::RenamingTest < ActiveSupport::TestCase
       "the same name" => alone.merge("things" => [ DOC.merge("name" => DOC["was"]) ]), "no new name" => alone.merge("things" => [ DOC.except("name") ]), "a blank one" => alone.merge("things" => [ DOC.merge("name" => "") ]),
       "two lines of name" => alone.merge("things" => [ DOC.merge("name" => "a\nb") ]), "one nobody sees" => alone.merge("things" => [ DOC.merge("was" => "a\u200Bb") ]), "a line separator" => alone.merge("things" => [ DOC.merge("was" => "a\u2028b") ]),
       "more of one" => alone.merge("things" => [ DOC.merge("text" => "x") ]), "one read and one not" => RENAME.merge("things" => [ FOLDER, DOC.except("was") ]), "made elsewhere" => RENAME.merge("made" => [ "outro-demo" ]),
-      "given elsewhere" => RENAME.merge("given" => [ "outro-demo" ]), "back to what nobody read" => READ.merge("back" => true), "back said another way" => RENAME.merge("back" => false)
+      "given elsewhere" => RENAME.merge("given" => [ "outro-demo" ]), "marked elsewhere" => RENAME.merge("done" => [ "outro-demo" ]), "marks unsaid" => RENAME.except("done"), "back to what nobody read" => READ.merge("back" => true), "back said another way" => RENAME.merge("back" => false)
     }.each { |what, payload| assert_not Doors::Folder.shaped?(payload), what }
   end
 

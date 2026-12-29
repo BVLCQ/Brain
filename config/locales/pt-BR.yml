@@ -5670,6 +5670,7 @@ pt-BR:
         contract:
           each: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, fica no registro e tem Desfazer, ou diz por que não volta."
           one_yes: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, ou vai pelo sim que você deixa valendo, à parte, na página dela. Os dois ficam no registro, e cada um tem Desfazer, ou diz por que não volta."
+          one_press: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, ou vai pelo sim que você deixa valendo, à parte, na página dela, ou é a troca, a pedido seu, de um nome que o próprio Brain deu. Todos ficam no registro, e cada um tem Desfazer, ou diz por que não volta."
         consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo para ela voltar a executar."
         consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a para ela voltar a executar."
     door_switches:
@@ -5677,9 +5678,11 @@ pt-BR:
         done:
           each: "%{door} ligada. Cada envio ainda passa por você."
           one_yes: "%{door} ligada. Cada envio ainda passa por você, a não ser que você deixe um sim valendo, na página dela."
+          one_press: "%{door} ligada. Cada envio ainda espera a sua aprovação, a não ser que você deixe um sim valendo, na página dela, ou peça a troca de um nome que o próprio Brain deu."
         renewed:
           each: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você."
           one_yes: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você, a não ser que você deixe um sim valendo, na página dela."
+          one_press: "%{door} autorizada de novo, como declarada agora. Cada envio ainda espera a sua aprovação, a não ser que você deixe um sim valendo, na página dela, ou peça a troca de um nome que o próprio Brain deu."
       destroy:
         done: "%{door} desligada."
         protects: "%{action}: %{door} é uma proteção do dono e só ele a desliga: pergunte a ele (questions.ask) e repasse a resposta (quote)"
@@ -5688,6 +5691,7 @@ pt-BR:
         runs:
           each: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
           one_yes: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela."
+          one_press: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela, ou peça a troca de um nome que o próprio Brain deu."
     connection_probes:
       create:
         started: "Sondando as ferramentas do Google pelo seu agente. Pode sair desta tela."
@@ -5937,11 +5941,13 @@ pt-BR:
           consent: "Dar o meu consentimento: %{door}"
           consent_note:
             each: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato."
-            one_yes: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela, ou peça lá para mudar um nome que o próprio Brain deu."
+            one_yes: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela."
+            one_press: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela, ou peça a troca de um nome que o próprio Brain deu."
           restored: "o consentimento de antes volta"
           restored_note:
             each: "Cada envio pela porta ainda pede você, no conteúdo exato."
             one_yes: "Cada envio pela porta ainda pede você, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela."
+            one_press: "Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato, a não ser que você deixe um sim valendo, à parte, na página dela, ou peça a troca de um nome que o próprio Brain deu."
           submit: "Ligar"
           submit_many: "Ligar as %{count}"
         steps:

@@ -3,6 +3,7 @@
   <div class="card-body gap-3 text-sm">
     <h2 id="folders-there-title" class="text-lg font-semibold"><%= t("opportunity_drive.page.there.title") %></h2>
     <p class="text-muted"><%= t("opportunity_drive.page.there.text") %></p>
+    <% if page.renames? %><p class="text-muted" data-rename-how><%= t("opportunity_drive.page.rename.how") %></p><% end %>
     <ul class="flex flex-col divide-y divide-base-300">
       <% page.there.each do |entry| %>
         <li class="flex flex-col items-start gap-2 py-3" data-folder="<%= entry.code %>" data-folder-state="<%= entry.unsure ? "unsure" : "there" %>">

@@ -8,7 +8,12 @@ module Brain
       # What stands of one: `payload` is what his next press would do, or nil with nothing to rename; `whose` is `brain` when the names it changes are Brain's, `his` when somebody gave
       # them, and `unread` when nobody read them yet, which that press would do; `back` what puts back the names of before; and `unshown` whether one of them has a name
       # Brain cannot show him whole.
-      Rename = Data.define(:payload, :whose, :back, :unshown)
+      Rename = Data.define(:payload, :whose, :back, :unshown) do
+        # Whether Brain made all that has a name somebody gave: that name was changed. One Brain only found has the name it always had.
+        def renamed_since? = whose == "his" && (payload["things"].pluck("id") - payload["made"]).empty?
+        # Whether one of them has the mark of a closed one, which stays before the new name.
+        def marked? = payload.present? && payload["done"].any?
+      end
 
       class << self
         include OwnDoor
@@ -27,7 +32,7 @@ module Brain
             place = { "kind" => ::Doors::Folder::KIND, "act" => ::Doors::Folder::RENAME, "agent" => agent, "root" => root, "code" => code, "folder" => known.id, "moved" => moved[code].to_i }.compact
             named = named(known, pages[code], code, titles[code])
             whose, things = next_of(known.names, named)
-            [ code, Rename.new(payload: (payload(place, things, known.names, made) if things.any?), whose:, back: way_back(place, known.names, named, made), unshown: named.any? { known.names.unshown?(it["id"]) }) ]
+            [ code, Rename.new(payload: (payload(place, things, known, made) if things.any?), whose:, back: way_back(place, known, named, made), unshown: named.any? { known.names.unshown?(it["id"]) }) ]
           end
         end
 
@@ -59,14 +64,14 @@ module Brain
           # The name a one-pager was made with, which no run of the folder's says anything of, is Brain's.
           def given?(names, thing) = names.called(thing["id"]) { return true } && names.given?(thing["id"])
 
-          def way_back(place, names, named, made)
-            things = named.filter_map { |thing| names.before(thing["id"])&.then { { "id" => thing["id"], "was" => thing["was"], "name" => it } } }
-            { **payload(place, things, names, made), "back" => true } if things.any?
+          def way_back(place, known, named, made)
+            things = named.filter_map { |thing| known.names.before(thing["id"])&.then { { "id" => thing["id"], "was" => thing["was"], "name" => it } } }
+            { **payload(place, things, known, made), "back" => true } if things.any?
           end
 
-          def payload(place, things, names, made)
+          def payload(place, things, known, made)
             ids = things.pluck("id")
-            { **place, "things" => things, "made" => ids & made, "given" => things.select { it["was"] && given?(names, it) }.pluck("id") }
+            { **place, "things" => things, "made" => ids & made, "given" => things.select { it["was"] && given?(known.names, it) }.pluck("id"), "done" => ids.select { known.marked?(it) } }
           end
       end
     end

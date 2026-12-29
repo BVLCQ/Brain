@@ -536,8 +536,9 @@ above. The rest of what parts c to i build has no standing yes yet; ADR-0003's "
   one-pager Brain made in it with the names they have and the ones the title gives, beside the button. `opportunity_drive.rename` changes them at that press, or when he asks his agent, with no gate of its own: it keeps what Brain
   created. It is interactive only (`interactive_only:` in the manifest): no unattended run does it, nor the yes that stays. It runs with the closing tool, by `Doors::AgentRun.interactive`, and keeps a `[Done] ` already applied.
   - The press carries the digest of what he was shown. When the title, the stage or a name moved since, it is refused in words, and so is a run that waited. A dropped opportunity's folder keeps its name.
-  - A name somebody else gave is left alone: nothing changes, he is shown it, and only his yes to that name (`opportunity_drive.rename_over`, on its exact payload) puts Brain's over it. One nobody read is read first, at a press too.
-  - `opportunity_drive.rename_back` puts back the names of before, with no gate, while the ones Brain gave are there.
+  - A name somebody else gave, that of a folder he made and Brain found included, is left alone: the press that finds it changes nothing, he is shown it, the next press renames the other of the two if that one's name is Brain's, and only his yes to that name (`opportunity_drive.rename_over`, on its exact payload) puts Brain's over it. One nobody read is read first, at a press too.
+  - `opportunity_drive.rename_back` puts back the names the last change replaced, with no gate, while the ones Brain gave are there.
+  - What Brain says of how the door's sends are approved, where he gives his consent, tells of this too (`DoorSetting#approved`).
   - When Drive refuses, since the connector usually changes only the files it made, Brain says so, and he changes the name in Drive.
 - **What it never does.** It never deletes for good, moves or shares, and renames only as above. It refuses a folder
   outside the root and a second one-pager. Every ID appears as `ID: Título`, and an opportunity with a one-pager

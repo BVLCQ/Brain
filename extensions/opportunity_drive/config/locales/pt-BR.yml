@@ -135,9 +135,13 @@ pt-BR:
         open_again: "A pasta de antes está na lixeira do Drive até perto de %{day}. Se quer essa, restaure-a no Drive e use o botão de conferir, mais abaixo; senão, crie outra."
       rename:
         asks:
-          brain: "O título da oportunidade mudou no Brain, e o nome no Drive ainda é o de antes:"
+          found: "Não foi o Brain que deu o nome que está no Drive, e ele o deixa assim. Se quiser o nome do Brain no lugar dele, é isto que muda:"
           his: "O nome no Drive não é o que o Brain deu: alguém o mudou, e pode ter sido você. O Brain o deixa assim. Se quiser o nome do Brain no lugar dele, é isto que muda:"
-          unread: "O nome no Drive não é o que o título dá, e ninguém o leu para o Brain ainda. Ele fica assim. Se quiser trocá-lo, primeiro o agente o lê para você:"
+        notes:
+          brain: "O título mudou no Brain, e o nome no Drive ainda é o de antes."
+          brain_done: "O título mudou no Brain. O “[Done]” na frente continua no nome."
+          unread: "O nome no Drive não é o que o título dá. Depois de lê-lo, você decide se ele muda."
+        how: "Para mudar um nome, ou pôr o de antes de volta, o agente olha antes: se já for outro, nada muda, e o Brain mostra a você o que achou. Só o nome muda, e nenhuma permissão."
         buttons:
           brain: "Mudar o nome"
           his: "Trocar pelo nome do Brain"

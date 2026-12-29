@@ -6,7 +6,7 @@ class Doors::Folder::Renaming::Sheet
 
   def lines
     said = if Doors::Folder::Renaming.reading?(@payload) then [ *things, say(:read_only), say(:read_kept) ]
-    else [ *things, *(say(:unrecorded) if unrecorded?), say(:only_names), say(:looks_first), say(@payload["back"] ? :back_again : :way_back) ]
+    else [ *things, *(say(:unrecorded) if unrecorded?), say(@payload["done"].any? ? :only_names_done : :only_names), say(:looks_first), say(@payload["back"] ? :back_again : :way_back) ]
     end
     [ *said, *%i[ never knows ].map { Gate::Line.say("doors.folder.closing.sheet.#{it}") } ]
   end
