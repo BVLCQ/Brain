@@ -1,10 +1,11 @@
 require "test_helper"
 require "support/mcp_calls"
+require "support/draft_fixtures"
 require "support/store_fixtures"
 
 # Installing from a folder of his or a Git address, on Configurações › Extensões › Instaladas (P7-06b, N-04; the owner's pick A of `ext-instalar`).
 class ExtensionOffersTest < ActionDispatch::IntegrationTest
-  include StoreFixtures, DiskFixtures, McpCalls
+  include DraftFixtures, McpCalls
 
   LIST_PAGE = "/configuracoes/extensoes"
   OFFERS = "#{LIST_PAGE}/de-fora"
@@ -347,6 +348,95 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       post OFFERS, params: { newer: "pedidos_demo" }
       follow_redirect!
       assert_select "[data-update-unknown] + [data-update-freed] li", text: "seus agentes podem criar registros de “Pedido” sem o seu “ok”."
+    end
+  end
+
+  # Each way one comes in and is updated: how he has the first version, how the next one gets there, and what his press asks.
+  { "the store" => [ ->(write) { admit(&write) && (Extension.exists?(name: "pedidos_demo") || install(@index["pedidos_demo"])) }, { newer: "pedidos_demo" }, LIST_PAGE ],
+    "his folder" => [ ->(write) { his(&write).then { read(it) unless Extension.exists?(name: "pedidos_demo") } }, { newer: "pedidos_demo" }, LIST_PAGE ],
+    "a Git address" => [ ->(write) { commit_package(away(&write), repo: GIT) && serve(GIT) && (read(GIT) unless Extension.exists?(name: "pedidos_demo")) }, { newer: "pedidos_demo" }, LIST_PAGE ],
+    "a draft of his agent's" => [ ->(write) { draft(&write) && (Extension.exists?(name: "pedidos_demo") || install_draft) }, { rascunho: "pedidos_demo" }, %r{/configuracoes/extensoes/criar} ] }.each do |way, (bring, asked, back)|
+    test "offers the export of his records before an update from #{way} that has their type no more" do
+      HostNames.leads["git.forno-demo.com"] = HostNames::PUBLIC
+      with_drafts do
+        instance_exec(-> { write_records }, &bring)
+        follow_redirect! && press unless Extension.exists?(name: "pedidos_demo")
+        turn_on_package
+        acting_as(:owner) { 2.times { add_order({ "recado" => "sem sal" }) } }
+
+        instance_exec(-> { write_records(records: { "fornada" => { **RECORDS["pedido"], "prefix" => "FOR" } }, commands: { "create" => { "act" => "create", "record" => "fornada" } }, manifest: { "version" => "2.0.0" }) }, &bring)
+        post OFFERS, params: asked
+        follow_redirect!
+        assert_select "dialog#extension-offer form [data-records-export=update]" do
+          assert_select "input[type=checkbox][name=export_records][checked]", 1
+          assert_select "label", text: "Exportar os registros antes, em página HTML e em Markdown"
+          assert_select "#export-records-about", text: /com tudo o que está escrito neles\. Se a exportação falhar, nada é atualizado\.\z/
+        end
+        assert_select "[data-update-records] li", text: /Os seus 2 registros continuam guardados inteiros, mas nenhuma tela os mostra/
+        assert_equal 0, Export.count, "looking exports nothing"
+
+        press(export_records: "1")
+        assert_redirected_to back
+        assert_equal "“Demo pedidos_demo” atualizada. Ela continua ligada. Registros exportados na pasta de exportação, em página HTML e em Markdown: brain-records-pedidos_demo.html.", flash[:notice]
+        assert_equal [ "2.0.0", 2, 1 ], [ Extension.find_by!(name: "pedidos_demo").version, ExtensionRecord.count, Export.where(status: Export::DONE).count ]
+      end
+    end
+  end
+
+  test "an update whose export failed comes back with nothing changed, and one with the box taken off exports nothing" do
+    folder = his { write_records }
+    in_store do
+      read(folder)
+      follow_redirect!
+      assert_select "[data-records-export]", 0
+      press
+      turn_on_package
+      acting_as(:owner) { add_order({ "recado" => "sem sal" }) }
+      his { write_records(records: records_with(fields: { "recado" => nil }), manifest: { "version" => "2.0.0" }) }
+      post OFFERS, params: { newer: "pedidos_demo" }
+      follow_redirect!
+      assert_select "[data-records-export=update]", 1
+      just_before(File, :link) { raise Errno::ENOSPC }
+      press(export_records: "1")
+      assert_redirected_to LIST_PAGE
+      assert_match(/\AOs registros não foram exportados, e por isso nada mudou na extensão\./, flash[:alert])
+      assert_equal "1.0.0", Extension.find_by!(name: "pedidos_demo").version
+
+      just_after(Extension::Records, :export) { ExtensionRecord.sole.touch }
+      press(export_records: "1")
+      assert_match(/\ANada foi atualizado: os registros mudaram enquanto eram exportados.* Registros exportados .*brain-records-pedidos_demo\.html\.\z/, flash[:alert])
+      assert_equal "1.0.0", Extension.find_by!(name: "pedidos_demo").version
+
+      made = Export.count
+      press
+      assert_equal "“Demo pedidos_demo” atualizada. Ela continua ligada.", flash[:notice]
+      assert_equal [ "2.0.0", made ], [ Extension.find_by!(name: "pedidos_demo").version, Export.count ]
+    end
+  end
+
+  test "says before the press that his records are too many for a file, and updates all the same" do
+    folder = his { write_records(manifest: { "title" => "Pedidos <b>fortes</b>" }) }
+    in_store do
+      read(folder)
+      follow_redirect!
+      press
+      turn_on_package
+      acting_as(:owner) { add_order({ "recado" => "sem sal" }) }
+      his { write_records(records: records_with(fields: { "recado" => nil }, states: nil, moves: nil, computed: nil), commands: COMMANDS.slice("create"), manifest: { "version" => "2.0.0", "title" => "Outra coisa" }) }
+      before = Extension::Records::MAX_BYTES
+      silence_warnings { Extension::Records.const_set(:MAX_BYTES, 10) }
+      post OFFERS, params: { newer: "pedidos_demo" }
+      follow_redirect!
+      assert_select "[data-records-export=update], input[name=export_records]", 0
+      assert_select "[data-records-export=too-big]", text: /\ANão dá para exportar antes: os registros de “Pedidos <b>fortes<\/b>” passam de 0 MB.* Eles continuam guardados no Brain\.\z/
+      assert_select "[data-update-records] li", text: /Os registros deixam de ter etapas: “Recebido”, “Producao”, “Pronto” e “Retirado”\. A etapa em que cada um está fica guardada, mas nenhuma tela a mostra\./
+      press(export_records: "1")
+      assert_match "passam de 0 MB", flash[:alert]
+      assert_equal "1.0.0", Extension.find_by!(name: "pedidos_demo").version, "a box he was not shown still updates nothing without the export"
+      press
+      assert_equal "2.0.0", Extension.find_by!(name: "pedidos_demo").version
+    ensure
+      silence_warnings { Extension::Records.const_set(:MAX_BYTES, before) } if before
     end
   end
 

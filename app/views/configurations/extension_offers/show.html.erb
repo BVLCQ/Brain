@@ -45,6 +45,7 @@
       <%= hidden_field_tag :shown, @card.shown, id: nil %>
       <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? && !@difference %>
       <%= render "configurations/extensions/installations/kept", kept: @kept if @kept %>
+      <%= render "configurations/extensions/removals/export", **@export, before: :update if @export %>
       <%= render "application/dialog_actions", back: @back, command: "store-confirm", data: { turbo_submits_with: t(@difference ? "configurations.extension_offers.update.submitting" : "configurations.extension_stores.install.submitting") },
         submit: if @difference then t("configurations.extension_offers.update.submit")
           elsif @card.again then t("configurations.extension_stores.install.submit_again")

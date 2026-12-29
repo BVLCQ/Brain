@@ -65,6 +65,9 @@ module Brain
         # The moves of the type, by the state each goes from: in the package's own order, so each has the same key everywhere.
         def moves = own.select(&:move)
 
+        # The fields of a record that these screens show, somewhere.
+        def shows = [ type.title, beside, *texts, *chips, *(order if timeline?), *fields ].compact & type.fields.keys
+
         # `address` is the page's own; its commands stay under the package's name.
         def register(points, address: type.extension)
           extension, title = type.extension, type.worded(points.manifest.title)

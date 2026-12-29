@@ -14,6 +14,8 @@ class Extension::Installation
 
   # The names the catalog turned off when it was read, whatever became of the install; and where the folder that was there is now, if one was.
   attr_reader :turned_off, :set_aside
+  # What was exported first of the records of one that is updated (Extension::Offer::Replacement).
+  def exports = @exports.to_a
 
   # What the dialog of the catalog's has back: the entry it showed, and what it said is kept under the name.
   def self.shown(entry, kept) = kept ? Digest::SHA256.hexdigest(JSON.generate([ entry, kept.shown ])) : entry
@@ -28,6 +30,7 @@ class Extension::Installation
     @entry = current_entry
     refuse_installed
     refuse_records_of_another
+    keep_records
     texts = fetch unless left_there?
 
     Extension::Shelf.alone do
@@ -61,6 +64,8 @@ class Extension::Installation
     def refuse_records_of_another
       refuse :install_records if !@takes_records && kept&.then { !it.same_place? }
     end
+
+    def keep_records = nil
 
     def kept = Extension::Kept.of(@name, pin[:place])
 

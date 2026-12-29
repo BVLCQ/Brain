@@ -8,7 +8,7 @@ module Brain
           include Typed
 
           # A value of the record: a text of somebody's, or a number, a date or a yes of its own type. `code` is the record a link
-          # names, `person` the slug of the one a field is, `gone` whether it went away since; `failed` that Brain could not work it out.
+          # names, `person` the slug of the one a field is, when that is somebody Brain has, `gone` whether it went away since; `failed` that Brain could not work it out.
           Shown = Data.define(:name, :label, :value, :code, :person, :gone, :failed)
           # Words of somebody's, and the package's label of an option. Any other text of a value is Brain's writing of a number.
           Words, Label = Class.new(String), Class.new(String)
@@ -84,7 +84,8 @@ module Brain
 
             def show(name)
               if (field = type.fields[name])
-                shown(name, type.texts.dig("fields", name), read(field), **{ "link" => :code, "person" => :person }.slice(field.type).to_h { |_, key| [ key, record.document[name] ] })
+                kept = record.document[name]
+                shown(name, type.texts.dig("fields", name), read(field), code: (kept if field.type == "link"), person: (kept if field.type == "person" && @there[kept]))
               else
                 shown(name, type.texts.dig("computed", name), written(computed_value(type.computed[name].type, computed.first[name])), failed: computed.last.key?(name))
               end
@@ -97,7 +98,7 @@ module Brain
             # What the record kept and today's field would refuse is shown as it was written.
             def read(field)
               kept = record.document[field.name]
-              return Words.new(@there[kept] || kept) if field.type == "person" && kept
+              return Words.new((@there[kept] || kept).to_s) if field.type == "person" && !kept.nil?
 
               value = written(field_value(field, kept, type))
               value.nil? && !kept.nil? ? Words.new(kept.to_s) : value

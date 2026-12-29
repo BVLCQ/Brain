@@ -5,8 +5,11 @@ class Extension::Difference
   ASKS = %w[ reads hosts credential routines requires requires_capability pages ].freeze
 
   # A type of record, by the package's word for it, with how many of them he has. `change` is `new`, `gone` or `other`, and of an `other`:
-  # the fields and the states it has no more, those that are of another form or came to be required, by their words, whether it goes back to an older version of them, and the letters of its codes before and after, when they are others.
-  Type = Data.define(:name, :label, :change, :count, :gone, :states, :other, :older, :prefix)
+  # the fields it shows no more and the states it has no more, those that are of another form or came to be required, by their words, whether it goes back to an older version of them, and the letters of its codes before and after, when they are others.
+  # `stateless` is whether it has no states at all now, and `hidden` how many of his records have something written that nothing will show.
+  Type = Data.define(:name, :label, :change, :count, :hidden, :gone, :states, :stateless, :other, :older, :prefix) do
+    def initialize(hidden: 0, gone: [], states: [], stateless: false, other: [], older: false, prefix: nil, **) = super
+  end
 
   # What agents may do with the records of a type that no agent could before: make one, read them, write in `fields`, and take one from a state to another,
   # each a pair of their words, whose first is nil for where a new one begins. `his` are the ways only he had.
@@ -17,7 +20,7 @@ class Extension::Difference
   def self.forms_of(package)
     package.types.to_h do |type|
       fields = type.fields.to_h { |name, field| [ name, { "label" => type.texts.dig("fields", name), "required" => field.required, "form" => Digest::SHA256.hexdigest([ field.type, field.required, field.property, field.to ].to_json) } ] }
-      [ type.name, { "label" => type.label, "version" => type.schema_version, "prefix" => type.prefix, "fields" => fields, "states" => type.moves&.states.to_a.to_h { [ it, type.state_label(it) ] },
+      [ type.name, { "label" => type.label, "version" => type.schema_version, "prefix" => type.prefix, "fields" => fields, "seen" => (package.screens.shows if package.screens&.type == type).to_a, "states" => type.moves&.states.to_a.to_h { [ it, type.state_label(it) ] },
         "his" => ways_of(type.moves&.all.to_a.select(&:his?)), "agents" => agents_of(type, package.commands.select { it.type == type }) } ]
     end
   end
@@ -56,8 +59,13 @@ class Extension::Difference
   def key_going = @extension.key? ? @extension.key_hosts - @after["asks"]["credential"] : []
 
   def types
-    @types ||= known? ? (@before["types"].keys | @after["types"].keys).filter_map { type_of(it, @before["types"][it], @after["types"][it]) } : []
+    @types ||= if known? then (@before["types"].keys | @after["types"].keys).filter_map { type_of(it, @before["types"][it], @after["types"][it]) }
+    else Extension.uncached { records.distinct.pluck(:record_type) }.sort.filter_map { type_left(it, @after["types"][it]) }
+    end
   end
+
+  # Whether his records are offered for export first (P7-06g, ADR-0030 item 76): the new version hides something written in them, or nobody can say that it does not.
+  def hides? = known? ? types.any? { it.hidden.positive? } : Extension.uncached { records.exists? }
 
   # By type, what agents may do from now on; with nothing to compare with, all of it, when he has records of the type.
   def freed
@@ -73,15 +81,43 @@ class Extension::Difference
     def apart(one, other) = ASKS.to_h { [ it, one["asks"][it].to_a - other["asks"][it].to_a ] }.compact_blank
 
     def type_of(name, was, is)
-      return Type.new(name:, label: is["label"], change: "new", count: count_of(name), gone: [], states: [], other: [], older: false, prefix: nil) if was.nil?
-      return Type.new(name:, label: was["label"], change: "gone", count: count_of(name), gone: [], states: [], other: [], older: false, prefix: nil) if is.nil?
+      return Type.new(name:, label: is["label"], change: "new", count: count_of(name)) if was.nil?
+      return gone_type(name, was["label"]) if is.nil?
 
-      gone = was["fields"].except(*is["fields"].keys).values.pluck("label")
+      # A field its page showed and shows no more is as gone as one it does not have.
+      gone = was["fields"].slice(*(was["fields"].keys - is["fields"].keys), *(was["seen"] - is["seen"] if is["seen"]))
       other = is["fields"].reject { |field, now| was["fields"][field] ? was["fields"][field]["form"] == now["form"] : !now["required"] }.values.pluck("label")
       states = was["states"].except(*is["states"].keys).values
       older = is["version"] < was["version"]
       prefix = [ was["prefix"], is["prefix"] ] if was["prefix"] != is["prefix"]
-      Type.new(name:, label: is["label"], change: "other", count: count_of(name), gone:, states:, other:, older:, prefix:) if older || prefix || [ gone, other, states ].any?(&:any?)
+      changed_type(name, is, gone: gone.keys, words: gone.values.pluck("label"), states:, other:, older:, prefix:)
+    end
+
+    # With nothing to compare with, what the records themselves say: what is written in them that the new version does not have, by the names it was written with.
+    def type_left(name, is)
+      return gone_type(name, name) if is.nil?
+
+      own = records.where(record_type: name)
+      fields, states, version = Extension.uncached { [ own.joins(", json_each(extension_records.document)").distinct.pluck(Arel.sql("json_each.key")), own.distinct.pluck(:state).compact, own.maximum(:schema_version) ] }
+      gone = fields.sort - is["fields"].keys - [ ExtensionRecord::READ ]
+      changed_type(name, is, gone:, words: gone, states: states.sort - is["states"].keys, older: is["version"] < version)
+    end
+
+    def gone_type(name, label) = count_of(name).then { |count| Type.new(name:, label:, change: "gone", count:, hidden: count) }
+
+    # `gone` are the names of the fields, and `words` what they are called.
+    def changed_type(name, is, gone:, words:, states:, older:, other: [], prefix: nil)
+      return unless older || prefix || [ gone, other, states ].any?(&:any?)
+
+      stateless = states.any? && is["states"].empty?
+      Type.new(name:, label: is["label"], change: "other", count: count_of(name), hidden: hidden_in(name, gone, stateless), gone: words, states:, stateless:, other:, older:, prefix:)
+    end
+
+    def hidden_in(name, fields, stateless)
+      own = records.where(record_type: name)
+      written = fields.map { own.where("json_extract(document, ?) IS NOT NULL", %($."#{it}")) }
+      written << own.where.not(state: nil) if stateless
+      written.any? ? Extension.uncached { written.reduce(:or).count } : 0
     end
 
     # A field that is new has nothing of his in it, and is said by nobody. A way that was his is so whatever the move is called, and one that begins a new record in
@@ -102,5 +138,6 @@ class Extension::Difference
       Freed.new(name:, label: is["label"], create:, read:, fields: is["fields"].slice(*fields).values.pluck("label"), his: his.map { |way| states.values_at(*way) }, ways: (ways - his).map { |way| states.values_at(*way) })
     end
 
-    def count_of(name) = Extension.uncached { ExtensionRecord.where(extension: @extension.name, record_type: name).count }
+    def count_of(name) = Extension.uncached { records.where(record_type: name).count }
+    def records = ExtensionRecord.where(extension: @extension.name)
 end

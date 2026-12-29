@@ -25,6 +25,7 @@ class Configurations::ExtensionOffersController < Configurations::BaseController
     @card = @offer&.card
     @back_on, @namesake, @kept, @difference = @offer&.back_on?, @offer&.namesake?, @offer&.kept, @offer&.difference
     @aside = @offer&.sets_aside?
+    @export = export_offered if @difference&.hides?
   end
 
   private
@@ -35,6 +36,12 @@ class Configurations::ExtensionOffersController < Configurations::BaseController
       elsif params[:again] then Extension::Offer.again(params[:again].to_s)
       else Extension::Offer.take(params[:extension_source].to_s)
       end
+    end
+
+    # What the box of the export is of, by its title as he has it.
+    def export_offered
+      titles = [ Brain::Extensions.registry.shown_title(@offer.name) ]
+      Extension::Records.new(@offer.name).too_big? ? { titles: [], too_big: titles } : { titles:, too_big: [] }
     end
 
     # What went off with a reading of the catalog is told, whatever came of the rest.

@@ -1,9 +1,10 @@
 # Installing what an offer holds (P7-06b, ADR-0030 items 54 and 57): the steps of any install (Extension::Installation), with the offer in
 # the catalog's place. Its texts are here already, so his press asks nothing of anybody; the list of the removed is the last one read.
 class Extension::Offer::Installation < Extension::Installation
-  def initialize(offer, shown: nil, takes_records: false)
+  # `export` is the box that has his records exported before an update that hides something in them (P7-06g).
+  def initialize(offer, shown: nil, takes_records: false, export: false)
     super(offer.name, shown:, takes_records:)
-    @offer, @entry = offer, offer.facts
+    @offer, @entry, @export = offer, offer.facts, export
   end
 
   # The package, judged as his press will judge it, with nothing put in its place: by the rules of every start, then by those that

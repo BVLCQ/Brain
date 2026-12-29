@@ -64,7 +64,7 @@ module ExtensionStoreHelper
     parts = [ Gate::Line.say("configurations.extension_offers.update.type_changed", label:, count: type.count) ]
     parts << Gate::Line.say("configurations.extension_offers.update.fields_gone", names: words[type.gone]) if type.gone.any?
     parts << Gate::Line.say("configurations.extension_offers.update.fields_other", names: words[type.other]) if type.other.any?
-    parts << Gate::Line.say("configurations.extension_offers.update.states_gone", names: words[type.states]) if type.states.any?
+    parts << Gate::Line.say("configurations.extension_offers.update.#{type.stateless ? "states_none" : "states_gone"}", names: words[type.states]) if type.states.any?
     parts << Gate::Line.say("configurations.extension_offers.update.type_older") if type.older
     parts << Gate::Line.say("configurations.extension_offers.update.prefix", was: Gate::Line.id(type.prefix.first), is: Gate::Line.id(type.prefix.last)) if type.prefix
     gate_line(Gate::Line.join(parts, " "))

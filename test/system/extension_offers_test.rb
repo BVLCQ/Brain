@@ -77,11 +77,14 @@ module OffersInBrowser
         within("article[data-extension=pedidos_demo]") { click_on "Ler de novo a pasta de “Demo pedidos_demo”, para atualizar" }
         assert_selector "dialog#extension-offer[open] [data-update-more]", text: "as transcrições das reuniões"
         assert_selector "[data-update-records]", text: "“Pedido”, de que você tem 1 registro. Deixa de mostrar “Recado”"
+        assert_checked_field "Exportar os registros antes, em página HTML e em Markdown"
         assert_no_axe_violations
         assert_operator evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0, "nothing runs off the side"
       end
       within("dialog#extension-offer") { click_on "Atualizar" }
       assert_selector "dialog#extension-activation[open] [data-extension-reads-shown]", text: "as transcrições das reuniões"
+      assert_equal "sem sal", ExtensionRecord.sole.document["recado"]
+      assert_match "sem sal", Export.sole.kept_text("md").force_encoding(Encoding::UTF_8)
       within("dialog#extension-activation") { find("[data-command=extension-confirm]").click }
       assert_selector "article[data-extension=pedidos_demo] [data-extension-state=on]"
       assert_empty Extension.find_by!(name: "pedidos_demo").reads_to_accept
@@ -141,6 +144,21 @@ class ExtensionOffersSystemTest < ApplicationSystemTestCase
     end
     within("dialog#extension-activation[open]") { assert_text "Ler o texto inteiro" }
     assert Extension.exists?(name: "pedidos_demo")
+  end
+
+  test "by keyboard: Space takes the mark off the export, and ⌘↵ updates without it" do
+    folder = his { write_records }
+    in_person { Extension::Offer.take(folder.to_s).then { it.installation(shown: it.shown).call } }
+    turn_on_package
+    acting_as(:owner) { add_order({ "recado" => "sem sal" }) }
+    his { write_records(records: records_with(fields: { "recado" => nil }), manifest: { "version" => "1.1.0" }) }
+    visit settings_extensions_path
+    within("article[data-extension=pedidos_demo]") { click_on "Ler de novo a pasta de “Demo pedidos_demo”, para atualizar" }
+    find_field("Exportar os registros antes, em página HTML e em Markdown", checked: true).send_keys(:space)
+    assert_unchecked_field "Exportar os registros antes, em página HTML e em Markdown"
+    press(:control, :enter)
+    assert_selector "#toasts", text: "“Demo pedidos_demo” atualizada. Ela continua ligada."
+    assert_equal [ "1.1.0", 0 ], [ Extension.find_by!(name: "pedidos_demo").version, Export.count ]
   end
 
   private

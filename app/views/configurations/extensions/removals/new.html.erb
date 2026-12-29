@@ -45,7 +45,7 @@
 
       <% if @removal.count.positive? %>
         <p class="text-sm" data-removal-stays><%= t(@removal.his? ? "configurations.extensions.removals.new.stays_his" : "configurations.extensions.removals.new.stays") %></p>
-        <%= render "configurations/extensions/removals/export", removal: @removal %>
+        <%= render "configurations/extensions/removals/export", titles: @removal.exported.map(&:title), too_big: @removal.too_big.map(&:title), before: :removal %>
       <% end %>
       <p class="text-sm" data-removal-irreversible><%= t(@removal.his? ? "configurations.extensions.removals.new.irreversible_his" : "configurations.extensions.removals.new.irreversible") %></p>
 

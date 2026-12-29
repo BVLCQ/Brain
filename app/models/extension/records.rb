@@ -1,5 +1,5 @@
 # Every record of one extension, as an export says it to whoever has no Brain (J-03, R14, P7-06e, ADR-0030 item 71): what Removal offers before an
-# extension goes. It goes by the rows, and by the package only for the words
+# extension goes, and an update that hides something in them before it comes in (P7-06g). It goes by the rows, and by the package only for the words
 # (labels, states, options), so one that is off, broken, changed or gone is exported the same, with the names the fields were written by.
 #
 # Each file has the records twice: in a table for each type, to be read, where a hidden character is not drawn; and whole, as they are kept, every field
@@ -29,6 +29,9 @@ class Extension::Records
     why = error.is_a?(Brain::Error) ? error.message : I18n.t("exports.refusals.disk_failed")
     raise Brain::Extensions::Refused.new(:records_not_exported, field: "export", why: [ why, said(done) ].compact.join(" "))
   end
+
+  # Whether a record changed since one of those exports was made of it, asked inside the transaction of what they were made for.
+  def self.moved_since?(exports) = Extension.uncached { exports.any? { it.basis != new(it.subject_code).basis } }
 
   # Which files those exports are, for a toast: a few by name, and then how many.
   def self.said(exports)

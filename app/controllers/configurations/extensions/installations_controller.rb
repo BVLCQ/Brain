@@ -50,11 +50,11 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
 
     def said(outcome, name)
       [ t(outcome, scope: "configurations.extension_stores.installed", title: Brain::Extensions.registry.shown_title(name)),
-        (t("configurations.extension_stores.set_aside", path: Extension::Shelf.written(@installation.set_aside)) if @installation.set_aside), turned_off_words(@installation.turned_off) ].compact.join(" ")
+        (t("configurations.extension_stores.set_aside", path: Extension::Shelf.written(@installation.set_aside)) if @installation.set_aside), turned_off_words(@installation.turned_off), Extension::Records.said(@installation.exports) ].compact.join(" ")
     end
 
     # What the catalog turned off when it was read is told whether or not the install went on.
     def refuse(refusal)
-      redirect_to back, status: :see_other, alert: [ refusal.message, turned_off_words(@installation&.turned_off) ].compact.join(" ")
+      redirect_to back, status: :see_other, alert: [ refusal.message, turned_off_words(@installation&.turned_off), Extension::Records.said(@installation&.exports.to_a) ].compact.join(" ")
     end
 end

@@ -221,7 +221,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
   - the opportunity map: the `opportunities` extension;
   - the dashboard snapshot and the project, person, week, recap and period reports, with what an agent wrote of the week or the month under a heading that says so: the `reports` extension, as one kind, `reports_report`, of the report whose code
     it is given (P7-02). It says what the report says, of the day it was made, and only when it was exported.
-  - all the records of one extension, `records`, by its name: Core (P7-06e, [`11`](11-extensions.md) §9). The owner makes it, in person on the page, before he removes one. It
+  - all the records of one extension, `records`, by its name: Core (P7-06e, [`11`](11-extensions.md) §9). The owner makes it, in person on the page, before he removes one or updates it to a version that hides some of them (P7-06g). It
     never goes to Drive, and no agent makes one: it has what no command shows them. An agent reads of it that it was made, and its files' names.
 - **Formats.** Every export comes as **Markdown and HTML**. The HTML is **rich and interactive**:
   - one self-contained, offline file;

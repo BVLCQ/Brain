@@ -33,6 +33,7 @@ pt-BR:
       removal_gone: "Esta extensão não está mais instalada."
       removal_ships: "%{title} não se remove por aqui: só dá para desligar."
       removal_moved: "Nada foi removido: algo mudou nesta extensão, nos registros dela ou em quem depende dela depois que você abriu a tela. Leia de novo o que sai agora."
+      update_records: "Nada foi atualizado: os registros mudaram enquanto eram exportados, e os arquivos não têm a última mudança. Tente de novo."
       removal_records: "Nada foi removido: os registros mudaram enquanto eram exportados, e os arquivos não têm a última mudança. Tente de novo."
       removal_native: "%{title} não pode ser removida: %{others} precisa dela, e é uma extensão nativa sua, que o Brain não remove. Tire a pasta dela de lá e reinicie o Brain antes."
       install_owner: "Só o dono, na página do Brain, lê o catálogo na hora ou instala uma extensão."
@@ -285,6 +286,7 @@ pt-BR:
         fields_gone: "Deixa de mostrar %{names}, e o que está escrito ali fica guardado."
         fields_other: "Campos que mudam: %{names}. O que já está escrito continua como está, mas um registro só pode ser mudado depois se couber na forma nova."
         states_gone: "Etapas que deixam de existir: %{names}. Um registro que está em uma delas não sai mais dela."
+        states_none: "Os registros deixam de ter etapas: %{names}. A etapa em que cada um está fica guardada, mas nenhuma tela a mostra."
         type_older: "É de uma forma mais antiga que a sua: os registros que a sua versão escreveu ficam só para leitura."
         prefix: "O código dos novos passa a começar com %{is}. Os de antes continuam com %{was}, e o Ir para… ainda os acha."
         network_ends: "A rede dela se fecha: o seu “ok” era para outros endereços. Para abrir de novo, dê o seu “ok” em Ver a rede."
@@ -335,8 +337,11 @@ pt-BR:
         export:
           label: "Exportar os registros antes, em página HTML e em Markdown"
           label_of: "Exportar antes os registros de %{titles}, em página HTML e em Markdown"
-          about: "Vão para a pasta de exportação deste computador, e abrem sem o Brain. Se já havia uma exportação deles, esta fica no lugar, e a anterior fica guardada. Se a exportação falhar, nada é removido."
+          about: "Vão para a pasta de exportação deste computador, e abrem sem o Brain. Se já havia uma exportação deles, esta fica no lugar, e a anterior fica guardada."
           too_big: "Não dá para exportar antes: os registros de %{titles} passam de %{limit} MB, mais do que o Brain põe em um arquivo. Eles continuam guardados no Brain."
+          before:
+            removal: "Se a exportação falhar, nada é removido."
+            update: "Vão todos os registros dela, com tudo o que está escrito neles. Se a exportação falhar, nada é atualizado."
         create:
           done:
             one: "%{titles} removida."

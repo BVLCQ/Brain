@@ -139,6 +139,97 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
     end
   end
 
+  test "offers his records for export when the new version hides something written in them, and only then" do
+    note = { "nota" => { "prefix" => "NTA", "schema_version" => 1, "title" => "texto", "fields" => { "texto" => { "type" => "text", "required" => true } } } }
+    pages = { screens: SCREENS, commands: { **COMMANDS, **PAY } }
+    changed = ->(**changes) { pages.merge(records: { **records_with(**changes), **note }) }
+    detail = ->(*fields) { SCREENS.merge("detail" => { "fields" => fields }) }
+    folder = his { write_records(**changed.()) }
+    in_store do
+      press(take(folder))
+      turn_on_package
+      acting_as(:owner) { 2.times { add_order({ "recado" => "sem sal", "canal" => "balcao" }) } && add_order }
+      stateless = { records: { "pedido" => RECORDS["pedido"].except("states", "moves").merge("computed" => RECORDS["pedido"]["computed"].except("atrasado")) }, screens: { "list" => { "record" => "pedido" }, "detail" => {} }, commands: COMMANDS.slice("create", "revise") }
+      { "nothing of them" => [ changed.(), nil ],
+        "a type with none of his goes" => [ pages.merge(records: records_with), [ "nota", 0 ] ],
+        "a type goes" => [ { records: note, commands: {}, screens: {} }, [ "pedido", 3 ] ],
+        "a field goes" => [ changed.(fields: { "recado" => nil }).merge(screens: detail.("canal").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
+        "a field is called something else" => [ changed.(fields: { "recado" => nil, "bilhete" => { "type" => "text" } }).merge(screens: detail.("canal", "bilhete").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
+        "a field he never filled goes" => [ changed.(fields: { "paes" => nil }).merge(screens: detail.("cliente", "recado", "total", "entrega", "canal", "tarefa", "pago")), [ "pedido", 0 ] ],
+        "a field is of another kind" => [ changed.(fields: { "recado" => { "type" => "integer", "min" => 0, "max" => 9 } }), [ "pedido", 0 ] ],
+        "a state goes" => [ changed.(states: %w[ recebido producao pronto ], moves: RECORDS["pedido"]["moves"].except("entregar"), computed: nil).merge(screens: { "board" => { "record" => "pedido" }, "detail" => {} }, commands: COMMANDS.except("entregar")), [ "pedido", 0 ] ],
+        "it has no states any more" => [ stateless, [ "pedido", 3 ] ],
+        "its page shows a field no more" => [ changed.().merge(screens: detail.("cliente", "paes", "total", "pago", "entrega", "canal", "tarefa").merge("board" => { "record" => "pedido" })), [ "pedido", 2 ] ],
+        "its page is of another type" => [ changed.().merge(screens: { "list" => { "record" => "nota" }, "detail" => {} }), [ "pedido", 3 ] ],
+        "it has no page any more" => [ changed.().merge(screens: {}), [ "pedido", 3 ] ] }.each do |what, (package, hidden)|
+        his { write_records(**package, manifest: { "version" => "2.0.0" }) }
+        difference = newer.difference
+        assert_equal hidden&.last.to_i.positive?, difference.hides?, what
+        assert_equal [ hidden ].compact, difference.types.map { [ it.name, it.hidden ] }.select { hidden&.first == it.first }, what
+        assert_empty difference.types, what if hidden.nil?
+      end
+
+      acting_as(:owner) { mine.turn_off }
+      his { write_records(records: note, commands: {}, screens: {}, manifest: { "version" => "2.0.0" }) }
+      assert newer.difference.hides?, "off"
+      press(newer)
+      his { write_records(records: note, commands: {}, screens: {}, manifest: { "version" => "3.0.0" }) }
+      assert_not newer.difference.hides?, "what went with the version before does not go again"
+    end
+  end
+
+  test "with nothing to compare with, says by his records what the new version does not have, and offers them for export" do
+    folder = his { write_records(records: { **records_with(schema_version: 2), "nota" => { "prefix" => "NTA", "schema_version" => 1, "title" => "texto", "fields" => { "texto" => { "type" => "text", "required" => true } } } }) }
+    in_store do
+      press(take(folder))
+      registry.forget("pedidos_demo")
+      his { write_records(records: records_with(fields: { "recado" => nil }), manifest: { "version" => "2.0.0" }) }
+      assert_equal [ [], false ], newer.difference.then { [ it.types, it.hides? ] }, "he has no record"
+
+      row = ->(type, code, document, **more) { ExtensionRecord.insert!({ extension: "pedidos_demo", record_type: type, code:, schema_version: 1, document:, **more }) }
+      row.("pedido", "PED-0001", { "cliente" => "Heitor" }, state: "recebido")
+      assert_equal [ [], true ], newer.difference.then { [ it.types, it.hides? ] }, "nobody can say that nothing changes"
+      row.("pedido", "PED-0002", { "cliente" => "Heitor", "recado" => "sem sal", ExtensionRecord::READ => { "read_at" => "2026-12-01" } }, state: "embalado", schema_version: 2)
+      row.("nota", "NTA-0001", { "texto" => "comprar farinha" })
+      nota, pedido = newer.difference.types
+      assert_equal [ "nota", "gone", 1, 1 ], nota.then { [ it.label, it.change, it.count, it.hidden ] }
+      assert_equal [ "Pedido", "other", 2, 1, %w[ recado ], %w[ embalado ], false, true, [] ], pedido.then { [ it.label, it.change, it.count, it.hidden, it.gone, it.states, it.stateless, it.older, it.other ] }
+    end
+  end
+
+  test "exports all his records first by the box, and updates nothing when that fails or when one changed meanwhile" do
+    folder = his { write_records }
+    in_store do
+      press(take(folder))
+      turn_on_package
+      order = acting_as(:owner) { add_order({ "recado" => "sem sal" }) }
+      digest = mine.content_digest
+      his { write_records(records: { "fornada" => { **RECORDS["pedido"], "prefix" => "FOR" } }, commands: { "create" => { "act" => "create", "record" => "fornada" } }, manifest: { "version" => "2.0.0" }) }
+      offer = newer
+      exporting = -> { offer.installation(shown: offer.shown, export: true) }
+      stands = -> { [ mine.content_digest, registry.packages["pedidos_demo"].digest, Extension::Shelf.digest_of("pedidos_demo"), Event.where(action: "extension_updated").count ] }
+
+      just_before(File, :link) { raise Errno::ENOSPC }
+      assert_equal :records_not_exported, refused { in_person { exporting.call.call } }.reason
+      assert_equal [ digest, digest, digest, 0 ], stands.call
+
+      just_after(Extension::Records, :export) { acting_as(:owner) { Brain::Extensions.run("pedidos_demo.revise") { order.reload.revise({ "recado" => "sem glúten" }) } } }
+      late = exporting.call
+      assert_equal :update_records, refused { in_person { late.call } }.reason
+      assert_equal [ digest, digest, digest, 0 ], stands.call
+      assert_equal 1, late.exports.size, "what was written is told"
+      assert_empty kept.exist? ? kept.children : []
+
+      %i[ agent relay unattended ].each { |who| assert_raises(Brain::Error::ForbiddenPresence, who.to_s) { acting_as(who) { exporting.call.call } } }
+      assert_equal 1, Export.count
+
+      done = in_person { exporting.call.tap(&:call) }
+      assert_equal "2.0.0", mine.version
+      assert_match "sem glúten", done.exports.sole.kept_text("md").force_encoding("UTF-8")
+      assert_equal "sem glúten", order.reload.document["recado"]
+    end
+  end
+
   test "more to read and a changed skill wait for him, it stays on, and what it reads no more is asked again when it comes back" do
     write = ->(version, reads, body) { his { write_package(manifest: { "version" => version, "reads" => reads }, body:) } }
     folder = write.("1.0.0", %w[ tasks people ], "Leia os pedidos.")

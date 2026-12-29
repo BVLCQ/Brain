@@ -5,7 +5,7 @@ class Configurations::ExtensionOffers::InstallationsController < Configurations:
   private
     def installation
       offer = Extension::Offer.find(params[:extension_offer_token]) || Brain::Extensions::Declarative.refuse(:offer_gone)
-      offer.installation(shown: params[:shown], takes_records: takes_records?)
+      offer.installation(shown: params[:shown], takes_records: takes_records?, export: params[:export_records] == "1")
     end
 
     def back = draft_name ? draft_page : settings_extensions_path

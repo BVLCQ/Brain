@@ -58,7 +58,7 @@ class Extension::Removal
     @exports = Extension::Records.export(exported.map(&:name)) if @export
     Extension.transaction do
       Extension.uncached { self.class.new(name, shown: @shown, with_dependents: @with_dependents).judge }
-      refuse :removal_records if @exports.any? { |export| export.basis != Extension.uncached { Extension::Records.new(export.subject_code).basis } }
+      refuse :removal_records if Extension::Records.moved_since?(@exports)
       @removed = row.remove(with_dependents: @with_dependents)
     end
   end

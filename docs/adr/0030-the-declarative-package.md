@@ -418,6 +418,12 @@ StandardError` does not catch.
     - An extension that needs one he installed, and not only what ships with Brain, has no preview, and the page names what it lacks.
     - *Fallback:* a preview for each draft, with a limit on how many, or one that outlives a restart.
 
+76. **The export is offered before an update that hides something he wrote, and not only one that drops a type** (P7-06g; R14, J-03, item 61). An update deletes nothing, so the test is what he can no longer see. Counted by what is written in the records:
+    - *Hides*: a type that is gone; a field that is gone, or renamed, which is one gone and one new; a field its page showed and shows no more, so also a page that is gone or is of another type; states that are all gone, since nothing then says which one a record was in.
+    - *Hides nothing*: a field of another kind, whose old value is shown as it was written; one state gone, whose records stay in a column of their own under its name; other letters for the codes; an older or a newer form of the fields. The dialog says each of these, and offers no export for them.
+    - A type or a field that went with an earlier update offers nothing again: the comparison is with the version he has. When that one is not loaded, nobody can compare. The dialog then says what is in the records and not in the new version, by the names it was written with, and offers the export whenever there is a record.
+    - It is all his records of the extension, as before a removal (item 71). It is made before anything changes, and the records are looked at again inside the transaction of the update: one that changed meanwhile stops it, and the files that were written are named. The box is a choice, as item 72 has it: without it, or past 20 MB, the update goes on being possible, because the records stay.
+    - *Fallback:* only for a type that is gone; or at every update that touches a type he has records of.
 
 ## Consequences
 

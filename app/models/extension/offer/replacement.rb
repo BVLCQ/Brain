@@ -7,6 +7,9 @@ class Extension::Offer::Replacement < Extension::Offer::Installation
   private
     def refuse_installed = (refuse :offer_moved unless @offer.update?)
 
+    # Before anything of the one he has changes: an export that fails updates nothing, and neither does a record that changed since (`place`).
+    def keep_records = (@exports = Extension::Records.export([ @name ]) if @export)
+
     def against = @against ||= registry.without(@name)
     def known = ->(_package) { false }
 
@@ -24,6 +27,7 @@ class Extension::Offer::Replacement < Extension::Offer::Installation
       Extension::Shelf.beside(@name, texts) do |folder|
         package, placed = told(judged(folder)), nil
         row.update_to(package, **pin) do |event|
+          refuse :update_records if Extension::Records.moved_since?(exports)
           placed = event.id
           @set_aside = Extension::Shelf.set_aside(@name) if Extension::Shelf.there?(@name)
           Extension::Shelf.put(folder, @name)

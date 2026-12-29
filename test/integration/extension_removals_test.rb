@@ -119,7 +119,7 @@ class ExtensionRemovalsTest < ActionDispatch::IntegrationTest
       before = Extension::Records::MAX_BYTES
       silence_warnings { Extension::Records.const_set(:MAX_BYTES, 1.megabyte) }
       get DIALOG
-      assert_select "[data-records-export=offered] label", text: "Exportar antes os registros de “Demo pedidos_demo”, em página HTML e em Markdown"
+      assert_select "[data-records-export=removal] label", text: "Exportar antes os registros de “Demo pedidos_demo”, em página HTML e em Markdown"
       assert_select "[data-records-export=too-big]", text: /os registros de “Demo fornadas_demo” passam de 1 MB/
       press(export_records: "1")
       assert_match "brain-records-pedidos_demo.html.", flash[:notice]

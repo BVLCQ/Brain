@@ -341,6 +341,21 @@ class DeclarativePagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "reads a record whose field a newer version made a person's, with what was written there and no link" do
+    write_screens(records: records_with(fields: { "quem" => { "type" => "person" } }), screens: changed("board", "beside" => "quem").then { it.merge("detail" => it["detail"].merge("fields" => %w[ cliente quem ])) })
+    with_packages do
+      turn_on_package
+      [ "Dona Rosa, da esquina", "balcao", 12, false ].each.with_index(1) do |written, number|
+        ExtensionRecord.insert!({ extension: "pedidos_demo", record_type: "pedido", code: "PED-000#{number}", schema_version: 1, state: "recebido", document: { "cliente" => "Heitor", "quem" => written } })
+        get "/pedidos_demo/PED-000#{number}"
+        assert_select "[data-fields] dd", text: "“#{written}”"
+        assert_select "[data-fields] a", 0
+      end
+      get "/pedidos_demo"
+      assert_select "[data-card]", 4
+    end
+  end
+
   test "says a person by the name they have now, with a link to their page, takes one who is there and asks for them by typing" do
     write_screens(records: records_with(fields: { "quem" => { "type" => "person" } }), screens: changed("board", "beside" => "quem").then { it.merge("detail" => it["detail"].merge("fields" => %w[ cliente quem ])) })
     on do
