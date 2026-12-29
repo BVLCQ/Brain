@@ -23,7 +23,10 @@ class DoorConnectorTest < ActionDispatch::IntegrationTest
     assert_equal({ "app/models/doors/agent_run.rb" => [ "  CONNECTORS_ALONE = false\n", "    def connectors_alone? = CONNECTORS_ALONE\n" ] },
       sources.transform_values { |source| source.lines.grep(/CONNECTORS_ALONE/) }.reject { |_, lines| lines.empty? })
     assert_equal %w[ app/models/connections/kinds.rb ], sources.select { |_, source| source.match?(/with_connectors: true/) }.keys - %w[ app/models/doors/agent_run.rb ]
-    assert_equal 1, sources["app/models/doors/agent_run.rb"].scan("with_connectors: true").size
+    # Two runs have it whoever asks, and both answer to his voice: the one he approved, and the one he asked for at one press.
+    asked = sources["app/models/doors/agent_run.rb"].split(/^    def /).select { it.include?("with_connectors: true") }
+    assert_equal %w[ call interactive ], asked.map { it[/\A\w+/] }
+    assert_equal %w[ authorize authorize_interactive ], asked.map { it[/^\s+Autonomy::Policy\.(\w+)\(/, 1] }
   end
 
   # A turn is handed some of its door's tools, whichever they are, so every choice of each door's is every act there is or will be.
