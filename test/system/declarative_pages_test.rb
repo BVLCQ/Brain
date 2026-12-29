@@ -162,7 +162,7 @@ class DeclarativePagesSystemTest < ApplicationSystemTestCase
         find("#package-field_itens").set(breads)
         find("#package-field_retirada").set(Current.today)
         leave_once_the_server_has_it
-        assert_equal before + 1, ExtensionRecord.count
+        assert_equal before + 1, ExtensionRecord.uncached { ExtensionRecord.count }
         # What the server had to say of it was heard here, before he comes back: the board has to ask for its records.
         until_refreshed { Event.broadcast_refresh }
         come_back.call
@@ -309,16 +309,22 @@ class DeclarativePagesSystemTest < ApplicationSystemTestCase
   private
     # Sends the form and goes to Pessoas while the server has it and has not answered, and then lets it write.
     def leave_once_the_server_has_it
-      came, go = Queue.new, Queue.new
+      came, go, done = Queue.new, Queue.new, Queue.new
       hold = ->(*, action) { came.push(true) && go.pop(timeout: 30) if action[:method] == "POST" }
 
-      ActiveSupport::Notifications.subscribed(hold, "start_processing.action_controller") do
-        execute_script("document.querySelector('[data-package-form] form').requestSubmit()")
-        assert came.pop(timeout: 20), "the server never had the form"
-        click_link "Pessoas", match: :first
-        assert_selector "main h1", text: "Pessoas", wait: SETTLE_WAIT
+      over = ->(*, action) { done << action[:status] if action[:method] == "POST" }
+
+      ActiveSupport::Notifications.subscribed(over, "process_action.action_controller") do
+        ActiveSupport::Notifications.subscribed(hold, "start_processing.action_controller") do
+          execute_script("document.querySelector('[data-package-form] form').requestSubmit()")
+          assert came.pop(timeout: 20), "the server never had the form"
+          click_link "Pessoas", match: :first
+          assert_selector "main h1", text: "Pessoas", wait: SETTLE_WAIT
+        ensure
+          go << true
+        end
+        assert_equal 303, done.pop(timeout: 30), "the server did not register it"
       ensure
-        go << true
         page.server.wait_for_pending_requests
       end
     end

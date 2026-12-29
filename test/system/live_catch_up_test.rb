@@ -281,11 +281,12 @@ class LiveCatchUpTest < ApplicationSystemTestCase
       assert_page_settled
     end
 
-    # The pages asked for meanwhile, the jump menu's frame and the worker's file left out.
+    # The pages asked for meanwhile. The jump menu's frame is left out, and what the worker asks for as it installs itself, whenever that is:
+    # its own file and the page it keeps for when Brain is stopped.
     def requests_during
       asked = Thread::Queue.new
       (@subscribers ||= []) << ActiveSupport::Notifications.subscribe("start_processing.action_controller") do |event|
-        asked << "#{event.payload[:method]} #{event.payload[:path]}" unless event.payload[:headers]["Turbo-Frame"] || event.payload[:path].start_with?("/service-worker")
+        asked << "#{event.payload[:method]} #{event.payload[:path]}" unless event.payload[:headers]["Turbo-Frame"] || event.payload[:path].start_with?("/service-worker", offline_path)
       end
       yield
       Array.new(asked.size) { asked.pop }
