@@ -97,6 +97,42 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     assert_empty folders
   end
 
+  test "leaves a suggestion with s, whose text he reads before his yes, and looks at the ones that wait with c" do
+    open_the_drive
+    send_folder "OPP-0091"
+    send_page "page_make", "detail" => "Um caderno de encomendas no balcão."
+    visit "/portfolio/pastas/OPP-0091"
+    find("main h1").click
+    press "s"
+    assert_selector "dialog[open] h2", text: "Sugestão para o one-pager de OPP-0091"
+    assert_no_axe_violations
+    fill_in "Sugestão para o Detalhamento", with: "Reservar o forno às sextas"
+    click_button "Ver o que vai"
+    approve "Aprovar", text: "como sugestão" do
+      assert_selector "[data-gate-payload] li", text: "Reservar o forno às sextas"
+      assert_selector "[data-document-notes]", text: "É só uma sugestão"
+    end
+    assert_selector "[data-folder-sending]"
+    run_the_send
+    assert_selector "[data-suggestion=waiting]", text: "Espera você no documento"
+    each_theme { assert_selector "[data-suggestion=waiting]" }
+
+    docs.values.sole["body"].refuse("Reservar o forno")
+    visit "/portfolio/pastas/OPP-0091"
+    find("main h1").click
+    press "c"
+    approve "Aprovar", text: "o que foi feito das sugestões"
+    run_the_send
+    assert_selector "[data-one-pager-suggestions] [data-suggestion=missing]", text: "a última conferida não a achou"
+
+    find("main h1").click
+    press "c"
+    approve "Aprovar", text: "o que foi feito das sugestões"
+    run_the_send
+    find("[data-one-pager-answered] summary", text: "1 sugestão já respondida").click
+    assert_selector "[data-suggestion=refused]", text: "para o Brain, foi recusada"
+  end
+
   test "writes a one-pager with o, whose whole text he reads before his yes, and Desfazer puts it in the trash with z" do
     open_the_drive
     send_folder "OPP-0091"
@@ -283,6 +319,24 @@ class OpportunityDriveMobileTest < MobileSystemTestCase
     at_phone_widths { |width| with_wide_letters { assert_inside width } }
     click_button "Ver o que vai"
     assert_selector "dialog#gate-dialog[open] [data-gate-payload]", text: "Uma linha do Detalhamento."
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    assert_no_axe_violations
+  end
+
+  test "keeps a suggestion, its form and what became of it inside the screen, at 390 and at 360 px, with the widest letters" do
+    lines_of_his
+    visit "/portfolio/pastas/OPP-0091"
+    click_link "Deixar uma sugestão no one-pager de OPP-0091"
+    fill_in "Sugestão para o Detalhamento", with: "Reservar o forno às sextas #{"antecipadas" * 9}"
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    click_button "Ver o que vai"
+    assert_selector "dialog#gate-dialog[open] [data-gate-payload]", text: "Reservar o forno"
+    at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    within("dialog#gate-dialog[open]") { click_on "Aprovar" }
+    assert_selector "[data-folder-sending]"
+    run_the_send
+    assert_selector "[data-suggestion=waiting]"
+    assert_controls_in_reach "main"
     at_phone_widths { |width| with_wide_letters { assert_inside width } }
     assert_no_axe_violations
   end

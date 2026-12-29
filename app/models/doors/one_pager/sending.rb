@@ -4,7 +4,8 @@
 # One yes asks for the Doc once, and for its text once. One that was created and is still empty is finished by the same run taken up again, when
 # nobody was asked to write in it yet, or by his next yes. Once a look saw a text in it, an empty one was emptied by him, and Brain writes nothing back.
 #
-# The Resumo of one that is there changes by a yes of its own (Doors::OnePager::SYNC), once under it, and all its lines or none.
+# The Resumo of one that is there changes by a yes of its own (Doors::OnePager::SYNC), once under it, and all its lines or none. A suggestion is left in it by another
+# (Doors::OnePager::SUGGEST), once under it too, and one that he refused is not left again.
 class Doors::OnePager::Sending < Doors::Sending
   RUN, WORDS = "page_send", "doors.one_pager.sending"
 
@@ -24,6 +25,9 @@ class Doors::OnePager::Sending < Doors::Sending
       when Doors::OnePager::SYNC
         refuse words(:rows_unrecorded) unless created?(setting.door, payload["doc"])
         refuse words(:rows_too_long) unless Doors::AgentRun.fits?(payload.merge("revision" => "x" * 200), kind: Doors::OnePager::ROWS)
+      when Doors::OnePager::SUGGEST
+        refuse words(:rows_unrecorded) unless created?(setting.door, payload["doc"])
+        refuse_suggestion(known, payload) if payload["suggestion"]
       else
         # The longest of its turns, with an id as long as any.
         refuse words(:too_long) unless Doors::AgentRun.fits?(payload.merge("doc" => "x" * 64), kind: Doors::OnePager::TEXT)
@@ -33,6 +37,13 @@ class Doors::OnePager::Sending < Doors::Sending
     end
 
     private
+      def refuse_suggestion(known, payload)
+        doc, lines = payload.values_at("doc", "suggestion")
+        known.suggestions.bar(doc, lines)&.then { refuse words(it, scope: "doors.one_pager.sending.suggestion_barred") }
+        refuse words(:suggestion_unshown) if !payload["unsure"] && known.suggestions.one(doc, lines)&.state == "asked"
+        refuse words(:suggestion_too_long) unless Doors::AgentRun.fits?(payload.merge("revision" => "x" * 200), kind: Doors::OnePager::SUGGESTION)
+      end
+
       def record_asked(setting, payload, **provenance) = setting.record_page_asked(payload["code"], act: payload["act"], **provenance)
   end
 
@@ -41,6 +52,7 @@ class Doors::OnePager::Sending < Doors::Sending
       case @payload["act"]
       when Doors::OnePager::MAKE then make(look)
       when Doors::OnePager::SYNC then sync(look)
+      when Doors::OnePager::SUGGEST then suggest(look)
       else trash(look)
       end
     end
@@ -49,7 +61,8 @@ class Doors::OnePager::Sending < Doors::Sending
     def stands?(now) = now.slice(*what_stands) == @payload.slice(*what_stands) && (began? || (untold(now).empty? && said(now) == said(@payload)))
 
     def what_stands
-      return %w[ act root folder code name doc ] if syncing?
+      return %w[ act root folder code name doc ] if syncing? || (suggesting? && began?)
+      return %w[ act root folder code name doc suggestion ] if suggesting?
       return %w[ act root folder code name doc seal ] unless making?
 
       began? ? %w[ act root folder code ] : [ *%w[ act root folder code name ], *Doors::OnePager::CONTENT ]
@@ -63,7 +76,8 @@ class Doors::OnePager::Sending < Doors::Sending
 
     def making? = @payload["act"] == Doors::OnePager::MAKE
     def syncing? = @payload["act"] == Doors::OnePager::SYNC
-    def in_doubt = making? ? :cut_short : (syncing? ? :rows_unknown : :trash_unknown)
+    def suggesting? = @payload["act"] == Doors::OnePager::SUGGEST
+    def in_doubt = { Doors::OnePager::MAKE => :cut_short, Doors::OnePager::SYNC => :rows_unknown, Doors::OnePager::SUGGEST => :suggestion_unknown }.fetch(@payload["act"], :trash_unknown)
 
     # By the id it was created under too: Drive's search may not have it yet.
     def look_again
@@ -167,17 +181,20 @@ class Doors::OnePager::Sending < Doors::Sending
       raise Run::Failure, [ (written.message unless written.ok?), part_way(lines) ].compact.join(" ")
     end
 
-    # What a look says of each line, once the one-pager is the very one, where it was, and has a text.
-    def lines_in(seen)
+    # What a look says of each line.
+    def lines_in(seen) = doc_in(seen)["rows"]
+
+    # What a look says of the one-pager, once it is the very one, where it was, and has a text.
+    def doc_in(seen)
       place = place_in(seen)
       out_of_reach place.state == "none" ? :rows_gone : place.state unless place.state.in?(%w[ there empty ])
       out_of_reach :rows_another unless place.id == @payload["doc"]
       out_of_reach :emptied if place.state == "empty"
 
-      seen.report["docs"].find { it["id"] == @payload["doc"] }["rows"]
+      seen.report["docs"].find { it["id"] == @payload["doc"] }
     end
 
-    def out_of_reach(reason) = raise(Run::Failure, [ words(reason), (words(:rows_asked) if began?) ].compact.join(" "))
+    def out_of_reach(reason) = raise(Run::Failure, [ words(reason), (words(syncing? ? :rows_asked : :suggestion_asked) if began?) ].compact.join(" "))
 
     def writing = @writing ||= Doors::OnePager.written(@payload).map(&:first)
     def now?(key, lines) = lines[key] == @payload["rows"].assoc(key)[2].size
@@ -215,6 +232,51 @@ class Doors::OnePager::Sending < Doors::Sending
     def labels(lines) = lines.keys.map { label_of(it) }.to_sentence
     def named(lines) = lines.map { |key, why| "#{label_of(key)} (#{I18n.t(why, scope: "doors.one_pager.apart")})" }.to_sentence
     def label_of(key) = @payload["rows"].assoc(key)[1]
+
+    # One is left only where the look found neither it nor its text. It was sent once under this yes: from then on a look says what became of it. What the look is the first to find amiss
+    # of one an earlier yes sent is said before anything is written beside it.
+    def suggest(seen)
+      doc = doc_in(seen)
+      return left if began?
+
+      news = known.suggestions.news(@payload["doc"], @approval.id).map { words(:suggestion_earlier, what: amiss(it)) }
+      raise Run::Failure, [ *news.uniq, words(:suggestion_held) ].join(" ") if news.any?
+      return words(:suggestion_checked) unless @payload["suggestion"]
+
+      found = doc["suggestions"][Doors::OnePager::Suggestions.seal(@payload["suggestion"])]
+      return words(found["at"], scope: found["whole"] ? "doors.one_pager.sending.suggestion_there" : "doors.one_pager.sending.suggestion_within") unless found["at"] == "out"
+      doc["revision"] || fail_with(:rows_no_revision)
+
+      refuse_what_changed
+      written = run(turn: Doors::OnePager::SUGGESTION, rest: @payload.merge("revision" => doc["revision"]), more: true)
+      seen = look_again
+      fail_with :suggestion_unknown unless seen.ok?
+
+      doc_in(seen)
+      left(said: (written.message unless written.ok?))
+    end
+
+    # It is there as a suggestion, and the rest of the document is as it was before an agent was sent to write, or he is told what is not so. A send taken up again
+    # may find it answered since.
+    def left(said: nil)
+      one = known.suggestions.one(@payload["doc"], @payload["suggestion"])
+      return words(one.state == "waiting" ? :suggestion_left : answered(one)) if one.seen? && !one.amiss?
+
+      raise Run::Failure, [ said, amiss(one) ].compact.join(" ")
+    end
+
+    # What is not as he approved of one that was sent, each thing in its own words.
+    def amiss(one)
+      where = case one.state
+      when "direct" then :suggestion_direct
+      when "waiting" then :suggestion_there_too
+      when "in", "missing", "refused" then answered(one)
+      else one.apart.any? ? :suggestion_not_there : :suggestion_not_in
+      end
+      [ where, *one.apart.map { { "text" => :suggestion_text_changed, "others" => :suggestion_others }.fetch(it) } ].map { words(it) }.join(" ")
+    end
+
+    def answered(one) = one.state == "in" ? :suggestion_taken : :suggestion_gone
 
     def trash(seen)
       reason = staying(seen)

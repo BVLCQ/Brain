@@ -13,6 +13,7 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
   SYNC = TRASH.except("seal").merge("act" => "sync", "rows" => [ [ "titulo", "Título", [ "OPP-0091: Encomendas" ], "OPP-0091: Encomendas" ], [ "problema", "Problema", [ "Pedidos\nse perdem" ], "Pedidos somem" ] ], "watched" => %w[ titulo ]).freeze
   MARKED = [ { "name" => "brain:titulo", "text" => "OPP-0091: Encomendas", "whole" => true, "label" => nil, "comments" => 0, "suggestions" => false },
     { "name" => "brain:problema", "text" => "Pedidos se\nperdem", "whole" => true, "label" => "Problema", "comments" => 0, "suggestions" => false } ].freeze
+  SUGGEST = TRASH.except("seal").merge("act" => "suggest", "suggestion" => [ "Forno", "• às sextas" ], "watched" => [ [ "Outra coisa" ] ]).freeze
   LOOK, WRITE = "one_pager_look", "one_pager_text"
 
   test "hands over one act on one Doc, in the opportunity's folder, and nothing else" do
@@ -74,6 +75,49 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { part.(SYNC.merge("revision" => "r7", "rows" => [ [ "problema", "Problema", [ "a" ], "outro" ] ])) }
   end
 
+  test "hands over a suggestion in the suggest mode's one request, at the end, and never what it looks for" do
+    waiting = SUGGEST.except("suggestion")
+    [ SUGGEST, SUGGEST.merge("unsure" => true, "restored" => "27/12/2026 10:00"), SUGGEST.merge("watched" => []), waiting ].each { assert Doors::OnePager.shaped?(it), it.inspect }
+    { "no lines" => { "suggestion" => [] }, "a line that is two" => { "suggestion" => [ "a\nb" ] }, "a character no Doc keeps" => { "suggestion" => [ "a\uE000" ] }, "no text" => { "suggestion" => "a" }, "none said to wait" => { "watched" => nil },
+      "one that waits and is empty" => { "watched" => [ [] ] }, "a doubt that is no doubt" => { "unsure" => "sim" }, "no Doc" => { "doc" => nil }, "a Detalhamento" => { "detail" => MAKE["detail"] } }.each { |what, change| assert_not Doors::OnePager.shaped?(SUGGEST.merge(change)), what }
+    [ waiting.merge("watched" => []), waiting.merge("unsure" => true), waiting.merge("restored" => "27/12/2026 10:00"), SUGGEST.merge("restored" => "ontem") ].each { assert_not Doors::OnePager.shaped?(it), it.inspect }
+
+    assert_equal %w[ code doc folder root ], Doors::OnePager.handed(SUGGEST, kind: LOOK).keys.sort
+    assert_equal({ "doc" => ID, "revision" => "r7", "requests" => [ { "insertText" => { "endOfSegmentLocation" => {}, "text" => "\nForno\n• às sextas" } } ] }, Doors::OnePager.handed(SUGGEST.merge("revision" => "r7"), kind: "one_pager_suggestion"))
+    assert_match 'writeControl {"writeMode": "SUGGEST", "requiredRevisionId"', I18n.t("doors.agent_run.prompts.one_pager_suggestion", payload: "{}")
+    learned = Doors::AgentRun::LEARNED.fetch(Doors::OnePager)
+    assert_raises(ArgumentError) { Doors::AgentRun.send(:with_what_was_seen, SUGGEST, SUGGEST.merge("revision" => "r7", "suggestion" => [ "outro" ]), learned) }
+  end
+
+  test "says of each suggestion where it is, by its digest alone, and nothing when that was not told apart" do
+    seals = [ SUGGEST["suggestion"], *SUGGEST["watched"] ].map { Doors::OnePager::Suggestions.seal(it) }
+    seen = ->(**doc) { look([ THERE.merge("suggested" => [], "struck" => [], **doc.stringify_keys) ], SUGGEST) }
+    found = ->(**doc) { seen.(**doc)[:report]["docs"].sole }
+    at = ->(**doc) { found.(**doc)["suggestions"].values_at(*seals).map { it.values_at("at", "whole") } }
+
+    assert_equal [ [ "out", nil ] ] * 2, at.()
+    assert_equal [ [ "suggested", true ], [ "out", nil ] ], at.(suggested: [ "\nForno\u000B • às  sextas\n" ])
+    assert_equal [ [ "suggested", true ], [ "suggested", true ] ], at.(suggested: [ "\nForno\n• às sextas\nOutra coisa" ]), "two side by side are read as one"
+    assert_equal [ [ "suggested", true ], [ "out", nil ] ], at.(suggested: [ "Forno", "• a\u0300s sextas" ]), "the way an accent is written makes no other text"
+    assert_equal [ [ "text", true ], [ "text", false ] ], at.(text: "#{TEXT}Forno\n• às sextas\nOutra coisa a mais")
+    assert_equal [ [ "suggested", true ], [ "suggested", false ] ], at.(text: "#{TEXT}Forno\n• às sextas\n", suggested: [ "Forno\n• às sextas", "uma Outra coisa" ])
+
+    alone, beside = found.(suggested: [ "de antes" ])["suggested"], ->(*list) { found.(suggested: list)["suggestions"][seals.first]["rests"] }
+    [ [ "de antes", "Forno\n• às sextas" ], [ "de antes\nForno\n• às sextas" ], [ "de ", "Forno\n• às sextas", "antes" ] ].each { assert_includes beside.(*it), alone }
+    [ [ "de antes", "Forno\n• às sextas e mais" ], [ "de", "Forno\n• às sextas" ], [ "de antes", *[ "Forno\n• às sextas" ] * 2 ] ].each { assert_not_includes beside.(*it), alone }
+
+    [ { suggested: nil }, { suggested: "Forno" }, { suggested: [ 1 ] }, { text: nil }, { struck: nil } ].each { assert_equal "falhou", seen.(**it)[:status], it.inspect }
+    assert_no_match(/Forno|Pedidos|segredo/, seen.(suggested: [ "Forno" ], struck: [ "segredo" ]).to_json)
+    { "settled" => { text: "#{TEXT}x" }, "suggested" => { suggested: [ "x" ] }, "struck" => { struck: [ "x" ] } }.each do |field, change|
+      assert_equal [ field ], %w[ settled suggested struck ].select { found.(**change)[it] != found.()[it] }
+    end
+  end
+
+  test "an agent that says it wrote in another document did not do what was asked" do
+    assert_equal "ok", Doors::OnePager.judge({ "status" => "ok", "doc" => ID }, SUGGEST, kind: "one_pager_suggestion")[:status]
+    assert_equal "falhou", Doors::OnePager.judge({ "status" => "ok", "doc" => "outro-documento-demo" }, SUGGEST, kind: "one_pager_suggestion")[:status]
+  end
+
   test "gives each turn the tools it needs and no other" do
     listed = %w[ search_files get_file_metadata create_file trash_file read_doc update_doc share_file ].map { "mcp__claude_ai_Google__#{it}" }
     given = ->(payload, kind) { Doors::OnePager.tools(listed, payload, kind:).map { it.split("__").last }.sort }
@@ -82,6 +126,7 @@ class Doors::OnePagerTest < ActiveSupport::TestCase
     assert_equal %w[ create_file get_file_metadata read_doc search_files ], given.(MAKE, "one_pager")
     assert_equal %w[ get_file_metadata read_doc search_files update_doc ], given.(MAKE, WRITE)
     assert_equal %w[ get_file_metadata read_doc search_files update_doc ], given.(SYNC, "one_pager_rows")
+    assert_equal %w[ get_file_metadata read_doc search_files update_doc ], given.(SUGGEST, "one_pager_suggestion")
     assert_equal %w[ get_file_metadata read_doc search_files trash_file ], given.(TRASH, "one_pager")
   end
 

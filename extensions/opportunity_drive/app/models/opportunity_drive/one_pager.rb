@@ -11,7 +11,7 @@ module OpportunityDrive
       def digest = Brain::Extensions::OnePagers.digest(payload)
     end
 
-    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, unsettled: false, in_doubt: false, apart: {}, seen_at: nil, url: nil, written_at: nil, known: nil)
+    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, unsettled: false, in_doubt: false, apart: {}, suggestions: [], seen_at: nil, url: nil, written_at: nil, known: nil)
     # The rows that are a field of the opportunity as he wrote it: Brain can come to say what is in the document. Any other it builds itself.
     WORDS = %w[ problema sugestao ].freeze
     # The one that comes from what happened to it, which nobody corrects.
@@ -81,6 +81,21 @@ module OpportunityDrive
     end
     def asked = apart.reject(&:left)
     def left = apart.select(&:left)
+
+    # The suggestions Brain left in the one it wrote, while that is the one that counts.
+    def suggestions = linked ? [] : page.suggestions
+    # Whether one may be left there now, and what his yes to this text would do; with a blank one, what his yes to a look at the ones left before would.
+    def suggestible? = page.there? && mine && linked.nil? && !ended? && page.written_at.present?
+    def suggesting(text = nil) = (Brain::Extensions::OnePagers.suggesting(page, code:, text:, addresses: ->(codes) { @around.addresses(codes) })&.then { Plan.new(payload: it) } if suggestible?)
+    def looking? = suggestible? && suggestions.any?(&:watched?)
+    def looking = (suggesting if looking?)
+
+    # Why there is nothing to leave, while there is not.
+    def unsuggested
+      if ended? then :opportunity_page_suggest_ended
+      else suggestible? ? :opportunity_page_no_suggestion : :opportunity_page_suggest_nowhere
+      end
+    end
 
     def making(detail)
       return unless offered?

@@ -30,6 +30,19 @@ class Doors::OnePager::Layout
         [ kind, text ] if text.present?
       end
     end
+
+    # Those lines as somebody types them, with no style: an item with its mark or its number. The Doc numbers each run of numbered lines from 1, whatever number he typed.
+    def typed(lines)
+      number = 0
+      lines.map do |kind, line|
+        number = kind == "ol" ? number + 1 : 0
+        case kind
+        when "ol" then "#{number}. #{line}"
+        when "ul" then "• #{line}"
+        else line
+        end
+      end
+    end
   end
 
   def initialize(payload)

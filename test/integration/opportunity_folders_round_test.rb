@@ -502,6 +502,21 @@ class OpportunityFoldersRoundTest < ActionDispatch::IntegrationTest
     assert_equal 0, written.call, "the one before it was never taken back, and he took back the last"
   end
 
+  test "the page that asks for his consent again says that this yes ended with the declaration too, only when it did" do
+    drive_door.update!(declaration_fingerprint: "stale" * 8)
+    get dev_session_path
+    get settings_doors_path(porta: "opportunity_drive")
+    assert_select "p[data-door-consent=changed]"
+    assert_select "[data-door-standing]", 0
+
+    drive_door.update!(declaration_fingerprint: drive_door.fingerprint)
+    let_sync
+    Approval.where(id: Approval.standing.last.id).update_all(payload_digest: "1" * 64)
+    drive_door.update!(declaration_fingerprint: "stale" * 8)
+    get settings_doors_path(porta: "opportunity_drive")
+    assert_select "[data-door-standing=ended]", /Auto-sync por esta porta também acabou/
+  end
+
   test "an agent the doors could choose before his, coming and going, ends it" do
     let_sync
     other = agent.dup.tap { it.assign_attributes(id: agent.id - 1, slug: "outro-agente-demo", **%i[ mcp_registered cli_installed skill_installed hook_installed ].index_with(false)) }

@@ -91,7 +91,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
     "extension_phone_way_closed" => "a fact: the door opens again by his hand alone",
     "door_setting_root_changed" => "only he in person names a door's folder or undoes that, stricter than this table: OpportunityFoldersTest",
     "door_setting_folder_asked" => "a yes to one send, spent by it, and only his yes sends another", "door_setting_folder_trash_asked" => "the same",
-    "door_setting_page_asked" => "the same, to a one-pager", "door_setting_page_sync_asked" => "the same", "door_setting_page_trash_asked" => "the same",
+    "door_setting_page_asked" => "the same, to a one-pager", "door_setting_page_sync_asked" => "the same", "door_setting_page_suggestion_asked" => "the same", "door_setting_page_trash_asked" => "the same",
     "door_setting_copy_asked" => "the same, to the copy of a document", "door_setting_copy_trash_asked" => "the same",
     "door_setting_folder_list_asked" => "the same, to a look inside a folder", "door_setting_folder_close_asked" => "the same, to its trash",
     "door_setting_folder_done_asked" => "the same, to the mark in its name", "door_setting_folder_reopen_asked" => "the same",

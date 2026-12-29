@@ -24,6 +24,9 @@ module OpportunityDrive
         example: { code: "OPP-0091", detail: "## Proposta\nUm caderno de encomendas no balcão." }, ui: true
       ext.command "opportunity_drive.page_sync", summary: "opportunity_drive.commands.page_sync", kind: "door", gate: "exact_payload", irreversible: "opportunity_drive.irreversible.page_sync",
         with: "OpportunityDrive::SyncPage", path: "/opportunity_drive/page_sync", params: ASKED, example: { code: "OPP-0091" }, ui: true
+      ext.command "opportunity_drive.page_suggest", summary: "opportunity_drive.commands.page_suggest", kind: "door", gate: "exact_payload", irreversible: "opportunity_drive.irreversible.page_suggest",
+        with: "OpportunityDrive::SuggestPage", path: "/opportunity_drive/page_suggest", params: { **ASKED, detail: { type: :string, max: 2_000, input: :textarea, cut: false } },
+        example: { code: "OPP-0091", detail: "Reservar o forno às sextas. Fonte: reunião de 12/12 com a cozinha." }, ui: true
       ext.command "opportunity_drive.page_remove", summary: "opportunity_drive.commands.page_remove", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.page_make",
         with: "OpportunityDrive::RemovePage", path: "/opportunity_drive/page_remove", params: ASKED, example: { code: "OPP-0091" }, ui: true
       ext.command "opportunity_drive.copy_make", summary: "opportunity_drive.commands.copy_make", kind: "door", gate: "exact_payload", inverse: "opportunity_drive.copy_remove",

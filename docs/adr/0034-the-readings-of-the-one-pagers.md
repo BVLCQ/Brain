@@ -1,6 +1,6 @@
 # 0034 — The readings of the opportunities' one-pagers
 
-**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c, P6-06d, P6-06e, P6-06g and P6-06j). The owner may
+**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c, P6-06d, P6-06e, P6-06g, P6-06h and P6-06j). The owner may
 overrule any item; each names its fallback. None of them rests on the one yes that stays (Q-123): each document has his yes to exactly that text.
 
 ## Context
@@ -91,6 +91,21 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    when it was written. The address is of the one he linked, or of the one the last look saw in the other opportunity's folder. It gives nobody access: who may open the other document is Drive's to say.
    - *Fallback:* the title as a link, with a place each look counts, checked against where Brain would have it.
 
+18. **A suggestion goes at the end of the document, in one request, in the Docs API's suggest mode** (P6-06h). Google's guide, read on 2026-12-29 (its page is of 2026-09-30), says that with `writeControl.writeMode: SUGGEST` "all updates in the request" are processed as suggestions, and the
+   reference of the connector's `update_doc` (of 2026-12-18) has that field, whose default is to edit. P0-07 saw it work. The place is `endOfSegmentLocation`, which is Google's to find: Brain 2 put it at the end of the right subsection, at an index an agent counted, which item 9 keeps out. So the text itself says which subsection it is about. It goes as plain lines, since a
+   style needs an index too, and it goes only to the one-pager Brain made and wrote, of an opportunity that goes on. There is no Desfazer: he takes it or refuses it in the document.
+   - *Fallback:* the end of the subsection he names, at an index the look reads; or any one-pager of the opportunity, one he linked included.
+19. **The look tells a suggestion from an edit, compares the whole document, and is not told what it looks for.** It gives apart the text, everything that is only suggested and everything suggested to go; Brain compares, and keeps digests of each. After a writing, what is suggested must be what was before plus this text, once, spacing apart and wherever the two meet (Google joins
+   neighbours), and the text and what is suggested to go must be as they were. Anything else is a failure: an agent that adds a sentence inside the suggestion, or beside it, puts under his account what he did not approve. If somebody else wrote or suggested in between, it is a failure too, whose words say that it may be so. The comparison is made once for each writing, by the first look that reads the
+   document, whichever yes that look is under: one an earlier yes sent is said first, and then nothing is written. A text found in the document that no look saw as a suggestion was taken in by somebody or **written straight in**: Brain cannot tell the two, says both, and gives the way back (the document's history of versions). Google may keep a change and lose its suggestion (the guide's
+   `ALL_FAILED_UNKNOWN_REASON`), which the connector does not report: this look is what catches it. One yes sends an agent to write once. A change of format, and a comment, are not compared.
+   - *Fallback:* the agent's word, without the second look; or his text alone looked for.
+20. **What was refused is what was there and is gone, for two looks.** The first look that does not find it, waiting or in the text, only says so, since an agent may leave one out; the next one settles it. That text is then not left again, in this document or in another of the same opportunity. A look goes on asking for the refused ones, and one that is there after all is waiting again. A Doc in
+   the trash, or emptied, says nothing of them. One he took in and rewrote before any look counts as refused too: Brain cannot tell the two, and does not insist. One no look ever saw may be left again, by a yes whose gate says that nobody saw it, and so may one that went straight in and that he took out. Brain knows a text by its digest, spacing and the way accents are written apart: the same idea in
+   other words is another text, and so is one that names a record whose title changed since, for the title is part of what is written. So `opportunity_drive.show` gives the agent the ones that were left, the ones refused in an earlier one-pager included, and what became of each, and its prompt tells it not to say a refused one again. A copy that was restored does not have the refusals that came after it, and the gate
+   says so. Nobody watches the document: what became of a suggestion is known at the next look, which he asks for (Conferir as sugestões) or which comes with the next suggestion.
+   - *Fallback:* a press of his that says that one was refused; or a look in each round of Auto-sync.
+
 ## Consequences
 
 - No table: what Brain knows is worked out from the door's runs (`Doors::OnePager::Standing`), as for the folder.
@@ -100,5 +115,7 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 - What Brain knows of each line comes from the looks too: they keep, for each, which of Brain's own texts it had, or why it is his, and never his text.
 - The name of the file on Drive follows the title only by a rename, with its folder's, at his press (P6-06i, ADR-0033 items 26 to 30). The title in the document follows with the Resumo.
 - `Fontes` keeps the folder's own Desfazer from working, also when it is empty: he puts it in the trash himself, or closes the folder once the opportunity is dropped (ADR-0033 item 17).
-- Left to the next parts: the suggestions (P6-06h) and `upgrade` (P6-06k). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
+- The door may leave suggestions (`page_suggest`), with the tools it had: his consent is asked again, and the yes that lets Auto-sync make folders ends, since it is to the declaration (ADR-0033 item 11): the door's page says so.
+- The text of a suggestion he approved is kept in Brain, in the run that took it. What the document says is not.
+- Left to a next part: `upgrade` (P6-06k). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
   and whose last text it does not know. Item 9 rules that out until the owner answers Q-126.

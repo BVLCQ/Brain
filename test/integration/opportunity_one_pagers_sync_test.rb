@@ -307,9 +307,11 @@ class OpportunityOnePagersSyncTest < ActionDispatch::IntegrationTest
     make_page = lambda do |code|
       ask "page_make", detail: DETAIL, code: code
       accept
+      ask "page_suggest", detail: "Junta com OPP-0092.", code: code
+      accept
       Opportunities::Opportunity.find_by!(code:).update_columns(problem: "mais um, por causa de OPP-0092")
     end
-    cards = -> { queries_in { OpportunityDrive::Entry.all.each { |entry| entry.one_pager.then { [ it.linked, it.syncing.changes, it.apart ] } } } }
+    cards = -> { queries_in { OpportunityDrive::Entry.all.each { |entry| entry.one_pager.then { [ it.linked, it.syncing.changes, it.apart, it.looking? ] } } } }
     list = lambda do
       get "/portfolio/pastas"
       queries_in { get "/portfolio/pastas" }

@@ -9,27 +9,32 @@
 # The Resumo of one that is there is kept in step by an act of its own, `sync`: in place of the texts, "rows" => every line Brain wrote there, `[key, label, [what
 # Brain left there, one or two], what Brain has now]`, and "watched" => the keys of those that are only read.
 #
+# The Detalhamento is the editors' after it was written: there the agent only leaves a suggestion (J-05), by another act of its own, `suggest`: in place of the texts, "suggestion" => the
+# lines of it, as they are written, "watched" => the ones left before that are not in the text, each its lines, which are only read, "unsure" => true when this very one was sent and nobody saw it there, and "restored" as above.
+# With no "suggestion" it only looks.
+#
 # It takes turns under one yes. `LOOK` only reads. `KIND` creates an empty Doc, or puts one in the trash. `TEXT` writes in the empty Doc Brain
 # created, all at once: the Docs API applies the whole list of requests or none of it, so a Doc is empty or whole, and the requests are Brain's own
-# (Doors::OnePager::Layout), never the agent's. `ROWS` puts a new text in the places Brain named, and nowhere else, by the revision the look read.
+# (Doors::OnePager::Layout), never the agent's. `ROWS` puts a new text in the places Brain named, and nowhere else, by the revision the look read. `SUGGESTION` puts one at the end
+# of the Doc in the Docs API's suggest mode, by that revision too: Brain names no place in it, and the look after tells a suggestion from a text that went straight in.
 #
 # A Doc in the opportunity's folder that is called a one-pager and has its code is its one-pager, whoever made it: Brain makes no other, and
 # writes nothing in it.
 #
 # What comes back is kept as ids and answers to Brain's questions, never a title or a text: what is in his documents is not Brain's to keep.
 module Doors::OnePager
-  KIND, TEXT, ROWS, LOOK = "one_pager", "one_pager_text", "one_pager_rows", "one_pager_look"
-  MAKE, SYNC, TRASH = "make", "sync", "trash"
+  KIND, TEXT, ROWS, SUGGESTION, LOOK = "one_pager", "one_pager_text", "one_pager_rows", "one_pager_suggestion", "one_pager_look"
+  MAKE, SYNC, SUGGEST, TRASH = "make", "sync", "suggest", "trash"
   READS = %w[ get_file_metadata search_files read_doc ].freeze
   CREATES, WRITES, TRASHES = "create_file", "update_doc", "trash_file"
   # What each kind of turn needs in the door's list, by operation.
-  KINDS = { KIND => [ *READS, CREATES, WRITES, TRASHES ], TEXT => [ *READS, WRITES ], ROWS => [ *READS, WRITES ], LOOK => READS }.freeze
+  KINDS = { KIND => [ *READS, CREATES, WRITES, TRASHES ], TEXT => [ *READS, WRITES ], ROWS => [ *READS, WRITES ], SUGGESTION => [ *READS, WRITES ], LOOK => READS }.freeze
 
   PLACE = %w[ kind act agent root folder code name doc ].freeze
   CONTENT = %w[ title head body detail ].freeze
   # What may make it a second one, said before his yes, as a folder's.
   WARNINGS = %w[ restored imported ].freeze
-  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", "unsettled", *WARNINGS ], SYNC => [ *PLACE, "rows", "watched" ], TRASH => [ *PLACE, "seal", "unsettled" ] }.freeze
+  FIELDS = { MAKE => [ *PLACE, *CONTENT, "unsure", "unsettled", *WARNINGS ], SYNC => [ *PLACE, "rows", "watched" ], SUGGEST => [ *PLACE, "suggestion", "watched", "unsure", "restored" ], TRASH => [ *PLACE, "seal", "unsettled" ] }.freeze
   # Every range Brain names in the Doc, so that it can find there what is its own.
   RANGE = "brain:"
   TITLE = "titulo"
@@ -71,6 +76,7 @@ module Doors::OnePager
       return false unless !payload.key?("unsettled") || payload["unsettled"] == true
       return payload.key?("doc") && payload["seal"].to_s.match?(/\A\h{64}\z/) if payload["act"] == TRASH
       return payload.key?("doc") && steps?(payload["rows"], payload["watched"]) if payload["act"] == SYNC
+      return payload.key?("doc") && left?(*payload.values_at("suggestion", "watched", "unsure", "restored")) if payload["act"] == SUGGEST
 
       return false unless payload.values_at(*WARNINGS).compact.all? { it.is_a?(String) && it.match?(Doors::Folder::MOMENT) } && payload["unsure"].in?([ nil, true ])
       text?(payload["title"]) && rows?(payload["head"], HEAD_MAX) && rows?(payload["body"], BODY_MAX) && (payload["head"] + payload["body"]).map(&:first).uniq!.nil? && lines?(payload["detail"])
@@ -80,7 +86,7 @@ module Doors::OnePager
     def tools(listed, payload, kind: KIND)
       needed = case kind
       when LOOK then READS
-      when TEXT, ROWS then [ *READS, WRITES ]
+      when TEXT, ROWS, SUGGESTION then [ *READS, WRITES ]
       else [ *READS, payload["act"] == MAKE ? CREATES : TRASHES ]
       end
       listed.select { it.to_s.split("__").last.in?(needed) }
@@ -92,6 +98,7 @@ module Doors::OnePager
       when LOOK then payload.slice("root", "folder", "code", "doc").merge(payload["act"] == SYNC ? { "ranges" => payload["rows"].map { "#{RANGE}#{it[0]}" } } : {})
       when TEXT then payload.slice("doc", "name").merge("requests" => Layout.new(payload).requests)
       when ROWS then payload.slice("doc", "revision").merge("requests" => written(payload).map { |key, _, _, now| { "replaceNamedRangeContent" => { "namedRangeName" => "#{RANGE}#{key}", "text" => now } } })
+      when SUGGESTION then payload.slice("doc", "revision").merge("requests" => [ { "insertText" => { "endOfSegmentLocation" => {}, "text" => "\n#{payload["suggestion"].join("\n")}" } } ])
       else payload.slice("act", "folder", "code", "name", *(%w[ doc revision ] if payload["act"] == TRASH))
       end
     end
@@ -100,7 +107,7 @@ module Doors::OnePager
     def prompt(payload, kind:)
       case kind
       when KIND then "#{KIND}.#{payload["act"]}"
-      when LOOK then payload["act"] == SYNC ? "one_pager_rows_look" : LOOK
+      when LOOK then { SYNC => "one_pager_rows_look", SUGGEST => "one_pager_suggestions_look" }.fetch(payload["act"], LOOK)
       else kind
       end
     end
@@ -109,16 +116,17 @@ module Doors::OnePager
     def written(payload) = payload["rows"].reject { it[0].in?(payload["watched"]) }
 
     # The digest of all the text in a Doc, its spacing apart: how a table is read back line by line is the agent's to choose.
-    def seal(text) = Approval.digest(AgentText::Cleaning.text(text).gsub(AgentText::Cleaning::SPACES, ""))
+    def seal(text) = Approval.digest(bare(text))
     def empty_seal = seal("")
 
     # The attempt's fields for an answer, `document` being nil when it cannot be read. `known` says which of some ids a look of the door read already.
     def judge(document, payload, kind: KIND, known: ->(_ids) { [] })
       if kind == LOOK then looked(document, payload)
       elsif document.nil? then failed(:unreadable)
-      elsif document["status"] != "ok" then failed(document["reason"].in?(%w[ existe mudou ]) ? document["reason"] : :stopped)
+      elsif document["status"] != "ok" then failed(document["reason"].in?(%w[ existe mudou sem_sugestao ]) ? document["reason"] : :stopped)
       elsif kind == TEXT then document["doc"] == payload["doc"] ? done({ "filled" => payload["doc"] }) : failed(:beyond_text)
       elsif kind == ROWS then document["doc"] == payload["doc"] ? done({ "synced" => payload["doc"] }) : failed(:beyond_text)
+      elsif kind == SUGGESTION then document["doc"] == payload["doc"] ? done({ "suggested" => payload["doc"] }) : failed(:beyond_text)
       elsif payload["act"] == MAKE then made(document["file"], payload, known)
       else document["trashed"] == payload["doc"] ? done({ "trashed" => payload["doc"] }) : failed(:beyond)
       end
@@ -156,6 +164,7 @@ module Doors::OnePager
     end
 
     private
+      def bare(text) = AgentText::Cleaning.text(text).unicode_normalize(:nfc).gsub(AgentText::Cleaning::SPACES, "")
       def id?(value) = value.is_a?(String) && value.match?(Doors::Attempt::DOC_ID)
       # What goes in the Doc goes as it is read: one line with something in it, and nothing nobody sees.
       def text?(value) = value.is_a?(String) && value.present? && value == Layout.plain(value)
@@ -165,6 +174,13 @@ module Doors::OnePager
         return false unless rows.all? { |row| row.is_a?(Array) && row.size == 4 && row[0].to_s.match?(KEY) && text?(row[1]) && row[2].is_a?(Array) && row[2].size.between?(1, 2) && [ *row[2], row[3] ].all? { row[0] == TITLE ? text?(it) : cell?(it) } }
         keys = rows.map(&:first)
         keys.uniq.size == keys.size && watched.uniq.size == watched.size && (watched - keys).empty?
+      end
+
+      def left?(suggestion, watched, unsure, restored)
+        return false unless watched.is_a?(Array) && [ suggestion, *watched ].compact.all? { |lines| lines.is_a?(Array) && lines.any? && lines.all? { text?(it) } }
+        return watched.any? && unsure.nil? && restored.nil? unless suggestion
+
+        unsure.in?([ nil, true ]) && (restored.nil? || (restored.is_a?(String) && restored.match?(Doors::Folder::MOMENT)))
       end
 
       def cell?(value) = value.is_a?(String) && value.present? && value.split("\n", -1).all? { text?(it) }
@@ -185,6 +201,7 @@ module Doors::OnePager
 
         docs = docs.map { answered(it, payload) }
         return failed(:unsaid) if payload["act"] == SYNC && docs.any? { it["id"] == payload["doc"] && !it["trashed"] && it["rows"].nil? }
+        return failed(:unsaid) if payload["act"] == SUGGEST && docs.any? { it["id"] == payload["doc"] && !it["trashed"] && it["suggestions"].nil? }
         unsaid = payload["doc"] && docs.pluck("id").exclude?(payload["doc"]) && document["gone"] != payload["doc"]
         return failed(:unsaid) if unsaid || document["found"] > files.size + docs.count { it["here"] && it["paged"] && !it["trashed"] }
 
@@ -199,12 +216,43 @@ module Doors::OnePager
       def answered(doc, payload)
         text, ranges = doc["text"], doc["ranges"]
         left = payload["seal"] || seal(Layout.new(payload).text)
-        same = payload["act"] != SYNC && text.is_a?(String) && seal(text) == left && ranges.is_a?(Array) && (ranges_of(payload) - ranges).empty?
+        same = payload["act"].in?([ MAKE, TRASH ]) && text.is_a?(String) && seal(text) == left && ranges.is_a?(Array) && (ranges_of(payload) - ranges).empty?
         remarks = doc["comments"].is_a?(Integer) && doc["suggestions"].in?([ true, false ]) ? doc["comments"] != 0 || doc["suggestions"] : nil
 
         { "id" => doc["id"], "here" => doc["parent"] == payload["folder"], "trashed" => doc["trashed"], "paged" => paged?(doc["name"], payload["code"]), "named" => Doors::Folder.same_name?(doc["name"], payload["name"]),
-          "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => revision(doc), **(payload["act"] == SYNC && doc["id"] == payload["doc"] ? { "rows" => lines_of(doc, payload) } : {}) }
+          "empty" => (seal(text) == empty_seal if text.is_a?(String)), "same" => same, "remarks" => remarks, "revision" => revision(doc), **(doc["id"] == payload["doc"] ? asked_of(doc, payload) : {}) }
       end
+
+      def asked_of(doc, payload)
+        case payload["act"]
+        when SYNC then { "rows" => lines_of(doc, payload) }
+        when SUGGEST then suggestions_of(doc, payload)
+        else {}
+        end
+      end
+
+      # What a look says of the suggestions: of each it was asked for, by the digest of its text, where it is (`found_in`), and a digest of all the text of the Doc (`settled`), of all that is only
+      # suggested in it (`suggested`) and of all that is suggested to go (`struck`). nil for each when the agent did not tell them apart.
+      def suggestions_of(doc, payload)
+        text, suggested, struck = doc.values_at("text", "suggested", "struck")
+        return { "suggestions" => nil } unless text.is_a?(String) && [ suggested, struck ].all? { |list| list.is_a?(Array) && list.all?(String) }
+
+        suggested = suggested.join("\n")
+        { "settled" => seal(text), "suggested" => seal(suggested), "struck" => seal(struck.join("\n")),
+          "suggestions" => [ payload["suggestion"], *payload["watched"] ].compact.to_h { |lines| [ Suggestions.seal(lines), found_in(text, suggested, lines) ] } }
+      end
+
+      # `at` is "suggested", "text" or "out", and `whole` whether it is so in lines of its own, and not only inside a longer text. Of one that is suggested, `rests` has the digest of what is suggested
+      # besides it, for each place it may be taken from: Google may join two that are side by side.
+      def found_in(text, suggested, lines)
+        one = bare(lines.join("\n"))
+        all = bare(suggested)
+        at = all.include?(one) ? "suggested" : (bare(text).include?(one) ? "text" : "out")
+        { "at" => at, "whole" => (own_lines?(at == "suggested" ? suggested : text, lines) unless at == "out"),
+          "rests" => (all.enum_for(:scan, /(?=#{Regexp.escape(one)})/).map { Regexp.last_match.begin(0) }.map { Approval.digest(all[0...it] + all[(it + one.size)..]) }.uniq if at == "suggested") }.compact
+      end
+
+      def own_lines?(text, lines) = [ AgentText::Cleaning.text(text).split("\n"), lines ].map { |each| each.map { bare(it) }.compact_blank }.then { |all, own| all.each_cons(own.size).include?(own) }
 
       # Each line of the Resumo by its key: the place of its text among those Brain left there and the one it has now, or why it is not Brain's to change. nil when
       # the agent said nothing of them. A comment nobody could place may be on any of them.

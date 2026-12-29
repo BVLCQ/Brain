@@ -3,7 +3,8 @@
 class Doors::OnePager::Standing
   # `state` is Doors::OnePager::Place's; `id` the Doc Brain knows; `detail` the Detalhamento he last approved; `seen_at` when an agent last looked;
   # `known_at` when one last saw a Doc, or created one.
-  attr_reader :state, :id, :detail, :seen_at, :known_at
+  # `suggestions` are the ones Brain left in its Docs (Doors::OnePager::Suggestions).
+  attr_reader :state, :id, :detail, :seen_at, :known_at, :suggestions
 
   # What Brain wrote in a Doc: when, the payload it came from, the text it left in each line of the Resumo, by its key, the ones it was sent to put there since
   # and no look read, and the lines that are his now, with why (Doors::OnePager::APART).
@@ -54,12 +55,13 @@ class Doors::OnePager::Standing
     @renamed = renamed
     @state, @created, @places, @texts = "none", Set.new, {}, Set.new
     @empties, @asked_to_write, @unsettled = {}, {}, Set.new
-    @written = {}
+    @written, @suggestions = {}, Doors::OnePager::Suggestions.new
     runs.each do |run, payload|
       case run.kind
       when Doors::OnePager::LOOK then look(run, payload)
       when Doors::OnePager::TEXT then wrote(run, payload)
       when Doors::OnePager::ROWS then @written[payload["doc"]]&.sent = Doors::OnePager.written(payload).to_h { |key, _, _, now| [ key, now ] }
+      when Doors::OnePager::SUGGESTION then @suggestions.ask(run, payload)
       else ask(run, payload) if payload["act"] == Doors::OnePager::MAKE
       end
     end
@@ -105,6 +107,7 @@ class Doors::OnePager::Standing
 
       place = Doors::OnePager.place(run.attempt.report, id)
       run.attempt.report["docs"].each { settle(it) }
+      @suggestions.read(run)
       @seen_at = run.attempt.created_at
       # The look of the yes that asked for it, which does not find it, does not say that it is not there: Drive's search may be late.
       return if place.state == "none" && @asked == run.approval_id

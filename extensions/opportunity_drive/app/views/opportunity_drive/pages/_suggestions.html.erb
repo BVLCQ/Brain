@@ -1,0 +1,8 @@
+<%# Some of the suggestions Brain left in a one-pager, each with what became of it, and what else a look found changed then. %>
+<ul class="list-disc pl-5">
+  <% suggestions.each do |suggestion| %>
+    <li data-suggestion="<%= suggestion.state %>"><span class="whitespace-pre-line break-words"><%= suggestion.text %></span>
+      <p class="text-muted"><%= t((suggestion.earlier ? "earlier" : suggestion.state), scope: "opportunity_drive.page.one_pager.suggestions.states") %></p>
+      <% suggestion.apart.each do |what| %><p class="text-warning" data-suggestion-apart="<%= what %>"><%= t(what, scope: "opportunity_drive.page.one_pager.suggestions.apart") %></p><% end %></li>
+  <% end %>
+</ul>

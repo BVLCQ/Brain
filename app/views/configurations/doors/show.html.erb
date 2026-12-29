@@ -71,6 +71,7 @@
             same gate; the act is recorded again. %>
         <% if @door.consent_changed? %>
           <p class="text-sm text-warning" role="note" data-door-consent="changed"><%= @door.door == Backup::KIND ? t("backups.consent.changed") : t(".consent_changed") %></p>
+          <% if Doors::Folder::StandingYes.of(@door).ended == "terms" %><p class="text-sm text-warning" role="note" data-door-standing="ended"><%= t(".standing_ended") %></p><% end %>
         <% elsif void %>
           <p class="text-sm text-warning" role="note" data-door-consent="missing"><%= t(".consent_missing") %></p>
         <% end %>

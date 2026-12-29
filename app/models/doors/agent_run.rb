@@ -17,7 +17,7 @@ class Doors::AgentRun
   HIDDEN_FOR = 7.days
   # What a turn may add to the payload he approved, by its act: only what the turns before it learned.
   LEARNED = {
-    Doors::OnePager => { Doors::OnePager::MAKE => %w[ doc ], Doors::OnePager::SYNC => %w[ revision watched ], Doors::OnePager::TRASH => %w[ revision ] },
+    Doors::OnePager => { Doors::OnePager::MAKE => %w[ doc ], Doors::OnePager::SYNC => %w[ revision watched ], Doors::OnePager::SUGGEST => %w[ revision ], Doors::OnePager::TRASH => %w[ revision ] },
     Doors::Copy => { Doors::Copy::COPY => %w[ shelf file ], Doors::Copy::TRASH => %w[ size ] }
   }.freeze
 

@@ -442,7 +442,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
 uses it, makes no other, and outside a closing (below) never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
-built yet is parts h and k.
+built yet is part k.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
@@ -459,6 +459,8 @@ puts in the trash the one Brain made, as it left it.
   All the lines he approved go, or none. When none changed it is Conferir o Resumo, which only looks. After half a writing, or one nobody could check, the outcome says of each line what became of it. This has no Desfazer, and the gate says so. Nothing of it happens by itself (Q-125).
 - **When the two disagree**, the page names each line that is his, why, and what Brain has for it, and what he can do. Of the problem and the suggestion it asks which counts: he puts Brain's text in the document, or corrects the opportunity. The lines Brain builds from the fields he corrects there. Once a look finds that the two agree, the line is kept in step again,
   unless its mark is gone: that one he keeps by hand. Brain overwrites neither.
+- **Suggestions** (P6-06h, ADR-0034 items 18 to 20). `opportunity_drive.page_suggest` (Deixar uma sugestão) leaves a text for the Detalhamento at the end of the one Brain created and wrote, in the Docs API's suggest mode alone, each with his yes to that very text (2,000 characters at most). The look after it tells a suggestion from a text that went straight in, which is a
+  failure and is said so. The card lists the ones that wait and what became of the others. With a blank text it is Conferir as sugestões, which only looks. After the write everything that is only suggested must be what was there before plus this text once, and nothing else changed: anything more, or less, is a failure that says so. A text found in the document that no look saw as a suggestion is said to be either taken in by somebody or written straight in. One that was there and that two looks no longer find, in the text or as a suggestion, counts as refused, and that text is not left again, unless a later look finds it there after all. It has no Desfazer: he takes it or refuses it in the document, and while it is there, or once it is in the text, the Desfazer of the one-pager leaves the document.
 - **"Deixar como está"** (P6-06j, ADR-0034 item 15; `opportunity_drive.leave_line`, and `opportunity_drive.bring_line_back`, Voltar a perguntar) takes a line that is his off that list, into the ones he left, until its text in Brain, or why it is his, is another. It is his, in person or by his words through an agent,
   which names the line's `digest` from `opportunity_drive.show`; a page that shows what the line no longer is, is refused. Nothing goes to Drive, and the others are kept in step as before.
   The line is not written while his answer stands, also once it is as Brain left it again (its comment resolved, say): then Brain asks once more, and only Voltar a atualizar puts it back in step. The outcome of a look names it as left, and asks nothing. Voltar a perguntar takes the answer back; Desfazer too, and gives back the answer that stood before it, if any.
@@ -532,7 +534,7 @@ above. The rest of what parts c to i build has no standing yes yet; ADR-0003's "
 - **Detalhamento: owned by the editors.**
   - The agent writes it once, at creation: proposal, procedures, what to do and not do, and a timeline.
   - After that, it **only suggests**, based on new context, and never edits. Suggestions use the Docs API's suggest
-    mode (`writeMode: SUGGEST`), as in Brain 2.
+    mode (`writeMode: SUGGEST`), as in Brain 2, and go at the end of the document (P6-06h, above).
 - **Its own sources.** The door creates the two sources it needs, the root folder and each registered one-pager
   (`drive` and `drive-doc` on Fontes), in any presence, because the owner approved the door when he switched it on.
   It only creates: re-pointing an existing source, or turning a disabled one back on, stays the owner's. Every

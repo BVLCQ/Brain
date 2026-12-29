@@ -5729,6 +5729,7 @@ pt-BR:
           one_pager: "um one-pager no Drive"
           one_pager_text: "o texto de um one-pager no Drive"
           one_pager_rows: "o Resumo de um one-pager no Drive"
+          one_pager_suggestion: "uma sugestão num one-pager no Drive"
           one_pager_look: "uma conferida num one-pager no Drive"
           source_copy: "a cópia de um documento no Drive"
           source_copy_shelf: "uma subpasta Fontes no Drive"
@@ -5793,6 +5794,7 @@ pt-BR:
           one_yes: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, ou vai pelo sim que você deixa valendo, à parte, na página dela. Os dois ficam no registro, e cada um tem Desfazer, ou diz por que não volta."
           one_press: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, ou vai pelo sim que você deixa valendo, à parte, na página dela, ou é a troca, a pedido seu, de um nome que o próprio Brain deu. Todos ficam no registro, e cada um tem Desfazer, ou diz por que não volta."
         consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo para ela voltar a executar."
+        standing_ended: "O sim que você deixou para o Auto-sync por esta porta também acabou, e autorizá-la de novo não o traz de volta: dê outro, se quiser, na página dela."
         consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a para ela voltar a executar."
       facts:
         to: "Vai para"

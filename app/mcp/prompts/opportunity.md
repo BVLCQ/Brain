@@ -40,7 +40,10 @@ Brain lhe passar um desses trabalhos:
   `opportunity_drive.page_make` com o código e o texto em `detail`. O Brain responde o texto inteiro que vai e o digest: mostre isso e, com
   outro ok, chame de novo com o mesmo `detail` e o `digest`. O Resumo é o Brain que monta. Se já houver um one-pager, ele fica como está.
 - **O Detalhamento** você escreve na criação; depois ele é de quem edita, e você só deixa **sugestões**, curtas, com a
-  fonte, no fim da subseção certa. Não reescreva seções inteiras, e não sugira de novo o que o dono já recusou.
+  fonte. Antes, leia `suggestions` em `opportunity_drive.show`: não sugira de novo, nem com outras palavras, o que está lá como `refused`, e
+  não repita o que está como `waiting`, `missing`, `in` ou `direct`. Chame `opportunity_drive.page_suggest` com o código e o texto em `detail`: o Brain responde o
+  texto que vai e o digest. Mostre ao dono e, com o ok dele a esse texto, chame de novo com o mesmo `detail` e o `digest`. Ela entra no fim do
+  documento, então diga no texto de que subseção ela trata. Não reescreva seções inteiras.
 - **Quem lê não tem o Brain.** Todo código aparece como "código: título", nunca solto. Uma reunião entra pelo dia e pelos
   participantes, com o que foi dito e decidido nas suas palavras: **nunca** a transcrição, nem um trecho literal dela.
   Slack, notas e conectores também só entram por menção. Na pasta de fontes sobem só documentos, nunca uma transcrição.

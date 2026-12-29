@@ -3,7 +3,7 @@ pt-BR:
     doors:
       opportunity_drive:
         name: "Pastas de oportunidade"
-        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. E copia para a subpasta Fontes um documento da oportunidade, cada um com o seu sim ao texto dele. Quando a oportunidade termina, fecha a pasta dela, sempre com outro sim seu: a entregue ganha “[Done]” no nome, e a descartada vai para a lixeira, com o que você leu que há dentro. Quando o título muda, dá o nome novo à pasta e ao one-pager quando você aperta o botão, em Pastas no Drive, ou pede ao seu agente; por cima de um nome que alguém deu no Drive, só com outro sim seu a esse nome. Ela não compartilha nada nem muda permissões."
+        does: "Cria no seu Drive, dentro da pasta que você escolheu, a pasta de uma oportunidade, e põe na lixeira a que ela criou, pelo conector do seu agente. Cada vez com o seu sim àquela pasta; ou, se você deixar, em Pastas no Drive, com um sim só, que fica valendo, às que o Auto-sync cria. Cria também o one-pager da oportunidade nessa pasta, sempre com o seu sim àquele texto, e, com outro sim seu, atualiza no Resumo as linhas que ele escreveu e ninguém mudou. No Detalhamento, que é seu, só deixa sugestões, que não mudam o texto até alguém aceitá-las no documento, cada uma com o seu sim ao texto dela. E copia para a subpasta Fontes um documento da oportunidade, cada um com o seu sim ao texto dele. Quando a oportunidade termina, fecha a pasta dela, sempre com outro sim seu: a entregue ganha “[Done]” no nome, e a descartada vai para a lixeira, com o que você leu que há dentro. Quando o título muda, dá o nome novo à pasta e ao one-pager quando você aperta o botão, em Pastas no Drive, ou pede ao seu agente; por cima de um nome que alguém deu no Drive, só com outro sim seu a esse nome. Ela não compartilha nada nem muda permissões."
     commands:
       show: "Mostra o que o Brain sabe da pasta de cada oportunidade no Drive, e o que cada sim do dono faria agora, com o digest."
       show_no_ui: "A página Pastas no Drive já mostra isso na tela."
@@ -11,6 +11,7 @@ pt-BR:
       remove: "Põe na lixeira do Drive a pasta de uma oportunidade que o Brain criou, se estiver vazia e como ele a deixou. Só com o sim do dono: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
       page_make: "Cria no Drive do dono, na pasta da oportunidade, o one-pager dela, um Documento do Google: o Resumo sai do Brain, e detail é o Detalhamento, em Markdown simples (em branco, o último que ele aprovou). Só com o sim dele a esse texto: sem o digest certo a resposta traz o texto inteiro que vai e o digest, para mostrar a ele."
       page_sync: "Atualiza, no one-pager que o Brain criou no Drive, as linhas do Resumo que mudaram no Brain e que ninguém mexeu no documento. Só com o sim do dono a essas linhas: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
+      page_suggest: "Deixa no fim do one-pager que o Brain criou no Drive uma sugestão para o Detalhamento, sem mudar o texto dele: detail é a sugestão, curta e com a fonte, em Markdown simples. Só com o sim do dono a esse texto: sem o digest certo a resposta traz o texto que vai e o digest, para mostrar a ele. Uma que ele recusou não é deixada de novo. Com detail em branco, só confere o que foi feito das que já deixou, listadas em suggestions de opportunity_drive.show."
       page_remove: "Põe na lixeira do Drive o one-pager que o Brain criou, se estiver como ele o deixou. Só com o sim do dono: quem repassa a fala dele manda o digest que opportunity_drive.show deu."
       copy_make: "Copia para a subpasta Fontes da pasta da oportunidade, no Drive do dono, um documento de texto ligado a ela ou que é evidência dela (original é o código dele, SRC-0000). Reunião, conversa, nota, vídeo e leitura de conector nunca sobem. Só com o sim do dono a esse documento: sem o digest certo a resposta traz o texto inteiro que vai e o digest, para mostrar a ele."
       copy_remove: "Põe na lixeira do Drive a cópia de um documento que o Brain criou, se estiver como ele a deixou. Só com o sim do dono: sem o digest certo a resposta traz o que sai e o digest, para mostrar a ele."
@@ -29,6 +30,7 @@ pt-BR:
       bring_back: "Traz de volta para a lista e para Revisão o fechamento de uma pasta que o dono deixou para depois. Nada vai ao Drive."
     irreversible:
       page_sync: "O Brain só escreve no Resumo o que tem agora. O texto de antes só o Google pode ter, no histórico de versões do documento, e ele pode juntar versões"
+      page_suggest: "A sugestão fica no documento até alguém aceitá-la ou recusá-la lá"
     page:
       title: "Pastas no Drive"
       all: "Todas as pastas"
@@ -78,6 +80,23 @@ pt-BR:
             resumed: "Você tinha deixado esta linha como está, e por isso o Brain não a atualiza. Se ele pode voltar a atualizá-la, use Voltar a atualizar: cada mudança ainda espera o seu sim. Se não, use Deixar como está."
             unmarked: "O Brain não atualiza mais esta linha, mesmo que os textos fiquem iguais: daqui em diante, mantenha-a você no documento, e use Deixar como está para tirá-la desta lista. Se quiser que ele volte a atualizá-la, ponha este one-pager na lixeira do Drive e use Conferir e repor, que faz outro. O que você escreveu neste não vai para o novo."
         left: "Linhas que você deixou como estão. O Brain não escreve nelas, e só volta a perguntar se o texto mudar no Brain, ou se mudar o motivo de a linha ser sua:"
+        suggestions:
+          title: "Sugestões do Brain neste documento:"
+          answered:
+            one: "1 sugestão já respondida"
+            other: "%{count} sugestões já respondidas"
+          states:
+            asked: "O Brain mandou deixá-la, e nenhuma conferida a achou no documento."
+            waiting: "Espera você no documento: aceite ou recuse lá."
+            direct: "Está no texto do documento, e nenhuma conferida a viu como sugestão. Ou alguém a aceitou ou a escreveu lá, ou foi o agente que escreveu direto: se não foi alguém, apague-a, ou volte à versão de antes no histórico de versões do documento."
+            in: "Entrou no texto."
+            missing: "Esteve no documento, e a última conferida não a achou. Outra conferida diz se ela saiu mesmo."
+            removed: "Esteve no texto do documento, sem nenhuma conferida a ver como sugestão, e não está mais. O Brain pode deixá-la de novo, com outro sim seu."
+            refused: "Saiu do documento, e este texto não está nele: para o Brain, foi recusada, e ele não a deixa de novo."
+            earlier: "Recusada num one-pager de antes desta oportunidade. O Brain não a deixa de novo."
+          apart:
+            text: "Quando o agente conferiu, o texto do documento também tinha mudado. Se não foi alguém que escreveu nele, foi o agente: confira o histórico de versões do documento."
+            others: "Quando o agente conferiu, as sugestões do documento não eram só as de antes mais esta. Pode haver entre elas algo que você não aprovou, ou faltar uma: olhe-as no documento, começando pelo fim dele, e recuse a que você não reconhecer, inteira."
         his: "Já estava na pasta: o Brain o usa e não mexe nele."
         linked: "Ligado a esta oportunidade em Oportunidades: o Brain usa esse e não cria outro."
         elsewhere: "Há um one-pager ligado a esta oportunidade em Oportunidades (“%{title}”) que não está no Drive. O Brain não o confere nem o muda, e ele não impede o do Drive."
@@ -210,6 +229,10 @@ pt-BR:
         sync_page_one: "Atualizar o Resumo do one-pager de %{code}"
         read_page: "Conferir o Resumo"
         read_page_one: "Conferir o Resumo do one-pager de %{code}"
+        suggest: "Deixar uma sugestão"
+        suggest_one: "Deixar uma sugestão no one-pager de %{code}"
+        look_at_suggestions: "Conferir as sugestões"
+        look_at_suggestions_one: "Conferir as sugestões do one-pager de %{code}"
         remove_page: "Desfazer o one-pager de %{code}"
         open_page: "Abrir no Drive o one-pager de %{code}"
         make_copy: "Copiar para Fontes"
@@ -317,6 +340,9 @@ pt-BR:
       opportunity_folder_his_name: "Alguém deu no Drive o nome que está lá, e o Brain o deixa assim. Para pôr o do Brain no lugar, diga sim a trocar esse nome, em Pastas no Drive."
       opportunity_folder_no_his_name: "Não há nome que alguém tenha dado para trocar pelo do Brain nesta oportunidade."
       opportunity_folder_not_renamed: "O Brain só desfaz uma mudança de nome que ele mesmo pediu, enquanto o nome ainda é esse, e não há uma assim desta oportunidade."
+      opportunity_page_suggest_ended: "Esta oportunidade já terminou: o Brain não deixa mais sugestões no one-pager dela."
+      opportunity_page_suggest_nowhere: "O Brain só deixa sugestões no one-pager que ele mesmo criou e escreveu, e não há um assim desta oportunidade."
+      opportunity_page_no_suggestion: "Escreva a sugestão. Em branco, o agente só confere as que o Brain já deixou, e não há nenhuma para conferir."
       opportunity_page_line_not_asked: "Esta linha não espera nada de você: ela não está na lista das que são suas, ou você já a deixou como está."
       opportunity_page_line_changed: "Esta linha mudou depois que você a leu aqui, no Brain ou no documento. Leia de novo o que há dela antes de deixá-la como está."
       opportunity_page_line_not_left: "Você não deixou esta linha como está, ou o Brain já voltou a perguntar dela."
@@ -329,6 +355,7 @@ pt-BR:
         sync: "deixar o Auto-sync criar as pastas de oportunidades"
         page_make: "criar o one-pager de uma oportunidade no Drive"
         page_sync: "atualizar o Resumo de um one-pager no Drive"
+        page_suggest: "deixar ou conferir sugestões em um one-pager no Drive"
         page_remove: "pôr na lixeira do Drive o one-pager de uma oportunidade"
         copy_make: "copiar um documento de uma oportunidade para o Drive"
         copy_remove: "pôr na lixeira do Drive a cópia de um documento"
@@ -375,6 +402,15 @@ pt-BR:
         title: "Resumo do one-pager"
         submit: "Ver o que muda"
         done: "Aprovado: o seu agente está cuidando do Resumo."
+      page_suggest:
+        title: "Sugestão para o one-pager de %{code}"
+        submit: "Ver o que vai"
+        done: "Aprovado: o seu agente está cuidando das sugestões."
+        fields:
+          detail:
+            label: "Sugestão para o Detalhamento"
+            placeholder: "Reservar o forno às sextas…"
+            hint: "Um trecho curto, com a fonte. Ele entra no fim do documento só como sugestão, e o texto não muda até alguém aceitá-la lá. O Brain guarda este texto depois do seu sim. Em branco, o agente só confere as que o Brain já deixou."
       page_remove:
         title: "Desfazer o one-pager"
         submit: "Ver o que sai"
@@ -424,6 +460,7 @@ pt-BR:
       opportunity_drive:
         page_make: "Criar no seu Drive o one-pager desta oportunidade"
         page_sync: "Atualizar o Resumo do one-pager desta oportunidade"
+        page_suggest: "Sugestões no one-pager desta oportunidade"
         page_remove: "Pôr na lixeira do seu Drive o one-pager desta oportunidade"
         copy_make: "Copiar este documento para a pasta desta oportunidade no seu Drive"
         copy_remove: "Pôr na lixeira do seu Drive a cópia deste documento"
@@ -437,6 +474,7 @@ pt-BR:
       opportunity_drive:
         page_make: "Criar o one-pager"
         page_sync: "Atualizar o Resumo"
+        page_suggest: "Aprovar"
         page_remove: "Pôr na lixeira"
         copy_make: "Copiar o documento"
         copy_remove: "Pôr na lixeira"

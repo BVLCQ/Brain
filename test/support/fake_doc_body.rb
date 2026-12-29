@@ -6,9 +6,24 @@ class FakeDocBody
   Unit = Struct.new(:value, :style, :bold, :bullet, :closes)
 
   attr_reader :revision
+  # The insertions that are only suggested, by their texts: none of them is in the text of the Doc.
+  attr_reader :suggested, :struck
 
   def initialize(text = "")
-    @units, @ranges, @revision = units("#{text}\n"), [], 1
+    @units, @ranges, @revision, @suggested, @struck = units("#{text}\n"), [], 1, [], []
+  end
+
+  # What `batchUpdate` does in suggest mode with a text for the end of the body, and what somebody does with one that waits.
+  def suggest(requests)
+    @suggested += requests.map { |request| request.fetch("insertText").then { it.fetch("endOfSegmentLocation") && it.fetch("text") } }
+    @revision += 1
+  end
+
+  def accept(text) = apply([ { "insertText" => { "endOfSegmentLocation" => {}, "text" => take_out(text) } } ])
+
+  def refuse(text)
+    take_out(text)
+    @revision += 1
   end
 
   def text = @units.filter_map { it.value if it.value.is_a?(Integer) }.pack("S*").force_encoding(Encoding::UTF_16LE).encode(Encoding::UTF_8)
@@ -77,8 +92,11 @@ class FakeDocBody
       @units[(from - 1)...(to - 1)]
     end
 
+    def take_out(text) = @suggested.delete_at(@suggested.index { it.include?(text) })
+
+    # The end of the body is before its last line end.
     def insert_text(fields)
-      at = place(fields.dig("location", "index"))
+      at = place(fields.key?("endOfSegmentLocation") ? @units.size : fields.dig("location", "index"))
       raise "an empty text" if fields["text"].empty?
       written = units(fields["text"]).each { it.style = @units[at].style }
       @units.insert(at, *written)

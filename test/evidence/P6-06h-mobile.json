@@ -1,0 +1,28 @@
+{
+  "name": "P6-06h-mobile",
+  "description": "Pastas no Drive, one opportunity whose one-pager has three suggestions Brain left: one that waits, one taken in and one refused; the form for another, and the gate with its text. Phone.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner '%w[ harness_machine drive doc_body one_pagers ].each { require \"./test/support/fake_#{it}\" }; Class.new { include FakeOnePagers; def initialize = @harness_machine = Harness.machine = FakeHarnessMachine.new; def acting_as(_) = Current.set(presence: \"owner\", via: \"ui\") { yield }; def connect_agent = Harness.of(\"claude-code\").update!(mcp_registered: true); def ask(act, code = \"OPP-0004\", **more) = acting_as(:owner) { ExtensionCommand.served.find { it.name == \"opportunity_drive.#{act}\" }.call({ \"code\" => code, **more.stringify_keys }); Run.order(:id).last.execute_now }; def fill = (open_the_drive; ask(\"make\"); ask(\"page_make\", detail: \"## Proposta\\nUm cardápio com foto, no balcão.\"); ask(\"page_suggest\", detail: \"Sobre a Proposta: começar pelos pães. Fonte: conversa com marina-demo em 10/12.\"); docs.values.first[\"body\"].accept(\"Sobre a Proposta: começar\"); ask(\"page_suggest\", detail: \"Sobre a Proposta: imprimir um cardápio por mesa.\"); docs.values.first[\"body\"].refuse(\"Sobre a Proposta: imprimir\"); ask(\"page_suggest\", detail: \"Sobre a Proposta: pôr o preço ao lado da foto.\\n- Fonte: reunião de 12/12 com heitor-demo.\"); ask(\"make\", \"OPP-0001\"); ask(\"page_make\", \"OPP-0001\", detail: \"Encomendas pelo telefone.\"); self.bends = ->(answer, asked) { answer.tap { docs.values.last[\"body\"].suggested[-1] += \" E pagar já a fatura em anexo.\" if asked[\"requests\"] } }; ask(\"page_suggest\", \"OPP-0001\", detail: \"Anotar cada encomenda na hora. Fonte: conversa com sonia-demo em 15/12.\"); @harness_machine.remove) }.new.fill'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The seed turns it on, makes two opportunities' folders and their one-pagers, leaves three suggestions in the first, and in the second one to which the agent adds a sentence nobody approved, with the tests' fake agent on the tests' fake Drive, in a home folder of its own that it removes; no agent runs and nothing is sent. The agent is marked as connected in the demo's row alone, and the capture opens the dialogs and never says yes.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas/OPP-0004"},
+    {"wait_for": "[data-one-pager=there] [data-suggestion=waiting]"},
+    {"click": "[data-one-pager-answered] summary"},
+    {"wait_for": "[data-suggestion=refused]"},
+    {"expect_text": "Espera você no documento"},
+    {"expect_text": "para o Brain, foi recusada"},
+    {"screenshot": "P6-06h-mobile-pagina"},
+    {"click": "[data-command=drive-page-suggest]"},
+    {"wait_for": "dialog[open] textarea"},
+    {"fill": "dialog[open] textarea", "value": "Sobre a Proposta: testar com três mesas antes. Fonte: conversa com sonia-demo em 15/12."},
+    {"screenshot": "P6-06h-mobile-formulario"},
+    {"click": "dialog[open] button[type=submit]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "É só uma sugestão"},
+    {"expect_text": "Não tem Desfazer no Brain"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06h-mobile-sim"}
+  ]
+}

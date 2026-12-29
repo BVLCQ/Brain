@@ -3,13 +3,14 @@
 module FakeOnePagers
   include FakeDrive
 
-  PAGE_TURNS = { "Olhe no Google Drive a pasta e o one-pager" => :look_rows, "Troque no Documento do Google" => :sync,
+  PAGE_TURNS = { "Olhe no Google Drive a pasta e o one-pager" => :look_rows, "Olhe no Google Drive a pasta e as sugestões" => :look_suggestions, "Deixe no Documento do Google" => :suggest, "Troque no Documento do Google" => :sync,
     "Olhe no Google Drive a pasta e os documentos" => :look, "Crie no Google Drive o Documento" => :create, "Ponha na lixeira do Google Drive o Documento" => :trash,
     "Escreva no Documento do Google" => :write }.freeze
-  NEEDS = { look_rows: %w[ get_file_metadata read_doc search_files ], sync: %w[ get_file_metadata read_doc search_files update_doc ], look: %w[ get_file_metadata read_doc search_files ], create: %w[ create_file get_file_metadata read_doc search_files ],
+  NEEDS = { look_suggestions: %w[ get_file_metadata read_doc search_files ], suggest: %w[ get_file_metadata read_doc search_files update_doc ], look_rows: %w[ get_file_metadata read_doc search_files ], sync: %w[ get_file_metadata read_doc search_files update_doc ], look: %w[ get_file_metadata read_doc search_files ], create: %w[ create_file get_file_metadata read_doc search_files ],
     trash: %w[ get_file_metadata read_doc search_files trash_file ], write: %w[ get_file_metadata read_doc search_files update_doc ] }.freeze
 
-  attr_accessor :cuts
+  # `writes_straight` is an agent that leaves out the suggest mode it was told to use, and `refuses_to_suggest` a connector that has none.
+  attr_accessor :cuts, :writes_straight, :refuses_to_suggest
 
   # A Doc somebody put there, with a text of theirs.
   def put_doc(name, parent:, text: "", **more) = put(name, parent:, body: FakeDocBody.new(text), "comments" => 0, "suggestions" => false, **more)
@@ -32,7 +33,7 @@ module FakeOnePagers
       return stopped if cuts == [ turn, :after ]
 
       document = bends.call(document, asked) if bends
-      out = mute && !turn.in?(%i[ look look_rows ]) ? "Pronto!" : JSON.generate(document)
+      out = mute && !turn.in?(%i[ look look_rows look_suggestions ]) ? "Pronto!" : JSON.generate(document)
       FakeHarnessMachine::Result.new(ok: true, out: JSON.generate({ type: "result", subtype: "success", session_id: SecureRandom.uuid, is_error: false, permission_denials: [], result: out }), code: 0, timed_out: false)
     end
 
@@ -63,6 +64,23 @@ module FakeOnePagers
       return { status: "falhou", reason: "mudou" } if read_page(asked["doc"])[:revision] != asked["revision"]
 
       drive.fetch(asked["doc"])["body"].apply(asked["requests"])
+      { status: "ok", doc: asked["doc"] }
+    end
+
+    # What is only suggested is apart from the text, as this look asks.
+    def look_suggestions_page(asked, prompt)
+      raise "the look is told nothing of what it looks for" unless asked.keys.sort == %w[ code doc folder root ]
+      raise "what is only suggested is no text" unless prompt.include?("sem os trechos que têm suggestedInsertionIds")
+
+      look_page(asked, prompt).tap { |document| document[:docs].each { |doc| doc.update(suggested: drive[doc[:id]]["body"]&.suggested.dup, struck: drive[doc[:id]]["body"]&.struck.dup) } }
+    end
+
+    def suggest_page(asked, prompt)
+      raise "a suggestion names its mode and its revision" unless prompt.include?('writeControl {"writeMode": "SUGGEST", "requiredRevisionId": o revision')
+      return { status: "falhou", reason: "sem_sugestao" } if refuses_to_suggest
+      return { status: "falhou", reason: "mudou" } if read_page(asked["doc"])[:revision] != asked["revision"]
+
+      drive.fetch(asked["doc"])["body"].public_send(writes_straight ? :apply : :suggest, asked["requests"])
       { status: "ok", doc: asked["doc"] }
     end
 
@@ -102,7 +120,7 @@ module FakeOnePagers
     def read_page(id)
       item = drive.fetch(id)
       { id:, name: item["name"], parent: item["parent"], doc: item["body"].present?, trashed: item["trashed"], text: item["body"]&.text, ranges: item["body"]&.ranges, revision: item["body"] && "revisao-#{item["body"].object_id}-#{item["body"].revision}",
-        comments: item["comments"], suggestions: item["suggestions"] }
+        comments: item["comments"], suggestions: item["suggestions"] || item["body"]&.suggested.present? }
     end
 end
 

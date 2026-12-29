@@ -7,15 +7,23 @@ module Brain
       # What Brain knows of a record's one-pager: `state` (`there`, `empty`, `many`, `moved` or `none`), whether Brain created it (`mine`), whether one was
       # asked for and nothing says if it was made (`unsure`), whether he approved a Detalhamento for it (`detailed`), whether the last look read there the text
       # he approved (`same`), whether Brain may still write in one that is empty (`writable`),
-      # whether it was sent to and nothing says if the text went in (`unsettled`), whether it was sent to change the Resumo and nothing says if it did (`in_doubt`), the lines of the Resumo that are his now, by their keys, each with why (`apart`),
+      # whether it was sent to and nothing says if the text went in (`unsettled`), whether it was sent to change the Resumo and nothing says if it did (`in_doubt`), the lines of the Resumo that are his now, by their keys, each with why (`apart`), the suggestions Brain left in it, the oldest first (`suggestions`),
       # when an agent last looked, its address, and when Brain wrote it (`written_at`), nil for one it did not. `known` is the Core's own, read once and handed back whole: an extension reads nothing in it.
-      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :unsettled, :in_doubt, :apart, :seen_at, :url, :written_at, :known) do
+      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :unsettled, :in_doubt, :apart, :suggestions, :seen_at, :url, :written_at, :known) do
         def there? = state == "there"
       end
 
       # Why a line is his: the reason (`edited`, `misplaced`, `unmarked` or `remarked`), and the same in words. He may leave it as it is, and Brain asks no more about it while
       # its text in Brain, and why it is his, are the same (`question`, `left`). One that is then as Brain left it again is `resumed`: Brain leaves it alone until he says otherwise.
       Why = Data.define(:reason, :words)
+
+      # One text Brain was sent to leave as a suggestion, with his yes to it, and what became of it (`state`, of Doors::OnePager::Suggestions): `asked`, `waiting`, `missing`, `in`, `direct`, `removed` or
+      # `refused`; `apart` is what else a look found changed then (`text`, `others`). `earlier` is of one refused in another one-pager of the record's. `open` is whether there is something for him to do about it, and
+      # `watched` whether a look still asks for it. What it says is what he approved: of the document Brain keeps no text.
+      Suggestion = Data.define(:text, :state, :apart, :at, :earlier, :open, :watched) do
+        def open? = open
+        def watched? = watched
+      end
 
       ADDRESS = "https://docs.google.com/document/d/%s/edit"
 
@@ -52,6 +60,22 @@ module Brain
         # The lines a sync would write, `[label, what Brain has now]`.
         def changes(payload) = ::Doors::OnePager.written(payload).map { it.values_at(1, 3) }
 
+        # A text for the Detalhamento of the one Brain created and wrote, to be left there as a suggestion, in the simple Markdown of the Detalhamento, and the ones left before, which are only read. With a
+        # blank text it is only a look at those. nil with neither, and for any other one-pager. `addresses` as in `making`.
+        def suggesting(page, code:, text:, addresses: nil)
+          known = page.known
+          return if known.nil? || known.lines.empty?
+
+          lines = layout.lines(text)
+          spelling = ::Doors::OnePager::Spelling.new(lines.map(&:last), addresses:)
+          suggestion = layout.typed(lines.map { |kind, line| [ kind, spelling.of(line, within: code) ] }).presence
+          watched = known.suggestions.of(known.id).select(&:watched?).map(&:lines) - [ suggestion ]
+          return if suggestion.nil? && watched.empty?
+
+          { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::SUGGEST, "agent" => ::Doors::AgentRun.agent&.slug, **known.place, "code" => code, "doc" => known.id, "suggestion" => suggestion, "watched" => watched,
+            **(suggestion ? { "unsure" => (true if known.suggestions.one(known.id, suggestion)&.state == "asked"), "restored" => came_back(code, nil)["restored"] } : {}) }.compact
+        end
+
         # The one Brain created, to put in the trash as Brain left it, or nil for any other.
         def trashing(page, code:)
           known = page.known
@@ -66,7 +90,8 @@ module Brain
           ::Doors::OnePager::Standing.all(door).to_h do |code, known|
             his = known.apart.merge(known.resumed(code, left).transform_values { ::Doors::OnePager::RESUMED })
             [ code, Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, unsettled: known.unsettled?, in_doubt: known.in_doubt?,
-              apart: his.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), written_at: known.written_at, known:) ]
+              apart: his.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) },
+              suggestions: [ *known.suggestions.refused_before(known.id), *known.suggestions.of(known.id) ].map { said_of(it, known.id) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), written_at: known.written_at, known:) ]
           end
         end
 
@@ -96,6 +121,11 @@ module Brain
           def sending = ::Doors::OnePager::Sending
           def layout = ::Doors::OnePager::Layout
           def standing(door, code) = ::Doors::OnePager::Standing.of(door, code)
+
+          def said_of(one, doc)
+            earlier = one.doc != doc
+            Suggestion.new(text: one.lines.join("\n"), state: earlier ? "refused" : one.state, apart: one.apart.to_a, at: one.at, earlier:, open: !earlier && one.open?, watched: !earlier && one.watched?)
+          end
 
           def in_step(asked, tables, agent)
             page, code, title, look = asked.values_at(:page, :code, :title, :look)
