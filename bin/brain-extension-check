@@ -8,14 +8,14 @@
 # It loads this release with no data folder, no database and no package but the one asked of, which it reads and never runs. The answer
 # is a JSON file. The copy is made of the texts that were judged, never of the folder again.
 
-require "json"
-require "fileutils"
-
 path, answer, copy = ARGV
 abort "brain-extension-check: a package folder and an answer file" unless path && answer
 
 ENV["BRAIN_CORE_ONLY"] = "1"
+# First of all: a library loaded before Bundler is the Ruby's own, and stops the boot when the release has a newer one.
 require_relative "../config/environment"
+require "json"
+require "fileutils"
 
 verdict = Brain::Extensions::Declarative::Check.call(path)
 package = verdict.package
