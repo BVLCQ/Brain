@@ -3,19 +3,20 @@ require "test_helper"
 # ADR-0003's policy as a table: the command's class × who speaks × the evidence gives allowed, or the refusal code.
 # Written out here, cell by cell, so a change to Autonomy::Policy::TABLE shows up as a diff against the ruling.
 class Autonomy::PolicyTest < ActiveSupport::TestCase
-  VOICES = %w[ owner relay agent unattended system extension ].freeze
+  VOICES = %w[ owner relay agent unattended system extension phone ].freeze
 
   # nil is allowed; :hard_signal is allowed on a hard signal and `gate_required` on anything else (D-01); :verdict is
   # allowed only with a decider's yes attached, for the verbs that declare it (G-08, P5-08), and `gate_required` without
   # one. An extension acting for itself (P1-17, R7) never gets more than an agent alone: it never approves and never
-  # lowers a gate.
+  # lowers a gate. The owner at his phone does only what the command running says a phone may (:declared), and never opens a door nor
+  # approves (ADR-0035 item 9).
   EXPECTED = {
-    #                 owner relay agent                  unattended             system                 extension
-    "fact" => [ nil, nil, nil, nil, nil, nil ],
-    "autonomous" => [ nil, nil, :hard_signal, :hard_signal, nil, :hard_signal ],
-    "owner_act" => [ nil, nil, :verdict, "forbidden_presence", nil, "gate_required" ],
-    "door" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required" ],
-    "approval" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required" ]
+    #                 owner relay agent                  unattended             system                 extension       phone
+    "fact" => [ nil, nil, nil, nil, nil, nil, :declared ],
+    "autonomous" => [ nil, nil, :hard_signal, :hard_signal, nil, :hard_signal, :declared ],
+    "owner_act" => [ nil, nil, :verdict, "forbidden_presence", nil, "gate_required", :declared ],
+    "door" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required", "forbidden_presence" ],
+    "approval" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required", "forbidden_presence" ]
   }.freeze
 
   HARD_SIGNALS = %w[ tracker_done pr_merged meeting_happened owner_said ].freeze
@@ -29,6 +30,7 @@ class Autonomy::PolicyTest < ActiveSupport::TestCase
           expected = case cell
           when :hard_signal then "gate_required" unless HARD_SIGNALS.include?(evidence)
           when :verdict then "gate_required"
+          when :declared then "forbidden_presence"
           else cell
           end
 
@@ -42,6 +44,13 @@ class Autonomy::PolicyTest < ActiveSupport::TestCase
         end
       end
     end
+  end
+
+  test "opens a fact and an act of his to his phone inside a command that says so, and a door or a yes never" do
+    allowed = Autonomy::Policy::TABLE.keys.select { Autonomy::Policy.refusal(it, voice: "phone", declared: true).nil? }
+
+    assert_equal %w[ fact autonomous owner_act ], allowed
+    assert_equal "forbidden_presence", Autonomy::Policy.refusal("fact", voice: "phone", declared: "true")
   end
 
   test "covers every class and every voice, and nothing else" do

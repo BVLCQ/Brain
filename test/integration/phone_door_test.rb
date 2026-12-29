@@ -7,9 +7,9 @@ class PhoneDoorTest < ActionDispatch::IntegrationTest
   include PhoneDoor
 
   VERBS = %w[ GET HEAD POST PUT PATCH DELETE OPTIONS ].freeze
-  # What may be asked for at the door, by who asks. A route added later is refused there until it is named here and in Phone::Door.
+  # What may be asked for at the door, by who asks. What a page and a command say of themselves is PhoneReachTest's.
   ANYONE = [ "GET /celular", "POST /celular", "GET /parado", "GET /manifest.json" ].freeze
-  DEVICE = [ "GET /", "GET /service-worker.js" ].freeze
+  DEVICE = [ "GET /service-worker.js" ].freeze
 
   test "with no way on, answers 404 and nothing else to every route and verb, /up included" do
     [ *paths, "/up", "/icon.png", "/assets/x.css", "/nada" ].uniq.each do |path|
@@ -28,14 +28,16 @@ class PhoneDoorTest < ActionDispatch::IntegrationTest
     assert_no_match(/demo|Forno|Início/, door("GET", "/celular").body)
   end
 
-  test "a phone he let in meets what is named for it, and no other route at any verb" do
+  test "a phone he let in meets what is named for it, and is refused every other route at any verb" do
     open_way
     secret, = authorized
+    met = sweep(cookie: secret).reject { |_, status| status.in?([ 403, 404 ]) }.keys
 
-    assert_equal (ANYONE + DEVICE).sort, sweep(cookie: secret).reject { |_, status| status == 404 }.keys.sort
+    assert_empty (ANYONE + DEVICE) - met
+    assert_empty (met - ANYONE - DEVICE).reject { |route| route.split(" ").then { |verb, path| Phone::Reach.of(verb, path) == :device } }
     assert_equal 200, door("GET", "/assets/#{asset}", cookie: secret).status
     assert_equal "Page not found", door("GET", "/cable", cookie: secret).body, "the socket's own answer to what is no socket"
-    %w[ /assets/../secrets /assets/%2e%2e/x.css /assets//x.css /assets/ /celular/ /celular.json /CELULAR ].each { assert_nothing door("GET", it, cookie: secret), it }
+    %w[ /assets/../secrets /assets/%2e%2e/x.css /assets//x.css /assets/ /celular/ /CELULAR ].each { assert_nothing door("GET", it, cookie: secret), it }
     assert_nothing door("GET", "/", cookie: secret, PATH_INFO: "//celular")
     assert_nothing door("POST", "/celular", cookie: secret, params: { _method: "delete" })
     assert_nothing door("POST", "/", cookie: secret, HTTP_X_HTTP_METHOD_OVERRIDE: "GET")

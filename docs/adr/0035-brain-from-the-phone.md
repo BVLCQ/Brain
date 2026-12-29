@@ -139,3 +139,25 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - **A phone that a restore shut** (item 11, and what P8-13 left open). Tirar o acesso is offered for it too. A restore writes the row alone and leaves the session's digest, so there is still something to take away. His press records his
   act and deletes the digest. That is a change since the restore, so it goes along to the Brain that was kept, and the phone does not get in there either ([ADR-0025](0025-the-readings-of-the-backup.md) item 25).
   - *Options:* leave it listed with nothing to press, which lets a lost phone in again with the way back; end it for good in the restore, which would take from him the phone he still has. *Fallback:* the second.
+
+## Amendment (P8-15, interpretation, 2026-12-29): how the rule is held
+
+- **One source for the door and for the act** (items 3 and 9). A command says `phone: true`, and a controller says which of its pages a phone reads (`phone_pages`), for itself and never for a controller that inherits from it.
+  `Phone::Reach` asks the router which action an address is and asks that action. The door asks it before Rails reads the request, and the action that runs asks again. There is no list of addresses to keep beside the
+  commands, so the two cannot drift. What says nothing is closed.
+- **What the word never opens.** A door, an approval, a command of an agent's own, one that is his in person, and a gate that asks for more than a look (`exact_payload`, `structural`, `reason`, `typed_consent`), whatever the command
+  says. An extension's command may say it, with the same limits, and none of the official ones does (Q-144 A).
+- **The word may be a list of params.** Q-144 gives a phone a task's text, list and date, and `actions.update` changes more. So it says `phone: %i[ title list due ]`: another param is refused, and the form there has those fields alone.
+  A command with a param no form shows (`input: :none`, or where a fact came from) has to list them, and never that one, or Brain does not load: a closing also takes the text of a win, and `phone: true` let a phone rewrite one
+  that was recorded at the computer.
+- **The policy holds it too.** The voice's column allows a fact, an autonomous act and an owner act only while a command that says so is running (`Current.for_a_phone`, which the command layer alone sets). A write reached any other
+  way, by a page that writes or a command run inside another, is refused in the model.
+- **A gate from a phone is a look, and never an approval.** Answering a question keeps its `confirm` gate, with its ticket, and records no `Approval`: item 9 gives a phone none. An answer that lets an agent do more
+  ("liberar sempre") is refused there, for it writes the agent's own rules. *Fallback:* take the word off `questions.answer`.
+  The ticket names the question and the answer, not the phone, so one shown on a phone also works from another of his. Nothing is gained by it: that phone may give the same answer itself, with one more press.
+- **Desfazer from a phone takes back what was done from a phone** (`events.device_id`), and nothing else. It is narrower than "an event whose command a phone may run", and needs no table from verbs to commands that could go stale. What he did at
+  the computer he takes back there, or by Reabrir, which a phone has. *Fallback:* a list of verbs beside the commands.
+- **No run starts from a phone**, an extension's included (`Run.start`).
+- **"Faça no computador" is told only to a phone that is in.** It asked for an address of Brain's that is not a phone's, so it reads where to do it (403, `forbidden_presence` in JSON, inside the frame that asked). What it sent is dropped at the
+  door. A stranger, and an address nobody has, still get the empty 404 of item 3.
+- **Live updates** (item 9 again). The owner's stream carries the drawer's entries, which a phone does not read. A phone's pages follow a stream of their own that says only "ask again".

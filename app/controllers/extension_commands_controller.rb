@@ -12,6 +12,13 @@
 class ExtensionCommandsController < ApplicationController
   allow_agent_access only: :call
 
+  # A phone calls the command, and opens its form, when the command says so and its extension is on.
+  def self.open_to_a_phone?(action, verb:, params:)
+    address = "/#{params[:path]}"
+    command = action == "form" ? ExtensionCommand.all.find { it.form? && it.path == address } : ExtensionCommand.find(verb, address)
+    command.present? && command.on? && command.declaration.phone?
+  end
+
   def call
     respond_to do |format|
       format.json do

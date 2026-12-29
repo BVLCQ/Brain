@@ -8,6 +8,9 @@
 # while nothing refers to it) go behind the structural gate, which shows the diff and asks a reason (StructuralChange).
 class GoalsController < ApplicationController
   include Formable, GoalPage, PlanningPage
+
+  phone_pages :show
+
   # After Formable, so its refusals of a button (Remover) answer before Formable's of a form.
   include StructuralChange
 

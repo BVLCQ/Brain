@@ -9,6 +9,9 @@
 # answers in the body (his quote, the reason) and records the same approval `via: cli | mcp`; anyone else never
 # approves (Gate).
 #
+# From a phone the gate is only the look before the act: what he presses is bound by the ticket, and no approval is kept, since a phone
+# gives none (ADR-0035 item 9).
+#
 # The approval approves the act's event, the first one the action recorded: every change records one (one writer), so
 # an action that recorded nothing changed nothing, and nothing was approved.
 #
@@ -51,7 +54,7 @@ module Gateable
     end
 
     def gate_answered?
-      Current.voice != "owner" || gate_answer[:ticket].present?
+      !Current.owner_himself? || gate_answer[:ticket].present?
     end
 
     # A writing transaction (IMMEDIATE), reading from the database what the request may have read before it.
@@ -115,7 +118,7 @@ module Gateable
       first = Current.recorded_event_ids.size
       yield
 
-      if Current.owner_voice? && (event_id = Current.recorded_event_ids[first])
+      if Current.owner_voice? && Current.voice != "phone" && (event_id = Current.recorded_event_ids[first])
         approve gate, Event.find(event_id), nonce
       end
     end

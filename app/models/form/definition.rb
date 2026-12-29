@@ -64,7 +64,7 @@ class Form::Definition
   def submit = I18n.t(@only ? "forms.#{name}.only.#{@only.first}.submit" : "forms.#{name}.submit")
 
   def fields
-    @fields ||= declaration.params.filter_map { |param, spec| field(param, spec) if spec[:input] != :none && (@only.nil? || @only.include?(param)) }
+    @fields ||= declaration.params.filter_map { |param, spec| field(param, spec) if spec[:input] != :none && offers?(param) }
   end
 
   # The same form as the owner left it, with a refusal put beside the field it names when the form has it, and above the
@@ -79,6 +79,11 @@ class Form::Definition
   end
 
   private
+    # A narrowed form shows its one field, and a phone those it may give (`phone:`, Brain::Commands::Declaration): an edit leaves the rest be.
+    def offers?(param)
+      (@only.nil? || @only.include?(param)) && (!Current.from_a_phone? || declaration.phone_takes?(param))
+    end
+
     def field(param, spec)
       input, kept = input_for(param, spec), kept?(param, spec)
       choices = choices_for(param, spec) if input == :select

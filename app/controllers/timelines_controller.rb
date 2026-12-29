@@ -2,6 +2,8 @@
 # by kind, project and person from a column beside them. Each filter lists only what still has an item under the
 # filters above it, so the people filter never offers someone with no item. Timeline::Page computes it all.
 class TimelinesController < ApplicationController
+  phone_pages :show
+
   # The filters' names in the address.
   PARAMS = { kind: :tipo, project: :projeto, person: :pessoa }.freeze
 

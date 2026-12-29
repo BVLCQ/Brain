@@ -17,11 +17,13 @@
 # canceled or ended (spec/04 §6).
 # A page that could not hear one of these, or whose refresh Turbo dropped, asks what it missed (OwnerPagesChannel), against
 # `last_heard`.
-# The stream is the owner's alone: only his session opens the socket (ApplicationCable::Connection).
+# The stream is the owner's alone: only his session opens the socket (ApplicationCable::Connection). His phone's pages follow a stream
+# of their own, with the refresh and never an entry: the drawer is not among what a phone reads (ADR-0035 item 9).
 module Event::Broadcastable
   extend ActiveSupport::Concern
 
   STREAM = :owner_pages
+  PHONE_STREAM = :phone_pages
 
   # The actions the activity drawer leaves out, as it lists and as it hears.
   QUIET = %w[ run_step_started run_step_done ].freeze
@@ -42,7 +44,7 @@ module Event::Broadcastable
 
     # One refresh for the open pages after a write that kept quiet: an import, the demo.
     def broadcast_refresh
-      Turbo::StreamsChannel.broadcast_refresh_to(STREAM) unless suppressed_turbo_broadcasts?
+      [ STREAM, PHONE_STREAM ].each { Turbo::StreamsChannel.broadcast_refresh_to(it) } unless suppressed_turbo_broadcasts?
     end
   end
 
@@ -65,7 +67,7 @@ module Event::Broadcastable
       AfterCommit.contain("the live update of Event ##{id}") do
         broadcast_prepend_to STREAM, target: "activity_list", partial: "activities/entry", locals: { event: self, live: true }
         entries_changed_by_this.each { it.broadcast_replace_to STREAM, partial: "activities/entry", locals: { event: it, live: true } }
-        broadcast_refresh_to STREAM
+        [ STREAM, PHONE_STREAM ].each { broadcast_refresh_to it }
       end
     end
 end

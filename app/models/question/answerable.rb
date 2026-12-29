@@ -24,6 +24,7 @@ module Question::Answerable
     require_owner_gate(:answered, :answer_owner_only)
     refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
     refuse_to(:answered, :not_open, status:) unless pending?
+    refuse_rule_from_a_phone(answer) if granting
 
     transaction do
       free = options.empty? || options.exclude?(answer)
@@ -52,6 +53,7 @@ module Question::Answerable
   def answering(answer:)
     refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
     refuse_to(:answered, :not_open, status:) unless pending?
+    refuse_rule_from_a_phone(answer)
 
     Question::Answering.new(text:, answer:, grant: grant_for(answer), effect: :given)
   end
@@ -128,6 +130,11 @@ module Question::Answerable
         file.add(rule)
         [ rule, held || nil ]
       end
+    end
+
+    # What an agent may do from then on is given at the computer: a phone's answer grants nothing (ADR-0035 item 9).
+    def refuse_rule_from_a_phone(answer)
+      raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.phone") if Current.from_a_phone? && rule_for(answer)
     end
 
     def rule_for(answer)

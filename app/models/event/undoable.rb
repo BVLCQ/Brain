@@ -117,6 +117,8 @@ module Event::Undoable
             elsewhere[event.id]
           elsif act&.irreversible || spent.include?(event)
             :irreversible
+          elsif Current.from_a_phone? && !event.from_a_phone?
+            nil
           elsif act&.undo && !parts.key?(event.id)
             if undoers[event.id].any? && !holds.(event.id) then :undone elsif undoable.include?(event) then :undoable end
           end
@@ -205,6 +207,12 @@ module Event::Undoable
       end
     end
 
+    # From his phone he takes back what he did from one, and nothing else (N-14, Q-144): an event keeps the phone it was done from, so one
+    # with none is of an act that no phone was asked about, whatever its verb.
+    def keep_to_what_a_phone_did(events)
+      raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.phone") if Current.from_a_phone? && !events.all?(&:from_a_phone?)
+    end
+
     private
       # Of what the record did after this event, what writes over it: a change, or an undo of something older than it, which takes the
       # record back past it. An undo of the event itself is its undo, and one of a later change counts through whether that change holds.
@@ -227,6 +235,7 @@ module Event::Undoable
       def refuse_together(events)
         events.reverse_each { it.refuse_undo(ignoring: events.map(&:id)) }
         keep_what_the_owner_did(events)
+        keep_to_what_a_phone_did(events)
       end
 
       # The undos of these events down every chain ({ id => [ ids of its undos ] }), and whether an event holds: no undo
@@ -268,6 +277,7 @@ module Event::Undoable
     transaction do
       refuse_undo
       Event.keep_what_the_owner_did([ self ])
+      Event.keep_to_what_a_phone_did([ self ])
       act = declared_act
       earlier = Event.where(undoes_event_id: id).ids
 

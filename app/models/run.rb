@@ -109,6 +109,8 @@ class Run < ApplicationRecord
     def start(kind, arguments: {}, prov: nil, source: nil)
       Demo.refuse_inside
       definition = kinds.fetch(kind.to_s) { raise ArgumentError, "no run kind #{kind}" }
+      # No work of Brain's or of an agent's starts from a phone, whatever the command says (Q-144 A).
+      raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.phone") if Current.from_a_phone?
       Autonomy::Policy.authorize(definition.as, action: "run_launched")
       refuse_unless_in_person definition
 

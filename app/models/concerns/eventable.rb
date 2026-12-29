@@ -35,8 +35,9 @@ module Eventable
   extend ActiveSupport::Concern
 
   # What the presence says when the caller does not (core.py `_normalize`): the owner declares, in the panel or in
-  # the chat an agent relays; the system's own steps are `sistema`. An agent always states its provenance.
-  DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
+  # the chat an agent relays, or on his phone; the system's own steps are `sistema`. An agent always states its provenance.
+  DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "phone" => [ "declarado", "celular" ],
+    "system" => [ "sistema", nil ] }.freeze
 
   # A verb's class, and its undo: the inverse, or why there is none; and what of the owner's it could take back.
   Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws, :brings_back, :beside, :apart, :alone, :elsewhere) do
@@ -143,7 +144,8 @@ module Eventable
     particulars = particulars.merge(verdict: verdict.to_h.except(:input_tokens, :output_tokens)) if verdict
     events.create! action:, code: (code if respond_to?(:code)), particulars:, prov:, source:,
       occurred_on: occurred_on || Current.today, undoes_event: Current.undoing,
-      presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: (Current.quote if self.class.keeps_quotes)
+      presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: (Current.quote if self.class.keeps_quotes),
+      device: (Current.device if Current.presence == "owner")
   end
 
   # What the owner did to this record, the oldest first: in person or through an agent with his words (Event#by_owner?),
@@ -231,7 +233,8 @@ module Eventable
       end
     end
 
-    # ADR-0003: the verb's class × who speaks × the evidence. A verb no model declared answers to the checks above only.
+    # ADR-0003: the verb's class × who speaks × the evidence. A verb no model declared answers to the checks above only, but from a phone,
+    # which is refused all that no command opens to it.
     def authorize(verb, action, evidence, verdict)
       raise ArgumentError, "#{action}: the evidence is an Evidence, not a #{evidence.class}" unless evidence.nil? || evidence.is_a?(Evidence)
       act = self.class.declared_acts[verb.to_s]
@@ -239,6 +242,8 @@ module Eventable
 
       if act
         Autonomy::Policy.authorize(act.kind, action:, evidence: evidence&.kind, verdict: verdict&.yes? == true)
+      elsif Current.voice == "phone"
+        Autonomy::Policy.authorize("fact", action:)
       end
     end
 

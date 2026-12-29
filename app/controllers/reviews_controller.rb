@@ -3,6 +3,8 @@
 # line each. The counts stay the whole queue's. Its writes (P3-08) are the controllers of each item's decision, and the
 # batch accept (Reviews::BatchAcceptancesController).
 class ReviewsController < ApplicationController
+  phone_pages :index
+
   def index
     queue = (@shell&.review_queue || ReviewQueue.new).of_kind(kind)
 

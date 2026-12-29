@@ -27,7 +27,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # Pages open to anyone because they show nothing of the owner's: the installable app's offline page, which the service
   # worker fetches with no cookies (Q-12). Rails' manifest and service worker sit outside ApplicationController.
   # The phone's pairing page is nobody's yet, and answers at the phone's door alone (PhoneDoorTest).
-  PUBLIC = %w[ offline#show phones#create phones#show ].freeze
+  PUBLIC = %w[ offline#show phones#create phones#refused phones#show ].freeze
 
   # The doors a token alone opens that declared no command (Authentication: `allow_unauthenticated_access`, the lower
   # door): the recall hook (P5-06, spec/05 §5), which verifies the harness's token and its `read` scope itself, before

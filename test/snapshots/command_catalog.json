@@ -13,7 +13,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "hard_signal",
-        "unattended": "hard_signal"
+        "unattended": "hard_signal",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -112,7 +113,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -162,7 +164,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -214,7 +217,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "verdict",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -272,7 +276,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -328,7 +333,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -383,7 +389,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -501,7 +508,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -543,7 +551,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -591,7 +600,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -633,7 +643,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -744,7 +755,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -770,7 +782,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -846,7 +859,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -907,7 +921,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -976,7 +991,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1040,7 +1056,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1120,7 +1137,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1176,7 +1194,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1202,7 +1221,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1250,7 +1270,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1292,7 +1313,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1338,7 +1360,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1364,7 +1387,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -1418,7 +1442,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -1462,7 +1487,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1488,7 +1514,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1514,7 +1541,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1540,7 +1568,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1566,7 +1595,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1592,7 +1622,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1634,7 +1665,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1773,7 +1805,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1829,7 +1862,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1877,7 +1911,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1917,7 +1952,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -1951,7 +1987,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2007,7 +2044,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -2057,7 +2095,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2111,7 +2150,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2153,7 +2193,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2195,7 +2236,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2280,7 +2322,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2321,7 +2364,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2347,7 +2391,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2382,7 +2427,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2408,7 +2454,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2434,7 +2481,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2469,7 +2517,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2535,7 +2584,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2561,7 +2611,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2587,7 +2638,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2626,7 +2678,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2652,7 +2705,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2712,7 +2766,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2747,7 +2802,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2782,7 +2838,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2817,7 +2874,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2843,7 +2901,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2884,7 +2943,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2910,7 +2970,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -2936,7 +2997,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3002,7 +3064,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3082,7 +3145,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3144,7 +3208,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3184,7 +3249,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3219,7 +3285,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3279,7 +3346,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3339,7 +3407,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3393,7 +3462,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3442,7 +3512,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3479,7 +3550,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3516,7 +3588,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3555,7 +3628,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3592,7 +3666,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3629,7 +3704,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3655,7 +3731,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3712,7 +3789,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3773,7 +3851,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3830,7 +3909,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -3939,7 +4019,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -3972,7 +4053,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4012,7 +4094,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4038,7 +4121,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4075,7 +4159,8 @@
         "owner": "forbidden_presence",
         "relay": "forbidden_presence",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4167,7 +4252,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4200,7 +4286,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "allowed"
       },
       "schema": {
         "type": "object",
@@ -4235,7 +4322,8 @@
         "owner": "forbidden_presence",
         "relay": "forbidden_presence",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4286,7 +4374,8 @@
         "owner": "forbidden_presence",
         "relay": "forbidden_presence",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4377,7 +4466,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4425,7 +4515,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4475,7 +4566,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4523,7 +4615,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4556,7 +4649,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4595,7 +4689,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4628,7 +4723,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4669,7 +4765,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4710,7 +4807,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4751,7 +4849,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4777,7 +4876,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4846,7 +4946,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4910,7 +5011,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4936,7 +5038,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -4971,7 +5074,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5006,7 +5110,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5044,7 +5149,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5080,7 +5186,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5122,7 +5229,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5148,7 +5256,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5190,7 +5299,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5232,7 +5342,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5258,7 +5369,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5300,7 +5412,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5342,7 +5455,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5384,7 +5498,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5410,7 +5525,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5455,7 +5571,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5481,7 +5598,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5507,7 +5625,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5568,7 +5687,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5613,7 +5733,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5648,7 +5769,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5674,7 +5796,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5724,7 +5847,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5783,7 +5907,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5809,7 +5934,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5835,7 +5961,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5897,7 +6024,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5923,7 +6051,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -5972,7 +6101,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "gate_required",
-        "unattended": "forbidden_presence"
+        "unattended": "forbidden_presence",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -6012,7 +6142,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -6038,7 +6169,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -6064,7 +6196,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -6133,7 +6266,8 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "allowed",
+        "phone": "forbidden_presence"
       },
       "schema": {
         "type": "object",

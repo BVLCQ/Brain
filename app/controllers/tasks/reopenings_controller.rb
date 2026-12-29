@@ -5,7 +5,7 @@
 class Tasks::ReopeningsController < ApplicationController
   include TaskScoped
 
-  command "actions.reopen", on: :create, kind: :owner_act, inverse: "events.undo", scope: :task, ui: true,
+  command "actions.reopen", on: :create, kind: :owner_act, phone: %i[ reason ], inverse: "events.undo", scope: :task, ui: true,
     params: { reason: { type: :string, max: 500 } }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { reason: "o fornecedor reabriu o pedido" }
 

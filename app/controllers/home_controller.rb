@@ -3,6 +3,8 @@
 # Read-only: the Cockpit computes every part and the brief's tags are looked up here, so the page renders without a
 # query of its own.
 class HomeController < ApplicationController
+  phone_pages :show
+
   def show
     cockpit = Cockpit.new(review_queue: @shell&.review_queue)
 

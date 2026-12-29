@@ -321,10 +321,11 @@ and the usage fold do:
 - **The owner's phone** (N-14; the door is P8-14's and P8-14b's, the rest is planned to P8-18; [ADR-0035](../adr/0035-brain-from-the-phone.md), proposed). Brain keeps binding `127.0.0.1` only. A phone comes in by a second loopback port of
   its own, port 8840 or the next free one (`Brain::PhonePort`), which answers 404, empty, while no extension gives a way in (`Phone::Way`). What that listener accepted is a phone's, asked of the socket and never of a header.
   - `Phone::Door` answers there, before Rails reads the request. It takes the way's exact `Host` and `Origin`, a short list of headers, no `Authorization`, and only the paths it names: the pairing page
-    for anyone, and Início, the assets, the service worker and `/cable` for a device. A new route is refused there until it is named.
+    for anyone, and the assets, the service worker and `/cable` for a device. A page or a command opens itself to a device (`phone_pages`, `phone:`; `Phone::Reach`), and the action asks again. One that says nothing
+    answers "Faça no computador" (403) to a device, and 404 to anyone else.
   - A device is let in by the owner at the computer, for a number both screens show (`Device::Pairing`), and by its own cookie, `__Host-brain_phone`, whose digest is looked up on each request. It ends after 30 days without use,
     or at once with Tirar o acesso, which closes its live socket too (`Device::Access`).
-  - Every answer there is `no-store`. `/mcp`, agents' tokens and the launcher's code are never answered. A phone is the owner, but not in person: its voice is `phone`.
+  - Every answer there is `no-store`. `/mcp`, agents' tokens and the launcher's code are never answered. A phone is the owner, but not in person: its voice is `phone`, which `Autonomy::Policy` lets act only inside a command that says so, and never through a door nor to approve.
 - CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
   script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,
   error pages and refusals carry it too.

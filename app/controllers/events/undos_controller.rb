@@ -6,7 +6,7 @@
 # the layer and an agent that reopens what it closed alone meets the gate there; an unattended run meets the same cell
 # the inverse has for it.
 class Events::UndosController < ApplicationController
-  command "events.undo", on: :create, kind: :fact, owner_word: :guarded, inverse: "events.undo", ui: true,
+  command "events.undo", on: :create, kind: :fact, phone: %i[ together ], owner_word: :guarded, inverse: "events.undo", ui: true,
     params: { reason: :string, prov: { type: :string, enum: Event::PROVENANCES }, source: :string, together: { type: :strings, max_items: Event::Undoable::TOGETHER_MAX } },
     example: {}
 
@@ -22,7 +22,7 @@ class Events::UndosController < ApplicationController
       return report_halfway(error)
     rescue Brain::Error, ActiveRecord::RecordNotFound => error
       # The JSON face answers in F-06's shape, with the action in it; the owner's page in a toast (L-07).
-      raise if request.format.json?
+      raise if request.format.json? || Current.from_a_phone? && error.is_a?(Brain::Error::ForbiddenPresence)
       return redirect_back_or_to(root_path, status: :see_other, alert: refusal_line(error))
     end
 

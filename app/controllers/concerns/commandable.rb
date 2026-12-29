@@ -99,12 +99,23 @@ module Commandable
         Current.quote = relayed_quote if Current.scopes.to_a.include?("relay")
       end
 
+      refuse_voice declaration if Current.from_a_phone?
       unless declaration.read?
         # The command's own refusal first: an agent sent to ask him for a yes to what no agent may do would ask for nothing.
         refuse_voice declaration
         Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name)
       end
       check_params declaration
+      open_to_a_phone declaration if Current.from_a_phone?
+    end
+
+    # From here on the act is one a phone may do (Autonomy::Policy), if all that it brings is what one may give.
+    def open_to_a_phone(declaration)
+      if (field = @checked_params.keys.find { !declaration.phone_takes?(it) })
+        raise Brain::Error::ForbiddenPresence.new(I18n.t("autonomy.refusals.phone"), field:)
+      end
+
+      Current.for_a_phone = true
     end
 
     # A JSON-only GET (`ui: false`) refuses any other format, `Accept: */*` included, before the action reads (#313).
@@ -121,7 +132,9 @@ module Commandable
     # A voice the command refuses beyond its class's (Declaration#attended, #agent_only?, #in_person?), worded as an owner act's
     # refusal for it, or in words of their own for one only an agent, or only he, may call.
     def refuse_voice(declaration)
-      if (code = declaration.refused_voice(Current.voice))
+      if Current.from_a_phone?
+        raise Brain::Error::ForbiddenPresence, I18n.t("autonomy.refusals.phone") unless declaration.phone?
+      elsif (code = declaration.refused_voice(Current.voice))
         key = if declaration.agent_only? then "commands.agent_only"
         elsif declaration.in_person? then "commands.in_person"
         else "autonomy.refusals.owner_act.#{Current.voice}"
@@ -134,7 +147,7 @@ module Commandable
     # scope can never reach a write through a command that reads (Brain::Extensions runs its read commands the same way).
     # The token's own `last_used_at` is written before, by authentication.
     def preventing_writes_on_reads(&)
-      if declared_command.read? && Current.presence != "owner"
+      if declared_command.read? && (Current.presence != "owner" || Current.from_a_phone?)
         ActiveRecord::Base.while_preventing_writes(&)
       else
         yield

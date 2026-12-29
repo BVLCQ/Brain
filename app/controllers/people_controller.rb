@@ -5,6 +5,8 @@
 class PeopleController < ApplicationController
   include Formable, PersonPage
 
+  phone_pages :index, :show
+
   command "people.add", on: :create, kind: :fact, owner_word: "someone he merged still answers by their name and slug, so adding them again is refused as taken", scope: :person, ui: true, irreversible: true,
     params: {
       name: { type: :string, required: true, max: 200 },

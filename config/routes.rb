@@ -456,6 +456,7 @@ Rails.application.routes.draw do
 
   # The phone's pairing page (N-14, ADR-0035 item 7), which answers at the phone's door alone (Phone::Door).
   resource :phone, only: %i[ show create ], path: "celular"
+  get "celular/recusa" => "phones#refused", as: :phone_refusal
 
   # The page the service worker shows when the service is down, open without a session for the same reasons.
   resource :offline, only: :show, path: "parado", controller: "offline"

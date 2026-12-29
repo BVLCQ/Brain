@@ -14,7 +14,7 @@
     horizon: @goal.horizon_on ? t("planning.goal.horizon", date: @goal.horizon_on.strftime("%d/%m/%Y")) : t("planning.goal.no_horizon")) %>
 
 <div class="tabs tabs-border mb-4" data-goal-tabs>
-  <% GoalsController::TABS.each do |tab| %>
+  <% @tabs.each do |tab| %>
     <%= settings_tab_link t(tab, scope: "planning.goal.tabs"), planning_goal_tab_path(@goal, tab), active: @tab == tab %>
   <% end %>
   <% @extension_tabs.each do |tab| %>

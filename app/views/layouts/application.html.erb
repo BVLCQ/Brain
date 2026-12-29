@@ -57,7 +57,7 @@
 
       <%# The owner's stream: the socket opens on his session only (ApplicationCable::Connection). A page asks on it
           what it missed (OwnerPagesChannel). %>
-      <%= turbo_stream_from Event::Broadcastable::STREAM, channel: OwnerPagesChannel, id: "owner_pages" %>
+      <%= turbo_stream_from Current.from_a_phone? ? Event::Broadcastable::PHONE_STREAM : Event::Broadcastable::STREAM, channel: OwnerPagesChannel, id: "owner_pages" %>
     <% end %>
 
     <%# Shift's keycaps, drawn here over the page so no control moves (b-keycap). %>

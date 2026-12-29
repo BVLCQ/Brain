@@ -12,8 +12,8 @@ class Phone::Door
 
   # What anyone who reaches the address may ask for: the pairing page, and what a browser asks for with no cookie.
   FOR_ANYONE = { "/celular" => %w[ GET POST ], "/parado" => %w[ GET ], "/manifest.json" => %w[ GET ], "/icon.png" => %w[ GET ], "/icon.svg" => %w[ GET ] }.freeze
-  # What a device of his may. The pages and commands of Q-144's answer join it in P8-15.
-  FOR_A_DEVICE = { "/" => %w[ GET ], "/cable" => %w[ GET ], "/service-worker.js" => %w[ GET ] }.freeze
+  # What a device of his may ask for that is no page and no command. Those say so themselves (Phone::Reach).
+  FOR_A_DEVICE = { "/cable" => %w[ GET ], "/service-worker.js" => %w[ GET ] }.freeze
   ASSET = %r{\A/assets(/[\w-]+)*/[\w-]+(\.[\w-]+)+\z}
 
   # The headers Rails gets to read. The others go, so one that a proxy adds, or a client writes as if it were one, says nothing.
@@ -55,7 +55,9 @@ class Phone::Door
       env["HTTP_COOKIE"] = ""
       @device = Device.by_secret(@cookie) if SECRET.match?(@cookie)
       @renewed = @device.note_use if known?
-      turned_away if allowed == :device && !known?
+      return turned_away if allowed != :anyone && !known?
+
+      refer_to_the_computer if allowed == :computer
     end
 
     # The request is for this one address, by his browser: the address and the page that asks are the way's exactly, a write says
@@ -71,7 +73,8 @@ class Phone::Door
       env.merge!("rack.url_scheme" => "https", "HTTPS" => "on", "SERVER_NAME" => @way.host, "SERVER_PORT" => @way.port.to_s)
     end
 
-    # Who may ask for this path with this verb, the verb a form's `_method` makes it, or nil when it is not on the list.
+    # Who may ask for this path with this verb, the verb a form's `_method` makes it: anyone, a device of his, or only he at the
+    # computer (`:computer`); nil when Brain has no such address.
     def named
       verb = env["REQUEST_METHOD"]
       verb = Rack::MethodOverride.new(nil).method_override(env).presence || verb if verb == "POST"
@@ -80,7 +83,17 @@ class Phone::Door
 
       if FOR_ANYONE.fetch(path, []).include?(verb) then :anyone
       elsif FOR_A_DEVICE.fetch(path, []).include?(verb) || (verb == "GET" && ASSET.match?(path)) then :device
+      else Phone::Reach.of(verb, path)
       end
+    end
+
+    # The request never gets to what it asked for: Rails answers "Faça no computador" in its place, with nothing of what it brought.
+    def refer_to_the_computer
+      json = env["PATH_INFO"].end_with?(".json")
+      env.delete_if { |name, _| name.start_with?("rack.request.", "rack.methodoverride", "action_dispatch.request.") || name.in?(%w[ CONTENT_TYPE CONTENT_LENGTH ORIGINAL_FULLPATH ]) }
+      env.merge!("REQUEST_METHOD" => "GET", "PATH_INFO" => json ? "/celular/recusa.json" : "/celular/recusa", "QUERY_STRING" => "", "rack.input" => StringIO.new("".b))
+      env["REQUEST_URI"] = env["PATH_INFO"] if env.key?("REQUEST_URI")
+      nil
     end
 
     # What the door's cookie says, empty when there is none, or nil when what came is no text.

@@ -4,9 +4,9 @@
 class Tasks::ParkingsController < ApplicationController
   include TaskScoped
 
-  command "actions.park", on: :create, kind: :owner_act, inverse: "actions.unpark", scope: :task, ui: true,
+  command "actions.park", on: :create, kind: :owner_act, phone: [], inverse: "actions.unpark", scope: :task, ui: true,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}
-  command "actions.unpark", on: :destroy, kind: :owner_act, inverse: "actions.park", scope: :task, ui: true,
+  command "actions.unpark", on: :destroy, kind: :owner_act, phone: [], inverse: "actions.park", scope: :task, ui: true,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}
 
   def create

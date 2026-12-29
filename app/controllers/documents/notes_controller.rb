@@ -8,7 +8,9 @@
 class Documents::NotesController < DocumentsController
   include Formable
 
-  command "inbox.note", on: :create, kind: :fact, owner_word: "it only adds an original; the same bytes find the one already stored, and no decision of his is taken back",
+  phone_pages :new
+
+  command "inbox.note", on: :create, kind: :fact, phone: %i[ text ], owner_word: "it only adds an original; the same bytes find the one already stored, and no decision of his is taken back",
     inverse: "events.undo", ui: true, scope: :document,
     params: { text: { type: :string, required: true, input: :textarea } }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { text: "Forno a lenha custa 18% menos na instalação: conferir com a Sonia-demo antes de fechar." }

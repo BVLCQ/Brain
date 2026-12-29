@@ -8,6 +8,7 @@ module Authentication
   # JSON face, or one added later, never runs its reads for an agent.
   included do
     before_action :require_authentication
+    before_action :refuse_beyond_a_phone, if: -> { Current.from_a_phone? }
     before_action :require_owner_presence
   end
 
@@ -22,6 +23,21 @@ module Authentication
     # scopes itself.
     def allow_agent_access(**options)
       skip_before_action :require_owner_presence, **options
+    end
+
+    # The actions of this controller that the owner reads from his phone (N-14, Q-144): said by the controller itself, never by the one it
+    # inherits from. A command is not named here: its own word opens it (`phone:`, Brain::Commands::Declaration).
+    def phone_pages(*actions)
+      @phone_pages = actions.map(&:to_s).freeze
+    end
+
+    # Whether a phone he let in may ask for the action, at this verb and address: what the door asks (Phone::Reach), and what is asked
+    # again here of the action that runs. `params` are the path's.
+    def open_to_a_phone?(action, verb:, params:)
+      declaration = command_declarations[action]
+      return declaration.phone? if declaration && declaration.controller_path == controller_path
+
+      declaration.nil? && @phone_pages.to_a.include?(action)
     end
   end
 
@@ -57,6 +73,33 @@ module Authentication
       if visit.device&.let_in?
         Current.presence = "owner"
         Current.via = "phone"
+        Current.device = visit.device
+      end
+    end
+
+    # The door named this address already, and this asks of the action itself, so neither a rewritten verb nor a nested call gets past one.
+    def refuse_beyond_a_phone
+      verb = request.head? ? "GET" : request.request_method
+      refuse_to_a_phone unless self.class.open_to_a_phone?(action_name, verb:, params: request.path_parameters)
+    end
+
+    # Each controller words its own refusals (a toast, the form back). What a phone may not do is said the same way by all of them.
+    def rescue_with_handler(exception)
+      if Current.from_a_phone? && exception.is_a?(Brain::Error::ForbiddenPresence) && !performed?
+        refuse_to_a_phone
+        true
+      else
+        super
+      end
+    end
+
+    # "Faça no computador" (ADR-0035 item 9): a page of its own, inside the frame that asked, or the refusal on the JSON face.
+    def refuse_to_a_phone
+      if request.format.json?
+        error = Brain::Error::ForbiddenPresence.new(I18n.t("autonomy.refusals.phone"))
+        render json: { ok: false, error: error.to_h }, status: error.status
+      else
+        render "phones/refused", formats: :html, layout: false, status: :forbidden
       end
     end
 

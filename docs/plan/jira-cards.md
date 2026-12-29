@@ -223,7 +223,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-13 | Celular: as tabelas dos aparelhos | migração vai e volta limpa |
 | P8-14 | Celular: a entrada própria, fechada, e o ponto de extensão que dá o endereço | a porta do celular não responde a nada |
 | P8-14b | Celular: a autorização e a sessão do aparelho | só o aparelho autorizado entra; o acesso tirado cai na hora |
-| P8-15 | Celular: o que ele pode fazer e o nome dele no histórico | o que não está na lista responde "Faça no computador" |
+| P8-15 | Celular: o que ele pode fazer | o que não está na lista responde "Faça no computador" |
+| P8-15b | Celular: o que aparece nele e o nome dele no histórico | no celular só há botão que funciona, e o histórico diz qual aparelho foi |
 | P8-16 | Celular: a tela para autorizar, ver e tirar aparelhos | autorizar, recusar, código vencido e tirar o acesso, na tela |
 | P8-17 | Extensão oficial do Tailscale | liga e desliga o endereço nos três sistemas; exposição pública recusada |
 | P8-18 | Celular: as telas vistas no aparelho | sem nada cortado em 360, 390 e 430 px; nada do dono guardado no celular |

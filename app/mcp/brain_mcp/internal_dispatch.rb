@@ -24,7 +24,7 @@ module BrainMcp
 
     # What of Current a command's caller hands to the commands its call runs. The quote travels in each body, as a
     # relay's always does, so the inner command judges it as the JSON face would.
-    CALLER = %i[ presence scopes actor_name actor_kind via zone run ].freeze
+    CALLER = %i[ presence scopes actor_name actor_kind via zone run device ].freeze
 
     module_function
 

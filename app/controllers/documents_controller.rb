@@ -5,6 +5,8 @@
 # Original::Reading read every part, in the same number of queries for any number of originals. Both pages and the
 # file's actions are the owner's alone until their JSON faces declare presences (B-12).
 class DocumentsController < ApplicationController
+  phone_pages :index, :show
+
   TABS = %w[ caixa todos ].freeze
 
   def index

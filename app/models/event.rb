@@ -46,11 +46,14 @@ class Event < ApplicationRecord
     if actor_kind == "import" && (imported = particulars["v2"])
       imported["by"] == "owner"
     elsif actor_kind == "extension" && (voice = particulars["voice"])
-      voice.in?(%w[ owner relay ])
+      voice.in?(%w[ owner relay phone ])
     else
       presence == "owner" || (presence == "agent" && quote.present?)
     end
   end
+
+  # Whether it was done from a phone of his: the device stays, renamed or taken away (Device).
+  def from_a_phone? = device_id.present?
 
   # The hard signal an autonomous change rested on.
   def evidence

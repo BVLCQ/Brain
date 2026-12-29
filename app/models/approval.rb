@@ -17,8 +17,8 @@ class Approval < ApplicationRecord
   include Eventable, Refusable
 
   VIAS = %w[ ui cli mcp ].freeze
-  # Where each voice comes in: the owner through his session, an agent relaying him through the CLI or MCP.
-  VIAS_OF_VOICE = { "owner" => %w[ ui ], "relay" => %w[ cli mcp ] }.freeze
+  # Where each voice comes in: the owner through his session, an agent relaying him through the CLI or MCP. No yes comes from a phone.
+  VIAS_OF_VOICE = { "owner" => %w[ ui ], "relay" => %w[ cli mcp ], "phone" => [] }.freeze
   # The owner's literal answer an agent relays (gates.ACCEPTED_WORDS). The surfaces' words (`tui`, `painel`) are not
   # among them: the UI's attestation is the owner's own session, so a relayed `painel` is a forgery.
   WORDS = %w[ ok aprovo ].freeze

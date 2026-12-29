@@ -9,6 +9,7 @@
 #
 # Who answers, and how (`admit`):
 # - the owner in his session: the ticket, and the gate's own answer (a reason; the typed "ok");
+# - the owner at his phone: the same, for a `confirm` gate alone (Brain::Commands::Declaration#phone?), and no approval is kept of it;
 # - an agent relaying him (D-06): his literal "ok" or "aprovo" as the quote ("ok" alone for typed consent), and the reason;
 # - anyone else never approves, so no approval is taken for them: the gate asks them only for a reason gate's reason, and
 #   who may act at all is the command's class (Autonomy::Policy at the layer, the model's own checks), as ADR-0003 has it.
@@ -73,10 +74,10 @@ class Gate
   end
 
   # Lets the call through for whoever speaks now (Current), or raises the refusal. Answers the ticket's nonce for the
-  # owner's session, nil for anyone else.
+  # owner's own page, nil for anyone else.
   def admit(ticket: nil, reason: nil, typed: nil)
     case Current.voice
-    when "owner" then admit_owner(ticket, reason, typed)
+    when "owner", "phone" then admit_owner(ticket, reason, typed)
     when "relay" then admit_relay(reason)
     else admit_alone(reason)
     end

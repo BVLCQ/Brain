@@ -10,7 +10,7 @@ module Brain
     # How the owner's yes is gathered (spec/03 §1); P3-04 draws each one in the UI.
     GATES = %w[ none confirm exact_payload structural reason typed_consent ].freeze
 
-    # The voices the catalog states a verdict for, in the order spec/03 §7 reads them.
-    VOICES = %w[ owner relay agent unattended ].freeze
+    # The voices the catalog states a verdict for, in the order spec/03 §7 reads them; the owner at his phone is the last (ADR-0035 item 9).
+    VOICES = %w[ owner relay agent unattended phone ].freeze
   end
 end

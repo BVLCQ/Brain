@@ -34,7 +34,8 @@ One command layer with three faces (F-01). The design and its reasons are in
     class would let Auto-sync call and its model refuses to an unattended run (`questions.drop`, P3-08): the catalog
     then shows `unattended` as `forbidden_presence`, and the command layer refuses it before anything is read. `in_person: true` is the other: only the owner in his session
     calls it, no agent, his words relayed or not (`opportunity_drive.root`, the folder of his a door works in; `opportunity_drive.sync`,
-    the yes that stays). An owner act
+    the yes that stays). `phone: true` is the only one that opens: the owner may call it from his phone (N-14, [ADR-0035](../adr/0035-brain-from-the-phone.md)), all of it or the params it lists, and a command with a param no form shows lists them, never that one. A command that does not say it, a read included, is
+    `forbidden_presence` there, and so is a door, an approval or a gate past `confirm`, whatever it says. An owner act
     an agent alone may do with a decider's yes says `decided: true` (`actions.merge`, G-08), as its model's verb does; any
     other owner act shows `agent` as `gate_required`, which is what the model answers (#315). That changes what is said, and
     never who may. `test/static/presence_words_test.rb` calls every command as each voice and compares;
@@ -76,7 +77,7 @@ One command layer with three faces (F-01). The design and its reasons are in
   from either. Each entry is `name`, `owner`, `method`, `path` (the JSON face is the path with `.json`, or `Accept`),
   `summary`, `kind`, `gate`, `requires` (the token scope: `read` or `write`), `presence` (by voice, below), `schema`,
   `inverse`, `irreversible`, `example` and `ui`. It is the single source for the CLI, the MCP `describe` action and the
-  agent skill. `presence` gives, for `owner`, `relay`, `agent` and `unattended`, one of: `allowed`; `hard_signal`
+  agent skill. `presence` gives, for `owner`, `relay`, `agent`, `unattended` and `phone` (the owner at his phone), one of: `allowed`; `hard_signal`
   (allowed on an Evidence of a hard-signal kind, D-01); `verdict` (allowed with a decider's yes, G-08: `actions.merge` alone);
   or the F-06 code that refuses it. An `allowed` command may still refuse an agent for what the call names (what the owner
   decided, D-11; an opportunity's stage), and its summary says so.

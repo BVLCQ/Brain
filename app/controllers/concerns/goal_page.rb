@@ -8,7 +8,9 @@ module GoalPage
 
       @goal = page.goal
       @extension_tabs = Brain::Extensions.slots(:record_tab).select { it.attributes[:on] == "GOAL" }.reject { GoalsController::TABS.include?(it.key) }
-      @tab = [ *GoalsController::TABS, *@extension_tabs.map(&:key) ].include?(tab) ? tab : GoalsController::TABS.first
+      # Exportar saves files and says the name of a folder of his: the computer's alone (ADR-0035 item 10).
+      @tabs = Current.from_a_phone? ? GoalsController::TABS - %w[ exportar ] : GoalsController::TABS
+      @tab = [ *@tabs, *@extension_tabs.map(&:key) ].include?(tab) ? tab : @tabs.first
       @progress, @declared, @health = page.progress, page.declared, page.health
       @projects = page.projects
 

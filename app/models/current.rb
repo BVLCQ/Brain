@@ -15,8 +15,10 @@ class Current < ActiveSupport::CurrentAttributes
   # lent to the command's own records alone (Brain::Extensions.speaking_for, P3-02).
   # `via` is how the request came in (`ui`, `cli`, `mcp` or `phone`, D-06): the owner's session, a token on the JSON face, a
   # token on the JSON face that /mcp dispatched, or a device of his at the phone's door; the transport says it, never a header.
+  # `device` is the phone the request came from, which its events keep, and `for_a_phone` is true while a command that says a phone may
+  # run it is running: the command layer alone says so (Commandable#authorize_command), and Autonomy::Policy asks.
   attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice, :via,
-    :recorded_event_ids
+    :recorded_event_ids, :device, :for_a_phone
 
   # The events this request or job recorded, in order, so the owner's page can offer to take them back (E-11).
   def recorded_event_ids
@@ -67,9 +69,20 @@ class Current < ActiveSupport::CurrentAttributes
     end
   end
 
-  # The owner speaks: in person, or through an agent relaying him.
+  # The owner speaks: in person, from his phone, or through an agent relaying him. It says whose word it is (D-11), never that he is at
+  # the computer: what only he does there asks for the voice `owner`.
   def owner_voice?
-    voice.in?(%w[ owner relay ])
+    voice.in?(%w[ owner relay phone ])
+  end
+
+  # The owner himself, on a page of Brain's, at the computer or at his phone: he presses a control, and nobody speaks for him.
+  def owner_himself?
+    voice.in?(%w[ owner phone ])
+  end
+
+  # The request came through the phone's door, whoever speaks in it now: the owner, or an extension his press is running.
+  def from_a_phone?
+    presence == "owner" && via == "phone"
   end
 
   # An agent, an unattended run or an extension speaks for itself.

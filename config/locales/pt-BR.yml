@@ -299,6 +299,9 @@ pt-BR:
       closed: "Nenhum caminho para o celular está ligado."
       pairing_over: "Este pedido não vale mais. Mostre outro código e tente de novo."
       gone: "Este celular já está sem acesso."
+    refused:
+      title: "Faça no computador"
+      home: "Ir para o Início"
   # Configurações › Agentes (F-09, spec/07 §6): the agents Brain connects, and what it says when it writes nothing in an
   # agent's home, by the reason (Harness::Refused#reason). Never the file it is about (L-07).
   harnesses:
@@ -810,6 +813,8 @@ pt-BR:
   autonomy:
     refusals:
       nobody: "%{action}: sem presença conhecida, nada é feito"
+      # Where he may not act from his phone (ADR-0035 item 9): it says where to do it, and never the name of the act.
+      phone: "Faça no computador. Pelo celular, isto não é feito."
       autonomous:
         agent: "%{action}: sem sinal forte (card concluído, PR integrado, reunião que aconteceu ou o dono dizendo), o agente propõe em vez de fazer sozinho"
         unattended: "%{action}: sem sinal forte (card concluído, PR integrado, reunião que aconteceu ou o dono dizendo), o noturno pergunta em vez de fazer sozinho"

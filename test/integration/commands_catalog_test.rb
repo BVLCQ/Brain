@@ -74,11 +74,13 @@ class CommandsCatalogTest < ActionDispatch::IntegrationTest
   test "states who may call a command from the autonomy policy, the one place that rule lives" do
     entry = ->(kind, **options) { Brain::Commands::Declaration.build("x.y", controller_path: "x", action: :y, kind:, example: {}, ui: true, **(kind == "read" ? {} : { irreversible: true }), **options) }
 
-    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "allowed", "unattended" => "allowed" }, entry.("read").presence)
-    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "hard_signal", "unattended" => "hard_signal" }, entry.("autonomous").presence)
-    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "gate_required", "unattended" => "forbidden_presence" }, entry.("owner_act").presence)
-    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "verdict", "unattended" => "forbidden_presence" }, entry.("owner_act", decided: true).presence)
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "allowed", "unattended" => "allowed", "phone" => "forbidden_presence" }, entry.("read").presence)
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "hard_signal", "unattended" => "hard_signal", "phone" => "forbidden_presence" }, entry.("autonomous").presence)
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "gate_required", "unattended" => "forbidden_presence", "phone" => "forbidden_presence" }, entry.("owner_act").presence)
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "verdict", "unattended" => "forbidden_presence", "phone" => "forbidden_presence" }, entry.("owner_act", decided: true).presence)
     %w[ read fact autonomous door ].each { |kind| assert_raises(ArgumentError, kind) { entry.(kind, decided: true) } }
-    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "gate_required", "unattended" => "forbidden_presence" }, entry.("door").presence)
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "gate_required", "unattended" => "forbidden_presence", "phone" => "forbidden_presence" }, entry.("door").presence)
+    %w[ read fact owner_act ].each { |kind| assert_equal "allowed", entry.(kind, phone: true).presence["phone"], kind }
+    assert_equal "forbidden_presence", entry.("door", phone: true).presence["phone"]
   end
 end

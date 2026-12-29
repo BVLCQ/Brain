@@ -4,7 +4,9 @@
 class DecisionsController < ApplicationController
   include Formable
 
-  command "decisions.add", on: :create, kind: :fact, owner_word: :guarded, scope: :decision, ui: true, inverse: "decisions.supersede",
+  phone_pages :index, :show, :new
+
+  command "decisions.add", on: :create, kind: :fact, phone: %i[ title decided_by project context rationale ], owner_word: :guarded, scope: :decision, ui: true, inverse: "decisions.supersede",
     params: {
       title: { type: :string, required: true, max: 300 },
       decided_by: { type: :strings, input: :combobox, source: :people, max_items: 20 },

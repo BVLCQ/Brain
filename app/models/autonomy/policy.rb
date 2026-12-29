@@ -7,40 +7,44 @@
 # system's own steps and an extension acting for itself (P1-17), which gets no more than an agent alone: it never
 # approves and never lowers a gate (R7). The last row says who may approve.
 #
+# The owner at his phone (`phone`, ADR-0035 item 9) is not there in person: he does what the command running says a phone may do
+# (`phone:`, Brain::Commands::Declaration), and never a door nor an approval, whatever it says. Silence is no.
+#
 # An agent alone may do an owner act only with a decider's yes attached, and only for the verbs that declare it
 # (`acts … decided: true`, G-08, P5-08): a duplicate's merge, never an unattended run's, and never an extension's.
 class Autonomy::Policy
   KINDS = %w[ fact autonomous owner_act door ].freeze
-  VOICES = %w[ owner relay agent unattended system extension ].freeze
+  VOICES = %w[ owner relay agent unattended system extension phone ].freeze
 
   # A cell is :allowed, :hard_signal (allowed only on an Evidence of a hard-signal kind, D-01), :verdict (allowed only
-  # with a decider's yes, for a verb that declares it), or the refusal code.
+  # with a decider's yes, for a verb that declares it), :declared (allowed only inside a command that says so), or the refusal code.
   TABLE = {
     "fact" => { "owner" => :allowed, "relay" => :allowed, "agent" => :allowed, "unattended" => :allowed, "system" => :allowed,
-      "extension" => :allowed },
+      "extension" => :allowed, "phone" => :declared },
     "autonomous" => { "owner" => :allowed, "relay" => :allowed, "agent" => :hard_signal, "unattended" => :hard_signal, "system" => :allowed,
-      "extension" => :hard_signal },
+      "extension" => :hard_signal, "phone" => :declared },
     "owner_act" => { "owner" => :allowed, "relay" => :allowed, "agent" => :verdict, "unattended" => "forbidden_presence", "system" => :allowed,
-      "extension" => "gate_required" },
+      "extension" => "gate_required", "phone" => :declared },
     "door" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence",
-      "system" => "forbidden_presence", "extension" => "gate_required" },
+      "system" => "forbidden_presence", "extension" => "gate_required", "phone" => "forbidden_presence" },
     "approval" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence",
-      "system" => "forbidden_presence", "extension" => "gate_required" }
+      "system" => "forbidden_presence", "extension" => "gate_required", "phone" => "forbidden_presence" }
   }.freeze
 
   class << self
-    # What the table says for the kind and voice: :allowed, :hard_signal, :verdict, or the refusal code.
+    # What the table says for the kind and voice: :allowed, :hard_signal, :verdict, :declared, or the refusal code.
     def cell(kind, voice)
       TABLE.fetch(kind.to_s).fetch(voice.to_s, "forbidden_presence")
     end
 
     # nil when allowed, else the F-06 code of the refusal. `evidence` is an Evidence kind, or nil for none; `verdict` is
-    # true only with a decider's yes attached to a verb that declares it (Eventable).
-    def refusal(kind, voice:, evidence: nil, verdict: false)
+    # true only with a decider's yes attached to a verb that declares it (Eventable); `declared` only inside a command a phone may run.
+    def refusal(kind, voice:, evidence: nil, verdict: false, declared: false)
       case cell = cell(kind, voice)
       when :allowed then nil
       when :hard_signal then "gate_required" unless Evidence::KINDS.include?(evidence.to_s)
       when :verdict then "gate_required" unless verdict == true
+      when :declared then "forbidden_presence" unless declared == true
       else cell
       end
     end
@@ -49,7 +53,7 @@ class Autonomy::Policy
     def authorize(kind, action:, evidence: nil, verdict: false)
       voice = Current.voice
 
-      if (code = refusal(kind, voice:, evidence:, verdict:))
+      if (code = refusal(kind, voice:, evidence:, verdict:, declared: Current.for_a_phone))
         raise Brain::Error.for(code), refusal_message(kind, voice, action)
       end
     end
@@ -95,6 +99,8 @@ class Autonomy::Policy
 
     private
       def refusal_message(kind, voice, action)
+        return I18n.t("autonomy.refusals.phone") if voice == "phone"
+
         key = "autonomy.refusals.#{kind}.#{voice}"
         voice.present? && I18n.exists?(key) ? I18n.t(key, action:) : I18n.t("autonomy.refusals.nobody", action:)
       end

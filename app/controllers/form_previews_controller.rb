@@ -2,7 +2,7 @@
 # the same reading an agent can ask for before it writes. A text it cannot read is an answer here, not a refusal: the
 # preview says why, and only the save refuses.
 class FormPreviewsController < ApplicationController
-  command "forms.preview", on: :show, kind: :read, ui: false,
+  command "forms.preview", on: :show, kind: :read, phone: true, ui: false,
     params: { kind: { type: :string, required: true, enum: Form::Preview::KINDS }, text: { type: :string, max: 1_000 } },
     example: { kind: "due", text: "sex" }
 

@@ -59,7 +59,7 @@ class PresenceWordsTest < ActionDispatch::IntegrationTest
 
   test "lets every presence read whatever the catalog says it may" do
     reads = Brain::Commands::Catalog.entries.select { it.kind == "read" }
-    assert_equal [ "allowed" ], reads.flat_map { it.presence.values }.uniq
+    assert_equal [ "allowed" ], reads.flat_map { it.presence.except("phone").values }.uniq
     wrong = reads.product(CALLERS.keys.map(&:to_s)).filter_map do |entry, voice|
       answer = answer_to(entry, voice)
       "#{entry.name}: a read, which answers #{answer} to #{voice}" unless answer == "ok"

@@ -9,7 +9,7 @@
 class Questions::AnswersController < ApplicationController
   include ReviewWrites
 
-  command "questions.answer", on: :create, kind: :owner_act, gate: :confirm, inverse: "questions.retract_answer", ui: true,
+  command "questions.answer", on: :create, kind: :owner_act, phone: true, gate: :confirm, inverse: "questions.retract_answer", ui: true,
     params: { answer: { type: :string, required: true, max: 2_000 } }, example: { answer: "caio-demo" }
   command "questions.retract_answer", on: :destroy, kind: :owner_act, gate: :reason, inverse: "questions.answer", ui: true,
     params: { reason: { type: :string, max: 2_000 } }, example: { reason: "respondi a pergunta errada" }

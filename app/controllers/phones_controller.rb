@@ -6,7 +6,7 @@ class PhonesController < ApplicationController
   skip_forgery_protection
 
   before_action { head :not_found unless visit }
-  before_action { redirect_to root_path, status: :see_other if visit.device&.let_in? }
+  before_action(except: :refused) { redirect_to root_path, status: :see_other if visit.device&.let_in? }
   # All of the door comes from this machine's own address, so the count is the whole door's.
   PACE = ActiveSupport::Cache::MemoryStore.new
   rate_limit to: 10, within: 1.minute, by: -> { "door" }, with: -> { render_field :too_many, status: :too_many_requests }, store: PACE, only: :create
@@ -24,6 +24,9 @@ class PhonesController < ApplicationController
       render_field :refused, status: :unprocessable_content
     end
   end
+
+  # Where the door sends what a phone of his may not ask for (Phone::Door).
+  def refused = refuse_to_a_phone
 
   private
     def visit = request.env[PhonePortGuard::VISIT]

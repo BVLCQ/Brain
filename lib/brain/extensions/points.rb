@@ -94,8 +94,10 @@ module Brain
       # `ui:` is true when the extension's own pages have a control for it, or the locale key of the reason they have
       # none. `owner_word:` says which decision of the owner's an agent could take back by it (Commands::Declaration, D-11).
       # `attended:` refuses it to an unattended run, which its class alone would let in; `in_person:` to everyone but the owner in his session.
+      # `phone:` opens a fact or an owner act to the owner at his phone, and nothing else (Brain::Commands::Declaration#phone?): true, or the
+      # params he may give from there, which a command that takes `prov` or `source` lists.
       # Without `with:` the command is only registered, which is what R5 needs; it is not in the catalog.
-      def command(name, summary:, kind:, gate: "none", inverse: nil, irreversible: nil, with: nil, path: nil, verb: nil, params: {}, example: nil, ui: nil, owner_word: nil, attended: false, in_person: false)
+      def command(name, summary:, kind:, gate: "none", inverse: nil, irreversible: nil, with: nil, path: nil, verb: nil, params: {}, example: nil, ui: nil, owner_word: nil, attended: false, in_person: false, phone: false)
         unless COMMAND.match?(name.to_s) && LOCALE_KEY.match?(summary.to_s) && KINDS.include?(kind) && GATES.include?(gate) &&
             (inverse.nil? || COMMAND.match?(inverse.to_s))
           refuse :command_invalid, field: "command", command: name.to_s
@@ -107,7 +109,7 @@ module Brain
 
         # What only a served command has is refused on one that is not: it would never be answered.
         refuse :command_invalid, field: "command", command: name.to_s unless with || ([ path, verb, example, ui, owner_word ].all?(&:nil?) && params.blank?)
-        served = with.nil? ? {} : served_command(name, kind:, gate:, inverse:, irreversible:, summary:, with:, path:, verb:, params:, example:, ui:, owner_word:, attended:, in_person:)
+        served = with.nil? ? {} : served_command(name, kind:, gate:, inverse:, irreversible:, summary:, with:, path:, verb:, params:, example:, ui:, owner_word:, attended:, in_person:, phone:)
 
         register :command, name, summary:, kind:, gate:, inverse:, irreversible:, **served
       end
@@ -369,7 +371,7 @@ module Brain
       private
         # What serving a command takes (P3-02), judged by the same Declaration the catalog builds, so a bad type, an
         # example its schema refuses or a path that is not the extension's own never registers.
-        def served_command(name, with:, path:, verb:, example:, ui:, params:, owner_word:, attended:, in_person:, **declared)
+        def served_command(name, with:, path:, verb:, example:, ui:, params:, owner_word:, attended:, in_person:, phone:, **declared)
           verb = (verb || (declared[:kind] == "read" ? "get" : "post")).to_s
           refuse :command_invalid, field: "command", command: name.to_s unless own_class?(with) && VERBS.include?(verb) &&
             (verb == "get") == (declared[:kind] == "read") && own_path?(path) && (ui == true || LOCALE_KEY.match?(ui.to_s))
@@ -379,16 +381,16 @@ module Brain
             refuse :path_taken, field: "command", path: path.to_s
           end
 
-          declaration = declaration_of(name, **declared, params:, example:, ui:, owner_word:, attended:, in_person:)
+          declaration = declaration_of(name, **declared, params:, example:, ui:, owner_word:, attended:, in_person:, phone:)
           refuse :command_invalid, field: "example", command: name.to_s unless JSONSchemer.schema(declaration.schema).valid?(declaration.example)
 
-          { with: with.to_s, path:, verb:, params:, example:, ui:, owner_word:, attended:, in_person: }
+          { with: with.to_s, path:, verb:, params:, example:, ui:, owner_word:, attended:, in_person:, phone: }
         end
 
-        def declaration_of(name, kind:, gate:, inverse:, irreversible:, summary:, params:, example:, ui:, owner_word:, attended:, in_person:)
+        def declaration_of(name, kind:, gate:, inverse:, irreversible:, summary:, params:, example:, ui:, owner_word:, attended:, in_person:, phone:)
           Commands::Declaration.build(name, controller_path: "extension_commands", action: "call", kind:, gate:, inverse:, params:, example:,
             ui: ui == true, irreversible: irreversible.present?, owner: manifest.name, summary_key: summary, irreversible_key: irreversible.presence,
-            no_ui_key: (ui unless ui == true), owner_word:, attended:, in_person:)
+            no_ui_key: (ui unless ui == true), owner_word:, attended:, in_person:, phone:)
         rescue ArgumentError
           refuse :command_invalid, field: "command", command: name.to_s
         end
