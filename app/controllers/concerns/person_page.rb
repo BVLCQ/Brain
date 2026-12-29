@@ -12,6 +12,8 @@ module PersonPage
       @decisions = page.decisions
       @projects = page.projects
       @documents = page.documents
+      # Nobody makes a report of the owner to himself.
+      @offers = person.owner? ? [] : Extension::PageActs.of("person", person.slug)
       # The dossier ("Leitura atual" and "Da memória", P5-07c): only for a subject other than the owner, and only while
       # a memory provider is on, so a memory-off page asks nothing of memory. The owner is never a subject.
       @dossier = Memory::Dossier.new(person.slug) if !person.owner? && Memory.provider

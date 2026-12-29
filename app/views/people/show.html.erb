@@ -4,8 +4,8 @@
     decisions made together, their projects, the documents that cite them and, last, "Da memória". The owner's own page
     keeps to his decisions, projects and documents: he is never a subject of his own memory. The card holds the
     person's writes (P3-10): Editar (e), Apelidos (a) and Unificar com… (u); the owner's own card only Apelidos, since
-    his name, role and e-mail are his profile's (C-10) and he is never the duplicate. Relatório da pessoa with the
-    reports extension. %>
+    his name, role and e-mail are his profile's (C-10) and he is never the duplicate. Beside them is what the
+    extensions that are on offer of the person: Gerar relatório (t), with `reports` (P7-02c). %>
 <% content_for :title, @person.name %>
 <%= link_to t(".back"), people_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title: @person.name, purpose: @person.role %>
@@ -42,6 +42,7 @@
         <% unless @person.is_owner %>
           <%= hotkey_link_to new_person_merge_path(@person.id), key: "u", class: "btn btn-sm" do %><%= t("forms.people.merge.open") %><% end %>
         <% end %>
+        <% @offers.each do |act| %><%= page_act_button act, style: "btn-sm min-h-8" %><% end %>
       </div>
     </div>
   </section>

@@ -200,7 +200,7 @@ How to change it:
 | P7-01g | 7 | Declarative runtime, part g: the `list` and `timeline` components, right before their first user (P7-02) | UI | Sim — relatorios E | P7-01f | N-03, R10, P-19 |
 | P7-02 | 7 | `reports` as the first declarative extension: the page and its five kinds (part b is P7-02b; [checklist](checklists/P7-02.md)) | UI | Sim — relatorios E, encomendas A | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f P7-01g P6-03a P6-03b P6-03c | K-03, N-02, O-03 |
 | P7-02b | 7 | `reports`, part b: the `week` and `recap` prompts and notes, and a period ([checklist](checklists/P7-02b.md)) | UI | Sim — relatorios E | P7-02 | K-03, N-02, O-03 |
-| P7-02c | 7 | `reports`, part c: Relatório on a person's and on a project's page | UI | Sim — relatorios E | P7-02b | K-03, N-02, O-03 |
+| P7-02c | 7 | `reports`, part c: Relatório on a person's and on a project's page ([checklist](checklists/P7-02c.md)) | UI | Sim — relatorios E | P7-02b | K-03, N-02, O-03 |
 | P7-02d | 7 | `reports`, part d: the weekly routine, as the owner answers Q-124 (until then, none) | UI | Sim — relatorios E | P7-02b | K-03, D-10, Q-124 |
 | P7-03a | 7 | Hard-rule enforcement, part a: each rule with what holds it ([checklist](checklists/P7-03.md)); the fingerprint, the reads, the lint and the title of a package judged at load; no key or header of his past its host; zero requests with every extension off, proven over pages, commands, jobs and schedule | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f | N-05, J-07, H-06 |
 | P7-03b | 7 | Hard-rule enforcement, part b: an extension's own egress — the declared hosts, his typed consent bound to that declaration, addresses judged after the name is resolved — and its own credential | code | — | P7-03a | J-07, H-06, R4, R8 |

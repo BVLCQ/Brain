@@ -7,3 +7,6 @@ detail:
 form:
   create: generate
   edit: comment
+pages:
+  person: generate
+  project: generate

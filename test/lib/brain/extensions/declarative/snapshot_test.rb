@@ -73,6 +73,27 @@ class Brain::Extensions::Declarative::SnapshotTest < ActiveSupport::TestCase
     assert read(write(records:))
   end
 
+  test "offers its reading on the Core's pages of a person and of a project, by the first option that is one" do
+    pages = { "person" => "gerar", "project" => "gerar" }
+    package = read(write(screens: { **SCREENS, "pages" => pages }))
+    assert_equal package.commands.first(1), package.screens.pages.values.uniq
+    assert_equal({ "de" => "gente", "quem" => "caio-demo" }, package.types.sole.snapshot.asking("person", "caio-demo"))
+    assert_empty read(write(screens: SCREENS)).screens.pages
+
+    alone = read(write(screens: { **SCREENS.except("form"), "pages" => pages.slice("person") }))
+    assert_includes alone.screens.commands, alone.commands.first, "a button there is a control of the command's"
+  end
+
+  test "refuses a page of the Core's it does not know, and a command that makes no reading of what the page is of" do
+    assert_pages :package_part_key, "pages.task", { "task" => "gerar" }
+    [ nil, [], {}, "person" ].each { assert_pages :package_part, "pages", it }
+    [ nil, "anotar", "sumido", [ "gerar" ], { "act" => "generate" } ].each { assert_pages :package_part, "pages.person", { "person" => it } }
+
+    no_person = { "ficha" => RECORDS["ficha"].deep_merge("fields" => { "de" => { "options" => %w[ semana obra tudo ] } }).merge("snapshot" => RECORDS["ficha"]["snapshot"].merge("of" => RECORDS["ficha"]["snapshot"]["of"].except("gente"))) }
+    assert_pages :package_part, "pages.person", { "person" => "gerar" }, records: no_person
+    assert read(write(records: no_person, screens: { **SCREENS, "pages" => { "project" => "gerar" } })).screens.pages.key?("project")
+  end
+
   test "keeps the page at the address the package gives it, and refuses one that is taken or is none" do
     assert_equal "minhas-fichas", read(write(screens: SCREENS, declarative: { "address" => "minhas-fichas" })).address
     assert_equal "fichas_demo", read(write(screens: SCREENS)).address
@@ -151,5 +172,11 @@ class Brain::Extensions::Declarative::SnapshotTest < ActiveSupport::TestCase
     def reason(dir) = refused(dir).reason
 
     def assert_reason(reason, records, why = nil, **) = refused(write(records:, **), why).tap { assert_equal reason, it.reason, why }
+    def assert_pages(reason, place, pages, **)
+      refusal = refused(write(screens: { **SCREENS, "pages" => pages }, **), pages.inspect)
+      assert_equal reason, refusal.reason, pages.inspect
+      assert_includes refusal.message, "“#{place}”", pages.inspect
+    end
+
     def assert_place(place, records, why = nil) = assert_includes(assert_reason(:package_part, records, why).message, "“#{place}”", why)
 end

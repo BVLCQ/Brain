@@ -387,6 +387,12 @@ StandardError` does not catch.
 69. **A period is a reading asked with its two ends** (P7-02b; Brain 2's `share period`). `period` takes `from` and `to`, two optional dates of its own, both days in it. The last may not come before the first, and the first may not be still to come.
     The days are typed, so its fields are no other reading's, whose days are chosen from a list. One report for each pair of days.
     - *Fallback:* the week and the month alone.
+70. **A package names the pages of the Core that offer its reading, and Brain draws the button** (P7-02c; K-03, N-02, amends item 20). `pages` in `screens.yml` is a closed list of two, `person` and `project`, each with one `generate` command of the page's
+    type, whose `snapshot` has a reading of that name (the first option, when two do). One press asks for it of the person or the project on the page and lands on the record, as Gerar on the extension's own page does: the same command,
+    refusals and undo. The place, the key and the verb are Brain's; the type's word is the package's, and a stranger's has it and its title in quotation marks, "Gerar “ficha”, da extensão “Fichas”", since nothing else there says whose it is.
+    - The owner's own page offers none. A project that is over offers it, since its report says how it stands; so does a person who owes only what he watches, and the report, which leaves that out (item 36), has "Nada nesta seção" where their page shows it.
+    - A `create` is not offered: it would open a form with a field filled in, and no extension asks for one yet (the evidence rule).
+    - *Fallback:* the button for every extension with such a reading, whether it names the page or not; or none, and the report asked for on `/relatorios` alone.
 
 
 ## Consequences

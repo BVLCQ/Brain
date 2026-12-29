@@ -39,6 +39,23 @@ module ReportsCases
       assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("innerWidth")
     end
 
+    test "makes the report of a person and of a project from their pages, with one press" do
+      visit "/pessoas/caio-demo"
+      within("[data-person-actions]") { click_button "Gerar relatório" }
+      assert_selector "[data-record=REL-0001] h4", text: "O que me deve", wait: ANSWER
+      assert_current_path "/relatorios/REL-0001"
+      page.go_back
+      assert_selector "[data-person-actions]"
+      assert_operator evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+
+      visit "/planejamento/PROJ-91"
+      assert_selector "[data-project-actions=PROJ-91]"
+      assert_operator evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+      assert_operator evaluate_script("(bar => bar.scrollWidth - bar.clientWidth)(document.querySelector('[data-project-actions]'))"), :<=, 0
+      within("[data-project-actions]") { click_button "Gerar relatório" }
+      assert_selector "[data-record=REL-0002] h4", text: "Entregáveis", wait: ANSWER
+    end
+
     test "asks only for what the kind needs, through a live refresh and an emptied form, and finds a person by typing" do
       visit "/relatorios"
       assert_asked "semana"
@@ -100,6 +117,11 @@ module ReportsCases
       turn_off "reports"
       visit "/tarefas"
       assert_no_selector "nav a[href='/relatorios']", visible: :all
+      { "/pessoas/caio-demo" => "[data-person-actions]", "/planejamento/PROJ-91" => "[data-project-actions]" }.each do |path, actions|
+        visit path
+        assert_selector actions
+        assert_no_button "Gerar relatório"
+      end
       visit "/relatorios"
       assert_button "Ligar"
       assert_no_selector "[data-package-form]"
@@ -130,6 +152,17 @@ class ReportsSystemTest < ApplicationSystemTestCase
     within("dialog[open]") { find("button[type=submit]").click }
     assert_no_selector "dialog[open]"
     assert_selector "[data-record]", text: "“Ficou bom”"
+  end
+
+  test "makes the report of a person and of a project by the key on their pages" do
+    { "/pessoas/caio-demo" => "Pessoa · Caio-demo", "/planejamento/PROJ-91" => "Projeto · Reforma da loja" }.each do |path, title|
+      visit path
+      assert_button "Gerar relatório"
+      assert_page_settled
+      press "t"
+      assert_selector "h1", text: "Relatórios", wait: ANSWER
+      assert_selector "[data-card]", text: title
+    end
   end
 
   %w[ light dark ].each do |scheme|

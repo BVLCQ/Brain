@@ -21,7 +21,7 @@
     data-branch>
     <%= render "planning/goals", goals: @goals, chosen: @goal %>
     <%= render "planning/projects", goal: @goal, chosen: @project, counts: @project_counts, owners: @owners %>
-    <%= render "planning/deliverables", goal: @goal, project: @project, chosen: @deliverable, counts: @deliverable_counts, loose: @loose_tasks %>
+    <%= render "planning/deliverables", goal: @goal, project: @project, chosen: @deliverable, counts: @deliverable_counts, loose: @loose_tasks, offers: @project_offers %>
     <%= render "planning/deliverable", project: @project, goal: @goal, deliverable: @deliverable, tasks: @tasks, files: @files %>
   </div>
 

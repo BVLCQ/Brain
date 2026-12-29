@@ -2,8 +2,8 @@ module Brain
   module Extensions
     module Declarative
       # The screens of a package, `screens.yml` (P7-01f and P7-01g, ADR-0030 items 20 to 22 and 25): what its page opens with, a board of one
-      # type of record by its states, a timeline by one of its dates or a list; the detail of a record; and the forms. The package says what
-      # goes where, by the names of its own fields and commands; every part it names is one of Brain's, drawn by the Core's views, and no
+      # type of record by its states, a timeline by one of its dates or a list; the detail of a record; the forms; and the pages of the Core that
+      # offer one of its readings (P7-02c, item 70). The package says what goes where, by the names of its own fields and commands; every part it names is one of Brain's, drawn by the Core's views, and no
       # word of a package is markup, an address or a selector.
       #
       # It is also what the Core calls for the page (`call`): the board, a column of it whole or one of its records by its code; or the
@@ -14,7 +14,9 @@ module Brain
         FILE = "screens.yml"
         # What a page may open with, one of them, and the slots each has.
         OPENINGS = { "board" => %w[ record beside texts chips order ], "timeline" => %w[ record date beside texts ], "list" => %w[ record texts ] }.freeze
-        KINDS = [ *OPENINGS.keys, "detail", "form" ].freeze
+        KINDS = [ *OPENINGS.keys, "detail", "form", "pages" ].freeze
+        # The pages of the Core that may offer a command of the package's, each by the reading of the one record it is of (Snapshot::READINGS).
+        PAGES = %w[ person project ].freeze
         # Those spec/11 §7 has and nothing draws yet: a package that names one is refused by its name.
         LATER = %w[ matrix ].freeze
         TEMPLATE = "extension_pages/declarative/page"
@@ -27,8 +29,8 @@ module Brain
 
         # `opening` is the one the page has, and `type` the type of record it is of. `beside` stands beside a card's code, `texts` under its
         # title and `chips` at its foot; `order` is the date the records are in order of. `fields` are the detail's, `marks` its commands that
-        # say yes to one field, and `create` and `edit` the commands of the two forms.
-        attr_reader :opening, :type, :beside, :texts, :chips, :order, :fields, :marks, :create, :edit
+        # say yes to one field, and `create` and `edit` the commands of the two forms. `pages` are the commands offered on the Core's, by page.
+        attr_reader :opening, :type, :beside, :texts, :chips, :order, :fields, :marks, :create, :edit, :pages
 
         def initialize(document, types:, commands:)
           @commands = commands
@@ -50,14 +52,15 @@ module Brain
             one(form, "form", key, own.select { acts.include?(it.act) }.map(&:name))&.then { named_command(it) }
           end
           refuse_at [ "form" ] if document.key?("form") && create.nil? && edit.nil?
+          @pages = document.key?("pages") ? pages_of(document["pages"]) : {}.freeze
           freeze
         end
 
         def board? = opening == "board"
         def timeline? = opening == "timeline"
 
-        # The commands with a control on these screens. A move has one on the board and on the record's page while it is open.
-        def commands = @commands.select { moves.include?(it) || it.equal?(create) || it.equal?(edit) || marks.include?(it) }
+        # The commands with a control on these screens or on a page of the Core's. A move has one on the board and on the record's page while it is open.
+        def commands = @commands.select { moves.include?(it) || it.equal?(create) || it.equal?(edit) || marks.include?(it) || pages.value?(it) }
 
         # The moves of the type, by the state each goes from: in the package's own order, so each has the same key everywhere.
         def moves = own.select(&:move)
@@ -103,6 +106,13 @@ module Brain
           def own = @commands.select { it.type == type }
           def named_command(name) = own.find { it.name == name }
           def marks?(command) = command.act == "revise" && command.fields.one? && type.fields[command.fields.sole].type == "boolean"
+
+          # Each page named offers a command that makes a reading of what that page is of, so one press has all the command asks.
+          def pages_of(declared)
+            declared = mapping(declared, [ "pages" ], known: PAGES)
+            refuse_at [ "pages" ] if declared.empty?
+            declared.keys.index_with { |page| named_command(one(declared, "pages", page, own.select { it.act == "generate" && type.snapshot.asking(page, nil) }.map(&:name))) }.freeze
+          end
 
           # What a screen may show of a record: its fields and what Brain works out, by name.
           def shown = type.fields.keys + type.computed.keys

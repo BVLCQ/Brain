@@ -157,6 +157,10 @@ pt-BR:
       decisions_30d: "Decisões em 30 dias"
   # The page of a package (P7-01f), drawn by the Core from what its files declare.
   extension_pages:
+    # The button of a package's command on a person's or a project's page of the Core's (Extension::PageActs).
+    page_acts:
+      ours_html: "Gerar %{label}"
+      theirs_html: "Gerar %{label}, da extensão %{extension}"
     declarative:
       page:
         local: "extensão local, não listada"

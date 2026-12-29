@@ -169,6 +169,7 @@ list: { record: sobra, texts: [dia, padeiro] }                              # s�
 - `beside`, `texts` e `detail.fields` aceitam campos e fórmulas. `texts` não repete o campo do título.
 - Os movimentos viram botões na página do registro, e no quadro o cartão também se arrasta.
 - A página é de um tipo. Os outros tipos existem para o agente e a CLI.
+- `pages: { person: gerar, project: gerar }` põe um comando `generate` da página também na página de uma pessoa (`person`) e na de um projeto (`project`) do Brain, já com quem ou o que ela mostra. Só vale quando o `snapshot` do tipo (abaixo) tem essa leitura. O botão, o lugar e a tecla são do Brain, e a palavra é a do tipo.
 
 ### A largura da página é uma só
 

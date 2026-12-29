@@ -130,6 +130,9 @@ Marcar feito or Reabrir `d`, Editar `e` and Estado `s`. A goal's page has Editar
 `g`, Fechar `f`, Remover `x`, and Novo projeto `p` on its Projetos tab. Its Exportar tab (P6-04) adds Exportar agora `r`, Trocar (the
 folder) `t`, Usar a pasta geral `b` and Desfazer `u`.
 
+What an extension offers on a person's page or for the chosen project (P7-02c; Gerar relatório, with `reports`) takes a letter of `t w y z h m`,
+in the order the extensions were turned on: none is another control's on either page. Past the sixth it is a Tab away. A package never names a key.
+
 The records' writes (P3-10) take Brain 2's TUI keys where it had them (Pessoas: `e` editar, `a` alias): a person's card
 has `e` (Editar), `a` (Apelidos) and `u` (Unificar com…; the owner's own card only `a`); Decisões has `n` (Nova decisão)
 and the open decision, while in force, `s` (Substituir); the win the address names has `e` (Editar). A gate's dialog that

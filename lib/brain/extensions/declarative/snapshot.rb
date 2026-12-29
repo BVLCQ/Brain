@@ -59,6 +59,12 @@ module Brain
         # The options a field is asked for with.
         def options_of(field) = readings.select { |_, reading| reading.asked.include?(field) }.keys
 
+        # What asks for a reading of one record, by the reading's name: the first option that is one. Nil when none is.
+        def asking(read, subject)
+          option, reading = readings.find { |_, reading| reading.name == read }
+          { by => option, reading.from => subject } if reading
+        end
+
         # The areas of the Core it reads, which the manifest says too (Package).
         def reads = readings.values.flat_map(&:reads).uniq
 

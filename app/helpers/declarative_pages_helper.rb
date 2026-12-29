@@ -50,6 +50,17 @@ module DeclarativePagesHelper
     end
   end
 
+  # The button of a package's command on a page of the Core's (Extension::PageActs), which leads to the record it makes. Nothing else there
+  # says whose it is, so a stranger's names its extension; both words are in the quotation marks that say they are not Brain's.
+  def page_act_button(act, style:)
+    type, registry = act.command.type, Brain::Extensions.registry
+    label, extension = [ type.label, registry.manifest(type.extension).title ].map { tag.bdi(registry.worded(type.extension, it)) }
+    words = t(registry.package(type.extension).official? ? "ours_html" : "theirs_html", scope: "extension_pages.page_acts", label:, extension:)
+
+    hotkey_button_to(act.command.path, key: act.key, params: act.params, form: { class: "contents" },
+      class: "btn h-auto max-w-full whitespace-normal wrap-anywhere #{style}", data: { command: "page-act" }) { tag.span(words) }
+  end
+
   # The day of a record on a timeline, with its year when it is not this one's.
   def package_day(date)
     date.year == Current.today.year ? timeline_day(date) : "#{timeline_day(date)}/#{date.year}"

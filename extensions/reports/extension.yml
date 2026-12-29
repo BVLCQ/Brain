@@ -13,4 +13,4 @@ declarative:
   records: [report]
   commands: [generate, comment, list, show]
   templates: [report]
-  screens: [timeline, detail, form]
+  screens: [timeline, detail, form, pages]

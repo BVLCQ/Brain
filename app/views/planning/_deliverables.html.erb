@@ -6,7 +6,7 @@
   action: safe_join([ (hotkey_link_to(t("forms.plan.add_deliverable.open"), new_project_deliverable_path(project.id), key: "n", class: "btn btn-primary btn-xs text-xs") if project),
     link_to(t("planning.deliverables.goal"), goal_path(goal.id), class: "btn btn-ghost btn-xs text-xs") ].compact) } do %>
   <% if project %>
-    <%= render "planning/project_actions", project: %>
+    <%= render "planning/project_actions", project:, offers: %>
   <% end %>
 
   <% if project.nil? %>

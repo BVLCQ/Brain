@@ -1,0 +1,30 @@
+{
+  "name": "p7-02c-relatorio-de-onde-ele-esta-movel",
+  "description": "The same two presses at a phone's width (390×844).",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset, then the extension on, as his press on Ligar does: bin/rails runner 'Current.set(presence: \"owner\") { Extension.turn_on(\"reports\") }'. Then start the server. Before a second capture, the same again.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/pessoas/caio-demo"},
+    {"wait_for": "[data-person-actions] [data-command=page-act]"},
+    {"expect_text": "Gerar relatório"},
+    {"screenshot": "p7-02c-movel-pessoa"},
+    {"click": "[data-person-actions] [data-command=page-act]"},
+    {"wait_for": "[data-record=REL-0001] [data-snapshot]"},
+    {"expect_text": "O que me deve"},
+    {"screenshot": "p7-02c-movel-relatorio-da-pessoa"},
+    {"goto": "/planejamento/PROJ-1"},
+    {"wait_for": "[data-project-actions=PROJ-1] [data-command=page-act]"},
+    {"screenshot": "p7-02c-movel-projeto"},
+    {"click": "[data-project-actions=PROJ-1] [data-command=page-act]"},
+    {"wait_for": "[data-record=REL-0002] [data-snapshot]"},
+    {"expect_text": "Entregáveis"},
+    {"screenshot": "p7-02c-movel-relatorio-do-projeto"}
+  ]
+}

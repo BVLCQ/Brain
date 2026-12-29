@@ -559,6 +559,8 @@ skills (`mcp/prompts/<skill>.md`), its screens (`screens.yml`), and the words of
   values and commands. A page opens with one of `board`, `timeline` and `list`, has the `detail`, and may have the `form`; `matrix` is refused by name until it is built (Q-54).
   - `board`: `record` (a type with states); `beside` (one value, beside the code), `texts` (up to 3, under the title), `chips` (up to 4 yes-or-no values or choices) and
     `order` (a date). `detail`: `fields` (all, unless it says) and `marks` (up to 3 `revise` commands of one yes-or-no field). `form`: `create` and `edit`, a command each.
+  - `pages` (P7-02c, [ADR-0030](../adr/0030-the-declarative-package.md) item 70), at most one command for each of two pages of the Core's: `person` and `project`. The command is a `generate` of the page's own type, whose
+    `snapshot` has a reading by that name. The Core draws one button there, fills in who or what the page shows, gives it its key and lands on the record. A package has nothing else on a page of the Core's, and nothing while it is off, gone or not loaded.
   - The Core draws them at `/<extension>` and `/<extension>/<code>`, with a nav item under Mais. A column for each state shows up to 50 cards (fewer with more than
     four states, or past 256 KB) and says how many are left, a link to the column whole (Q-56); the records in a state the package dropped are in a last column, "Outros estados", with no move.
   - Every word of the package or of a record is in quotation marks, escaped, and never an address, an id, a class or a selector: a column is known by its number. What Brain works out is said plainly.

@@ -33,7 +33,7 @@ class ExtensionsGuideTest < ActiveSupport::TestCase
   test "names every word of each closed list, so that nobody has to read Brain's code for one" do
     { "extension.yml" => Brain::Extensions::Manifest::CATEGORIES + Reader::Package::READS + Reader::Package::PARTS + Reader::Package::LATER,
       "records.yml" => Reader::Field::TYPES.keys + Reader::Field::TYPES.values.flatten + Reader::RecordType::KEYS - %w[ snapshot ] + Reader::Field::COLUMNS + Reader::Field::OF_FORM + Reader::Moves::GATES + Reader::Links::CORE.keys,
-      "commands.yml" => Reader::Command::ACTS.keys + Reader::Command::KEYS, "screens.yml" => Reader::Screens::KINDS + Reader::Screens::OPENINGS.values.flatten + %w[ fields marks create edit ],
+      "commands.yml" => Reader::Command::ACTS.keys + Reader::Command::KEYS, "screens.yml" => Reader::Screens::KINDS + Reader::Screens::OPENINGS.values.flatten + Reader::Screens::PAGES + %w[ fields marks create edit ],
       "Leituras do Brain: `snapshot`" => Reader::Snapshot::READINGS.keys + Reader::Snapshot::KEYS,
       "Templates: `templates/<nome>.liquid`" => Reader::Template::Grammar::TAGS.keys + Reader::Template::Filters.public_instance_methods(false).map(&:to_s) }.each do |part, words|
       assert_empty words.uniq.reject { section(part).match?(/(?<![a-z_])#{it}(?![a-z_])/) }, part
