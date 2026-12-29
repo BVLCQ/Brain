@@ -187,7 +187,7 @@ pt-BR:
         prune_note: "O Brain apaga só as cópias que ele mesmo fez, sempre as mais antigas. De um documento que falta ou mudou no Brain, ficam a cópia que o tem como ele entrou e a que tem a última versão dele."
       show:
         title: "Backup"
-        purpose: "As cópias do Brain, toda semana e quando você pede, numa pasta deste computador."
+        purpose: "As cópias do Brain, toda semana e quando você pede, na pasta que você escolher."
         weekdays: [ "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo" ]
         weekly_off: "O backup semanal está desligado. Fazer backup agora continua valendo."
         weekly_on: "Ligar em Portas"
