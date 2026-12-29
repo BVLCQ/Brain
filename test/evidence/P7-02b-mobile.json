@@ -1,0 +1,28 @@
+{
+  "name": "p7-02b-relatorios-movel",
+  "description": "The same page at a phone's width (390×844): the week's report with the agent's text, and the form of a period.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped: bin/rails demo:reset, then the extension on, as his press on Ligar does, and the week's text, as his agent writes it: bin/rails runner 'Current.set(presence: \"owner\") { Extension.turn_on(\"reports\") }; Current.set(presence: \"agent\", actor_name: \"claude-code\") { Narrative.write(kind: \"week\", prov: \"observado\", body: \"## O radar\\n- PROJ-1 anda; falta o orçamento da reforma, com o Caio-demo (TASK-0008)\\n- PROJ-2 espera o cardápio\\n\\n## Próximos 14 dias\\n- TASK-0011: pedir três orçamentos de exaustão\\n\\n## O foco\\n- Fechar o cardápio com a Marina-demo antes da reforma\") }'. Then start the server. Before a second capture, the same again.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/relatorios"},
+    {"wait_for": "[data-package-form]"},
+    {"click": "[data-package-form] button[type=submit]"},
+    {"wait_for": "[data-record=REL-0001] [data-snapshot-text]"},
+    {"expect_text": "Escrito por claude-code, um agente"},
+    {"expect_text": "Não foi calculado pelo Brain."},
+    {"expect_text": "Os números e as listas são do Brain"},
+    {"screenshot": "p7-02b-movel-semana-com-texto"},
+    {"goto": "/relatorios"},
+    {"wait_for": "[data-package-form]"},
+    {"select": "[data-field=tipo] select", "value": "periodo"},
+    {"wait_for": "[data-field=ate] input"},
+    {"screenshot": "p7-02b-movel-periodo"}
+  ]
+}
