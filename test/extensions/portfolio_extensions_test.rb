@@ -43,7 +43,7 @@ class PortfolioExtensionsTest < ActiveSupport::TestCase
   test "exports the opportunity record, its events, opportunities.update and the record-tab slot" do
     exports = @registry.manifest("opportunities").exports
 
-    assert_equal %w[ code title status kind area_slug process_code goal_code project_code deliverable_code problem suggestion gain hours_saved score impact confidence ease ice_suggested ], exports.dig("records", "opportunity")
+    assert_equal %w[ code title status kind area_slug process_code goal_code project_code deliverable_code problem suggestion gain hours_saved score impact confidence ease ice_suggested evidence ], exports.dig("records", "opportunity")
     assert_equal %w[ opportunity_added opportunity_revised opportunity_renamed opportunity_status_changed opportunity_scored
       opportunity_evidenced opportunity_promoted ], exports["events"]
     assert_equal [ "opportunities.update" ], exports["commands"]
