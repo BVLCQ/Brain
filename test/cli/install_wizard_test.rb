@@ -93,6 +93,7 @@ class InstallWizardTest < ActiveSupport::TestCase
       -> { @data.join("start-link/address").delete } => "registered no address" }.each do |breakage, message|
       breakage.call
       FileUtils.rm_f([ @dir.join("stopped"), @dir.join("pressed") ])
+      serve
       out, status = wizard("run")
       assert_not status.success?, message
       assert_includes out, message
@@ -218,7 +219,7 @@ class InstallWizardTest < ActiveSupport::TestCase
     # the service manager's stand-in, or by its pid, which is a process of its own here.
     def serve
       @page ||= %(<a href="#{ADDRESS}:">)
-      @pid ||= spawn("/bin/sleep", "60").tap { Process.detach(it) }
+      @pid = spawn("/bin/sleep", "60").tap { Process.detach(it) } unless @pid && alive?(@pid) # On Linux the last check killed it.
       @data.join("tmp/server.pid").write(@pid.to_s)
       @server ||= TCPServer.new("127.0.0.1", 0)
       @brain ||= Thread.new do
