@@ -429,9 +429,9 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
   commits. A first switch-on catches up on nothing. A memory provider's server gets what changed in memory meanwhile by the job
   of spec/05 §7 (#393).
 - **Removal** (`Extension#remove`) is an owner act (D-04; the owner in person or relayed) and is irreversible: the
-  extension is installed again from the catalog, and its records stayed. It is refused while installed extensions depend on it. `with_dependents: true` (the
+  extension is installed again from where it came, and its records stayed. It is refused while installed extensions depend on it. `with_dependents: true` (the
   "remover os dois" of the screen) removes them first. Each removal records `extension_removed` and deletes only the
-  installed row. Records stay, and offering their export (R14) is the Extensões screen's job.
+  installed row. Records stay, and offering their export (R14) is the Extensões screen's job (§9, Removing).
 
 ## 6. Hard rules
 
@@ -722,7 +722,7 @@ Official extensions ship in the release and update with it.
   the control that fixes it: Tentar de novo, Saúde or Atualização), the dialogs that show first what turning one on
   (pick A of `ext-cadeia`) or off (pick B of `ext-desligar`) does when it does more than switch that one, developer
   mode's switch (§8), **Ver a rede** on the card of an extension with hosts of its own (P7-03b: a dialog with the hosts, his typed yes and the key), **Instalar de uma pasta ou de um endereço Git** (P7-06b, below), **Atualizar** (P7-06c, below) and **Loja**.
-  Removal with an export (P7-06e) comes after.
+  **Remover…** (P7-06e, below) is on the card of each package he installed.
 - **Loja** (P7-06; the owner's pick A of `ext-loja`, "Cartões com capacidades"; `/configuracoes/extensoes/loja`): the catalog's extensions as the index was last read, and when; then
   the officials, which ship with Brain and are only turned on. Search and one category at a time. A card has the author's words in quotation
   marks, the author's login, the version and what it asks for, as the validator wrote it. An entry by the name of an official or a native extension is not shown. Opening the page asks nothing of the network: with nothing
@@ -768,6 +768,13 @@ Official extensions ship in the release and update with it.
   - **It is refused**, and the one he has goes on, when it would break an extension that depends on it, or needs one that is off while its own switch is on, loaded or not. The refusal names it.
   - **Records** of the version before are read as they were, and an update deletes none. Those of a type it has no more are kept, for reading alone, and no screen shows them.
   - A failure puts everything back; one cut by a kill is put back by the next start. The folder of the version before is deleted when it is as it was admitted, and set aside when it has something else in it. It has no Desfazer, and Atividade says why.
+- **Removing** (P7-06e; N-07, R14; [ADR-0030](../adr/0030-the-declarative-package.md) items 71 to 74) is his act, in person, on the page. One that ships with Brain has no **Remover…**: it is turned off. A native is a folder he takes away himself.
+  1. The dialog says what leaves, dependents first and by name; of each, how many records it keeps, by type, the hosts whose key is deleted, the skills that leave his agents' prompts (the copy in an agent's folder goes at the next Conectar), and what becomes of a folder that is not as it was installed. Then that the records stay, and that it has no Desfazer.
+     Whoever depends on it is counted loaded or not: of a package a start left out, the manifest alone is read. While there is one, the only button is the one that says how many leave (N-07). When one is a native, nothing is removed, and it says which.
+  2. **Exportar os registros antes** comes marked. Each that leaves with records is an export of its own, of the kind `records` ([`06`](06-doors.md) §4): all of them, of every type, state and version, in tables and whole, as JSON. It goes by the rows, so one that is off, broken or not loaded is exported the same, with the internal names, and says so.
+     The history of changes is not in it, and it says that. More than 20 MB is refused, and the dialog says so before the press; removing goes on being possible, since the records stay.
+  3. His press has back a fingerprint of all the dialog said. When any of it is another by then, an export fails, or a record changed while it was exported, nothing is removed, and the sentence says so. What was exported by then stays exported, and is named.
+  4. The rows and their events go in one transaction, and then the folders. A note written before the commit has the next start take away a folder that a crash, or the disk, left behind.
 
 ## 10. The agent kit
 

@@ -378,7 +378,7 @@ pt-BR:
         memory_setup_changed: "a chave do provedor anterior foi apagada; para voltar, a chave é informada de novo"
         memory_setup_mental_models_synced: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo"
         memory_setup_mental_models_refreshed: "a página escrita de novo substitui a anterior, e o que o LLM custou não volta"
-        extension_removed: "a linha instalada sai; a extensão se instala de novo pelo catálogo, e os registros dela ficaram"
+        extension_removed: "a linha instalada sai; a extensão se instala de novo de onde ela veio, e os registros dela ficaram"
         extension_reinstalled: "você já a tinha, e o que ela substituiu não funcionava; desfazer levaria junto o que você tinha configurado nela"
         extension_updated: "o Brain não guarda a versão de antes, e ela pode não entender o que a nova escreveu"
         area_added: "uma área nunca é removida: o apelido dela é o código que os outros guardam"

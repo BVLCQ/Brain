@@ -1,0 +1,49 @@
+<%# Removing an extension, over the list (P7-06e, Extension::Removal): what leaves with it, the records that stay, their export before, and what does not come
+    back. The button names how many leave, so the press that takes dependents too is on a button that says so. %>
+<%= render template: "configurations/extensions/index" %>
+
+<%= render layout: "application/dialog", locals: { id: "extension-removal", title: t("configurations.extensions.removals.new.title", title: @removal.title), back: settings_extensions_path, width: "sm:max-w-2xl" } do %>
+  <% if !@removal.possible? %>
+    <p class="text-sm" data-removal-refused>
+      <% if @removal.official? %><%= t("configurations.extensions.removals.new.ships") %>
+      <% elsif @removal.strangers.any? %><%= t("extensions.refusals.removal_native", title: @removal.title, others: @removal.strangers.map(&:title).to_sentence) %>
+      <% else %><%= t("extensions.refusals.removal_gone") %><% end %>
+    </p>
+    <%= render "application/dialog_actions", back: settings_extensions_path %>
+  <% else %>
+    <%= form_with url: settings_extension_removal_path(@removal.name), method: :post, class: "flex flex-col gap-3", data: { extension_removal: @removal.name } do %>
+      <%= hidden_field_tag :shown, @removal.shown, id: nil %>
+      <% if @removal.dependents.any? %>
+        <%= hidden_field_tag :with_dependents, "1", id: nil %>
+        <div role="note" class="alert alert-soft alert-warning text-sm" data-removal-dependents>
+          <span class="wrap-anywhere"><%= t("configurations.extensions.removals.new.dependents", title: @removal.title, others: @removal.dependents.map(&:title).to_sentence, count: @removal.dependents.size) %></span>
+        </div>
+      <% end %>
+
+      <ul class="flex flex-col gap-2">
+        <% @removal.leaving.each do |member| %>
+          <li class="flex flex-col gap-1 rounded-box border border-base-300 p-3 text-sm wrap-anywhere" data-removal-leaving="<%= member.name %>">
+            <p class="font-medium"><%= member.title %> <span class="text-xs font-normal text-muted">v<%= member.version %> · <%= member.on ? t("configurations.extensions.removals.new.on") : t("configurations.extensions.removals.new.off") %></span></p>
+            <% if member.types.any? %>
+              <p data-removal-records><%= t("configurations.extensions.removals.new.records", count: member.types.sum(&:count), types: member.types.map { t("configurations.extensions.removals.new.type", label: it.label, count: it.count) }.to_sentence) %></p>
+            <% else %>
+              <p data-removal-records><%= t("configurations.extensions.removals.new.no_records") %></p>
+            <% end %>
+            <% if member.keys.any? %><p data-removal-key><%= t("configurations.extensions.removals.new.key", hosts: member.keys.to_sentence) %></p><% end %>
+            <% if member.skills.any? %><p data-removal-skills><%= t("configurations.extensions.removals.new.skills", names: member.skills.map { "“#{it}”" }.to_sentence, count: member.skills.size) %></p><% end %>
+            <% if member.folder.in?(%w[ aside his ]) %><p data-removal-folder="<%= member.folder %>"><%= t(member.folder, scope: "configurations.extensions.removals.new.folder", path: Extension::Shelf.written(Extension::Shelf.kept)) %></p><% end %>
+          </li>
+        <% end %>
+      </ul>
+
+      <% if @removal.count.positive? %>
+        <p class="text-sm" data-removal-stays><%= t("configurations.extensions.removals.new.stays") %></p>
+        <%= render "configurations/extensions/removals/export", too_big: @too_big %>
+      <% end %>
+      <p class="text-sm" data-removal-irreversible><%= t("configurations.extensions.removals.new.irreversible") %></p>
+
+      <%= render "application/dialog_actions", back: settings_extensions_path, command: "extension-remove", data: { turbo_submits_with: t("configurations.extensions.removals.new.submitting") },
+        submit: case @removal.leaving.size when 1 then t("configurations.extensions.removals.new.submit") when 2 then t("configurations.extensions.removals.new.submit_two") else t("configurations.extensions.removals.new.submit_many", count: @removal.leaving.size) end %>
+    <% end %>
+  <% end %>
+<% end %>

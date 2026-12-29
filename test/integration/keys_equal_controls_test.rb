@@ -20,6 +20,7 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
     "configurations/extension_drafts/removals#new" => -> { new_settings_extension_draft_removal_path("pedidos_demo") },
     "configurations/extensions/activations#new" => -> { new_settings_extension_activation_path("slack") },
     "configurations/extensions/deactivations#new" => -> { new_settings_extension_deactivation_path("processes") },
+    "configurations/extensions/removals#new" => -> { new_settings_extension_removal_path(Extension.create!(name: "fornadas_demo", version: "1.0.0", kind: "declarative", source: "folder").name) },
     "configurations/source_entries#edit" => -> { edit_settings_source_entry_path(acting_as(:owner) { slack_source }) }
   }.freeze
 

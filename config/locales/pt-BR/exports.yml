@@ -8,6 +8,8 @@ pt-BR:
       exported_on_kept: "Exportado em %{date}."
       sources: "Fontes"
       unnamed: "um registro interno"
+      whole: "Os registros inteiros"
+      whole_about: "Os mesmos registros, campo por campo, como o Brain os guarda, em JSON. O que não se vê num texto aparece aqui pelo código dele."
     page:
       theme: "Trocar tema"
       sections: "Seções"
@@ -42,6 +44,7 @@ pt-BR:
       no_wins: "Nenhuma conquista registrada."
     kinds:
       goal: "Objetivo"
+      records: "Registros da extensão"
     create:
       done: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação."
       replaced: "%{code}: %{kind} em Markdown e em página HTML, na pasta de exportação, no lugar de %{previous}. A versão anterior ficou guardada em “.previous”, na mesma pasta, e o Desfazer a traz de volta. Essas versões se somam: apague as que não quiser mais."
@@ -152,6 +155,9 @@ pt-BR:
       subject_missing: "%{kind} precisa de qual registro exportar (ex.: GOAL-1). Nada foi gravado."
       subject_unknown: "Não consta %{subject}. Nada foi gravado."
       subject_unneeded: "%{kind} não é de um registro só: exporte sem dizer qual. Nada foi gravado."
+      records_in_person: "Os registros inteiros de uma extensão só o dono exporta, na página do Brain. Nada foi gravado."
+      records_stay: "Os registros de uma extensão ficam na pasta de exportação deste computador, e não vão ao Drive. Nada foi gravado."
+      records_too_big: "Os registros de %{title} passam de %{limit} MB, mais do que o Brain põe em um arquivo. Nada foi gravado."
       no_destination: "Escolha pelo menos um destino. Nada foi gravado."
       build_failed: "A exportação de %{kind} falhou ao ser montada; nada foi gravado."
       busy: "Outra exportação está em andamento. Nada mudou: tente de novo em um instante."
@@ -198,6 +204,7 @@ pt-BR:
       export_exported:
         kind:
           goal: "exportou %{subject}"
+          records: "exportou os registros da extensão %{subject}"
       export_refreshed:
         kind:
           goal: "atualizou a exportação de %{subject}"

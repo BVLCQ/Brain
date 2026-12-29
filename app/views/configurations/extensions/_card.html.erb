@@ -64,6 +64,11 @@
     <%= render "configurations/extensions/update", name: card.name, title: card.title, newer: card.newer, place: card.place if card.newer || card.place %>
     <% if @offer_refused_card == card.name %><p role="alert" tabindex="-1" autofocus class="text-xs wrap-anywhere" data-update-refusal><%= @offer_refusal %></p><% end %>
 
+    <% if card.removable %>
+      <%= link_to t("configurations.extensions.card.remove"), new_settings_extension_removal_path(card.name), class: "btn btn-xs btn-ghost self-start", data: { command: "extension-remove-open" },
+        aria: { label: t("configurations.extensions.card.remove_of", title: card.title) } %>
+    <% end %>
+
     <% if card.waiting.positive? %>
       <p class="text-xs" data-extension-waiting="<%= card.waiting %>">
         <%= link_to t("configurations.extensions.card.waiting", count: card.waiting), reviews_path, class: "link" %>

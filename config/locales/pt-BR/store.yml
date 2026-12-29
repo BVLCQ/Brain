@@ -12,7 +12,28 @@ pt-BR:
           folder: "instalou %{record} de uma pasta deste computador, como local, não listada"
           git: "instalou %{record} de um endereço Git, como local, não listada"
   extensions:
+    # What an export of an extension's records says (Extension::Records), to whoever has no Brain, and what a toast says of it.
+    records:
+      title: "Registros da extensão %{title}"
+      intro: "Todos os registros guardados pela extensão %{name}, como estavam na exportação, com os campos que só uma versão mais antiga dela tinha. O histórico de mudanças de cada um não está aqui: ele fica no Brain."
+      intro_unloaded: "Todos os registros guardados pela extensão %{name}, como estavam na exportação. Ela não estava carregada no Brain, então os campos, os tipos e os estados aparecem com os nomes internos dela. O histórico de mudanças de cada registro não está aqui: ele fica no Brain."
+      in_whole: "está em “Os registros inteiros”"
+      columns:
+        code: "Código"
+        state: "Estado"
+        created: "Registrado em"
+        changed: "Mudado em"
+        reading: "Leitura do Brain"
+        older: "%{field} (de uma versão mais antiga)"
+      exported: "Registros exportados na pasta de exportação, em página HTML e em Markdown: %{files}."
+      few: "%{first} e mais %{count}"
     refusals:
+      records_not_exported: "Os registros não foram exportados, e por isso nada mudou na extensão. %{why}"
+      removal_gone: "Esta extensão não está mais instalada."
+      removal_ships: "%{title} não se remove por aqui: só dá para desligar."
+      removal_moved: "Nada foi removido: algo mudou nesta extensão, nos registros dela ou em quem depende dela depois que você abriu a tela. Leia de novo o que sai agora."
+      removal_records: "Nada foi removido: os registros mudaram enquanto eram exportados, e os arquivos não têm a última mudança. Tente de novo."
+      removal_native: "%{title} não pode ser removida: %{others} precisa dela, e é uma extensão nativa sua, que o Brain não remove. Tire a pasta dela de lá e reinicie o Brain antes."
       install_owner: "Só o dono, na página do Brain, lê o catálogo na hora ou instala uma extensão."
       install_unread: "Nada foi instalado: o Brain não conseguiu ler o catálogo agora, e sem a lista das retiradas ele não instala. Tente de novo daqui a pouco."
       install_removed: "Nada foi instalado. %{words}"
@@ -274,6 +295,49 @@ pt-BR:
         submit: "Atualizar"
         submitting: "Atualizando…"
     extensions:
+      card:
+        remove: "Remover…"
+        remove_of: "Remover “%{title}”…"
+      removals:
+        new:
+          title: "Remover %{title}?"
+          ships: "Ela vem com o Brain: dá para desligar, e não para remover."
+          dependents:
+            one: "%{others} precisa de %{title}. Não dá para remover só ela: as duas saem juntas."
+            other: "%{others} precisam de %{title}. Não dá para remover só ela: todas saem juntas."
+          "on": "ligada"
+          "off": "desligada"
+          records:
+            one: "Guarda 1 registro: %{types}."
+            other: "Guarda %{count} registros: %{types}."
+          type: "“%{label}”, %{count}"
+          no_records: "Não guarda nenhum registro."
+          key: "A chave que você deu para %{hosts} é apagada, e o Brain não a mostra de novo."
+          skills:
+            one: "A skill %{names} deixa de ir aos seus agentes na hora. A cópia dela na pasta de um agente sai quando você apertar Conectar em Agentes."
+            other: "As skills %{names} deixam de ir aos seus agentes na hora. As cópias delas na pasta de um agente saem quando você apertar Conectar em Agentes."
+          folder:
+            aside: "A pasta dela não está como foi instalada. O Brain não a apaga: guarda-a em %{path}."
+            his: "A pasta dela foi você quem pôs lá, e o Brain não mexe nela. Enquanto a pasta estiver lá, ela continua na lista, desligada."
+          stays: "Os registros não são apagados, mas nenhuma tela os mostra sem a extensão. Ela volta a encontrá-los se você a instalar de novo do mesmo lugar."
+          irreversible: "Remover não tem Desfazer: a extensão não fica guardada aqui. Para tê-la de novo, instale-a outra vez de onde ela veio. Ela volta sem a chave e sem o que você tinha aceitado."
+          submit: "Remover"
+          submit_two: "Remover as duas"
+          submit_many: "Remover as %{count}"
+          submitting: "Removendo…"
+        export:
+          label: "Exportar os registros antes, em página HTML e em Markdown"
+          about: "Vão para a pasta de exportação deste computador, e abrem sem o Brain. Se já havia uma exportação deles, esta fica no lugar, e a anterior fica guardada. Se a exportação falhar, nada é removido."
+          too_big: "Não dá para exportar antes: os registros de %{titles} passam de %{limit} MB, mais do que o Brain põe em um arquivo. Eles continuam guardados no Brain."
+        create:
+          done:
+            one: "%{titles} removida."
+            other: "%{titles} removidas."
+          kept:
+            one: "O registro dela ficou guardado no Brain."
+            other: "Os %{count} registros ficaram guardados no Brain."
+          aside: "Uma pasta não estava mais como foi instalada: o Brain a guardou, e não a apaga: %{paths}."
+          left: "A pasta de %{titles} não saiu agora. O Brain tenta de novo quando iniciar."
       update:
         newer: "Atualizar para v%{version}"
         newer_of: "Atualizar “%{title}” para v%{version}"

@@ -216,7 +216,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           -> { settings_extension_offer_path(offer_waits(title: hostile("offer.title"), summary: hostile("offer.summary"), records: [ hostile("offer.records") ], asks: %w[ reads hosts routines skills requires ].index_with { [ hostile("offer.#{it}") ] })) },
           -> { another_version_listed && settings_extensions_path }, -> { settings_extension_offer_path(another_version_waits) },
           -> { a_draft_waits && settings_extension_request_path(rascunho: "broas_demo") }, new_settings_extension_draft_removal_path("broas_demo"),
-          new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
+          new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), new_settings_extension_removal_path("pedidos_demo"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
           -> { a_plan_for_his_calendar && "/foco" },

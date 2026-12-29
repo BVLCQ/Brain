@@ -10,9 +10,9 @@ class Extension::InstalledList
   # own hosts stands (`allowed`, `changed` or `asked`), or nil with none, or before it was ever turned on. `origin` is where a package came
   # from, `catalog` or `local`, and nil for an official.
   # `newer` is the version the catalog had at the last reading, when it is newer than his; `place` where one of his own came from, `folder` or `git`,
-  # which is read again only when he asks.
+  # which is read again only when he asks. `removable` is whether it has a row to remove and did not ship with Brain (Extension::Removal).
   Card = Data.define(:name, :title, :summary, :category, :kind, :on, :turned_off_with, :requires, :enhances, :dependents,
-    :doors, :errors, :doubts, :waiting, :immediate, :skills, :network, :origin, :newer, :place) do
+    :doors, :errors, :doubts, :waiting, :immediate, :skills, :network, :origin, :newer, :place, :removable) do
     def official?
       kind == "official"
     end
@@ -67,7 +67,7 @@ class Extension::InstalledList
         doors: doors.select { it.extension == name }, errors: errors_of(name, manifest, row), doubts: doubts_of(name), waiting: waiting[name].to_i,
         immediate: @on.include?(name) ? Extension::Deactivation.new(name, queue:).immediate? : Extension::Activation.new(name).immediate?,
         skills: (Extension::Permissions.new([ manifest ]).skills if manifest), network: row&.network_state, origin: (row&.source == "catalog" ? "catalog" : "local" if kind_of(name, row) == "declarative"),
-        newer: (row&.newer_listed if again.exclude?(name)), place: (row.place["from"] if row&.his_place?))
+        newer: (row&.newer_listed if again.exclude?(name)), place: (row.place["from"] if row&.his_place?), removable: row&.kind == "declarative")
     end
 
     def title_of(name)

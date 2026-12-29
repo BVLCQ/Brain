@@ -5,6 +5,7 @@
 module Extension::Shelf
   Declarative = Brain::Extensions::Declarative
   LOCK = "extensions_shelf"
+  LEAVING = "extension-leaving-"
   # A folder that is set aside: whose it was, and when.
   STAMP = "%Y%m%d-%H%M%S%L"
   ASIDE = /\A(.+)-(\d{8}-\d{9})-\h{4}\z/
@@ -31,6 +32,19 @@ module Extension::Shelf
     def digest_at(folder)
       Declarative::Package.digest_of(Declarative::Files.read(folder))
     rescue Brain::Extensions::Refused
+      nil
+    end
+
+    # What the package that is there says it needs, loaded or not and whatever else is in its folder; nil when that cannot be read. Nothing runs by
+    # it: it only says who depends on whom.
+    def manifest_of(name)
+      file = root&.join(name, Declarative::Package::MANIFEST)
+      return unless file && [ file.dirname, file ].none?(&:symlink?) && file.file? && file.size <= Declarative::Files::MAX_FILE_BYTES
+
+      text = file.binread.force_encoding(Encoding::UTF_8)
+      document = Declarative::StrictYaml.load(text, file: Declarative::Package::MANIFEST) if text.valid_encoding?
+      Brain::Extensions::Manifest.parse(document.slice("name", "version", "requires_brain", "title", "requires")) if document.is_a?(Hash) && document["name"] == name
+    rescue Brain::Extensions::Refused, SystemCallError
       nil
     end
 
@@ -88,7 +102,8 @@ module Extension::Shelf
     end
 
     # A removed package's folder leaves its place whole, once whoever is installing has ended, and is deleted when it is what was admitted
-    # (`digest`), loaded or not. It is looked at once it is out, so nothing put in it meanwhile goes with it. One that does not go stays listed, off.
+    # (`digest`), loaded or not. It is looked at once it is out, so nothing put in it meanwhile goes with it. One that does not go stays listed, off, and
+    # the next start tries again.
     def take_away(name, digest)
       Brain::NativeExtensions.exclusively(LOCK, wait: true) do
         next if Extension.exists?(name:)
@@ -101,8 +116,24 @@ module Extension::Shelf
         aside = set_aside(name)
         FileUtils.rm_rf(aside) if digest_at(aside) == digest
       end
+      FileUtils.rm_f(note_of(name).path)
     rescue SystemCallError => error
       Rails.error.report(error, handled: true, context: { extension: name })
+    end
+
+    # Written before a removal commits, so one cut right after it is ended by the next start and does not leave a folder with no row, which no button removes.
+    def note_leaving(name, digest) = note_of(name).write("name" => name, "digest" => digest)
+
+    # A note of one whose row is there is of a removal that did not happen: `take_away` leaves that one alone.
+    def finish_leaving
+      return unless root && ENV["BRAIN_CORE_ONLY"] != "1" && (notes = Update.directory.glob("#{LEAVING}*.json")).any? && Extension.table_exists?
+
+      notes.each do |path|
+        name, digest = Update::State.new(path).read.values_at("name", "digest")
+        name ? take_away(name, digest) : FileUtils.rm_f(path)
+      end
+    rescue StandardError => error
+      Rails.error.report(error, handled: true)
     end
 
     # Out of its place, whole, by a name with the time in it. Answers where.
@@ -168,6 +199,7 @@ module Extension::Shelf
       # On the same disk as the packages, and no folder of theirs, which a start reads.
       def arriving = root.dirname.join("#{root.basename}-arriving")
       def state = Update::State.new(Update.directory.join("extensions-restart.json"))
+      def note_of(name) = Update::State.new(Update.directory.join("#{LEAVING}#{name}.json"))
       def asked = Array(state.read["asked"])
       def sweep = (FileUtils.rm_rf(arriving) unless arriving.symlink?)
   end

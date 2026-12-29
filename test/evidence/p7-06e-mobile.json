@@ -1,0 +1,29 @@
+{
+  "name": "P7-06e-mobile",
+  "description": "Removing an extension on Instaladas: Remover… on the card of one that came from a folder; the dialog that names the one that depends on it, how many records stay, their export marked, and that there is no Desfazer; the list without the two and the notice that names the file; and the address of one that ships with Brain, which says it is only turned off.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset, then bin/rails runner test/evidence/P7-06e-seed.rb. It writes two packages of the bakery in /tmp/forno-demo, installs them from there and turns them on, and keeps two records in one. Then start the server. The scenario removes both, so run both again before the other one. No Git address and no catalog is read.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes#extension-vitrine_demo"},
+    {"wait_for": "article[data-extension=vitrine_demo] [data-command=extension-remove-open]"},
+    {"screenshot": "p7-06e-celular-cartao"},
+    {"click": "article[data-extension=vitrine_demo] [data-command=extension-remove-open]"},
+    {"wait_for": "dialog#extension-removal[open]"},
+    {"expect_text": "Não dá para remover só ela"},
+    {"expect_text": "Guarda 2 registros"},
+    {"expect_text": "Remover não tem Desfazer"},
+    {"screenshot": "p7-06e-celular-dialogo"},
+    {"click": "dialog#extension-removal [data-command=extension-remove]"},
+    {"wait_for": "#toasts:has-text('brain-records-vitrine_demo.html')"},
+    {"screenshot": "p7-06e-celular-removida"},
+    {"goto": "/configuracoes/extensoes/processes/remover/confirmar"},
+    {"wait_for": "[data-removal-refused]"},
+    {"screenshot": "p7-06e-celular-oficial"}
+  ]
+}

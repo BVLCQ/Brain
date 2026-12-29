@@ -21,7 +21,7 @@ class Export::Markdown
 
   def to_s
     [ heading(1, @document.title), @document.dated(@exported_on),
-      (lines(@document.intro) if @document.intro), *@document.sections.flat_map { section(it) }, *sources ].compact_blank.join("\n\n") << "\n"
+      (lines(@document.intro) if @document.intro), *@document.sections.flat_map { section(it) }, *sources, *whole ].compact_blank.join("\n\n") << "\n"
   end
 
   private
@@ -47,6 +47,11 @@ class Export::Markdown
       end
     end
 
+    # As it is: a line of JSON never begins with the three marks that would end the block, and what does not show is an escape in it already.
+    def whole
+      [ heading(2, I18n.t("exports.document.whole")), I18n.t("exports.document.whole_about"), "```json\n#{@document.whole}\n```" ] if @document.whole
+    end
+
     # A line he broke stays broken: two spaces at its end are Markdown's line break.
     def lines(text)
       text.split(/\n{2,}/).map { |paragraph| paragraph.lines(chomp: true).map { escape(it) }.join("  \n") }.join("\n\n")
@@ -56,8 +61,9 @@ class Export::Markdown
       items.map { "- #{escape(it)}" }.join("\n")
     end
 
+    # A cell of several lines is one line of the table still.
     def row(cells, escaped: false)
-      "| #{(escaped ? cells : cells.map { escape(it) }).join(" | ")} |"
+      "| #{(escaped ? cells : cells.map { escape(it).gsub("\n", "<br>") }).join(" | ")} |"
     end
 
     def escape(text)

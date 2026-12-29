@@ -398,6 +398,17 @@ StandardError` does not catch.
     - A `create` is not offered: it would open a form with a field filled in, and no extension asks for one yet (the evidence rule).
     - *Fallback:* the button for every extension with such a reading, whether it names the page or not; or none, and the report asked for on `/relatorios` alone.
 
+71. **The export of an extension's records is one of J-03's, and has all of them twice** (P7-06e; J-03, R14). J-03 says what an export is: Markdown and a rich page, in his folder, the one before kept. The pick draws "JSONL"; the ruling wins, as in ADR-0029 item 2. A table for each type is for reading. The records whole, as JSON, are in the same two files, for a table
+    folds what a program would need: a field only an older version had, a nested reading. It is built from the rows; the package only lends its words. What nobody sees in a text (a direction mark, U+2028, U+0085) leaves the table and is written as its escape in the JSON, so nothing is lost in silence. A formula is plain text in both. It is made in memory, so past 20 MB it refuses.
+    It is his in person, and never goes to Drive: it carries what commands keep from agents (Brain's own readings), and a package's skill could otherwise have an agent take the whole set out.
+    - *Fallback:* a third file, `.jsonl`, beside the two.
+72. **A removal has no Desfazer, and says so before** (P7-06e; ADR-0003, D-04). What leaves is a stranger's files and his key. Brain keeps neither, and a row brought back without them would be an extension that is listed and is not there. The way back is an install from where it came, which finds the records again. The export is a choice before it and not a condition: the records stay either way (R14).
+    - *Fallback:* the folder is set aside for a day, and Desfazer puts it back, off and with no key.
+73. **Dependents leave by the press that names them, and are counted by their manifests** (P7-06e; N-07). The resolver knows what is loaded. One that a start left out, over a stray file, still needs what it needs; so its manifest is read, for its name and its needs alone. The dialog has one button and not two, as the pick has it: the other would only be refused. A native that depends on it stops the removal, since Brain never takes a native's folder.
+    - *Fallback:* the dependents go off, and stay.
+74. **What was shown is what leaves, and a crash leaves nothing without a button** (P7-06e). The export is outside any transaction, and takes time; so the fingerprint and the records' state are looked at again inside the transaction that removes. The folder goes after the commit, and a process that died between them would leave a folder with no row, listed and off, that no Remover… reaches. A note
+    (`extension-leaving-<name>.json`, with the digest) is written before the commit and deleted after the folder. A start reads it before the packages, and touches nothing when the row is there.
+    - *Fallback:* Saúde lists the folder, with a control that deletes it.
 
 ## Consequences
 

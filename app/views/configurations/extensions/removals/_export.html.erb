@@ -1,0 +1,13 @@
+<%# The export of an extension's records, offered before one is removed (R14, P7-06e), inside its form: marked, and his to take the mark off.
+    `too_big` has the titles of those no export takes. %>
+<% if too_big.present? %>
+  <p class="text-sm" data-records-export="too-big"><%= t("configurations.extensions.removals.export.too_big", titles: too_big.to_sentence, limit: Extension::Records::MAX_BYTES / 1.megabyte) %></p>
+<% else %>
+  <div class="flex flex-col gap-1 rounded-box border border-base-300 p-3 text-sm" data-records-export="offered">
+    <label class="flex items-start gap-2 font-medium">
+      <%= check_box_tag :export_records, "1", true, id: "export-records", class: "checkbox checkbox-sm", aria: { describedby: "export-records-about" } %>
+      <span class="min-w-0 flex-1"><%= t("configurations.extensions.removals.export.label") %></span>
+    </label>
+    <p id="export-records-about" class="text-xs text-muted"><%= t("configurations.extensions.removals.export.about") %></p>
+  </div>
+<% end %>

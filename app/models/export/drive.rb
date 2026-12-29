@@ -119,7 +119,7 @@ class Export::Drive
   # made from now is compared with what the export was made from.
   def changed?
     kind = Export::Kind.on.find { it.key == @export.kind } or return
-    return @export.basis && kind.basis(@export.subject_code) != @export.basis unless kind.coded?
+    return @export.basis && kind.basis(@export.subject_code) != @export.basis if @export.basis || !kind.coded?
 
     now = kind.markdown(@export.subject_code, on: @export.exported_on)
     now && Digest::SHA256.hexdigest(now) != @export.text_digest

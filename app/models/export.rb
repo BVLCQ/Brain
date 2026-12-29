@@ -51,6 +51,7 @@ class Export < ApplicationRecord
       Autonomy::Policy.authorize("owner_act", action: "export_exported")
 
       kind = Kind.find(kind)
+      kind.refuse_others(drive)
       code = kind.subject_code(subject)
       raise Refused.new(:no_destination) if local == false
 

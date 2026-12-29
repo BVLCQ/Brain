@@ -102,6 +102,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "settings_extension_activation" => { extension_name: "processes" },
     "new_settings_extension_deactivation" => { extension_name: "processes" },
     "settings_extension_deactivation" => { extension_name: "processes" },
+    "new_settings_extension_removal" => { extension_name: "processes" },
+    "settings_extension_removal" => { extension_name: "processes" },
     # One that is not loaded and left its key: its page is there, to take the key back.
     "settings_extension_network" => -> { network_sample }, "settings_extension_credential" => -> { network_sample },
     "settings_native_extension" => { name: "forno_painel" },

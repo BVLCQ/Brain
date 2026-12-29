@@ -17,6 +17,7 @@ end
 # routines the packages brought.
 Rails.application.config.after_initialize do
   Extension::Shelf.mend
+  Extension::Shelf.finish_leaving
   Brain::NativeExtensions.tell_refused
   Brain::Extensions::Declarative.register(Brain::Extensions.registry)
   AutoSync.define

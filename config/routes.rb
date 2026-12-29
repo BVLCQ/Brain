@@ -233,6 +233,8 @@ Rails.application.routes.draw do
         resource :installation, only: %i[ new create ], path: "instalar", path_names: { new: "confirmar" }
         resource :activation, only: %i[ new create ], path: "ligar", path_names: { new: "confirmar" }
         resource :deactivation, only: %i[ new create ], path: "desligar", path_names: { new: "confirmar" }
+        # Removing one that did not ship with Brain, with the export of its records before (P7-06e).
+        resource :removal, only: %i[ new create ], path: "remover", path_names: { new: "confirmar" }
         # Its own hosts, his typed yes to them, and its key (R4, R8).
         resource :network, only: %i[ show create destroy ], path: "rede"
         resource :credential, only: %i[ update destroy ], path: "chave"

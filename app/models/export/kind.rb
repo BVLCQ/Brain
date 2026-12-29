@@ -1,13 +1,16 @@
 # A kind of export (spec/06 §4; ADR-0029 item 1), by the name a command gives it: the Core's own, or one an extension that is
 # on registered (`export_kind`). It answers the two files its export writes, whole, or refuses before anything is written.
 class Export::Kind < Data.define(:key, :label, :extension, :build)
+  # All an extension's records, by its name (P7-06e): his alone, on this computer alone (`refuse_others`).
+  RECORDS = "records"
   # The Core's kinds, each of one record: its label, and its document from the record's code.
-  CORE = { "goal" => [ "exports.kinds.goal", ->(code) { Goal.find_by_code!(code).export_document } ] }.freeze
+  CORE = { "goal" => [ "exports.kinds.goal", ->(code) { Goal.find_by_code!(code).export_document } ],
+    RECORDS => [ "exports.kinds.records", ->(name) { Extension::Records.new(name).document } ] }.freeze
 
   class << self
     def find(name)
       known.find { it.key == name }&.tap(&:refuse_when_off) ||
-        raise(Export::Refused.new(:kind_unknown, field: "kind", kind: name.first(40), kinds: on.map(&:key).to_sentence))
+        raise(Export::Refused.new(:kind_unknown, field: "kind", kind: name.first(40), kinds: (on.map(&:key) - [ RECORDS ]).to_sentence))
     end
 
     # Every kind there is, those of an extension that is off included.
@@ -30,7 +33,7 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     elsif subject.blank?
       raise Export::Refused.new(:subject_missing, field: "subject", kind: quoted)
     else
-      (one? ? build.code_of(subject) : Goal.find_by(code: Codes.parse(subject))&.code) || raise(Export::Refused.new(:subject_unknown, field: "subject", subject: subject.first(40)))
+      (one? ? build.code_of(subject) : core_code(subject)) || raise(Export::Refused.new(:subject_unknown, field: "subject", subject: subject.first(40)))
     end
   end
 
@@ -52,9 +55,13 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     raise Export::Refused.new(:build_failed, field: "kind", kind: quoted)
   end
 
-  # The digest of what its document is made from now, for a kind made of a package's template; nil for one Brain's or an
-  # extension's code builds.
-  def basis(code) = (Brain::Extensions.acting_as(extension) { build.basis(code) } unless coded?)
+  # The digest of what its document is made from now, for a kind made of a package's template and for an extension's records; nil for any other
+  # one Brain's or an extension's code builds.
+  def basis(code)
+    if key == RECORDS then Extension::Records.new(code).basis
+    elsif !coded? then Brain::Extensions.acting_as(extension) { build.basis(code) }
+    end
+  end
 
   # Whether code Brain trusts builds it, and not a template a stranger wrote.
   def coded? = extension.nil? || build.is_a?(String)
@@ -75,7 +82,17 @@ class Export::Kind < Data.define(:key, :label, :extension, :build)
     raise Export::Refused.new(:extension_off, field: "kind", extension:, kind: quoted) unless on?
   end
 
+  # An extension's records leave whole, with what no command shows an agent. So only he takes them out, on the page, and never to Drive.
+  def refuse_others(drive)
+    return unless key == RECORDS
+
+    raise Brain::Error::ForbiddenPresence, I18n.t("exports.refusals.records_in_person") unless Current.voice == "owner" && Current.via == "ui"
+    raise Export::Refused.new(:records_stay, field: "drive") if drive.present?
+  end
+
   private
+    def core_code(subject) = key == RECORDS ? (subject if Extension::Records.new(subject).any?) : Goal.find_by(code: Codes.parse(subject))&.code
+
     # An extension's builder runs as the extension.
     def made(code) = extension ? Brain::Extensions.acting_as(extension) { build.is_a?(String) ? build.constantize.call : build.call(code) } : build.(code)
 end
