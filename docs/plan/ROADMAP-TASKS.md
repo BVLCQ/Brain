@@ -186,15 +186,16 @@ How to change it:
 | P6-06d | 6 | One-pagers, part d: the Resumo in sync, and the question when the two disagree | UI | Sim — drive-pastas B | P6-06c | J-05 |
 | P6-06e | 6 | One-pagers, part e: Fontes, the copies of the documents ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06d | J-05 |
 | P6-06f | 6 | Opportunity folders, part f: closing, "Agora não" and what waits in Revisão ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06e | J-05, J-08 |
-| P6-06g | 6 | One-pagers, part g: Evolução da solução, the links between one-pagers, and `upgrade`, which waits for the owner's answer to Q-126 ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06d | J-05 |
+| P6-06g | 6 | One-pagers, part g: Evolução da solução and the way from one one-pager to another ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06d | J-05 |
 | P6-06h | 6 | One-pagers, part h: the suggestions in the Detalhamento, in the Docs API's suggest mode ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06e | J-05 |
 | P6-06i | 6 | Opportunity folders, part i: the rename after a title change ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06f | J-05, J-08 |
 | P6-06j | 6 | One-pagers, part j: "deixar como está" for a line of the Resumo that is his ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06i | J-05 |
+| P6-06k | 6 | One-pagers, part k: `upgrade`, the rows a one-pager made before does not have, on Q-126's default ([checklist](checklists/P6-06.md)) | UI | Sim — drive-pastas B | P6-06g | J-05 |
 | ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
 | P6-08 | 6 | Portas and Privacidade, with the editor of the export defaults (the default local folder) ([checklist](checklists/P6-08.md)) | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02a P6-02b P6-02c P6-02d P6-02e P6-02f P6-03a P6-03b P6-03c P6-03d P6-03e P6-04 P6-05a P6-05b P6-05c P6-05d P6-06a P6-06b P6-06c P6-06d P6-06e P6-06f P6-06i | H-06, J-07 |
 | P6-08b | 6 | Portas, part b: each door's own register of runs ([checklist](checklists/P6-08.md)) | UI | Sim — cfg-portas D | P6-08 | H-06, D-07 |
 | P6-08c | 6 | Portas, part c: the end of the Core's `exports` switch ([checklist](checklists/P6-08.md)) | UI | Sim — cfg-portas D | P6-08b | H-06, D-07 |
-| P6-09 | 6 | Report | docs | — | P6-06g P6-06h P6-06i P6-06j P6-08 P6-08b P6-08c | — |
+| P6-09 | 6 | Report | docs | — | P6-06g P6-06h P6-06i P6-06j P6-06k P6-08 P6-08b P6-08c | — |
 | P7-01a | 7 | Declarative runtime, part a: the `extension_records` table, alone (one table for every declarative extension: the extension's name, the record type, the code, the schema version, the JSON document, the state; nothing uses it before part c, beyond the restore's count) ([checklist](checklists/P7-01.md); parts b to g are the rows P7-01b to P7-01g) | migration | — | P4-12 | N-03, R1, R14 |
 | P7-01b | 7 | Declarative runtime, part b: the package — read once and judged (no code, no link, strict YAML, no name of Brain's), loaded beside the officials, a broken one left out with its reason, and its skills, each an MCP prompt and an installable skill (F-07) that Conectar writes; ADR-0030 | code | — | P7-01a | N-03, F-07, R1, R10, R13 |
 | P7-01c | 7 | Declarative runtime, part c: the record — `records.yml` and its schema (fields, links by code, `schema_version`), `ExtensionRecord` (codes, events, undo of a create), the package's own texts, `commands.yml`, the restore's count | code | — | P7-01b | N-03, R1, R5, R10, R13 |

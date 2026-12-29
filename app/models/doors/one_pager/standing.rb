@@ -5,10 +5,10 @@ class Doors::OnePager::Standing
   # `known_at` when one last saw a Doc, or created one.
   attr_reader :state, :id, :detail, :seen_at, :known_at
 
-  # What Brain wrote in a Doc: the payload it came from, the text it left in each line of the Resumo, by its key, the ones it was sent to put there since
+  # What Brain wrote in a Doc: when, the payload it came from, the text it left in each line of the Resumo, by its key, the ones it was sent to put there since
   # and no look read, and the lines that are his now, with why (Doors::OnePager::APART).
   # `since` has, of each line that is his, the look that first found it so; `was`, of each that is Brain's again, what he was asked of it when it came back.
-  Written = Struct.new(:doc, :content, :lines, :sent, :apart, :since, :was, keyword_init: true) do
+  Written = Struct.new(:doc, :at, :content, :lines, :sent, :apart, :since, :was, keyword_init: true) do
     def text
       title, head, body, detail = content.values_at(*Doors::OnePager::CONTENT)
       head, body = [ head, body ].map { |table| table.map { |key, label, _| [ key, label, lines[key] ] } }
@@ -75,6 +75,8 @@ class Doors::OnePager::Standing
   end
   # The lines of the Resumo Brain wrote in the one that is there: what it left in each, one text, or two while nobody knows if the last writing went in.
   def lines = there? && mine? && texted?(id) && @written[id] ? @written[id].lines.to_h { |key, text| [ key, [ text, @written[id].sent[key] ].compact.uniq ] } : {}
+  # When Brain wrote the one that is there, its Detalhamento with it.
+  def written_at = (@written[id].at if lines.any?)
   # The lines of it that are his now, and why.
   def apart = lines.any? ? @written[id].apart : {}
   def question(key, now) = @written[id].question(key, now)
@@ -141,6 +143,6 @@ class Doors::OnePager::Standing
       return unless @created.include?(doc)
 
       lines = (payload["head"] + payload["body"]).to_h { |key, _, text| [ key, text ] }
-      @written[doc] = Written.new(doc:, content: payload.slice(*Doors::OnePager::CONTENT), lines: { Doors::OnePager::TITLE => payload["title"], **lines }, sent: {}, apart: {}, since: {}, was: {})
+      @written[doc] = Written.new(doc:, at: run.created_at, content: payload.slice(*Doors::OnePager::CONTENT), lines: { Doors::OnePager::TITLE => payload["title"], **lines }, sent: {}, apart: {}, since: {}, was: {})
     end
 end

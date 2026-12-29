@@ -60,7 +60,7 @@ module OpportunityDrive
         opportunities.map do |opportunity|
           code = opportunity["code"]
           new(opportunity, folders[code] || NONE, sent[code], page: pages[code], page_sent: asked[code], copied:, closing: closings[code], renaming: renames[code])
-        end.select(&:listed?).then { together(it) }
+        end.select(&:listed?).then { together(it, folders:, pages:) }
       end
 
       # Those a folder may be made for: the ones that did not end.
@@ -70,9 +70,8 @@ module OpportunityDrive
         opportunity = Brain::Extensions.find_record(code)
         refuse(:opportunity_folder_unknown) unless opportunity && opportunity["code"].start_with?("OPP-")
 
-        code = opportunity["code"]
-        together([ new(opportunity, Brain::Extensions::Drive.folders(DOOR)[code] || NONE, page: Brain::Extensions::OnePagers.pages(DOOR)[code], closing: closings_of([ opportunity ])[code],
-          renaming: renames_of([ opportunity ])[code]) ]).sole
+        code, folders, pages = opportunity["code"], Brain::Extensions::Drive.folders(DOOR), Brain::Extensions::OnePagers.pages(DOOR)
+        together([ new(opportunity, folders[code] || NONE, page: pages[code], closing: closings_of([ opportunity ])[code], renaming: renames_of([ opportunity ])[code]) ], folders:, pages:).sole
       end
 
       def closings_of(opportunities)
@@ -84,9 +83,9 @@ module OpportunityDrive
       end
 
       # What their one-pagers and their copies read is read once for all of them.
-      def together(entries)
+      def together(entries, folders:, pages:)
         around = Around.new(entries.map(&:opportunity)).tap { it.one_pagers = entries.map(&:one_pager) }
-        around.with_folder = entries.select(&:there?)
+        around.with_folder, around.folders, around.pages = entries.select(&:there?), folders, pages
         entries.each { it.one_pager.around = it.copies.around = around }
       end
 

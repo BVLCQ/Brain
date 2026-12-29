@@ -11,10 +11,14 @@ module OpportunityDrive
       def digest = Brain::Extensions::OnePagers.digest(payload)
     end
 
-    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, unsettled: false, in_doubt: false, apart: {}, seen_at: nil, url: nil, known: nil)
+    NONE = Brain::Extensions::OnePagers::Page.new(state: "none", id: nil, mine: false, unsure: false, detailed: false, same: false, writable: false, unsettled: false, in_doubt: false, apart: {}, seen_at: nil, url: nil, written_at: nil, known: nil)
     # The rows that are a field of the opportunity as he wrote it: Brain can come to say what is in the document. Any other it builds itself.
     WORDS = %w[ problema sugestao ].freeze
+    # The one that comes from what happened to it, which nobody corrects.
+    HISTORY = "evolucao"
     TITLE = "titulo"
+    # What a link to one is called in the opportunity's documents.
+    KIND = "one-pager"
     # The address of any file on Drive: what he linked may be no Google Doc.
     ADDRESS = "https://drive.google.com/open?id=%s"
 
@@ -32,8 +36,11 @@ module OpportunityDrive
     def linked
       return @linked if defined?(@linked)
 
-      @linked = links.filter_map(&:drive_id).without(page.id).first&.then { format(ADDRESS, it) }
+      @linked = self.class.linked_in(@around.links(code), but: page.id)
     end
+
+    # The address of the first one-pager on Drive among an opportunity's links, but one, or nil.
+    def self.linked_in(links, but: nil) = links.select { it.kind == KIND }.filter_map(&:drive_id).without(but).first&.then { format(ADDRESS, it) }
 
     # One he linked that is not on Drive, by its name: no agent finds it there, so it is no reason to make none, and the page says so.
     def linked_elsewhere = links.find { it.drive_id.nil? }&.label
@@ -53,7 +60,7 @@ module OpportunityDrive
 
     # With another one linked it is only looked at, and only while nobody knows if the last writing went in: the Desfazer waits for that look.
     def to_sync
-      { page:, code:, title:, head: summary.head, body: summary.body, look: linked.present? } if page.there? && mine && (linked.nil? || page.in_doubt)
+      { page:, code:, title:, head: summary.head, body: summary(written_at: page.written_at).body, look: linked.present? } if page.there? && mine && (linked.nil? || page.in_doubt)
     end
 
     # The lines of the Resumo that are his now: each with its label, why (the reason, and in words), what Brain has for it, what he can do, the digest of all that, and whether he left it as it is, so that
@@ -78,7 +85,7 @@ module OpportunityDrive
     def making(detail)
       return unless offered?
 
-      Brain::Extensions::OnePagers.making(Entry::DOOR, code:, title:, head: summary.head, body: summary.body, detail:)&.then { Plan.new(payload: it) }
+      Brain::Extensions::OnePagers.making(Entry::DOOR, code:, title:, head: summary.head, body: summary.body, detail:, addresses: ->(codes) { @around.addresses(codes) })&.then { Plan.new(payload: it) }
     end
 
     # Not while the folder is closed: its name is no longer the one Brain gave it.
@@ -105,13 +112,14 @@ module OpportunityDrive
     end
 
     private
-      def summary = @summary ||= Summary.new(opportunity, @around)
-      def links = @links ||= @around.links(code).select { it.kind == "one-pager" }
+      # One about to be written is of today, whatever was written before it.
+      def summary(written_at: nil) = Summary.new(opportunity, @around, written_at:)
+      def links = @links ||= @around.links(code).select { it.kind == KIND }
 
       # He is asked which one counts only where Brain can come to say his.
       def way(row, reason)
         key = case reason
-        when "edited" then row.in?(WORDS) ? "edited" : "built"
+        when "edited" then row.in?(WORDS) ? "edited" : (row == HISTORY ? "told" : "built")
         when "misplaced" then row == TITLE ? "misplaced_title" : "misplaced"
         else reason
         end

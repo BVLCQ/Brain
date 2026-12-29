@@ -8,8 +8,8 @@ module Brain
       # asked for and nothing says if it was made (`unsure`), whether he approved a Detalhamento for it (`detailed`), whether the last look read there the text
       # he approved (`same`), whether Brain may still write in one that is empty (`writable`),
       # whether it was sent to and nothing says if the text went in (`unsettled`), whether it was sent to change the Resumo and nothing says if it did (`in_doubt`), the lines of the Resumo that are his now, by their keys, each with why (`apart`),
-      # when an agent last looked, and its address. `known` is the Core's own, read once and handed back whole: an extension reads nothing in it.
-      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :unsettled, :in_doubt, :apart, :seen_at, :url, :known) do
+      # when an agent last looked, its address, and when Brain wrote it (`written_at`), nil for one it did not. `known` is the Core's own, read once and handed back whole: an extension reads nothing in it.
+      Page = Data.define(:state, :id, :mine, :unsure, :detailed, :same, :writable, :unsettled, :in_doubt, :apart, :seen_at, :url, :written_at, :known) do
         def there? = state == "there"
       end
 
@@ -24,14 +24,15 @@ module Brain
 
         # The one-pager as the door hands it over, to be made: `head` and `body` are the rows of its two tables (`[key, label, text]`), and `detail` the
         # Detalhamento in simple Markdown, or nil for the one he last approved. nil with no folder that is there, no Detalhamento, or a title with nothing to see.
-        def making(door, code:, title:, head:, body:, detail: nil)
+        # `addresses` answers, for the codes its texts name, `{ code => address }` of the ones that have a one-pager to lead to.
+        def making(door, code:, title:, head:, body:, detail: nil, addresses: nil)
           setting, known = setting_of(door), standing(door, code)
           folder = ::Doors::Folder::Standing.of(door, setting.root, code) if setting.root
           return unless folder&.there? && (named = ::Doors::OnePager.titles_for(code, title))
 
           lines = layout.lines(detail)
-          (head, body), spelling = laid(head, body, beside: lines.map(&:last))
-          lines = lines.map { |kind, text| [ kind, spelling.of(text) ] }.presence || known.detail or return
+          ((head, body)), spelling = laid([ { code:, head:, body: } ], beside: lines.map(&:last), addresses:)
+          lines = lines.map { |kind, text| [ kind, spelling.of(text, within: code) ] }.presence || known.detail or return
 
           { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::MAKE, "agent" => ::Doors::AgentRun.agent&.slug, "root" => setting.root, "folder" => folder.id,
             "code" => code, **named, "head" => head, "body" => body, "detail" => lines, "doc" => known.id, "unsure" => (true if known.unsure?), "unsettled" => (true if known.unsettled?), **came_back(code, known.known_at) }.compact
@@ -39,13 +40,13 @@ module Brain
 
         # The Resumos of the ones Brain created and wrote, to keep in step with what Brain has now, by the record's code: every line it left there, and of those the ones that
         # change. A line that is his now is only read, and so is every line of one asked to be only looked at (`look`). Each is asked for with its Page, `{ page:, code:, title:,
-        # head:, body:, look: }`, and any other one-pager is left out. They are read together: a list of them costs what one does.
-        def syncing(asked)
+        # head:, body:, look: }`, and any other one-pager is left out. They are read together: a list of them costs what one does. `addresses` as in `making`.
+        def syncing(asked, addresses: nil)
           asked = asked.select { it[:page].known&.lines.present? }
-          tables, = laid(*asked.flat_map { it.values_at(:head, :body) })
+          tables, = laid(asked, addresses:)
           agent = ::Doors::AgentRun.agent&.slug if asked.any?
 
-          asked.zip(tables.each_slice(2)).to_h { |one, laid| [ one[:code], in_step(one, laid, agent) ] }.compact
+          asked.zip(tables).to_h { |one, laid| [ one[:code], in_step(one, laid, agent) ] }.compact
         end
 
         # The lines a sync would write, `[label, what Brain has now]`.
@@ -65,7 +66,7 @@ module Brain
           ::Doors::OnePager::Standing.all(door).to_h do |code, known|
             his = known.apart.merge(known.resumed(code, left).transform_values { ::Doors::OnePager::RESUMED })
             [ code, Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, unsettled: known.unsettled?, in_doubt: known.in_doubt?,
-              apart: his.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), known:) ]
+              apart: his.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), written_at: known.written_at, known:) ]
           end
         end
 
@@ -107,11 +108,11 @@ module Brain
             { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::SYNC, "agent" => agent, **known.place, "code" => code, "doc" => known.id, "rows" => rows, "watched" => watched }.compact
           end
 
-          # The tables as they are written, and what spelled their codes: a row with nothing to read in it says so. `beside` are the other texts that go with them.
-          def laid(*tables, beside: [])
-            tables = tables.map { |table| table.map { |key, label, text| [ key, layout.plain(label), layout.cell(text) || ::I18n.t("doors.one_pager.layout.none") ] } }
-            spelling = ::Doors::OnePager::Spelling.new([ *tables.flatten(1).map(&:last), *beside ])
-            [ tables.map { |table| table.map { |key, label, text| [ key, label, spelling.of(text) ] } }, spelling ]
+          # The two tables of each, as they are written, and what spelled their codes: a row with nothing to read in it says so. `beside` are the other texts that go with them.
+          def laid(asked, beside: [], addresses: nil)
+            pairs = asked.map { |one| one.values_at(:head, :body).map { |table| table.map { |key, label, text| [ key, layout.plain(label), layout.cell(text) || ::I18n.t("doors.one_pager.layout.none") ] } } }
+            spelling = ::Doors::OnePager::Spelling.new([ *pairs.flatten(2).map(&:last), *beside ], addresses:)
+            [ asked.zip(pairs).map { |one, pair| pair.map { |table| table.map { |key, label, text| [ key, label, spelling.of(text, within: one[:code]) ] } } }, spelling ]
           end
 
           # Whoever relays him has to show him this very text: the refusal carries it, since a page asked for by its address would leave it in the log.

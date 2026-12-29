@@ -71,6 +71,7 @@ pt-BR:
           ways:
             edited: "Qual vale? Se vale o do Brain, corrija a linha no documento até ficar igual a este texto, sem apagá-la inteira, porque a marca do Brain sai junto. Se vale o do documento, corrija a oportunidade em Oportunidades. Depois, confira o Resumo de novo: quando os dois baterem, a linha volta a ser atualizada. Se podem ficar diferentes, use Deixar como está."
             built: "O Brain monta esta linha com os campos da oportunidade, e não escreve nela outra coisa. Se foi um campo que mudou, corrija-o em Oportunidades; depois deixe a linha do documento igual ao texto do Brain, sem apagá-la inteira, e confira o Resumo de novo. Se prefere a sua, use Deixar como está: o Brain não mexe nela, e ela sai desta lista."
+            told: "O Brain monta esta linha com o histórico da oportunidade, e não escreve nela outra coisa. Para ele voltar a atualizá-la, deixe a linha do documento igual ao texto do Brain, sem apagá-la inteira, e confira o Resumo de novo. Se prefere a sua, use Deixar como está: o Brain não mexe nela, e ela sai desta lista."
             misplaced: "Deixe na célula só este texto, com o nome que o Brain deu à linha ao lado ou em cima, e apague as cópias dela, em qualquer aba. Depois, confira o Resumo de novo. Se ela continuar nesta lista, a marca do Brain foi parar em outro lugar: mantenha a linha você, e use Deixar como está para tirá-la daqui."
             misplaced_title: "Deixe o título sozinho na linha dele, e apague as cópias, em qualquer aba. Depois, confira o Resumo de novo. Se ele continuar nesta lista, a marca do Brain foi parar em outro lugar: mantenha o título você, e use Deixar como está para tirá-lo daqui."
             remarked: "Resolva o comentário, e aceite ou recuse a sugestão, no documento. Depois, confira o Resumo de novo. Se prefere a linha assim, use Deixar como está: ela sai desta lista e, sem o comentário ou a sugestão, o Brain pergunta antes de voltar a atualizá-la."
@@ -253,6 +254,7 @@ pt-BR:
         status: "Status"
         problema: "Problema"
         sugestao: "Sugestão"
+        evolucao: "Evolução da solução"
         ganho: "Ganho esperado"
         prioridade: "Prioridade"
         relacionado: "Relacionado"
@@ -265,6 +267,25 @@ pt-BR:
       project: "Projeto — %{project}"
       goal: "Objetivo — %{goal}"
       process: "Processo — %{process}"
+      evolution:
+        since: "Desde %{day}, resolvida pelo %{where}."
+        solved: "Resolvida pelo %{where}."
+        earlier: "O Detalhamento abaixo é a ideia de %{day}, de antes dessa análise."
+        added: "%{day} · Mapeada como “%{title}”"
+        added_in: "%{day} · Mapeada como “%{title}”, já no status %{stage}"
+        added_in_why: "%{day} · Mapeada como “%{title}”, já no status %{stage} — %{reason}"
+        renamed: "%{day} · Reformulada: “%{title}”"
+        moved: "%{day} · %{from} → %{to}"
+        moved_why: "%{day} · %{from} → %{to} — %{reason}"
+        promoted: "%{day} · Agrupada na análise: virou %{where}"
+        note: "%{day} · Nota do dono: %{text}"
+        deliverable_in: "entregável %{deliverable}, do projeto %{project}"
+        deliverable: "entregável %{deliverable}"
+        project: "projeto %{project}"
+        goal: "objetivo %{goal}"
+        skipped:
+          one: "… e mais 1 mudança"
+          other: "… e mais %{count} mudanças"
   extensions:
     refusals:
       opportunity_page_ended: "Esta oportunidade já terminou: o Brain não cria one-pager para ela."

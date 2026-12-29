@@ -5,13 +5,13 @@ module OpportunityDrive
     # The links that are no file of his to name: the folder, the one-pager itself and the sources (P6-06e).
     UNNAMED = %w[ pasta one-pager fontes fonte ].freeze
 
-    # `around` has what is read for many of them at once (Around).
-    def initialize(opportunity, around)
-      @opportunity, @around = opportunity, around
+    # `around` has what is read for many of them at once (Around); `written_at` is when the Detalhamento below was written, if it is there.
+    def initialize(opportunity, around, written_at: nil)
+      @opportunity, @around, @written_at = opportunity, around, written_at
     end
 
     def head = [ row("area", area), row("tipo", word("kinds", "kind")), row("status", word("stages", "status")) ]
-    def body = [ row("problema", @opportunity["problem"]), row("sugestao", @opportunity["suggestion"]), row("ganho", gain), row("prioridade", priority), row("relacionado", related), row("arquivos", files) ]
+    def body = [ row("problema", @opportunity["problem"]), row("sugestao", @opportunity["suggestion"]), row("evolucao", Evolution.new(@opportunity, @around, written_at: @written_at).text), row("ganho", gain), row("prioridade", priority), row("relacionado", related), row("arquivos", files) ]
 
     private
       def row(key, text) = [ key, say(key, scope: "opportunity_drive.one_pager.labels"), text.to_s ]
@@ -32,14 +32,14 @@ module OpportunityDrive
 
       # Each code once: what it became in the plan, or the goal it aims at, and the process it would improve.
       def related
-        goal, project, deliverable = @opportunity.values_at("goal_code", "project_code", "deliverable_code").map { |code| @around.nodes[code]&.then { "#{it.code}: #{it.title}" } }
+        goal, project, deliverable = @opportunity.values_at("goal_code", "project_code", "deliverable_code").map { @around.node(it) }
         process = @around.process(@opportunity["process_code"])
 
         plan = if deliverable then project ? say("deliverable_in", deliverable:, project:) : say("deliverable", deliverable:)
         elsif project then say("project", project:)
         elsif goal then say("goal", goal:)
         end
-        [ plan, (say("process", process: "#{process["code"]}: #{process["title"]}") if process) ].compact.join("\n")
+        [ plan, (say("process", process:) if process) ].compact.join("\n")
       end
 
       def files = @around.links(@opportunity["code"]).reject { it.kind.in?(UNNAMED) }.map { "#{it.kind_label}: #{it.label}" }.join("\n")

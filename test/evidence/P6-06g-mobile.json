@@ -1,0 +1,23 @@
+{
+  "name": "P6-06g-mobile",
+  "description": "Pastas no Drive, one opportunity whose history moved on after its one-pager was made: Evolução da solução among what changed, and the gate with the row before and after, the address of the other opportunity's one-pager in it. Phone.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner '%w[ harness_machine drive doc_body one_pagers ].each { require \"./test/support/fake_#{it}\" }; Class.new { include FakeOnePagers; def initialize = @harness_machine = Harness.machine = FakeHarnessMachine.new; def acting_as(_) = Current.set(presence: \"owner\", via: \"ui\") { yield }; def connect_agent = Harness.of(\"claude-code\").update!(mcp_registered: true); def ask(act, code, **more) = acting_as(:owner) { ExtensionCommand.served.find { it.name == \"opportunity_drive.#{act}\" }.call({ \"code\" => code, **more.stringify_keys }); Run.order(:id).last.execute_now }; def his(&) = acting_as(:owner) { Opportunities::Opportunity.find_by!(code: \"OPP-0004\").instance_eval(&) }; def fill = (open_the_drive; %w[ OPP-0001 OPP-0004 ].each { |code| ask(\"make\", code); ask(\"page_make\", code, detail: \"## Proposta\\nUm cardápio com foto, no balcão.\") }; his { rename(\"Cardápio digital com foto no balcão\"); change_status(\"em-espera\", reason: \"esperar OPP-0001\"); change_status(\"priorizada\") }; his { promote(goal: Goal.order(:id).first.code, occurred_on: Current.today + 1) }; @harness_machine.remove) }.new.fill'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The seed turns it on, makes two opportunities' folders and their one-pagers, and then moves one of them through its stages, gives it another title, names the other opportunity in a reason and promotes it to the plan, with the tests' fake agent on the tests' fake Drive, in a home folder of its own that it removes; no agent runs and nothing is sent. The agent is marked as connected in the demo's row alone, and the capture opens the dialog and never says yes.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas/OPP-0004"},
+    {"wait_for": "[data-one-pager=there] [data-one-pager-changes]"},
+    {"expect_text": "Evolução da solução"},
+    {"screenshot": "P6-06g-mudou-mobile"},
+    {"click": "[data-command=drive-page-sync]"},
+    {"wait_for": "dialog#gate-dialog[open][data-gate=exact_payload] [data-gate-payload]"},
+    {"expect_text": "Agrupada na análise: virou projeto"},
+    {"expect_text": "O Detalhamento abaixo é a ideia de"},
+    {"expect_text": "(https://docs.google.com/document/d/"},
+    {"expect_text": "não tem Desfazer"},
+    {"click": "dialog#gate-dialog[open] #gate-dialog-title"},
+    {"screenshot": "P6-06g-sim-mobile"}
+  ]
+}

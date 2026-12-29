@@ -442,12 +442,12 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
 uses it, makes no other, and outside a closing (below) never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
-built yet is parts g and h.
+built yet is parts h and k.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
 
-- **What it says.** The Resumo is Brain's: area, kind and stage; problem, suggestion, expected gain, priority (a suggested score says so), what it became in the plan and the process it improves, and the files linked to it, by name. Each value is in a named range
+- **What it says.** The Resumo is Brain's: area, kind and stage; problem, suggestion, Evolução da solução (below), expected gain, priority (a suggested score says so), what it became in the plan and the process it improves, and the files linked to it, by name. Each value is in a named range
   (`brain:<key>`), and so is the title. The Detalhamento comes with the request, in simple Markdown (titles, items, paragraphs); blank, it is the last he approved. A code of Brain's has its title beside it.
 - **One.** A Google Doc in the folder that is called a one-pager and has the code, or one linked to the opportunity as its `one-pager` (Brain 2's come so), is its one-pager: Brain makes no other and writes nothing in it. An empty one that Brain created is
   written by his next yes, while no look ever saw a text in it and nobody commented on it: one he emptied is his, and neither a yes nor Desfazer touches it. An empty one of anybody else's is not written in.
@@ -519,13 +519,13 @@ above. The rest of what parts c to i build has no standing yes yet; ADR-0003's "
   overwrite it. Instead it asks which one counts (`o Brain vale` / `o doc vale`), and he applies the answer himself (built: "The Resumo in step", above).
   - Brain compares the named ranges, and never a table exported as Markdown. Whatever reads one back ignores
     Markdown separator rows of any alignment (`---`, `:--`, `--:`, `:-:`, with or without spaces). A separator is never a value, so it never opens a question (Brain 2 2.67.1).
-  - **Evolução da solução** (P6-06g, not built; Brain 2 2.69.0) is a Resumo row computed from the opportunity's history: the reworded
+  - **Evolução da solução** (P6-06g, ADR-0034 items 16 and 17; Brain 2 2.69.0) is a Resumo row computed from the opportunity's history: the reworded
     title, each status change with its reason, the project or deliverable that took it over, and the owner's
-    notes. Opportunities it cites appear as `ID: Título`, linked to their one-pager when they have one. When the
+    notes in Brain 2. Opportunities it cites appear as `ID: Título`, with the address of their one-pager written after it when they have one. When the
     opportunity joined a project after the one-pager was written, the row's first line says the Detalhamento
-    describes the earlier idea.
+    describes the earlier idea. One that was dropped has no such first line.
   - The doc's title is a named range too, and follows the opportunity's title.
-  - **Upgrade** (P6-06g, not built: it writes outside the ranges Brain named, which ADR-0034 item 9 rules out until the owner answers Q-126). A one-pager written with an older layout (from Brain 2, or an earlier Brain 3) is upgraded in
+  - **Upgrade** (P6-06k, not built: it writes outside the ranges Brain named, which ADR-0034 item 9 rules out until the owner answers Q-126). A one-pager written with an older layout (from Brain 2, or an earlier Brain 3) is upgraded in
     place: the missing rows and ranges are inserted without touching the Detalhamento, and the links written are
     recorded, so the next sync finds nothing to do. Until a doc is upgraded, sync writes only the ranges it has,
     and does not fail.
@@ -550,8 +550,8 @@ above. The rest of what parts c to i build has no standing yes yet; ADR-0003's "
   - What Brain says of how the door's sends are approved, where he gives his consent, tells of this too (`DoorSetting#approved`).
   - When Drive refuses, since the connector usually changes only the files it made, Brain says so, and he changes the name in Drive.
 - **What it never does.** It never deletes for good, moves or shares, and renames only as above. It refuses a folder
-  outside the root and a second one-pager. Every ID appears as `ID: Título`, and an opportunity with a one-pager
-  becomes a link.
+  outside the root and a second one-pager. Every ID appears as `ID: Título`, and after an opportunity with a one-pager
+  comes the address of it.
 
 ## 8. Feedback as GitHub issues (J-06)
 

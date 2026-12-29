@@ -59,7 +59,7 @@ turning an extension on also writes its skill in the folder of an agent already 
 `main` merge into it) was answered on 2026-12-28 (under "Answered"). Q-123 (may Auto-sync make the folders
 of the opportunities on Drive by itself) was answered the same day. Q-125 came up building the one-pagers (P6-06d), is the
 owner's, and blocks no row: it decides whether Auto-sync may keep their Resumo up to date by itself. Q-126 came up there too, and
-is the owner's: it decides whether Brain may add the missing rows to a one-pager that is already made, which P6-06g's `upgrade` waits for.
+is the owner's: it decides whether Brain may add the missing rows to a one-pager that is already made, which P6-06k's `upgrade` waits for.
 Q-129 came up building the copies in Fontes (P6-06e), is the owner's, and blocks no row: it decides what Brain does with the documents its agent cannot copy.
 Q-131 came up building the closing of the folders (P6-06f), is the owner's, and blocks no row: it decides what Brain does with a dropped folder that holds things Brain did not make.
 
@@ -137,7 +137,7 @@ counting, in a document that you and others may have edited. A mistake there put
 | **C** In any of them, the ones Brain 2 made too, each time with your yes | every one gets the new rows; in an edited document the row may go in the wrong place, and there is no Desfazer |
 | **D** Never in the old one: Brain makes a new one beside it, with your yes | nothing changes in what people wrote; there are two one-pagers of the same opportunity, and you choose which one stays |
 
-**Recommendation: B.** It is the only case where Brain can check the place before it writes. **Default until the owner answers: B, in P6-06g;** nothing of it is built yet. If A: `upgrade` leaves P6-06g. If C or D: P6-06g says at the gate what may go wrong.
+**Recommendation: B.** It is the only case where Brain can check the place before it writes. **Default until the owner answers: B, in P6-06k;** nothing of it is built yet. If A: P6-06k is dropped. If C or D: P6-06k says at the gate what may go wrong.
 
 ### Q-129 What should Brain do with the documents its agent cannot copy to Fontes? (2026-12-28)
 

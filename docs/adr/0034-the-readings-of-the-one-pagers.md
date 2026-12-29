@@ -1,6 +1,6 @@
 # 0034 — The readings of the opportunities' one-pagers
 
-**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c, P6-06d, P6-06e and P6-06j). The owner may
+**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c, P6-06d, P6-06e, P6-06g and P6-06j). The owner may
 overrule any item; each names its fallback. None of them rests on the one yes that stays (Q-123): each document has his yes to exactly that text.
 
 ## Context
@@ -78,6 +78,18 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    Deixar como está, and writes nothing in it, whatever he says yes to beside it, until he says Voltar a atualizar. From then on each change waits for his yes, as for any line. If his answer had ended (Brain's text or the reason had changed, and he had not answered again), the line is Brain's again as item 11 says.
    What he changes in the document in a line he left is not a new question: Brain keeps no text of his, so it cannot tell. The lines that are his stay out of Revisão: one is found only by a look he asked for, and is on the same card. The outcome of a look names a line he left as left, and asks nothing about it.
    - *Fallback:* a change in Brain ends his answer for good, also when the text comes back; and a line that is as Brain left it again is kept in step again, with his yes to each change, and no question.
+16. **Evolução da solução is the opportunity's history, and nothing else** (P6-06g). It is a line of the Resumo as any other: Brain works it out, he reads it whole before his yes, and it is kept in step by items 9 to 11. It tells, in the order they were recorded, the title it was mapped with and the ones it was given since,
+   each move of its stage with the reason, what it became in the plan, and the notes the owner left in Brain 2 (Brain 3 has none). Other changes of its fields are not in it: the other lines say what they are now. An empty history says "não consta".
+   Of several titles given one after the other in one day the last one counts, and one that gave back the title of before is no change; with a move of its stage between two, both are told, as Brain 2 did. One mapped in another stage than the first says which, and why. A reason is told in 180 characters and a note in 220, as Brain 2 did, and of more than twelve moves the first and the last eleven are, with how many are left out:
+   item 5 cuts nothing of what he wrote, but nobody can shorten a history, and one too long would keep the opportunity from ever having a one-pager.
+   Its first line says what takes care of the opportunity now, and since when; one that was dropped has no such line (Brain 2 kept it), since nothing takes care of it: that the plan took it is told on its day, and Relacionado still names the project. When the plan took it on a later day than Brain wrote the document, it says also that the Detalhamento is the idea of before.
+   An extension reads that history through `Brain::Extensions.histories`: the events the owning extension exports, and Brain 2's told as those.
+   A document made before the row existed does not have it, and is left as it is (item 9; `upgrade`, P6-06k).
+   - *Fallback:* the whole history, however long; or only the titles and the plan.
+17. **The way from one one-pager to another is its address, written out after the title** (`OPP-0092: Título (https://…)`), the first time a text names that opportunity. Brain 2 made the title itself a link. Here a line that changes is written by the name of its range, and the Docs API gives a link only to a
+   place counted in the document: the place would be an agent's word, in a document that he may have edited, which item 9 keeps out. As text, the address is read before his yes, compared with the rest of the line, and a line changes when the other opportunity gains or loses its one-pager. The Detalhamento has it as it was
+   when it was written. The address is of the one he linked, or of the one the last look saw in the other opportunity's folder. It gives nobody access: who may open the other document is Drive's to say.
+   - *Fallback:* the title as a link, with a place each look counts, checked against where Brain would have it.
 
 ## Consequences
 
@@ -88,5 +100,5 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
 - What Brain knows of each line comes from the looks too: they keep, for each, which of Brain's own texts it had, or why it is his, and never his text.
 - The name of the file on Drive follows the title only by a rename, with its folder's, at his press (P6-06i, ADR-0033 items 26 to 30). The title in the document follows with the Resumo.
 - `Fontes` keeps the folder's own Desfazer from working, also when it is empty: he puts it in the trash himself, or closes the folder once the opportunity is dropped (ADR-0033 item 17).
-- Left to the next parts: the suggestions (P6-06h); Evolução da solução, the links between one-pagers and `upgrade` (P6-06g). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
+- Left to the next parts: the suggestions (P6-06h) and `upgrade` (P6-06k). An `upgrade` puts rows where Brain has no mark, at places an agent counts, and in Brain 2's documents, which this Brain did not write
   and whose last text it does not know. Item 9 rules that out until the owner answers Q-126.
