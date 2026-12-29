@@ -7,7 +7,7 @@
 // O que o celular pode fazer aqui é o padrão sugerido da Q-144, que ainda é do dono.
 (function () {
   "use strict";
-  var e = Proto.esc, TELA = "celular", ENDERECO = "padaria-demo.exemplo.ts.net:8444", NOME_PC = "padaria-demo";
+  var e = Proto.esc, TELA = "celular", ENDERECO = "padaria-demo.rede.example:8444", NOME_PC = "padaria-demo";
   var CODIGO = "K7PM 2QXD", NUMERO = "47";
 
   Object.assign(window.DADOS_INICIAIS, {
