@@ -6,7 +6,8 @@
 #                              so no Node and no browser of ours was there to help it.
 #   install-wizard libraries   what Chromium needs of a clean Ubuntu, through apt; the one part that root runs
 #   install-wizard run         installs again, which checks and repairs, and this time lets the installer open the
-#                              browser; the link it hands over opens test/evidence/install-wizard.json, with the video
+#                              browser; the link it hands over opens test/evidence/install-wizard.json, with the video.
+#                              Then it stops Brain, and calls the address the installed window starts it by (P8-03b)
 #   install-wizard logs        the installer's log and the end of Brain's, checked, then printed
 #
 # `run` writes to tmp/install-check, what it says included, which it prints once checked. `logs` alone fills
@@ -120,19 +121,19 @@ install_and_browse() {
   [ ! -e "$DATA/launch-code" ] || fail "the one-time code is still good after the browser used it."
 
   if [ "$SYSTEM" = wsl ]; then windows_reaches "$port"; fi
+  starts_by_address "$port"
 }
 
 # Brain is the system's login service, and it runs as one: without systemd the installer only warns. The clean container
 # has no service manager at all, so there is nothing to ask there.
 registered() {
-  local kind log service state
+  local kind service state
   case "$SYSTEM" in
     macos) kind=launchd ;;
     wsl) kind=systemd ;;
     linux) return 0 ;;
   esac
-  for log in "$LOGS"/install-*.log; do :; done
-  service="$(sed -n "s/^serviço de login: $kind //p" "$log" | tail -n 1)"
+  service="$(login_service)"
   [ -n "$service" ] || fail "the installer registered no login service with $kind."
   if [ "$kind" = launchd ]; then
     state="$(launchctl print "gui/$(id -u)/$service" 2>&1 || true)"
@@ -142,6 +143,13 @@ registered() {
     [ "$state" = active ] || fail "systemd does not run $service: $state"
   fi
   echo "Brain runs as the login service: $kind $service"
+}
+
+# The service's name, as the installer's last log says it; nothing when it registered none.
+login_service() {
+  local log
+  for log in "$LOGS"/install-*.log; do :; done
+  sed -n -e 's/^serviço de login: launchd //p' -e 's/^serviço de login: systemd //p' "$log" | tail -n 1
 }
 
 # The code is in the link, or under WSL2 in the page the link opens.
@@ -161,6 +169,56 @@ windows_reaches() {
     sleep 2
   done
   echo "Windows reaches Brain on 127.0.0.1:$1"
+}
+
+# "Ligar o Brain", on the page the window shows while Brain is stopped (B-19): the system knows the address, and calling it,
+# with words of a stranger's in it, starts Brain and nothing else. It is called as a browser does, through the system.
+starts_by_address() {
+  local address page tries=0
+  address="$(head -n 1 "$DATA/start-link/address" 2>/dev/null || true)"
+  [[ "$address" =~ ^brain-[a-p]{12}$ ]] || fail "the installer registered no address for the window."
+  page="$(curl -fsS "http://127.0.0.1:$1/parado")"
+  case "$page" in *"href=\"$address:\""*) ;; *) fail "the page of a stopped Brain does not offer its address." ;; esac
+
+  stop_brain
+  while curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$1/up" 2>/dev/null; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 30 ] || fail "Brain did not stop, so nothing shows that the address starts it."
+    sleep 1
+  done
+  sleep 3 # /up is gone a moment before the service is
+
+  case "$SYSTEM" in
+    macos) open "$address:--help?ignored" ;;
+    linux) xdg-open "$address:--help?ignored" ;;
+    wsl) /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -Command "Start-Process '$address:--help?ignored'" </dev/null ;;
+  esac || fail "the system refused the address."
+
+  tries=0
+  until curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$1/up" 2>/dev/null; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 90 ] || fail "the address did not start Brain."
+    sleep 1
+  done
+  # What opens a browser mints its code once Brain answers, so a code would come after /up, not with it.
+  tries=0
+  while [ "$tries" -lt 50 ]; do
+    [ ! -e "$DATA/launch-code" ] || fail "the address minted a sign-in code."
+    tries=$((tries + 1))
+    sleep 0.2
+  done
+  echo "The window's address starts a stopped Brain"
+}
+
+stop_brain() {
+  local service
+  case "$SYSTEM" in
+    linux) kill "$(cat "$DATA/tmp/server.pid")" ;;
+    *)
+      service="$(login_service)"
+      # launchd answers before it is done, with an error that says so: what tells is whether Brain still answers.
+      if [ "$SYSTEM" = macos ]; then launchctl bootout "gui/$(id -u)/$service" || true; else systemctl --user stop "$service"; fi ;;
+  esac
 }
 
 logs() {

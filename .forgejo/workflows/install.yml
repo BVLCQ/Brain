@@ -147,6 +147,8 @@ jobs:
       - name: The browser, after the install
         run: |
           set -euo pipefail
+          # Every desktop has it, and the address the installed window starts Brain by is registered with it.
+          apt-get install -y -q --no-install-recommends xdg-utils
           # The pinned Node needs it, and it went with the compilers.
           apt-get install -y -q --no-install-recommends libatomic1
           su brain -c "CI=true script/evidence/install-wizard tools"

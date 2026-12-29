@@ -9,6 +9,8 @@ class InstallWizardTest < ActiveSupport::TestCase
   RUNNER = Rails.root.join("script/evidence/install-wizard")
   KEY = [ *"0".."9", *"a".."f" ].join * 2
   CODE = "aB3" * 14 + "x"
+  ADDRESS = "brain-abcdefghijkl"
+  OPENS = %(printf '%%s\\n' "$1" >>'%1$s/pressed'; [ -e '%1$s/deaf' ] || rm -f '%1$s/stopped')
 
   setup do
     @dir = Pathname(Dir.mktmpdir("install-wizard-"))
@@ -19,14 +21,21 @@ class InstallWizardTest < ActiveSupport::TestCase
     %w[Library/Logs/Brain .local/state/brain data/log data/tmp].each { @home.join(it).mkpath }
     @data.join("master.key").write("#{KEY}\n")
     # Whatever the launcher might ask of this computer's service manager answers no; the runner's one question, yes.
-    program(@bin.join("launchctl"), %([ "$*" = "print gui/$(id -u)/app.brain3.prova" ] && echo "state = running"))
+    program(@bin.join("launchctl"), %([ "$1" = bootout ] && touch '#{@dir}/stopped'; [ "$*" = "print gui/$(id -u)/app.brain3.prova" ] && echo "state = running"))
     program(@bin.join("systemctl"), %([ "$*" = "--user is-active app.brain3.prova.service" ] && echo active))
+    # Brain stops by the service manager, or by its pid, and comes back when the system opens its address.
+    program(@bin.join("open"), OPENS % @dir)
+    program(@bin.join("xdg-open"), OPENS % @dir)
+    # A wrong `brain open` mints its code a moment after Brain answers: at the check's second sleep, for one.
+    program(@bin.join("sleep"), %([ -e '#{@dir}/minting' ] && [ -e '#{@dir}/pressed' ] && [ ! -e '#{@dir}/stopped' ] && echo >>'#{@dir}/minting' && [ "$(wc -l <'#{@dir}/minting')" -ge 2 ] && touch '#{@data}/launch-code'; exit 0))
+    @data.join("start-link").tap(&:mkpath).join("address").write("#{ADDRESS}\n#{@data}")
     say_in_the_install_log "serviço de login: #{RUBY_PLATFORM.include?("darwin") ? "launchd app.brain3.prova" : "nenhum"}"
   end
 
   teardown do
     @server&.close
     @brain&.join
+    Process.kill("KILL", @pid) if @pid && alive?(@pid)
     FileUtils.rm_rf(@dir)
   end
 
@@ -71,6 +80,23 @@ class InstallWizardTest < ActiveSupport::TestCase
     out, status = wizard("run")
     assert_not status.success?
     assert_includes out, "the one-time code is still good"
+  end
+
+  test "stops Brain and calls the window's address, which must start it, open nothing and mint nothing" do
+    install_that "exec #{RbConfig.ruby} #{Rails.root.join("bin/brain")} open --no-update-check --no-focus"
+    out, status = wizard("run")
+    assert status.success?, out
+    assert_includes out, "The window's address starts a stopped Brain"
+    assert_equal [ "#{ADDRESS}:--help?ignored" ], @dir.join("pressed").readlines(chomp: true)
+
+    { -> { @dir.join("minting").write("") } => "the address minted a sign-in code", -> { @dir.join("deaf").write("") } => "the address did not start Brain", -> { @page = "<a href=\"brain-x:\">" } => "does not offer its address",
+      -> { @data.join("start-link/address").delete } => "registered no address" }.each do |breakage, message|
+      breakage.call
+      FileUtils.rm_f([ @dir.join("stopped"), @dir.join("pressed") ])
+      out, status = wizard("run")
+      assert_not status.success?, message
+      assert_includes out, message
+    end
   end
 
   test "is red when Brain is not the running login service of a Mac or of WSL2" do
@@ -188,20 +214,37 @@ class InstallWizardTest < ActiveSupport::TestCase
       SH
     end
 
-    # A Brain that answers /up and nothing else, on the port the installer recorded.
+    # A Brain that answers any page with the link to its address, on the port the installer recorded, until it is stopped: by
+    # the service manager's stand-in, or by its pid, which is a process of its own here.
     def serve
+      @page ||= %(<a href="#{ADDRESS}:">)
+      @pid ||= spawn("/bin/sleep", "60").tap { Process.detach(it) }
+      @data.join("tmp/server.pid").write(@pid.to_s)
       @server ||= TCPServer.new("127.0.0.1", 0)
       @brain ||= Thread.new do
         loop do
           client = @server.accept
           client.gets
-          client.write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: #{@page.bytesize}\r\nConnection: close\r\n\r\n#{@page}") unless stopped?
           client.close
         end
       rescue IOError, SystemCallError
         nil
       end
       @data.join("port").write("#{port}\n")
+    end
+
+    # On Linux the check kills the pid; the address' stand-in leaves `pressed`, and Brain is back from then on.
+    def stopped?
+      return true if @dir.join("stopped").exist?
+
+      !RUBY_PLATFORM.include?("darwin") && !alive?(@pid) && (@dir.join("deaf").exist? || !@dir.join("pressed").exist?)
+    end
+
+    def alive?(pid)
+      Process.kill(0, pid) && true
+    rescue Errno::ESRCH
+      false
     end
 
     def port = @server.addr[1]

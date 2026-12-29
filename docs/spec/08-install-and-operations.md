@@ -797,7 +797,8 @@ CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
 Each **clean-install job** runs `script/install` to a healthy `/up`, with no Node within its reach. On Ubuntu and under WSL2
 there is no compiler either; a Mac runner has Apple's in `/usr/bin`, which cannot go, so there `CC` and `CXX` point nowhere. It
 then installs again, which must keep the key and the port, and the link the installer hands the browser goes through the
-whole setup. On macOS and under WSL2, Brain must then be running as the system's login service. The job uploads the install
+whole setup. On macOS and under WSL2, Brain must then be running as the system's login service. Last, Brain is stopped and the window's
+address is called through the system (§3), which must start it and mint no code (P8-03c). The job uploads the install
 log, a picture of each step and the video, once no sign-in code, session or instance's key is found in them. That check reads
 text: what a picture or the video shows is not searched. The browser has no address bar, so no address can be seen there.
 

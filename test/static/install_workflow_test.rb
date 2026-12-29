@@ -101,6 +101,10 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     end
   end
 
+  test "the container gets what a desktop has to know an address by, before the install that registers it" do
+    assert_match(/^ *apt-get install .*\bxdg-utils\b/, step(@forgejo, "The browser, after the install")["run"])
+  end
+
   # The mirror's logs and artifacts are public: what is uploaded is the folder that `logs` checked, and nothing else.
   test "each job keeps the checked folder alone, whatever became of the run" do
     { @forgejo => "tmp/install-evidence", @github => "tmp/install-evidence", @windows => "install-evidence" }.each do |job, folder|
