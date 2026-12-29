@@ -709,9 +709,11 @@ Official extensions ship in the release and update with it.
   so nothing is declared by hand. An official entry has `tier: official` and no pin: it installs from the release.
 - **Admission, with no approval step:**
   1. The pull request changes exactly one `catalog/<name>.yaml`, whose author opened it.
-  2. A job with no secrets (`pull_request`, never `pull_request_target`) fetches the pinned commit and judges the package by the rules
-     that need no Brain. `brain extensions validate` (§10) holds those rules and the rest; until the job runs it, the rest is judged by each Brain at load.
-  3. When it is green, a second workflow, with `main`'s own code, judges the same commit again and merges that commit alone.
+  2. A job with no secrets (`pull_request`, never `pull_request_target`) fetches the pinned commit and judges the package twice: by the
+     catalog's own rules, and by `brain extensions validate` (§10) of the public Brain that `brain.json` pins. What it needs has to be Brain's own or in the catalog.
+     A weekly job says when a file of Brain's that those rules came from has changed.
+  3. When it is green, a second workflow, with `main`'s own code, judges the same commit again, but for what only Brain says, and merges that commit alone.
+     A branch of the catalog's own waits for a person.
   4. A pin bump is a new pull request through the same check, with a higher version.
 - **What Brain reads** (`Extension::Catalog`, through the `Outbound` purpose `extensions.catalog`): `removed.yaml` on `main`, and
   `index.json` on the branch `index`, which the catalog makes of its entries and the store shows (P7-06). Once a day, looked at every
