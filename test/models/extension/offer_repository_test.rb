@@ -83,6 +83,19 @@ class Extension::OfferRepositoryTest < ActiveSupport::TestCase
     end
   end
 
+  test "takes one at the top with a README, a licence or git's own files beside it, says which, and installs none of them" do
+    publish(subdir: ".", beside: { "README.md" => "oi", "LICENSE.txt" => "MIT", ".gitignore" => "tmp" })
+    in_store do
+      offer = take(URL)
+      assert_equal [ nil, %w[ .gitignore LICENSE.txt README.md ] ], [ offer.inside, offer.passed ]
+      other = Extension::Offer.new(offer.token, offer.instance_variable_get(:@held).merge("passed" => %w[ README.md ]))
+      assert_not_equal offer.shown, other.shown, "his press has back what the dialog said is left out"
+      press(offer)
+      assert_equal %w[ commands.yml extension.yml locales records.yml ], @packages.join("pedidos_demo").children.map { it.basename.to_s }.sort
+      assert_equal %w[ pedidos_demo ], read_packages.packages.keys
+    end
+  end
+
   test "looks into each folder once, however many names the repository gives it" do
     leaf = folder_of("README.md" => nil)
     wide = ->(inner) { folder_of((1..400).to_h { [ format("%03d", it), inner ] }) }

@@ -149,7 +149,7 @@ pt-BR:
         again_off: "Você já tem esta extensão, mas os arquivos dela não estão como foram instalados. Ela volta desligada, como você a deixou, com a chave e os registros que tem hoje."
         again_aside: "A pasta de agora não se perde: o Brain a guarda em %{path}."
         asking: "Ao apertar, o GitHub fica sabendo o endereço da sua conexão e qual extensão você pediu. Nada mais seu vai junto."
-        checks: "Ao instalar, o Brain lê o catálogo de novo, baixa do GitHub só este commit e confere que os arquivos são os que o catálogo admitiu e que pedem o que está escrito aqui. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
+        checks: "Ao instalar, o Brain lê o catálogo de novo, baixa do GitHub só este commit e confere que os arquivos são os que o catálogo admitiu e que pedem o que está escrito aqui. Se ela fica no começo do repositório, o README, a licença e os arquivos do Git que estão ao lado ficam de fora. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
         missing: "Ela precisa de %{what}, que não está instalada. Instale essa antes."
         other_brain: "Ela não serve para esta versão do Brain."
         submit: "Instalar"
@@ -189,6 +189,7 @@ pt-BR:
         from_folder: "Da pasta %{path}, neste computador."
         from_git: "Do repositório %{url}."
         inside: "Pasta “%{folder}”."
+        passed: "Ao lado dela, no começo do repositório, há %{files}. Não fazem parte dela: o Brain não os lê nem os instala."
         pin: "commit %{sha} · digest %{digest}"
         digest: "digest %{digest}"
         writes:

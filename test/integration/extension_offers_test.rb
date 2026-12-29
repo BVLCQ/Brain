@@ -103,6 +103,7 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       read(GIT)
       follow_redirect!
       assert_select "[data-offer-place]", text: /Do repositório #{GIT}\. Pasta “extensao”\. commit #{sha} · digest \h{12}/
+      assert_select "[data-offer-passed]", 0, "what is outside its folder is no neighbour of its files"
       press
       assert_equal "git", Extension.find_by!(name: "pedidos_demo").source
       get "/configuracoes/privacidade"
@@ -113,6 +114,20 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_select "[data-offer-refusal]", text: /leva a um endereço que não é da internet/
       read("http://git.forno-demo.com/heitor-demo/pedidos")
       assert_select "[data-offer-refusal]", text: /Use o endereço https do repositório/
+    end
+  end
+
+  test "names the files at the top of the repository that are no part of the package, and are not installed" do
+    HostNames.leads["git.forno-demo.com"] = HostNames::PUBLIC
+    folder = away { write_connected("pedidos_demo", reads: %w[ tasks ]) }
+    commit_package(folder.join("nada").tap(&:mkpath), repo: GIT, subdir: "vazia", beside: { "extension.yml" => folder.join("extension.yml").read, "README.md" => "# Pedidos", ".gitignore" => "tmp" })
+    serve(GIT)
+    in_store do
+      read(GIT)
+      follow_redirect!
+      assert_select "[data-offer-passed]", text: "Ao lado dela, no começo do repositório, há .gitignore e README.md. Não fazem parte dela: o Brain não os lê nem os instala."
+      press
+      assert_equal %w[ extension.yml ], @packages.join("pedidos_demo").children.map { it.basename.to_s }
     end
   end
 

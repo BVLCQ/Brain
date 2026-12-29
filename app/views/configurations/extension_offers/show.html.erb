@@ -23,6 +23,8 @@
       <% end %>
     </p>
 
+    <% if @offer.passed.any? %><p class="text-xs text-muted wrap-anywhere" data-offer-passed><%= t("configurations.extension_offers.show.passed", files: @offer.passed.to_sentence) %></p><% end %>
+
     <%= render "configurations/extensions/installations/boxes", card: @card,
       writes: @offer.records.any? ? safe_join([ t(@kept.nil? || @kept.same_place? ? "configurations.extension_offers.show.writes" : "configurations.extension_offers.show.writes_kept", count: @offer.records.size), " ", safe_join(@offer.records.map { theirs(it) }, ", "), "." ]) : t("configurations.extension_offers.show.writes_nothing") %>
 

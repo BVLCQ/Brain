@@ -65,6 +65,31 @@ class Extension::CommitTest < ActiveSupport::TestCase
     end
   end
 
+  test "passes over the README, the licence and git's own files beside a package at the top of its repository, and over nothing else" do
+    beside = { "README.md" => "# Pedidos\n", "LICENSE" => "MIT\n", ".gitignore" => "tmp\n", ".gitattributes" => "* text\n" }
+    @sha = at_top(beside)
+    [ ".", "" ].each do |subdir|
+      commit = commit_at(subdir)
+      assert_equal %w[ commands.yml extension.yml locales/pt-BR.yml mcp/prompts/pedidosdemo.md records.yml ], commit.texts.keys.sort
+      assert_equal beside.keys.sort, commit.passed.sort
+    end
+
+    { "README.rb" => "x", "readme.md" => "x", "LICENSE-MIT" => "x", "NOTICE" => "x", "rodar.sh" => "x", ".github/workflows/x.yml" => "x", ".env" => "x", "mcp/README.md" => "x", "README.md/a" => "x" }.each do |path, text|
+      @sha = at_top(path => text)
+      assert_equal :package_stray, assert_raises(Brain::Extensions::Refused, path) { commit_at(".").texts }.reason, path
+    end
+    work = repository(REPO)
+    @sha = at_top({}) { File.symlink("/etc/hosts", work.join("README.md")) }
+    assert_equal :package_link, assert_raises(Brain::Extensions::Refused) { commit_at(".").texts }.reason
+    @sha = at_top("README" => "x") { work.join("README").chmod(0o755) }
+    assert_equal :package_stray, assert_raises(Brain::Extensions::Refused, "a program") { commit_at(".").texts }.reason
+  end
+
+  test "passes over nothing beside a package that has a folder of its own" do
+    @sha = commit_package(@packages.join("pedidos_demo").tap { it.join("README.md").write("oi") })
+    assert_equal :package_stray, assert_raises(Brain::Extensions::Refused) { files }.reason
+  end
+
   test "refuses names no checkout would write: out of the folder, twice, or with an end of its own" do
     blob = plant("blob", "x")
     [ "..", ".git", "../../fora", "extension.yml\\..", "\xFF".b ].each do |name|
@@ -175,6 +200,18 @@ class Extension::CommitTest < ActiveSupport::TestCase
   private
     def files(subdir: "extensao") = acting_as(:owner) { Extension::Commit.new(repo: REPO, sha: @sha, subdir:).texts }
     def refused(what = nil) = assert_raises(Brain::Extensions::Refused, what.to_s) { files }
+
+    def commit_at(subdir) = Extension::Commit.new(repo: REPO, sha: @sha, subdir:).tap { |commit| commit.define_singleton_method(:texts) { Current.set(presence: "owner") { super() } } }
+
+    # The package at the top of the repository, with only these files, by their paths, beside it; the block plants what is no text.
+    def at_top(beside)
+      work = repository(REPO)
+      work.children.reject { it.basename.to_s == ".git" }.each { FileUtils.rm_rf(it) }
+      FileUtils.cp_r("#{@packages.join("pedidos_demo")}/.", work)
+      beside.each { |path, text| work.join(path).tap { it.dirname.mkpath }.write(text) }
+      yield if block_given?
+      commit_all(work)
+    end
 
     # A commit with a tree nobody could check out, answered as a pack made by hand.
     def refused_tree(entries, what)

@@ -23,5 +23,6 @@ class Extension::Offer::Repository
   def texts = @commit.texts
   # Known once the texts were read.
   def commit = @commit.sha
+  def passed = @commit.passed
   def inside = @commit.subdir.presence&.then { Brain::Extensions::Declarative.quote(it.dup.force_encoding(Encoding::UTF_8).scrub("?")) }
 end

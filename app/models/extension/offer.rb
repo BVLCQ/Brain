@@ -59,7 +59,7 @@ class Extension::Offer
     private
       def keep(source)
         texts = sound(source.texts)
-        held = { "place" => source.place, "commit" => source.commit, "inside" => source.inside, "texts" => texts, "facts" => { "name" => name_in(texts), "digest" => Declarative::Package.digest_of(texts) } }
+        held = { "place" => source.place, "commit" => source.commit, "inside" => source.inside, "passed" => source.passed, "texts" => texts, "facts" => { "name" => name_in(texts), "digest" => Declarative::Package.digest_of(texts) } }
         held["facts"] = facts_of(new(nil, held).installation.look)
 
         SecureRandom.hex(16).then do |token|
@@ -114,6 +114,8 @@ class Extension::Offer
   def commit = @held["commit"]
   # The folder of the repository it was found in; nil at its top.
   def inside = @held["inside"]
+  # The files beside it, at the top of its repository, that are no part of it and are not installed (Extension::Commit::BESIDE).
+  def passed = @held["passed"].to_a
   def git? = place["from"] == "git"
 
   # As the store's cards say what one of the catalog asks for.

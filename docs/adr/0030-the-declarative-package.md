@@ -344,6 +344,10 @@ StandardError` does not catch.
     - *Stays and gives nothing*: the number key he gave its page, which opens the new one's; the names of its routines and exports in the history; its skill in the agents' folders until the next Conectar (item 10), whose new text waits for his yes by content. Records of extensions are in neither the search nor the memory.
     - *Left as it was*: a package he puts in the packages' folder by hand and turns on goes through no install, so no dialog says it.
     - *Fallback:* the records are kept under the row's id, and a new install finds none until he hands them over.
+59. **At the top of a repository, a few files that are no part of the package are passed over by name** (P7-06c; R1, R9). A repository of one package has a README, a licence and `.gitignore` at its top, and the layout refused all of it. Passed over, there alone: `README` and `LICENSE`, bare or as `.md` or `.txt`,
+    and files that begin with `.git`. Each a plain file, by that very name. They are not read nor installed, are no part of the digest, and an offer's dialog says which there are. Anything else, a link or a program by one of these names, and the same names in the package's own folder (or in a folder of his) are refused as before. The public catalog admits none of these today: its validator has
+    to pass over the same names before its layout and its digest, and to take `.` as the folder.
+    - *Fallback:* the layout as it was, and the author moves the package to a folder of its own.
 
 ## Consequences
 

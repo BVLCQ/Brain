@@ -23,11 +23,18 @@ class Extension::Commit
   MOST = 3_000
   MAX_HEAD_BYTES = 64.kilobytes
 
+  # What a repository has at its top for whoever opens it, and is let be beside a package that is there: never read, never installed, and
+  # said in the dialog (`passed`). A plain file by one of these names, and nothing else.
+  BESIDE = /\A(?:(?:README|LICENSE)(?:\.(?:md|txt))?|\.git[A-Za-z0-9._-]{1,40})\z/
+  # How the catalog says that the package is at the top.
+  TOP = [ "", "." ].freeze
+
   # Of a repository that nobody pinned (Extension::Offer::Repository), both are known once the texts were read: the commit it is at, and the folder.
-  attr_reader :sha, :subdir
+  attr_reader :sha, :subdir, :passed
 
   def initialize(repo:, sha: nil, subdir: nil, purpose: PURPOSE)
     @repo, @sha, @subdir, @purpose = repo, sha, subdir, purpose
+    @passed = []
   end
 
   # { "extension.yml" => text, … }, as they are in the commit, each a plain file of a package's layout. What they say is judged later.
@@ -62,6 +69,8 @@ class Extension::Commit
     end
 
     def pinned_folder
+      return @pack.tree_of(@sha) if TOP.include?(@subdir)
+
       @subdir.split("/").reduce(@pack.tree_of(@sha)) do |tree, part|
         entry = @pack.entries(tree).find { |mode, name, _| mode == Pack::FOLDER && name == part }
         entry ? entry.last : refuse(:install_folder)
@@ -101,11 +110,17 @@ class Extension::Commit
         path = [ within, name ].compact.join("/")
         refuse :package_link, file: path if mode == Pack::LINK
         next take(sha, path) if mode == Pack::FOLDER && Files::FOLDERS.include?(path)
+        next pass(name) if within.nil? && TOP.include?(@subdir) && mode == Pack::FILE && BESIDE.match?(name)
 
         refuse :package_stray, file: path unless mode == Pack::FILE && Files::LAYOUT.match?(path) && !@texts.key?(path)
         refuse :package_too_many, limit: Files::MAX_FILES if @texts.size == Files::MAX_FILES
         @texts[path] = @pack.blob(sha) || refuse(:package_file_too_big, file: path, limit: Files::LIMITS.fetch(path, Files::MAX_FILE_BYTES) / 1.kilobyte)
       end
+    end
+
+    def pass(name)
+      refuse :package_too_many, limit: Files::MAX_FILES if @passed.size == Files::MAX_FILES
+      @passed << name
     end
 
     def refuse(reason, **values)

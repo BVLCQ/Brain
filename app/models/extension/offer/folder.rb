@@ -15,6 +15,7 @@ class Extension::Offer::Folder
   def place = { "from" => "folder", "path" => @path.to_s }
   def commit = nil
   def inside = nil
+  def passed = []
 
   # Whose the files are is not asked, as it is of a package that runs where it is: these are only copied, and Windows' disk has them all
   # as anybody's. One that is a database or a key of Brain's under another name is not opened.
