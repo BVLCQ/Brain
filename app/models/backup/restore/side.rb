@@ -131,8 +131,9 @@ class Backup::Restore::Side
       { "on" => true, **MemorySetup.new(saved).attributes.slice(*MemorySetup::KEPT), "keys" => memory_keys.transform_values { self.class.mark_of(it) } }
     end
 
+    # One that is no more opens nothing, on or off, so it is no opening.
     def doors
-      rows("SELECT * FROM door_settings").to_h { [ "door:#{it["door"]}", switch(it, consent: it["declaration_fingerprint"]) ] }
+      rows("SELECT * FROM door_settings").reject { it["door"].in?(DoorSetting::RETIRED) }.to_h { [ "door:#{it["door"]}", switch(it, consent: it["declaration_fingerprint"]) ] }
     end
 
     def extensions = @extensions ||= rows("SELECT * FROM extensions").to_h { [ "extension:#{it["name"]}", switch(it) ] }

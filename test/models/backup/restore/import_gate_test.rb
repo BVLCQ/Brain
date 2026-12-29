@@ -63,7 +63,7 @@ class Backup::Restore::ImportGateTest < ActiveSupport::TestCase
       WATCH.each_key { slack it }
       slack "slack-so-daqui", target: "#daqui"
       Repository.create!(path: "/srv/receitas-demo")
-      DoorSetting.create!(door: "exports", enabled: true, destinations: [ "pasta-demo" ])
+      DoorSetting.create!(door: "docs", enabled: true, destinations: [ "pasta-demo" ])
       DoorSetting.create!(door: "backup", enabled: true)
       Preference.current.change_auto_sync(enabled: true)
       Preference.current.add_auto_sync_time("05:45")
@@ -80,7 +80,7 @@ class Backup::Restore::ImportGateTest < ActiveSupport::TestCase
     said = holds_true
     assert_equal "a sua entrada neste computador, os ajustes da memória, com as chaves dos provedores e a pasta, o dia, a hora e o número das cópias", said[:stays]
     assert_equal %w[ slack-avisos slack-compras slack-novo slack-socios ], said[:sources_on]
-    [ "a extensão “Foco”", "a extensão “Hindsight”", "a porta Exportações para o Drive", "o Auto-sync", "o modo desenvolvedor", "a fonte “slack-parado”" ].each { assert_includes said[:goes_off], it }
+    [ "a extensão “Foco”", "a extensão “Hindsight”", "a porta “Docs”", "o Auto-sync", "o modo desenvolvedor", "a fonte “slack-parado”" ].each { assert_includes said[:goes_off], it }
     assert_equal "as outras chaves coladas aqui, o tema, as teclas das telas, a pasta das exportações, os horários do Auto-sync, os destinos escolhidos em Portas, a fonte “slack-so-daqui” e o repositório “receitas-demo”", said[:not_carried]
     assert_equal [ true, true ], said.values_at(:packages, :memory)
     assert_equal "“agente-demo”", said[:reconnect]
@@ -171,7 +171,7 @@ class Backup::Restore::ImportGateTest < ActiveSupport::TestCase
       preference = Preference.current
       { copies: Backup::Settings.current.state, key: data.join("master.key").read, memory: [ MemorySetup.order(:id).pick(:mode, :providers), Credential.where("key LIKE 'memory.%'").pluck(:key, :value) ],
         packages: Backup::Restore::Packages.here, extensions: Extension.on.pluck(:name).sort, sources: Source.order(:key).to_h { [ it.key, it.attributes.values_at("enabled", "target", "window", "read_tools") ] },
-        on: { "o Auto-sync" => AutoSync::Settings.current.enabled, "o modo desenvolvedor" => preference.developer_mode, **%w[ exports backup ].to_h { [ "a porta #{I18n.t("configurations.doors.show.names.#{it}")}", DoorSetting.exists?(door: it, enabled: true) ] } },
+        on: { "o Auto-sync" => AutoSync::Settings.current.enabled, "o modo desenvolvedor" => preference.developer_mode, **%w[ docs backup ].to_h { [ "a porta #{it == "docs" ? "“Docs”" : I18n.t("configurations.doors.show.names.#{it}")}", DoorSetting.exists?(door: it, enabled: true) ] } },
         agents: AccessToken.active.pluck(:name), left: { "as outras chaves coladas aqui" => Credential.where.not("key LIKE 'memory.%'").exists?, "o tema" => preference.theme != "auto", "as teclas das telas" => preference.number_keys.any?,
           "a pasta das exportações" => Export::Defaults.current.folder.present?, "os horários do Auto-sync" => AutoSync::Settings.current.times.presence, "os outros ajustes do Auto-sync" => AutoSync::Settings.current.then { it unless it.catch_up && it.remove_closed }&.state&.slice("catch_up", "remove_closed"),
           "os destinos escolhidos em Portas" => DoorSetting.pluck(:destinations).compact_blank.presence, "o repositório “receitas-demo”" => Repository.exists? } }

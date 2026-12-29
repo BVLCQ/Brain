@@ -473,16 +473,16 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   end
 
   test "lets an agent alone turn a door off with its source, and sends it to the owner to turn one on" do
-    acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }
+    acting_as(:owner) { Extension.turn_on("focus", consent: %w[ focus ]) }
 
-    as_token("escrita", :delete, "/configuracoes/portas/exports/chave.json", { prov: "observado", source: "SRC-0001" })
+    as_token("escrita", :delete, "/configuracoes/portas/focus/chave.json", { prov: "observado", source: "SRC-0001" })
     assert_response :success
-    assert_not DoorSetting.find_by!(door: "exports").enabled
+    assert_not DoorSetting.find_by!(door: "focus").enabled
     assert_equal [ "agent", "observado" ], Event.where(action: "door_setting_disabled").last.then { [ it.presence, it.prov ] }
 
-    as_token("escrita", :post, "/configuracoes/portas/exports/chave.json", { prov: "observado", source: "SRC-0001" })
+    as_token("escrita", :post, "/configuracoes/portas/focus/chave.json", { prov: "observado", source: "SRC-0001" })
     assert_refused "gate_required"
-    assert_not DoorSetting.find_by!(door: "exports").enabled
+    assert_not DoorSetting.find_by!(door: "focus").enabled
   end
 
   # -- Aparência ------------------------------------------------------------------------------------------------------

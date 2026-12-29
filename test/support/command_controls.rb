@@ -87,7 +87,7 @@ module CommandControls
     "settings.source_add" => "/configuracoes/fontes/nova", "settings.source_update" => "/configuracoes/fontes", "settings.source_remove" => "/configuracoes/fontes",
     "settings.repository_add" => "/configuracoes/repositorios", "settings.repository_remove" => "/configuracoes/repositorios",
     "inbox.agent_run" => "/documentos",
-    "settings.door_on" => "/configuracoes/portas?porta=backup", "settings.door_off" => "/configuracoes/portas?porta=exports",
+    "settings.door_on" => "/configuracoes/portas?porta=backup", "settings.door_off" => "/configuracoes/portas?porta=focus",
     "settings.theme_set" => "/configuracoes/aparencia",
     "doors.backup" => "/configuracoes/backup",
     # The `processes` extension's (P3-11a): each form over the extension's page, and the buttons of a process's page.

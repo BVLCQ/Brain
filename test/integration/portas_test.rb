@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Portas (P6-08; the owner's pick D of `cfg-portas`, Q-50): each door with whose it is, where its sends go, whether the agent has its tools and
-# how each send is approved; and Exportações, with the only editor of the default folder.
+# how each send is approved; and Exportações, no door, with the only editor of the default folder.
 class PortasTest < ActionDispatch::IntegrationTest
   include DiskFixtures, GoalFolderFixtures, McpCalls
 
@@ -41,23 +41,20 @@ class PortasTest < ActionDispatch::IntegrationTest
     assert_select "[data-doors-foot]", text: /1 porta ligada leva dados para fora pelo seu agente/
   end
 
-  test "shows Exportações with no switch to turn on, and only the way to turn off one left on" do
+  test "shows Exportações apart from the doors, with its folder and no switch" do
     get PAGE
-    assert_select "[data-door=exports] a", text: /Exportações.*neste computador/m
-    assert_select "[data-door-detail=exports]" do
+    assert_select "li[data-door=exports]", count: 0
+    assert_select "[data-exports-entry] a[aria-current=page]", text: /Exportações.*neste computador/m
+    assert_select "[data-exports-detail]" do
       assert_select "p", text: /Não é uma porta: não precisa ligar nem aprovar/
       assert_select "[data-export-folder]", text: "a pasta de exportações do Brain, junto dos seus dados"
       assert_select "input[name='exports[export_folder]']:not([value])"
-      assert_select "[data-command=door-on], [data-command=door-off], [data-command=export-folder-own], [data-exports-switch]", count: 0
+      assert_select "[data-command=door-on], [data-command=door-off], [data-command=export-folder-own], [data-door-register]", count: 0
       assert_select "[data-exports-drive] a[href=?]", settings_extensions_path
     end
 
     on "google"
-    acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }
     get PAGE
-    assert_select "[data-exports-switch]", text: /não muda nada/
-    assert_select "[data-command=door-on]", count: 0
-    assert_select "button[data-command=door-off][aria-keyshortcuts=d]"
     assert_select "[data-exports-drive] a[href=?]", settings_doors_path(porta: "docs")
   end
 
@@ -104,7 +101,7 @@ class PortasTest < ActionDispatch::IntegrationTest
 
   # ADR-0025 item 12, in the list too: green and "neste computador" are Brain's own folder's alone.
   test "says in the list and beside the folder what it knows of where the exports go" do
-    state = -> { get(PAGE) && css_select("[data-door=exports] a").sole.then { [ it.text.squish, it.css(".status-success").size ] } }
+    state = -> { get(PAGE) && css_select("[data-exports-entry] a").sole.then { [ it.text.squish, it.css(".status-success").size ] } }
     assert_equal [ "Exportações neste computador", 1 ], state.call
 
     { his("Google Drive").to_s => "Exportações sai pelo Google Drive", File.join(Dir.home, "Documents") => "Exportações não dá para saber", "/Volumes/nas" => "Exportações não dá para saber" }.each do |folder, said|
@@ -112,9 +109,6 @@ class PortasTest < ActionDispatch::IntegrationTest
       assert_equal [ said, 0 ], state.call, folder
       assert_select "[data-export-unknown]", { count: said.end_with?("saber") ? 1 : 0, text: /não sabe se algo copia os arquivos para fora/ }, folder
     end
-
-    acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }
-    assert_equal [ "Exportações não dá para saber", 0 ], state.call, "the switch of before says nothing of the folder"
 
     Preference.current.tap { it.export_defaults = {} }.save!
     Health::Checks.machine.data_dir_usual = false

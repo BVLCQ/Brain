@@ -11,7 +11,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
 
   # Each opened in the Brain both come from, how he closes it, and how he only changes it.
   OPENINGS = {
-    "door:exports" => [ -> { door("exports").turn_on }, -> { door("exports").turn_off } ],
+    "door:docs" => [ -> { door("docs").turn_on }, -> { door("docs").turn_off } ],
     "door:backup" => [ -> { door("backup").turn_on }, -> { door("backup").turn_off } ],
     "auto_sync" => [ -> { Preference.current.change_auto_sync(enabled: true); Preference.current.add_auto_sync_time("06:00") },
       -> { Preference.current.change_auto_sync(enabled: false) }, -> { Preference.current.add_auto_sync_time("07:00"); Preference.current.remove_auto_sync_time("06:00") } ],
@@ -110,12 +110,12 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
   end
 
   test "takes along on the way back what he changed since the restore, and only that, through a second restore too" do
-    restored = after(@all_on, leaving: @all_on) { in_person { self.class.door("exports").turn_off; Preference.current.add_auto_sync_time("09:00") } }
+    restored = after(@all_on, leaving: @all_on) { in_person { self.class.door("docs").turn_off; Preference.current.add_auto_sync_time("09:00") } }
     again = after(@all_off, leaving: restored)
     [ restored, again ].each do |leaving|
       going_live(leaving, arriving: @all_on, back: true) do |told|
-        assert_equal [ "door:exports" ], told["stays_off"].keys
-        assert_equal @on - [ "door:exports" ], open_now
+        assert_equal [ "door:docs" ], told["stays_off"].keys
+        assert_equal @on - [ "door:docs" ], open_now
         assert_equal %w[ 06:00 09:00 ], AutoSync::Settings.current.times
       end
     end
@@ -213,7 +213,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
   end
 
   test "keeps a withdrawn yes to a door withdrawn, and never writes a token's digest or a repository's folder" do
-    Approval.create!(approvable: DoorSetting.find_by!(door: "exports"), presence: "owner", via: "ui", payload_digest: "a")
+    Approval.create!(approvable: DoorSetting.find_by!(door: "docs"), presence: "owner", via: "ui", payload_digest: "a")
     going_live(another_brain { in_person { Approval.active.where(approvable_type: "DoorSetting").sole.withdraw } }) do |told|
       assert_empty told.values_at("stays_off", "goes_off", "reconnect").flat_map(&:keys).grep(/approval/)
       assert_empty Approval.active.where(approvable_type: "DoorSetting")
@@ -221,9 +221,28 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     end
   end
 
+  # The Core's `exports` (P6-08c): a copy, and today's Brain, may have it on from before.
+  test "takes a door that is no more for no opening, in the copy and today, and turns none on or off for it" do
+    old = another_brain { DoorSetting.new(door: "exports", enabled: true).save!(validate: false) }
+    going_live(@all_on, arriving: old) do |told|
+      assert_empty told.values_at("stays_off", "goes_off").flat_map(&:keys)
+      assert DoorSetting.find_by!(door: "exports").enabled, "the row stays as it was"
+      assert_not_includes open_now, "door:exports"
+    end
+    going_live(old) { |told| assert_empty told.values_at("stays_off", "goes_off").flat_map(&:keys) }
+
+    going_live(@all_on) do
+      last = Backup::Restore::Closing.last
+      Event.create!(last.attributes.except("id", "particulars").merge("particulars" => last.particulars.merge("stays_off" => { "door:exports" => "a", "door:docs" => "b" })))
+      in_person { self.class.door("docs").turn_off }
+      assert_equal [ "door:docs" ], Backup::Restore::Closing.standing["stays_off"].keys, "one a restore of before named is offered no more"
+      assert_equal [ "a porta Exportações para o Drive" ], Backup::Restore::Openings.lines({ "door:exports" => "a" }).map(&:to_s), "and still read in words"
+    end
+  end
+
   # His yes was spent by a send after the copy was made (#374): the Brain that comes back never sends under it again.
   test "withdraws a yes to a door that the Brain that left had already spent" do
-    door = DoorSetting.find_by!(door: "exports")
+    door = DoorSetting.find_by!(door: "docs")
     yes = Approval.create!(approvable: door, presence: "owner", via: "ui", payload_digest: "a")
     sent = lambda do
       Doors::Attempt.create!(door: door.door, kind: "drive_file", payload_digest: "a", presence: "owner", status: "ok", harness: harnesses(:claude_code),
@@ -253,24 +272,24 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
 
   test "runs at the first start, with what closes the runs that waited, and once" do
     Backup::Restore.job.start({})
-    switched_from(changed(&OPENINGS["door:exports"][1]), id: Backup::Restore.job.read["id"])
+    switched_from(changed(&OPENINGS["door:docs"][1]), id: Backup::Restore.job.read["id"])
     Backup::Restore.arrive
-    assert_includes open_now, "door:exports", "never on today's own, with nothing switched"
+    assert_includes open_now, "door:docs", "never on today's own, with nothing switched"
 
     Backup::Restore.job.update { it.merge!("journal" => "current_swapped") }
     2.times { Backup::Restore.arrive }
-    assert_equal [ "door:exports" ], Event.where(action: Backup::Restore::Closing::ACTION).sole.particulars["stays_off"].keys
-    assert_not_includes open_now, "door:exports"
+    assert_equal [ "door:docs" ], Event.where(action: Backup::Restore::Closing::ACTION).sole.particulars["stays_off"].keys
+    assert_not_includes open_now, "door:docs"
   end
 
   test "does it once for each restore that went live, so what he turns on again stays on" do
-    state = switched_from(changed(&OPENINGS["door:exports"][1]))
+    state = switched_from(changed(&OPENINGS["door:docs"][1]))
     Backup::Restore::Closing.settle(state)
-    in_person { self.class.door("exports").turn_on }
+    in_person { self.class.door("docs").turn_on }
     [ state, state.merge("id" => "outra", "status" => "failed"), state.merge("id" => "outra", "journal" => "storage_swapped"), state.merge("id" => "outra", "settled" => true), nil ].each do |again|
       assert_no_difference(-> { Event.count }) { Backup::Restore::Closing.settle(again) }
     end
-    assert_includes open_now, "door:exports"
+    assert_includes open_now, "door:docs"
   end
 
   test "says the weekly copy is off as he left it, not by another's hand; and only the system writes this way" do
@@ -278,7 +297,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     PRESENCE_CASES.keys.without(:system, :owner, :relay).each do |who|
       acting_as(who) do
         [ -> { Preference.current.keep_auto_sync({}, source: "x") }, -> { Preference.current.keep_backup({}, source: "x") }, -> { Source.find_by!(key: "padaria").keep(enabled: true, source: "x") },
-          -> { DoorSetting.find_by!(door: "exports").keep(on: true, consent: "x", source: "x") }, -> { MemorySetup.current.keep({}, keys: {}, source: "x") }, -> { Repository.sole.remove }, -> { self.class.denial.take_rule_back(source: "x") } ].each do |write|
+          -> { DoorSetting.find_by!(door: "docs").keep(on: true, consent: "x", source: "x") }, -> { MemorySetup.current.keep({}, keys: {}, source: "x") }, -> { Repository.sole.remove }, -> { self.class.denial.take_rule_back(source: "x") } ].each do |write|
           assert_raises(Brain::Error::GateRequired, Brain::Error::ForbiddenPresence, who.to_s, &write)
         end
       end

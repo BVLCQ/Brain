@@ -16,8 +16,8 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
 
   # How each is put in this process's Brain, and the name he reads for it; nil for one that is not named to him by itself.
   ROWS = {
-    "door" => { given: -> { door "exports" }, gone: -> { door "forno_alerta" }, spoilt: -> { door "exports"; sql "UPDATE door_settings SET destinations = '{', declaration_fingerprint = x'ff'" },
-      names: { given: "a porta Exportações para o Drive", gone: "a porta forno_alerta" } },
+    "door" => { given: -> { door "docs" }, gone: -> { door "forno_alerta" }, spoilt: -> { door "docs"; sql "UPDATE door_settings SET destinations = '{', declaration_fingerprint = x'ff'" },
+      names: { given: "a porta Docs", gone: "a porta forno_alerta" } },
     "extension" => { given: -> { extension "processes" }, gone: -> { extension "padaria_antiga", kind: "native_local" }, spoilt: -> { extension "processes"; sql "UPDATE extensions SET saved_state = '{' WHERE name = 'processes'" },
       names: { given: "a extensão Processos", gone: "a extensão padaria_antiga" } },
     "network" => { given: -> { network "processes" }, gone: -> { network "padaria_antiga", kind: "native_local" }, spoilt: -> { network "processes"; said_again "'{'" },
@@ -197,7 +197,7 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
     def extension(name, kind: "official") = Extension.find_or_initialize_by(name:).tap { it.assign_attributes(kind:, version: "1.0.0", enabled: true) }.save!(validate: false)
     def source_of(kind) = Source.new(kind:, key: "forno", window: "7d").save!(validate: false)
     def preference(**values) = Preference.current.tap { it.assign_attributes(**values) }.save!(validate: false)
-    def approve = DoorSetting.find_or_create_by!(door: "exports").then { Approval.create!(approvable: it, presence: "owner", via: "ui") }
+    def approve = DoorSetting.find_or_create_by!(door: "docs").then { Approval.create!(approvable: it, presence: "owner", via: "ui") }
     def rules = harnesses(:claude_code).rules_file
 
     def token_of(slug)

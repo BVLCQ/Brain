@@ -151,20 +151,6 @@ class Extension::DoorConsentTest < ActiveSupport::TestCase
     assert_not door.open?
   end
 
-  test "another door of the Core declares nothing, and its consent is the switch alone" do
-    door = DoorSetting.new(door: "exports")
-
-    assert_nil door.declaration
-    assert_nil door.fingerprint
-    assert door.consented?
-    assert_not door.consent_void?
-    assert_not door.open?, "still closed while it is off"
-
-    acting_as(:owner) { door.turn_on }
-    assert door.open?
-    assert_nil door.declaration_fingerprint
-  end
-
   test "fingerprints the declaration canonically: the same across a fresh read and a reorder of the tools or of the approval modes' keys, another for via, tools or approval" do
     old = swap_declaration("batch_board", tools: [ "fornada_b", "fornada_a" ], approval: { "zeta" => "per_item_exact_payload", "alfa" => "per_item_exact_payload" })
     door = DoorSetting.new(door: "batch_board")

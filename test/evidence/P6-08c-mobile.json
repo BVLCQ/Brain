@@ -1,0 +1,51 @@
+{
+  "name": "P6-08c-mobile",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, before its server starts: bin/rails demo:reset, then bin/rails runner 'DoorSetting.new(door: \"exports\", enabled: true).save!(validate: false)', the row an older Brain may have left on. It writes that row alone; nothing is sent. P6-08c-mobile.json runs on the same demo.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/portas"
+    },
+    {
+      "wait_for": "[data-door-detail=backup]"
+    },
+    {
+      "wait_for": "[data-exports-entry]"
+    },
+    {
+      "screenshot": "P6-08c-mobile-portas"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=exports"
+    },
+    {
+      "wait_for": "[data-exports-detail]"
+    },
+    {
+      "expect_text": "Não é uma porta: não precisa ligar nem aprovar."
+    },
+    {
+      "screenshot": "P6-08c-mobile-exportacoes"
+    },
+    {
+      "goto": "/configuracoes"
+    },
+    {
+      "wait_for": "main h1"
+    },
+    {
+      "expect_text": "0 de 1 ligadas"
+    },
+    {
+      "screenshot": "P6-08c-mobile-visao-geral"
+    }
+  ]
+}

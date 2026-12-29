@@ -6,10 +6,10 @@ class Configurations::ExportFoldersController < Configurations::BaseController
 
   def update
     Preference.current.change_export_folder(typed)
-    redirect_to settings_doors_path(porta: "exports"), status: :see_other, notice: said
+    redirect_to settings_doors_path(porta: EXPORTS), status: :see_other, notice: said
   rescue Export::Refused => refused
     @folder_refusal, @folder_typed = refused.message, typed
-    load_doors("exports")
+    load_doors(EXPORTS)
     render "configurations/doors/show", status: :unprocessable_entity
   end
 

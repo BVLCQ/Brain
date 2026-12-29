@@ -63,7 +63,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
     # One of each, as the table reads them.
     def kinds
       @kinds ||= begin
-        DoorSetting.find_or_create_by!(door: "exports").then { Approval.create!(approvable: it, presence: "owner", via: "ui") }
+        DoorSetting.find_or_create_by!(door: "backup").then { Approval.create!(approvable: it, presence: "owner", via: "ui") }
         Extension.find_or_create_by!(name: "hindsight") { it.version = "1.0.0" }.update!(enabled: true)
         acting_as(:owner) { Extension.find_by!(name: "hindsight").send(:track_event, :egress_allowed, particulars: { declaration: "cobertura" }) }
         Source.create!(kind: "slack", key: "cobertura", window: "7d")

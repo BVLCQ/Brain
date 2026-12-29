@@ -32,6 +32,7 @@ module RoutePages
     "tasks#index" => %w[ /tarefas?vista=lista /tarefas?filtro=atrasadas ],
     "reviews#index" => %w[ /revisao?tipo=propostas /revisao?tipo=perguntas /revisao?tipo=duplicadas /revisao?tipo=exportacoes ],
     "documents#index" => %w[ /documentos?aba=todos /documentos?aba=todos&tipo=reuniao ],
+    "configurations/doors#show" => %w[ /configuracoes/portas?porta=exports ],
     "configurations/profiles#show" => %w[ /configuracoes/perfil?aba=areas ],
     "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ],
     "configurations/agents#show" => %w[ /configuracoes/agentes?agente=codex /configuracoes/agentes?agente=outro ],

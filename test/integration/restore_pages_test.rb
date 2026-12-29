@@ -186,10 +186,10 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     restore with_a_copy
     first_start
     kept = Backup::Restore.kept.sole
-    Backup::Source.open(kept.folder.join("storage", primary), readonly: false) { it.execute("INSERT INTO door_settings (door, enabled, destinations, created_at, updated_at) VALUES ('exports', 1, '[]', '2026-12-01', '2026-12-01')") }
+    Backup::Source.open(kept.folder.join("storage", primary), readonly: false) { it.execute("INSERT INTO door_settings (door, enabled, destinations, created_at, updated_at) VALUES ('docs', 1, '[]', '2026-12-01', '2026-12-01')") }
     Backup::Restore::Closing.settle(Backup::Restore.job.read)
     open_gate kept: kept.name
-    assert_includes shown, "Está desligado hoje e volta ligado, como estava nesse Brain: a porta Exportações para o Drive."
+    assert_includes shown, "Está desligado hoje e volta ligado, como estava nesse Brain: a porta “Docs”."
   end
 
   test "is the owner's in person: no token on any face, no command, no tool" do
@@ -303,11 +303,11 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
 
   test "says what stayed closed, with the way to turn each on, until it is on; and offers nothing where there is no install" do
     with_a_copy
-    in_person { Preference.current.change_auto_sync(enabled: true); DoorSetting.of([ "exports" ]).first.turn_on }
+    in_person { Preference.current.change_auto_sync(enabled: true); DoorSetting.of([ "docs" ]).first.turn_on }
     left = another_brain do
       in_person do
         Preference.current.change_auto_sync(enabled: false)
-        DoorSetting.find_by!(door: "exports").turn_off
+        DoorSetting.find_by!(door: "docs").turn_off
         DoorSetting.of([ "focus" ]).first.turn_on
         Preference.current.change_backup(folder: folder.to_s, weekday: "3", time: "05:00", keep: "8")
       end
@@ -316,7 +316,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get settings_backup_path
     assert_select "[data-restore-closed=stays_off] a", 2
-    assert_select "[data-restore-closed=stays_off] a[href='#{settings_doors_path(porta: "exports")}']", text: /a porta /
+    assert_select "[data-restore-closed=stays_off] a[href='#{settings_doors_path(porta: "docs")}']", text: /a porta /
     assert_select "[data-restore-closed=stays_off] a[href='#{settings_routine_path}']", text: "o Auto-sync"
     assert_select "[data-restore-closed=goes_off]", text: /Estava ligado antes da troca/ do
       assert_select "a[href$='porta=focus']", text: "a porta “Foco na agenda”"

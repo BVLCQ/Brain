@@ -1,6 +1,6 @@
 <%# Exportações on Portas (P6-08): no door, for a file in a folder of this computer needs no yes (spec/06 §4). Where the exports go, with
     the only editor of that folder. It is said by its name alone, and its field starts empty (L-07): what is in it is what he types, or what
-    he typed and was refused. The switch of before gates nothing, so it is only turned off. %>
+    he typed and was refused. %>
 <p><%= t(".body") %></p>
 <div class="flex min-w-0 flex-col gap-2">
   <h3 class="text-xs uppercase tracking-wider text-muted"><%= t(".folder") %></h3>
@@ -33,6 +33,3 @@
   <% else %>
     <%= link_to t(".drive_extension"), settings_extensions_path, class: "link" %>
   <% end %></p>
-<% if door.enabled %>
-  <p class="text-sm text-muted" data-exports-switch><%= t(".switch_left") %></p>
-<% end %>

@@ -86,7 +86,7 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
 
   test "keeps Desfazer on the approval of a door that has not run, for the owner and his relay alone" do
     approval, event = approve_the_door
-    assert_equal "Aprovou “Enviar pela porta Exportações para o Drive”", what_of(event)
+    assert_equal "Aprovou “Enviar pela porta Docs”", what_of(event)
     assert_row event, undo: true
 
     { "agente" => "gate_required", "auto-sync" => "forbidden_presence" }.each do |token, code|
@@ -98,7 +98,7 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
     undo_over_json(event, "agente-relay", quote: "ok")
     assert_response :success
     assert_predicate approval.reload, :withdrawn?
-    assert_equal "Retirou a aprovação de “Enviar pela porta Exportações para o Drive”", what_of(Event.find_by!(action: "approval_withdrawn"))
+    assert_equal "Retirou a aprovação de “Enviar pela porta Docs”", what_of(Event.find_by!(action: "approval_withdrawn"))
     assert_row event, undone: true
   end
 
@@ -149,7 +149,7 @@ class ApprovalUndoTest < ActionDispatch::IntegrationTest
       assert_equal "descartada", questions(:empreiteiro).reload.status
     end
 
-    def door = DoorSetting.find_or_create_by!(door: "exports")
+    def door = DoorSetting.find_or_create_by!(door: "docs")
 
     def approve_the_door
       approval = acting_as(:owner) { Approval.grant(door, via: "ui", payload: PAYLOAD) }

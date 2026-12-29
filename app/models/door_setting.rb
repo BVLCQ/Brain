@@ -6,7 +6,12 @@ class DoorSetting < ApplicationRecord
   include Eventable
 
   # The Core's own doors (spec/06). An extension declares its door in its manifest (N-07), as Foco does.
-  DOORS = %w[ exports backup ].freeze
+  DOORS = %w[ backup ].freeze
+
+  # Doors of the Core's that are no more. A row saved by one stays as it was and opens nothing: it is listed nowhere, nothing turns it on
+  # again, and its history is still read by its name. `exports` gated nothing: a file in a folder of this computer needs no yes, and one to
+  # the Drive goes by the Docs door (spec/06 §4).
+  RETIRED = %w[ exports ].freeze
 
   # The doors whose being open is itself a protection of the owner's: with the weekly backup closed he loses his copies. For
   # every other one, closing is the safe side, which anyone may take (ADR-0003, D-11).
@@ -89,6 +94,15 @@ class DoorSetting < ApplicationRecord
     # Where an event of a door is undone (Event.undone_elsewhere): there.
     def undone_at(event, of: nil) = page(event.particulars["door"], of)&.path
 
+    # A door that is no more is turned neither on nor off, so neither has a way back (Event::Undoable).
+    def undo_held_up(events, **) = events.select { it.action.in?(%w[ door_setting_enabled door_setting_disabled ]) && it.particulars["door"].in?(RETIRED) }
+
+    def refuse_undo_of(event, **)
+      event.refuse_undo_with(:door, why: retired_words) if undo_held_up([ event ]).any?
+    end
+
+    def retired_words = I18n.t("configurations.doors.refusals.retired")
+
     # The settings of these doors, in their order, saved or the default one.
     def of(doors)
       saved = where(door: doors).index_by(&:door)
@@ -152,8 +166,8 @@ class DoorSetting < ApplicationRecord
   end
 
   # Whether the consent in force matches the declaration now (P6-01c): a null fingerprint is no consent (P4-12), and
-  # one that no longer matches is void — the declaration changed since the owner said yes. The Core's other
-  # doors declare nothing, so their consent is the switch alone.
+  # one that no longer matches is void — the declaration changed since the owner said yes. A door nobody
+  # declares any more has nothing to match, and is closed (open?).
   def consented?
     return true unless declares?
 
@@ -199,6 +213,7 @@ class DoorSetting < ApplicationRecord
   # consent given before the column), is consented to again, and the act is recorded again. A switch already where it
   # is asked to be records nothing, as Preference#set_theme does.
   def turn_on(prov: nil, source: nil)
+    refuse_retired
     transaction do
       unless enabled && consented?
         update!(enabled: true, declaration_fingerprint: fingerprint)
@@ -211,6 +226,7 @@ class DoorSetting < ApplicationRecord
   # passes no gate and shows nothing of the declaration, so a consent the declaration left behind meanwhile comes back
   # void, and Portas asks for it again. An owner act all the same: it can open the door.
   def turn_back_on(prov: nil, source: nil)
+    refuse_retired
     transaction do
       unless enabled
         update!(enabled: true)
@@ -411,6 +427,10 @@ class DoorSetting < ApplicationRecord
   end
 
   private
+    def refuse_retired
+      raise Brain::Error::NotFound, self.class.retired_words if door.in?(RETIRED)
+    end
+
     def declares? = extension.present? || door == Backup::KIND
 
     # The door's registration (P4-12): the manifest's alone, read from the registry.

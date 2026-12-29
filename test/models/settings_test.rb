@@ -71,7 +71,7 @@ class SettingsTest < ActiveSupport::TestCase
   end
 
   test "door setting is off by default and lists its destinations" do
-    door = DoorSetting.new(door: "exports")
+    door = DoorSetting.new(door: "backup")
 
     assert door.valid?
     assert_not door.enabled
@@ -121,10 +121,8 @@ class SettingsTest < ActiveSupport::TestCase
 
     doors = DoorSetting.listed
 
-    assert_equal %w[ exports backup ], doors.map(&:door)
+    assert_equal %w[ backup ], doors.map(&:door)
     assert doors.find { it.door == "backup" }.enabled
-    assert doors.reject { it.door == "backup" }.none?(&:enabled)
-    assert doors.reject { it.door == "backup" }.none?(&:persisted?)
   end
 
   test "repository is named after its folder" do

@@ -91,7 +91,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "settings.repository_remove" => -> { { "id" => Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
     "settings.door_on" => { "door" => "backup" },
     "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)"); { "agent" => "claude-code" } },
-    "settings.door_off" => -> { acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }; { "door" => "exports" } },
+    "settings.door_off" => -> { acting_as(:owner) { Extension.turn_on("focus"); DoorSetting.of([ "focus" ]).sole.turn_on }; { "door" => "focus" } },
     # Auto-sync's times (P4-11a): the time is in the body, so the path names no record; the owner sets one first, unless the
     # add's example already did.
     "settings.auto_sync_time_remove" => -> {

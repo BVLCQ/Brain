@@ -5687,6 +5687,7 @@ pt-BR:
     doors:
       refusals:
         unknown: "Não há porta declarada com este nome."
+        retired: "Exportações não é mais uma porta: gravar numa pasta deste computador não precisa de chave nem de aprovação, e para o Google Drive quem leva é a porta Docs."
         closed: "%{door} está fechada: ligue-a em Portas, com a extensão dela ligada."
         consent_changed: "A declaração da porta %{door} mudou desde o seu consentimento (as ferramentas ou a aprovação dela): autorize de novo em Portas para executar. Nada foi iniciado."
         consent_missing: "A porta %{door} não tem o seu consentimento registrado: autorize-a em Portas para executar. Nada foi iniciado."
@@ -5698,6 +5699,7 @@ pt-BR:
         title: "Portas"
         purpose: "O que o Brain pode levar para fora ou copiar, porta por porta. Nenhuma funciona antes de você ligar."
         doors: "Portas"
+        no_door: "Não é porta"
         past:
           left: "Ver o que já saiu por portas que não estão na lista:"
           "off": "A extensão desta porta está desligada: nada sai por aqui agora. O que já saiu continua abaixo, e a página onde se desfaz abre quando você ligar a extensão."
@@ -5708,7 +5710,6 @@ pt-BR:
           exports: "Exportações para o Drive"
           backup: "Backup"
         does:
-          exports: "Hoje esta chave não muda nada: o que você exporta é gravado numa pasta deste computador sem porta nenhuma, e ao Google Drive vai pela porta Docs."
           backup: "Faz uma cópia do Brain sozinho, toda semana, na pasta que você escolhe na tela Backup."
         services:
           google_calendar: "Google Agenda"
@@ -5763,7 +5764,6 @@ pt-BR:
         drive: "Para o Google Drive, quem leva é o seu agente, pela porta Docs da extensão Google, e você aprova cada documento antes."
         drive_open: "Ver a porta Docs"
         drive_extension: "Abrir Extensões"
-        switch_left: "A chave desta porta ficou ligada de antes e não muda nada: pode desligar."
     export_folders:
       update:
         chosen: "As próximas exportações vão para a pasta “%{name}”. O que já foi exportado fica onde está."

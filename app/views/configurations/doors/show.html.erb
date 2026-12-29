@@ -1,31 +1,52 @@
 <%# Portas (spec/06 §2), the owner's pick D of `cfg-portas` ("Lista e detalhe"): the doors on the left, each on or off,
     and the one chosen on the right with what it does, whose it is, where its sends go and by whom, whether the agent has its tools, and
     its switch. Turning a door on is the owner's consent, confirmed in the gate's dialog; each run through it is still approved on its exact
-    payload. Every door starts off. Under its facts is what left by it (_register); a door of an extension that is off, or gone, is here only for
-    that. Exportações is in the list for its folder, and has no switch to turn on (_exports). %>
+    payload. Every door starts off. Under its facts is what left by it (_register). Exportações is on the page for its folder, apart from the doors
+    (_exports), and a door of an extension that is off, or gone, only for what left by it. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
 <div class="flex flex-col gap-4 md:flex-row md:items-start">
-  <nav aria-label="<%= t(".doors") %>" class="shrink-0 md:w-72">
-    <ul class="menu w-full rounded-box border border-base-300 bg-base-100">
-      <% @doors.each do |door| %>
-        <%# A listed door's extension is on, so a door on without its consent in force is void: never shown as working. %>
-        <% void = door.enabled && !door.consented? %>
-        <%# Exportações is no door: what stands beside it is where its folder is, as Privacidade and the backup read it. %>
-        <% place = @exports.whereabouts if door.door == "exports" %>
-        <li data-door="<%= door.door %>">
-          <%= link_to settings_doors_path(porta: door.door), class: class_names("menu-active": door == @door), aria: { current: ("page" if door == @door) } do %>
-            <span class="<%= class_names("status shrink-0", "status-warning": void || place.in?(%i[ synced unknown ]), "status-success": place ? place == :own : door.enabled && !void, "status-neutral": !door.enabled && !place) %>" aria-hidden="true"></span>
-            <span class="flex-1"><%= door.door == "exports" ? t("configurations.doors.exports.title") : door.title %></span>
-            <span class="text-xs"><%= void ? t(".void") : (place ? t(place, scope: "configurations.doors.exports.whereabouts", service: @exports.synced) : (door.enabled ? t(".on") : t(".off"))) %></span>
+  <div class="flex shrink-0 flex-col gap-2 md:w-72">
+    <nav aria-label="<%= t(".doors") %>">
+      <ul class="menu w-full rounded-box border border-base-300 bg-base-100">
+        <% @doors.each do |door| %>
+          <%# A listed door's extension is on, so a door on without its consent in force is void: never shown as working. %>
+          <% void = door.enabled && !door.consented? %>
+          <li data-door="<%= door.door %>">
+            <%= link_to settings_doors_path(porta: door.door), class: class_names("menu-active": door == @door), aria: { current: ("page" if door == @door) } do %>
+              <span class="<%= class_names("status shrink-0", "status-warning": void, "status-success": door.enabled && !void, "status-neutral": !door.enabled) %>" aria-hidden="true"></span>
+              <span class="flex-1"><%= door.title %></span>
+              <span class="text-xs"><%= void ? t(".void") : (door.enabled ? t(".on") : t(".off")) %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </nav>
+    <%# Exportações is no door: what stands beside it is where its folder is, as Privacidade and the backup read it. %>
+    <nav aria-label="<%= t(".no_door") %>">
+      <% place = @exports.whereabouts %>
+      <ul class="menu w-full rounded-box border border-base-300 bg-base-100">
+        <li class="menu-title text-xs text-muted"><%= t(".no_door") %></li>
+        <li data-exports-entry>
+          <%= link_to settings_doors_path(porta: DoorsPage::EXPORTS), class: class_names("menu-active": @on_exports), aria: { current: ("page" if @on_exports) } do %>
+            <span class="<%= class_names("status shrink-0", place == :own ? "status-success" : "status-warning") %>" aria-hidden="true"></span>
+            <span class="flex-1"><%= t("configurations.doors.exports.title") %></span>
+            <span class="text-xs"><%= t(place, scope: "configurations.doors.exports.whereabouts", service: @exports.synced) %></span>
           <% end %>
         </li>
-      <% end %>
-    </ul>
-  </nav>
+      </ul>
+    </nav>
+  </div>
 
-  <% if @door.in?(@past) %>
+  <% if @on_exports %>
+    <section class="card min-w-0 flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-exports-detail>
+      <div class="card-body gap-3">
+        <h2 id="door-detail" class="text-lg font-semibold"><%= t("configurations.doors.exports.title") %></h2>
+        <%= render "configurations/doors/exports", folder: @exports, refusal: @folder_refusal, typed: @folder_typed %>
+      </div>
+    </section>
+  <% elsif @door.in?(@past) %>
     <section class="card min-w-0 flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
       <div class="card-body gap-3">
         <h2 id="door-detail" class="text-lg font-semibold"><%= door_past_name(@door) %></h2>
@@ -36,20 +57,15 @@
     </section>
   <% elsif @door %>
     <% void = @door.enabled && !@door.consented? %>
-    <% exports = @door.door == "exports" %>
     <section class="card min-w-0 flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
       <div class="card-body gap-3">
         <div class="flex flex-wrap items-center gap-3">
-          <h2 id="door-detail" class="flex-1 text-lg font-semibold"><%= exports ? t("configurations.doors.exports.title") : @door.title %></h2>
-          <% if @door.enabled || !exports %><span class="<%= class_names("badge badge-sm badge-soft", "badge-warning": void, "badge-success": @door.enabled && !void, "badge-ghost": !@door.enabled) %>">
+          <h2 id="door-detail" class="flex-1 text-lg font-semibold"><%= @door.title %></h2>
+          <span class="<%= class_names("badge badge-sm badge-soft", "badge-warning": void, "badge-success": @door.enabled && !void, "badge-ghost": !@door.enabled) %>">
             <%= void ? t(".void") : (@door.enabled ? t(".on") : t(".off")) %>
-          </span><% end %>
+          </span>
         </div>
-        <% if exports %>
-          <%= render "configurations/doors/exports", door: @door, folder: @exports, refusal: @folder_refusal, typed: @folder_typed %>
-        <% else %>
-          <p><%= @door.purpose %></p>
-        <% end %>
+        <p><%= @door.purpose %></p>
         <%# The consent is of the declaration in force (P6-01c): a door whose declaration changed after the owner's
             yes — or whose consent is not registered — cannot run until he authorizes it again. The same switch, the
             same gate; the act is recorded again. %>
@@ -63,12 +79,12 @@
           <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-muted" data-door-contract="backup">
             <% Backup::Consent.new.lines.each do |line| %><li class="break-words"><%= gate_line(line) %></li><% end %>
           </ul>
-        <% elsif !exports %>
+        <% else %>
           <p class="text-sm text-muted"><%= t(".contract.#{@door.approved}") %></p>
           <%= render "configurations/doors/facts", door: @door, probe: @probe %>
         <% end %>
         <div class="flex flex-wrap gap-2">
-          <% if (void || !@door.enabled) && !exports %>
+          <% if void || !@door.enabled %>
             <%= hotkey_button_to void ? t(".turn_on_again") : t(".turn_on"), settings_door_switch_path(@door.door), key: "l", class: "btn btn-sm btn-primary", form: { class: "contents" },
               data: { command: "door-on" } %>
           <% end %>
@@ -80,7 +96,7 @@
         </div>
         <% if @register %>
           <%= render "configurations/doors/register", register: @register %>
-        <% elsif !exports %>
+        <% else %>
           <p class="text-sm text-muted" data-backup-register><%= t("configurations.doors.register.backup") %>
             <%= link_to t("configurations.doors.register.backup_open"), settings_backup_path, class: "link" %></p>
         <% end %>

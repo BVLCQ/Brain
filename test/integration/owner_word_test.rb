@@ -206,7 +206,7 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
 
   test "leaves the undo that only withdraws a consent open to anyone, but for what protects him" do
     REFUSED.each_key do |who|
-      door = DoorSetting.find_or_initialize_by(door: "exports")
+      door = DoorSetting.find_or_initialize_by(door: "docs")
       acting_as(:owner) { door.turn_on }
       call who, :post, "/eventos/#{Event.maximum(:id)}/desfazer", {}
 

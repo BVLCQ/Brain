@@ -149,7 +149,7 @@ class Backup::Restore::FromImportTest < ActiveSupport::TestCase
     in_person do
       Extension.turn_on("focus")
       Source.create!(kind: "slack", key: "slack-socios", window: "7d", enabled: false)
-      DoorSetting.find_or_create_by!(door: "exports").update!(enabled: true)
+      DoorSetting.find_or_create_by!(door: "docs").update!(enabled: true)
       Preference.current.change_auto_sync(enabled: true)
       AccessToken.issue(name: "agente-demo", scopes: %w[ read ])
       MemorySetup.current.update!(mode: "embed", providers: { "embeddings" => "openai" })
@@ -157,7 +157,7 @@ class Backup::Restore::FromImportTest < ActiveSupport::TestCase
     end
     turn_memory_on
     said = plan.lines.join("\n")
-    [ "a extensão “Foco”", "Também será ligada, para ler as fontes do Brain 2: a extensão “Slack”.", "a porta Exportações para o Drive", "o Auto-sync", "“agente-demo”" ].each { assert_includes said, it }
+    [ "a extensão “Foco”", "Também será ligada, para ler as fontes do Brain 2: a extensão “Slack”.", "a porta “Docs”", "o Auto-sync", "“agente-demo”" ].each { assert_includes said, it }
     assert_equal "succeeded", import_over["status"]
 
     kept = Backup::Restore.kept.sole.folder.join("storage", primary)
@@ -169,7 +169,7 @@ class Backup::Restore::FromImportTest < ActiveSupport::TestCase
     assert_equal [ "openai", "segredo-demo" ], [ MemorySetup.current.providers["embeddings"], Credential.find_by!(key: "memory.embeddings").value ]
     assert_equal [ false, 0, false ], [ AutoSync::Settings.current.enabled, AccessToken.active.count, DoorSetting.where(enabled: true).exists? ]
     told = Backup::Restore::Closing.last.particulars
-    assert_equal %w[ auto_sync door:exports extension:focus extension:hindsight ], told["goes_off"].keys.sort
+    assert_equal %w[ auto_sync door:docs extension:focus extension:hindsight ], told["goes_off"].keys.sort
     assert kept.file?
   end
 
