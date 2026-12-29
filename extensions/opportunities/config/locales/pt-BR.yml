@@ -185,6 +185,7 @@ pt-BR:
       watched: "vigiado"
       no_docs: "Nenhum documento ligado."
       no_docs_next: "Ligar documento (l) põe aqui um original da caixa de entrada, um link ou um id do Drive."
+      no_docs_at_computer: "Os documentos se ligam no computador."
       prov: "Proveniência"
       source: "Fonte"
       fields:

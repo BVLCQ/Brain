@@ -219,7 +219,8 @@ rules of its point:
   a served one an agent may call says in `owner_word:` which decision of the owner's it could take back (D-11,
   `spec/03` §1), which the suite asks of every official extension; one with `attended: true` is refused to an unattended
   run in the catalog itself (P6-02b); a fact or an owner act the owner may do from his phone says `phone:` (P8-15), true or the params he may give, which a door never
-  opens by, and which none of the official ones says (Q-144 A). A phone reads the pages of an extension that is on;
+  opens by, and which none of the official ones says (Q-144 A). A phone reads the pages of an extension that is on, with no control of theirs that it would be
+  refused, and a view whose words name such a control asks `within_reach?(address, verb)` and says something else (P8-15b);
   the Core checks its scope, its voice and its params exactly as it does a Core command's
   (`Commandable`, no second path), then calls `With.call(params)` as the extension (`acting_as` and `run` in one
   transaction, §5.4), with the checked params as a Hash of text keys. The extension's own records are judged by the

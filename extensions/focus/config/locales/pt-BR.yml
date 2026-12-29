@@ -133,15 +133,19 @@ pt-BR:
         agenda: "Sua agenda mudou desde este plano."
         zone: "O fuso do computador mudou desde este plano."
         next: "Recalcule para atualizar."
+      at_computer: "O plano se refaz no computador."
       no_shifts:
         title: "O Foco ainda não tem o que planejar"
         text: "Ele usa os seus turnos e as suas tarefas com prazo e esforço. Comece dizendo quando você trabalha."
+        at_computer: "Ele usa os seus turnos e as suas tarefas com prazo e esforço. Os turnos se dizem no computador."
       no_plan:
         title: "Nenhum plano ainda"
         text: "O botão Planejar semana encaixa suas tarefas com prazo e esforço nos seus turnos."
+        at_computer: "A semana se planeja no computador, com as suas tarefas e os seus turnos."
       no_blocks:
         title: "Nenhum bloco nestes dias"
         text: "Nenhuma tarefa sua com prazo e esforço cabe nos seus turnos agora. Complete uma tarefa e recalcule."
+        at_computer: "Nenhuma tarefa sua com prazo e esforço cabe nos seus turnos agora. O plano se refaz no computador."
       actions:
         first: "Planejar semana"
         again: "Recalcular"
@@ -155,6 +159,7 @@ pt-BR:
       title: "Foco da semana"
       open: "Ver a semana"
       changed: "Algo mudou desde este plano: recalcule no Foco."
+      changed_at_computer: "Algo mudou desde este plano. Ele se refaz no computador."
     calendar:
       nothing:
         putting: "Não há nada deste plano para pôr na sua agenda, nem nada do Brain para tirar dela."

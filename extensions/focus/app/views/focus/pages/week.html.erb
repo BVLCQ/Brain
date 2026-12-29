@@ -2,6 +2,8 @@
     them. He drags a block to another time and pulls its edges (week_grid_controller), and Ajustar opens the same change as a
     form, which is the keyboard's and the phone's way. %>
 <% plan = page.plan %>
+<%# He plans at the computer: on a phone the words say so, and name no button. %>
+<% plans = within_reach?(extension_command_path("focus/plan"), :post) %>
 <% if page.shifts? && (plan.nil? || plan.proposed?) %>
   <% content_for :page_actions do %>
     <%= hotkey_button_to t(plan ? "focus.page.actions.again" : "focus.page.actions.first"), extension_command_path("focus/plan"), key: "r", method: :post,
@@ -15,11 +17,11 @@
 <% end %>
 
 <% if !page.shifts? && page.blocks.empty? %>
-  <%= render "focus/pages/empty", title: t("focus.page.no_shifts.title"), text: t("focus.page.no_shifts.text") do %>
+  <%= render "focus/pages/empty", title: t("focus.page.no_shifts.title"), text: t(plans ? "focus.page.no_shifts.text" : "focus.page.no_shifts.at_computer") do %>
     <%= link_to t("focus.page.actions.shifts"), Focus::WeekPage::ROUTINE, class: "btn btn-primary btn-sm" %>
   <% end %>
 <% else %>
-  <%= render "focus/pages/notices", page: %>
+  <%= render "focus/pages/notices", page:, plans: %>
   <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
     <div class="flex min-w-0 flex-col gap-4">
       <% if page.blocks.any? %>
@@ -27,7 +29,7 @@
         <%= render "focus/pages/grid", page:, selected: %>
         <%= render "focus/pages/block", page:, block: selected %>
       <% else %>
-        <%= render "focus/pages/empty", title: t(plan ? "focus.page.no_blocks.title" : "focus.page.no_plan.title"), text: t(plan ? "focus.page.no_blocks.text" : "focus.page.no_plan.text") do %>
+        <%= render "focus/pages/empty", title: t(plan ? "focus.page.no_blocks.title" : "focus.page.no_plan.title"), text: t(plans ? "text" : "at_computer", scope: plan ? "focus.page.no_blocks" : "focus.page.no_plan") do %>
           <%= link_to t("focus.page.actions.tasks"), "/tarefas", class: "btn btn-sm" %>
         <% end %>
       <% end %>
@@ -35,7 +37,7 @@
     <div class="flex min-w-0 flex-col gap-4">
       <% if page.calendar? %><%= render "focus/pages/calendar", page: %><% end %>
       <% if plan.nil? || plan.proposed? %><%= render "focus/pages/sync", sync: page.sync %><% end %>
-      <%= render "focus/pages/summary", page: %>
+      <%= render "focus/pages/summary", page:, plans: %>
     </div>
   </div>
 <% end %>

@@ -178,6 +178,7 @@ pt-BR:
           title: "Nada registrado ainda"
           form: "O primeiro registro entra pelo formulário abaixo (n)."
           agent: "Os registros desta extensão chegam pelo seu agente."
+          computer: "O primeiro registro entra pelo computador."
       record:
         back: "Voltar ao quadro"
         edit: "Editar"

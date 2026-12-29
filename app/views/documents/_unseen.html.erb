@@ -12,7 +12,7 @@
           form: { class: "contents" }, data: { command: "inbox-seen-all" } %>
       <% end %>
     </div>
-    <p class="text-xs text-muted"><%= t(".text") %></p>
+    <p class="text-xs text-muted"><%= within_reach?(documents_seen_all_path, :post) ? t(".text") : t(".at_computer") %></p>
 
     <ul class="flex flex-col" aria-label="<%= t(".list") %>">
       <% rows.each do |row| %>

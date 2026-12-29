@@ -42,6 +42,7 @@ pt-BR:
       no_root:
         title: "Escolha a pasta de oportunidades"
         text: "Crie, ou escolha, uma pasta no seu Drive. A pasta de cada oportunidade fica dentro dela, e o Brain não mexe em nada fora dela."
+        at_computer: "A pasta do seu Drive em que ficam as oportunidades se escolhe no computador."
       none:
         title: "Nenhuma pasta ainda"
         text: "A pasta é de uma oportunidade em aberto, e não há nenhuma agora."

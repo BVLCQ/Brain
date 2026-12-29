@@ -43,7 +43,7 @@
       <% end %>
     </div>
 
-    <%= render "layouts/shell/activity" %>
+    <%= render "layouts/shell/activity" if within_reach?(activity_path) %>
     <%# A command's form over the page, when the owner opens one or a save was refused (forms/_dialog, E-15). %>
     <%= render "forms/dialog", form: @form if @form %>
     <%# A gate's dialog over the page, when a command asks for the owner's yes (gates/_dialog, P3-04). %>
@@ -51,8 +51,8 @@
     <%= render "layouts/shell/toasts" %>
 
     <% if @shell %>
-      <%= render "layouts/shell/jump" %>
-      <%= render "layouts/shell/ask" %>
+      <%= render "layouts/shell/jump" if within_reach?(jump_path) %>
+      <%= render "layouts/shell/ask" if within_reach?(conversations_path) %>
       <%= render "layouts/shell/cheatsheet" %>
 
       <%# The owner's stream: the socket opens on his session only (ApplicationCable::Connection). A page asks on it

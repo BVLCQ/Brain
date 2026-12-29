@@ -1,12 +1,12 @@
 <%# The board: a column for each state, scrolling sideways inside itself (E-21), over the form and what the extension may do. ←/→ walk the
     columns, j/k the cards, ↵ opens one, and the selected card's moves take their letters (card_keys). A card dragged to a column presses
     its own move to it (drag_and_drop), so a move has one way, with its gate and its Desfazer. %>
-<% creates = board.create unless @form %>
+<% creates = package_creates(board.create) unless @form %>
 <% if board.empty? %>
   <section class="card card-border mb-4 max-w-2xl bg-base-100" aria-labelledby="package-empty-title" data-empty>
     <div class="card-body gap-2">
       <h2 id="package-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
-      <p data-next-step><%= board.create ? t(".empty.form") : t(".empty.agent") %></p>
+      <p data-next-step><%= package_next_step(board.create, form: t(".empty.form")) %></p>
     </div>
   </section>
 <% else %>

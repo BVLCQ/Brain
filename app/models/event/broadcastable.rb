@@ -62,11 +62,14 @@ module Event::Broadcastable
       [ undoes_event, *earlier, *approval ].compact.uniq
     end
 
-    # A socket that fails keeps no extension from hearing of the event.
+    # A socket that fails keeps no extension from hearing of the event. The entries are the computer's, so they are drawn as it reads
+    # them when the act came from a phone too.
     def broadcast_live
       AfterCommit.contain("the live update of Event ##{id}") do
-        broadcast_prepend_to STREAM, target: "activity_list", partial: "activities/entry", locals: { event: self, live: true }
-        entries_changed_by_this.each { it.broadcast_replace_to STREAM, partial: "activities/entry", locals: { event: it, live: true } }
+        Current.set(via: Current.from_a_phone? ? "ui" : Current.via) do
+          broadcast_prepend_to STREAM, target: "activity_list", partial: "activities/entry", locals: { event: self, live: true }
+          entries_changed_by_this.each { it.broadcast_replace_to STREAM, partial: "activities/entry", locals: { event: it, live: true } }
+        end
         [ STREAM, PHONE_STREAM ].each { broadcast_refresh_to it }
       end
     end

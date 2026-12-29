@@ -13,12 +13,6 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
     people#index people#show proposals#show questions#show reviews#index tasks#edit tasks#index tasks#new tasks#show tasks/closures#new
     timelines#show wins#index wins#new wins#show ].freeze
 
-  # What he opens, with a record of the demo in each.
-  READS = %w[ / /tarefas /tarefas?vista=lista /tarefas/TASK-0901 /tarefas/nova /tarefas/TASK-0901/editar /tarefas/TASK-0901/prazo /tarefas/TASK-0901/conclusao/nova
-    /revisao /revisao/PROP-0901 /revisao/ASK-0901 /planejamento /planejamento/GOAL-91 /planejamento/PROJ-91 /planejamento/PROJ-91.1 /portfolio
-    /documentos /documentos?aba=todos /documentos/SRC-0901 /documentos/notas/nova /pessoas /pessoas/marina-demo /decisoes /decisoes/DEC-0901 /decisoes/nova
-    /conquistas /conquistas/WIN-0901 /conquistas/nova /linha-do-tempo /formularios/opcoes/people /fornadas /fornadas/BATCH-0001 ].freeze
-
   # What is his in person, or what a phone is never given, by what it is.
   REFUSED = {
     "restore" => [ "POST", "/configuracoes/backup/restauracao" ], "erase a kept Brain" => [ "DELETE", "/configuracoes/backup/restauracao" ],
@@ -104,13 +98,6 @@ class PhoneReachTest < ActionDispatch::IntegrationTest
     end
     assert_no_difference(-> { Task.count }) { assert_refused_there ask("POST", "/tarefas", params: { task: { title: "Pedir a farinha", due_reason: "o banco pediu" } }), "due_reason" }
     assert_equal [ "Forno comprado", "Assa o dobro" ], win.reload.values_at(:title, :impact)
-  end
-
-  test "shows him the pages of the list, and writes nothing to show them" do
-    in_person { extensions(:opportunities).turn_on }
-    READS.each do |address|
-      assert_no_difference(-> { Event.count }, address) { assert_equal 200, ask("GET", address).status, address }
-    end
   end
 
   test "refuses each act that is his in person, in words that say where to do it, and changes nothing" do

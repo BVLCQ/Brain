@@ -8,17 +8,25 @@
       owner's own words and the thread.
     - A door is never accepted here: its exact text is above, and it can only be rejected (D-08).
     - An export he asked to send to Drive: Enviar (e) opens the exact payload's dialog, Não enviar (x) takes the request back.
-    An extension's kind decides on its own page: it has no decision here. %>
+    An extension's kind decides on its own page: it has no decision here.
+    - From his phone he answers, and decides nothing else: the item says where (ADR-0035 item 9; the owner's pick A of `celular`). %>
 <% item = entry.item %>
 <% record = item.record %>
 <div class="flex flex-col gap-2" data-review-actions="<%= item.code %>">
-  <% case item.kind %>
+  <% case (Current.from_a_phone? && item.kind != "ask" ? "computer" : item.kind) %>
+  <% when "computer" %>
+    <div class="flex flex-col gap-1 rounded-box border-2 border-base-300 p-4" data-phone-refused>
+      <p class="font-semibold"><%= t("phones.refused.title") %></p>
+      <p class="text-sm"><%= t(item.door ? "door" : item.kind, scope: "phones.refused.why", default: :page) %></p>
+      <p class="text-sm"><%= t("phones.refused.waiting") %></p>
+    </div>
   <% when "ask" %>
     <%= form_with url: question_answer_path(record), method: :post, class: "flex flex-col gap-2", data: { review_answer: item.code } do %>
-      <% if record.options.any? %>
+      <% options = answers_within_reach(record) %>
+      <% if options.any? %>
         <fieldset class="flex flex-col gap-1">
           <legend class="sr-only"><%= t("reviews.actions.options") %></legend>
-          <% record.options.each_with_index do |option, index| %>
+          <% options.each_with_index do |option, index| %>
             <label class="flex cursor-pointer items-center gap-2 text-sm" data-answer-option>
               <%= radio_button_tag "answer", option, index.zero?, class: "radio radio-sm", id: "review-answer-#{index}" %>
               <span class="flex min-w-0 flex-col">
@@ -37,6 +45,7 @@
           <%= text_area_tag "answer", nil, rows: 2, required: true, maxlength: 2_000, autocomplete: "off", class: "textarea w-full", id: "review-answer-free" %>
         </label>
       <% end %>
+      <% if options.size < record.options.size %><p class="text-xs text-muted" data-allow-at-computer><%= t("reviews.actions.allow_at_computer") %></p><% end %>
       <div class="flex flex-wrap items-center gap-2">
         <%= tag.button type: :submit, class: "btn btn-primary btn-sm", **hotkey_options("r", data: { command: "review-answer" }) do %>
           <%= t("reviews.actions.answer") %>

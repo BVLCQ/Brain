@@ -13,9 +13,12 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   before_action :set_shell, if: :framed?
+  before_action :tell_a_phone, if: -> { Current.from_a_phone? && framed? && request.get? && request.headers["X-Sec-Purpose"] != "prefetch" }
   before_action :read_extension_views
   # After the frame, which reads a lot and decides nothing, and before what a controller loads for its act (Gateable).
   around_action :hold_gate, if: :gated_command?
+  # Declared first, so it runs last: what the redirect says is whole by then.
+  after_action :keep_what_a_phone_is_told, if: -> { Current.from_a_phone? && response.redirect? }
   after_action :offer_undo, if: :offer_undo?
 
   private
@@ -31,6 +34,16 @@ class ApplicationController < ActionController::Base
       if changes.size.between?(1, Event::Undoable::TOGETHER_MAX + 1) && events.size == ids.size && Event.undo_states(changes, ignoring: ids).values.all?(:undoable)
         flash[:undo] = changes.map(&:id)
       end
+    end
+
+    # The phone's door lets no session through, so what a redirect says to a phone waits in Phone::Said for that phone's next page.
+    def keep_what_a_phone_is_told
+      Phone::Said.keep(Current.device, flash.to_h)
+    end
+
+    def tell_a_phone
+      *@said_before, last = Phone::Said.take(Current.device)
+      last&.each { |kind, words| flash.now[kind] = words }
     end
 
     # The events the toast's Desfazer takes back: what the request recorded, unless a controller knows that one inverse

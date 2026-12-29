@@ -18,7 +18,7 @@
               <span class="text-muted">· <%= t("focus.page.short", time: Brain::Extensions.duration(left["minutes"])) %></span></li>
           <% end %>
         </ul>
-        <p class="text-xs text-muted" data-next-step><%= t("focus.page.missing_next") %></p>
+        <p class="text-xs text-muted" data-next-step><%= t(plans ? "focus.page.missing_next" : "focus.page.at_computer") %></p>
       </div>
     <% end %>
     <% if (later = page.left_out("later")).any? %><p class="text-muted" data-focus-later><%= t("focus.page.later", count: later.size) %></p><% end %>
@@ -31,7 +31,7 @@
             <li class="flex flex-wrap items-center gap-1"><%= record_code task.code, task.title %> <span class="min-w-0 break-words"><%= task.title %></span></li>
           <% end %>
         </ul>
-        <p class="text-xs text-muted" data-next-step><%= t("focus.page.incomplete_next") %></p>
+        <p class="text-xs text-muted" data-next-step><%= t(plans ? "focus.page.incomplete_next" : "focus.page.at_computer") %></p>
       </div>
     <% end %>
   </div>

@@ -301,7 +301,17 @@ pt-BR:
       gone: "Este celular já está sem acesso."
     refused:
       title: "Faça no computador"
+      about: "Pelo celular, isto não é feito. No computador, está no mesmo lugar."
+      # Why, beside the title: of what was asked the page knows nothing, and the item in Revisão knows its kind.
+      why:
+        page: "O que sai do Brain, os seus arquivos, os agentes e as configurações ficam com o computador. Assim, quem achar o seu celular não mexe neles."
+        proposal: "O que o agente propõe muda os seus registros, e só vale com o seu sim no computador."
+        door: "O que sai do Brain só sai pelo computador, sobre o texto exato."
+        dupe: "Unir duas tarefas mexe nas duas, e isso se decide no computador."
+        export: "O que sai do Brain só sai pelo computador, sobre o texto exato."
       home: "Ir para o Início"
+      badge: "no computador"
+      waiting: "Lá, está em Revisão, esperando você."
   # Configurações › Agentes (F-09, spec/07 §6): the agents Brain connects, and what it says when it writes nothing in an
   # agent's home, by the reason (Harness::Refused#reason). Never the file it is about (L-07).
   harnesses:
@@ -1696,6 +1706,7 @@ pt-BR:
       empty:
         title: "Nenhum original ainda"
         text: "Os originais chegam quando você traz um arquivo ou uma pasta para a zona acima, quando o agente guarda um snapshot, ou quando você importa o Brain 2. Cada um ganha um código SRC e abre no leitor, com o original e o resumo."
+        at_computer: "Os originais chegam quando você traz um arquivo ou uma pasta, no computador, quando o agente guarda um snapshot, ou quando você escreve uma nota rápida."
       media: "Áudio e vídeo: o agente transcreve com as ferramentas dele e devolve o texto; o Brain guarda o original e o texto."
     inbox:
       title: "Caixa de entrada"
@@ -1706,6 +1717,7 @@ pt-BR:
     unseen:
       title: "Novos, ainda não vistos"
       text: "O que chegou e você ainda não abriu. Marcar como visto é só o seu apontamento de que olhou; cada marca volta com o seu Desfazer."
+      at_computer: "O que chegou e você ainda não abriu. A marca de visto se põe no computador."
       list: "Novos, ainda não vistos, os mais novos primeiro"
       seen_all: "Marcar todos como vistos"
     # How each original came into Brain (E-16): the owner's send, in person or relayed with his words, or the sender's
@@ -1887,6 +1899,7 @@ pt-BR:
         resumo: "Resumo"
       untrusted: "Escrito pelo agente · tratado como texto não confiável"
       no_summary: "Ainda sem resumo. O agente escreve o resumo e os fatos na próxima rodada do Auto-sync."
+      file_at_computer: "Baixar, Mostrar na pasta e Ler de novo ficam no computador."
       no_text:
         missing: "O arquivo deste original não está mais na pasta: foi renomeado ou movido à mão. Devolva-o ao lugar, com o mesmo nome."
         transcription: "O Brain guardou o arquivo de áudio ou vídeo. O texto chega quando o agente transcrever com as ferramentas dele."
@@ -3510,6 +3523,7 @@ pt-BR:
       merge_effect_label: "Se unir:"
       merge: "Unir"
       keep: "Manter as duas"
+      allow_at_computer: "“Liberar sempre” se responde no computador: ela deixa o agente fazer mais."
       door: "Uma porta não se aceita com um clique: o conteúdo acima sairia da máquina. Aqui ela só pode ser rejeitada."
       how: "Como foi (vazio: o resumo da proposta)"
       effort: "Novo esforço"
@@ -3630,6 +3644,7 @@ pt-BR:
       count_filtered:
         one: "1 evento com esses filtros"
         other: "%{count} eventos com esses filtros"
+      from_a_phone: "pelo %{device}"
       clear: "Limpar filtros"
       today: "Hoje · %{day}"
       yesterday: "Ontem · %{day}"
@@ -3850,6 +3865,8 @@ pt-BR:
       import: "importação"
       extension: "extensão %{name}"
       unnamed: "sem nome"
+      from_a_phone: "%{who}, pelo %{device}"
+      from_a_phone_line: "%{who}, pelo %{device},"
     fields:
       action: "ação"
       presence: "presença"

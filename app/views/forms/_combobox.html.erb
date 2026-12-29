@@ -4,7 +4,7 @@
 <% people = field.source == "people" %>
 <div class="relative min-w-0" data-controller="combobox" data-combobox-url-value="<%= form_options_path(field.source) %>"
   data-combobox-multiple-value="<%= field.multiple %>" data-combobox-name-value="<%= field.param(form.scope) %>"
-  data-combobox-create-url-value="<%= people_path(format: :json) if people %>" data-combobox-create-scope-value="person"
+  data-combobox-create-url-value="<%= people_path(format: :json) if people && within_reach?(people_path, :post) %>" data-combobox-create-scope-value="person"
   data-combobox-depends-value="<%= field.name == "deliverable" ? "#{form.scope}[project]" : "" %>"
   data-action="focusout->combobox#leave">
   <div class="input flex h-auto min-h-10 w-full flex-wrap items-center gap-1 py-1">

@@ -31,7 +31,8 @@ class QuestionsController < ApplicationController
     @source_path = page.source_path
     @next_item = page.next_item
     @events = page.events
-    @resumable = page.resumable?
+    # Resuming runs an agent, which a phone does not: its answer waits for the agent, as any other.
+    @resumable = page.resumable? && !Current.from_a_phone?
     @from_reading = @question.from_reading?
     @resume_run = page.resume_run
   end

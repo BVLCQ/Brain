@@ -13,10 +13,12 @@
     <div class="flex flex-wrap items-center gap-2">
       <%= content_for(:page_actions) %>
       <div class="contents" data-hotkeys="global">
-        <%= tag.button type: "button", class: "btn btn-ghost btn-sm btn-circle", title: t(".activity"),
-          **hotkey_options("`", aria: { label: t(".activity"), controls: "activity", expanded: "false" },
-            data: { activity_target: "opener", action: "activity#open" }) do %>
-          <%= icon "clock", class: "size-5" %>
+        <% if within_reach?(activity_path) %>
+          <%= tag.button type: "button", class: "btn btn-ghost btn-sm btn-circle", title: t(".activity"),
+            **hotkey_options("`", aria: { label: t(".activity"), controls: "activity", expanded: "false" },
+              data: { activity_target: "opener", action: "activity#open" }) do %>
+            <%= icon "clock", class: "size-5" %>
+          <% end %>
         <% end %>
         <%# The cheat sheet lists keys, and below 900 px there are none (E-21). %>
         <%= tag.button type: "button", class: "btn btn-ghost btn-sm btn-circle max-shell:hidden", title: t(".shortcuts"),

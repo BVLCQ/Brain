@@ -26,9 +26,9 @@ module ActivitiesHelper
   # fechou TASK-0012". An approval's reads as its own line, "retirou a aprovação de …": the act it approved was not undone.
   def activity_line(event)
     if reads_as_undo?(event)
-      t("activities.line_undo", who: activity_who(event), what: activity_what(event.undoes_event))
+      t("activities.line_undo", who: activity_who(event, in_a_line: true), what: activity_what(event.undoes_event))
     else
-      t("activities.line", who: activity_who(event), what: activity_what(event))
+      t("activities.line", who: activity_who(event, in_a_line: true), what: activity_what(event))
     end.strip.upcase_first
   end
 
@@ -128,8 +128,13 @@ module ActivitiesHelper
   private
     def reads_as_undo?(event) = event.undoes_event && !event.action.approval_withdrawn?
 
-    def activity_who(event)
-      t(event.actor_kind, scope: "activities.who", name: event.actor_name.present? ? Gate::Line.id(event.actor_name) : t("activities.who.unnamed"))
+    # What he did from a phone of his says which: its name of today, which the row keeps once it was taken away (ADR-0035 item 10). What
+    # Brain did because of it is Brain's.
+    def activity_who(event, in_a_line: false)
+      who = t(event.actor_kind, scope: "activities.who", name: event.actor_name.present? ? Gate::Line.id(event.actor_name) : t("activities.who.unnamed"))
+      return who unless event.device && event.presence == "owner"
+
+      t(in_a_line ? "from_a_phone_line" : "from_a_phone", scope: "activities.who", who:, device: event.device.name)
     end
 
     # The action's line: the variant its particulars name, or its own line; none for an action nobody declared.

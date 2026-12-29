@@ -4,6 +4,7 @@
 # shows. A choice left with no item, because a filter above changed or an old address asked for it, falls away by
 # itself, and so do the choices below it that are left with none.
 class Timeline::Page
+  RECORDED = %w[ win_recorded deliverable_marked decision_made task_closed ].freeze
   FACETS = %i[ kind project person ].freeze
   # The kinds of Timeline#past, in the order the kind filter lists them.
   KINDS = %w[ task_closed decision win deliverable meeting plan ].freeze
@@ -47,6 +48,11 @@ class Timeline::Page
   # The names of the people an item names, as the person filter lists them.
   def names_of(item)
     item.people.map { label(:person, it) }
+  end
+
+  # The phone he did it from, by the name it has today: the last event that wrote what the item says (ADR-0035 item 10).
+  def phone_of(item)
+    phones[item.id]
   end
 
   def facet(key)
@@ -111,6 +117,11 @@ class Timeline::Page
 
     def owner?(slug)
       people.dig(slug, :owner)
+    end
+
+    def phones
+      @phones ||= Event.where(id: Event.where(action: RECORDED, code: @all.map(&:id)).group(:code).select("MAX(id)")).where.associated(:device)
+        .includes(:device).to_h { |event| [ event.code, event.device.name ] }
     end
 
     def project_titles

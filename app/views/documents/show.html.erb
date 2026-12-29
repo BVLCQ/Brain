@@ -21,9 +21,10 @@
       form: { class: "contents" }, data: { command: "inbox-discard" } %>
   <% end %>
   <%= render "documents/reveal", code: reading.code, refusal: reading.in_folder.refusal, size: "btn-sm", key: "p" %>
-  <% if reading.in_folder.missing? %>
+  <% downloads = within_reach?(document_download_path(reading.code)) %>
+  <% if downloads && reading.in_folder.missing? %>
     <button type="button" class="btn btn-ghost btn-sm" disabled><%= t(".download") %></button>
-  <% else %>
+  <% elsif downloads %>
     <%= hotkey_link_to t(".download"), document_download_path(reading.code), key: "b", class: "btn btn-ghost btn-sm", download: "",
       data: { turbo: false, command: "download" } %>
   <% end %>
@@ -102,6 +103,7 @@
           <% else %>
             <div class="flex flex-col gap-2 rounded-box bg-base-200 p-4" data-original-empty>
               <p><%= t("documents.show.no_text.#{reading.no_text_reason}", **Original::Text::LIMITS.call) %></p>
+              <% unless within_reach?(document_download_path(reading.code)) %><p class="text-sm text-muted" data-file-at-computer><%= t(".file_at_computer") %></p><% end %>
               <% if reading.no_text_reason.start_with?("pdf_") %>
                 <div>
                   <%= hotkey_button_to t("documents.reread.label"), document_rereading_path(reading.code), key: "l", class: "btn btn-sm",

@@ -107,7 +107,7 @@
             <% end %>
           </ul>
         <% else %>
-          <%= empty_state t("processes.page.no_docs"), t("processes.page.no_docs_next") %>
+          <%= empty_state t("processes.page.no_docs"), t(within_reach?(documents_doc_link_form_path(target: process.code)) ? "processes.page.no_docs_next" : "processes.page.no_docs_at_computer") %>
         <% end %>
       </div>
     </section>

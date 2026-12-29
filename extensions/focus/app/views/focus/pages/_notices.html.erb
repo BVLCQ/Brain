@@ -8,16 +8,16 @@
   <% end %>
   <% if page.changes.any? %>
     <div class="alert alert-warning alert-soft" role="status" data-focus-changed="<%= page.changes.join(" ") %>">
-      <p><%= page.changes.map { t(it, scope: "focus.page.changes") }.join(" ") %> <span data-next-step><%= t("focus.page.changes.next") %></span></p>
+      <p><%= page.changes.map { t(it, scope: "focus.page.changes") }.join(" ") %> <span data-next-step><%= t(plans ? "focus.page.changes.next" : "focus.page.at_computer") %></span></p>
     </div>
   <% end %>
   <% if page.agenda.trouble %>
     <div class="alert alert-warning alert-soft" role="status" data-focus-agenda="<%= page.agenda.trouble %>">
-      <p><%= t(page.agenda.trouble, scope: "focus.page.agenda") %> <span data-next-step><%= t("focus.page.agenda.next") %></span></p>
+      <p><%= t(page.agenda.trouble, scope: "focus.page.agenda") %> <span data-next-step><%= t(plans ? "focus.page.agenda.next" : "focus.page.at_computer") %></span></p>
     </div>
   <% elsif page.agenda.old? %>
     <div class="alert alert-warning alert-soft" role="status" data-focus-agenda="old">
-      <p><%= t("focus.page.agenda.old", at: page.agenda.read_at.strftime("%d/%m, %H:%M")) %> <span data-next-step><%= t("focus.page.agenda.next") %></span></p>
+      <p><%= t("focus.page.agenda.old", at: page.agenda.read_at.strftime("%d/%m, %H:%M")) %> <span data-next-step><%= t(plans ? "focus.page.agenda.next" : "focus.page.at_computer") %></span></p>
     </div>
   <% end %>
 </div>

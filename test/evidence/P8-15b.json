@@ -1,0 +1,18 @@
+{
+  "name": "P8-15b",
+  "description": "The computer's own pages, which a phone's rule must leave as they are: the menu, the drawer and the actions stay whole. No extension of the product gives a way to the phone yet (P8-17), so a checkout has no phone's page to open: what a phone is shown, and its name in History, are phone_page_test's.",
+  "seed": "bin/rails demo:reset, with the head server running. Nothing of the scenario writes.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/"},
+    {"click": "[data-activity-target=opener]"},
+    {"wait_for": "[data-activity-who]"},
+    {"expect_text": "O que aconteceu, em português"},
+    {"screenshot": "p8-15b-atividade"},
+    {"goto": "/linha-do-tempo"},
+    {"wait_for": "[data-item]"},
+    {"screenshot": "p8-15b-linha"}
+  ]
+}

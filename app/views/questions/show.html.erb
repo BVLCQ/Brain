@@ -143,7 +143,8 @@
           <div class="b-theirs-box mt-1 font-semibold" data-question-asked><%= agent_text @text %></div>
         </div>
         <ul class="flex flex-col gap-0.5 px-2" aria-label="<%= t(".options") %>">
-          <% @question.options.each_with_index do |option, index| %>
+          <% options = answers_within_reach(@question) %>
+          <% options.each_with_index do |option, index| %>
             <% letter = question_option_letter(index) %>
             <% plan = @resumable ? @question.resumption(answer: option) : @question.answering(answer: option) %>
             <%# Beside the option, always, what it lets the agent do from then on. An answer that only grants opens the gate. %>
@@ -165,7 +166,7 @@
           <% end %>
           <li data-option="free">
             <details class="group" data-free-answer>
-              <% free = @question.options.size %>
+              <% free = options.size %>
               <%= tag.summary class: "flex cursor-pointer list-none items-baseline gap-3 rounded-field px-3 py-2 hover:bg-base-200 [&::-webkit-details-marker]:hidden",
                 **hotkey_options(question_option_key(free)) do %>
                 <span class="w-4 shrink-0 font-mono text-sm text-muted" aria-hidden="true"><%= question_option_letter(free) %></span>
@@ -183,6 +184,7 @@
             </details>
           </li>
         </ul>
+        <% if options.size < @question.options.size %><p class="px-4 text-xs text-muted" data-allow-at-computer><%= t("reviews.actions.allow_at_computer") %></p><% end %>
         <footer class="mt-1 flex flex-wrap items-center gap-2 border-t border-base-300 px-4 py-2">
           <%= link_to t(".skip"), reviews_path, class: "btn btn-ghost btn-xs" %>
           <%= hotkey_button_to t(".drop"), question_drop_path(@question), key: "x", class: "btn btn-ghost btn-xs", form: { class: "contents" },

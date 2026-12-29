@@ -52,6 +52,8 @@ module PhoneDoor
     end
 
     teardown do
+      # What waits for a phone is in the process's memory, and the next test's phone has the same id.
+      Device.find_each { Phone::Said.take(it) }
       Brain::PhonePort.number = nil
       @data_before ? ENV["BRAIN_DATA_DIR"] = @data_before : ENV.delete("BRAIN_DATA_DIR")
       FileUtils.rm_rf(@data_dir)

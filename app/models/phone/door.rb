@@ -30,6 +30,15 @@ class Phone::Door
   # Before a device is known, one request at a time, so whoever reaches the address holds one of Puma's threads at most.
   STRANGERS = Concurrent::Semaphore.new(1)
 
+  # Who may ask for this path with this verb: anyone, a device of his, or only he at the computer (`:computer`); nil when Brain has no
+  # such address. A phone's page asks it too, of what it would draw (PhoneControlsHelper).
+  def self.open_to(verb, path)
+    if FOR_ANYONE.fetch(path, []).include?(verb) then :anyone
+    elsif FOR_A_DEVICE.fetch(path, []).include?(verb) || (verb == "GET" && ASSET.match?(path)) then :device
+    else Phone::Reach.of(verb, path)
+    end
+  end
+
   def initialize(env, app)
     @env, @app = env, app
   end
@@ -73,18 +82,12 @@ class Phone::Door
       env.merge!("rack.url_scheme" => "https", "HTTPS" => "on", "SERVER_NAME" => @way.host, "SERVER_PORT" => @way.port.to_s)
     end
 
-    # Who may ask for this path with this verb, the verb a form's `_method` makes it: anyone, a device of his, or only he at the
-    # computer (`:computer`); nil when Brain has no such address.
+    # Who may ask for it, by the verb a form's `_method` makes it.
     def named
       verb = env["REQUEST_METHOD"]
       verb = Rack::MethodOverride.new(nil).method_override(env).presence || verb if verb == "POST"
       verb = "GET" if verb == "HEAD"
-      path = env["PATH_INFO"]
-
-      if FOR_ANYONE.fetch(path, []).include?(verb) then :anyone
-      elsif FOR_A_DEVICE.fetch(path, []).include?(verb) || (verb == "GET" && ASSET.match?(path)) then :device
-      else Phone::Reach.of(verb, path)
-      end
+      self.class.open_to(verb, env["PATH_INFO"])
     end
 
     # The request never gets to what it asked for: Rails answers "Faça no computador" in its place, with nothing of what it brought.

@@ -3,7 +3,7 @@
     follows, and the frame is morphed (in_place), so the focus, the scroll and the form half written stay. That form is there under a dialog too,
     or what he wrote in it would go. A column of the board, whole, has no form, and its records open on their own page. On a phone with one
     open, the records come before the form. %>
-<% creates = rows.create if rows.in_place? %>
+<% creates = package_creates(rows.create) if rows.in_place? %>
 <% if rows.column %>
   <%= hotkey_link_to t(".back"), package_address, key: "b", class: "link mb-4 block w-fit text-sm" %>
 <% end %>
@@ -35,7 +35,7 @@
       <% if rows.empty? %>
         <div data-empty>
           <p class="font-medium"><%= rows.column ? t("extension_pages.declarative.board.none") : t("extension_pages.declarative.board.empty.title") %></p>
-          <% if rows.in_place? %><p class="text-sm text-muted" data-next-step><%= rows.create ? t(".form") : t("extension_pages.declarative.board.empty.agent") %></p><% end %>
+          <% if rows.in_place? %><p class="text-sm text-muted" data-next-step><%= package_next_step(rows.create, form: t(".form")) %></p><% end %>
         </div>
       <% else %>
         <div class="flex min-w-0 flex-col gap-3" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate in-place:opened->navigable-list#select"

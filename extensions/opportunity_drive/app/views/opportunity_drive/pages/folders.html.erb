@@ -7,7 +7,7 @@
   <section class="card card-border bg-base-100" data-empty>
     <div class="card-body items-start gap-3">
       <h2 class="text-lg font-semibold"><%= t("opportunity_drive.page.no_root.title") %></h2>
-      <p class="text-sm text-muted" data-next-step><%= t("opportunity_drive.page.no_root.text") %></p>
+      <p class="text-sm text-muted" data-next-step><%= t(within_reach?(extension_command_form_path("opportunity_drive/root")) ? "opportunity_drive.page.no_root.text" : "opportunity_drive.page.no_root.at_computer") %></p>
       <%= hotkey_link_to t("opportunity_drive.page.actions.choose"), extension_command_form_path("opportunity_drive/root"), key: "r", class: "btn btn-primary btn-sm", data: { command: "drive-root" } %>
     </div>
   </section>

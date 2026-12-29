@@ -161,3 +161,15 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - **"Faça no computador" is told only to a phone that is in.** It asked for an address of Brain's that is not a phone's, so it reads where to do it (403, `forbidden_presence` in JSON, inside the frame that asked). What it sent is dropped at the
   door. A stranger, and an address nobody has, still get the empty 404 of item 3.
 - **Live updates** (item 9 again). The owner's stream carries the drawer's entries, which a phone does not read. A phone's pages follow a stream of their own that says only "ask again".
+
+## Amendment (P8-15b, interpretation, 2026-12-29): what shows, and how "feito" comes back
+
+- **One place decides what is drawn.** Every button, link, form and lazy frame goes through four helpers, and on a phone each asks the door before it is drawn (`PhoneControlsHelper`). What would be refused is not there; a link inside a
+  sentence stays as words, marked "no computador". In Revisão, what is not a question says "Faça no computador", why, and that it is in Revisão there (the owner's pick A). The computer's pages ask nothing.
+  What a button is not alone in saying goes with it: a package's form, a drop zone, "liberar sempre" among a question's answers, and the words that name a control say instead that it is at the computer. A question whose agent could be
+  resumed is only answered from a phone, and the agent applies it later: resuming is a run.
+- **"Feito, Desfazer" waits in the process's memory** (`Phone::Said`), under the phone that acted. Its next page takes it, once, and it is gone in a minute. The door still lets no session through: nothing of it is in a cookie or on the disk, and a
+  restart forgets it. It lives in one Puma process, and the service is one (nothing sets `WEB_CONCURRENCY`):
+  a second would need another place. A lock makes taking it and adding to it one step each: two acts before a page came are both said, each with its Desfazer. Two windows on one phone share it, so the other may show it. *Fallback:* the redirect carries nothing, and the record's page offers Desfazer, by the event.
+- **What Brain did because of a phone's act keeps that phone too** (`events.device_id`), or Desfazer could take back only half of it: a proposal settled by a task he closed. It still reads as "Sistema": only what is his says "Você, pelo iPhone".
+- **The computer's drawer is drawn for the computer**, whoever acted: the live entry of a phone's act has the buttons that work there.

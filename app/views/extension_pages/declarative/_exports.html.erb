@@ -1,7 +1,7 @@
 <%# Exportar, for a package's templates (P7-01e, Q-55): the Core's one panel (exports/_panel), for the template he chose when there are several. With `code`, those of
     that one record. %>
 <% code = local_assigns[:code] %>
-<% templates = package_templates.select { it.one? == code.present? } %>
+<% templates = within_reach?(exports_path, :post) ? package_templates.select { it.one? == code.present? } : [] %>
 <% if templates.any? %>
   <div class="flex min-w-0 flex-col gap-2 wrap-anywhere">
     <% chosen = templates[package_template_asked.clamp(0, templates.size - 1)] %>

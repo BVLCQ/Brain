@@ -189,7 +189,7 @@
             <% end %>
           </ul>
         <% else %>
-          <%= empty_state t("opportunities.page.no_docs"), t("opportunities.page.no_docs_next") %>
+          <%= empty_state t("opportunities.page.no_docs"), t(within_reach?(documents_doc_link_form_path(target: opportunity.code)) ? "opportunities.page.no_docs_next" : "opportunities.page.no_docs_at_computer") %>
         <% end %>
       </div>
     </section>

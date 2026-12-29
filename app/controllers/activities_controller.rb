@@ -5,7 +5,7 @@ class ActivitiesController < ApplicationController
   LIMIT = 300
 
   def show
-    @events = Event.audible.includes(:undoes_event).order(created_at: :desc, id: :desc).limit(LIMIT).to_a
+    @events = Event.audible.includes(:undoes_event, :device).order(created_at: :desc, id: :desc).limit(LIMIT).to_a
     # What each entry offers (Desfazer, desfeito, or why never), for the whole list at once (Event.undo_states).
     @undo_states = Event.undo_states(@events)
     # The hard signal of each autonomous change among them, in one read (spec/04 §3: "· evidência: …").

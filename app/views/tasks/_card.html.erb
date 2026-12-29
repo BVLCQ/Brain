@@ -6,7 +6,7 @@
 <% left, right = Task::Board.neighbours(column) %>
 <article id="task-card-<%= card.id %>" class="card card-border card-sm bg-base-100 data-selected:border-primary data-moving:opacity-60"
   aria-labelledby="card-<%= card.id %>" data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1"
-  data-drag-and-drop-target="item" draggable="true" data-move-url="<%= task_move_path(card.id) %>"
+  data-drag-and-drop-target="item" <% if within_reach?(task_move_path(card.id), :post) %>draggable="true" data-move-url="<%= task_move_path(card.id) %>"<% end %>
   data-open="<%= card.open %>">
   <div class="card-body gap-1 p-3">
     <div class="flex flex-wrap items-center gap-1">

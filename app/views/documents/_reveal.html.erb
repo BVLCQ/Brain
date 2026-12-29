@@ -1,7 +1,9 @@
 <%# "Mostrar na pasta" (O-08: the same label on every system): it shows the file in its folder and nothing else. When the
     file is gone from its folder, or is one that runs, the control stays with its label, off, and says why; Baixar still
     gives a copy of a file that runs. The reader's has its key (p); a row's opens with its row in the reader. %>
-<% if refusal %>
+<% if !within_reach?(document_reveal_path(code), :post) %>
+  <%# On a phone there is no folder to open, whatever became of the file. %>
+<% elsif refusal %>
   <span class="inline-flex flex-wrap items-center gap-2" data-reveal="<%= refusal %>">
     <button type="button" class="btn btn-ghost <%= size %>" disabled><%= t("documents.reveal.label") %></button>
     <span class="badge badge-soft badge-error badge-sm text-xs"><%= t(refusal, scope: "documents.reveal") %></span>

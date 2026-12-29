@@ -1,18 +1,21 @@
 <%# A record of a package: where it stands among its states, every value under the package's word for it, and the presses its commands would
     take now. A newer version's record is read, with none. %>
 <% root = @page.entry.attributes[:path] %>
+<% moves, edit = package_acts(card) %>
 <div class="flex flex-col gap-4" data-record="<%= card.code %>">
   <%= hotkey_link_to t(".back"), root, key: "b", class: "link w-fit text-sm" %>
   <div class="flex flex-wrap items-start gap-3">
     <h2 class="min-w-0 flex-1 text-lg font-semibold wrap-anywhere"><span class="b-code"><%= card.code %></span> <%= package_title(card) %></h2>
-    <div class="flex flex-wrap gap-2" data-record-actions>
-      <% card.moves.each_with_index do |move, index| %>
-        <%= package_press move, package_word(move.label), command: "package-move", style: class_names("btn-sm min-h-8", "btn-primary": index.zero?) %>
-      <% end %>
-      <% if card.edit %>
-        <%= hotkey_link_to t(".edit"), "#{card.edit.path}?#{{ code: card.code }.to_query}", key: package_templates.any?(&:one?) ? "i" : "e", class: "btn btn-sm", data: { command: "package-edit" } %>
-      <% end %>
-    </div>
+    <% if moves.any? || edit %>
+      <div class="flex flex-wrap gap-2" data-record-actions>
+        <% moves.each_with_index do |move, index| %>
+          <%= package_press move, package_word(move.label), command: "package-move", style: class_names("btn-sm min-h-8", "btn-primary": index.zero?) %>
+        <% end %>
+        <% if edit %>
+          <%= hotkey_link_to t(".edit"), "#{edit.path}?#{{ code: card.code }.to_query}", key: package_templates.any?(&:one?) ? "i" : "e", class: "btn btn-sm", data: { command: "package-edit" } %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 
   <% if card.read_only? %>

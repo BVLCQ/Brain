@@ -145,7 +145,7 @@ module Eventable
     events.create! action:, code: (code if respond_to?(:code)), particulars:, prov:, source:,
       occurred_on: occurred_on || Current.today, undoes_event: Current.undoing,
       presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: (Current.quote if self.class.keeps_quotes),
-      device: (Current.device if Current.presence == "owner")
+      device: Current.device
   end
 
   # What the owner did to this record, the oldest first: in person or through an agent with his words (Event#by_owner?),

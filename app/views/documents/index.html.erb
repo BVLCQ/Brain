@@ -12,12 +12,14 @@
     novos: @unseen.any? ? t(".novos", count: @unseen.size) : "") %>
 
 <%= render "documents/drop_report", report: @drop_report if @drop_report %>
+<%# What he brings is on this computer's disk, so a phone has no drop zone. %>
+<% drops = within_reach?(documents_captures_path, :post) %>
 <% if @counts[:all].zero? %>
-  <%= render "documents/drop_zone" %>
+  <%= render "documents/drop_zone" if drops %>
   <section class="card card-border max-w-2xl bg-base-100 mt-4" aria-labelledby="documents-empty-title" data-documents-empty data-empty>
     <div class="card-body gap-2">
       <h2 id="documents-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
-      <p data-next-step><%= t(".empty.text") %></p>
+      <p data-next-step><%= drops ? t(".empty.text") : t(".empty.at_computer") %></p>
     </div>
   </section>
 <% else %>
@@ -29,7 +31,7 @@
   <% if @tab == "todos" %>
     <%= render "documents/originals", rows: @rows, kind: @kind, kinds: @kinds, total: @total %>
   <% else %>
-    <%= render "documents/drop_zone" %>
+    <%= render "documents/drop_zone" if drops %>
     <%= render "runs/run", run: @inbox_dump if @inbox_dump %>
     <%= render "documents/inbox", rows: @rows, active: @dump_active %>
     <%= render "documents/unseen", rows: @unseen if @unseen.any? %>

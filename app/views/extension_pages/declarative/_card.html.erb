@@ -1,7 +1,8 @@
 <%# A card of the board: the record's code with what the package puts beside it, its title, its texts, its chips, and a button for each move
     open to it now (ExtensionRecord#open_moves), which posts the move's own command. %>
+<% moves, = package_acts(card) %>
 <article id="record-<%= card.code %>" class="card card-border card-sm bg-base-100 data-selected:border-primary" aria-labelledby="card-<%= card.code %>" data-card="<%= card.code %>"
-  data-navigable-list-target="item" data-drag-and-drop-target="item" draggable="<%= card.moves.any? %>" tabindex="-1">
+  data-navigable-list-target="item" data-drag-and-drop-target="item" draggable="<%= moves.any? %>" tabindex="-1">
   <div class="card-body gap-1 p-3 wrap-anywhere">
     <div class="flex flex-wrap items-center gap-2">
       <span class="b-code"><%= card.code %></span>
@@ -17,9 +18,9 @@
       <p class="text-xs text-muted"><%= package_word(card.state) %></p>
     <% end %>
     <%= render "extension_pages/declarative/chips", chips: card.chips %>
-    <% if card.moves.any? %>
+    <% if moves.any? %>
       <div class="flex flex-wrap gap-1" data-card-controls>
-        <% card.moves.each do |move| %>
+        <% moves.each do |move| %>
           <%= package_press move, package_word(move.label), command: "package-card-move", of_item: true, style: "btn-ghost btn-xs min-h-6" %>
         <% end %>
       </div>

@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <%# "Faça no computador" (ADR-0035 item 9; the owner's pick A of `celular`): where a phone asked for what only the computer does. It says
-    where, and nothing of what was asked. A frame that asked gets it in its place, for Turbo shows nothing else there. %>
+    where and why, and nothing of what was asked. It stands as the server's own error pages do (public/404.html). A frame that asked gets it in
+    its place, for Turbo shows nothing else there. %>
 <html lang="<%= I18n.locale %>">
   <head>
     <title><%= t(".title") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <style>
-      body { font: 100%/1.5 system-ui, sans-serif; margin: 3rem auto; max-width: 24rem; padding: 0 1.25rem; }
-      a { align-items: center; color: inherit; display: inline-flex; min-height: 3rem; }
+      body { display: grid; font: 100%/1.4 system-ui, sans-serif; margin: 0; min-height: 100dvh; place-items: center; text-align: center; }
+      main { max-width: 30em; padding: 2em; }
+      h1 { font-size: 1.5em; margin: 0; }
+      p { margin: 1em 0 0; }
+      a { align-items: center; color: inherit; display: inline-flex; font-weight: 700; min-height: 3rem; text-underline-offset: .0925em; }
     </style>
   </head>
   <body>
@@ -16,7 +20,8 @@
       <% frame = request.headers["Turbo-Frame"].presence %>
       <%= content_tag(frame ? "turbo-frame" : "div", id: frame) do %>
         <h1><%= t(".title") %></h1>
-        <p><%= t("autonomy.refusals.phone") %></p>
+        <p><%= t(".about") %></p>
+        <p><%= t(".why.page") %></p>
         <%= link_to t(".home"), root_path, data: { turbo_frame: "_top" } %>
       <% end %>
     </main>

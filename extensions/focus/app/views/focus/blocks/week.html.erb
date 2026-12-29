@@ -1,6 +1,6 @@
 <%# Foco da semana on Início: the next blocks, and the way to the week. %>
 <p class="text-sm text-muted"><%= t("focus.page.total", count: block.ahead.size, time: Brain::Extensions.duration(block.minutes)) %></p>
-<% if block.changes.any? %><p class="text-sm text-warning" data-focus-changed><%= t("focus.block.changed") %></p><% end %>
+<% if block.changes.any? %><p class="text-sm text-warning" data-focus-changed><%= t(within_reach?(extension_command_path("focus/plan"), :post) ? "focus.block.changed" : "focus.block.changed_at_computer") %></p><% end %>
 <ul class="flex flex-col gap-1 text-sm">
   <% block.shown.each do |focus| %>
     <% from, to = block.local(focus.starts_at), block.local(focus.ends_at) %>

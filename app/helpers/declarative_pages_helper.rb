@@ -21,6 +21,23 @@ module DeclarativePagesHelper
     Form::Definition.new(served.declaration, url: served.path, method: served.verb.to_sym, back: nil)
   end
 
+  # The command whose form a page draws, when whoever reads it may send it: on a phone, only what the package opened to one.
+  def package_creates(command) = (command if command && package_form(command).then { within_reach?(it.url, it.method) })
+
+  # What he may press on a record: its moves, its form to edit, and making it again. The same, on a phone.
+  def package_acts(card)
+    edit, again = card.edit, card.again
+    [ card.moves.select { within_reach?(it.command.path, :post) }, (edit if edit && within_reach?(edit.path)), (again if again && within_reach?(again.command.path, :post)) ]
+  end
+
+  # Where the first record of an empty page comes from: its form, the computer when the form is only there, or his agent.
+  def package_next_step(command, form:)
+    if command.nil? then t("extension_pages.declarative.board.empty.agent")
+    elsif package_creates(command) then form
+    else t("extension_pages.declarative.board.empty.computer")
+    end
+  end
+
   def package_permissions = Extension::Permissions.new([ Brain::Extensions.registry.manifest(@page.extension) ]).lines
 
   def package_templates = Brain::Extensions.registry.package(@page.extension).templates

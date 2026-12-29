@@ -16,22 +16,25 @@
     <span class="text-lg font-bold"><%= t("app_name") %></span>
   </div>
 
+  <%# On a phone, an area that is the computer's is not in the menu (PhoneControlsHelper). %>
   <nav aria-label="<%= t(".areas") %>">
     <ul class="menu w-full gap-0.5">
-      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:main), as: :entry, locals: { shell: } %>
+      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:main).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
 
       <li class="menu-title mt-2 text-2xs uppercase tracking-wider text-muted"><%= t(".more") %></li>
-      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:more), as: :entry, locals: { shell: } %>
+      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:more).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
 
-      <li class="mt-2">
-        <%= tag.button type: "button", class: "font-medium",
-          **hotkey_options("mod+k", aria: { haspopup: "dialog", controls: "jump" }, data: { action: "jump#open" }) do %>
-          <span class="w-3 max-shell:hidden" aria-hidden="true"></span>
-          <span class="flex-1 text-left" data-hotkey-label><%= t(".jump") %></span>
-          <span class="font-mono text-2xs text-muted max-shell:hidden" aria-hidden="true"><%= hotkey_label("mod+k") %></span>
-        <% end %>
-      </li>
-      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:settings), as: :entry, locals: { shell: } %>
+      <% if within_reach?(jump_path) %>
+        <li class="mt-2">
+          <%= tag.button type: "button", class: "font-medium",
+            **hotkey_options("mod+k", aria: { haspopup: "dialog", controls: "jump" }, data: { action: "jump#open" }) do %>
+            <span class="w-3 max-shell:hidden" aria-hidden="true"></span>
+            <span class="flex-1 text-left" data-hotkey-label><%= t(".jump") %></span>
+            <span class="font-mono text-2xs text-muted max-shell:hidden" aria-hidden="true"><%= hotkey_label("mod+k") %></span>
+          <% end %>
+        </li>
+      <% end %>
+      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:settings).select { within_reach?(it.path) }, as: :entry, locals: { shell: } %>
     </ul>
   </nav>
 
@@ -49,16 +52,18 @@
         <span class="flex-1"></span>
       <% end %>
       <%# The theme's switch: the same command as Aparência › Tema's cards (settings.theme_set), turned to the other theme. %>
-      <%= form_with url: settings_appearance_theme_path, method: :patch, scope: :appearance, class: "contents" do |form| %>
-        <%= form.hidden_field :theme, value: shell.theme, id: nil, data: { theme_target: "choice" } %>
-        <button type="button" class="btn btn-ghost btn-xs btn-square" data-theme-target="button" data-action="theme#toggle" aria-label="<%= t(".theme") %>">
-          <%= icon "sun", class: "size-4 hidden", data: { theme_icon: "light" } %>
-          <%= icon "moon", class: "size-4", data: { theme_icon: "dark" } %>
-        </button>
+      <% if within_reach?(settings_appearance_theme_path, :patch) %>
+        <%= form_with url: settings_appearance_theme_path, method: :patch, scope: :appearance, class: "contents" do |form| %>
+          <%= form.hidden_field :theme, value: shell.theme, id: nil, data: { theme_target: "choice" } %>
+          <button type="button" class="btn btn-ghost btn-xs btn-square" data-theme-target="button" data-action="theme#toggle" aria-label="<%= t(".theme") %>">
+            <%= icon "sun", class: "size-4 hidden", data: { theme_icon: "light" } %>
+            <%= icon "moon", class: "size-4", data: { theme_icon: "dark" } %>
+          </button>
+        <% end %>
       <% end %>
     </div>
 
-    <% shell.statuses.each do |status| %>
+    <% (within_reach?(Nav::NEWS_PATH) ? shell.statuses : []).each do |status| %>
       <span class="flex items-center gap-2" data-status="<%= status.key %>">
         <span class="status <%= { success: "status-success", warning: "status-warning", neutral: "status-neutral" }.fetch(status.level) %>"
           aria-hidden="true"></span>
@@ -66,6 +71,6 @@
       </span>
     <% end %>
 
-    <%= link_to t(".version", version: shell.version), Nav::NEWS_PATH, class: "link link-hover text-muted" %>
+    <%= link_to t(".version", version: shell.version), Nav::NEWS_PATH, class: "link link-hover text-muted" if within_reach?(Nav::NEWS_PATH) %>
   </div>
 </aside>
