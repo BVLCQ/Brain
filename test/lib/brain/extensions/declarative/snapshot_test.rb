@@ -77,7 +77,9 @@ class Brain::Extensions::Declarative::SnapshotTest < ActiveSupport::TestCase
     pages = { "person" => "gerar", "project" => "gerar" }
     package = read(write(screens: { **SCREENS, "pages" => pages }))
     assert_equal package.commands.first(1), package.screens.pages.values.uniq
-    assert_equal({ "de" => "gente", "quem" => "caio-demo" }, package.types.sole.snapshot.asking("person", "caio-demo"))
+
+    two = RECORDS["ficha"].deep_merge("fields" => { "de" => { "options" => %w[ semana obra gente tudo outro ] }, "par" => { "type" => "person" } }, "snapshot" => { "of" => { "outro" => { "read" => "person", "from" => "par" } } })
+    assert_equal({ "de" => "gente", "quem" => "caio-demo" }, read(write(records: { "ficha" => two })).types.sole.snapshot.asking("person", "caio-demo"))
     assert_empty read(write(screens: SCREENS)).screens.pages
 
     alone = read(write(screens: { **SCREENS.except("form"), "pages" => pages.slice("person") }))
@@ -91,6 +93,8 @@ class Brain::Extensions::Declarative::SnapshotTest < ActiveSupport::TestCase
 
     no_person = { "ficha" => RECORDS["ficha"].deep_merge("fields" => { "de" => { "options" => %w[ semana obra tudo ] } }).merge("snapshot" => RECORDS["ficha"]["snapshot"].merge("of" => RECORDS["ficha"]["snapshot"]["of"].except("gente"))) }
     assert_pages :package_part, "pages.person", { "person" => "gerar" }, records: no_person
+    another = { **RECORDS, "outra" => RECORDS["ficha"].merge("prefix" => "OUT") }
+    assert_pages :package_part, "pages.person", { "person" => "gerar_outra" }, records: another, commands: { **COMMANDS, "gerar_outra" => { "act" => "generate", "record" => "outra" } }
     assert read(write(records: no_person, screens: { **SCREENS, "pages" => { "project" => "gerar" } })).screens.pages.key?("project")
   end
 

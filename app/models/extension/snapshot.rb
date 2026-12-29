@@ -70,6 +70,10 @@ class Extension::Snapshot
     def decisions(decisions) = table(%i[ day decision state why ], decisions) { [ it.decided_on, named(it), status(it.status), it.rationale ] }
     def wins(wins) = table(%i[ day win result impact ], wins) { [ it.delivered_on, named(it), it.result, it.impact ] }
 
+    # Under what his page of the same shows and this leaves out (`told`, the open tasks). It is there with something left out or with nothing,
+    # so whoever gets the file learns of no task he watches.
+    def unwatched = { "paragraph" => t("unwatched") }
+
     # A win of a task he only watches is left out, as the task is.
     def told(wins)
       watched = Task.where(list: "watching", id: wins.select { it.ref_type == "Task" }.map(&:ref_id)).pluck(:id)

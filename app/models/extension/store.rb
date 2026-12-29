@@ -13,6 +13,8 @@ class Extension::Store
     # Of what it reads, what he wrote or said to somebody, which is said apart (R6); and the rest.
     def sensitive = of("reads").select { Extension::Permissions.sensitive?(it) }
     def reads = of("reads") - sensitive
+    # The pages of the Core's it puts a button on, of those there are.
+    def pages = of("pages") & Brain::Extensions::Declarative::Screens::PAGES
 
     # The extensions it needs that are not here to be turned on.
     def missing = of("requires").reject { Brain::Extensions.registry.manifest(it) }

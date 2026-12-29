@@ -79,7 +79,7 @@ class PageActsTest < ActionDispatch::IntegrationTest
     get "/pessoas/caio-demo"
     press
     follow_redirect!
-    assert_select "[data-record=REL-0003]"
+    assert_select "[data-record=REL-0003] [data-snapshot-section]:has(h4)", text: /O que me deve\s+Nada nesta seção\.\s+O que eu só acompanho não entra aqui\./
     assert_no_match(/#{Task.where(owner: people(:caio_demo)).pluck(:code).join("|")}/, report("REL-0003").snapshot.to_json, "what he only watches is in no report")
   end
 
@@ -101,6 +101,45 @@ class PageActsTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 0 ], both
     turn_off "reports"
     assert_equal [ 0, 0 ], both
+  end
+
+  test "a press on a page drawn before the extension was turned off goes back to that page, and says so" do
+    turn_on "reports"
+    bring
+    { "/pessoas/caio-demo" => "/pessoas/caio-demo", "/planejamento/PROJ-91" => "/planejamento/PROJ-91" }.each do |path, back|
+      { "reports" => "Relatórios", "fichas_demo" => "“Demo fichas_demo”" }.each do |name, title|
+        get path
+        button = css_select("[data-command=page-act]").find { it.parent["action"].start_with?("/#{name}/") }
+        turn_off name
+        assert_no_difference(-> { ExtensionRecord.count }) { press(button, from: "https://padaria.example/fora") }
+        assert_redirected_to back, "worked out from what was asked, and never the address the request gives"
+        assert_equal "A extensão #{title} está desligada, e nada foi feito.", flash[:alert]
+        follow_redirect!
+        assert_select ".alert", text: /#{title} está desligada/
+        turn_on name
+      end
+    end
+  end
+
+  test "any other press of an extension that is off is not found" do
+    turn_on "reports"
+    get "/pessoas/caio-demo"
+    path = act.parent["action"]
+    turn_off "reports"
+    [ { "tipo" => "pessoa", "pessoa" => "sumiu-demo" }, { "tipo" => "projeto", "projeto" => "PROJ-9999" }, { "tipo" => "semana", "pessoa" => "caio-demo" }, { "tipo" => "pessoa", "pessoa" => { "slug" => "caio-demo" } }, {} ].each do |params|
+      post path, params:, headers: { "Accept" => "text/html" }
+      assert_response :not_found, params.inspect
+    end
+    post path, params: { "tipo" => "pessoa", "pessoa" => "caio-demo" }, as: :json
+    assert_response :not_found
+    assert_no_match "desligada", response.body
+
+    ficha = RECORDS["ficha"]
+    week = ficha.merge("prefix" => "SEM", "fields" => ficha["fields"].merge("de" => { "type" => "choice", "required" => true, "options" => %w[ semana ] }), "snapshot" => ficha["snapshot"].merge("of" => ficha["snapshot"]["of"].slice("semana")))
+    bring(records: { **RECORDS, "semanal" => week }, commands: { **COMMANDS, "gerar_semanal" => { "act" => "generate", "record" => "semanal" } })
+    turn_off "fichas_demo"
+    post "/fichas_demo/gerar_semanal", params: { "de" => "semana", "quem" => "caio-demo" }, headers: { "Accept" => "text/html" }
+    assert_response :not_found, "a command that no page of the Core's has"
   end
 
   test "shows a stranger's words as its own, with the extension they are of, and as text" do
@@ -153,8 +192,8 @@ class PageActsTest < ActionDispatch::IntegrationTest
     end
 
     def act = css_select("[data-command=page-act]").sole
-    def asked = act.parent.css("input[type=hidden]").to_h { [ it["name"], it["value"] ] }.except("authenticity_token", "_method")
-    def press = post(act.parent["action"], params: asked, headers: { "Accept" => "text/html", "Referer" => request.url })
+    def asked(button = act) = button.parent.css("input[type=hidden]").to_h { [ it["name"], it["value"] ] }.except("authenticity_token", "_method")
+    def press(button = act, from: request.url) = post(button.parent["action"], params: asked(button), headers: { "Accept" => "text/html", "Referer" => from })
     def offered(path) = get(path).then { assert_response(:success) && css_select("[data-command=page-act]").size }
     def both = [ offered("/planejamento/PROJ-91"), offered("/pessoas/caio-demo") ]
     def report(code = "REL-0001") = ExtensionRecord.find_by!(code:)

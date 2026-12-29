@@ -28,6 +28,7 @@
       <li><%= card.of("routines").any? ? safe_join([ t("configurations.extension_stores.install.routines", count: card.of("routines").size), " ", *card.of("routines").map { theirs(it) } ]) : t("configurations.extension_stores.install.routines_none") %></li>
       <li><%= t("configurations.extension_stores.install.doors_none") %></li>
       <% if card.of("skills").any? %><li data-store-skills><%= t("configurations.extension_stores.install.skills", count: card.of("skills").size) %></li><% end %>
+      <% if card.pages.any? %><li data-store-buttons><%= t("configurations.extension_stores.install.buttons", where: Extension::Permissions.places_of(card.pages)) %></li><% end %>
     </ul>
   </section>
 </div>

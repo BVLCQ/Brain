@@ -109,6 +109,10 @@ class Extension::PermissionsTest < ActiveSupport::TestCase
     assert_includes lines, "Conecta-se a servidor de memória e decisor da memória"
   end
 
+  test "names the pages of the Core's a package puts a button on" do
+    assert_includes Extension::Permissions.new([ Brain::Extensions.registry.manifest("reports") ]).lines, "Põe um botão na página de cada pessoa e na página de cada projeto"
+  end
+
   test "says when a set of extensions does nothing outside itself" do
     assert_equal [ "Não lê nada fora dela, não guarda registros e não se conecta a nada." ],
       Extension::Permissions.new([ Brain::Extensions::Manifest.parse("name" => "levain", "version" => "1.0.0", "requires_brain" => ">=3.0") ]).lines

@@ -99,6 +99,9 @@ module Brain
         # Whether it ships with Brain: its words are Brain's own, and stand in no quotation marks.
         def official? = @official
 
+        # The pages of the Core's it puts a button on, each with the command the button gives (Screens, `pages`).
+        def pages = screens ? screens.pages : {}
+
         private
           def judge_name(name, folder, reserved)
             refuse :package_name unless name.is_a?(String) && Manifest::NAME.match?(name)

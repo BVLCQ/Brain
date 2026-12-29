@@ -35,7 +35,7 @@ module Extension::Catalog::Index
     def said_by(package)
       manifest = package.manifest
       asks = { "reads" => manifest.reads, "hosts" => manifest.egress, "credential" => [ manifest.credential ].compact, "routines" => manifest.routines.map { it["name"] },
-        "requires" => manifest.requires.keys, "requires_capability" => manifest.requires_capability, "skills" => package.skills.map(&:name) }
+        "requires" => manifest.requires.keys, "requires_capability" => manifest.requires_capability, "skills" => package.skills.map(&:name), "pages" => package.pages.keys }
 
       { "name" => manifest.name, "version" => manifest.version, "title" => manifest.title,
         "summary" => manifest.summary, "category" => manifest.category || "other", "requires_brain" => manifest.requires_brain, "asks" => asks }

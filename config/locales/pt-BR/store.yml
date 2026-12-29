@@ -113,6 +113,7 @@ pt-BR:
           one: "1 skill"
           other: "%{count} skills"
         needs: "precisa de %{what}"
+        buttons: "um botão %{where}"
       card:
         line: "%{author} · v%{version} · %{category}"
         asks: "Pede:"
@@ -147,6 +148,7 @@ pt-BR:
           other: "%{count} rotinas, no Auto-sync:"
         routines_none: "Nenhuma rotina."
         doors_none: "Nenhuma porta: uma extensão feita só de arquivos não pode ter."
+        buttons: "Põe um botão %{where}, que só age quando você aperta."
         skills:
           one: "1 skill, um texto que seus agentes seguem. Você pode lê-lo inteiro antes de ligar."
           other: "%{count} skills, textos que seus agentes seguem. Você pode lê-los inteiros antes de ligar."
@@ -223,12 +225,14 @@ pt-BR:
           credential: "uma chave sua para %{what}"
           routines: "rodar sozinha no Auto-sync: %{what}"
           needs: "precisar de %{what}"
+          buttons: "pôr um botão %{where}, que só age quando você aperta"
         drops:
           reads: "ler %{scopes}"
           hosts: "conectar-se a %{what}"
           credential: "a sua chave para %{what}"
           routines: "rodar sozinha no Auto-sync: %{what}"
           needs: "precisar de %{what}"
+          buttons: "pôr um botão %{where}"
         agents:
           his: "seus agentes podem mudar a etapa de %{label} sem o seu “ok”, onde hoje só você muda: %{ways}."
           ways: "seus agentes podem mudar a etapa de %{label} sem o seu “ok”: %{ways}."

@@ -153,6 +153,19 @@ class Extension::SnapshotTest < ActiveSupport::TestCase
     assert_not_includes rows(Snapshot.take("person", "caio-demo"), "O que me deve").map(&:first), open.title
   end
 
+  test "says, on a person's and on a project's, that what he only watches is not in it, whether there is any or not" do
+    unsaid, said = [ "Decisões", "Projetos", "Como está", "Entregáveis" ], "O que eu só acompanho não entra aqui."
+    { [ "person", "caio-demo" ] => [ "O que me deve", "O que eu devo" ], [ "project", "PROJ-91" ] => [ "Tarefas em aberto", "Conquistas" ] }.each do |of, headings|
+      before = lines_by_heading(Snapshot.take(*of))
+      assert_equal headings, before.select { |_, lines| lines.last == said }.keys, "at the end of each section that leaves some out"
+      assert_empty before.slice(*unsaid).values.flatten & [ said ]
+    end
+
+    Task.where(owner: Person.find_by!(slug: "caio-demo")).update_all(list: "watching")
+    assert_equal [ "Nada nesta seção.", said ], lines_by_heading(Snapshot.take("person", "caio-demo"))["O que me deve"]
+    assert_no_match said, Snapshot.take("week", "2026-12-11").to_h.to_json
+  end
+
   test "has a line for a section with nothing, and says how many a long one leaves out" do
     said = Snapshot.take("week", "2020-01-01").to_h
     assert_equal [ "Nada nesta seção." ], said["sections"].drop(1).flat_map { it["blocks"] }.map { it["paragraph"] }.uniq
@@ -161,7 +174,7 @@ class Extension::SnapshotTest < ActiveSupport::TestCase
     task = Task.find_by!(code: "TASK-0903")
     101.times { |n| Task.insert!(task.attributes.except("id").merge("code" => "TASK-5#{n.to_s.rjust(3, "0")}", "title" => "Pedra #{n} #{"x" * 400}")) }
     owes = section(Snapshot.take("project", "PROJ-91"), "Tarefas em aberto")
-    assert_equal [ 100, "E mais #{Project.find_by!(code: "PROJ-91").tasks.active.count - 100}, que não estão aqui." ], [ owes.first.dig("table", "rows").size, owes.last["paragraph"] ]
+    assert_equal [ 100, "E mais #{Project.find_by!(code: "PROJ-91").tasks.active.count - 100}, que não estão aqui." ], [ owes.first.dig("table", "rows").size, owes.second["paragraph"] ]
     assert_equal 300, owes.first.dig("table", "rows").last.first.size
     assert_operator codes(Snapshot.take("project", "PROJ-91")).size, :<=, 110, "the sources are those of the rows it has"
   end
@@ -169,6 +182,7 @@ class Extension::SnapshotTest < ActiveSupport::TestCase
   private
     def section(said, heading) = said.to_h["sections"].find { it["heading"] == heading }["blocks"]
     def list(said, heading) = section(said, heading).sole["list"]
+    def lines_by_heading(said) = said.to_h["sections"].to_h { |section| [ section["heading"], section["blocks"].filter_map { it["paragraph"] } ] }
     def rows(said, heading) = section(said, heading).first.dig("table", "rows") || []
     def codes(said) = said.to_h["sources"].map(&:first).sort
 end

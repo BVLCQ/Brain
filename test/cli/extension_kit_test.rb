@@ -1,6 +1,7 @@
 require "test_helper"
 require "support/package_fixtures"
 require "support/demo_fixtures"
+require "support/reading_package"
 require "open3"
 
 # The agent kit's three subcommands (N-03, spec/11 §10, P7-04), by the real CLI in a process of its own: with no Brain running, and never
@@ -8,6 +9,7 @@ require "open3"
 class ExtensionKitTest < ActiveSupport::TestCase
   include PackageFixtures
   include DemoFixtures
+  include ReadingPackage
 
   CLI = Rails.root.join("bin/brain").to_s
   # The command as `bin/brain` runs it, in a checkout with no built pages, with a temporary folder of the test's own for the demos.
@@ -142,6 +144,9 @@ class ExtensionKitTest < ActiveSupport::TestCase
     said = brain("extensions", "validate", sample.to_s)
     assert_equal [ "encomendas", "/encomendas", [ "Guarda só os registros dela (ENC-)", "Roda 1 rotina" ] ], said["data"].values_at("name", "page", "asks")
     assert_equal Brain::Extensions::Declarative::Package.read(sample, reserved: Struct.new(:none) { def method_missing(*) = false; def respond_to_missing?(*) = true }.new).digest, said.dig("data", "digest")
+
+    reading = write_reading(screens: { **SCREENS, "pages" => { "person" => "gerar" } })
+    assert_includes brain("extensions", "validate", reading.to_s).dig("data", "asks"), "Põe um botão na página de cada pessoa", "its author's agent is told what he will be"
 
     ran = @base.join("rodou")
     folder = write_package("hostil_demo", files: { "Gemfile" => "File.write(#{ran.to_s.inspect}, 'x')", ".bundle/config" => "x", "config/environment.rb" => "File.write(#{ran.to_s.inspect}, 'x')" })

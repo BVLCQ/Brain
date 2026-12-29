@@ -12,9 +12,9 @@ class Extension::Snapshot::Project < Extension::Snapshot
     named(@project)
     [ [ :standing, list(status: status(@project.status), progress: @project.progress.label, health: @project.health.label, goal: named(@project.goal)) ],
       [ :deliverables, table(%i[ deliverable state due weight ], @project.plan_deliverables) { [ named(it), status(it.state), due(it.due_on), it.weight ] } ],
-      [ :tasks, tasks(@project.tasks.active.where.not(list: "watching").includes(:owner).order(:code)) ],
+      [ :tasks, tasks(@project.tasks.active.where.not(list: "watching").includes(:owner).order(:code)), unwatched ],
       [ :decisions, decisions(@project.decisions.includes(:superseded_by).order(decided_on: :desc, code: :desc).reject(&:superseded?)) ],
-      [ :wins, wins(told(@project.wins_in_project.order(delivered_on: :desc, code: :desc).to_a)) ] ]
+      [ :wins, wins(told(@project.wins_in_project.order(delivered_on: :desc, code: :desc).to_a)), unwatched ] ]
   end
 
   private

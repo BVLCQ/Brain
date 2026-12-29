@@ -103,6 +103,7 @@ pt-BR:
     not_brains: "Escrito por uma pessoa ou por um agente, e não calculado pelo Brain."
     whole: "Este não tem assunto: é o painel inteiro, como está agora."
     nothing: "Nada nesta seção."
+    unwatched: "O que eu só acompanho não entra aqui."
     more:
       one: "E mais 1, que não está aqui."
       other: "E mais %{count}, que não estão aqui."
@@ -159,6 +160,7 @@ pt-BR:
   extension_pages:
     # The button of a package's command on a person's or a project's page of the Core's (Extension::PageActs).
     page_acts:
+      turned_off: "A extensão %{extension} está desligada, e nada foi feito."
       ours_html: "Gerar %{label}"
       theirs_html: "Gerar %{label}, da extensão %{extension}"
     declarative:

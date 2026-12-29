@@ -2,7 +2,7 @@
 # for that the one he has does not, what agents may do without him from now on, what it asks no more, and what becomes of the records he has in it. It is all in the fingerprint
 # his press has back (`shown`).
 class Extension::Difference
-  ASKS = %w[ reads hosts credential routines requires requires_capability ].freeze
+  ASKS = %w[ reads hosts credential routines requires requires_capability pages ].freeze
 
   # A type of record, by the package's word for it, with how many of them he has. `change` is `new`, `gone` or `other`, and of an `other`:
   # the fields and the states it has no more, those that are of another form or came to be required, by their words, whether it goes back to an older version of them, and the letters of its codes before and after, when they are others.
@@ -69,7 +69,8 @@ class Extension::Difference
   def shown = [ @extension.content_digest, @extension.enabled, known?, network_ends?, key_going, types.map(&:to_h), freed.map(&:to_h) ]
 
   private
-    def apart(one, other) = ASKS.to_h { [ it, one["asks"][it] - other["asks"][it] ] }.compact_blank
+    # An offer may have been read by a Brain that did not know of one of them yet.
+    def apart(one, other) = ASKS.to_h { [ it, one["asks"][it].to_a - other["asks"][it].to_a ] }.compact_blank
 
     def type_of(name, was, is)
       return Type.new(name:, label: is["label"], change: "new", count: count_of(name), gone: [], states: [], other: [], older: false, prefix: nil) if was.nil?

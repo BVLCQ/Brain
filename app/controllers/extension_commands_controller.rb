@@ -101,13 +101,20 @@ class ExtensionCommandsController < ApplicationController
       end
     end
 
-    # The record he pressed went away while its page was open.
+    # The record he pressed went away while its page was open; or the extension was turned off while a page of the Core's had its button
+    # (Extension::PageActs), which he goes back to by what the button asked, and never by an address the request gives.
     def render_not_found(exception)
       if form_post? && served&.on? && served.of_package
         redirect_to served.first_page.attributes[:path], status: :see_other, alert: t("extension_records.record_gone")
+      elsif (page = page_with_the_button)
+        redirect_to page, status: :see_other, alert: t("extension_pages.page_acts.turned_off", extension: Brain::Extensions.registry.shown_title(served.extension))
       else
         super
       end
+    end
+
+    def page_with_the_button
+      Extension::PageActs.address_of(served.of_package, typed) if form_post? && served && !served.on? && served.of_package&.act == "generate"
     end
 
     def show_form(form, status: :ok)

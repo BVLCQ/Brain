@@ -7,6 +7,7 @@ module ExtensionStoreHelper
       t("configurations.extension_stores.asks.hosts", what: store_words(card.of("hosts")) || t("configurations.extension_stores.asks.none")),
       t("configurations.extension_stores.asks.routines", count: card.of("routines").size) ]
     parts << t("configurations.extension_stores.asks.skills", count: card.of("skills").size) if card.of("skills").any?
+    parts << t("configurations.extension_stores.asks.buttons", where: Extension::Permissions.places_of(card.pages)) if card.pages.any?
     parts << t("configurations.extension_stores.asks.needs", what: store_needs(card)) if store_needs(card)
     parts.join(" · ")
   end
@@ -27,6 +28,7 @@ module ExtensionStoreHelper
     lines += %w[ hosts credential routines ].filter_map { |kind| t(kind, scope: "configurations.extension_offers.update.asks", what: store_words(asks[kind])) if asks[kind] }
     needs = asks["requires"].to_a + asks["requires_capability"].to_a
     lines << t("configurations.extension_offers.update.asks.needs", what: store_words(needs)) if needs.any?
+    lines << t("configurations.extension_offers.update.asks.buttons", where: Extension::Permissions.places_of(asks["pages"])) if asks["pages"]
     lines.compact
   end
 
@@ -35,6 +37,8 @@ module ExtensionStoreHelper
     lines = asks["reads"] ? [ t("configurations.extension_offers.update.drops.reads", scopes: store_reads(asks["reads"])) ] : []
     needs = asks["requires"].to_a + asks["requires_capability"].to_a
     lines += { **asks.slice("hosts", "credential", "routines"), "needs" => needs.presence }.compact.map { |kind, what| t(kind, scope: "configurations.extension_offers.update.drops", what: store_words(what)) }
+    lines << t("configurations.extension_offers.update.drops.buttons", where: Extension::Permissions.places_of(asks["pages"])) if asks["pages"]
+    lines
   end
 
   # What agents may do from now on with no yes of his (Extension::Difference::Freed), what only he did before all.

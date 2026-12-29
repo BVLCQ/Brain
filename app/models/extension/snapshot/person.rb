@@ -12,8 +12,8 @@ class Extension::Snapshot::Person < Extension::Snapshot
 
   def sections
     row = ::Person::Page.new(@person).row
-    [ [ :owes, tasks(open_tasks(row.owes_me)) ],
-      [ :owed, tasks(open_tasks(row.i_owe)) ],
+    [ [ :owes, tasks(open_tasks(row.owes_me)), unwatched ],
+      [ :owed, tasks(open_tasks(row.i_owe)), unwatched ],
       [ :decisions, decisions(Decision.where(code: row.decisions).order(decided_on: :desc, code: :desc)) ],
       [ :projects, table(%i[ project status progress ], ::Project.where(code: row.projects).order(:code)) { [ named(it), status(it.status), it.progress.label ] } ] ]
   end

@@ -1006,6 +1006,10 @@ pt-BR:
     permissions:
       reads: "Lê %{scopes}"
       records: "Guarda só os registros dela (%{prefixes})"
+      buttons: "Põe um botão %{where}"
+      places:
+        person: "na página de cada pessoa"
+        project: "na página de cada projeto"
       doors: "Porta: %{doors} · cada envio passa por você"
       doors_with_one_yes: "Porta: %{doors} · cada envio passa por você, ou por um sim que você deixa valendo, à parte, na página dela"
       routines:

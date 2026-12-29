@@ -14,13 +14,16 @@ class Extension::Permissions
   # Scopes of the Core and of other extensions, by their names.
   def self.names_of(scopes) = new([]).labels(scopes)
 
+  # Where it puts a button of its own, by the pages' names (PageActs).
+  def self.places_of(pages) = pages.map { I18n.t(it, scope: "extensions.permissions.places") }.to_sentence
+
   def initialize(manifests)
     @manifests = manifests
     @names = manifests.map(&:name)
   end
 
   def lines
-    lines = [ sensitive, reads, records, doors, routines, connections, skills ].compact
+    lines = [ sensitive, reads, records, buttons, doors, routines, connections, skills ].compact
     lines.any? ? lines : [ t(:nothing) ]
   end
 
@@ -66,6 +69,11 @@ class Extension::Permissions
     def records
       prefixes = Brain::Extensions.registry.entries(:record_type).select { @names.include?(it.extension) }.map { "#{it.attributes[:prefix]}-" }
       t(:records, prefixes: prefixes.to_sentence) if prefixes.any?
+    end
+
+    def buttons
+      pages = @manifests.filter_map { Brain::Extensions.registry.package(it.name) }.flat_map { it.pages.keys }.uniq
+      t(:buttons, where: self.class.places_of(pages)) if pages.any?
     end
 
     def doors
