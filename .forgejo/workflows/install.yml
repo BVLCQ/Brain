@@ -43,7 +43,7 @@ permissions:
 jobs:
   install-ubuntu:
     runs-on: ci
-    timeout-minutes: 45
+    timeout-minutes: 60 # the runner's own limit: about 240 MB of Ubuntu's packages come before the browser
     container:
       # Ubuntu 24.04, linux/arm64, from the public registry, pinned by digest.
       image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
@@ -54,7 +54,31 @@ jobs:
         run: |
           set -euo pipefail
           apt-get update -q
-          apt-get install -y -q --no-install-recommends ca-certificates curl git nodejs build-essential libyaml-dev
+          apt-get install -y -q --no-install-recommends ca-certificates curl
+          cat >/usr/local/bin/apt-get <<'APT'
+          #!/bin/sh
+          # Downloads what an install needs in pieces, twelve at a time, before apt does: apt takes one after another by a single
+          # connection, and from inside this machine's Docker each connection to Ubuntu's servers may crawl (a run was cut with
+          # half of its 45 minutes gone in downloads). apt then checks each file's size and SHA-256 as its own, and downloads
+          # again what does not match or is not there.
+          case " $* " in
+            *" install "*)
+              parts="$(mktemp -d)"
+              export parts
+              /usr/bin/apt-get --print-uris "$@" 2>/dev/null | tr -d "'" | awk '$1 ~ /^http/ {
+                for (from = 0; from < $3; from += 2000000) printf "%s %s %09d %d-%d\n", $1, $2, from, from, from + 1999999
+              }' | xargs -r -P 12 -n 4 sh -c 'mkdir -p "$parts/$2" && curl -fsS --retry 3 -r "$4" -o "$parts/$2/$3" "$1"' _ || true
+              for file in "$parts"/*; do
+                [ ! -d "$file" ] || cat "$file"/* >"/var/cache/apt/archives/${file##*/}"
+              done
+              rm -rf "$parts"
+              ;;
+          esac
+          exec /usr/bin/apt-get "$@"
+          APT
+          chmod 755 /usr/local/bin/apt-get
+          hash -r
+          apt-get install -y -q --no-install-recommends git nodejs build-essential libyaml-dev
           useradd --create-home --shell /bin/bash brain
 
       - name: Checkout
