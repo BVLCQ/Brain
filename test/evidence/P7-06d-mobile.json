@@ -1,7 +1,7 @@
 {
   "name": "P7-06d-mobile",
   "description": "The same on a phone. Criar com seu agente at the agent's drafts: one that does not validate, one that does, its install by the dialog over the page, the page once it is installed, publishing explained, the draft's deletion, and Pedir outra.",
-  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset; then, with BRAIN_DATA_DIR=$PWD/storage (without it the drafts go to the installed Brain): bin/brain extensions new broas_demo --draft, and in its extension.yml version: um; bin/brain extensions new vitrine_demo --draft, and in its extension.yml title \"Vitrine do balcão\" and summary \"Anota o que ficou na vitrine no fim do dia.\"; then start the server. The scenario installs vitrine_demo, so run demo:reset, and take storage/extensions/vitrine_demo away, before the other one.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset; then bin/brain extensions new broas_demo --draft, and in its extension.yml version: um; bin/brain extensions new vitrine_demo --draft, and in its extension.yml title \"Vitrine do balcão\" and summary \"Anota o que ficou na vitrine no fim do dia.\"; then start the server. The scenario installs vitrine_demo, so run demo:reset, and take storage/extensions/vitrine_demo away, before the other one.",
   "viewports": ["mobile"],
   "themes": ["light"],
   "steps": [

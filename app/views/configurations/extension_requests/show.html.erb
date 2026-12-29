@@ -7,9 +7,10 @@
 
 <%= tag.div class: "flex flex-col gap-4", data: { controller: "update-job", update_job_live_value: true, update_job_interval_value: 3_000, update_job_signature_value: @signature,
   update_job_url_value: settings_extension_request_path(format: :json, rascunho: draft_name) } do %>
-  <% if draft_name && @draft.nil? %>
+  <% if draft_name && @draft.nil? && !@closed %>
     <div role="status" class="alert alert-soft alert-warning text-sm" data-draft-gone><span><%= t("configurations.extension_requests.show.drafts.gone", name: draft_name) %></span></div>
   <% end %>
+  <% if @closed %><div role="status" class="alert alert-soft alert-warning text-sm" data-drafts-closed><span><%= t("configurations.extension_requests.show.drafts.closed") %></span></div><% end %>
   <%= render "configurations/extension_requests/drafts", drafts: @drafts, here: @draft, left_out: @left_out if @drafts.many? || (@drafts.any? && @draft.nil?) %>
 
   <% here = if @draft.nil? then :ask

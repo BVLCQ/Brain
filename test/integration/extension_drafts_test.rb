@@ -94,6 +94,79 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "watches what was there before it read: a file changed meanwhile is another signature than the page's" do
+    with_drafts do
+      draft
+      before = signature
+      just_before(Brain::Extensions::Declarative::Package, :read) { edit_draft { it.sub("1.0.0", "1.1.0") } }
+      get at("pedidos_demo")
+      assert_select "[data-draft-refusal]", text: /mudaram enquanto o Brain os lia/
+      assert_equal before, css_select("[data-controller~=update-job]").first["data-update-job-signature-value"]
+      assert_not_equal before, signature
+    end
+  end
+
+  test "looks at the disk once an ask for all of the drafts, and once more for the one he is at" do
+    with_drafts do
+      draft
+      draft("encomendas_demo") { write_package("encomendas_demo") }
+      looks, count = [], ->(folder, *) { looks << folder.basename.to_s; just_before(Extension::Draft::Stamp, :look, &count) }
+      just_before(Extension::Draft::Stamp, :look, &count)
+      get "#{PAGE}.json", params: { rascunho: "pedidos_demo" }
+      assert_equal %w[ encomendas_demo pedidos_demo pedidos_demo ], looks.sort
+    ensure
+      DiskFixtures::Seam::HOOKS.delete([ Extension::Draft::Stamp, :look, false ])
+    end
+  end
+
+  test "says that the drafts' folder cannot be read, and shows what a removal that never ended left" do
+    skip "root reads a closed folder" if Process.uid.zero?
+
+    with_drafts do
+      draft
+      drafts.chmod(0o000)
+      [ PAGE, at("pedidos_demo") ].each do |page|
+        get page
+        assert_response :success
+        assert_select "[data-drafts-closed]", text: /não consegue ler a pasta dos rascunhos/
+        assert_select "[data-draft-gone], [data-drafts]", 0
+      end
+      get "#{PAGE}.json"
+      assert_equal [], response.parsed_body.dig("data", "drafts")
+      drafts.chmod(0o700)
+
+      drafts.join("pedidos_demo").rename(drafts.join(".leaving-pedidos_demo-#{"0" * 16}"))
+      get "#{PAGE}?pedir=outra"
+      assert_select "[data-drafts] a", text: "pedidos_demo"
+      assert_select "[data-drafts-closed]", 0
+    ensure
+      drafts.chmod(0o700)
+    end
+  end
+
+  test "says before a removal that there are more files than it looked at" do
+    with_drafts do
+      crowd = draft.path.join("node_modules").tap(&:mkdir)
+      get "#{PAGE}/rascunhos/pedidos_demo/apagar/confirmar"
+      assert_select "dialog#draft-removal [data-draft-more]", 0
+      200.times { crowd.join("#{it}.js").write("") }
+      get "#{PAGE}/rascunhos/pedidos_demo/apagar/confirmar"
+      assert_select "dialog#draft-removal [data-draft-more]", text: /Há mais arquivos do que o Brain olhou/
+    end
+  end
+
+  test "says of an installed draft that is refused no more than it knows, and who opens the preview" do
+    with_drafts do
+      draft
+      install_draft
+      edit_draft { "nada" }
+      get at("pedidos_demo")
+      assert_select "[data-draft-refused]", text: "Você já instalou a versão 1.0.0 a partir deste rascunho, e a instalada fica como está."
+      assert_no_match(/não é igual a ele/, response.body)
+      assert_select "[data-step=preview] p", text: /\AO seu agente abre um Brain descartável/
+    end
+  end
+
   test "installs the draft by the dialog and the second press of any folder, over this page, and comes back to it" do
     with_drafts do
       draft

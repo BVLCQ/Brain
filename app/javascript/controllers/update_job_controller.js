@@ -7,6 +7,10 @@ import { formSubmissionUnderWay, pageUnderWay, refreshPage } from "helpers/turbo
 // job running; it is a file, not this page. A restore and the demo's card (Boas-vindas) are followed the same way.
 // Criar com seu agente follows the drafts and their preview, on a page where he writes and opens dialogs: with `live`, the page is drawn
 // again as a live update draws it (live_controller), which leaves both as he has them, and nothing is asked while the tab is hidden.
+// One look at a time, whoever is followed: a slow answer is waited for and never asked for twice, and one that does not come (Brain stopped in the
+// middle of it) is given up, so the page always asks again.
+const PATIENCE = 20_000
+
 export default class extends Controller {
   static values = { url: String, signature: String, interval: { type: Number, default: 1500 }, live: Boolean }
 
@@ -30,9 +34,11 @@ export default class extends Controller {
 
   async #look() {
     if (this.liveValue && document.visibilityState !== "visible") return
+    if (this.looking) return
 
+    this.looking = true
     try {
-      const response = await fetch(this.urlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      const response = await fetch(this.urlValue, { headers: { Accept: "application/json" }, credentials: "same-origin", signal: AbortSignal.timeout(PATIENCE) })
       if (!response.ok) return
 
       const { data } = await response.json()
@@ -45,6 +51,8 @@ export default class extends Controller {
       }
     } catch {
       // Brain is restarting: ask again.
+    } finally {
+      this.looking = false
     }
   }
 }

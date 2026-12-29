@@ -786,16 +786,17 @@ Built by P7-04 and P7-06d ([checklist](../plan/checklists/P7-04.md), [ADR-0030](
   a free loopback port. It answers with a link that signs in once, and another each time one is used, and stays until it is ended; the
   demo and its folder go with it, also when it is killed.
 - **A draft** is a package in `extensions-drafts/` of the data folder, by its name. `--draft` puts the three commands there: `new` makes it, and
-  `validate` and `preview` take its name. The folder is his alone (0700), holds 10, is never read by a start and is in no backup. The agent writes
+  `validate` and `preview` take its name. The data folder is the one of the Brain the command is of: the installed command's own, and a checkout's `storage/`. The folder is his alone (0700), holds 10, is never read by a start and is in no backup. The agent writes
   and validates a draft with what it has already, on his computer; no command, tool or token reaches one. An unattended run of Brain's has no files, so it reaches none.
 - **Configurações › Extensões › Criar com seu agente** (`/configuracoes/extensoes/criar`, `n` on Extensões; the owner's pick A of
   `ext-criar`) has the four steps and the request, to change and copy (`c`). With a draft it is at the last one that changed, by its own address (`?rascunho=`), and lists them when there are more.
   - **Validação**: what the files say at that moment, by the rules of `validate` and what this Brain has installed, with the time. The page asks every 3 seconds
-    whether a file changed (by the disk's own marks, opening none), and is drawn again as a live update is: an open dialog, what he wrote and where he is stay.
+    whether a file changed (by the disk's own marks, opening none, up to 200 entries of a draft, the nearest first), and is drawn again as a live update is: an open dialog, what he wrote and where he is stay.
   - **Prévia**: the agent opens it and gives him the link. Abrir prévia, on the page, is P7-06f.
   - **Instalar como local** (`i`), Atualizar a instalada when the draft is another version of it, or Instalar de novo when it is the same and its installed copy is gone or changed: the dialog and the second press of §9, over this page. What is installed is what the dialog showed.
   - **Publicar no catálogo…** (`u`), once installed: says what becomes public and copies a request for his agent. Brain sends nothing and opens no account.
-  - **Pedir outra** (`n`) goes back to the request, and **Apagar o rascunho…** (`d`) deletes the files its dialog was of, for good; the installed extension stays.
+  - **Pedir outra** (`n`) goes back to the request, and **Apagar o rascunho…** (`d`) deletes the files its dialog was of, for good; the installed extension stays. With more files than
+    those 200 the dialog says that the others go too, changed or not. What the disk did not let go, or a crash left halfway, is back in the list.
   - Installing and deleting are the owner's, on the page: an agent, relaying him or not, is refused.
 - Publishing is optional and the owner's to decide: the agent opens the pull request on `brain-extensions` when he asks, and it merges
   when validation is green.

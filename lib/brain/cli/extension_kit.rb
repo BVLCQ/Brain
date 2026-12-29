@@ -16,8 +16,10 @@ require_relative "../launcher/handoff"
 module Brain
   module Cli
     # The agent kit's three subcommands (N-03, spec/11 §10, P7-04): `brain extensions new`, `validate` and `preview`. None asks the
-    # Brain that is running anything, nor reads or writes a data folder of the owner's: `new` copies a skeleton, `validate` has a process
-    # of this release judge the folder (bin/brain-extension-check), and `preview` opens a throwaway demo with it (bin/brain-demo).
+    # Brain that is running anything: `new` copies a skeleton, `validate` has a process of this release judge the folder
+    # (bin/brain-extension-check), and `preview` opens a throwaway demo with it (bin/brain-demo). Of a data folder they touch nothing but the
+    # drafts, and those only with `--draft`: `extensions-drafts/` of this release's own Brain (`data_dir`), where `new` makes the folder and the
+    # draft, and the other two find one by its name.
     #
     # Plain Ruby, no Rails, for macOS, Linux and WSL: bin/brain loads it with the standard library alone.
     class ExtensionKit
@@ -38,11 +40,18 @@ module Brain
         @release, @base, @ruby, @built = release, base, ruby, built
       end
 
+      # The data folder of the Brain this release is of: the one named to it, as the installed command always does; the installed Brain's for a
+      # release in its app folder; and for a checkout, its own storage/, which its page reads (NativeExtensions.data_dir).
+      def data_dir(instance)
+        named = !instance.env["BRAIN_DATA_DIR"].to_s.empty?
+        (named || within?(instance.app_dir) ? instance.data_dir : File.join(@release, "storage")).to_s
+      end
+
       # The folder of the drafts of the Brain whose data is in `data_dir` (P7-06d), which Criar com seu agente follows: made here, his alone, and never
       # through a link. With no Brain there, nothing is made.
       def drafts(data_dir)
         unless File.directory?(data_dir)
-          raise Failure.new("unavailable", "Não achei um Brain instalado neste computador, e é nele que ficam os rascunhos. Sem --draft, trabalhe numa pasta sua.")
+          raise Failure.new("unavailable", "Não achei os dados do Brain em #{Terminal.clean(data_dir.to_s)}, e é junto deles que ficam os rascunhos. Sem --draft, trabalhe numa pasta sua.")
         end
 
         folder = File.join(File.realpath(data_dir), DRAFTS)
@@ -129,6 +138,13 @@ module Brain
         end
 
         def utf8(text) = text.dup.force_encoding(Encoding::UTF_8)
+
+        # Whether this release is in that folder, where both really are: `current` is a link to one.
+        def within?(folder)
+          File.realpath(@release).start_with?(File.join(File.realpath(folder), ""))
+        rescue SystemCallError
+          false
+        end
 
         def make_folder(folder)
           Dir.mkdir(folder, 0o755)

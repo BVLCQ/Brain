@@ -6,7 +6,8 @@ pt-BR:
       draft_gone: "Esse rascunho não está mais aqui. Nada foi feito."
       draft_changing: "Os arquivos do rascunho mudaram enquanto o Brain os lia. Ele confere de novo em instantes."
       draft_moved: "O rascunho mudou depois que você abriu a tela, então nada foi apagado. Veja como ele está e apague de novo se quiser."
-      draft_stuck: "O Brain não conseguiu apagar o rascunho. Veja se outro programa está com os arquivos abertos e tente de novo."
+      draft_stuck: "O Brain não conseguiu apagar o rascunho todo, e o que sobrou dele continua na lista. Veja se alguma pasta dele é só de leitura, ou se outro programa está com os arquivos abertos, e tente de novo."
+      draft_set_aside: "O seu agente escreveu outro rascunho %{name} enquanto o Brain apagava este. O que não foi apagado está na lista como %{kept}."
   configurations:
     extension_drafts:
       publications:
@@ -27,6 +28,7 @@ pt-BR:
         new:
           title: "Apagar o rascunho %{name}?"
           text: "O Brain apaga os arquivos que o seu agente escreveu neste rascunho. Não dá para desfazer."
+          more: "Há mais arquivos do que o Brain olhou. Eles também vão, mesmo se mudarem depois de você abrir esta tela."
           installed: "A extensão que você instalou a partir dele fica como está, com os registros dela. Só não dá mais para atualizá-la por aqui."
           submit: "Apagar o rascunho"
         create:
@@ -42,6 +44,7 @@ pt-BR:
         drafts:
           title: "Rascunhos do seu agente"
           gone: "O rascunho %{name} não está mais aqui."
+          closed: "O Brain não consegue ler a pasta dos rascunhos: a permissão dela mudou neste computador. Peça ao seu agente para devolver a você a leitura dela."
           left_out:
             one: "Há mais 1 rascunho, mais antigo. Apague os que não usa para ele aparecer."
             other: "Há mais %{count} rascunhos, mais antigos. Apague os que não usa para eles aparecerem."
@@ -66,7 +69,7 @@ pt-BR:
           read_at: "Conferido às %{time}, nos arquivos daquele momento. Com esta página aberta, o Brain confere de novo quando eles mudam."
         preview:
           title: "3. Prévia"
-          text: "Ele abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Ela some quando a prévia termina."
+          text: "O seu agente abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Ela some quando a prévia termina."
         install:
           title: "4. Instalar ou publicar"
           text: "Quando o agente escreve num rascunho do Brain, ele aparece aqui, e quem instala é você: aperte Instalar como local, leia o que a extensão pede e confirme. Uma pasta de outro lugar se instala em Extensões › Instaladas, em “Instalar de uma pasta ou de um endereço Git”. Publicar no catálogo é opcional, e é você quem decide."
@@ -77,6 +80,7 @@ pt-BR:
           hint: "Antes de instalar, o Brain mostra tudo o que ela pede. Uma extensão só sua nunca precisa ir ao catálogo."
           waits: "Dá para instalar quando a validação passar."
           changed: "Você já instalou a versão %{version} a partir deste rascunho, e ela não é igual a ele agora. A instalada fica como está até você atualizar."
+          refused: "Você já instalou a versão %{version} a partir deste rascunho, e a instalada fica como está."
           broken: "Você já instalou esta mesma versão, a %{version}, mas a cópia que o Brain guardou dela sumiu ou foi mudada. Instale de novo para ela voltar."
           installed: "Instalada como local, não listada, na versão %{version}."
           see: "Ver em Instaladas"

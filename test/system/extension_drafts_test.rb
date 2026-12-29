@@ -97,6 +97,27 @@ class ExtensionDraftsSystemTest < ApplicationSystemTestCase
     assert_empty drafts.children
   end
 
+  test "asks once at a time: no other look while one is on its way, and again after it, answered or not" do
+    draft
+    visit page_of
+    execute_script(<<~JS)
+      window.looks = []
+      const real = window.fetch
+      window.fetch = (address, options) => {
+        if (!String(address).includes("criar.json")) return real(address, options)
+        return new Promise((answer, fail) => window.looks.push({ fail, patience: Boolean(options.signal) }))
+      }
+      document.querySelector("[data-controller~=update-job]").setAttribute("data-update-job-interval-value", 50)
+    JS
+    asked = -> { evaluate_script("window.looks.length") }
+    wait_until("a look") { asked.call == 1 }
+    sleep 0.5
+    assert_equal 1, asked.call
+    assert evaluate_script("window.looks[0].patience"), "one that never comes is given up"
+    execute_script("window.looks[0].fail(new Error('Brain stopped'))")
+    wait_until("another look") { asked.call == 2 }
+  end
+
   test "all by keyboard: installs, explains publishing and asks for another" do
     draft("encomendas_demo") { write_package("encomendas_demo") }
     draft

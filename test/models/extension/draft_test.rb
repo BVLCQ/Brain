@@ -41,7 +41,7 @@ class Extension::DraftTest < ActiveSupport::TestCase
     with_drafts do
       (0..Extension::Draft::KEPT).each { |n| drafts.join("massa#{n}").tap(&:mkpath).join("extension.yml").then { it.write("x"); File.utime(Time.at(n), Time.at(n), it) } }
       assert_equal (1..Extension::Draft::KEPT).map { "massa#{it}" }.reverse, Extension::Draft.all.map(&:name)
-      assert_equal 1, Extension::Draft.left_out
+      assert_equal 1, Extension::Draft.listing.left_out
     end
   end
 
@@ -95,16 +95,72 @@ class Extension::DraftTest < ActiveSupport::TestCase
     end
   end
 
-  test "is stamped by the disk alone: another stamp for a change of a file, a name or a mode, and the same for none" do
+  test "is stamped by the disk alone: another stamp for a change of a file, a name or a mode, at any depth, and the same for none" do
     with_drafts do
       wrote = draft
-      first = wrote.stamp
+      deep = wrote.path.join("a/b/c/d/e").tap(&:mkpath).join("fundo.txt").tap { it.write("x") }
+      first = stamp_now
       wrote.reading
-      assert_equal first, wrote.stamp
-      stamps = [ first, *[ -> { edit_draft { "#{it} " } }, -> { wrote.path.join("leia.txt").write("") }, -> { wrote.path.join("leia.txt").chmod(0o600) } ].map { it.call; wrote.stamp } ]
+      assert_equal first, stamp_now
+      changes = [ -> { edit_draft { "#{it} " } }, -> { edit_draft(file: "locales/pt-BR.yml") { "#{it} " } }, -> { deep.write("xy") }, -> { wrote.path.join("leia.txt").write("") }, -> { wrote.path.join("leia.txt").chmod(0o600) } ]
+      stamps = [ first, *changes.map { it.call; stamp_now } ]
       assert_equal stamps.uniq, stamps
       wrote.path.join("leia.txt").delete
-      assert_equal stamps.second, wrote.stamp
+      assert_equal stamps[3], stamp_now
+    end
+  end
+
+  test "looks at so many files of a draft and no more, the nearest first, and says there are others" do
+    with_drafts do
+      wrote = draft
+      assert_not_predicate wrote, :more?
+      crowd = wrote.path.join("arquivos/a").tap(&:mkpath)
+      400.times { crowd.join("#{it}.js").write("") }
+      before, looks = stamp_now, looked_at { assert_predicate Extension::Draft.find("pedidos_demo"), :more? }
+      assert_equal 200, looks
+      edit_draft(file: "locales/pt-BR.yml") { "#{it} " }
+      assert_not_equal before, stamp_now, "a crowd in one folder hides nothing nearer"
+    end
+  end
+
+  test "spends on all of the drafts what it spends on the most it keeps, however many there are" do
+    with_drafts do
+      many = 30
+      many.times { |n| 100.times { |file| drafts.join("massa#{n}").tap(&:mkpath).join(file.to_s).write("") } }
+      looks = looked_at { assert_equal many - Extension::Draft::KEPT, Extension::Draft.listing.left_out }
+      assert_operator looks, :<=, 2_000
+    end
+  end
+
+  test "says there are others when a folder of the draft will not open" do
+    skip "root reads a closed folder" if Process.uid.zero?
+
+    with_drafts do
+      closed = draft.path.join("fechada").tap(&:mkdir)
+      closed.chmod(0o000)
+      assert_predicate Extension::Draft.find("pedidos_demo"), :more?
+      before = stamp_now
+      edit_draft(file: "locales/pt-BR.yml") { "#{it} " }
+      assert_not_equal before, stamp_now, "one closed folder hides none of the others"
+    ensure
+      closed.chmod(0o700)
+    end
+  end
+
+  test "has none in a folder he cannot read, and says so" do
+    skip "root reads a closed folder" if Process.uid.zero?
+
+    with_drafts do
+      draft
+      assert_not Extension::Draft.listing.closed
+      [ 0o000, 0o300, 0o600 ].each do |mode|
+        drafts.chmod(mode)
+        assert_equal [ [], 0, true ], Extension::Draft.listing.deconstruct, mode.to_s(8)
+        assert_nil Extension::Draft.find("pedidos_demo")
+        assert_equal mode, drafts.stat.mode & 0o777
+      end
+    ensure
+      drafts.chmod(0o700)
     end
   end
 
@@ -125,6 +181,21 @@ class Extension::DraftTest < ActiveSupport::TestCase
       assert_equal [ "changed", "1.0.0" ], [ again.standing, again.installed_version ]
       install_draft
       assert_equal "1.1.0", Extension.find_by!(name: "pedidos_demo").version
+    end
+  end
+
+  test "says that an installed draft is different only when it read it and it is" do
+    with_drafts do
+      draft
+      install_draft
+      draft_now.path.join("records.yml").chmod(0o755)
+      assert_equal [ false, "refused" ], draft_now.then { [ it.reading.ok?, it.standing ] }, "the same files, and one is a program"
+      edit_draft { "nada" }
+      assert_equal [ nil, "refused" ], draft_now.then { [ it.reading.package, it.standing ] }
+      draft
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      draft_now.path.join("records.yml").chmod(0o755)
+      assert_equal [ false, "changed" ], draft_now.then { [ it.reading.ok?, it.standing ] }
     end
   end
 
@@ -150,10 +221,91 @@ class Extension::DraftTest < ActiveSupport::TestCase
       assert_equal :draft_moved, assert_raises(Brain::Extensions::Refused) { in_person { wrote.remove(shown:) } }.reason
       assert_predicate wrote.path, :directory?
 
-      drafts.join(".leaving-morto").mkdir
-      in_person { wrote.remove(shown: wrote.stamp) }
+      in_person { wrote.remove(shown: stamp_now) }
       assert_empty drafts.children
       assert_equal "do dono", outside.read
+    end
+  end
+
+  test "deletes one draft and nothing else that was on its way out" do
+    with_drafts do
+      draft
+      left = drafts.join(".leaving-broas_demo-#{"0" * 16}").tap(&:mkdir)
+      left.join("extension.yml").write("da crise")
+      in_person { draft_now.remove(shown: stamp_now) }
+      assert_equal "da crise", left.join("extension.yml").read
+    end
+  end
+
+  test "keeps a draft that would not go whole, by its name, and another still goes" do
+    skip "root deletes from a closed folder" if Process.uid.zero?
+
+    with_drafts do
+      draft("encomendas_demo") { write_package("encomendas_demo") }
+      held = draft.path.join("fechada").tap(&:mkdir)
+      held.join("leia.txt").write("x")
+      held.chmod(0o500)
+      assert_equal :draft_stuck, assert_raises(Brain::Extensions::Refused) { in_person { draft_now.remove(shown: stamp_now) } }.reason
+      assert_predicate held.join("leia.txt"), :file?
+      assert_equal %w[ encomendas_demo pedidos_demo ], Extension::Draft.all.map(&:name).sort
+      in_person { Extension::Draft.find("encomendas_demo").then { it.remove(shown: it.stamp) } }
+      assert_equal %w[ pedidos_demo ], drafts.children.map { it.basename.to_s }
+    ensure
+      held.chmod(0o700)
+    end
+  end
+
+  test "keeps what it did not delete under a name that is free when the agent wrote another meanwhile, and says which" do
+    with_drafts do
+      wrote = draft
+      edit_draft { "do primeiro" }
+      just_before(Extension::Draft::Stamp, :look) do
+        drafts.glob(".leaving-*").sole.join("leia.txt").write("mudou")
+        wrote.path.mkdir
+        wrote.path.join("extension.yml").write("do segundo")
+      end
+      refused = assert_raises(Brain::Extensions::Refused) { in_person { wrote.remove(shown: "0" * 64) } }
+      assert_equal :draft_set_aside, refused.reason
+      assert_match(/pedidos_demo_2/, refused.message)
+      assert_equal [ "do segundo", "do primeiro" ], %w[ pedidos_demo pedidos_demo_2 ].map { drafts.join(it, "extension.yml").read }
+      assert_empty drafts.glob(".leaving-*")
+    end
+  end
+
+  test "brings back what a crash left on its way out, by a name that is free, deletes none of it and never fails" do
+    with_drafts do
+      draft
+      long = "p" * 40
+      [ "pedidos_demo", "broas_demo", long ].each_with_index { |name, n| drafts.join(".leaving-#{name}-#{n.to_s * 16}").tap(&:mkdir).join("extension.yml").write("era #{name}") }
+      drafts.join(long).mkdir
+      drafts.join(long, "extension.yml").write("outro")
+      drafts.join(".leaving-link_demo-#{"9" * 16}").make_symlink(@packages)
+
+      Extension::Draft.bring_back_left
+      assert_equal [ "era pedidos_demo", "era broas_demo", "era #{long}" ], [ "pedidos_demo_2", "broas_demo", "#{"p" * 38}_2" ].map { drafts.join(it, "extension.yml").read }
+      assert_equal [ ".leaving-link_demo-#{"9" * 16}" ], drafts.glob(".leaving-*").map { it.basename.to_s }, "a link is no draft"
+      assert_not_equal "era pedidos_demo", drafts.join("pedidos_demo/extension.yml").read
+
+      drafts.join(".leaving-broas_demo-#{"0" * 16}").mkdir
+      drafts.chmod(0o500)
+      assert_nothing_raised { Extension::Draft.bring_back_left }
+      drafts.chmod(0o700)
+      just_before(File, :open) { FileUtils.rm_rf(drafts) }
+      assert_nothing_raised { Extension::Draft.bring_back_left }
+      assert_not_predicate drafts, :exist?
+    ensure
+      drafts.chmod(0o700) if drafts.exist?
+    end
+  end
+
+  test "leaves alone what is on its way out now" do
+    with_drafts do
+      wrote, seen = draft, nil
+      shown = stamp_now
+      just_before(Extension::Draft::Stamp, :look) { Extension::Draft.bring_back_left; seen = drafts.children.map { it.basename.to_s } }
+      in_person { wrote.remove(shown:) }
+      assert_match(/\A\.leaving-pedidos_demo-/, seen.sole)
+      assert_empty drafts.children
     end
   end
 
@@ -174,4 +326,15 @@ class Extension::DraftTest < ActiveSupport::TestCase
 
   private
     def draft_now = Extension::Draft.find("pedidos_demo") || draft
+    def stamp_now = draft_now.stamp
+
+    # How many entries were looked at meanwhile.
+    def looked_at
+      looks, count = 0, ->(*) { looks += 1; just_before(Extension::Draft::Stamp, :lstat, &count) }
+      just_before(Extension::Draft::Stamp, :lstat, &count)
+      yield
+      looks
+    ensure
+      DiskFixtures::Seam::HOOKS.delete([ Extension::Draft::Stamp, :lstat, false ])
+    end
 end

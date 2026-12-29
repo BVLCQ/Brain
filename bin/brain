@@ -422,7 +422,8 @@ module BrainCli
     draft = options.delete(:draft)
     raise Failure.new("usage", "Um rascunho tem o lugar dele: use --draft ou --in, e não os dois.") if draft && options.any?
 
-    kit, data_dir = Brain::Cli::ExtensionKit.new, Brain::Launcher::Instance.new.data_dir.to_s
+    kit = Brain::Cli::ExtensionKit.new
+    data_dir = kit.data_dir(Brain::Launcher::Instance.new) if draft
     target = kit.draft(target, data_dir) if draft && verb != "new"
     case verb
     when "new"

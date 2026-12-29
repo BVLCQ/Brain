@@ -16,7 +16,10 @@ class ExtensionKitTest < ActiveSupport::TestCase
     Brain::Cli::ExtensionKit.new(base: ARGV[0], built: true).preview(ARGV[1]) { $stdout.puts(JSON.generate(it)); $stdout.flush }
   RUBY
 
-  setup { @owner.join("diario").write("linhas do dono") }
+  setup do
+    @owner.join("diario").write("linhas do dono")
+    @home = @base.join("casa").tap(&:mkdir)
+  end
 
   test "writes a skeleton that is sound as it is, in the terminal's folder or the one it is told, and over nothing" do
     said = brain("extensions", "new", "massa_madre", chdir: @packages.to_s)
@@ -62,6 +65,39 @@ class ExtensionKitTest < ActiveSupport::TestCase
     @owner.join("extensions-drafts").make_symlink(outside)
     assert_equal [ "validation", 4 ], refusal("extensions", "new", "massa_madre", "--draft")
     assert_empty outside.children
+  end
+
+  test "keeps the drafts of a checkout in its own storage, never in the installed Brain" do
+    installed = standard_data_dir.tap(&:mkpath)
+    installed.join("diario").write("linhas do dono")
+    before = everything_in(@home)
+    checkout = copy_of_the_release(@base.join("checkout"))
+
+    out, _, status = run_cli("extensions", "new", "massa_madre", "--draft", **at_home(checkout))
+    assert_predicate status, :success?, out
+    folder = checkout.join("storage/extensions-drafts/massa_madre")
+    assert_equal folder.realpath.to_s, JSON.parse(out).dig("data", "folder")
+    # The copy has no Rails to judge with: that it looked at the folder, and what it says of one that is not there, is enough here.
+    { "massa_madre" => "unexpected", "sumiu_demo" => "not_found" }.each do |name, code|
+      out, = run_cli("extensions", "validate", name, "--draft", **at_home(checkout))
+      assert_equal code, JSON.parse(out).dig("error", "code"), name
+    end
+    FileUtils.mkdir_p(checkout.join("public/assets"))
+    out, = run_cli("extensions", "preview", "sumiu_demo", "--draft", **at_home(checkout))
+    assert_match(%r{#{Regexp.escape(checkout.realpath.to_s)}/storage/extensions-drafts/sumiu_demo}, JSON.parse(out).dig("error", "message"))
+    assert_equal before, everything_in(@home)
+  end
+
+  test "keeps the drafts of an installed release in the installed Brain, also when no wrapper named it" do
+    installed = standard_data_dir.tap(&:mkpath)
+    release = copy_of_the_release(@base.join("disco/releases/3.0.0"))
+    app = @home.join(".local/share/brain-app").tap { it.dirname.mkpath && it.make_symlink(@base.join("disco")) }
+    app.join("current").make_symlink(release)
+
+    out, _, status = run_cli("extensions", "new", "massa_madre", "--draft", **at_home(app.join("current")))
+    assert_predicate status, :success?, out
+    assert_equal installed.realpath.join("extensions-drafts/massa_madre").to_s, JSON.parse(out).dig("data", "folder")
+    assert_empty release.join("storage").children
   end
 
   test "refuses a name no extension may have before it writes anything" do
@@ -231,9 +267,22 @@ assert(told.none? { it.key?("SECRET_KEY_BASE_DUMMY") })
       [].tap { |links| Brain::Cli::ExtensionKit.new(release: stand_in(demo:), base: @base.to_s, built: true).preview(@packages.to_s) { links << it } }
     end
 
-    def run_cli(*arguments, chdir: @base.to_s, **told)
-      Open3.capture3(cli_env.merge(told), RbConfig.ruby, CLI, *arguments, chdir:, unsetenv_others: true)
+    def run_cli(*arguments, chdir: @base.to_s, cli: CLI, **told)
+      Open3.capture3(cli_env.merge(told), RbConfig.ruby, cli, *arguments, chdir:, unsetenv_others: true)
     end
+
+    # The command of that release, in a terminal of the scratch home where nothing names a data folder.
+    def at_home(release) = { cli: release.join("bin/brain").to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => nil }
+
+    # The command with what it loads, elsewhere: this checkout's own storage is not a test's to write in.
+    def copy_of_the_release(place)
+      place.join("storage").mkpath
+      %w[ bin lib ].each { FileUtils.cp_r(Rails.root.join(it), place) }
+      place
+    end
+
+    def standard_data_dir = Brain::Launcher::Instance.new(env: {}, home: @home).data_dir
+    def everything_in(folder) = folder.glob("**/*", File::FNM_DOTMATCH).to_h { [ it.to_s, (it.read if it.file?) ] }
 
     # What a terminal has, a key of the owner's and his data folder among it, and no locale.
     def cli_env

@@ -10,10 +10,10 @@ class Configurations::ExtensionRequestsController < Configurations::BaseControll
   def show
     respond_to do |format|
       format.html do
-        latest = Extension::Draft.all.first unless params.key?(:rascunho) || params.key?(:pedir)
+        latest = drafts_listed.drafts.first unless params.key?(:rascunho) || params.key?(:pedir)
         latest ? redirect_to(settings_extension_request_path(rascunho: latest)) : show_drafts
       end
-      format.json { render json: { ok: true, data: { request: t(".request"), drafts: Extension::Draft.all.map(&:name), signature: drafts_signature } } }
+      format.json { render json: { ok: true, data: { request: t(".request"), drafts: drafts_listed.drafts.map(&:name), signature: drafts_signature } } }
     end
   end
 end

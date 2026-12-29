@@ -12,17 +12,21 @@ module OverDrafts
 
     # What the page watches is taken before it reads, so what changes meanwhile is seen by its next look.
     def set_drafts
+      Extension::Draft.bring_back_left
       @signature = drafts_signature
       @request = t("configurations.extension_requests.show.request")
-      @drafts, @left_out, @draft = Extension::Draft.all, Extension::Draft.left_out, Extension::Draft.find(draft_name)
+      @drafts, @left_out, @closed, @draft = drafts_listed.drafts, drafts_listed.left_out, drafts_listed.closed, draft_here
       @reading, @standing = @draft&.reading, @draft&.standing
     end
 
-    # Which drafts there are, and what the disk says of each one's files.
+    # Which drafts there are, and what the disk says of each one's files; the one he is at is looked at by itself, as its deletion will be.
     def drafts_signature
-      drafts = [ *Extension::Draft.all, Extension::Draft.find(draft_name) ].compact.uniq(&:name)
-      Digest::SHA256.hexdigest(JSON.generate(drafts.map { [ it.name, it.stamp ] }))
+      Digest::SHA256.hexdigest(JSON.generate([ drafts_listed.closed, *[ *drafts_listed.drafts, draft_here ].compact.map { [ it.name, it.stamp ] } ]))
     end
+
+    # Each is looked at once a request.
+    def drafts_listed = @drafts_listed ||= Extension::Draft.listing
+    def draft_here = @draft_here ||= Extension::Draft.find(draft_name)
 
     def show_drafts(**)
       set_drafts

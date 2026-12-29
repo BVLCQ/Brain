@@ -4,6 +4,7 @@
 <%= render layout: "application/dialog", locals: { id: "draft-removal", back: draft_page, title: t("configurations.extension_drafts.removals.new.title", name: draft_name) } do %>
   <% if @draft %>
     <p class="text-sm"><%= t("configurations.extension_drafts.removals.new.text") %></p>
+    <% if @draft.more? %><p class="text-sm" data-draft-more><%= t("configurations.extension_drafts.removals.new.more") %></p><% end %>
     <% if @standing != "new" %><p class="text-sm" data-draft-stays><%= t("configurations.extension_drafts.removals.new.installed") %></p><% end %>
     <%= form_with url: settings_extension_draft_removal_path(@draft), method: :post, class: "contents" do %>
       <%= hidden_field_tag :shown, @draft.stamp, id: nil %>
