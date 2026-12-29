@@ -160,6 +160,8 @@ jobs:
       DISTRO: Ubuntu-24.04
       # wsl.exe's own messages in UTF-8, not UTF-16, so the log can be read.
       WSL_UTF8: "1"
+      # `-e` gives a program no login's PATH: root's own programs (useradd, and what dpkg asks for) are not on it.
+      ROOT_PATH: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     defaults:
       run:
         shell: pwsh
@@ -183,7 +185,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           wsl --version
           wsl --install $env:DISTRO --no-launch --web-download --version 2
-          wsl --distribution $env:DISTRO --user root -e useradd --create-home --shell /bin/bash brain
+          wsl --distribution $env:DISTRO --user root -e env $env:ROOT_PATH useradd --create-home --shell /bin/bash brain
           wsl --manage $env:DISTRO --set-default-user brain
           wsl --terminate $env:DISTRO
           wsl --list --verbose
@@ -209,10 +211,10 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           # The pinned Node needs it, and a clean Ubuntu does not have it.
-          wsl --distribution $env:DISTRO --user root -e apt-get update -q
-          wsl --distribution $env:DISTRO --user root -e apt-get install -y -q --no-install-recommends libatomic1
+          wsl --distribution $env:DISTRO --user root -e env $env:ROOT_PATH apt-get update -q
+          wsl --distribution $env:DISTRO --user root -e env $env:ROOT_PATH apt-get install -y -q --no-install-recommends libatomic1
           wsl --distribution $env:DISTRO --cd /home/brain/check -e env CI=true script/evidence/install-wizard tools
-          wsl --distribution $env:DISTRO --user root --cd /home/brain/check -e env CI=true script/evidence/install-wizard libraries
+          wsl --distribution $env:DISTRO --user root --cd /home/brain/check -e env $env:ROOT_PATH CI=true script/evidence/install-wizard libraries
 
       - name: Install again, and go through the setup by the link the installer gives
         run: |

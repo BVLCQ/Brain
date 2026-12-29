@@ -126,6 +126,16 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     assert_empty Setup::CORE.map(&:path) - reached
   end
 
+  # What `wsl -e` starts has no login's PATH, and useradd is in /usr/sbin (the first run on GitHub, 2026-12-29).
+  test "gives root's commands on Windows a PATH with root's programs" do
+    lines = @windows["steps"].flat_map { it["run"].to_s.lines.grep(/--user root/) }
+
+    assert_operator lines.size, :>=, 4
+    lines.each { assert_match(/ -e env \$env:ROOT_PATH /, it) }
+    assert_equal "PATH", @windows.dig("env", "ROOT_PATH").split("=").first
+    assert_includes @windows.dig("env", "ROOT_PATH").delete_prefix("PATH=").split(":"), "/usr/sbin"
+  end
+
   # Forgejo's runs on the PR alone: `main` is what the PR proved.
   test "each runs when the installer, the release script or what an install is made of changes, not for a page's words" do
     { ".forgejo/workflows/install.yml" => %w[pull_request], ".github/workflows/install.yml" => %w[push schedule workflow_dispatch] }.each do |path, events|
