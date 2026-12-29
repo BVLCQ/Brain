@@ -2,7 +2,7 @@ require "test_helper"
 require "support/package_fixtures"
 
 # Native local extensions as the owner and the updater move them (N-06, spec/11 §8): turned on only after a check, by
-# the owner (in person or relayed) or the system, the row first and the boot file after, then Brain starts again to load
+# the owner in person or the system, the row first and the boot file after, then Brain starts again to load
 # it; off for anyone present, the boot file first and the row after; all off with developer mode; after a start the rows follow what loaded; across an update,
 # saved, pre-checked, left out of the Core's start, and turned back on one by one. The checker stands in for the
 # throwaway process (test/lib/brain/native_extensions/check_test.rb runs the real one on the same fixtures).
@@ -55,12 +55,12 @@ class Extension::NativesTest < ActiveSupport::TestCase
     assert_equal 0, @restarts
   end
 
-  test "is the owner's to turn on, in person or relayed, never an agent alone or an unattended run" do
+  test "is the owner's to turn on, in person, never an agent's, with his words or without, or an unattended run's" do
     assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Extension::Natives.turn_on("forno_painel") } }
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Extension::Natives.turn_on("forno_painel") } }
+    assert_match "nem repetindo as palavras dele", assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:relay) { Extension::Natives.turn_on("forno_painel") } }.message
     assert_empty @checks
-
-    assert acting_as(:relay) { Extension::Natives.turn_on("forno_painel") }.enabled
+    assert acting_as(:system) { Extension::Natives.turn_on("forno_painel") }.enabled, "after an update"
   end
 
   test "refuses without developer mode, a refused folder before any check, a name an official holds, and the generic switch" do

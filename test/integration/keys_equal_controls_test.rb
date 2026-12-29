@@ -12,7 +12,7 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
 
   ALLOWLIST = Rails.root.join("test/system/keyboard_allowlist.yml")
 
-  # The forms no command's control opens: an extension's switch, which is no command (P3-16b), and a source's edit.
+  # The forms no command's control opens: an extension's switch, whose command's control is the card that needs no dialog, and a source's edit.
   FORMS = {
     "configurations/extensions/installations#new" => -> { new_settings_extension_installation_path(catalog_has["name"]) },
     # With no draft of that name they say so; at one, ExtensionDraftsTest and its browser's test press each key.

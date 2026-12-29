@@ -261,7 +261,7 @@ class EventUndoTest < ActionDispatch::IntegrationTest
   test "offers Desfazer in the toast of a write, with every event the request recorded, and undoes them together" do
     get dev_session_path
 
-    post settings_extension_activation_path("batches"), params: { consent: [ "batch_board" ] }
+    post settings_extension_activation_path("batches"), params: { gate: { consent: [ "batch_board" ] } }
     follow_redirect!
 
     assert_select "#toasts .alert", count: 1
@@ -586,7 +586,7 @@ class EventUndoTest < ActionDispatch::IntegrationTest
       record_notes = ->(*) { recorded = Current.recorded_event_ids.concat(notes) }
 
       ActiveSupport::Notifications.subscribed(record_notes, "start_processing.action_controller") do
-        post settings_extension_activation_path("batches"), params: { consent: [ "batch_board" ] }
+        post settings_extension_activation_path("batches"), params: { gate: { consent: [ "batch_board" ] } }
       end
       follow_redirect!
 

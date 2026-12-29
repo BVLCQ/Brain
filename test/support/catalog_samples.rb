@@ -57,6 +57,11 @@ module CatalogSamples
     # An export he asked to send to Drive (P6-03d), read, sent and left out: one of its own for each.
     "doors.export_show" => -> { { id: export_to_drive.code } }, "doors.export_send" => -> { { export_id: export_to_drive.code } },
     "doors.export_drop" => -> { { export_id: export_to_drive.code } },
+    # The extensions' switches (P3-16b): one that turns on by itself, one that turns off by itself, and a native with no code in
+    # this process.
+    "settings.extension_on" => -> { Extension.find_or_create_by!(name: "granola") { it.version = "1.0.0" }.update_columns(enabled: false); { extension_name: "granola" } },
+    "settings.extension_off" => -> { Extension.find_or_create_by!(name: "jira") { it.version = "1.0.0" }.update_columns(enabled: true); { extension_name: "jira" } },
+    "settings.native_off" => -> { { name: native_sample } },
     # Configurações' writes (P3-13).
     "settings.area_update" => { slug: "producao" },
     "settings.shift_remove" => -> { { id: Shift.add(days: "7", start_time: "09:00", end_time: "12:00").sole.id } },
@@ -205,6 +210,12 @@ module CatalogSamples
         @prepared << entry.name
         acting_as(:owner) { instance_exec(&setup) }
       end
+    end
+
+    # A native extension's row, on, whose code is not in this process.
+    def native_sample
+      Extension.find_or_create_by!(name: "forno_painel") { it.kind, it.version, it.source = Extension::Native::KIND, "1.0.0", Brain::NativeExtensions::FOLDER }
+        .tap { it.update_columns(enabled: true) }.name
     end
 
     def proposed_profile

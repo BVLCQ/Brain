@@ -3,6 +3,9 @@
 # them off, dependents first, and says what left the queue to wait for it. Nothing is deleted (R14), and its doors keep
 # their consent for when it comes back (O-07).
 class Configurations::Extensions::DeactivationsController < Configurations::BaseController
+  command "settings.extension_off", on: :create, kind: :fact, owner_word: "closes, the safe side (R15): nothing of his is deleted, and a door he consented to only closes with it",
+    inverse: "settings.extension_on", ui: true, params: Brain::Commands::Declaration::PROVENANCE, example: {}
+
   include OverExtensions
 
   before_action :set_deactivation
@@ -14,7 +17,7 @@ class Configurations::Extensions::DeactivationsController < Configurations::Base
 
   def create
     waiting = @deactivation.waiting.size
-    turned_off = Extension.find_by!(name: @deactivation.name).turn_off
+    turned_off = @deactivation.turn_off(**agent_provenance)
     summary = summary_of(turned_off, waiting)
 
     respond_to do |format|

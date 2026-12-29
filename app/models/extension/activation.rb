@@ -111,11 +111,42 @@ class Extension::Activation
 
   def immediate? = by_itself? && summary.sensitive.nil? && !summary.network?
 
+  # Turns it on for whoever speaks now, with what the dialog showed him (Switchable#turn_on). What the dialog is there to show is for
+  # his eyes: with any of it, nothing turns on for another voice, his own words relayed included. A door never consented to stays closed.
+  # One he consented to before comes back with its extension (O-07), so an agent alone does not bring it back.
+  def turn_on(prov: nil, source: nil, **shown)
+    Extension.transaction do
+      Extension::Activation.new(name).refuse_unseen
+      Extension.turn_on(name, prov:, source:, **shown)
+    end
+  end
+
+  def refuse_unseen
+    return if Current.voice == "owner"
+
+    if unseen.any?
+      raise Brain::Error::ForbiddenPresence, I18n.t("extensions.refusals.unseen", extension: title, what: unseen.map { I18n.t(it, scope: "extensions.refusals.unseen_what") }.to_sentence)
+    end
+    refuse_reopening
+  end
+
+  # An agent alone brings back no door he had opened, by the switch or by the undo of one (Switchable).
+  def refuse_reopening
+    return unless Current.voice == "agent" && restored_doors.any?
+
+    raise Brain::Error::GateRequired, I18n.t("extensions.refusals.reopens_door", extension: title, doors: restored_doors.map(&:title).to_sentence, count: restored_doors.size)
+  end
+
   def title_of(other)
     registry.manifest(other)&.title || other
   end
 
   private
+    # What of it only the dialog says.
+    def unseen
+      { skills: skills.any?, sensitive: summary.sensitive.present?, network: summary.network?, doubts: doubts.any?, replaces: turning_off.any? }.select { _2 }.keys
+    end
+
     def summary
       @summary ||= Extension::Permissions.new(turning_on.map { registry.manifest(it) })
     end

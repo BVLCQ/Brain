@@ -5159,6 +5159,132 @@
       "ui": "é a leitura do agente sobre o que saiu da máquina: o dono vê o registro em Configurações › Privacidade e o que saiu pelo conector em Conexões › Google"
     },
     {
+      "name": "settings.extension_off",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/extensoes/:extension_name/desligar",
+      "summary": "Desliga uma extensão, com as que dependem dela. Nada é apagado: os registros, as escolhas e o consentimento das portas ficam para quando ela voltar. Qualquer presença pode desligar. Uma nativa se desliga por settings.native_off.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "settings.extension_on",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.extension_on",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/extensoes/:extension_name/ligar",
+      "summary": "Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma dúvida da checagem, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "settings.extension_off",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.native_off",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/extensoes/modo-desenvolvedor/nativas/:name",
+      "summary": "Desliga uma extensão nativa: as telas e os comandos dela saem na hora, e os dados ficam. O código sai da memória quando o Brain reinicia, o que espera terminar o que estiver rodando. Qualquer presença pode desligar; ligar de novo é só do dono, na tela.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "para ligar de novo, o dono a liga no Modo desenvolvedor, onde ela passa outra vez pela checagem",
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "settings.number_key_reset",
       "owner": "core",
       "method": "DELETE",

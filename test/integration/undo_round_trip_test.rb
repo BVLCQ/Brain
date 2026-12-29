@@ -75,8 +75,6 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
   # The acts no command's example records: what there must be before, and the act.
   ACTS = {
     "access_token_issued" => [ nil, -> { AccessToken.issue(name: "Codex", scopes: %w[ read ]) } ],
-    "extension_disabled" => [ nil, -> { Extension.find_by!(name: "processes").turn_off } ],
-    "extension_enabled" => [ -> { Extension.find_by!(name: "processes").turn_off }, -> { Extension.turn_on("processes") } ],
     "goal_export_folder_changed" => [ nil, -> { goals(:sem_sustos).change_export_folder(Dir.mktmpdir("contadora-demo")) } ],
     "original_reclassified" => [ nil, -> { originals(:manual_forno).reclassify(kind: "misc", reference: false) } ],
     "original_transcribed" => [ nil, -> { originals(:manual_forno).transcribe("O forno aquece em 40 minutos.") } ],

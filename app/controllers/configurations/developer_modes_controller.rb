@@ -26,16 +26,11 @@ class Configurations::DeveloperModesController < Configurations::BaseController
   end
 
   def destroy
-    Preference.current.turn_off_developer_mode(**provenance)
+    Preference.current.turn_off_developer_mode(**agent_provenance)
     respond_with_summary t("configurations.developer_modes.destroy.turned_off")
   end
 
   private
-    # The owner's page never states a provenance (a browser cannot assert it); an agent's comes with its call.
-    def provenance
-      Current.presence == "owner" ? {} : params.permit(:prov, :source).to_h.symbolize_keys.compact_blank
-    end
-
     def respond_with_summary(summary)
       respond_to do |format|
         format.html { redirect_to settings_developer_mode_path, status: :see_other, notice: summary }

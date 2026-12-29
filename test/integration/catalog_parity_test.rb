@@ -8,18 +8,9 @@ require "test_helper"
 class CatalogParityTest < ActionDispatch::IntegrationTest
   include TestExtension, CommandControls, SweepMemoryRuns
 
-  # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face.
-  # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
-  # shrinks.
-  # P5-10b took the screen's new writes (`memory.sync`, `memory.rebuild`, `memory.repair`) and P5-10f the three
-  # P5-10a left (`memory.mode_set`, `memory.provider_set` with the pasted key, `memory.slot_test` —
-  # docs/plan/checklists/P5-10.md); P5-10h took Atualizar (`memory.update`): every write of the screen is a command.
-  # The ones left are the row P3-16b of the plan, each with who may do it today.
+  # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face. The list only
+  # shrinks (the test below fails while a write is on both), and the ones left are the row P3-16e of the plan, each with who may do it today.
   NOT_YET_COMMANDS = {
-    "configurations/extensions/activations#create" => "an extension's switch, with its doors' consent: an owner act",
-    "configurations/extensions/deactivations#create" => "an extension's switch: an owner act",
-    "configurations/native_extensions#create" => "a native local extension's switch, on Modo desenvolvedor: an owner act",
-    "configurations/native_extensions#destroy" => "a native local extension's switch, on Modo desenvolvedor: an owner act",
     "configurations/update_checks#create" => "Procurar atualização: it only looks", "configurations/update_installations#create" => "Atualizar agora: an owner act",
     "configurations/health_checks#create" => "Checar de novo: it only looks", "configurations/health_fixes#create" => "one check's fix: an owner act, with its undo",
     "configurations/safe_health_fixes#create" => "the fixes marked safe: an owner act", "configurations/support_bundles#create" => "a file the browser downloads, with no data in it"
@@ -72,6 +63,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # So is naming the folder or the address one comes from (P7-06b): a skill of the package may be what asks the agent.
   # So is the folder a goal's exports go to (P6-04), and the one they go to when a goal has none (P6-08): an agent names no folder of his computer.
   # So is the temporary copy of his Brain 2 that an import kept (P9-01d): an agent neither reads where it is nor takes it away.
+  # So is turning a native extension on, whose code runs inside Brain with all it can do (N-06, ADR-0002, P3-16b's amendment).
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
@@ -86,6 +78,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create
     setup/demos#create setup/demos#destroy setup/demo_entries#create
     setup/memories#create setup/memory_installs#create goals/export_folders#update configurations/export_folders#update
+    configurations/native_extensions#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

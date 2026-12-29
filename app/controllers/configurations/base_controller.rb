@@ -14,6 +14,11 @@ class Configurations::BaseController < ApplicationController
       @setting = Nav.current_setting(request.path, settings: @settings)
     end
 
+    # The owner's page never states a provenance (a browser cannot assert it); an agent's comes with its call.
+    def agent_provenance
+      Current.presence == "owner" ? {} : params.permit(:prov, :source).to_h.symbolize_keys.compact_blank
+    end
+
     # Where a write sends the owner back: the step of the setup, or the page of an extension that is on, whose form sent it, and
     # nowhere else it may name, or the section's own page.
     def back_to(section)

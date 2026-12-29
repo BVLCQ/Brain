@@ -412,10 +412,15 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
   brings a package's skill (§7): the dialog shows the text whole, and only the owner in person turns it on. Unattended runs
   cannot turn extensions on, and an agent alone does not turn on one the owner turned off, nor a chain that needs it
   (D-11): he does, or the agent relays his words.
+  By command (`settings.extension_on`, P3-16b) an agent, with his words or without, turns on only what the dialog has nothing to show
+  him of (`Extension::Activation#refuse_unseen`): a skill that is not Brain's, a reading of what he wrote, a host, a doubt of the lint or
+  an extension that would go off is refused, naming it. A door he never consented to stays closed and the answer says so; one he did
+  comes back, so an agent alone needs his words for it. The dialog's answer travels under `gate`, which only his session has.
 - **Turning off** (`Extension#turn_off`) first turns off whatever is on and would lose something it requires: a
   requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
   `extension_disabled`, naming the dependency that caused it. Every presence can turn extensions off, so the kill
-  switch can run unattended (R15). Nothing is deleted (R14).
+  switch can run unattended (R15). Nothing is deleted (R14). By command it is `settings.extension_off`, and `settings.native_off` for a
+  native, whose code is out only by its own switch.
 - **Doors** (O-07). A door an extension declares is open only while its extension is on and the owner has consented
   to it (`DoorSetting#open?`, which `Outbound::Policy` reads for a door's purpose; a saved door whose extension is no
   longer loaded is closed, and still turns off and back), which is turning its switch on (`DoorSetting#turn_on`, an owner act: the owner in person or relayed, never an
@@ -647,7 +652,7 @@ declarative extension is `reports`.
   rather than failing the start, which the service manager would repeat. A `require` that fails after the extension's
   `Engine` class was defined leaves a Railtie Rails still sets up: that extension counts as running (the guarantees
   stay suspended) and Brain starts again once, without it.
-- **Turning one on** (the owner, in person or relayed; the system after an update) runs a throwaway process of the
+- **Turning one on** (the owner in person, on this screen; the system after an update; no command does it, P3-16b) runs a throwaway process of the
   running release (`bin/brain-native-check`, `Brain::NativeExtensions::Check`): it loads the extension, runs its
   migrations (`<name>/db/migrate/`) in one transaction rolled back whole when one fails (a version another migration
   already uses is refused), and runs the smoke check its engine declares (`def self.smoke_check`, truthy to pass, in a
@@ -656,7 +661,8 @@ declarative extension is `reports`.
   at which the whole group is killed, with the `RAILS_ENV` of the Brain that runs it. Then Brain starts again to load
   it. One name is checked by one move at a time (a lock per name beside the boot file): another move turning the same
   one on is refused while it runs. Turning one off takes its points out of the registry at once, and Brain starts again
-  so its code leaves memory. Developer mode turned off turns every native extension off.
+  so its code leaves memory: at once when he pressed it, and once nothing is at work when an agent or an unattended run did
+  (`Extension::NativeUnloadJob`), so none of them cuts a job of his. Developer mode turned off turns every native extension off.
 - Its tables are its own. One that puts a trigger on a table of the Core is not supported: no copy of that Brain can be
   restored ([`06`](06-doors.md) §6).
 - Their pages follow the same layout rules as every page: the Core draws the page header, and the template fills the

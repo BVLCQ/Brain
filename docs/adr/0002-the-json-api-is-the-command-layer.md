@@ -268,3 +268,18 @@ A reading of F-01 and M-02 made while the parity suite was asked for a reason pe
    manager on his screen, which is of no use to an agent and would interrupt him. An agent reads the original by its code.
    *Fallback:* a `documents.reveal` command that takes his relayed word.
 2. **Desinstalar has no other face** by a rule that was already there (spec/08 §9, `Uninstall`: an agent, even relaying him, is refused).
+
+## Amendment: the switches of the extensions as commands (P3-16b, interpretation, 2026-12-29)
+
+`settings.extension_on`, `settings.extension_off` and `settings.native_off` are commands, and turning a native on is his in person; the
+options are in [the checklist](../plan/checklists/P3-16.md). The readings, which the owner may overrule:
+
+1. **An agent turns an extension on only when the dialog has nothing to show him** (spec/11 §5.6, ADR-0030 items 8 and 31). A skill that is
+   not Brain's, a reading of what he wrote, a host, a doubt of the lint, or an extension that would go off is refused to a relay too. What the
+   dialog collects travels under the reserved `gate`, which a token never has. *Fallback:* the relay turns it on and the parts wait, closed.
+2. **An agent alone does not bring back a door he had consented to**, by turning its extension on or by undoing who turned it off: his words
+   do. *Fallback:* O-07 as written, whoever turns it on.
+3. **A native extension is turned on by him in person.** spec/11 §8 said "in person or relayed"; its code runs with full access, and what does
+   less is already his in person. *Fallback:* an owner act that takes a relay, as before.
+4. **A restart that an agent or an unattended run causes waits** for the runs and the files on their way; his own press does not wait.
+   *Fallback:* every restart at once.

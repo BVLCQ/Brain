@@ -69,10 +69,11 @@ module Extension::Natives
       Extension.native.where.not(last_error: [ nil, "" ]).order(:name).to_a
     end
 
-    # Turns one on, the owner's act (in person or relayed; the system's when it turns them back on after an update):
-    # developer mode on, the folder sound, the check passed. Its row and its events first, the boot file after, then Brain
-    # starts again to load it. A check that fails keeps it off and says why. One name is checked by one move at a time:
-    # another one already checking it refuses this one, so its migrations never run twice at once.
+    # Turns one on, the owner's act, in person (the system's when it turns them back on after an update): its code runs inside
+    # Brain with all it can do, so not even an agent relaying him does it. It takes developer mode on, the folder sound and
+    # the check passed. Its row and its events first, the boot file after, then Brain starts again to load it. A check that
+    # fails keeps it off and says why. One name is checked by one move at a time: another one already checking it refuses this
+    # one, so its migrations never run twice at once.
     def turn_on(name, prov: nil, source: nil)
       refuse_unless_owner("extension_enabled")
       raise Brain::Extensions::Refused.new(:native_developer_mode, field: "name", extension: name.to_s) unless Preference.current.developer_mode
@@ -103,7 +104,7 @@ module Extension::Natives
 
     # Turns one off, open to every presence like any extension's switch (R15), with whatever native needs it. The boot file
     # first, then the rows; its pages and commands leave this process at once, and Brain starts again so its code leaves
-    # memory too.
+    # memory too, once nothing would be cut when it was not him who pressed it (restart_waits?).
     def turn_off(name, prov: nil, source: nil)
       row = Extension.native.find_by!(name: name.to_s)
       going = going_off_with(row)
@@ -215,6 +216,21 @@ module Extension::Natives
       Run.where(id: Run::Lock.ids).any? { Run::Lock.held?(it) } || Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir).under_way?
     end
 
+    # Whether a restart asked for now waits (Extension::NativeUnloadJob): he may press it over his own job, and an agent or a
+    # run with nobody present never cuts one.
+    def restart_waits? = Current.voice != "owner" && something_at_work?
+
+    # The code of these, which went off while something was at work, leaves memory: Brain starts again, or :waiting while that
+    # would still cut something. One turned on again meanwhile stays.
+    def leave_memory(names)
+      if ((running & names) - state.read["on"]).none? then :done
+      elsif something_at_work? then :waiting
+      else
+        Brain::NativeExtensions.restart
+        :done
+      end
+    end
+
     private
       # Between a restore's switch and its being told the file is still for the Brain it may go back to (follow_rows).
       def write_file(&) = (state.update(&) unless Backup::Restore.arrived?(Backup::Restore.job.read))
@@ -259,7 +275,9 @@ module Extension::Natives
       # code ran in it.
       def unload(names)
         names.each { Brain::Extensions.registry.forget(it) if Brain::Extensions.registry.manifest(it) }
-        Brain::NativeExtensions.restart if (running & names).any?
+        return if (running & names).none?
+
+        restart_waits? ? Extension::NativeUnloadJob.look_later(names) : Brain::NativeExtensions.restart
       end
 
       # Takes out of the boot file every name whose row is off or gone, judged under the file's lock; answers them.
@@ -332,7 +350,8 @@ module Extension::Natives
 
       def refuse_unless_owner(action)
         case Current.voice
-        when "owner", "relay", "system" then nil
+        when "owner", "system" then nil
+        when "relay" then raise Brain::Error::ForbiddenPresence, I18n.t("native_extensions.refusals.relay", action:)
         when "unattended", nil then raise Brain::Error::ForbiddenPresence, I18n.t("native_extensions.refusals.unattended", action:)
         else raise Brain::Error::GateRequired, I18n.t("native_extensions.refusals.agent", action:)
         end

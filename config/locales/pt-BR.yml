@@ -1119,6 +1119,7 @@ pt-BR:
       write_tool_invalid: "Extensão %{extension}: o tipo de fonte '%{key}' lista entre as ferramentas que escrevem um nome que não é o de uma delas ('%{tool}') — é só o nome da ferramenta, sem o servidor."
       read_tool_writes: "Extensão %{extension}: o tipo de fonte '%{key}' cita uma ferramenta que não é só de leitura ('%{tool}') — fonte só se lê."
       native_unchecked: "Extensão %{extension}: é nativa e liga só pela tela Modo desenvolvedor, depois da checagem. Nada foi ligado."
+      native_switch: "Extensão %{extension}: é nativa, e tem o seu próprio desligar, no Modo desenvolvedor, que também tira o código dela do Brain. Nada mudou."
       native_requires: "Extensão %{extension}: precisa de %{other}, que está desligada. Ligue %{other} antes. Nada foi ligado."
       native_developer_mode: "Extensão %{extension}: ligue o modo desenvolvedor antes de ligar uma extensão nativa. Nada foi ligado."
       native_missing: "Extensão %{extension}: não está na pasta extensions-dev. Nada foi ligado."
@@ -4129,6 +4130,7 @@ pt-BR:
         add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se unifica em outra (people.merge), não se apaga"
       settings:
         developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
+        native_off: "para ligar de novo, o dono a liga no Modo desenvolvedor, onde ela passa outra vez pela checagem"
         rule_withdraw: "liberar de novo é ato do dono, com portão: o agente pergunta quando for negado"
         area_add: "uma área nunca é removida: o id curto dela é o código que os processos e as oportunidades guardam"
         profile_propose: "uma proposta não muda o perfil: ela espera o dono, que a aplica ou a descarta no Perfil"
@@ -4264,6 +4266,9 @@ pt-BR:
       settings:
         developer_mode_on: "Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele."
         developer_mode_off: "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar."
+        extension_on: "Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma dúvida da checagem, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela."
+        extension_off: "Desliga uma extensão, com as que dependem dela. Nada é apagado: os registros, as escolhas e o consentimento das portas ficam para quando ela voltar. Qualquer presença pode desligar. Uma nativa se desliga por settings.native_off."
+        native_off: "Desliga uma extensão nativa: as telas e os comandos dela saem na hora, e os dados ficam. O código sai da memória quando o Brain reinicia, o que espera terminar o que estiver rodando. Qualquer presença pode desligar; ligar de novo é só do dono, na tela."
         rule_withdraw: "Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como settings.show a mostra); qualquer presença pode tirar. Uma execução que já começou termina com o que tinha."
         show: "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, agentes e o que está liberado para cada um, preferências e teclas de número. Uma chave só aparece como definida ou ausente."
         profile_update: "Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose)."
@@ -6147,6 +6152,12 @@ pt-BR:
             other: "%{count} itens saíram da Revisão e voltam quando você ligar de novo o que foi desligado."
           memory: "o que mudou da memória enquanto ela estava desligada vai agora para o servidor, num job em Memória"
           already_on: "%{title} já estava ligada"
+          doors_wait:
+            one: "%{doors} fica fechada até o dono consentir, em Configurações › Portas"
+            other: "%{doors} ficam fechadas até o dono consentir, em Configurações › Portas"
+          reads_wait:
+            one: "%{titles} não lê nada do Brain até o dono ver o que ela pede e aceitar, em Extensões"
+            other: "%{titles} não leem nada do Brain até o dono ver o que elas pedem e aceitar, em Extensões"
       deactivations:
         new:
           title: "Desligar %{title}?"
@@ -6228,6 +6239,7 @@ pt-BR:
         turned_on: "%{title} passou na checagem e foi ligada. O Brain reinicia para carregá-la."
       destroy:
         turned_off: "%{title} desligada. Os dados dela continuam guardados."
+        turned_off_waits: "%{title} desligada: as telas e os comandos dela já saíram, e os dados continuam guardados. O código sai da memória quando terminar o que está rodando agora e o Brain reiniciar."
   extension_pages:
     "off":
       title: "%{title} desligada"
@@ -6272,6 +6284,7 @@ pt-BR:
       untold: "a mensagem não ficou guardada. Ligue a extensão de novo para ver o que houve."
     refusals:
       agent: "%{action}: ligar uma extensão nativa é do dono, na tela Modo desenvolvedor; um agente sozinho não liga."
+      relay: "%{action}: o código de uma extensão nativa roda dentro do Brain, com acesso a tudo. Só o dono a liga, na tela Modo desenvolvedor; nem repetindo as palavras dele um agente liga."
       unattended: "%{action}: nada liga uma extensão nativa sem alguém presente."
   preferences:
     refusals:

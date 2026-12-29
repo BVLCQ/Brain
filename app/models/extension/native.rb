@@ -22,6 +22,16 @@ module Extension::Native
         row.source = Brain::NativeExtensions::FOLDER
       end
     end
+
+    # A native that went off comes back by its own switch alone, with its check (Event::Undoable.held_up).
+    def undo_held_up(events, **)
+      off = events.select { it.action.extension_disabled? }
+      off.any? ? off.select { native.ids.include?(it.eventable_id) } : []
+    end
+
+    def refuse_undo_of(event, **)
+      raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: event.particulars["extension"]) if undo_held_up([ event ]).any?
+    end
   end
 
   def native?

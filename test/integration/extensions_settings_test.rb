@@ -66,7 +66,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "turns the extension off and on again: its item, its records and its door's consent leave and come back" do
-    post settings_extension_activation_path("batches"), params: { consent: [ "batch_board" ] }
+    post settings_extension_activation_path("batches"), params: { gate: { consent: [ "batch_board" ] } }
     assert_redirected_to settings_extensions_path
     follow_redirect!
     assert_select "#toasts", text: /Fornadas ligada · 1 item voltou para a Revisão/
@@ -104,11 +104,11 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_select "[data-extension-off=batches] h2", text: "Esta área vem da extensão Fornadas, que está desligada."
     assert_select "[data-extension-off=batches]", text: /Você abriu\s+BATCH-0002/
     assert_select "[data-extension-off=batches] p", text: "Seus dados estão guardados (2 registros). Ligar de novo traz tudo de volta."
-    assert_select "form[action=?] button[aria-keyshortcuts=l]", settings_extension_activation_path("batches", return_to: "/fornadas/BATCH-0002"), text: "Ligar Fornadas"
+    assert_select "form[action=?] button[aria-keyshortcuts=l]", settings_extension_activation_path("batches"), text: "Ligar Fornadas"
     assert_select "a[href='/'][aria-keyshortcuts=Escape]", text: /Voltar ao Início/
 
     assert_no_difference -> { Event.where(action: "door_setting_enabled").count } do
-      post settings_extension_activation_path("batches", return_to: "/fornadas/BATCH-0002")
+      post settings_extension_activation_path("batches"), params: { return_to: "/fornadas/BATCH-0002" }
     end
     assert_redirected_to "/fornadas/BATCH-0002"
     follow_redirect!
@@ -135,7 +135,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
       assert_select "[data-extension-permissions] li", text: "Traz 1 skill, um texto que o agente segue: oven"
       assert_select "[data-extension-skills-shown]", count: 0
       assert_select "[data-extension-permissions] li", text: "Lê tarefas"
-      assert_select "[data-extension-door-asked=batch_board] input[type=checkbox][name='consent[]'][value=batch_board]:not([checked])"
+      assert_select "[data-extension-door-asked=batch_board] input[type=checkbox][name='gate[consent][]'][value=batch_board]:not([checked])"
       assert_select "a[data-dialog-target=dismiss][href=?][aria-keyshortcuts=Escape]", settings_extensions_path, text: /Cancelar/
       assert_select "button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter']", text: /Ligar/
     end
@@ -202,7 +202,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "refuses what cannot turn on with the reason, and turns nothing on" do
-    post settings_extension_activation_path("batches"), params: { consent: [ "focus" ] }
+    post settings_extension_activation_path("batches"), params: { gate: { consent: [ "focus" ] } }
 
     assert_redirected_to settings_extensions_path
     follow_redirect!
@@ -211,7 +211,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "keeps the way back on this site" do
-    post settings_extension_activation_path("processes", return_to: "https://exemplo.example/fora")
+    post settings_extension_activation_path("processes"), params: { return_to: "https://exemplo.example/fora" }
 
     assert_redirected_to settings_extensions_path
   end
@@ -246,12 +246,12 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
 
       get new_settings_extension_activation_path("pedidos_demo")
       assert_select "dialog [data-extension-skills-shown] details li", text: "Leia os pedidos da padaria e diga o que falta entregar."
-      skills = css_select("dialog input[name='skills[]']").map { it["value"] }
+      skills = css_select("dialog input[name='gate[skills][]']").map { it["value"] }
       write_package(body: "Outro texto.")
-      with_packages { post settings_extension_activation_path("pedidos_demo"), params: { skills: } }
+      with_packages { post settings_extension_activation_path("pedidos_demo"), params: { gate: { skills: } } }
       assert_not Extension.exists?(name: "pedidos_demo")
 
-      post settings_extension_activation_path("pedidos_demo"), params: { skills: }
+      post settings_extension_activation_path("pedidos_demo"), params: { gate: { skills: } }
       assert Extension.find_by!(name: "pedidos_demo").enabled
     end
   end
@@ -275,7 +275,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
         assert_select "[data-extension-permissions]", count: 0
         assert_select "button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter']", text: /Aceitar o texto/
       end
-      post settings_extension_activation_path("pedidos_demo"), params: { skills: css_select("dialog input[name='skills[]']").map { it["value"] } }
+      post settings_extension_activation_path("pedidos_demo"), params: { gate: { skills: css_select("dialog input[name='gate[skills][]']").map { it["value"] } } }
       assert_equal "Texto novo de Demo pedidos_demo aceito", flash[:notice]
 
       get settings_extensions_path

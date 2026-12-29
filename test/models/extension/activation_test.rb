@@ -18,6 +18,23 @@ class Extension::ActivationTest < ActiveSupport::TestCase
     Brain::Extensions.registry = @official
   end
 
+  test "turns on for another voice only what the dialog has nothing to show him of, a chain among it" do
+    acting_as(:owner) { extensions(:hindsight).turn_on }
+
+    %i[ agent relay ].each do |who|
+      error = assert_raises(Brain::Error::ForbiddenPresence) { acting_as(who) { Extension::Activation.new("recall_lite").turn_on(**provenance_of(who)) } }
+      assert_match "outra extensão, que seria desligada", error.message
+      assert_equal %w[ hindsight ], Extension.on.pluck(:name)
+
+      doubted = Extension::Activation.new("google").tap { it.define_singleton_method(:doubts) { { "Google" => [ "um texto" ] } } }
+      assert_match "uma dúvida da checagem", assert_raises(Brain::Error::ForbiddenPresence) { acting_as(who) { doubted.refuse_unseen } }.message
+    end
+
+    chain = %w[ google opportunities opportunity_drive ]
+    assert_equal chain, acting_as(:agent) { Extension::Activation.new("opportunity_drive").turn_on(**provenance_of(:agent)) }
+    assert_equal %w[ recall_lite ], acting_as(:owner) { Extension::Activation.new("recall_lite").turn_on }, "he is shown what goes off"
+  end
+
   test "lists the chain in the order it turns on, with what is on already, and this one last" do
     acting_as(:owner) { extensions(:google).turn_on }
     activation = Extension::Activation.new("opportunity_drive")

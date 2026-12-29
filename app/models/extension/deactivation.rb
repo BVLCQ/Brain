@@ -19,6 +19,14 @@ class Extension::Deactivation
     registry.manifest(name)&.title || name
   end
 
+  # Off for whoever speaks now. A native's code is out only by its own switch, which takes it out of the boot file too.
+  def turn_off(**provenance)
+    row = Extension.find_by!(name:)
+    raise Brain::Extensions::Refused.new(:native_switch, field: "name", extension: name) if row.native?
+
+    row.turn_off(**provenance)
+  end
+
   def on?
     @on.include?(name)
   end

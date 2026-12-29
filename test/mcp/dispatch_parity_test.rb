@@ -67,6 +67,13 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
         { "document_id" => original.code }
       end
     },
+    # The extensions' switches (P3-16b), as CatalogSamples has them.
+    "settings.extension_on" => -> { Extension.find_or_create_by!(name: "granola") { it.version = "1.0.0" }.update_columns(enabled: false); { "extension_name" => "granola" } },
+    "settings.extension_off" => -> { Extension.find_or_create_by!(name: "jira") { it.version = "1.0.0" }.update_columns(enabled: true); { "extension_name" => "jira" } },
+    "settings.native_off" => -> {
+      Extension.find_or_create_by!(name: "forno_painel") { it.kind, it.version, it.source = Extension::Native::KIND, "1.0.0", "extensions-dev" }.update_columns(enabled: true)
+      { "name" => "forno_painel" }
+    },
     # Configurações' writes (P3-13): a page whose key the owner set, so a reset gives it back, and a memory slot whose
     # vendor takes a key (the demo's memory runs locally).
     "settings.area_update" => { "slug" => "producao" }, "settings.number_key_set" => { "page" => "decisoes" },

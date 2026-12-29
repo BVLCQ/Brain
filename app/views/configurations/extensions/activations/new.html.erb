@@ -16,7 +16,7 @@
     <%= form_with url: settings_extension_activation_path(@activation.name), method: :post, class: "flex flex-col gap-3",
       data: { extension_activation: @activation.name } do |form| %>
       <%= hidden_field_tag :return_to, @return_path %>
-      <% [ "", *@activation.reads ].each do |read| %><%= hidden_field_tag "reads[]", read, id: nil %><% end %>
+      <% [ "", *@activation.reads ].each do |read| %><%= hidden_field_tag "gate[reads][]", read, id: nil %><% end %>
       <p class="text-sm">
         <% if @activation.asks_again? %>
           <%= safe_join([ (t("configurations.extensions.activations.new.intro_reads") if @activation.reads_to_accept.any?), (t("configurations.extensions.activations.new.intro_changed") if @activation.changed.any?) ].compact, " ") %>
@@ -77,7 +77,7 @@
         <div class="flex flex-col gap-2 rounded-box border border-warning/50 p-3" data-extension-skills-shown>
           <p class="text-sm font-medium"><%= t("configurations.extensions.activations.new.skills") %></p>
           <% @activation.skills.each do |offer| %>
-            <%= hidden_field_tag "skills[]", offer.token, id: nil %>
+            <%= hidden_field_tag "gate[skills][]", offer.token, id: nil %>
             <%= render partial: "configurations/extensions/skill", collection: offer.prompts, as: :prompt, locals: { offer: } %>
           <% end %>
         </div>
@@ -86,7 +86,7 @@
       <% @asked_doors.each do |door| %>
         <label class="flex flex-col gap-1 rounded-box border border-warning/50 p-3" data-extension-door-asked="<%= door.door %>">
           <span class="flex items-center gap-2 font-medium">
-            <%= check_box_tag "consent[]", door.door, false, id: "consent-#{door.door}", class: "checkbox checkbox-sm" %>
+            <%= check_box_tag "gate[consent][]", door.door, false, id: "consent-#{door.door}", class: "checkbox checkbox-sm" %>
             <%= t("configurations.extensions.activations.new.consent", door: door.title) %>
           </span>
           <% if door.purpose.present? %>

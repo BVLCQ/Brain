@@ -11,7 +11,7 @@ module Extension::Switchable
     owner_acts :enabled
     brain2_words none: "Brain 2 had no extensions"
     acts :enabled, as: :fact, opposite: :disabled, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
-    acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:, skills: self.class.accepted_skills(name).values, reads: accepted_reads.to_a.map { "#{name}@#{it}" }) }
+    acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { Extension::Activation.new(name).refuse_reopening; turn_on(prov:, source:, skills: self.class.accepted_skills(name).values, reads: accepted_reads.to_a.map { "#{name}@#{it}" }) }
     acts :skills_accepted, as: :owner_act, irreversible: "he read the text; turning the extension off stops serving it"
 
     # His switch, whatever became of the extension: what turns one off reads it, a restore and Saúde among them.

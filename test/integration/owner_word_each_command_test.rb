@@ -74,6 +74,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
       -> { areas(:producao).then { @name = it.name; it.revise(name: "Forno") } }, -> { { slug: "producao", name: @name } } ] },
     "settings.door_off" => { "the backup he turned on, which protects him" => [ -> { DoorSetting.new(door: "backup").turn_on }, { door: "backup" } ] },
     "settings.door_on" => { "a door he closed" => [ -> { DoorSetting.new(door: "backup").then { it.turn_on; it.turn_off } }, { door: "backup" } ] },
+    "settings.extension_on" => { "an extension he turned off" => [ -> { switch(:turn_off) }, { extension_name: "opportunities" } ] },
     "settings.profile_apply" => { "a proposal he took back after applying" => [ -> { role_proposed.apply_proposal; undone(Profile.current) }, {} ] },
     "settings.profile_discard" => { "a proposal he brought back" => [ -> { role_proposed.discard_proposal; undone(Profile.current) }, {} ] },
     "settings.profile_propose" => { "a change he discarded" => [ -> { role_proposed.discard_proposal }, { role: "padeiro" } ] },

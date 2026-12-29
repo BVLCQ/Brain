@@ -84,7 +84,7 @@ class DeclarativeReadingsTest < ActionDispatch::IntegrationTest
       assert_select "[data-extension-skills-shown]", count: 0
       assert_select "button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter']", text: /Aceitar/
     end
-    post settings_extension_activation_path("fichas_demo"), params: { reads: css_select("dialog input[name='reads[]']").map { it["value"] } }
+    post settings_extension_activation_path("fichas_demo"), params: { gate: { reads: css_select("dialog input[name='gate[reads][]']").map { it["value"] } } }
     assert_equal "Você aceitou o que Demo fichas_demo lê do Brain", flash[:notice]
 
     post "/fichas_demo/gerar", params: { de: "tudo" }, headers: { "Accept" => "application/json" }, as: :json
