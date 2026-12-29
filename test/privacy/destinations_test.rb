@@ -136,7 +136,14 @@ class DestinationsTest < ActionDispatch::IntegrationTest
     assert_select "[data-privacy-stayed]", text: "E 1 chamada a um programa desta máquina."
     assert_equal %w[ memory agents repositories programs ], css_select("[data-privacy-other]").map { it["data-privacy-other"] }
     assert_select "[data-privacy-other=memory]", text: /no modo completo ele manda os textos sozinho ao provedor/
-    assert_select ".translation_missing", count: 0
+    assert_no_match(/translation.missing/i, response.body)
+  end
+
+  test "says that nothing uses a memory provider while the memory extension is off" do
+    MemorySetup.create!(mode: "embed", providers: { "embeddings" => "openai" }, consents: { "embeddings" => AT })
+    extensions(:hindsight).update!(enabled: false)
+    assert_page_is_the_policy "memory off"
+    assert_select "[data-place='memory.embeddings']", text: /a extensão de memória está desligada: ninguém usa agora/
   end
 
   private
@@ -149,7 +156,7 @@ class DestinationsTest < ActionDispatch::IntegrationTest
       assert_equal local_purposes, purposes_on("here"), "#{state}: on this machine"
       assert_equal in_person { FOREIGN.all? { passes?(ANYWHERE, "https://#{it}/") } }, listed_anywhere, "#{state}: any address of his"
       css_select("[data-privacy-side=outside] [data-place]").each { |place| place["data-hosts"].split.without("*").each { assert_includes place.text, it, "#{state}: said, not only marked" } }
-      assert_select ".translation_missing", count: 0
+      assert_no_match(/translation.missing/i, response.body, state)
     end
 
     # What the page says, by the pair: no other pair may be on it.

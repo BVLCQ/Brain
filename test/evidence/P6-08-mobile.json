@@ -1,0 +1,98 @@
+{
+  "name": "P6-08-mobile",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, before its server starts: rm -rf /tmp/brain-evidencia, bin/rails demo:reset, then bin/rails runner test/evidence/P6-08-seed.rb. It writes rows alone: the agent is marked as connected in the demo's row, the check and the register's lines are made up, and nothing is sent. P6-08-mobile.json runs on the same demo after this one.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=docs"
+    },
+    {
+      "wait_for": "[data-door-detail=docs]"
+    },
+    {
+      "expect_text": "Google Docs e Google Drive, pelo conector do agente Claude Code"
+    },
+    {
+      "screenshot": "P6-08-mobile-porta"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=exports"
+    },
+    {
+      "wait_for": "[data-export-folder]"
+    },
+    {
+      "expect_text": "Não é uma porta: não precisa ligar nem aprovar."
+    },
+    {
+      "screenshot": "P6-08-mobile-exportacoes"
+    },
+    {
+      "fill": "#exports_folder_path",
+      "value": "/usr"
+    },
+    {
+      "click": "[data-command=export-folder]"
+    },
+    {
+      "wait_for": "#exports-folder-refused"
+    },
+    {
+      "expect_text": "Essa pasta é do sistema"
+    },
+    {
+      "screenshot": "P6-08-mobile-pasta-recusada"
+    },
+    {
+      "fill": "#exports_folder_path",
+      "value": "/tmp/brain-evidencia/Google Drive/Exportações"
+    },
+    {
+      "click": "[data-command=export-folder]"
+    },
+    {
+      "wait_for": "[data-export-synced]"
+    },
+    {
+      "expect_text": "As próximas exportações vão para a pasta “Exportações”"
+    },
+    {
+      "screenshot": "P6-08-mobile-pasta-sincronizada"
+    },
+    {
+      "goto": "/configuracoes/privacidade"
+    },
+    {
+      "wait_for": "[data-privacy-side=outside]"
+    },
+    {
+      "expect_text": "Quem leva é o Google Drive"
+    },
+    {
+      "expect_text": "O que sai sem passar pelo Brain"
+    },
+    {
+      "screenshot": "P6-08-mobile-privacidade"
+    },
+    {
+      "goto": "/configuracoes/portas?porta=exports"
+    },
+    {
+      "click": "[data-command=export-folder-own]"
+    },
+    {
+      "wait_for": "form#exports_folder"
+    },
+    {
+      "expect_text": "a pasta de exportações do Brain, junto dos seus dados"
+    }
+  ]
+}

@@ -142,7 +142,7 @@ pt-BR:
       drive_not_standing: "Esta não é a versão que vale: há uma mais nova, ou ela foi desfeita. Envie a que vale."
       drive_there: "Na última leitura, o documento no Drive já tinha este texto. Se ele mudou lá, exporte de novo com o Drive: o envio novo olha o documento antes de escrever."
       drive_closed: "Para exportar ao Drive, ligue a extensão Google e a porta Docs, em Configurações › Portas. A exportação espera aqui."
-      drive_too_long: "O texto é longo demais para o agente levar inteiro. Leve você mesmo ao Drive o arquivo que está na pasta de exportação, e escolha “Não enviar” aqui."
+      drive_too_long: "O texto é longo demais para o agente levar inteiro. Escolha “Não enviar” aqui e leve você mesmo ao Drive o arquivo que está na pasta de exportação. Para não ter de levar os próximos, escolha em Configurações › Portas uma pasta do Google Drive para computador."
       drive_file_gone: "O arquivo desta exportação mudou ou saiu da pasta, e o Brain só manda o que gravou. Exporte de novo."
       drive_at_work: "Um envio ao Drive está em andamento. Espere ele terminar e veja como acabou."
       drive_restoring: "Uma restauração está em andamento, ou acabou agora, e até o Brain contar no que deu nada vai ao Drive. Nada foi enviado: tente de novo em alguns minutos."

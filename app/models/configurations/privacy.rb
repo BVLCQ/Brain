@@ -63,7 +63,7 @@ class Configurations::Privacy
 
     def words_of(key)
       if (slot = Outbound::Policy::MEMORY_SLOTS[key])
-        { name: say("purposes.#{key}"), goes: say("places.memory.goes", what: I18n.t(slot, scope: "memory_setup.sends")), by: memory_by(slot) }
+        { name: say("purposes.#{key}").upcase_first, goes: say("places.memory.goes", what: I18n.t(slot, scope: "memory_setup.sends")), by: memory_by(slot) }
       elsif Outbound::EXTENSION_PURPOSE.match?(key)
         { name: Extension::Natives.title_of(key.delete_prefix("extension.")), goes: say("places.extension.goes"), by: say("places.extension.by"), theirs: true }
       else
@@ -72,7 +72,7 @@ class Configurations::Privacy
     end
 
     # The policy opens a slot by his choice alone: with the extension off nothing uses it, and this says so.
-    def memory_by(slot) = say("places.memory.#{Memory.extension ? (slot == "decider" ? "decider" : "by") : "off"}")
+    def memory_by(slot) = say("places.memory.#{Memory.extension ? (slot == "decider" ? "decider" : "by") : "unused"}")
 
     def computer_place
       Place.new(key: "computer", purposes: @reach.here.map(&:purpose), hosts: @reach.here.flat_map(&:hosts).uniq, count: stayed, **words_of("computer"))
@@ -106,7 +106,7 @@ class Configurations::Privacy
 
     def memory_consents
       @setup.consents.compact_blank.map do |slot, at|
-        Consent.new(what: say("purposes.memory.#{slot}"), how: say("consents.#{slot == "decider" ? "typed" : "memory"}"), at: Time.zone.parse(at.to_s), page: [ :memory ], theirs: false)
+        Consent.new(what: say("purposes.memory.#{slot}").upcase_first, how: say("consents.#{slot == "decider" ? "typed" : "memory"}"), at: Time.zone.parse(at.to_s), page: [ :memory ], theirs: false)
       end
     end
 

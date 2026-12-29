@@ -37,6 +37,7 @@ Every door has the following:
 | Part | Rule |
 |---|---|
 | switch | Configurações › Portas: off by default, with what the door does in one sentence. Turning it on is the owner's consent (an owner act). An extension's door is listed while its extension is on, is open only then, and keeps its consent while it is off (O-07, [`11`](11-extensions.md) §5) |
+| on Portas | whose extension it is, where its sends go (the Google services its tools reach, by which agent), whether that agent has the tools by the last probe, and how each send is approved. *Exportações* is listed for its folder and is no door: the switch of before gates nothing, cannot be turned on there, and goes with P6-08b |
 | connection | Google: the agent's connector, with the owner's tool list for each door ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)) |
 | approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). An action the manifest lists under `interactive_only:` has no gate, as its ruling says (J-08: door 6's rename of what Brain named, §7): the owner's press, or any words of his an agent relays, starts it, with the digest of what he was shown and no approval row, and it is refused to everyone else. Door 6 may be approved once (J-05): by a yes of its own, on a sheet that says what goes with nobody asked, given by him in person on its page (§7). Without it, each folder has its own yes. The one door action Auto-sync may run is `focus`'s declared `remove_closed` (P-11, §3). |
 | record | a model with its state machine and events (`PUB-`, `FOCUS-`…) |
@@ -285,7 +286,8 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 ## 5. Goal export (C-09)
 
 - Every goal can have an **export folder**: a local folder, chosen by the owner in person on its Exportar tab, and a Drive folder
-  (by link) written through the agent, remembered for that goal. With none chosen it uses the general folder of §4
+  (by link) written through the agent, remembered for that goal. With none chosen it uses the general folder of §4,
+  whose one editor is on Configurações › Portas, *Exportações* (Q-50): his in person, with an undo and no command
   ([ADR-0029](../adr/0029-the-readings-of-the-exports.md) items 26 to 29).
 - "Exportar goal" writes `brain-goal.md` and `brain-goal.html` there, replacing the earlier ones (with undo, as in
   §4); in the general folder, which goals share, the names have the code. Two goals never share a folder of their own. On Drive goes

@@ -5659,12 +5659,8 @@ pt-BR:
           exports: "Exportações para o Drive"
           backup: "Backup"
         does:
-          exports: "Grava relatórios e a pasta de cada objetivo também numa pasta do Drive."
+          exports: "Hoje esta chave não muda nada: o que você exporta é gravado numa pasta deste computador sem porta nenhuma, e ao Google Drive vai pela porta Docs."
           backup: "Faz uma cópia do Brain sozinho, toda semana, na pasta que você escolhe na tela Backup."
-        destinations:
-          zero: "nenhum destino"
-          one: "1 destino"
-          other: "%{count} destinos"
         services:
           google_calendar: "Google Agenda"
           google_drive: "Google Drive"
@@ -5676,7 +5672,14 @@ pt-BR:
         "on": "ligada"
         "off": "desligada"
         void: "espera a sua autorização"
-        note: "Toda porta começa desligada."
+        note: "Toda porta começa desligada. Exportar para uma pasta deste computador não é uma porta: não pede aprovação."
+        out:
+          zero: "Nenhuma porta ligada leva dados para fora pelo seu agente."
+          one: "1 porta ligada leva dados para fora pelo seu agente."
+          other: "%{count} portas ligadas levam dados para fora pelo seu agente."
+        hidden:
+          one: "1 porta de uma extensão desligada não aparece aqui: ela não leva nada, e volta como estava se você ligar a extensão."
+          other: "%{count} portas de extensões desligadas não aparecem aqui: elas não levam nada, e voltam como estavam se você ligar as extensões."
         turn_on: "Ligar a porta"
         turn_off: "Desligar a porta"
         turn_on_again: "Autorizar de novo"
@@ -5686,6 +5689,33 @@ pt-BR:
           one_press: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, ou vai pelo sim que você deixa valendo, à parte, na página dela, ou é a troca, a pedido seu, de um nome que o próprio Brain deu. Todos ficam no registro, e cada um tem Desfazer, ou diz por que não volta."
         consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo para ela voltar a executar."
         consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a para ela voltar a executar."
+      facts:
+        to: "Vai para"
+        here: "fica nesta máquina"
+        connection: "Conexão"
+        see_connection: "Ver em Conexões"
+        extension: "Extensão"
+        see_page: "Abrir a página dela"
+      exports:
+        title: "Exportações"
+        here: "neste computador"
+        body: "Grava os relatórios e os objetivos que você exporta numa pasta deste computador. Não é uma porta: não precisa ligar nem aprovar."
+        folder: "Pasta padrão"
+        own: "a pasta de exportações do Brain, junto dos seus dados"
+        synced: "Parece uma pasta do %{service}: o que é gravado nela pode sair deste computador."
+        other: "Outra pasta"
+        placeholder: "/…/pasta"
+        hint: "Escreva o endereço inteiro de uma pasta que já existe. O que já foi exportado fica onde está. Um objetivo com pasta própria continua com a dele."
+        change: "Trocar"
+        use_own: "Usar a pasta do Brain"
+        drive: "Para o Google Drive, quem leva é o seu agente, pela porta Docs da extensão Google, e você aprova cada documento antes."
+        drive_open: "Ver a porta Docs"
+        drive_extension: "Abrir Extensões"
+        switch_left: "A chave desta porta ficou ligada de antes e não muda nada: pode desligar."
+    export_folders:
+      update:
+        chosen: "As próximas exportações vão para a pasta “%{name}”. O que já foi exportado fica onde está."
+        own: "As próximas exportações vão para a pasta do Brain. O que já foi exportado fica onde está."
     door_switches:
       create:
         done:
@@ -5771,7 +5801,7 @@ pt-BR:
             goes: "Vai %{what}."
             by: "Aberto pela sua escolha do provedor, em Memória. O que o servidor de memória manda sozinho não entra nesta conta"
             decider: "Aberto pelo seu ok, em Memória"
-            off: "Aberto pela sua escolha do provedor, em Memória, mas a extensão de memória está desligada: ninguém usa agora"
+            unused: "Aberto pela sua escolha do provedor, em Memória, mas a extensão de memória está desligada: ninguém usa agora"
           extension:
             goes: "Vai o que a extensão mandar, e cada chamada fica no registro."
             by: "Aberto pelo seu ok aos endereços dela"

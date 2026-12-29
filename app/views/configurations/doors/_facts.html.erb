@@ -1,0 +1,21 @@
+<%# A door's facts under its contract (the pick D's rows): where its sends go and by whom, whether that agent has the tools, by the last
+    probe (Conexões has the reason and the tools), and the extension it is of, with the page where what it did is undone. %>
+<dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+  <% if door.route %>
+    <dt class="text-muted"><%= t(".to") %></dt>
+    <dd class="min-w-0 wrap-anywhere" data-door-route><%= door.route %></dd>
+    <% state = probe ? probe.availability_of(door).first : :unprobed %>
+    <dt class="text-muted"><%= t(".connection") %></dt>
+    <dd data-door-connection="<%= state %>"><%= t(state, scope: "configurations.connections.show.door_state") %>
+      <%= link_to t(".see_connection"), settings_connections_path, class: "link" %></dd>
+  <% else %>
+    <dt class="text-muted"><%= t(".to") %></dt>
+    <dd data-door-route><%= t(".here") %></dd>
+  <% end %>
+  <% if door.extension %>
+    <dt class="text-muted"><%= t(".extension") %></dt>
+    <dd class="min-w-0 wrap-anywhere" data-door-extension="<%= door.extension %>"><% title = Extension::Natives.title_of(door.extension) %>
+      <%= Extension.exists?(name: door.extension, kind: "official") ? title : theirs(title) %>
+      <% if (page = DoorSetting.page(door.door)) %><%= link_to t(".see_page"), page.path, class: "link" %><% end %></dd>
+  <% end %>
+</dl>

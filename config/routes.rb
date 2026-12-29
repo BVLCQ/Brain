@@ -166,6 +166,8 @@ Rails.application.routes.draw do
     resource :connection_probe, only: :create, path: "conexoes/sondagem", controller: "connection_probes"
     # Portas (spec/06 §2, P3-13): each door's switch. Turning one on is the owner's consent, behind the confirm gate.
     resource :doors, only: :show, path: "portas"
+    # Before a door's own addresses: the default folder of the exports, his alone (P6-08).
+    resource :export_folder, only: :update, path: "portas/exportacoes/pasta"
     scope "portas/:door", constraints: { door: /[a-z][a-z0-9_]{1,39}/ }, as: :door do
       resource :switch, only: %i[ create destroy ], path: "chave", controller: "door_switches"
     end

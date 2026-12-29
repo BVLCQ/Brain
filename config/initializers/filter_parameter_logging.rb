@@ -43,6 +43,8 @@ Rails.application.config.filter_parameters += [
   /\Asource_choices\z/,
   # The folder of his Brain 2, a path of this computer (P9-01b).
   /\Abrain2_folder\z/,
+  # The folder his exports go to, the general one's (P6-08) and a goal's: a path of this computer.
+  /(?:\A|\[|%5B)export_folder(?:\z|[\[\]]|%5[BD])/i,
   # The folder or the address he installs an extension from, a path of this computer (P7-06b).
   /\Aextension_source\z/,
   # What the agent reads in a source, in his words (P4-13d): a person's name, a search of his. Matched whole, so a command

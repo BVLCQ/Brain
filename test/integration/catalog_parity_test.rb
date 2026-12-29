@@ -70,7 +70,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # So are installing an extension and reading the catalog for it (P7-06): what a stranger wrote comes in by his own press on what he read.
   # So is removing one (P7-06e), with the export of its records: the skill that asks an agent for it may be another extension's.
   # So is naming the folder or the address one comes from (P7-06b): a skill of the package may be what asks the agent.
-  # So is the folder a goal's exports go to (P6-04): an agent names no folder of his computer.
+  # So is the folder a goal's exports go to (P6-04), and the one they go to when a goal has none (P6-08): an agent names no folder of his computer.
   # So is the temporary copy of his Brain 2 that an import kept (P9-01d): an agent neither reads where it is nor takes it away.
   # So is the demo, a program on his computer that he alone opens, enters and closes (P-17, P8-04l).
   OWNER_IN_PERSON = %w[
@@ -85,7 +85,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     documents/rereadings#create documents/reveals#create configurations/uninstalls#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create
     setup/demos#create setup/demos#destroy setup/demo_entries#create
-    setup/memories#create setup/memory_installs#create goals/export_folders#update
+    setup/memories#create setup/memory_installs#create goals/export_folders#update configurations/export_folders#update
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.
