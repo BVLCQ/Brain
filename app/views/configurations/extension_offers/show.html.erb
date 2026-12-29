@@ -1,18 +1,18 @@
-<%# Installing one that nobody checked, over Instaladas (P7-06b; the owner's pick A of `ext-instalar`): what it is and asks for, from the very
+<%# Installing one that nobody checked, over Instaladas, or over Criar com seu agente when it is a draft (P7-06b, P7-06d; the owner's pick A of `ext-instalar`): what it is and asks for, from the very
     files that will be installed. The form has back the fingerprint of all of it. %>
-<%= render template: "configurations/extensions/index" %>
+<%= render template: draft_name ? "configurations/extension_requests/show" : "configurations/extensions/index" %>
 
-<%= render layout: "application/dialog", locals: { id: "extension-offer", width: "sm:max-w-3xl", back: settings_extensions_path,
+<%= render layout: "application/dialog", locals: { id: "extension-offer", width: "sm:max-w-3xl", back: @back,
   title: if @card.nil? then t("configurations.extension_stores.install.title_gone")
     elsif @difference then gate_line(Gate::Line.say("configurations.extension_offers.update.title", title: Gate::Line.theirs(@card.title), had: Gate::Line.id(@offer.had_version), version: Gate::Line.id(@card.version)))
     else gate_line(Gate::Line.say("configurations.extension_offers.show.title", title: Gate::Line.theirs(@card.title), version: Gate::Line.id(@card.version)))
     end } do %>
   <% if @card.nil? %>
     <div role="status" class="alert alert-soft alert-warning text-sm"><span><%= t("extensions.refusals.offer_gone") %></span></div>
-    <%= render "application/dialog_actions", back: settings_extensions_path %>
+    <%= render "application/dialog_actions", back: @back %>
   <% elsif @card.installed %>
     <div role="status" class="alert alert-soft alert-success text-sm"><span><%= t("configurations.extension_stores.install.already") %></span></div>
-    <%= render "application/dialog_actions", back: settings_extensions_path %>
+    <%= render "application/dialog_actions", back: @back %>
   <% else %>
     <% unless @offer.entry %><div role="note" class="alert alert-soft alert-warning text-sm" data-offer-unlisted><span><%= t("configurations.extension_offers.show.unlisted") %><% if @namesake %> <%= t("configurations.extension_offers.show.namesake") %><% end %></span></div><% end %>
     <p class="text-sm"><%= theirs(@card.summary) %></p>
@@ -41,11 +41,11 @@
     <% if @aside %><p class="text-sm wrap-anywhere" data-store-aside><%= t("configurations.extension_stores.install.again_aside", path: Extension::Shelf.written(Extension::Shelf.kept)) %></p><% end %>
     <p class="text-xs text-muted" data-store-checks><%= t(@offer.git? || @offer.entry ? "configurations.extension_offers.show.checks_git" : "configurations.extension_offers.show.checks_folder") %></p>
 
-    <%= form_with url: settings_extension_offer_installation_path(@offer), method: :post, class: "contents" do %>
+    <%= form_with url: settings_extension_offer_installation_path(@offer, rascunho: draft_name), method: :post, class: "contents" do %>
       <%= hidden_field_tag :shown, @card.shown, id: nil %>
       <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? && !@difference %>
       <%= render "configurations/extensions/installations/kept", kept: @kept if @kept %>
-      <%= render "application/dialog_actions", back: settings_extensions_path, command: "store-confirm", data: { turbo_submits_with: t(@difference ? "configurations.extension_offers.update.submitting" : "configurations.extension_stores.install.submitting") },
+      <%= render "application/dialog_actions", back: @back, command: "store-confirm", data: { turbo_submits_with: t(@difference ? "configurations.extension_offers.update.submitting" : "configurations.extension_stores.install.submitting") },
         submit: if @difference then t("configurations.extension_offers.update.submit")
           elsif @card.again then t("configurations.extension_stores.install.submit_again")
           else t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit")

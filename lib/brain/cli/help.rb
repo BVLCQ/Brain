@@ -29,9 +29,10 @@ module Brain
           open                 abre o Brain, como o ícone do app
           icon install         instala o ícone do app
           mcp                  ponte MCP por stdio, para agentes que não falam HTTP
-          extensions new NOME        cria a pasta de uma extensão nova (--in PASTA)
+          extensions new NOME        cria a pasta de uma extensão nova (--in PASTA, ou --draft)
           extensions validate PASTA  confere um pacote com as regras do Brain e do catálogo
           extensions preview PASTA   abre o pacote num Brain descartável, com a padaria demo, até o comando terminar
+                                     com --draft, a pasta é um rascunho do Brain, dito pelo nome, que o dono acompanha na página
           skill install        instala a skill do Brain num agente (--agent claude|codex|cursor|hermes, --force)
 
         Opções:

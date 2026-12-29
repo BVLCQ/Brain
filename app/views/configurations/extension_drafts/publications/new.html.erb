@@ -1,0 +1,21 @@
+<%# What publishing is, and the request for his agent (P7-06d, N-04). Brain does none of it: the button copies. %>
+<%= render template: "configurations/extension_requests/show" %>
+
+<%= render layout: "application/dialog", locals: { id: "draft-publication", back: draft_page, title: t("configurations.extension_drafts.publications.new.title") } do %>
+  <% if @reading&.ok? %>
+    <ul class="ml-5 flex list-disc flex-col gap-1 text-sm">
+      <% t("configurations.extension_drafts.publications.new.points").each do |point| %><li><%= point %></li><% end %>
+    </ul>
+    <div class="flex flex-col gap-2" data-controller="clipboard">
+      <label class="text-sm" for="draft-publication-request"><%= t("configurations.extension_drafts.publications.new.label") %></label>
+      <textarea id="draft-publication-request" rows="9" readonly class="textarea w-full text-sm" data-clipboard-target="source"><%= t("configurations.extension_drafts.publications.new.request", name: @draft.name) %></textarea>
+      <div>
+        <%= tag.button t("configurations.extension_requests.show.ask.copy"), type: "button", class: "btn btn-primary btn-sm",
+          **hotkey_options("c", data: { action: "clipboard#copy", clipboard_done_param: t("configurations.extension_requests.show.ask.copied") }) %>
+      </div>
+    </div>
+  <% else %>
+    <p class="text-sm"><%= t("configurations.extension_drafts.publications.new.waits") %></p>
+  <% end %>
+  <%= render "application/dialog_actions", back: draft_page %>
+<% end %>

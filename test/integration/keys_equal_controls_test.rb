@@ -15,6 +15,9 @@ class KeysEqualControlsTest < ActionDispatch::IntegrationTest
   # The forms no command's control opens: an extension's switch, which is no command (P3-16b), and a source's edit.
   FORMS = {
     "configurations/extensions/installations#new" => -> { new_settings_extension_installation_path(catalog_has["name"]) },
+    # With no draft of that name they say so; at one, ExtensionDraftsTest and its browser's test press each key.
+    "configurations/extension_drafts/publications#new" => -> { new_settings_extension_draft_publication_path("pedidos_demo") },
+    "configurations/extension_drafts/removals#new" => -> { new_settings_extension_draft_removal_path("pedidos_demo") },
     "configurations/extensions/activations#new" => -> { new_settings_extension_activation_path("slack") },
     "configurations/extensions/deactivations#new" => -> { new_settings_extension_deactivation_path("processes") },
     "configurations/source_entries#edit" => -> { edit_settings_source_entry_path(acting_as(:owner) { slack_source }) }

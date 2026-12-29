@@ -1,36 +1,36 @@
-<%# Criar com seu agente (the owner's pick A of `ext-criar`, "Quatro quadros"), in its first state: the request in the first card, the one
-    he is at, and what each of the others will be. The page follows a draft of the agent's from P7-06d on. No command is on screen (L-07). %>
-<% content_for :title, t(".title") %>
-<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%# Criar com seu agente (the owner's pick A of `ext-criar`, "Quatro quadros"). With no draft, its first state: the request in the first card, the
+    one he is at, and what each of the others will be. At a draft of his agent's (P7-06d), what its files say now, and the
+    install, by the dialog of any package nobody checked. The page asks often whether they changed, and draws itself again as a live update
+    does, so what he writes and a dialog he has open stay. No command is on screen, nor where the drafts are (L-07). %>
+<% content_for :title, t("configurations.extension_requests.show.title") %>
+<%= render "layouts/shell/page_header", title: t("configurations.extension_requests.show.title"), purpose: t("configurations.extension_requests.show.purpose") %>
 
-<ol class="grid gap-4 md:grid-cols-2">
-  <li class="card border border-primary bg-base-100" aria-current="step" data-step="ask">
-    <div class="card-body gap-3" data-controller="clipboard">
-      <h2 class="text-lg font-semibold"><%= t(".ask.title") %></h2>
-      <label class="text-sm" for="extension-request"><%= t(".ask.label") %></label>
-      <textarea id="extension-request" rows="10" class="textarea w-full text-sm" autocomplete="off" aria-describedby="extension-request-hint" data-clipboard-target="source"><%= @request %></textarea>
-      <p id="extension-request-hint" class="text-xs text-muted"><%= t(".ask.hint") %></p>
-      <div>
-        <%= tag.button t(".ask.copy"), type: "button", class: "btn btn-primary btn-sm",
-          **hotkey_options("c", data: { action: "clipboard#copy", clipboard_done_param: t(".ask.copied") }) %>
-      </div>
-      <p class="text-xs text-muted"><%= t(".ask.skill") %> <%= link_to t(".ask.connect"), settings_agents_path, class: "link" %></p>
-    </div>
-  </li>
-
-  <% %i[ validate preview install ].each do |step| %>
-    <li class="card border border-base-300 bg-base-100" data-step="<%= step %>">
-      <div class="card-body gap-3">
-        <h2 class="text-lg font-semibold"><%= t(".#{step}.title") %></h2>
-        <p class="grow-0 text-sm"><%= t(".#{step}.text") %></p>
-        <% if step == :validate %>
-          <ul class="list-disc pl-5 text-sm text-muted">
-            <% t(".validate.checks").each do |check| %>
-              <li><%= check %></li>
-            <% end %>
-          </ul>
-        <% end %>
-      </div>
-    </li>
+<%= tag.div class: "flex flex-col gap-4", data: { controller: "update-job", update_job_live_value: true, update_job_interval_value: 3_000, update_job_signature_value: @signature,
+  update_job_url_value: settings_extension_request_path(format: :json, rascunho: draft_name) } do %>
+  <% if draft_name && @draft.nil? %>
+    <div role="status" class="alert alert-soft alert-warning text-sm" data-draft-gone><span><%= t("configurations.extension_requests.show.drafts.gone", name: draft_name) %></span></div>
   <% end %>
-</ol>
+  <%= render "configurations/extension_requests/drafts", drafts: @drafts, here: @draft, left_out: @left_out if @drafts.many? || (@drafts.any? && @draft.nil?) %>
+
+  <% here = if @draft.nil? then :ask
+    elsif @standing == "installed" then :install
+    else :validate
+    end %>
+  <ol class="grid gap-4 md:grid-cols-2">
+    <% %i[ ask validate preview install ].each do |step| %>
+      <%= tag.li id: "draft-step-#{step}", class: class_names("card border bg-base-100", here == step ? "border-primary" : "border-base-300"), aria: { current: ("step" if here == step) }, data: { step: } do %>
+        <div class="card-body gap-3">
+          <h2 class="text-lg font-semibold"><%= t("configurations.extension_requests.show.#{step}.title") %></h2>
+          <% if step == :ask %>
+            <%= render "configurations/extension_requests/ask", request: @request, first: @draft.nil? %>
+          <% elsif @draft && step != :preview %>
+            <%= render "configurations/extension_requests/#{step}", draft: @draft, reading: @reading %>
+          <% else %>
+            <p class="grow-0 text-sm"><%= t("configurations.extension_requests.show.#{step}.text") %></p>
+            <%= render "configurations/extension_requests/checks", passed: false if step == :validate %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </ol>
+<% end %>

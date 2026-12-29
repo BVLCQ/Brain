@@ -25,6 +25,9 @@ module Brain
       RELEASE = File.expand_path("../../..", __dir__)
       # Brain::Extensions::Manifest::NAME, which is not loaded here (ExtensionKitTest holds them equal).
       NAME = /\A[a-z][a-z0-9_]{1,39}\z/
+      # Extension::Draft's, which is not loaded here either: the folder of the drafts, beside the packages', and how many it takes.
+      DRAFTS = "extensions-drafts"
+      DRAFTS_KEPT = 10
       CHECK_TIME = 180
       POLL = 0.25
       # Whose demos these are (Demo::Folder.key): the previews', never a Brain's own.
@@ -33,6 +36,44 @@ module Brain
       # `built` says whether the release has the pages' styles and scripts, which a checkout may not.
       def initialize(release: RELEASE, base: Dir.tmpdir, ruby: RbConfig.ruby, built: File.directory?(File.join(release, "public/assets")))
         @release, @base, @ruby, @built = release, base, ruby, built
+      end
+
+      # The folder of the drafts of the Brain whose data is in `data_dir` (P7-06d), which Criar com seu agente follows: made here, his alone, and never
+      # through a link. With no Brain there, nothing is made.
+      def drafts(data_dir)
+        unless File.directory?(data_dir)
+          raise Failure.new("unavailable", "Não achei um Brain instalado neste computador, e é nele que ficam os rascunhos. Sem --draft, trabalhe numa pasta sua.")
+        end
+
+        folder = File.join(File.realpath(data_dir), DRAFTS)
+        begin
+          Dir.mkdir(folder, 0o700)
+        rescue Errno::EEXIST
+          stat = File.lstat(folder)
+          raise Failure.new("validation", "A pasta dos rascunhos não é uma pasta deste usuário. Nada foi escrito.") unless stat.directory? && stat.uid == Process.uid
+
+          File.chmod(0o700, folder)
+        end
+        folder
+      rescue SystemCallError => error
+        raise Failure.new("validation", "Não consegui abrir a pasta dos rascunhos (#{error.class.name}).")
+      end
+
+      # The draft of this name.
+      def draft(name, data_dir)
+        raise Failure.new("usage", "Com --draft, diga o nome do rascunho, e não um caminho.") unless NAME.match?(utf8(name.to_s).scrub)
+
+        File.join(drafts(data_dir), name)
+      end
+
+      # A new one there, while there is room.
+      def new_draft(name, data_dir)
+        inside = drafts(data_dir)
+        if Dir.children(inside).count { NAME.match?(utf8(it).scrub) } >= DRAFTS_KEPT
+          raise Failure.new("validation", "Já há #{DRAFTS_KEPT} rascunhos. Peça ao dono para apagar, na página Criar com seu agente, os que ele não usa. Nada foi escrito.")
+        end
+
+        new_package(name, inside:)
       end
 
       # A folder with a package that is sound as it is, in `inside`: the folder's path.

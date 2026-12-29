@@ -1,0 +1,15 @@
+<%# What the draft's files said when the page was drawn, and when that was. %>
+<div id="draft-reading" class="flex flex-col gap-3" data-draft-reading="<%= reading.ok? ? "ok" : "refused" %>">
+  <p class="text-sm wrap-anywhere">
+    <% if reading.ok? %><%= theirs(reading.package.manifest.title) %> <span class="text-muted">v<%= reading.package.manifest.version %> ·</span><% end %>
+    <span class="font-mono text-muted"><%= draft.name %></span>
+  </p>
+  <% if reading.ok? %>
+    <p class="text-sm"><%= theirs(reading.package.manifest.summary) %></p>
+    <%= render "configurations/extension_requests/checks", passed: true %>
+  <% else %>
+    <div role="status" class="alert alert-soft alert-warning text-sm" data-draft-refusal><span class="wrap-anywhere"><%= reading.refusal %></span></div>
+    <p class="text-sm"><%= t("configurations.extension_requests.show.validate.refused") %></p>
+  <% end %>
+  <p class="text-xs text-muted" data-draft-read-at><%= t("configurations.extension_requests.show.validate.read_at", time: reading.at.strftime("%H:%M:%S")) %></p>
+</div>

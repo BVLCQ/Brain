@@ -183,7 +183,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P7-06b | Extensão de uma pasta ou de um endereço Git | instala marcada como local, não listada |
 | P7-06c | Atualizar uma extensão instalada | atualiza sem perder o sim dado; o que ela pede a mais espera por ele |
 | P7-06e | Remover uma extensão | remove oferecendo antes a exportação dos registros |
-| P7-06d | Acompanhar na tela a extensão que o agente cria | validação, prévia e instalação na mesma página |
+| P7-06d | Acompanhar na tela a extensão que o agente cria | validação e instalação na mesma página |
+| P7-06f | Abrir a prévia do rascunho na tela | prévia descartável, uma por vez, com o rascunho ligado |
 | P7-07 | Ponta a ponta e relatório | agente cria, publica e instala uma extensão nos três sistemas |
 
 ## Fase 8 — Instalação e operação

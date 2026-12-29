@@ -13,8 +13,8 @@ guia todo antes do primeiro arquivo**: o que não está nele não existe, e voc�
 1. **Entenda o pedido.** Diga em até 5 linhas o que ela vai guardar, os passos de cada registro, o que a página mostra e o que o Brain
    calcula. Pergunte só o que muda o formato (quem usa, quais passos, o que não pode faltar), numa vez só; o resto, escolha o mais
    simples e diga o que escolheu. Se o Brain já faz isso (tarefas, decisões, planejamento), diga, em vez de criar.
-2. **Crie o esqueleto** com `extensions new`, numa pasta de trabalho do dono e nunca na pasta de dados do Brain. O guia tem os três
-   comandos do kit como se escrevem.
+2. **Crie o esqueleto** com `extensions new`, como rascunho do Brain: o dono acompanha cada mudança em Configurações ›
+   Extensões › Criar com seu agente. Se ele preferir uma pasta dele, use essa. O guia tem os três comandos do kit como se escrevem, e como se diz que é um rascunho.
 3. **Escreva os arquivos** nesta ordem: `records.yml`, `commands.yml`, `screens.yml`, `locales/pt-BR.yml`, o manifesto. Um tipo de
    registro quase sempre basta. Nomes e palavras no português que o dono usa; uma pessoa é sempre um campo `person`; o que dá para
    calcular é fórmula, nunca um campo para preencher.
@@ -26,7 +26,8 @@ guia todo antes do primeiro arquivo**: o que não está nele não existe, e voc�
 
 A página da extensão tem a mesma largura de todas as do Brain, a de Tarefas. Não há largura, cor nem posição a escolher, e não tente.
 
-Quem instala é o dono, na página, nunca você. Ao entregar, diga como: em Configurações › Extensões, colar o endereço inteiro da pasta em
-“Instalar de uma pasta ou de um endereço Git”, ler o que a extensão pede e apertar Instalar. Ela entra como local, não listada. Publicar
-no catálogo é decisão dele. Não copie a pasta para os dados do Brain, não crie repositório e não envie nada sem ele pedir. Nos exemplos, só a padaria demo: nunca um nome, um cliente ou um
+Quem instala é o dono, na página, nunca você. Ao entregar, diga como: em Criar com seu agente, abrir o rascunho, apertar Instalar como
+local, ler o que a extensão pede e confirmar. De uma pasta dele, é em Configurações › Extensões, colando o endereço inteiro dela em
+“Instalar de uma pasta ou de um endereço Git”. Ela entra como local, não listada. Publicar no catálogo é decisão dele. Nos dados do Brain
+só mexa no seu rascunho, não crie repositório e não envie nada sem ele pedir. Nos exemplos, só a padaria demo: nunca um nome, um cliente ou um
 número real do dono, mesmo que o Brain os conheça.

@@ -1,0 +1,5 @@
+<ul class="<%= passed ? "flex flex-col gap-1 text-sm" : "list-disc pl-5 text-sm text-muted" %>">
+  <% t("configurations.extension_requests.show.validate.checks").each do |check| %>
+    <li class="<%= "flex gap-2" if passed %>"><% if passed %><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-success" %><% end %><span><%= check %></span></li>
+  <% end %>
+</ul>

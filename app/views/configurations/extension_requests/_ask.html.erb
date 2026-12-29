@@ -1,0 +1,11 @@
+<%# The request he hands his agent. The field is the same one in every state of the page, so what he wrote in it stays when a draft appears. %>
+<div class="contents" data-controller="clipboard">
+  <label class="text-sm" for="extension-request"><%= t("configurations.extension_requests.show.ask.label") %></label>
+  <textarea id="extension-request" rows="10" class="textarea w-full text-sm" autocomplete="off" aria-describedby="extension-request-hint" data-clipboard-target="source"><%= request %></textarea>
+  <p id="extension-request-hint" class="text-xs text-muted"><%= t("configurations.extension_requests.show.ask.hint") %></p>
+  <div>
+    <%= tag.button t("configurations.extension_requests.show.ask.copy"), type: "button", class: class_names("btn btn-sm", "btn-primary": first),
+      **hotkey_options("c", data: { action: "clipboard#copy", clipboard_done_param: t("configurations.extension_requests.show.ask.copied") }) %>
+  </div>
+  <p class="text-xs text-muted"><%= t("configurations.extension_requests.show.ask.skill") %> <%= link_to t("configurations.extension_requests.show.ask.connect"), settings_agents_path, class: "link" %></p>
+</div>

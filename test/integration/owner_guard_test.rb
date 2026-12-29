@@ -97,6 +97,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "new_settings_extension_installation" => { extension_name: "processes" },
     "settings_extension_installation" => { extension_name: "processes" },
     "settings_extension_offer" => { token: "a" * 32 }, "settings_extension_offer_installation" => { extension_offer_token: "a" * 32 },
+    **%w[ new_settings_extension_draft_publication new_settings_extension_draft_removal settings_extension_draft_removal ].index_with { { extension_draft_name: "pedidos_demo" } },
     "new_settings_extension_activation" => { extension_name: "processes" },
     "settings_extension_activation" => { extension_name: "processes" },
     "new_settings_extension_deactivation" => { extension_name: "processes" },

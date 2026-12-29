@@ -58,7 +58,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
   ensure
     ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
     put_back(@loaded_before) if @loaded_before
-    FileUtils.rm_rf("#{@packages}-offered")
+    FileUtils.rm_rf(%w[ -offered -drafts ].map { "#{@packages}#{it}" })
   end
 
   test "marks the open item in Início, and the options and the text of a question in Revisão" do
@@ -215,6 +215,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           new_settings_extension_installation_path("encomendas_demo"),
           -> { settings_extension_offer_path(offer_waits(title: hostile("offer.title"), summary: hostile("offer.summary"), records: [ hostile("offer.records") ], asks: %w[ reads hosts routines skills requires ].index_with { [ hostile("offer.#{it}") ] })) },
           -> { another_version_listed && settings_extensions_path }, -> { settings_extension_offer_path(another_version_waits) },
+          -> { a_draft_waits && settings_extension_request_path(rascunho: "broas_demo") }, new_settings_extension_draft_removal_path("broas_demo"),
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
@@ -222,6 +223,15 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           -> { papers_that_may_go && folders_on_drive && closings_on_drive && renames_on_drive && "/portfolio/pastas" },
           -> { goals(:sem_sustos).update_columns(export_folder: nil) && acting_as(:owner) { "/exportacoes/#{export_to_drive.code}" } },
           -> { extensions(:opportunities).update_columns(enabled: false) && "/portfolio" } ]
+    end
+
+    # A draft his agent wrote (P7-06d), with as much of a hostile text as a package may say.
+    def a_draft_waits
+      here, @packages = @packages, Pathname("#{@packages}-drafts").tap(&:mkpath)
+      write_package("broas_demo", manifest: { "title" => "FALSO{draft.title}", "summary" => "FALSO{draft.summary}: nada muda." })
+      assert Extension::Draft.find("broas_demo").reading.ok?
+    ensure
+      @packages = here
     end
 
     # A plan with a block still ahead, whose card has the calendar's presses and names the block (P6-02e): one was asked for, and

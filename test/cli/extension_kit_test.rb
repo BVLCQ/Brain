@@ -32,6 +32,38 @@ class ExtensionKitTest < ActiveSupport::TestCase
     assert brain("extensions", "new", "outra", "--in", @packages.to_s)["ok"]
   end
 
+  test "keeps a draft where the page follows it, his alone, and takes it back by its name" do
+    said = brain("extensions", "new", "massa_madre", "--draft")
+    drafts = @owner.join("extensions-drafts")
+    assert_equal drafts.realpath.join("massa_madre").to_s, said.dig("data", "folder")
+    assert_match(/Criar com seu agente/, run_cli("extensions", "new", "broa_demo", "--draft", "--md").first)
+    assert_equal "massa_madre", brain("extensions", "validate", "massa_madre", "--draft").dig("data", "name")
+
+    drafts.chmod(0o755)
+    assert_equal [ "not_found", 3 ], refusal("extensions", "validate", "sumiu_demo", "--draft")
+    assert_equal 0o700, drafts.stat.mode & 0o777
+    [ [ "validate", "../diario" ], [ "validate", drafts.join("massa_madre").to_s ], [ "preview", "a/b" ], [ "new", "../fora" ] ].each { |words| assert_equal [ "usage", 1 ], refusal("extensions", *words, "--draft"), words.join(" ") }
+    assert_equal [ "usage", 1 ], refusal("extensions", "new", "forno_demo", "--draft", "--in", @packages.to_s)
+    assert_equal %w[ broa_demo massa_madre ], drafts.children.map { it.basename.to_s }.sort
+
+    kept = Extension::Draft::KEPT
+    (kept - 2).times { drafts.join("massa#{it}").mkdir }
+    assert_equal [ "validation", 4 ], refusal("extensions", "new", "forno_demo", "--draft")
+    assert_equal [ kept, "extensions-#{Extension::Draft::FOLDER}" ], [ Brain::Cli::ExtensionKit::DRAFTS_KEPT, Brain::Cli::ExtensionKit::DRAFTS ]
+  end
+
+  test "makes no drafts' folder where there is no Brain, nor through a link" do
+    nowhere = @base.join("nada")
+    out, _, status = run_cli("extensions", "new", "massa_madre", "--draft", "BRAIN_DATA_DIR" => nowhere.to_s)
+    assert_equal "unavailable", JSON.parse(out).dig("error", "code"), status.inspect
+    assert_not nowhere.exist?
+
+    outside = @base.join("fora").tap(&:mkdir)
+    @owner.join("extensions-drafts").make_symlink(outside)
+    assert_equal [ "validation", 4 ], refusal("extensions", "new", "massa_madre", "--draft")
+    assert_empty outside.children
+  end
+
   test "refuses a name no extension may have before it writes anything" do
     [ "Forno", "a", "../fora", "forno-demo", "forno/demo", "1forno", "x" * 41, "forno\nx", "pagina_html", "forné" ].each { assert_equal [ "usage", 1 ], refusal("extensions", "new", it, "--in", @packages.to_s), it }
     assert_empty @packages.children

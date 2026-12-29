@@ -1,0 +1,25 @@
+<%# Installing the draft, by the dialog and the two presses of any package nobody checked (ExtensionOffers), and what comes after it. %>
+<% scope = "configurations.extension_requests.show.install" %>
+<div id="draft-install" class="flex flex-col gap-3">
+  <% if @offer_refusal %><p role="alert" class="text-sm wrap-anywhere" data-offer-refusal><%= @offer_refusal %></p><% end %>
+  <% if @standing == "installed" %>
+    <p class="text-sm" data-draft-installed><%= icon "check", class: "inline size-4 text-success" %> <%= t("#{scope}.installed", version: draft.installed_version) %> <%= link_to t("#{scope}.see"), settings_extensions_path, class: "link" %></p>
+    <div><%= hotkey_link_to t("#{scope}.publish"), new_settings_extension_draft_publication_path(draft), key: "u", class: "btn btn-sm", data: { command: "draft-publish" } %></div>
+    <p class="text-xs text-muted"><%= t("#{scope}.publish_hint") %></p>
+  <% else %>
+    <% if @standing != "new" %><p class="text-sm" data-draft-<%= @standing %>><%= t("#{scope}.#{@standing}", version: draft.installed_version) %></p><% end %>
+    <% if reading.ok? %>
+      <div>
+        <%= hotkey_button_to t("#{scope}.press.#{@standing}"), settings_extension_offers_path, key: "i", params: { rascunho: draft.name }, class: "btn btn-sm btn-primary",
+          data: { command: "offer-read", turbo_submits_with: t("configurations.extension_offers.form.reading") }, form: { class: "contents" } %>
+      </div>
+      <p class="text-xs text-muted"><%= t("#{scope}.hint") %></p>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("#{scope}.waits") %></p>
+    <% end %>
+  <% end %>
+  <div class="flex flex-wrap gap-2 border-t border-base-300 pt-3">
+    <%= hotkey_link_to t("#{scope}.another"), settings_extension_request_path(pedir: "outra"), key: "n", class: "btn btn-sm btn-ghost" %>
+    <%= hotkey_link_to t("#{scope}.remove"), new_settings_extension_draft_removal_path(draft), key: "d", class: "btn btn-sm btn-ghost" %>
+  </div>
+</div>

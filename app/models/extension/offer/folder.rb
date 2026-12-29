@@ -57,7 +57,10 @@ class Extension::Offer::Folder
       refuse :offer_no_folder
     end
 
+    # A draft of his agent's is read where it is, though that is in Brain's data (P7-06d): by its place, asked of both of its names.
     def refuse_forbidden(path)
+      return if Extension::Draft.holds?(path)
+
       reason = ::Repository.forbidden_reason(path, own:) || (:brain if Pathname(path).ascend.any? { |folder| own.any? { File.identical?(folder, it) } })
       refuse :offer_forbidden, why: I18n.t(reason, scope: "repositories.refusals.why") if reason
     end

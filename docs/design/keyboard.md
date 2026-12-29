@@ -215,7 +215,9 @@ Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e
 `h` (Ir para o Início) and `c` (Continuar a configuração, which gives way to the live job's `c` while there is no report), and, after an import that took this Brain's place, `v` (Voltar para a anterior) and `b` (Abrir Backup), and `x` (Apagar a cópia) while the temporary copy of a Brain 2 that does not match is there (P9-01d; a comparison that was cut has its live job there too, whose Continuar is `t`). In the
 setup, the import's own step has `i` (Importar do Brain 2).
 
-Extensões has `n` (Criar com seu agente) and `m` (Abrir o modo desenvolvedor), and Criar com seu agente (P7-04) has `c` (Copiar o pedido).
+Extensões has `n` (Criar com seu agente) and `m` (Abrir o modo desenvolvedor), and Criar com seu agente (P7-04) has `c` (Copiar o pedido). At a draft (P7-06d) it has
+also `i` (Instalar como local, or Atualizar a instalada), `u` (Publicar no catálogo…, whose dialog has `c`),
+`n` (Pedir outra) and `d` (Apagar o rascunho…). From one of the drafts, when there are more, j/k and ↵ walk them.
 
 Agentes (P4-08, the owner's pick C) has, on the agent its detail shows, `o` (Conectar), `p` (Testar agora) and `d`
 (Desconectar, which asks the browser's confirmation first). The live job's card it embeds keeps its `t`, `c` and `x`, so

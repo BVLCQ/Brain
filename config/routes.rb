@@ -210,6 +210,13 @@ Rails.application.routes.draw do
     resource :developer_mode, only: %i[ show create destroy ], path: "extensoes/modo-desenvolvedor"
     # Criar com seu agente (spec/11 §10, P7-04): the request he hands his agent, and what comes after it.
     resource :extension_request, only: :show, path: "extensoes/criar"
+    # What he does with a draft of the agent's (P7-06d), but installing it, which is an offer's (extension_offers).
+    resources :extension_drafts, only: [], path: "extensoes/criar/rascunhos", param: :name, constraints: { name: /[a-z][a-z0-9_]{1,39}/ } do
+      scope module: :extension_drafts do
+        resource :publication, only: :new, path: "publicar", path_names: { new: "confirmar" }
+        resource :removal, only: %i[ new create ], path: "apagar", path_names: { new: "confirmar" }
+      end
+    end
     # Native local extensions (N-06, spec/11 §8), on Modo desenvolvedor: turning one on (after its check) and off.
     resources :native_extensions, only: %i[ create destroy ], path: "extensoes/modo-desenvolvedor/nativas", param: :name,
       constraints: { name: /[a-z][a-z0-9_]{1,39}/ }

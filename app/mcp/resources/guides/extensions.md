@@ -6,13 +6,18 @@ não existe no formato, e o validador recusa.
 
 ## Os três comandos
 
-Rodam no terminal do computador do dono, sem um Brain aberto, e nenhum lê nem grava os dados dele.
+Rodam no terminal do computador do dono, sem um Brain aberto, e nenhum lê nem grava os registros dele.
 
 | Comando | O que faz |
 |---|---|
 | `{{comando}} extensions new nome_da_extensao` | Cria a pasta `nome_da_extensao/` aqui, com um esqueleto pronto para mudar. Valide-o antes de tudo: é o `validate` que diz se o nome está livre. `--in PASTA` cria dentro de outra pasta. |
 | `{{comando}} extensions validate PASTA` | Confere o pacote com o mesmo leitor que o instala e com as regras do catálogo público. Diz o primeiro problema, com o arquivo e o lugar dele, ou o que a extensão pede e o seu `digest`. |
 | `{{comando}} extensions preview PASTA` | Valida, abre um Brain descartável com a padaria demo e a extensão ligada, e responde com um link que entra uma vez. Usado o link, sai outro. O Brain da prévia e o que se gravou nele somem quando o comando termina. |
+
+**Um rascunho do Brain** é o melhor lugar: com `--draft` depois do nome, o `new` cria a pasta onde o Brain guarda os rascunhos e responde com o
+endereço dela, e o `validate` e o `preview` a acham pelo nome (`{{comando}} extensions validate nome_da_extensao --draft`). O dono acompanha cada
+mudança em Configurações › Extensões › Criar com seu agente, e é ali que ele instala ou apaga. Cabem 10 rascunhos. Escreva só
+dentro da pasta do seu, e em nada mais dos dados do Brain.
 
 O `preview` fica aberto até ser interrompido (ou por 4 horas): rode-o em segundo plano, abra o link num navegador e termine o comando
 quando acabar. Mudou um arquivo? Termine, valide e abra outra prévia. Todos respondem em JSON, com `--quiet` só os dados e com
@@ -276,4 +281,4 @@ Um tipo pode guardar uma leitura que o Brain calcula. Uma `choice` obrigatória 
 
 ## Publicar é opcional
 
-A extensão pode ficar só no computador do dono. Quem instala é ele, na página: em Configurações › Extensões, cola o endereço da pasta (ou o endereço https do repositório) em “Instalar de uma pasta ou de um endereço Git”, lê o que ela pede e aperta Instalar. O Brain copia os arquivos e a marca como local, não listada: ninguém a conferiu, pode ser que ninguém avise o dono de um problema nela, e ela não se atualiza sozinha. Se o catálogo retirar uma extensão com o mesmo nome, o Brain desliga esta também. Os registros de uma extensão removida ficam, com o nome dela: quando a nova tem o mesmo nome e veio de outro lugar, a tela diz quantos são e só instala com a caixa que o dono marca. Mudar a pasta depois não muda o que foi instalado. O Brain não lê uma pasta que está dentro dele, dos dados dele ou de uma pasta oculta do dono. Para o catálogo público, o pacote fica num repositório público do GitHub, com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Publicar é decisão do dono: não crie repositório, não envie e não abra pedido sem o sim dele.
+A extensão pode ficar só no computador do dono. Quem instala é ele, na página. De um rascunho: em Criar com seu agente, aperta Instalar como local, lê o que ela pede e confirma. De outra pasta: em Configurações › Extensões, cola o endereço da pasta (ou o endereço https do repositório) em “Instalar de uma pasta ou de um endereço Git”, lê o que ela pede e aperta Instalar. O Brain copia os arquivos e a marca como local, não listada: ninguém a conferiu, pode ser que ninguém avise o dono de um problema nela, e ela não se atualiza sozinha. Se o catálogo retirar uma extensão com o mesmo nome, o Brain desliga esta também. Os registros de uma extensão removida ficam, com o nome dela: quando a nova tem o mesmo nome e veio de outro lugar, a tela diz quantos são e só instala com a caixa que o dono marca. Mudar a pasta depois não muda o que foi instalado. Fora os rascunhos, o Brain não lê uma pasta que está dentro dele, dos dados dele ou de uma pasta oculta do dono. Para o catálogo público, o pacote fica num repositório público do GitHub, com as pastas e os arquivos deste guia e nenhum outro dentro da pasta dele. Publicar é decisão do dono: não crie repositório, não envie e não abra pedido sem o sim dele.

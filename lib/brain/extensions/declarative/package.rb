@@ -56,11 +56,11 @@ module Brain
         class << self
           # `reserved` is what is taken already (Reserved). `known` answers, of a package, whether he has it already with these very
           # texts: only then does a guess of the lint let it by. One of the release's (`official`) is held to all of it.
-          def read(dir, reserved:, official: false, known: ->(_package) { false })
+          def read(dir, reserved:, official: false, known: ->(_package) { false }, barred: nil)
             folder = Pathname(dir).basename.to_s
             Declarative.refuse :package_folder_name unless Declarative.name?(folder)
 
-            new(folder, Files.read(dir, shipped: official), reserved, official, known)
+            new(folder, Files.read(dir, shipped: official, barred:), reserved, official, known)
           end
           private :new
 

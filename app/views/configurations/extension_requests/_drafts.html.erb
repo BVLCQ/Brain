@@ -1,0 +1,15 @@
+<%# The drafts there are, the last to change first, by the name of each one's folder, which is no text of its author's. From one of
+    them, j/k walk the list and ↵ opens it; the list never takes the focus, since it may appear while he writes the request. %>
+<nav aria-labelledby="extension-drafts-title" data-drafts>
+  <h2 id="extension-drafts-title" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extension_requests.show.drafts.title") %></h2>
+  <ul class="flex flex-wrap gap-2" data-controller="navigable-list" data-action="focusin->navigable-list#select keydown->navigable-list#navigate"
+    data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected" data-navigable-list-auto-select-value="false">
+    <% drafts.each do |draft| %>
+      <li>
+        <%= link_to draft.name, settings_extension_request_path(rascunho: draft), id: "extension-draft-#{draft.name}", class: class_names("btn btn-sm font-mono", here&.name == draft.name ? "border-primary bg-base-100" : "btn-ghost border-base-300"),
+          aria: { current: ("page" if here&.name == draft.name) }, data: { navigable_list_target: "item" } %>
+      </li>
+    <% end %>
+  </ul>
+  <% if left_out.positive? %><p class="mt-1 text-xs text-muted" data-drafts-left-out><%= t("configurations.extension_requests.show.drafts.left_out", count: left_out) %></p><% end %>
+</nav>

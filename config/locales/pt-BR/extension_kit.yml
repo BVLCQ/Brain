@@ -1,6 +1,36 @@
-# Criar com seu agente (Configurações › Extensões, P7-04).
+# Criar com seu agente (Configurações › Extensões, P7-04), and what it says of a draft of his agent's (P7-06d).
 pt-BR:
+  extensions:
+    refusals:
+      draft_owner: "Só o dono, na página do Brain, instala ou apaga um rascunho."
+      draft_gone: "Esse rascunho não está mais aqui. Nada foi feito."
+      draft_changing: "Os arquivos do rascunho mudaram enquanto o Brain os lia. Ele confere de novo em instantes."
+      draft_moved: "O rascunho mudou depois que você abriu a tela, então nada foi apagado. Veja como ele está e apague de novo se quiser."
+      draft_stuck: "O Brain não conseguiu apagar o rascunho. Veja se outro programa está com os arquivos abertos e tente de novo."
   configurations:
+    extension_drafts:
+      publications:
+        new:
+          title: "Publicar no catálogo"
+          points:
+            - "Publicar é opcional. A extensão instalada continua funcionando aqui, publicada ou não."
+            - "Quem publica é o seu agente, com a sua conta do GitHub, e só depois do seu sim. O Brain não publica nada e não abre conta nenhuma."
+            - "Ficam públicos todos os arquivos da extensão e o seu nome no GitHub. Os seus registros não vão junto."
+            - "O catálogo confere o pacote com as mesmas regras daqui e aceita sozinho o que passar. Depois disso, qualquer pessoa pode instalar."
+          label: "Copie e cole na conversa com o seu agente"
+          request: |-
+            Quero publicar no catálogo do Brain a extensão %{name}, que está nos rascunhos do Brain. Siga a skill brain-extension e o guia dela.
+
+            Antes de enviar, valide de novo e me mostre tudo o que vai ficar público. Peça o meu sim antes de criar o repositório e antes de abrir o pedido no catálogo.
+          waits: "O rascunho não está mais aqui, ou não passa na validação. Peça ao seu agente para corrigir antes de publicar."
+      removals:
+        new:
+          title: "Apagar o rascunho %{name}?"
+          text: "O Brain apaga os arquivos que o seu agente escreveu neste rascunho. Não dá para desfazer."
+          installed: "A extensão que você instalou a partir dele fica como está, com os registros dela. Só não dá mais para atualizá-la por aqui."
+          submit: "Apagar o rascunho"
+        create:
+          done: "Rascunho %{name} apagado."
     extension_requests:
       show:
         title: "Criar com seu agente"
@@ -9,6 +39,12 @@ pt-BR:
           Crie uma extensão do Brain para mim, com a skill brain-extension.
 
           Quero acompanhar as fornadas da padaria: o que vai ao forno em cada dia, quem faz, quantas unidades e quantas a gente perdeu. Quero um quadro com o que está planejado, no forno e pronto.
+        drafts:
+          title: "Rascunhos do seu agente"
+          gone: "O rascunho %{name} não está mais aqui."
+          left_out:
+            one: "Há mais 1 rascunho, mais antigo. Apague os que não usa para ele aparecer."
+            other: "Há mais %{count} rascunhos, mais antigos. Apague os que não usa para eles aparecerem."
         ask:
           title: "1. Peça ao seu agente"
           label: "Troque o exemplo pelo que você quer acompanhar"
@@ -26,9 +62,25 @@ pt-BR:
             - "Só componentes do Brain, na mesma largura de todas as páginas"
             - "Todo comando que grava tem desfazer"
             - "Sem e-mail, CPF ou chave · sem caminho de um sistema só"
+          refused: "É o primeiro problema que o Brain encontrou. Quem corrige é o seu agente: mostre a ele esta mensagem."
+          read_at: "Conferido às %{time}, nos arquivos daquele momento. Com esta página aberta, o Brain confere de novo quando eles mudam."
         preview:
           title: "3. Prévia"
           text: "Ele abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Ela some quando a prévia termina."
         install:
           title: "4. Instalar ou publicar"
-          text: "O agente entrega a pasta e para aí. Quem instala é você: em Extensões › Instaladas, cole o endereço dela em “Instalar de uma pasta ou de um endereço Git”, leia o que a extensão pede e aperte Instalar. Publicar no catálogo é opcional, e é você quem decide."
+          text: "Quando o agente escreve num rascunho do Brain, ele aparece aqui, e quem instala é você: aperte Instalar como local, leia o que a extensão pede e confirme. Uma pasta de outro lugar se instala em Extensões › Instaladas, em “Instalar de uma pasta ou de um endereço Git”. Publicar no catálogo é opcional, e é você quem decide."
+          press:
+            new: "Instalar como local"
+            changed: "Atualizar a instalada"
+            broken: "Instalar de novo"
+          hint: "Antes de instalar, o Brain mostra tudo o que ela pede. Uma extensão só sua nunca precisa ir ao catálogo."
+          waits: "Dá para instalar quando a validação passar."
+          changed: "Você já instalou a versão %{version} a partir deste rascunho, e ela não é igual a ele agora. A instalada fica como está até você atualizar."
+          broken: "Você já instalou esta mesma versão, a %{version}, mas a cópia que o Brain guardou dela sumiu ou foi mudada. Instale de novo para ela voltar."
+          installed: "Instalada como local, não listada, na versão %{version}."
+          see: "Ver em Instaladas"
+          publish: "Publicar no catálogo…"
+          publish_hint: "O Brain explica e escreve o pedido. Quem publica é o seu agente, com o seu sim."
+          another: "Pedir outra"
+          remove: "Apagar o rascunho…"

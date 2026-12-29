@@ -381,6 +381,14 @@ StandardError` does not catch.
     The days are typed, so its fields are no other reading's, whose days are chosen from a list. One report for each pair of days.
     - *Fallback:* the week and the month alone.
 
+63. **An agent's draft is a folder of the data folder, and gives an agent no new power** (P7-06d; N-03, R9). `extensions-drafts/` is beside the packages' folder, 0700, with 10 drafts at most, found by the extension's name alone and never through a link. The agent writes there with
+    its own hands, by `brain extensions new --draft`; no command of the catalog, tool of `/mcp` or scope of a token reads, writes or installs one. A draft is no fact of his: no row, no event, no backup. An offer is read from there and from no other folder of Brain's data.
+    - *Fallback:* a command that receives the files, with a scope of its own.
+64. **What the page says of a draft is of the files that were there when it was drawn, with the time** (P7-06d). The judge is `validate`'s, with what this Brain has installed. The disk's marks are taken before and after the reading: when they differ it says only that the files were changing. The page asks for those marks, not for a reading, every 3 seconds while it is on screen.
+    - *Fallback:* Conferir de novo, a press of his.
+65. **Only he installs or deletes a draft** (P7-06d; N-04). Installing is the offer of item 55 on, with the draft's folder as the place, so a later change of the draft is offered as an update. Installing does not wait for a preview: the page cannot know that he saw the one of his agent's. Deleting has no undo, says so in its dialog, and deletes only the files that dialog was of. Publishing is explained, and the request copied: Brain sends nothing.
+    - *Fallback:* a deleted draft waits a day in a folder set aside.
+
 ## Consequences
 
 - A restore of a copy made before an update brings back the row of the version before, while the packages' folder has the new one: that one is left out as not what was admitted. Its card has Instalar de novo for the version of the copy where the place still has it (the catalog's entry, a repository's commit), and an update to what is there now where it does not.

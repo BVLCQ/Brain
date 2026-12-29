@@ -1,0 +1,219 @@
+require "test_helper"
+require "support/mcp_calls"
+require "support/draft_fixtures"
+
+# Criar com seu agente at a draft of the agent's (P7-06d; the owner's pick A of `ext-criar`): what its files say now, its install
+# by the one way there is, publishing explained, and taking it away.
+class ExtensionDraftsTest < ActionDispatch::IntegrationTest
+  include DraftFixtures, McpCalls
+
+  PAGE = "/configuracoes/extensoes/criar"
+
+  setup { get dev_session_path }
+
+  test "opens at the last draft that changed, by its own address, with what its files say now and when they were read" do
+    with_drafts do
+      get PAGE
+      assert_response :success
+      assert_select "[data-step=ask][aria-current=step]"
+      assert_select "[data-drafts]", 0
+
+      draft
+      travel_to Current.today.in_time_zone(Current.zone).change(hour: 14, min: 32, sec: 5) do
+        get PAGE
+        assert_redirected_to at("pedidos_demo")
+        follow_redirect!
+      end
+      assert_select "[data-drafts]", 0
+      assert_select "li[aria-current=step]", 1
+      assert_select "[data-step=validate][aria-current=step] [data-draft-reading=ok]" do
+        assert_select "p", text: /“Demo pedidos_demo” v1\.0\.0 · pedidos_demo/
+        assert_equal [ "“Demo pedidos_demo”", "“Os pedidos da padaria.”" ], css_select("[data-draft-reading] .b-theirs").map(&:text), "a stranger's words are marked as such"
+        assert_select "li", 5
+        assert_select "[data-draft-read-at]", text: /Conferido às 14:32:05, nos arquivos daquele momento/
+      end
+      assert_select "[data-step=install] button[aria-keyshortcuts=i]", text: "Instalar como local"
+      assert_select "[data-step=install] a[aria-keyshortcuts=n]", text: "Pedir outra"
+      assert_select "[data-step=install] a[aria-keyshortcuts=d]", text: "Apagar o rascunho…"
+      assert_select "a[aria-keyshortcuts=u]", 0
+      assert_no_match drafts.to_s, response.body
+      assert_no_match(/--\w|extensions-drafts/, css_select("main").text)
+    end
+  end
+
+  test "stays at the draft he is at when another changes, lists both, and goes back to the request with Pedir outra" do
+    with_drafts do
+      draft
+      draft("encomendas_demo") { write_package("encomendas_demo") }
+      get at("pedidos_demo")
+      assert_select "[data-drafts] a", 2
+      assert_select "[data-drafts] a[aria-current=page]", text: "pedidos_demo"
+      assert_select "[data-draft-reading]", text: /pedidos_demo/
+
+      get "#{PAGE}?pedir=outra"
+      assert_select "[data-step=ask][aria-current=step] textarea", text: /skill brain-extension/
+      assert_select "[data-drafts] a", 2
+      assert_select "[data-drafts] a[aria-current]", 0
+
+      get at("sumiu_demo")
+      assert_select "[data-draft-gone]", text: "O rascunho sumiu_demo não está mais aqui."
+      get "#{PAGE}?rascunho=../#{@packages.basename}"
+      assert_response :success
+      assert_select "[data-draft-reading], [data-draft-gone]", 0
+    end
+  end
+
+  test "says the first problem of one that does not validate, as text, and gives no install" do
+    with_drafts do
+      draft { write_records(files: { "<img src=x onerror=1>.txt" => "x" }) }
+      get at("pedidos_demo")
+      assert_select "[data-step=validate][aria-current=step] [data-draft-refusal]", text: /<img src=x/
+      assert_select "main img", 0
+      assert_select "[data-step=validate] li", 0
+      assert_select "button[aria-keyshortcuts=i]", 0
+      assert_select "a[aria-keyshortcuts=d]"
+
+      write_records and read_packages
+      draft
+      get at("pedidos_demo")
+      assert_select "[data-draft-refusal]", text: /O nome “pedidos_demo” já é do Brain ou de outra extensão/
+    end
+  end
+
+  test "is asked whether to draw itself again, by what the disk says, and writes nothing" do
+    with_drafts do
+      draft
+      get at("pedidos_demo")
+      root = css_select("[data-controller~=update-job]").first
+      assert_equal [ "true", signature ], [ root["data-update-job-live-value"], root["data-update-job-signature-value"] ]
+      before = signature
+      assert_equal before, signature
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      assert_not_equal before, signature
+      assert_no_difference(-> { Event.count }) { get at("pedidos_demo") }
+    end
+  end
+
+  test "installs the draft by the dialog and the second press of any folder, over this page, and comes back to it" do
+    with_drafts do
+      draft
+      post "/configuracoes/extensoes/de-fora", params: { rascunho: "pedidos_demo" }
+      assert_match %r{/configuracoes/extensoes/de-fora/\h{32}\?rascunho=pedidos_demo\z}, response.location
+      assert_not Extension.exists?(name: "pedidos_demo")
+      follow_redirect!
+      assert_select "[data-step=validate]"
+      assert_select "dialog#extension-offer a[href=?]", at("pedidos_demo"), minimum: 2
+      assert_select "dialog#extension-offer [data-offer-unlisted]", text: /ninguém conferiu esta extensão/
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      press_dialog
+      assert_redirected_to at("pedidos_demo")
+      assert_equal "“Demo pedidos_demo” instalada e ligada.", flash[:notice]
+      assert_equal "1.0.0", Extension.find_by!(name: "pedidos_demo").version, "what he was shown, whatever the agent wrote since"
+
+      get at("pedidos_demo")
+      assert_select "[data-draft-changed]", text: /Você já instalou a versão 1\.0\.0/
+      post "/configuracoes/extensoes/de-fora", params: { rascunho: "pedidos_demo" }
+      follow_redirect!
+      assert_select "dialog#extension-offer [data-update-difference]"
+      press_dialog
+      get at("pedidos_demo")
+      assert_select "[data-step=install][aria-current=step] [data-draft-installed]", text: /na versão 1\.1\.0/
+      assert_select "button[aria-keyshortcuts=i]", 0
+      assert_select "a[aria-keyshortcuts=u]", text: "Publicar no catálogo…"
+
+      FileUtils.rm_rf(@packages.join("pedidos_demo"))
+      get at("pedidos_demo")
+      assert_select "[data-draft-broken]", text: /sumiu ou foi mudada/
+      assert_select "button[aria-keyshortcuts=i]", text: "Instalar de novo"
+    end
+  end
+
+  test "says a refusal of the install on this page, and refuses a changed fingerprint and a draft that went" do
+    with_drafts do
+      draft
+      edit_draft { "nada" }
+      post "/configuracoes/extensoes/de-fora", params: { rascunho: "pedidos_demo" }
+      assert_response :unprocessable_entity
+      assert_select "[data-step=install] [data-offer-refusal]"
+      post "/configuracoes/extensoes/de-fora", params: { rascunho: "sumiu_demo" }
+      assert_select "[data-draft-gone]"
+      [ "../fora", "/etc", "" ].each do |name|
+        post "/configuracoes/extensoes/de-fora", params: { rascunho: name }
+        assert_response :unprocessable_entity
+        assert_select "[data-offer-refusal]", text: /Esse rascunho não está mais aqui/
+      end
+
+      draft
+      post "/configuracoes/extensoes/de-fora", params: { rascunho: "pedidos_demo" }
+      token = response.location[/\h{32}/]
+      post "/configuracoes/extensoes/de-fora/#{token}/instalar", params: { rascunho: "pedidos_demo", shown: "0" * 64 }
+      assert_redirected_to at("pedidos_demo")
+      assert_not Extension.exists?(name: "pedidos_demo")
+    end
+  end
+
+  test "explains publishing and gives the request to copy, and asks nothing of anybody" do
+    with_drafts do
+      draft
+      get "#{PAGE}/rascunhos/pedidos_demo/publicar/confirmar"
+      assert_select "dialog#draft-publication" do
+        assert_select "li", text: /O Brain não publica nada e não abre conta nenhuma/
+        assert_select "textarea[readonly][data-clipboard-target=source]", text: /extensão pedidos_demo.*Peça o meu sim antes/m
+        assert_select "button[data-action~='clipboard#copy'][aria-keyshortcuts=c]"
+        assert_select "form", 0
+      end
+      assert_not_requested :any, /./
+      get "#{PAGE}/rascunhos/sumiu_demo/publicar/confirmar"
+      assert_select "dialog#draft-publication textarea", 0
+    end
+  end
+
+  test "takes the draft away after a dialog of what goes, and refuses when its files are others than it showed" do
+    with_drafts do
+      draft
+      install_draft
+      get "#{PAGE}/rascunhos/pedidos_demo/apagar/confirmar"
+      assert_select "dialog#draft-removal", text: /Não dá para desfazer/
+      assert_select "dialog#draft-removal [data-draft-stays]"
+      shown = css_select("dialog#draft-removal input[name=shown]").first["value"]
+      edit_draft { "#{it} " }
+      post "#{PAGE}/rascunhos/pedidos_demo/apagar", params: { shown: }
+      assert_match(/mudou depois que você abriu a tela/, flash[:alert])
+
+      post "#{PAGE}/rascunhos/pedidos_demo/apagar", params: { shown: Extension::Draft.find("pedidos_demo").stamp }
+      assert_redirected_to PAGE
+      assert_equal "Rascunho pedidos_demo apagado.", flash[:notice]
+      assert_empty drafts.children
+      assert Extension.exists?(name: "pedidos_demo")
+    end
+  end
+
+  test "does none of it for a token, whoever speaks through it" do
+    with_drafts do
+      draft
+      reset!
+      [ [ :write, nil ], [ :relay, "pode instalar" ] ].each do |scope, quote|
+        headers = { "Authorization" => "Bearer #{mcp_token(scope)}", "Accept" => "application/json" }
+        [ [ :post, "#{PAGE}/rascunhos/pedidos_demo/apagar" ], [ :post, "/configuracoes/extensoes/de-fora" ] ].each do |verb, path|
+          public_send(verb, "#{path}.json", params: { rascunho: "pedidos_demo", quote: }.compact, headers:, as: :json)
+          assert_includes [ 401, 403, 404 ], response.status, "#{verb} #{path}"
+        end
+      end
+      assert_predicate drafts.join("pedidos_demo"), :directory?
+      assert_not Extension.exists?(name: "pedidos_demo")
+    end
+  end
+
+  private
+    def at(name) = "#{PAGE}?rascunho=#{name}"
+
+    def signature
+      get "#{PAGE}.json", params: { rascunho: "pedidos_demo" }
+      response.parsed_body.dig("data", "signature")
+    end
+
+    def press_dialog
+      form = css_select("dialog form").first
+      post form["action"], params: form.css("input[name]").to_h { [ it["name"], it["value"] ] }
+    end
+end

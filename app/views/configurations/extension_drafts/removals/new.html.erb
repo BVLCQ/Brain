@@ -1,0 +1,16 @@
+<%# Before a draft goes for good (P7-06d): what goes, what stays, and that nothing brings it back. The press has back the stamp of its files. %>
+<%= render template: "configurations/extension_requests/show" %>
+
+<%= render layout: "application/dialog", locals: { id: "draft-removal", back: draft_page, title: t("configurations.extension_drafts.removals.new.title", name: draft_name) } do %>
+  <% if @draft %>
+    <p class="text-sm"><%= t("configurations.extension_drafts.removals.new.text") %></p>
+    <% if @standing != "new" %><p class="text-sm" data-draft-stays><%= t("configurations.extension_drafts.removals.new.installed") %></p><% end %>
+    <%= form_with url: settings_extension_draft_removal_path(@draft), method: :post, class: "contents" do %>
+      <%= hidden_field_tag :shown, @draft.stamp, id: nil %>
+      <%= render "application/dialog_actions", back: draft_page, submit: t("configurations.extension_drafts.removals.new.submit"), command: "draft-remove" %>
+    <% end %>
+  <% else %>
+    <p class="text-sm"><%= t("extensions.refusals.draft_gone") %></p>
+    <%= render "application/dialog_actions", back: draft_page %>
+  <% end %>
+<% end %>
