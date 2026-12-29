@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<%# The phone's page before it is let in (ADR-0035 item 7). It asks for no file: whoever reaches the address gets this and nothing
+    else, one request at a time. The code comes after the `#`, which no log and no proxy sees, and leaves the address at once. The door may answer
+    the form with "ask again", which the browser does without it, so the tab keeps what was sent until an answer comes. %>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= t(".title") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="same-origin">
+    <% if @number %><meta http-equiv="refresh" content="3"><% end %>
+    <style>
+      body { font: 100%/1.5 system-ui, sans-serif; margin: 3rem auto; max-width: 24rem; padding: 0 1.25rem; }
+      input, button { box-sizing: border-box; font: inherit; margin-top: .75rem; min-height: 3rem; padding: 0 1rem; width: 100%; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1><%= t(".title") %></h1>
+      <% if @number %>
+        <p><%= t(".compare") %></p>
+        <h2 id="number"><%= @number %></h2>
+        <p><%= t(".wait") %></p>
+      <% else %>
+        <% if @problem %><p role="alert"><%= t(".#{@problem}") %></p><% end %>
+        <%= form_with url: phone_path, authenticity_token: false do |form| %>
+          <%= form.label :code, t(".code") %>
+          <%= form.text_field :code, required: true, maxlength: 12, autocomplete: "off", autocapitalize: "characters", spellcheck: false %>
+          <%= form.button t(".send"), type: :submit %>
+        <% end %>
+      <% end %>
+      <%= javascript_tag nonce: true do %>
+        const code = location.hash.slice(1) || sessionStorage.getItem("code")
+        sessionStorage.removeItem("code")
+        if (location.hash) history.replaceState(null, "", location.pathname)
+        const form = document.querySelector("form")
+        if (form) {
+          form.addEventListener("submit", () => sessionStorage.setItem("code", form.elements.code.value))
+          if (code) form.elements.code.value = code
+          if (code && !document.querySelector("[role=alert]")) form.requestSubmit()
+        }
+      <% end %>
+    </main>
+  </body>
+</html>

@@ -39,6 +39,7 @@ class Phone::Way
     def turn_off
       if (way = kept)
         File.rename(path, leaving_path(way.extension))
+        Device.drop_sockets
       end
       take_back
     end

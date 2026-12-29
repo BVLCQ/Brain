@@ -32,6 +32,8 @@ module Authentication
     def require_authentication
       if nested_command?
         adopt_caller || request_authentication
+      elsif (visit = request.env[PhonePortGuard::VISIT])
+        resume_phone(visit) || request_authentication
       elsif bearer_presented?
         authenticate_by_token || request_authentication
       else
@@ -48,6 +50,14 @@ module Authentication
     def adopt_caller
       request.env[BrainMcp::InternalDispatch::CALLER_KEY].each { |attribute, value| Current.public_send(:"#{attribute}=", value) }
       Current.presence
+    end
+
+    # The door has looked the device up already (Phone::Door), and nothing else speaks for the owner there.
+    def resume_phone(visit)
+      if visit.device&.let_in?
+        Current.presence = "owner"
+        Current.via = "phone"
+      end
     end
 
     def bearer_presented?

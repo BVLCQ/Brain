@@ -13,6 +13,7 @@ module OnePress
     "configurations/health/_native_actions" => "beside a finding whose error HealthPagesTest reads",
     "configurations/imports/_copy" => "only while an import kept its copy: it has Brain's words and the address of Brain's own folder (ImportGoalsPagesTest)",
     "documents/_drop_report" => "every press of it is a Desfazer",
+    "phones/show" => "the phone's pairing page, at the phone's port alone: Brain's words and the number (PhonePairingTest)",
     "layouts/_demo_band" => "only in the demo, where nothing is his; it has Brain's words alone (SetupDemoTest)",
     "gates/_dialog" => "each line of every gate is a Gate::Line (GateLinesTest); GatesTest puts hostile texts through it",
     "configurations/memory_rebuilds/show" => "the rebuild's preview, read into the dialog's Turbo Frame; MemoryScreenTest opens it, and GatesTest posts the gate"

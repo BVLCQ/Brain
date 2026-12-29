@@ -6,6 +6,9 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
+  # A form's token is of the session at the computer, and of the device at the phone's door.
+  self.csrf_token_storage_strategy = Phone::FormTokens.new
+
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 

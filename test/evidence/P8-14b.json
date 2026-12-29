@@ -1,0 +1,14 @@
+{
+  "name": "P8-14b",
+  "description": "Autorizar um celular, at the computer: the provisional page (P8-16 draws the real one). No extension of the product gives a way to the phone yet (P8-17), so in a checkout it says that none is on and offers nothing to press. The code, the number and the phone's own page are phone_pairing_test's.",
+  "seed": "bin/rails demo:reset, with the head server running. Nothing of the scenario writes.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/celular/autorizar"},
+    {"wait_for": "h1:has-text('Autorizar um celular')"},
+    {"expect_text": "Nenhum caminho para o celular está ligado."},
+    {"screenshot": "p8-14b-autorizar"}
+  ]
+}

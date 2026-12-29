@@ -17,8 +17,8 @@ class Phone::WayTest < ActiveSupport::TestCase
     assert_equal [ "extension_phone_way_opened", "owner", { "extension" => "batches", "address" => ORIGIN } ], [ event.action, event.presence, event.particulars ]
   end
 
-  test "is his act in person: no agent, relaying him or not, no unattended run and no extension turns it on" do
-    [ { presence: "agent" }, { presence: "agent", quote: "liga o celular" }, { presence: "unattended" }, { presence: "system" },
+  test "is his act in person: no agent, relaying him or not, no phone, no unattended run and no extension turns it on" do
+    [ { presence: "agent" }, { presence: "agent", quote: "liga o celular" }, { presence: "unattended" }, { presence: "system" }, { presence: "owner", via: "phone" },
       { presence: "owner", actor_kind: "extension", actor_name: "batches" }, {} ].each do |who|
       assert_raises(Brain::Error::ForbiddenPresence, who.inspect) { Current.set(who) { Phone::Way.turn_on("batches") } }
     end
@@ -197,6 +197,8 @@ class Phone::WayTest < ActiveSupport::TestCase
     Batches::PhoneWay.address = "#{ORIGIN}:8444/"
 
     assert_equal [ "#{HOST}:8444", "#{ORIGIN}:8444" ], open_way.then { [ it.authority, it.origin ] }
+    assert_equal 200, door("GET", "/celular", host: "#{HOST}:8444").status
+    assert_nothing door("GET", "/celular")
   end
 
   private

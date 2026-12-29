@@ -54,7 +54,7 @@ class DeviceTest < ActiveSupport::TestCase
     alone = Event.create!(action: "task_closed", **SAID)
 
     assert_equal [ kept, nil ], [ event, alone ].map { it.reload.device }
-    assert_equal [ event ], kept.events.to_a
+    assert_equal [ event ], kept.events_from_it.to_a
     assert_raises(ActiveRecord::ReadOnlyRecord) { alone.update!(device: kept) }
     assert_refused(/events are immutable/) { Event.where(id: alone.id).update_all(device_id: kept.id) }
     assert_refused(/events are immutable/) { Event.where(id: event.id).update_all(device_id: nil) }

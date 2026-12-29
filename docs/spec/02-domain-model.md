@@ -922,11 +922,14 @@ by their codes (spec/11 §5.4).
     never `relay`, and an expiry at most a few hours ahead, which the run's end may bring forward by revoking it.
   - The database holds `presence` to `agent` or `unattended` (a check constraint), so no other voice can come from a
     token.
-- `Device` (a phone he let in: N-14, [ADR-0035](../adr/0035-brain-from-the-phone.md) items 6, 7 and 10; P8-13 made the table, and nothing pairs
-  one until P8-14) has: status (`pareando`, `autorizado`, `retirado`), name, kind (`iphone`, `android`, `outro`), the digest of the pairing code with
+- `Device` (a phone he let in: N-14, [ADR-0035](../adr/0035-brain-from-the-phone.md) items 6, 7, 10 and 11; P8-13 made the table, and
+  P8-14b its acts) has: status (`pareando`, `autorizado`, `retirado`), name, kind (`iphone`, `android`, `outro`), the digest of the pairing code with
   when it ends and how many tries it had, the digest of the session with when it ends, last used, and taken away. Neither the code nor the session is stored.
   - A pairing is a row too, the one he authorises, so it may have no name or kind yet; its code's digest is there only while it is `pareando`.
     The database holds that, the three statuses, one pairing at a time and one phone for each session.
+  - **Its acts**: `start_pairing` (a new code, in place of the one that waited), `let_in` (the event `device_authorized`) and `take_away` (`device_taken_away`, with no undo). The first two are the owner's in person; an agent
+    may relay the third. A pairing that waits is no fact yet, so neither it nor a wrong try has an event, and the last use is Brain's own bookkeeping.
+  - Taking a phone away deletes the session's digest. One that a restore shut keeps its own, so it can still be taken away (ADR-0035's amendment).
   - A phone taken away keeps its row, so `events.device_id` still names it. That column is filled as the event is born, or never.
   - After a restore only a phone that got in in both Brains still does ([ADR-0025](../adr/0025-the-readings-of-the-backup.md) item 25). The row of one
     that got in in the copy alone stays, `retirado`. Any other stays as it came: `autorizado` with a session that had ended, in a copy older than the phone's 30 days, or `pareando`,

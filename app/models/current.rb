@@ -13,8 +13,8 @@ class Current < ActiveSupport::CurrentAttributes
   # `scopes` are the verified token's, for a request an agent makes (F-03): the command layer reads them, nothing else.
   # `caller_voice` is who called the served extension command running now ({ voice:, quote: }), and `lent_voice` is that voice
   # lent to the command's own records alone (Brain::Extensions.speaking_for, P3-02).
-  # `via` is how the request came in (`ui`, `cli` or `mcp`, D-06): the owner's session, a token on the JSON face, or a
-  # token on the JSON face that /mcp dispatched; the transport says it, never a header.
+  # `via` is how the request came in (`ui`, `cli`, `mcp` or `phone`, D-06): the owner's session, a token on the JSON face, a
+  # token on the JSON face that /mcp dispatched, or a device of his at the phone's door; the transport says it, never a header.
   attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice, :via,
     :recorded_event_ids
 
@@ -51,7 +51,8 @@ class Current < ActiveSupport::CurrentAttributes
 
   # Who speaks, as the autonomy policy reads it (ADR-0003): the presence, with an agent relaying the owner apart. An
   # extension speaks for itself under whatever presence drove it, never with the owner's or the system's voice (R7);
-  # while nobody is present it is the unattended run it belongs to (D-10).
+  # while nobody is present it is the unattended run it belongs to (D-10). The owner at his phone is not there in person
+  # (ADR-0035 item 9), so what asks for `owner` refuses it.
   def voice
     if lent_voice
       lent_voice
@@ -59,6 +60,8 @@ class Current < ActiveSupport::CurrentAttributes
       "extension"
     elsif relaying?
       "relay"
+    elsif presence == "owner" && via == "phone"
+      "phone"
     else
       presence
     end

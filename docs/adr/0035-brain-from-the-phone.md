@@ -1,6 +1,6 @@
 # 0035 — Brain from the owner's phone
 
-**Status:** proposed (interpretation of N-14, B-01, N-01, N-02, L-02, D-10, D-11 and spec/01 §8; P8-13 to P8-18). Its tables (P8-13) and the Core's door, closed to everything (P8-14), are built. The owner may
+**Status:** proposed (interpretation of N-14, B-01, N-01, N-02, L-02, D-10, D-11 and spec/01 §8; P8-13 to P8-18). Its tables (P8-13) and the Core's door (P8-14, P8-14b) are built. The owner may
 overrule any item; each names its fallback. What a phone may do is his and still open ([Q-144](../plan/QUESTIONS.md)): item 9 says how any answer is
 held, not which. The facts about Tailscale, with their sources, are in [`../reference/tailscale.md`](../reference/tailscale.md).
 
@@ -92,6 +92,8 @@ it is. So on one shared port, a device in the network could write `Host: localho
 | A stolen phone, unlocked | item 11, and item 9: no door, no setting, no key | it reads and changes tasks until he presses Tirar |
 | Someone takes over his Tailscale account | item 4: they reach the pairing page | they could serve another page at that address. Its name is right and its certificate is good, so a cookie would go to it; it is worth nothing at the computer, and Tirar todos ends it |
 | Funnel is turned on by hand | item 14 | up to a minute, in which the internet meets the pairing page |
+| Another `https` service at the same machine name, on another port | cookies ignore ports, so his phone sends it `__Host-brain_phone` too when he opens that service. `Secure`, `HttpOnly` and `SameSite=Strict` keep it from plain `http`, from scripts and from other sites, and only a program that his own computer serves at that name gets it | that program can be the phone until he presses Tirar, or for thirty days without use. It is worth nothing at the computer |
+| Whatever takes the phone's port while Brain is stopped | the address still leads there, so his phone sends it the cookie. A page of Brain's asks for nothing else, and a start on another port takes the address back | a program of his computer, of another user too, gets a cookie good until he presses Tirar, or for thirty days without use. P8-17 has a line that would close it at a clean stop |
 | The phone holds the threads with slow requests | item 13 | an authorised phone can still be slow for him |
 
 **What this design does not solve.** The computer has to be on, awake and signed in. Brain cannot wake it, and does not keep it awake by itself.
@@ -103,7 +105,7 @@ it is. So on one shared port, a device in the network could write `Host: localho
 - The number of voices goes from six to seven, so every table that lists them is touched once, in P8-15.
 - No machine of the build has a Tailscale we may touch. The suite uses a fake program; the real one is proven by the owner (P8-19).
 
-## Amendment (P8-14, interpretation, 2026-12-29): what building the door settled
+## Amendment (P8-14 and P8-14b, interpretation, 2026-12-29): what building the door settled
 
 - **How the port is told** (item 2). `Brain::PhonePort` asks the accepted socket itself for its local port (`getsockname`). Puma's own `env["puma.socket"]` is that socket. When the system can no
   longer say, the request is refused as a phone's. The number is 8840, or the next of ten that nobody has: apart from 8790 to 8799, which the installer gives the Brains
@@ -114,11 +116,26 @@ it is. So on one shared port, a device in the network could write `Host: localho
   seem to lead to another port.
 - **In a container** that is told its PORT and publishes that one, the preview's switch opens no second port. Without the switch, with production and a data folder, there is one on the container's own 127.0.0.1, which nothing
   outside it reaches, whatever `BINDING` says.
-- **What answers before the door does.** Puma refuses by itself a request that is no HTTP (400, a second `Host` among them), a body past 64 KB (413) and a verb it does not know (501). None says anything of Brain's. All else is 404, empty.
+- **What answers before the door does.** Puma refuses by itself a request that is no HTTP (400, a second `Host` among them), a body past 64 KB (413) and a verb it does not know (501). None says anything of Brain's. All else with no way on is 404, empty.
 - **The way is kept in a file of the data folder** (item 1), 0600, and not in a row, so no copy and no restore opens the door. It holds for the port it was turned on with: when Brain starts with another
   number, the address would lead to some other program, so it is taken back and the owner turns it on again.
-  - The file's name says where the way stands. Turning on writes the leaving one first, asks the extension, records it, and renames it open last. Turning off renames it back first, and only then asks. A cut
+  - The file's name says where the way stands. Turning on writes the leaving one first, asks the extension, records it, and renames it open last. Turning off renames it back first, closes the live sockets and only then asks. A cut
     anywhere leaves the door closed and the address remembered, and the next start asks for it again.
   - An extension takes its way with it however it goes off: its switch, a native that did not load, developer mode, the catalog, a removal, a restore.
 - **The phone's listener holds 32 connections at most** (item 13), and the rest wait in the system's queue, which costs Brain no file. launchd gives a process 256 open files, and 300 idle connections at that port left the computer's own pages with none.
   What is left: whoever keeps all 32 busy keeps his phone out, never his computer.
+- **The headers are a list of those that stay** (item 4), not of those that go. A header nobody thought of says nothing to Rails.
+- **`Clear-Site-Data` never says `"cookies"`** (item 11). It would take the cookies of every name under the same registrable domain, another computer of his among them. It says `"cache", "storage"`, and Brain's own
+  cookie is ended by name.
+- **The number has two digits** (item 7), as in the prototype, worked out from the two digests. Two are enough because a code is spent by the first phone that offers it: the other phone gets a refusal and no number at all, so
+  whoever took the code first has one chance in one number, not a hundred tries. The page tells him not to authorise when his phone shows another number, or none.
+- **The code is worked out from a key that only the running process has**, so nothing written down gives it back, and a restart ends it.
+- **A stranger waits for none of Puma's threads** (item 13). While one stranger is answered, the next gets a 503 that asks again in two seconds. Slow requests hold no thread, since Puma reads a request whole before it takes one.
+  How many connections the listener holds is bounded too, above.
+- **A stranger writes nothing in the log.** Each visit would add 320 bytes, and 139 a second were measured. Errors are still written, and a wrong code that ends a pairing is told on the computer's page.
+- **Why a code ended is said to who made it**, for ten minutes: five wrong codes, which may be somebody else's doing, or the two minutes. The phone is told neither.
+- **"Ask again" keeps the code.** The 503 makes the browser ask with a GET, which carries no form, so the page keeps what was sent in the tab's own storage until an answer comes, and offers it again. It never goes into the address.
+- **The voice `phone` came here** and not in P8-15 (item 9), because Início opens to a device. Until P8-15 gives it a column, the policy refuses it everything, and no write is named at the door but the pairing.
+- **A phone that a restore shut** (item 11, and what P8-13 left open). Tirar o acesso is offered for it too. A restore writes the row alone and leaves the session's digest, so there is still something to take away. His press records his
+  act and deletes the digest. That is a change since the restore, so it goes along to the Brain that was kept, and the phone does not get in there either ([ADR-0025](0025-the-readings-of-the-backup.md) item 25).
+  - *Options:* leave it listed with nothing to press, which lets a lost phone in again with the way back; end it for good in the restore, which would take from him the phone he still has. *Fallback:* the second.

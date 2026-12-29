@@ -17,5 +17,8 @@ class OfflineController < ApplicationController
   end
 
   private
-    def start_address = @start_address ||= Health::Checks.machine.start_address
+    # At the phone's door there is nothing to press: the address starts a program of the computer, and names its Brain.
+    def start_address
+      @start_address ||= Health::Checks.machine.start_address unless request.env.key?(PhonePortGuard::VISIT)
+    end
 end

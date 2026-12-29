@@ -106,7 +106,7 @@ class Backup::Restore::Closing
         when "source" then Source.find_by!(**%i[ kind key ].zip(name.split("/", 2)).to_h).keep(enabled: on, **chosen.symbolize_keys, source:)
         when "repository" then Repository.find { Backup::Restore::Side.mark_of(it.path) == name }.remove(source:)
         when "agent" then revoke Backup::Restore::Side.live.openings.dig(key, "tokens") - chosen["tokens"]
-        # No act of his takes it away yet (P8-14): the row alone, said by this restore's own event, as when one cannot be written.
+        # The row alone, said by this restore's own event: Tirar o acesso is his act, and stays there for him to press (ADR-0035 item 11).
         when "device" then shut kind, name
         when "rule" then Question.where(answer: Question::ALLOW_ALWAYS).select { it.grant == name }.each { it.take_rule_back(source:) }
         when "approval" then Approval.active.find { it.created_at_before_type_cast.to_s == name }.withdraw(source:)

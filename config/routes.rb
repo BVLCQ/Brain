@@ -121,6 +121,10 @@ Rails.application.routes.draw do
       resource :authorization, only: %i[ new create ], path: "autorizar", path_names: { new: "confirmar" },
         controller: "agent_authorizations"
     end
+    # Authorising a phone, at the computer (ADR-0035 item 7): never a command, so never an agent's.
+    resource :phone_pairing, only: %i[ show create destroy ], path: "celular/autorizar" do
+      resource :authorization, only: :create, path: "autorizacao", controller: "phone_authorizations"
+    end
     # Each agent Brain connects (Harness::Agent, P4-08): Conectar and Desconectar, Testar agora, its scopes and its
     # config folder, each the owner's in person (Harness::Connectable).
     scope "agentes/:agent", constraints: { agent: Regexp.union(Harness::Agent::ALL.keys) }, as: :agent do
@@ -449,6 +453,9 @@ Rails.application.routes.draw do
   # owner's, and neither is a page.
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+
+  # The phone's pairing page (N-14, ADR-0035 item 7), which answers at the phone's door alone (Phone::Door).
+  resource :phone, only: %i[ show create ], path: "celular"
 
   # The page the service worker shows when the service is down, open without a session for the same reasons.
   resource :offline, only: :show, path: "parado", controller: "offline"

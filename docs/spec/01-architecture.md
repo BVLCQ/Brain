@@ -318,10 +318,13 @@ and the usage fold do:
     backup snapshots the primary database only ([`06`](06-doors.md) §6), so the cable file is never backed up; the
     rows SQLite frees may linger in the file until it is vacuumed, which is why the data directory as a whole is the
     owner's data (never read, never copied whole).
-- **The owner's phone** (N-14; planned, P8-13 to P8-18, [ADR-0035](../adr/0035-brain-from-the-phone.md), proposed; its port is P8-14's). Brain keeps binding `127.0.0.1` only. A phone comes in by a second loopback port of
-  its own, port 8840 or the next free one (`Brain::PhonePort`). What that listener accepted is a phone's, asked of the socket and never of a header, and until P8-14b it answers 404, empty, to everything,
-  whatever way an extension gives (`Phone::Way`). Then only a device the owner authorised at the computer gets past the pairing page. `/mcp`, agents' tokens and the launcher's code are never
-  answered there. A phone is the owner, but not in person.
+- **The owner's phone** (N-14; the door is P8-14's and P8-14b's, the rest is planned to P8-18; [ADR-0035](../adr/0035-brain-from-the-phone.md), proposed). Brain keeps binding `127.0.0.1` only. A phone comes in by a second loopback port of
+  its own, port 8840 or the next free one (`Brain::PhonePort`), which answers 404, empty, while no extension gives a way in (`Phone::Way`). What that listener accepted is a phone's, asked of the socket and never of a header.
+  - `Phone::Door` answers there, before Rails reads the request. It takes the way's exact `Host` and `Origin`, a short list of headers, no `Authorization`, and only the paths it names: the pairing page
+    for anyone, and Início, the assets, the service worker and `/cable` for a device. A new route is refused there until it is named.
+  - A device is let in by the owner at the computer, for a number both screens show (`Device::Pairing`), and by its own cookie, `__Host-brain_phone`, whose digest is looked up on each request. It ends after 30 days without use,
+    or at once with Tirar o acesso, which closes its live socket too (`Device::Access`).
+  - Every answer there is `no-store`. `/mcp`, agents' tokens and the launcher's code are never answered. A phone is the owner, but not in person: its voice is `phone`.
 - CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
   script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,
   error pages and refusals carry it too.

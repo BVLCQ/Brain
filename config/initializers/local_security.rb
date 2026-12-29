@@ -40,15 +40,17 @@ class ChangedSessionStore < ActionDispatch::Session::CookieStore
     end
 end
 
-# Answers what the phone's listener accepted, before anything else reads the request (ADR-0035 items 2 and 3): nothing, whatever way is
-# on, until the door that lets a phone in is built (P8-14b).
+# Hands what the phone's listener accepted to the phone's door, before anything else reads the request (ADR-0035 items 2 and 3).
 class PhonePortGuard
+  # Where the door leaves who came in, for Rails: a name no header can have.
+  VISIT = "brain.phone"
+
   def initialize(app)
     @app = app
   end
 
   def call(env)
-    Brain::PhonePort.accepted?(env) ? [ 404, { "content-type" => "text/plain", "cache-control" => "no-store" }, [] ] : @app.call(env)
+    Brain::PhonePort.accepted?(env) ? Phone::Door.new(env, @app).call : @app.call(env)
   end
 end
 
@@ -62,7 +64,8 @@ Rails.application.configure do
   config.hosts += ENV.fetch("BRAIN_PREVIEW_HOSTS", "").split(",").map(&:strip).compact_blank if config.x.preview
 
   # The deploy check reaches /up and /release by the container's address; neither page shows anything of the owner.
-  config.host_authorization = { exclude: ->(request) { request.path.in?(%w[ /up /release ]) } }
+  # A phone's request comes by a name of its own, which its door has already compared with the one address there is (Phone::Door).
+  config.host_authorization = { exclude: ->(request) { request.path.in?(%w[ /up /release ]) || request.env.key?(PhonePortGuard::VISIT) } }
 
   config.middleware.insert_after ActionDispatch::HostAuthorization, ForeignOriginGuard
 

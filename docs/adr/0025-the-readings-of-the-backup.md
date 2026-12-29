@@ -222,8 +222,9 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       scopes changed or it connected again. Of the tokens, those both Brains know work after; one with none of today's left is told
       apart, to be connected again. Of two terminals of one name with only one left, the gate says that part of it stops.
     - **A phone's access** (P8-13, N-14) is on after when its session works in both. So a copy opened on another computer lets no phone in, one he
-      took away since the copy stays out, and one he authorised since is told as going off. The row stays, `retirado`, with its name. No act of his takes
-      a phone away before P8-14, so this writes the row alone, and the restore's own event names it.
+      took away since the copy stays out, and one he authorised since is told as going off. The row stays, `retirado`, with its name. This writes the
+      row alone, and the restore's own event names it: Tirar o acesso is his act, still there to press on that phone, and his word on it goes along to the kept
+      Brain as any other ([ADR-0035](0035-brain-from-the-phone.md)'s amendment).
     - **A record its own model refuses is shut in its row alone**, and named with those that are off: a door or an extension that
       nothing declares any more, or one with something in it that cannot be read. It is never left on, and it never keeps Brain from
       coming up. What no words here know is said by its own name, so the page with the way back always opens

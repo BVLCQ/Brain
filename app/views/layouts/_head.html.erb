@@ -3,6 +3,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Brain">
 <meta name="mobile-web-app-capable" content="yes">
+<%# On the phone, nothing of his stays behind: Turbo keeps no copy of a page (ADR-0035 item 12). %>
+<% if request.env.key?(PhonePortGuard::VISIT) %><meta name="turbo-cache-control" content="no-cache"><% end %>
 <%= csrf_meta_tags %>
 <%= csp_meta_tag %>
 

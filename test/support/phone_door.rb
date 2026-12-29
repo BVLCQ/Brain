@@ -43,6 +43,7 @@ module PhoneDoor
       @data_dir, @data_before = Dir.mktmpdir, ENV["BRAIN_DATA_DIR"]
       ENV["BRAIN_DATA_DIR"] = @data_dir
       Brain::PhonePort.number = PORT
+      PhonesController::PACE.clear
       [ Batches, Caderno ].each do |extension|
         extension.const_set(:PhoneWay, Class.new(Way)) unless extension.const_defined?(:PhoneWay, false)
         extension::PhoneWay.address, extension::PhoneWay.calls, extension::PhoneWay.failing = ORIGIN, [], false
@@ -65,7 +66,7 @@ module PhoneDoor
 
   # A request the phone's listener accepted, as the way's proxy hands it over: in plain text, from this machine.
   def door(verb, path, cookie: nil, host: HOST, origin: (ORIGIN unless verb.in?(%w[ GET HEAD ])), port: PORT, params: nil, **headers)
-    env = { "HTTP_HOST" => host, "HTTP_ORIGIN" => origin, "HTTP_COOKIE" => cookie, "HTTP_ACCEPT" => "text/html",
+    env = { "HTTP_HOST" => host, "HTTP_ORIGIN" => origin, "HTTP_COOKIE" => (cookie && "#{Phone::Door::COOKIE}=#{cookie}"), "HTTP_ACCEPT" => "text/html",
       "HTTP_USER_AGENT" => IPHONE, "REMOTE_ADDR" => "127.0.0.1", "puma.socket" => Listener.new(port), params: }.merge(headers.transform_keys(&:to_s)).compact
     Rack::MockRequest.new(Rails.application).request(verb, path, env)
   end
@@ -74,4 +75,18 @@ module PhoneDoor
     assert_equal [ 404, "" ], [ answer.status, answer.body ], message
     assert_empty answer.headers.keys.map(&:downcase) - %w[ content-type cache-control content-length ], message
   end
+
+  # The secret of a phone that offered the code, and its row.
+  def pair(code = in_person { Device.start_pairing }.pairing_code)
+    answer = door("POST", "/celular", params: { code: })
+    [ secret_in(answer), Device.waiting ]
+  end
+
+  def authorized
+    secret, device = pair
+    in_person { device.let_in(number: device.number) }
+    [ secret, device ]
+  end
+
+  def secret_in(answer) = answer["set-cookie"].to_s[/\A#{Phone::Door::COOKIE}=([\w-]+)/, 1]
 end

@@ -226,6 +226,20 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     end
   end
 
+  # He lost the phone after a restore had shut it: Tirar o acesso is still there to press, and his word goes along to the Brain that
+  # was kept, where the phone still got in (ADR-0035 item 11).
+  test "a phone that a restore shut can still be taken away, and then it does not come back with the kept Brain" do
+    kept = another_brain
+    copy = changed { Device.delete_all }
+    older = changed { Device.sole.update!(status: "retirado", taken_away_at: Time.current) }
+    { "untouched" => [ -> { }, true ], "taken away" => [ -> { in_person { Device.sole.take_away } }, false ] }.each do |what, (then_he, back_in)|
+      restored = after(older, leaving: kept) { assert Device.sole.session_digest, "still there to press"; then_he.call }
+      going_live(restored, arriving: kept, back: true) { assert_equal back_in, Device.sole.let_in?, what }
+    end
+    shut = after(kept, leaving: copy) { assert_equal [ "retirado", true ], Device.sole.then { [ it.status, it.session_digest.present? ] }; in_person { Device.sole.take_away } }
+    going_live(shut, arriving: kept, back: true) { assert_equal [ "retirado" ], Device.pluck(:status) }
+  end
+
   test "a phone that ended unused is off, to the second" do
     freeze_time
     [ [ 1.second.from_now, true ], [ Time.current, false ], [ 1.second.ago, false ] ].each do |ends, on|

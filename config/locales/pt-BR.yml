@@ -280,13 +280,25 @@ pt-BR:
   access_tokens:
     refusals:
       voice: "Só você, na sua sessão, cria ou revoga um token: um agente não cria nem amplia o próprio acesso."
-  # The phone's door (N-14, ADR-0035): why a way is refused.
+  # The phone's door (N-14, ADR-0035): what the phone reads before it is let in, and why a way or a pairing is refused.
   phones:
+    unnamed: "Celular"
+    show:
+      title: "Entrar neste celular"
+      code: "O código que está na tela do computador"
+      send: "Continuar"
+      compare: "Confira na tela do computador se o número é este:"
+      wait: "Se for, aperte Autorizar no computador. Esta página continua sozinha."
+      refused: "Este código não vale. Peça outro no computador e tente de novo."
+      too_many: "Muitas tentativas seguidas. Espere um minuto e tente de novo."
     refusals:
-      in_person: "Só você, no computador, abre o caminho do celular."
+      in_person: "Só você, no computador, abre o caminho do celular e autoriza um."
       no_port: "O Brain não achou uma porta livre para o celular neste computador. Reinicie o Brain e tente de novo."
       no_way: "Esta extensão não está ligada, ou não abre caminho para o celular."
       address: "A extensão não deu um endereço que o celular possa usar. O caminho continua fechado."
+      closed: "Nenhum caminho para o celular está ligado."
+      pairing_over: "Este pedido não vale mais. Mostre outro código e tente de novo."
+      gone: "Este celular já está sem acesso."
   # Configurações › Agentes (F-09, spec/07 §6): the agents Brain connects, and what it says when it writes nothing in an
   # agent's home, by the reason (Harness::Refused#reason). Never the file it is about (L-07).
   harnesses:
@@ -402,6 +414,7 @@ pt-BR:
         person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"
         person_introduced: "o Brain nunca fica sem o dono; o nome, o papel e o e-mail você muda quando quiser"
         approval_withdrawn: "uma aprovação retirada continua retirada: você aprova de novo"
+        device_taken_away: "o acesso acabou de vez: para o celular voltar, você o autoriza de novo"
         extension_phone_way_closed: "um caminho fechado só abre de novo por você, no computador"
         access_token_revoked: "um token revogado continua revogado: o agente recebe um novo"
         harness_rules_withdrawn: "liberar é ato seu, com o portão que diz até onde vai: o agente pergunta de novo quando for negado"
@@ -3862,6 +3875,8 @@ pt-BR:
       door_setting_disabled: "desligou %{record}"
       door_setting_enabled: "ligou %{record}"
       evidence_recorded: "registrou %{record}"
+      device_authorized: "autorizou o celular %{name}"
+      device_taken_away: "tirou o acesso do celular %{name}"
       extension_disabled: "desligou %{record}"
       extension_phone_way_closed: "fechou o caminho do celular"
       extension_phone_way_opened: "abriu o caminho do celular"
@@ -4070,6 +4085,7 @@ pt-BR:
       extension: "que estava aqui"
       from: "versão anterior"
       into: "outra pessoa"
+      name: "sem nome"
       original: "um documento"
       other: "outra tarefa"
       person: "alguém"
@@ -4987,6 +5003,25 @@ pt-BR:
         size_mismatch: "O Drive guardou %{found} bytes de %{expected}: o arquivo ficou incompleto. Tente de novo."
         text_mismatch: "O Drive guardou outro conteúdo: o texto lido de volta não é o que foi enviado. Tente de novo."
   configurations:
+    phone_authorizations:
+      create:
+        authorized: "%{name} autorizado."
+    phone_pairings:
+      show:
+        title: "Autorizar um celular"
+        purpose: "Ele passa a abrir o Brain pela sua rede, até você tirar o acesso."
+        new: "Autorizar um celular"
+        another: "Mostrar outro código"
+        open: "No celular, abra este endereço:"
+        type: "Ou abra a página do Brain no celular e digite este código:"
+        ends: "Ele vale por dois minutos e para um celular só."
+        compare: "Um celular mostrou o código. O número na tela dele é este?"
+        authorize: "É este, autorizar"
+        refuse: "Não é o meu"
+        stranger: "Se o seu celular mostra outro número, ou nenhum, não autorize."
+        ended:
+          tries: "O código deixou de valer: ele foi digitado errado cinco vezes. Se não foi você, outro aparelho da sua rede está tentando entrar. Nenhum entrou."
+          late: "O código deixou de valer: os dois minutos passaram. Nenhum celular entrou."
     memory:
       show:
         title: "Memória"
