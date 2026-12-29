@@ -10,6 +10,7 @@ class HealthAndUpdateCommandsTest < ActionDispatch::IntegrationTest
 
   test "looks for a new version for every voice, says it without its addresses, and starts none" do
     VOICES.each do |voice|
+      travel 2.minutes
       stub_request(:get, FEED).to_return(body: JSON.generate([ release("3.9.1") ]))
       assert_no_enqueued_jobs(only: Update::ApplyJob) { call voice, settings_update_check_path }
       assert_equal({ "installed" => Brain::Constants::VERSION, "available" => "3.9.1" }, response.parsed_body["data"], voice)
@@ -18,9 +19,60 @@ class HealthAndUpdateCommandsTest < ActionDispatch::IntegrationTest
       assert_response :forbidden, voice
     end
 
+    travel 2.minutes
     stub_request(:get, FEED).to_timeout
     call :agent, settings_update_check_path
     assert_equal [ 422, I18n.t("configurations.update.notices.offline") ], [ response.status, response.parsed_body.dig("error", "message") ]
+  end
+
+  test "answers in words, and records, when the feed answers with an error or with no list" do
+    [ { status: 403, body: '{"message":"rate limit"}' }, { status: 404 }, { status: 503 }, { body: "null" }, { body: '"ok"' } ].each do |answer|
+      travel 2.minutes
+      stub_request(:get, FEED).to_return(answer)
+      call :agent, settings_update_check_path
+      assert_equal [ 422, I18n.t("configurations.update.notices.unreadable") ], [ response.status, response.parsed_body.dig("error", "message") ], answer
+      assert_equal "unreadable", Update.state.error
+    end
+
+    travel 2.minutes
+    sign_in_as_owner
+    post settings_update_check_path
+    assert_redirected_to settings_update_path
+    assert_equal I18n.t("configurations.update.notices.unreadable"), flash[:alert]
+  end
+
+  test "asks the feed once a minute, and says the answer is of the last look, his own press too" do
+    feed = stub_request(:get, FEED).to_return(body: JSON.generate([ release("3.9.1") ]))
+    call :agent, settings_update_check_path
+    call :agent, settings_update_check_path
+    assert_equal "3.9.1", response.parsed_body.dig("data", "available")
+    assert_match "há menos de um minuto", response.parsed_body["summary"]
+
+    sign_in_as_owner
+    post settings_update_check_path
+    assert_match(/há menos de um minuto.*3\.9\.1/, flash[:notice])
+    assert_requested feed, times: 1
+
+    travel 61.seconds
+    failing = stub_request(:get, FEED).to_return(status: 403)
+    2.times { post settings_update_check_path }
+    assert_match "há menos de um minuto", flash[:alert]
+    travel 2.minutes
+    stub_request(:get, FEED).to_timeout
+    post settings_update_check_path
+    stub_request(:get, FEED).to_return(body: "[]")
+    post settings_update_check_path
+    assert_no_match "há menos de um minuto", flash[:notice], "his connection is back"
+    assert_requested failing, times: 4 # one for each minute, and the two of the last one
+  end
+
+  test "keeps the undo of a fix that is not safe to him, as the fix" do
+    event = acting_as(:owner) { Health::Fix.track("health_storage_repaired", particulars: { moves: [], check: "storage" }) }
+    { agent: "gate_required", relay: "forbidden_presence", unattended: "forbidden_presence" }.each do |voice, code|
+      call voice, event_undo_path(event)
+      assert_equal code, response.parsed_body.dig("error", "code"), "#{voice}: #{response.body}"
+    end
+    assert_empty Event.where(action: "health_storage_undone")
   end
 
   test "runs the checks again for every voice, in the shape a read of them has" do

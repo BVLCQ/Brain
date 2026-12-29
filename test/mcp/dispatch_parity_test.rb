@@ -147,6 +147,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
 
   # What a face takes from the disk, which no rollback gives back: put there again before the other face.
   ON_DISK = { "settings.rule_withdraw" => -> { Harness.of("claude-code").rules_file.add("Bash(git:*)") },
+    "settings.update_check" => -> { FileUtils.rm_f(Update.state.path) }, # a look under a minute old would answer
     **%w[ health.fix health.fix_safe ].index_with { -> { @health_machine.mode = 0o755 } } }.freeze
 
   test "answers every Core command's example the same by MCP as by the JSON face, events included" do

@@ -290,7 +290,9 @@ options are in [the checklist](../plan/checklists/P3-16.md). The readings, which
 
 `settings.update_check`, `health.recheck`, `health.fix` and `health.fix_safe` are commands. The readings, which the owner may overrule:
 
-1. **A relay runs only the safe fixes of Saúde** (spec/03 §5). *Fallback:* all of them, as spec/08 §6 reads alone.
+1. **A relay runs only the safe fixes of Saúde** (spec/03 §5), and undoes none of the others. *Fallback:* all of them, as spec/08 §6 reads alone.
 2. **The support bundle is his in person**, as what opens on his screen is (P3-16's amendment above). *Fallback:* a command that says only
    what is in it.
 3. **An update is started by him in person** by a rule that was already there (B-16, spec/08 §5).
+4. **A look for a version under a minute old answers for the next one**, his own press included, and the answer says so: the feed counts the
+   questions of an address. One that did not reach the feed answers for none, as he is told to try again. *Fallback:* the feed is asked each time.

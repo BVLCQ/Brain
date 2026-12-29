@@ -21,10 +21,14 @@ class Update::State
     File.rename(draft, path)
   end
 
-  def checked_at
-    Time.iso8601(read["checked_at"]) if read["checked_at"]
-  rescue ArgumentError
-    nil
+  def checked_at = time_of("checked_at")
+
+  # When the feed last answered, with what could be read or not; nil when the last look did not reach it.
+  def answered_at
+    case error
+    when nil then checked_at
+    when "unreadable" then time_of("attempted_at")
+    end
   end
 
   # The version waiting, if the last check found one newer than the one installed (it may have been applied since).
@@ -41,4 +45,11 @@ class Update::State
   def news
     Array(read["news"])
   end
+
+  private
+    def time_of(key)
+      read[key]&.then { Time.iso8601(it) }
+    rescue ArgumentError
+      nil
+    end
 end

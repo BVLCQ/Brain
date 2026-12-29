@@ -509,8 +509,10 @@ them, the live job's steps, how the last update ended, and Novidades.
   other host is refused. There is no setting to turn the daily check off, and it sends nothing of the owner's.
 - **The check** runs daily (`Update::CheckJob`, unattended) and on every icon click (`bin/rails brain:update:check`, which
   `brain open` starts in the background, §3), and when the owner presses "Procurar atualização" or an agent
-  calls `settings.update_check`, which any presence may. It records what it found in
-  `<data>/update/state.json`, never downloads a package, and says why in plain words when it cannot look.
+  calls `settings.update_check`, which any presence may. His press and the command are answered by the last look while it is under a
+  minute old, and say so, unless that one did not reach the feed. It records what it found in
+  `<data>/update/state.json`, never downloads a package, and says why in plain words when it cannot look: with no connection, or with a feed
+  that answers with an error or with what is no list of releases.
 - **An apply** is the owner's act, in person (no CLI verb, no MCP tool, no agent, no unattended run), from "Atualizar agora"
   on a Brain that `script/install` set up (a checkout has no `versions/` to switch). It is a live job (E-12) kept in
   `<data>/update/job.json`, not a table: the update restores databases, and a row would be restored with them. The page
@@ -697,7 +699,7 @@ them, the live job's steps, how the last update ended, and Novidades.
   shows when it ran. "Checar de novo" (`health.recheck`) runs the checks again, and so does every fix.
 - A fix (`Health::Fix`) is an owner act (ADR-0003), but the search's, a fact anybody may run. The owner, or an agent relaying him, runs it; an agent alone or an
   unattended run is refused before anything changes. By command (`health.fix`, `health.fix_safe`, P3-16e) a relay runs only the
-  fixes marked safe: the others are his, on the card that says what they do. Each fix records its event, `health_<check>_repaired`, and
+  fixes marked safe: the others are his, on the card that says what they do, and so is their undo. Each fix records its event, `health_<check>_repaired`, and
   declares its undo or why it has none:
   - instance, «Reparar»: makes the folder 0700;
   - database, «Reparar»: first keeps a copy of each database that failed, made by SQLite's online backup, in

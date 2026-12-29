@@ -9,7 +9,9 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
 
   # The writes that record no event, each with its reason. The list only shrinks: a command on it that records one fails.
   NO_EVENT = {
-    "probes.create" => "the command layer's probe keeps its items in memory, outside the domain, and records no event"
+    "probes.create" => "the command layer's probe keeps its items in memory, outside the domain, and records no event",
+    "settings.update_check" => "a look for a newer version changes nothing of his: what it found is kept in a file, and Atualização shows it",
+    "health.recheck" => "the checks only look, and Saúde shows what they saw now"
   }.freeze
 
   setup do

@@ -10,7 +10,20 @@ class Update::Check
   MAX_FEED_BYTES = 5.megabytes
   MAX_TEXT_BYTES = 2.megabytes
 
+  # How long a look answers for who asks again.
+  FRESH = 1.minute
+
   def self.run(...) = new(...).run
+
+  # For who asks by a press or a command: a look less than a minute old answers, and the feed is asked nothing. One that did not reach
+  # the feed is no answer: he is told to look at his connection and try again. Says whether it was that one; what it found, or why it
+  # could not read it, is in the state.
+  def self.run_unless_fresh
+    return true if Update.state.answered_at&.then { (FRESH.ago..Time.current).cover?(it) }
+
+    run
+    false
+  end
 
   # Answers the state's `available` (nil when the installed version is the newest), after writing the state. A feed that
   # cannot be read is a state of its own, with the key of why, and the last good answer stays.
@@ -20,7 +33,7 @@ class Update::Check
     news = found ? changelog_of(release, found) : []
     state.write(base.merge("checked_at" => Time.current.utc.iso8601, "error" => nil, "available" => found, "news" => news.presence || base["news"]))
     found
-  rescue Outbound::Refused, Outbound::TooManyRedirects, Outbound::TooLarge, SocketError, SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, JSON::ParserError, Net::ProtocolError => error
+  rescue Outbound::Refused, Outbound::TooManyRedirects, Outbound::TooLarge, SocketError, SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, JSON::ParserError, Net::ProtocolError, Net::HTTPBadResponse => error
     Rails.logger.info("update check failed: #{error.class}")
     state.write(base.merge("attempted_at" => Time.current.utc.iso8601, "error" => error_key(error)))
     nil
@@ -35,6 +48,8 @@ class Update::Check
       return nil unless Update.platform
 
       releases = JSON.parse(fetch(Update::Source.url, headers: FEED_HEADERS, limit: MAX_FEED_BYTES))
+      raise Net::HTTPBadResponse, "no list from the release feed" unless releases.is_a?(Array)
+
       releases.filter_map { release_from(it) if it.is_a?(Hash) }.select { Update.newer?(it.version) }.max_by { Gem::Version.new(it.version) }
     end
 

@@ -57,7 +57,7 @@ class Health::Report
   def fix(check)
     finding = self[check]
     repair = finding&.repair or raise Brain::Error::Validation.new(I18n.t("health.fixes.nothing", check: finding&.title || check), field: "check")
-    raise Brain::Error::ForbiddenPresence, I18n.t("health.fixes.in_person", check: finding.title) unless repair.safe? || Current.voice == "owner"
+    Health::Fix.refuse_unless_his(check) unless repair.safe?
 
     event = repair.run(Health::Checks.machine)
     [ self.class.run, event ]

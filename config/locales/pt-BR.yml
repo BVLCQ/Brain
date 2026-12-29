@@ -4279,7 +4279,7 @@ pt-BR:
         extension_on: "Liga uma extensão, com as que ela precisa, como o botão dela em Extensões. Não consente a nenhuma porta: uma que o dono nunca abriu fica fechada, e a resposta diz qual. É recusado, até com as palavras dele, quando ligar mostra algo só para ele: uma skill que não é do Brain, a leitura do que ele escreveu, uma conexão com endereços de fora, uma rotina de um pacote, uma dúvida da checagem, um pacote fora do catálogo que ele nunca ligou, ou outra extensão que sairia. Um agente sozinho não liga a que o dono desligou nem reabre uma porta dele. Uma nativa só ele liga, na tela."
         extension_off: "Desliga uma extensão, com as que dependem dela. Nada é apagado: os registros, as escolhas e o consentimento das portas ficam para quando ela voltar. Qualquer presença pode desligar. Uma nativa se desliga por settings.native_off."
         native_off: "Desliga uma extensão nativa: as telas e os comandos dela saem na hora, e os dados ficam. O código sai da memória quando o Brain reinicia, o que espera terminar o que estiver rodando. Qualquer presença pode desligar; ligar de novo é só do dono, na tela."
-        update_check: "Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada. Atualizar é só do dono, em Configurações › Atualização e Novidades."
+        update_check: "Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada, e responde com a última procura se ela foi há menos de um minuto. Atualizar é só do dono, em Configurações › Atualização e Novidades."
         rule_withdraw: "Tira de um agente uma permissão que o dono deu com liberar sempre (rule, como settings.show a mostra); qualquer presença pode tirar. Uma execução que já começou termina com o que tinha."
         show: "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, agentes e o que está liberado para cada um, preferências e teclas de número. Uma chave só aparece como definida ou ausente."
         profile_update: "Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose)."
@@ -5987,6 +5987,7 @@ pt-BR:
       notices:
         found: "A versão %{version} está disponível."
         current: "Você já está na versão mais nova (%{version})."
+        fresh: "A última procura foi há menos de um minuto, e deu isto: %{words}"
         offline: "Não consegui falar com o lugar das versões agora. Confira a conexão e tente de novo."
         refused: "A configuração de privacidade não deixa o Brain consultar esse endereço de versões."
         unreadable: "O lugar das versões respondeu algo que o Brain não entendeu. Tente de novo mais tarde."
@@ -6163,8 +6164,8 @@ pt-BR:
             other: "%{count} itens saíram da Revisão e voltam quando você ligar de novo o que foi desligado."
           memory: "o que mudou da memória enquanto ela estava desligada vai agora para o servidor, num job em Memória"
           already_on: "%{title} já estava ligada"
-          doors_wait:
           stale: "Esta página era de antes de uma atualização do Brain. Nada foi ligado: confira de novo aqui e confirme."
+          doors_wait:
             one: "%{doors} fica fechada até o dono consentir, em Configurações › Portas"
             other: "%{doors} ficam fechadas até o dono consentir, em Configurações › Portas"
           reads_wait:
@@ -6246,8 +6247,8 @@ pt-BR:
         turned_on: "Modo desenvolvedor ligado. As garantias ficam suspensas para as extensões nativas que você ligar."
       destroy:
         turned_off: "Modo desenvolvedor desligado. As garantias voltaram e as extensões nativas foram desligadas."
-    native_extensions:
         turned_off_waits: "Modo desenvolvedor desligado: as telas e os comandos das extensões nativas já saíram. O código delas ainda está na memória, e as garantias só voltam quando terminar o que está rodando agora e o Brain reiniciar."
+    native_extensions:
       create:
         turned_on: "%{title} passou na checagem e foi ligada. O Brain reinicia para carregá-la."
       destroy:

@@ -5995,7 +5995,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/configuracoes/atualizacao/checagem",
-      "summary": "Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada. Atualizar é só do dono, em Configurações › Atualização e Novidades.",
+      "summary": "Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada, e responde com a última procura se ela foi há menos de um minuto. Atualizar é só do dono, em Configurações › Atualização e Novidades.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",

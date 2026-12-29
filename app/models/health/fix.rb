@@ -31,6 +31,11 @@ class Health::Fix
       action.to_s.match(/\Ahealth_(\w+)_repaired\z/) { registry[it[1]]&.act }
     end
 
+    # A fix that is not safe is his own press, and so is its undo.
+    def refuse_unless_his(check)
+      raise Brain::Error::ForbiddenPresence, I18n.t("health.fixes.in_person", check: I18n.t(check, scope: "health.labels")) unless Current.voice == "owner"
+    end
+
     # Records an event of the health area, an owner act unless the fix says otherwise: a fix's, or its undo's, which points back at the fix
     # (Current.undoing). The undo records first, so a refusal leaves the files as they are.
     def track(action, particulars: {}, kind: "owner_act")
@@ -141,7 +146,7 @@ end
 
 # Not safe: it sets aside a copy of the owner's databases, which only he decides.
 Health::Fix.define :storage, safe: false,
-    undo: ->(event, machine: Health::Checks.machine, **) { track("health_storage_undone", particulars: event.particulars).then { machine.storage_location.restore!(event.particulars["moves"]) } } do |machine|
+    undo: ->(event, machine: Health::Checks.machine, **) { refuse_unless_his("storage"); track("health_storage_undone", particulars: event.particulars).then { machine.storage_location.restore!(event.particulars["moves"]) } } do |machine|
   moves = machine.storage_location.set_aside!(Time.current.utc.strftime("%Y%m%d-%H%M%S"))
   { "moves" => moves } if moves.any?
 end

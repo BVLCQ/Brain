@@ -1092,7 +1092,7 @@ Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro).
 
 ### `brain_settings.update_check`
 
-Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada. Atualizar é só do dono, em Configurações › Atualização e Novidades.
+Procura agora uma versão nova do Brain e diz qual é, se houver. Só olha: não baixa nem instala nada, e responde com a última procura se ela foi há menos de um minuto. Atualizar é só do dono, em Configurações › Atualização e Novidades.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
