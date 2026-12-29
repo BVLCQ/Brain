@@ -104,6 +104,8 @@ module CommandControls
     "opportunity_drive.later" => "/portfolio/pastas", "opportunity_drive.bring_back" => "/portfolio/pastas",
     # Its new name after the title changed, and the one of before (P6-06i).
     "opportunity_drive.rename" => "/portfolio/pastas", "opportunity_drive.rename_back" => "/portfolio/pastas", "opportunity_drive.rename_over" => "/portfolio/pastas",
+    # A line of its Resumo that is his (P6-06j): left as it is, and asked about again.
+    "opportunity_drive.leave_line" => "/portfolio/pastas", "opportunity_drive.bring_line_back" => "/portfolio/pastas",
     # Relatórios' (P7-02): Gerar on the page, and the comment's form at the command's own address.
     "reports.generate" => "/relatorios", "reports.comment" => "/reports/comment?code=REL-0001",
     # The doc links' (P3-11c): the Core command's forms over the processes' record page; the Desligar needs the link

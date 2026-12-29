@@ -1,6 +1,6 @@
 # 0034 — The readings of the opportunities' one-pagers
 
-**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c, P6-06d and P6-06e). The owner may
+**Status:** accepted (interpretation of J-05, D-08, P-04, P-13, spec/06 §7 and the owner's pick B of `drive-pastas`, P6-06c, P6-06d, P6-06e and P6-06j). The owner may
 overrule any item; each names its fallback. None of them rests on the one yes that stays (Q-123): each document has his yes to exactly that text.
 
 ## Context
@@ -55,7 +55,7 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    the text of before, to be copied. When a writing went in by half, or nobody could check it, the outcome names the lines that are as he approved, those that are as before, those that are his, and those nobody could read. An opportunity that ended may still have it, since its last stage is what the document lacks.
    - *Fallback:* Q-125's option B, a yes that stays.
 11. **When the two disagree, he settles it, and Brain overwrites neither.** The page names each line that is his, why, what Brain has for it, and what he can do. It asks which one counts only of the problem and the suggestion, which Brain has as he wrote them: if Brain's does, he puts that text in the document; if the document's does, he corrects the opportunity.
-   The title and the other lines Brain builds from the opportunity's fields, so it cannot always come to say his: he corrects the field, or leaves the line, which stays listed (an answer that takes it off the list is P6-06j's). A line whose mark is gone is never Brain's again: he keeps it by hand,
+   The title and the other lines Brain builds from the opportunity's fields, so it cannot always come to say his: he corrects the field, or leaves the line as it is (item 15). A line whose mark is gone is never Brain's again: he keeps it by hand,
    or puts the document in the trash and has another made.
    Once a look finds that the two agree, the line is Brain's again, unless its mark is gone: a line somebody erased whole loses the range, and stays his. Brain keeps no text of his, so it cannot show him what a "Brain's counts" button would erase, and there is none.
    An edit in a line that did not change in Brain is seen at the next look he asks for (Conferir o Resumo), and not before.
@@ -71,6 +71,11 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    Drive says is no reading. When the agent wrote another text he is told, and Desfazer takes that file out. A file that turns up after one was asked for, and that no answer says the agent created, is not said to have been there before: he is told that nobody confirmed who made it, and whether its text is the one he approved, and Brain does not trash it. Desfazer takes only a file Brain made, with the name and the text it was left with; `Fontes` stays, and so does the original.
    What is known is of that folder: when the opportunity has another, its documents may be copied there, and the copies in the one of before are left as they are.
    - *Fallback:* `Fontes` made with the folder.
+15. **He may leave a line that is his as it is, and Brain asks no more about it** (Deixar como está, P6-06j). It takes the line off the card's list, whatever the reason it is his, and it is his word alone: nothing goes to Drive, no run starts, and it is no yes to one.
+   What is kept is the digest of what he was asked: the Doc, the line, the text Brain had for it, why it was his, and the look that first found it his. When Brain's text or the reason is another, he is asked again; when both are again the ones he answered, his answer holds, if it is his last on that line.
+   A line that was Brain's again in between, or that is in another Doc, is a new question. The press names the digest of what the page showed, so a page left open while the line changed is refused, in words, and leaves nothing. Desfazer and Voltar a perguntar are the same act.
+   What he changes in the document in a line he left is not a new question: Brain keeps no text of his, so it cannot tell. The lines that are his stay out of Revisão: one is found only by a look he asked for, whose outcome names it on the same card.
+   - *Fallback:* a change in Brain ends his answer for good, also when the text comes back.
 
 ## Consequences
 

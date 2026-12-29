@@ -441,7 +441,7 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
 Drive (`/portfolio/pastas`), and one subfolder for each opportunity he chooses, made and put in the trash each with his yes to exactly that
 (`opportunity_drive.make`, `opportunity_drive.remove`). A folder in the root whose name begins with the code is the opportunity's, whoever made it: Brain
 uses it, makes no other, and outside a closing (below) never puts it in the trash. The undo takes only the folder Brain made, as it left it and empty. What is not
-built yet is parts g, h and j.
+built yet is parts g and h.
 
 **The one-pager** (P6-06c, [ADR-0034](../adr/0034-the-readings-of-the-one-pagers.md)): `opportunity_drive.page_make` makes it in a folder that is there, each with his yes to its whole text, and `opportunity_drive.page_remove`
 puts in the trash the one Brain made, as it left it.
@@ -456,8 +456,10 @@ puts in the trash the one Brain made, as it left it.
 - **The Resumo in step** (P6-06d, ADR-0034 items 9 to 11). `opportunity_drive.page_sync` (Atualizar o Resumo) puts what Brain has now in the lines that changed, the title included, each time with his yes to those lines, before and after. It is offered for
   the one Brain created and wrote, and writes only inside the ranges it named that the look finds as it left them (`replaceNamedRangeContent`, by the revision just read). A line somebody edited, moved, unmarked or commented on is his: nothing is written, and the outcome names it and says why. One that reads what Brain has now already is left alone, and the others go.
   All the lines he approved go, or none. When none changed it is Conferir o Resumo, which only looks. After half a writing, or one nobody could check, the outcome says of each line what became of it. This has no Desfazer, and the gate says so. Nothing of it happens by itself (Q-125).
-- **When the two disagree**, the page names each line that is his, why, and what Brain has for it, and what he can do. Of the problem and the suggestion it asks which counts: he puts Brain's text in the document, or corrects the opportunity. The lines Brain builds from the fields he corrects there, or leaves as they are. Once a look finds that the two agree, the line is kept in step again,
+- **When the two disagree**, the page names each line that is his, why, and what Brain has for it, and what he can do. Of the problem and the suggestion it asks which counts: he puts Brain's text in the document, or corrects the opportunity. The lines Brain builds from the fields he corrects there. Once a look finds that the two agree, the line is kept in step again,
   unless its mark is gone: that one he keeps by hand. Brain overwrites neither.
+- **"Deixar como está"** (P6-06j, ADR-0034 item 15; `opportunity_drive.leave_line`, and `opportunity_drive.bring_line_back`, Voltar a perguntar) takes a line that is his off that list, into the ones he left, until its text in Brain, or why it is his, is another. It is his, in person or by his words through an agent,
+  which names the line's `digest` from `opportunity_drive.show`; a page that shows what the line no longer is, is refused. Nothing goes to Drive, the line is still never written, and the others are kept in step as before. The undo of either is the other.
 - **An agent that relays him** sends the text and his words; with no digest, or another's, the refusal brings the whole text that would go (`shows`) and its `digest`, to show him.
 - **Its sources.** Once it is seen there, the root and the one-pager are listed on Fontes, which the gate says. One he turned off or took off stays so. Desfazer leaves the one-pager on Fontes, which its gate says.
 

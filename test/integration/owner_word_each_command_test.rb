@@ -94,6 +94,7 @@ class OwnerWordEachCommandTest < ActionDispatch::IntegrationTest
     "door_setting_folder_done_asked" => "the same, to the mark in its name", "door_setting_folder_reopen_asked" => "the same",
     "door_setting_folder_rename_asked" => "the same, to its new name", "door_setting_folder_rename_back_asked" => "the same, to the one of before",
     **%w[ door_setting_closing_put_aside door_setting_closing_brought_back ].index_with("an owner act either way, so no agent alone puts one aside or brings it back: OpportunityClosingsTest"),
+    **%w[ door_setting_line_left door_setting_line_brought_back ].index_with("an owner act either way, so no agent alone leaves a line or asks about it again: OpportunityLeftLinesTest"),
     "door_setting_folders_let" => "his yes that stays, given by him in person; taking it back is an owner act, as withdrawing any yes: OpportunityFoldersRoundTest",
     "door_setting_folders_ended" => "Brain's own record that what that yes was to changed: it stands no more either way",
     "door_setting_folder_made" => "Brain's own record of a folder a round made, and no word of his",

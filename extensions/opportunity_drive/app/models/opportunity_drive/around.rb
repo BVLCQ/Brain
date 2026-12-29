@@ -12,6 +12,8 @@ module OpportunityDrive
     def process(code) = code && (@processes ||= Brain::Extensions.find_records(all("process_code")))[Brain::Extensions.code(code)]
     def links(code) = (@links ||= Brain::Extensions::Docs.of_each(all("code"))).fetch(code, [])
     def syncing(code) = (@syncing ||= Brain::Extensions::OnePagers.syncing(@one_pagers.filter_map(&:to_sync)))[code]
+    # The lines of the Resumos he left as they are, each with the digest of what he was asked.
+    def left = @left ||= Brain::Extensions::OnePagers.left(Entry::DOOR)
     # The originals of an opportunity are the ones linked to it and its evidence: only of those whose folder is there.
     def shelf(folder)
       @shelves ||= Brain::Extensions::DriveCopies.of_each(Entry::DOOR, @with_folder.to_h { [ it.folder.id, links(it.code).map(&:ref) + it.opportunity["evidence"].to_a ] })

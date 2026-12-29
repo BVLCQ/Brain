@@ -7,7 +7,8 @@ class Doors::OnePager::Standing
 
   # What Brain wrote in a Doc: the payload it came from, the text it left in each line of the Resumo, by its key, the ones it was sent to put there since
   # and no look read, and the lines that are his now, with why (Doors::OnePager::APART).
-  Written = Struct.new(:content, :lines, :sent, :apart, keyword_init: true) do
+  # `since` has, of each line that is his, the look that first found it so.
+  Written = Struct.new(:content, :lines, :sent, :apart, :since, keyword_init: true) do
     def text
       title, head, body, detail = content.values_at(*Doors::OnePager::CONTENT)
       head, body = [ head, body ].map { |table| table.map { |key, label, _| [ key, label, lines[key] ] } }
@@ -15,14 +16,15 @@ class Doors::OnePager::Standing
     end
 
     # A line whose text is one of Brain's is Brain's again, whoever wrote it there. What nobody could read stays as it was known.
-    def read((key, _label, left, now), found)
+    def read((key, _label, left, now), found, look)
       return if found == Doors::OnePager::UNREAD
 
       sent.delete(key)
       if found.is_a?(Integer)
         lines[key] = [ *left, now ][found]
-        apart.delete(key)
+        [ apart, since ].each { it.delete(key) }
       else
+        since[key] ||= look
         apart[key] = found
       end
     end
@@ -70,6 +72,8 @@ class Doors::OnePager::Standing
   def lines = there? && mine? && texted?(id) && @written[id] ? @written[id].lines.to_h { |key, text| [ key, [ text, @written[id].sent[key] ].compact.uniq ] } : {}
   # The lines of it that are his now, and why.
   def apart = lines.any? ? @written[id].apart : {}
+  # What identifies what he is asked of one of them, with the text Brain has for it now: another text, another reason, another Doc, or a line that was Brain's again in between, is another question.
+  def question(key, now) = @written[id].then { Approval.digest([ id, key, it.since[key], it.apart[key], now ]) }
   # Whether Brain was sent to change the Resumo and no look says since if it did.
   def in_doubt? = lines.values.any?(&:many?)
   # Whether a look ever saw a text in this Doc: one that is empty since then was emptied by somebody, and is his.
@@ -98,7 +102,7 @@ class Doors::OnePager::Standing
 
       @state, @id, @same, @asked = place.state, place.id, place.same, nil
       @known_at = @seen_at unless place.state == "none"
-      run.attempt.report["docs"].each { |doc| doc["rows"]&.each { |key, found| @written[doc["id"]]&.read(payload["rows"].assoc(key), found) } }
+      run.attempt.report["docs"].each { |doc| doc["rows"]&.each { |key, found| @written[doc["id"]]&.read(payload["rows"].assoc(key), found, run.attempt.id) } }
     end
 
     def settle(doc)
@@ -130,6 +134,6 @@ class Doors::OnePager::Standing
       return unless @created.include?(doc)
 
       lines = (payload["head"] + payload["body"]).to_h { |key, _, text| [ key, text ] }
-      @written[doc] = Written.new(content: payload.slice(*Doors::OnePager::CONTENT), lines: { Doors::OnePager::TITLE => payload["title"], **lines }, sent: {}, apart: {})
+      @written[doc] = Written.new(content: payload.slice(*Doors::OnePager::CONTENT), lines: { Doors::OnePager::TITLE => payload["title"], **lines }, sent: {}, apart: {}, since: {})
     end
 end

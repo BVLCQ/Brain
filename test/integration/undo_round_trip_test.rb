@@ -263,7 +263,7 @@ class UndoRoundTripTest < ActionDispatch::IntegrationTest
       result, queued = nil, enqueued_jobs.size
       Event.transaction(requires_new: true, joinable: false) { result = yield; raise ActiveRecord::Rollback }
       enqueued_jobs.slice!(queued..) # a job of a run that was taken back finds none
-      @folders_on_drive = @closings_on_drive = @renames_on_drive = @a_drive_apart = @sends_to_the_calendar = nil # what an example put there was taken back with the rest
+      @folders_on_drive = @closings_on_drive = @renames_on_drive = @lines_on_drive = @a_drive_apart = @sends_to_the_calendar = nil # what an example put there was taken back with the rest
       result
     end
 

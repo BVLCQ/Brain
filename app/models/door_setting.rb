@@ -42,6 +42,10 @@ class DoorSetting < ApplicationRecord
   acts :page_asked, :page_sync_asked, :page_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the one-pager's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
+  # A line of its Resumo that is his, and that he leaves as it is (Deixar como está), so that Brain asks no more about it; and asked about again (Voltar a perguntar).
+  acts :line_left, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { bring_line_back(*event.particulars.values_at("code", "line"), prov:, source:) }
+  acts :line_brought_back, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { leave_line(*event.particulars.values_at("code", "line", "question"), prov:, source:) }
+
   # His yes to the copy of a record's document in its folder's Fontes (Doors::Copy::Sending).
   acts :copy_asked, :copy_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the copy's own Desfazer, on the extension's page",
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
@@ -308,6 +312,27 @@ class DoorSetting < ApplicationRecord
   def closings_aside
     events.where(action: %w[ door_setting_closing_put_aside door_setting_closing_brought_back ]).order(:id).index_by { it.particulars["code"] }
       .select { |_, event| event.action == "door_setting_closing_put_aside" }
+  end
+
+  # `line` is the key of a line of the Resumo, and `question` the digest of what the page asked about it (Doors::OnePager::Standing#question): another one is asked.
+  # Left once, and brought back once, however many tabs say it: what the request read before the transaction is no answer.
+  def leave_line(code, line, question, prov: nil, source: nil)
+    transaction do
+      track_event :line_left, prov:, source:, particulars: { door:, code:, line:, question: } unless self.class.uncached { lines_left }[[ code, line ]] == question
+    end
+  end
+
+  def bring_line_back(code, line, prov: nil, source: nil)
+    transaction do
+      question = self.class.uncached { lines_left }[[ code, line ]]
+      track_event :line_brought_back, prov:, source:, particulars: { door:, code:, line:, question: } if question
+    end
+  end
+
+  # What he left as it is: the question of each, by the record's code and the line. Only his last word on a line counts.
+  def lines_left
+    events.where(action: %w[ door_setting_line_left door_setting_line_brought_back ]).order(:id).index_by { it.particulars.values_at("code", "line") }
+      .select { |_, event| event.action == "door_setting_line_left" }.transform_values { it.particulars["question"] }
   end
 
   # The same, to its one-pager, made in the record's folder, its Resumo kept in step, or put in the trash (Doors::OnePager::Sending).

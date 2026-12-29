@@ -36,6 +36,22 @@ module DriveFolders
     end
 
     def run_the_send = Run.where(kind: %w[ folder_send page_send ]).last.execute_now
+
+    # The one-pager of OPP-0091 with every line of its body edited by somebody, and its title out of place.
+    def lines_of_his
+      open_the_drive
+      send_folder "OPP-0091"
+      send_page "page_make", "detail" => "Um caderno de encomendas no balcão."
+      body = docs.values.sole["body"]
+      %w[ problema sugestao ganho prioridade ].each { body.type_in("brain:#{it}", "MEU ") }
+      body.displace "brain:titulo"
+      send_page "page_sync"
+    end
+
+    def send_page(act, **body)
+      acting_as(:owner) { Current.set(via: "ui") { ExtensionCommand.served.find { it.name == "opportunity_drive.#{act}" }.call("code" => "OPP-0091", **body) } }
+      run_the_send
+    end
 end
 
 class OpportunityDriveTest < ApplicationSystemTestCase
@@ -159,6 +175,20 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     assert_equal "OPP-0091: Pães de Páscoa", folders.values.sole["name"]
   end
 
+  test "leaves a line that is his as it is by its button, from the keyboard, and asks about it again by another" do
+    lines_of_his
+    visit "/portfolio/pastas/OPP-0091"
+    find_button("Deixar como está a linha Problema do Resumo de OPP-0091").send_keys :enter
+    assert_selector "[data-one-pager-left] li", text: "Problema"
+    assert_no_selector "[data-one-pager-apart] li", text: "Problema:"
+    assert_selector "[data-one-pager-apart] li", text: "Sugestão:"
+    each_theme { assert_selector "[data-one-pager-left] li", text: "Problema" }
+
+    click_button "Voltar a perguntar da linha Problema do Resumo de OPP-0091"
+    assert_selector "[data-one-pager-apart] li", text: "Problema:"
+    assert_no_selector "[data-one-pager-left]"
+  end
+
   test "says what nobody knows, and passes axe with every state on the page" do
     open_the_drive
     every_state
@@ -251,6 +281,23 @@ class OpportunityDriveMobileTest < MobileSystemTestCase
     click_button "Ver o que vai"
     assert_selector "dialog#gate-dialog[open] [data-gate-payload]", text: "Uma linha do Detalhamento."
     at_phone_widths { |width| with_wide_letters { assert_inside width } }
+    assert_no_axe_violations
+  end
+
+  test "keeps the lines that are his, and the ones he left, inside the screen, at 390 and at 360 px, with the widest letters" do
+    Opportunities::Opportunity.find_by!(code: "OPP-0091").update_columns(problem: "Encomendas #{"antecipadas" * 9} que se perdem")
+    lines_of_his
+    visit "/portfolio/pastas/OPP-0091"
+    click_button "Deixar como está a linha Sugestão do Resumo de OPP-0091"
+    assert_selector "[data-one-pager-left] li", text: "Sugestão"
+    assert_selector "[data-one-pager-apart] li", text: "Problema:"
+    assert_controls_in_reach "main"
+    at_phone_widths do |width|
+      with_wide_letters do
+        assert_inside width
+        assert_operator page.evaluate_script("Math.max(...[ ...document.querySelectorAll('[data-one-pager] li, [data-one-pager] li button') ].map((it) => it.getBoundingClientRect().right)) - innerWidth"), :<=, 0
+      end
+    end
     assert_no_axe_violations
   end
 

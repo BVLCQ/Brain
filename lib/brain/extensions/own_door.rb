@@ -73,6 +73,14 @@ module Brain
           setting
         end
 
+        # What he says about the door that sends nothing by it, for the extension's own command: the block gets the setting, and the provenance of whoever called it.
+        def as_told(door)
+          setting, caller = setting_of(door), ::Brain::Extensions.command_caller
+          raise Refused.new(:door_unshown, field: "command", extension: setting.extension, command: ::Current.command.to_s) unless caller
+
+          as_the_caller(caller) { yield setting, provenance_of(caller) }
+        end
+
         def as_the_caller(caller, &)
           ::Current.set(actor_kind: nil, actor_name: caller.fetch(:actor_name), quote: caller.fetch(:quote), caller_voice: nil, command: nil, &)
         end

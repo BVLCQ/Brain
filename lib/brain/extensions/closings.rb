@@ -73,13 +73,6 @@ module Brain
           end
 
           def out(trashed) = Out.new(until: (trashed.at + KEPT).in_time_zone(::Current.time.time_zone).to_date, confirmed: trashed.confirmed, gone: trashed.gone, url: TRASH)
-
-          def as_told(door)
-            setting, caller = setting_of(door), ::Brain::Extensions.command_caller
-            raise Refused.new(:door_unshown, field: "command", extension: setting.extension, command: ::Current.command.to_s) unless caller
-
-            as_the_caller(caller) { yield setting, provenance_of(caller) }
-          end
       end
     end
   end

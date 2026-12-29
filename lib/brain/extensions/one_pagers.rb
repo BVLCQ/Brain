@@ -13,7 +13,8 @@ module Brain
         def there? = state == "there"
       end
 
-      # Why a line is his: the reason (`edited`, `misplaced`, `unmarked` or `remarked`), and the same in words.
+      # Why a line is his: the reason (`edited`, `misplaced`, `unmarked` or `remarked`), and the same in words. He may leave it as it is, and Brain asks no more about it while
+      # its text in Brain, and why it is his, are the same (`question`, `left`).
       Why = Data.define(:reason, :words)
 
       ADDRESS = "https://docs.google.com/document/d/%s/edit"
@@ -66,6 +67,13 @@ module Brain
               apart: known.apart.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), known:)
           end
         end
+
+        # What identifies a line that is his, with the text Brain has for it now; the ones he left as they are, `{ [code, line] => question }`; and his word to leave one, or to be
+        # asked about it again: for the extension's own command, in the voice of whoever called it. Nothing goes to Drive.
+        def question(page, line, now) = page.known.question(line, now)
+        def left(door) = setting_of(door).lines_left
+        def leave!(door, code:, line:, question:) = as_told(door) { |setting, told| setting.leave_line(code, line, question, **told) }
+        def bring_back!(door, code:, line:) = as_told(door) { |setting, told| setting.bring_line_back(code, line, **told) }
 
         # The last send of each record's one-pager, by the record's code.
         def last(door)

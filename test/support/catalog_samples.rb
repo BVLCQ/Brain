@@ -95,6 +95,7 @@ module CatalogSamples
     "opportunity_drive.copy_make" => -> { folders_on_drive }, "opportunity_drive.copy_remove" => -> { folders_on_drive },
     "opportunity_drive.close" => -> { closings_on_drive }, "opportunity_drive.reopen" => -> { closings_on_drive }, "opportunity_drive.later" => -> { closings_on_drive }, "opportunity_drive.bring_back" => -> { closings_on_drive },
     "opportunity_drive.rename" => -> { renames_on_drive }, "opportunity_drive.rename_back" => -> { renames_on_drive }, "opportunity_drive.rename_over" => -> { renames_on_drive },
+    "opportunity_drive.leave_line" => -> { lines_on_drive }, "opportunity_drive.bring_line_back" => -> { lines_on_drive },
     "opportunity_drive.sync" => -> { folders_on_drive }, "opportunity_drive.sync_stop" => -> { folders_on_drive && let_the_rounds },
     "opportunity_drive.show" => -> { folders_on_drive }, "opportunity_drive.root" => -> { extensions(:opportunity_drive).turn_on unless Brain::Extensions.on?("opportunity_drive") },
     # The report the examples name (P7-02): one Brain made, of the whole.
@@ -135,7 +136,8 @@ module CatalogSamples
     "opportunity_drive.close" => -> { closings_on_drive[:close] }, "opportunity_drive.reopen" => -> { closings_on_drive[:reopen] },
     "opportunity_drive.later" => -> { closings_on_drive[:later] }, "opportunity_drive.bring_back" => -> { closings_on_drive[:bring_back] },
     "opportunity_drive.rename" => -> { renames_on_drive[:rename] }, "opportunity_drive.rename_back" => -> { renames_on_drive[:rename_back] },
-    "opportunity_drive.rename_over" => -> { renames_on_drive[:rename_over] }
+    "opportunity_drive.rename_over" => -> { renames_on_drive[:rename_over] },
+    "opportunity_drive.leave_line" => -> { lines_on_drive[:leave_line] }, "opportunity_drive.bring_line_back" => -> { lines_on_drive[:bring_line_back] }
   }.freeze
 
   # The official extensions with commands to serve, from the registry: a new one is asked the day it is there. The tests' own stay out.
@@ -279,6 +281,24 @@ module CatalogSamples
 
         { rename: [ waits, :to_rename ], rename_back: [ renamed, :to_rename_back ], rename_over: [ his, :to_rename_over ] }
           .transform_values { |body, plan| { **body, digest: OpportunityDrive::Entry.find!(body[:code]).public_send(plan).digest } }
+      end
+    end
+
+    # A one-pager with two lines somebody edited (P6-06j): one he is asked about, and one he left as it is.
+    def lines_on_drive
+      @lines_on_drive ||= acting_as(:owner) do
+        drain_sends
+        a_drive_apart
+        code = Opportunities::Opportunity.add(title: "Broa de milho", area: "atendimento", problem: "acaba cedo", suggestion: "assar duas vezes").code
+        sent_to_the_drive("make", { code: })
+        sent_to_the_drive("page_make", { code:, detail: "Uma fornada a mais." })
+        doc = a_drive_apart.docs.values.find { it["name"].include?(code) }["body"]
+        %w[ problema sugestao ].each { doc.type_in("brain:#{it}", "MEU ") }
+        sent_to_the_drive("page_sync", { code: })
+        asked, left = OpportunityDrive::Entry.find!(code).one_pager.asked.map { { code:, line: it.row, digest: it.digest } }
+        sent_to_the_drive("leave_line", left, runs: false)
+
+        { leave_line: asked, bring_line_back: left.except(:digest) }
       end
     end
 

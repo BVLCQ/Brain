@@ -1,0 +1,27 @@
+{
+  "name": "P6-06j-mobile",
+  "description": "Pastas no Drive, one opportunity whose one-pager has three lines that are his: Deixar como está on each, two of them left, and Voltar a perguntar. Phone.",
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before each capture: bin/rails runner '%w[ harness_machine drive doc_body one_pagers ].each { require \"./test/support/fake_#{it}\" }; Class.new { include FakeOnePagers; def initialize = @harness_machine = Harness.machine = FakeHarnessMachine.new; def acting_as(_) = Current.set(presence: \"owner\", via: \"ui\") { yield }; def connect_agent = Harness.of(\"claude-code\").update!(mcp_registered: true); def ask(act, **more) = acting_as(:owner) { ExtensionCommand.served.find { it.name == \"opportunity_drive.#{act}\" }.call({ \"code\" => \"OPP-0003\", **more.stringify_keys }); Run.order(:id).last.execute_now }; def fill = (open_the_drive; ask(\"make\"); ask(\"page_make\", detail: \"## Proposta\\nConferir o caixa com o extrato, todo dia.\"); body = docs.values.sole[\"body\"]; %w[ problema prioridade ].each { body.type_in(\"brain:#{it}\", \"bem \") }; body.unname(\"brain:area\"); acting_as(:owner) { Opportunities::Opportunity.find_by!(code: \"OPP-0003\").update_columns(problem: \"o caixa e o extrato só batem no fim do mês\") }; ask(\"page_sync\"); @harness_machine.remove) }.new.fill'. Start the server after that: demo:reset replaces the database file under a running one. The demo has the extension off. The seed turns it on and makes one opportunity's folder and its one-pager, edits two lines of its Resumo on the fake Drive and takes the mark off a third, and has the Resumo looked at, which finds them and writes nothing, with the tests' fake agent on the tests' fake Drive, in a home folder of its own that it removes; no agent runs and nothing is sent. The capture leaves two lines as they are and brings one back: nothing of it goes to Drive.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/portfolio/pastas/OPP-0003"},
+    {"wait_for": "[data-one-pager-apart] [data-command=drive-line-leave]"},
+    {"expect_text": "o texto mudou no documento"},
+    {"expect_text": "Deixar como está"},
+    {"screenshot": "P6-06j-pergunta-mobile"},
+    {"click": "[data-one-pager-apart] li:has-text('Problema') [data-command=drive-line-leave]"},
+    {"wait_for": "[data-one-pager-left] li:has-text('Problema')"},
+    {"expect_text": "A linha fica como você a deixou."},
+    {"screenshot": "P6-06j-deixada-mobile"},
+    {"goto": "/portfolio/pastas/OPP-0003"},
+    {"click": "[data-one-pager-apart] li:has-text('Área') [data-command=drive-line-leave]"},
+    {"wait_for": "[data-one-pager-left] li:has-text('Área')"},
+    {"click": "[data-one-pager-left] li:has-text('Problema') [data-command=drive-line-back]"},
+    {"wait_for": "[data-one-pager-apart] li:has-text('Problema')"},
+    {"expect_text": "O Brain volta a perguntar desta linha."},
+    {"screenshot": "P6-06j-de-volta-mobile"}
+  ]
+}

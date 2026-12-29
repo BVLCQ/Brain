@@ -58,6 +58,8 @@ pt-BR:
     actions:
       door_setting_folder_rename_asked: "pediu para mudar o nome da pasta de %{code} no Drive"
       door_setting_folder_rename_back_asked: "pediu de volta o nome de antes da pasta de %{code} no Drive"
+      door_setting_line_left: "deixou como está uma linha do Resumo de %{code} no Drive"
+      door_setting_line_brought_back: "pediu para o Brain voltar a perguntar de uma linha do Resumo de %{code} no Drive"
   events:
     undo:
       elsewhere:

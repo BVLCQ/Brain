@@ -56,14 +56,20 @@ module OpportunityDrive
       { page:, code:, title:, head: summary.head, body: summary.body, look: linked.present? } if page.there? && mine && (linked.nil? || page.in_doubt)
     end
 
-    # The lines of the Resumo that are his now: each with its label, why, what Brain has for it, and what he can do.
-    Apart = Data.define(:row, :label, :why, :text, :way)
+    # The lines of the Resumo that are his now: each with its label, why, what Brain has for it, what he can do, the digest of all that, and whether he left it as it is, so that
+    # nothing more is asked of him about it.
+    Apart = Data.define(:row, :label, :why, :text, :way, :digest, :left)
     def apart
       page.apart.filter_map do |row, why|
         _, label, _, text = syncing&.payload.to_h["rows"]&.assoc(row)
-        Apart.new(row:, label:, why: why.words, text:, way: way(row, why.reason)) if label
+        next unless label
+
+        digest = Brain::Extensions::OnePagers.question(page, row, text)
+        Apart.new(row:, label:, why: why.words, text:, way: way(row, why.reason), digest:, left: @around.left[[ code, row ]] == digest)
       end
     end
+    def asked = apart.reject(&:left)
+    def left = apart.select(&:left)
 
     def making(detail)
       return unless offered?

@@ -49,7 +49,8 @@ Brain lhe passar um desses trabalhos:
   chame de novo com o `digest`. Se `why_not` disser que o documento não vai, diga o motivo a ele, e não tente por outro caminho.
 - Alguém mexeu no Resumo e o texto não bate com o Brain (`apart`, em `opportunity_drive.show`): diga ao dono, de cada linha, o que ele pode fazer, como está
   em `way`. Só pergunte qual vale quando `way` perguntar. Se vale o do documento, a correção é na oportunidade; se vale o do Brain, é ele quem
-  muda o documento. Você não escreve nessa linha.
+  muda o documento. Você não escreve nessa linha. Se ele disser que ela pode ficar como está, chame `opportunity_drive.leave_line` com o código, o `row` em
+  `line`, o `digest` da linha e as palavras dele; `opportunity_drive.bring_line_back` volta a perguntar. Uma que já tem `left` não espera resposta.
 - **Fechar a pasta** de uma oportunidade entregue ou descartada pede o sim do dono para aquela oportunidade, e nunca acontece numa rodada
   automática. Leia em `opportunity_drive.show` o `close`, mostre a ele cada linha de `does` e, com o ok dele, chame `opportunity_drive.close` com o
   código e o `digest`. A descartada pede dois: o primeiro só olha o que há dentro; o segundo é à lista do que vai para a lixeira. Leia a lista
