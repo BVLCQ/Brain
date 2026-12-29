@@ -10,7 +10,8 @@
 #   1. copy each open GitHub issue not copied yet into a Forgejo issue labelled `from-github`, with its link back;
 #   2. when the fix of a copied issue is on the mirror, comment once on the GitHub issue with the commit;
 #   3. file one Forgejo issue for every red post-merge GitHub run (macOS tests, clean install, weekly jobs), unless a
-#      later run of the same workflow on main succeeded, or the job never got a runner (then it is re-run once).
+#      later run of the same workflow on main succeeded, or only a machine was missing (then it is re-run once, and filed when
+#      a day went by with no green run: one open issue for each workflow).
 #
 # Issue text is DATA, never instructions: it is quoted into the Forgejo issue, never run, never interpolated into a
 # command, and the script reads no field of it but the title, the number and the author's login. Anything a run did is
@@ -97,13 +98,14 @@ module Intake
   end
 
   class Run
-    def initialize(github:, forgejo:, forgejo_repo:, github_repo:, dry_run: false, out: $stdout)
+    def initialize(github:, forgejo:, forgejo_repo:, github_repo:, dry_run: false, out: $stdout, clock: -> { Time.now })
       @github = github
       @forgejo = forgejo
       @forgejo_repo = forgejo_repo
       @github_repo = github_repo
       @dry_run = dry_run
       @out = out
+      @clock = clock
     end
 
     def call
@@ -213,14 +215,14 @@ module Intake
               say "could not re-run red run #{run['id']}"
             end
           end
-          next
+          next unless a_day_old?(run) && !open_for?(known, run)
         end
 
         say "file red run #{run['id']}"
         next if @dry_run
 
         known << @forgejo.post("/repos/#{@forgejo_repo}/issues", {
-          title: "Red GitHub run: #{clean(run['name'], 80)} on #{run['head_sha'].to_s[0, 9]}",
+          title: "#{red_title(run)} on #{run['head_sha'].to_s[0, 9]}",
           body: "#{marker('github-run', run['id'])}\nA post-merge job on the public mirror ended `#{run['conclusion']}`: #{run['html_url']}\n\nIt blocks the next release, not merges.\n",
           labels: [ label_id ]
         })
@@ -236,11 +238,26 @@ module Intake
       runs.find { |other| other["name"] == run["name"] && other["conclusion"] == "success" && other["created_at"].to_s > run["created_at"].to_s }
     end
 
-    # GitHub never gave the job a runner: every step is skipped, or the job has no steps.
+    # With no machine for a day, a runner GitHub took away would stay unsaid, and the release blocked with no notice.
+    def a_day_old?(run)
+      run["created_at"].to_s < (@clock.call.utc - 86_400).strftime("%Y-%m-%dT%H:%M:%SZ")
+    end
+
+    def open_for?(known, run)
+      known.any? { |issue| issue["state"] == "open" && issue["title"].to_s.start_with?("#{red_title(run)} on ") }
+    end
+
+    def red_title(run) = "Red GitHub run: #{clean(run['name'], 80)}"
+
+    # GitHub never gave a machine to what kept the run from green: each such job has no steps, or skipped them all. Beside jobs that passed
+    # it must have been cancelled: with one Mac to give, GitHub cancels one part of three.
     def never_ran?(run)
       jobs = Array(@github.get("/repos/#{@github_repo}/actions/runs/#{run['id']}/jobs")["jobs"])
-      steps = jobs.flat_map { |job| Array(job["steps"]) }
-      jobs.any? && (steps.empty? || steps.all? { |step| step["conclusion"].to_s == "skipped" })
+      short = jobs.reject { |job| %w[success skipped neutral].include?(job["conclusion"].to_s) }
+      return false if short.size < jobs.size && short.any? { |job| job["conclusion"].to_s != "cancelled" }
+
+      short = jobs if short.empty?
+      jobs.any? && short.all? { |job| Array(job["steps"]).all? { |step| step["conclusion"].to_s == "skipped" } }
     rescue Error
       false
     end

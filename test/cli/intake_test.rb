@@ -195,6 +195,42 @@ class IntakeTest < ActiveSupport::TestCase
     assert_requested create, times: 1
   end
 
+  test "files a run only for a job that ran, or failed, and not for one that only lacked a machine" do
+    passed = { "conclusion" => "success", "steps" => [ { "conclusion" => "success" } ] }
+    waited = { "conclusion" => "cancelled", "steps" => [] }
+    broken = { "conclusion" => "failure", "steps" => [ { "conclusion" => "failure" }, { "conclusion" => "skipped" } ] }
+    timed_out = { "conclusion" => "timed_out", "steps" => [ { "conclusion" => "success" }, { "conclusion" => "cancelled" } ] }
+    { 101 => [ passed, waited, passed ], 102 => [ passed, waited, broken ], 103 => [ passed, timed_out ], 104 => [ passed, waited.merge("conclusion" => "failure") ],
+      105 => [ passed, passed ], 106 => [] }.each do |id, jobs|
+      stub_request(:get, "https://api.github.com/repos/#{GITHUB_REPO}/actions/runs/#{id}/jobs").to_return(json({ "jobs" => jobs }))
+    end
+    stub_github_runs((101..106).map { run_json(it, "Workflow #{it}", "failure", "push") })
+    rerun = stub_request(:post, "https://api.github.com/repos/#{GITHUB_REPO}/actions/runs/101/rerun-failed-jobs").to_return(json({}))
+    stub_request(:post, "#{FORGEJO}/repos/#{REPO}/issues").to_return(json({ "number" => 9, "body" => "" }))
+
+    call_intake
+
+    assert_requested rerun, times: 1
+    assert_requested :post, "#{FORGEJO}/repos/#{REPO}/issues", times: 5
+    assert_not_requested(:post, "#{FORGEJO}/repos/#{REPO}/issues") { |request| JSON.parse(request.body)["body"].include?("github-run: 101 ") }
+  end
+
+  test "files a run that lacked a machine once a day went by, one open issue for each workflow" do
+    runs = [ run_json(103, "CI macOS", "failure", "push", created_at: "2026-12-17T12:59:59Z"), run_json(102, "CI macOS", "failure", "push", created_at: "2026-12-17T10:00:00Z"),
+      run_json(101, "Install", "failure", "push", created_at: "2026-12-17T13:00:01Z") ]
+    stub_github_runs(runs)
+    stub_github_jobs(ran: false)
+    stub_request(:post, %r{/rerun-failed-jobs\z}).to_return(status: 403, body: "{}")
+    create = stub_request(:post, "#{FORGEJO}/repos/#{REPO}/issues").to_return do |request|
+      json({ "number" => 9, "state" => "open" }.merge(JSON.parse(request.body).slice("title", "body")))
+    end
+
+    call_intake
+
+    assert_requested create, times: 1
+    assert_requested(:post, "#{FORGEJO}/repos/#{REPO}/issues", times: 1) { |request| JSON.parse(request.body)["body"].include?("github-run: 103 ") }
+  end
+
   test "does not file a first red run that never ran a step when GitHub refuses the re-run" do
     stub_github_runs([ run_json(101, "Install", "failure", "push", run_attempt: 1) ])
     stub_github_jobs(ran: false)
@@ -298,7 +334,7 @@ class IntakeTest < ActiveSupport::TestCase
       "issues/3/timeline" => [ { "type" => "commit_ref", "ref_commit_sha" => sha } ],
       "labels" => [ { "id" => 7, "name" => "from-github" } ])
 
-    Intake::Run.new(github: github, forgejo: forgejo, forgejo_repo: "apps/brain", github_repo: "x/y").call
+    Intake::Run.new(github: github, forgejo: forgejo, forgejo_repo: "apps/brain", github_repo: "x/y", clock: -> { Time.utc(2026, 12, 19, 13) }).call
 
     puts "active_support: #{!defined?(ActiveSupport).nil?}"
     puts "forgejo: #{forgejo.writes.join(", ")}"
@@ -307,7 +343,7 @@ class IntakeTest < ActiveSupport::TestCase
 
   private
     def call_intake(dry_run: false)
-      Intake::Run.new(github: @github, forgejo: @forgejo, forgejo_repo: REPO, github_repo: GITHUB_REPO, dry_run: dry_run, out: @out).call
+      Intake::Run.new(github: @github, forgejo: @forgejo, forgejo_repo: REPO, github_repo: GITHUB_REPO, dry_run: dry_run, out: @out, clock: -> { Time.utc(2026, 12, 18, 13) }).call
     end
 
     def json(body) = { status: 200, headers: { "Content-Type" => "application/json" }, body: JSON.generate(body) }

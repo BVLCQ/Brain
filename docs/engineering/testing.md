@@ -243,7 +243,8 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
   audits come back with a GitHub job when the mirror's own token is set (tracked in
   [`reports/phase-0.md`](../reports/phase-0.md), "Open follow-ups", item F-3).
 - **GitHub Actions, on the public mirror,** runs only what a Linux arm64 container cannot do, after the merge and on
-  a schedule. A red run there comes back as a Forgejo issue, and it blocks the next release, not merges.
+  a schedule. A red run there comes back as a Forgejo issue, and it blocks the next release, not merges. One that only
+  lacked a machine is filed after a day with no green run.
 
 | Runs on | Workflow | Trigger | Jobs |
 |---|---|---|---|
