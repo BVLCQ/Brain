@@ -240,6 +240,17 @@ class CiHardeningTest < ActiveSupport::TestCase
     refute_match(/GH_TOKEN|GITHUB_PAT|personal access/i, text.lines.reject { |l| l.strip.start_with?("#") }.join)
   end
 
+  # One after the other, both zones and the matrix were cut at the job's time limit (2026-12-29).
+  test "runs the whole suite in both zones, and the extension matrix, side by side on the Mac" do
+    job = YAML.safe_load_file(Rails.root.join(".github/workflows/ci-macos.yml")).dig("jobs", "test-macos")
+    parts, steps = job.dig("strategy", "matrix", "include"), job["steps"].last(2)
+
+    assert_equal [ %w[ UTC UTC ], %w[ GMT+3 Etc/GMT+3 ], %w[ extensions UTC ] ], parts.map(&:values)
+    assert_equal [ false, "${{ matrix.zone }}" ], [ job.dig("strategy", "fail-fast"), job.dig("env", "TZ") ]
+    assert_equal [ "matrix.part != 'extensions'", "matrix.part == 'extensions'" ], steps.pluck("if")
+    assert_equal [ "bin/rails db:test:prepare test", "bin/rails db:test:prepare && script/extension-matrix" ], steps.pluck("run")
+  end
+
   private
     def each_workflow
       FORGEJO_DIR.glob("*.yml").each { |p| yield "forgejo/#{p.basename('.yml')}", p.read, YAML.safe_load(p.read) }

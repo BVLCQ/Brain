@@ -253,7 +253,7 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 | Forgejo | `install.yml` | PRs that touch what an install is made of: `script/install`, `lib/brain/**`, `config/**` (of its locales, only the setup's own), the setup's pages, the evidence runner. Not `main`, which is what the PR proved | `install-ubuntu` in a clean Ubuntu arm64 container |
 | Forgejo | `intake.yml` | every 10 minutes, once `INTAKE_ENABLED` is `on` | `script/intake`: copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
 | Forgejo | `deps.yml` | weekly | `script/deps-report`: `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
-| GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones, then the extension matrix |
+| GitHub | `ci-macos.yml` | every push to `main` | `macos-latest`, three parts side by side: `bin/rails test` in UTC, the same in GMT+3, and the extension matrix |
 | GitHub | `install.yml` | pushes to `main` that touch install files, weekly, and on dispatch | `install-macos` (clean runner); `release-linux`, then `install-windows`, which installs it in a WSL2 Ubuntu on `windows-2025` (P8-08) |
 | GitHub | `data-gate.yml` | every push to `main` | the backstop gate |
 | GitHub | `import.yml` | weekly and on dispatch | import parity on Python 3.12 |
