@@ -7,6 +7,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
   PATH = Rails.root.join(".github/workflows/release.yml")
   RUNNERS = {
     "macos-arm64" => "macos-15",
+    "macos-x86_64" => "macos-15-intel",
     "linux-x86_64" => "ubuntu-22.04",
     "linux-arm64" => "ubuntu-22.04-arm"
   }.freeze
@@ -33,8 +34,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_equal RUNNERS, entries.to_h { [ it["platform"], it["runner"] ] }
     assert_equal "${{ matrix.runner }}", @build["runs-on"]
     assert_equal false, @build.dig("strategy", "fail-fast")
-    mac = entries.find { it["platform"] == "macos-arm64" }
-    assert_equal "14.0", mac["macosx-deployment-target"]
+    assert_equal [ "14.0", "14.0", nil, nil ], entries.map { it["macosx-deployment-target"] }
     assert_equal "${{ matrix.macosx-deployment-target }}", step(@build, "Build the release tarball").dig("env", "MACOSX_DEPLOYMENT_TARGET")
   end
 
@@ -46,10 +46,45 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
       assert mise, "a job sets up no mise"
       assert_equal "false", mise.dig("env", "MISE_RUBY_COMPILE")
       assert_equal false, mise.dig("with", "cache")
+      assert_equal [ ("matrix.platform != 'macos-x86_64'" if job == @build) ], [ mise["if"] ], "an Intel Mac alone goes without mise"
       mise.dig("with", "version").to_s
     end
     assert_match(/\A\d{4}\.\d+\.\d+\z/, versions.first, "mise is not pinned to a release")
     assert_equal 1, versions.uniq.size, "the jobs pin different mise versions"
+  end
+
+  test "builds Intel's Ruby on its own runner, makes and smokes the tarball with that archive, and publishes it" do
+    names = @build["steps"].map { it["name"] }
+    ruby = step(@build, "Build the Ruby an Intel Mac installs, and use it from here on")
+
+    assert_equal "matrix.platform == 'macos-x86_64'", ruby["if"]
+    assert_equal "${{ matrix.macosx-deployment-target }}", ruby.dig("env", "MACOSX_DEPLOYMENT_TARGET")
+    assert_match(%r{script/release-ruby dist\n.*tar -xzf dist/ruby-\*-macos-x86_64\.tar\.gz -C "\$RUNNER_TEMP/brain-ruby".*GITHUB_PATH}m, ruby["run"])
+    assert_operator names.index(ruby["name"]), :<, names.index("Build the release tarball")
+    uploads = @build["steps"].find { it["uses"].to_s.start_with?("actions/upload-artifact@") }.dig("with", "path").split
+    assert_equal %w[dist/brain-*.tar.gz dist/ruby-*.tar.gz], uploads
+    [ step(@assets, "Record the sizes"), step(@publish, "Verify the checksums") ].each do |counted|
+      assert_includes counted["run"], %("$count" != "#{RUNNERS.size}")
+      assert_includes counted["run"], "-name 'ruby-*-macos-x86_64.tar.gz'"
+      assert_includes counted["run"], %("$rubies" != "1")
+    end
+    assert_includes step(@publish, "Upload the assets")["run"], "dist/ruby-*.tar.gz"
+  end
+
+  test "takes the recipes of Intel's Ruby by commit, and no Rust nor test gem from the network" do
+    script = Rails.root.join("script/release-ruby").read
+
+    assert_match(/^RECIPES_COMMIT=\h{40}$/, script)
+    assert_match(/rev-parse HEAD\)" = "\$RECIPES_COMMIT" \]/, script)
+    assert_match(/RUSTC=no bin\/package "\$PIN" --target macos --no-yjit --skip-tests/, script)
+    assert_no_match(/curl|rustup|gem install/, script.lines.reject { it.start_with?("#") }.join)
+  end
+
+  test "every gem with a build for Apple Silicon has one for Intel too" do
+    builds = Rails.root.join("Gemfile.lock").read.scan(/^    (\S+) \((\S+)-(arm64|x86_64)-darwin\)$/).group_by(&:last).transform_values { |found| found.map { it.first(2) } }
+
+    assert_not_empty builds["arm64"]
+    assert_equal builds["arm64"], builds["x86_64"]
   end
 
   test "caches nothing: a tag workflow must not restore what another run wrote" do

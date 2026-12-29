@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# The Ruby an Intel Mac installs (P8-11, ADR-0008 decision 5 and its P8-11 Amendment). mise's precompiled Rubies come from
+# jdx/ruby, which has none for Intel; its recipes still build one there, so this builds the same thing from them.
+#
+#   script/release-ruby DIR    writes DIR/ruby-<pin>-macos-x86_64.tar.gz, with one folder in it, ruby-<pin>/
+#
+# It runs on an Intel Mac with Apple's compiler and any Ruby from 3.0 on, which release.yml's and install.yml's Intel
+# runners have. The recipes are taken by commit, and hold the SHA-256 of every source they download: Ruby's, OpenSSL's,
+# libyaml's, libffi's, zlib's and the certificates'. A new Ruby pin in mise.toml needs a commit whose recipes/rubies.yml has it.
+#
+# No JIT: YJIT and ZJIT need Rust, which has no pinned download here, and Ruby would build them with whatever Rust the runner
+# has (RUSTC=no). The recipes' own tests install the newest gems from RubyGems, so they are left out, and the archive is
+# tried here instead: unpacked in another folder, as on the user's Mac.
+#
+# The archive hands on other people's work, so it carries their licences, in share/licenses/. The certificates' is in their file.
+set -euo pipefail
+
+RECIPES=https://github.com/jdx/ruby.git
+RECIPES_COMMIT=03a4bcc3065d3a5435824a57a0b072893400a834
+
+fail() {
+  echo "release-ruby: $*" >&2
+  exit 1
+}
+
+[ $# -eq 1 ] || fail "say where to write the archive: script/release-ruby DIR"
+[ "$(uname -s)-$(uname -m)" = Darwin-x86_64 ] || fail "it builds on an Intel Mac alone; this machine is $(uname -s) $(uname -m)."
+[ -n "${MACOSX_DEPLOYMENT_TARGET:-}" ] || fail "MACOSX_DEPLOYMENT_TARGET is not set: the Ruby would need the runner's own macOS."
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PIN="$(sed -n 's/^ruby[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/mise.toml")"
+[ -n "$PIN" ] || fail "mise.toml pins no Ruby."
+mkdir -p "$1"
+OUT="$(cd "$1" && pwd)"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+git init -q "$WORK/recipes"
+git -C "$WORK/recipes" fetch -q --depth 1 "$RECIPES" "$RECIPES_COMMIT"
+git -C "$WORK/recipes" checkout -q --detach FETCH_HEAD
+[ "$(git -C "$WORK/recipes" rev-parse HEAD)" = "$RECIPES_COMMIT" ] || fail "the recipes are not at $RECIPES_COMMIT."
+
+(cd "$WORK/recipes" && RUSTC=no bin/package "$PIN" --target macos --no-yjit --skip-tests --output "$WORK/built")
+
+# The recipes' own archive has no licence in it, so the folder it was made from is packed again, with them. Each source is one
+# folder in src/<name>/.
+BUILD="$WORK/recipes/.build/$PIN-macos-no_yjit"
+LICENSES="$BUILD/package/ruby-$PIN/share/licenses"
+add_licenses() {
+  local name="$1" source="$2" file
+  shift 2
+  mkdir -p "$LICENSES/$name"
+  for file in "$@"; do
+    [ -s "$source/$file" ] || fail "the source of $name has no $file, and the archive must carry its licence."
+    cp "$source/$file" "$LICENSES/$name/"
+  done
+}
+add_licenses ruby "$BUILD"/src/ruby/* COPYING BSDL LEGAL
+add_licenses openssl "$BUILD"/src/openssl/* LICENSE.txt
+add_licenses libffi "$BUILD"/src/libffi/* LICENSE
+add_licenses zlib "$BUILD"/src/zlib/* LICENSE
+add_licenses libyaml "$BUILD"/src/libyaml/* License
+add_licenses jdx-ruby "$WORK/recipes" LICENSE.txt
+
+ARCHIVE="$WORK/ruby-$PIN-macos-x86_64.tar.gz"
+COPYFILE_DISABLE=1 tar -czf "$ARCHIVE" -C "$BUILD/package" "ruby-$PIN"
+mkdir "$WORK/moved"
+tar -xzf "$ARCHIVE" -C "$WORK/moved"
+rm -rf "$WORK/recipes" "$WORK/built"
+
+RUBY="$WORK/moved/ruby-$PIN/bin/ruby"
+env -i PATH=/usr/bin:/bin HOME="$WORK" "$RUBY" -ropenssl -rpsych -rzlib -rfiddle -rsocket -e '
+  pin, home = ARGV
+  abort "it is Ruby #{RUBY_VERSION} for #{RUBY_PLATFORM}" unless RUBY_VERSION == pin && RUBY_PLATFORM.start_with?("x86_64-darwin")
+  abort "it still looks for its files in #{RbConfig::CONFIG["prefix"]}" unless File.realpath(RbConfig::CONFIG["prefix"]) == File.realpath(home)
+  abort "it has a JIT" unless RbConfig::CONFIG.values_at("YJIT_SUPPORT", "ZJIT_SUPPORT") == %w[no no]
+' "$PIN" "$WORK/moved/ruby-$PIN" || fail "the Ruby built does not work from another folder."
+"$RUBY" "$ROOT/script/release" links "$WORK/moved/ruby-$PIN"
+
+mv "$ARCHIVE" "$OUT/"
+echo "release-ruby: built $OUT/ruby-$PIN-macos-x86_64.tar.gz"

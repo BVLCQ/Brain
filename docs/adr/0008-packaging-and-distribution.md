@@ -200,3 +200,35 @@ Brain stopped it has one page, from the worker's cache.
    installer. The shell opens the file and a line of the pinned Ruby locks its descriptor, since macOS has no `flock` command. What the installer leaves
    running (Brain with no service manager, the browser) is not given the descriptor. The icon of a version from before this one takes no lock, so the
    install that brings this version cannot hold that one back; every later one does. *Fallback:* the record's removal.
+
+## Amendment (P8-11, interpretation, 2026-12-29): Intel macOS gets a Ruby that Brain builds
+
+Decision 5 left two ways: Brain's own Ruby archive, or the container. The first is built. What was read that day, and where:
+
+- **Runners.** GitHub offers `macos-15-intel` and `macos-26-intel` as standard runners, free on public repositories (docs.github.com,
+  "GitHub-hosted runners reference"; `actions/runner-images`, README). **The macOS 15 images, Intel's with them, end on 2027-11-29**, with days off
+  from 2027-11-01 (`actions/runner-images` #15456). GitHub also wrote, on 2025-09-19, that it stops supporting Intel on macOS when macOS 15's image
+  goes; `macos-26-intel` came later and has no published end.
+- **Ruby.** `jdx/ruby`, where mise's Rubies come from, has none for Intel (4.0.10's files; its maintainer declined one in #56: "I don't maintain intel
+  macos stuff anymore"), and mise 2026.10.8 asks for none there. `ruby/ruby-builder` has a `darwin-x64` one, made for GitHub's runners alone, as its
+  README says. Homebrew's portable Ruby stops at 3.4.6.
+- **Gems.** Each gem in `Gemfile.lock` with a build for Apple Silicon has one for Intel. The rest are compiled in the workflow, as on the other platforms.
+
+1. **The same recipes as the other platforms' Ruby.** `script/release-ruby` runs `jdx/ruby`'s own build, taken by commit, on the Intel runner. The recipes
+   hold the SHA-256 of each source they download. *Not taken:* ruby-builder's, which is made for a runner and not for a person's Mac; recipes
+   of our own, which would be a second set to keep. *Fallback:* the container.
+2. **No JIT in it.** YJIT needs Rust, which the recipes fetch through rustup with no pinned hash. Brain is slower on an Intel Mac than it could be, and works
+   the same. *Fallback:* a pinned Rust in `script/release-ruby`.
+3. **`macos-15-intel`**, as Apple Silicon's is `macos-15`: `macos-26-intel` had jobs that froze in December 2026 (#15596).
+4. **The archive is an asset of each release**, `ruby-<pin>-macos-x86_64.tar.gz`, in `SHA256SUMS`, so what vouches for the package vouches for it (B-18). The
+   installer unpacks it into `<app folder>/ruby/<pin>/`, outside `versions/`, which updates prune, and Desinstalar removes it with the app folder. One in
+   place with the same pin is kept, as mise does. *Not taken:* inside the package, where the login service's path to Ruby would change at each update; mise with
+   a `precompiled_url`, which checks no hash. So an Intel Mac gets no mise at all: Ruby is all it is there for. The archive hands on
+   Ruby, OpenSSL, libffi, zlib, libyaml and pieces of the recipes, so it carries the licence of each in `share/licenses/`, and is not made without one.
+5. **An update asks for `macos-x86_64`** and brings no Ruby, as on every platform: a release that pins another Ruby goes through the installer.
+6. **What compiled code may load is checked when it is packed** (`script/release links`), on both Macs. On Intel, Homebrew's libraries are in `/usr/local`, where
+   the compiler looks by itself, so a tarball could start on the runner and on no other Mac. A file that loads a library outside macOS's own, or needs a macOS
+   newer than 14, fails the build.
+7. **The processor decides, not the shell.** On Apple Silicon a shell under Rosetta still installs `macos-arm64`, and an Intel mise found there (an old Homebrew's) is
+   left alone. An Intel Mac older than macOS 14 is refused in plain words, since those programs would not load.
+8. **When GitHub's Intel runners end** is the owner's ([Q-147](../plan/QUESTIONS.md)). Until he answers, Intel is one of the four platforms, and a release waits for it.

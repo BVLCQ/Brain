@@ -243,15 +243,15 @@ class ReleaseScriptTest < ActiveSupport::TestCase
     end
   end
 
-  test "names the three platforms' artifacts and refuses any other platform" do
-    assert_equal %w[brain-3.0.0-macos-arm64.tar.gz brain-3.0.0-linux-x86_64.tar.gz brain-3.0.0-linux-arm64.tar.gz],
+  test "names the four platforms' artifacts and refuses any other platform" do
+    assert_equal %w[brain-3.0.0-macos-arm64.tar.gz brain-3.0.0-macos-x86_64.tar.gz brain-3.0.0-linux-x86_64.tar.gz brain-3.0.0-linux-arm64.tar.gz],
       Release::PLATFORMS.map { Release.artifact_name("3.0.0", it) }
 
-    %w[macos-x86_64 windows-x86_64 linux-riscv64 MACOS-ARM64].each do |platform|
+    %w[macos-ppc64 windows-x86_64 linux-riscv64 MACOS-ARM64].each do |platform|
       assert_raises(Release::Error) { Release.artifact_name("3.0.0", platform) }
       Dir.mktmpdir do |out|
         assert_equal 1, call_release([ "build", "--platform", platform, "--out", out ])
-        assert_match(/unknown platform #{platform}: one of macos-arm64, linux-x86_64, linux-arm64/, @err.string)
+        assert_match(/unknown platform #{platform}: one of macos-arm64, macos-x86_64, linux-x86_64, linux-arm64/, @err.string)
         assert_empty Dir.children(out)
       end
       @err = StringIO.new
@@ -260,6 +260,7 @@ class ReleaseScriptTest < ActiveSupport::TestCase
 
   test "builds only on a machine of the platform it builds, and only the tag's version" do
     assert_equal "macos-arm64", Release.host_platform("darwin25", "arm64")
+    assert_equal "macos-x86_64", Release.host_platform("darwin24", "x86_64")
     assert_equal "linux-x86_64", Release.host_platform("linux-gnu", "x86_64")
     assert_equal "linux-arm64", Release.host_platform("linux-gnu", "aarch64")
     assert_nil Release.host_platform("mingw32", "x86_64")
@@ -332,7 +333,138 @@ class ReleaseScriptTest < ActiveSupport::TestCase
     end
   end
 
+  # The runner has Homebrew, so its smoke starts a tarball that no other Mac would.
+  test "refuses a compiled file that loads a library outside macOS's own, or needs a newer macOS" do
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "gems/puma"))
+      File.binwrite(File.join(dir, "gems/puma/puma_http11.bundle"), "\xCF\xFA\xED\xFE rest")
+      File.symlink("puma_http11.bundle", File.join(dir, "gems/puma/link.bundle"))
+      File.write(File.join(dir, "gems/puma/puma.rb"), "ruby")
+
+      system = load_commands("/usr/lib/libSystem.B.dylib", "/System/Library/Frameworks/Security.framework/Versions/A/Security")
+      assert_equal 1, Release.check_links(dir, target: "14.0", otool: ->(_) { system })
+
+      { "/usr/local/opt/openssl@3/lib/libssl.3.dylib" => "LC_LOAD_DYLIB", "@rpath/libyaml.dylib" => "LC_LOAD_DYLIB",
+        "/usr/local/lib/libgmp.10.dylib" => "LC_LOAD_WEAK_DYLIB", "/usr/local/lib/libffi.8.dylib" => "LC_REEXPORT_DYLIB" }.each do |library, command|
+        error = assert_raises(Release::Error, "#{command} #{library}") { Release.check_links(dir, target: "14.0", otool: ->(_) { load_commands(library, command:) }) }
+        assert_includes error.message, "gems/puma/puma_http11.bundle loads #{library}"
+      end
+      error = assert_raises(Release::Error) { Release.check_links(dir, target: "14.0", otool: ->(_) { load_commands("/usr/lib/libz.1.dylib", oldest: "15.0") }) }
+      assert_includes error.message, "gems/puma/puma_http11.bundle needs macOS 15.0"
+      assert_raises(Release::Error, "an older file's command") { Release.check_links(dir, target: "14.0", otool: ->(_) { "Load command 1\n      cmd LC_VERSION_MIN_MACOSX\n  version 14.1\n      sdk 15.0\n" }) }
+    end
+  end
+
+  test "every Mac's build checks what its compiled files load, on the tree it packs, and no Linux one does" do
+    Release::PLATFORMS.each do |platform|
+      steps = []
+      release = Release.dup
+      %i[copy_tree ignore_bundle bundle precompile prune audit check_links sh].each { |step| release.define_singleton_method(step) { |*, **| steps << step } }
+
+      Dir.mktmpdir { release.build(platform:, out: it, host: platform) }
+
+      assert_equal [ :audit, (:check_links if platform.start_with?("macos-")), :sh ].compact, steps.drop_while { it != :audit }, platform
+    end
+  end
+
+  test "refuses a folder with no compiled file, where the check would prove nothing" do
+    Dir.mktmpdir do |dir|
+      assert_equal 1, call_release([ "links", dir ])
+      assert_match(/holds no compiled file for macOS/, @err.string)
+    end
+  end
+
+  test "builds Intel's Ruby on an Intel Mac alone, for a named macOS, and says so before it downloads anything" do
+    script = Rails.root.join("script/release-ruby").to_s
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "uname"), %(#!/bin/sh\n[ "$1" = -m ] && echo "$FAKE_CPU" || echo "$FAKE_OS"\n))
+      File.write(File.join(dir, "git"), "#!/bin/sh\ntouch '#{dir}/git-ran'\nexit 1\n")
+      FileUtils.chmod(0o755, [ File.join(dir, "uname"), File.join(dir, "git") ])
+      run = lambda do |os, cpu, target|
+        Open3.capture2e({ "PATH" => "#{dir}:#{ENV["PATH"]}", "FAKE_OS" => os, "FAKE_CPU" => cpu, "MACOSX_DEPLOYMENT_TARGET" => target }, script, File.join(dir, "out"))
+      end
+
+      { [ "Darwin", "arm64", "14.0" ] => "an Intel Mac alone", [ "Linux", "x86_64", "14.0" ] => "an Intel Mac alone", [ "Darwin", "x86_64", nil ] => "MACOSX_DEPLOYMENT_TARGET is not set" }.each do |machine, words|
+        said, status = run.call(*machine)
+        assert_not status.success?, machine.inspect
+        assert_includes said, words
+      end
+      assert_not File.exist?(File.join(dir, "git-ran"))
+      run.call("Darwin", "x86_64", "14.0")
+      assert File.exist?(File.join(dir, "git-ran")), "the stand-in was never reached, so nothing above was refused by the script"
+    end
+  end
+
+  test "packs Intel's Ruby with the licence of each part, once it runs from another folder and loads only macOS's own" do
+    Dir.mktmpdir do |dir|
+      said, status = release_ruby(dir)
+
+      assert status.success?, said
+      archive = File.join(dir, "out", "ruby-#{RUBY_VERSION}-macos-x86_64.tar.gz")
+      assert_equal [ archive ], Dir.glob(File.join(dir, "out", "*"))
+      packed = Open3.capture2("tar", "-tzf", archive).first.lines(chomp: true).reject { it.end_with?("/") }
+      assert_equal [ "bin/ruby", *INTEL_RUBY_LICENCES.map { |file| "share/licenses/#{file}" } ].map { "ruby-#{RUBY_VERSION}/#{it}" }.sort, packed.sort
+    end
+  end
+
+  test "writes no Intel Ruby without a part's licence, or that fails from another folder, or that loads what macOS has not" do
+    refusals = INTEL_RUBY_LICENCES.to_h { |file| [ { "FAKE_WITHOUT" => file }, "the source of #{File.dirname(file)} has no #{File.basename(file)}" ] }
+    refusals[{ "FAKE_RUN" => "1" }] = "the Ruby built does not work from another folder."
+    refusals[{ "FAKE_LINKS" => "1" }] = "links refused"
+    refusals.each do |env, words|
+      Dir.mktmpdir do |dir|
+        said, status = release_ruby(dir, **env)
+
+        assert_not status.success?, env.inspect
+        assert_includes said, words
+        assert_empty Dir.children(File.join(dir, "out")), env.inspect
+      end
+    end
+  end
+
   private
+    # A part's folder in the archive's share/licenses/, and the file, named as its source names it.
+    INTEL_RUBY_LICENCES = %w[ruby/COPYING ruby/BSDL ruby/LEGAL openssl/LICENSE.txt libffi/LICENSE zlib/LICENSE libyaml/License jdx-ruby/LICENSE.txt].freeze
+
+    # script/release-ruby on a machine that says it is an Intel Mac, with a `git` that brings recipes which build nothing: they
+    # leave the sources and the package where jdx/ruby's do, and a `ruby` that answers as FAKE_RUN and FAKE_LINKS say.
+    def release_ruby(dir, **env)
+      commit = Rails.root.join("script/release-ruby").read[/^RECIPES_COMMIT=(\h+)$/, 1]
+      bin = File.join(dir, "bin").tap { FileUtils.mkdir_p(it) }
+      File.write(File.join(bin, "uname"), %(#!/bin/sh\n[ "$1" = -m ] && echo x86_64 || echo Darwin\n))
+      File.write(File.join(bin, "git"), <<~SH)
+        #!/bin/sh
+        case "$*" in
+          init*) mkdir -p "$3/bin" && cp '#{dir}/package' "$3/bin/package" ;;
+          *rev-parse*) echo #{commit} ;;
+        esac
+      SH
+      File.write(File.join(dir, "package"), <<~SH)
+        #!/bin/sh
+        build=".build/$1-macos-no_yjit"
+        for file in #{INTEL_RUBY_LICENCES.join(" ")}; do
+          [ "$file" = "${FAKE_WITHOUT:-}" ] && continue
+          case "$file" in jdx-ruby/*) to=. ;; *) to="$build/src/${file%/*}/${file%/*}-1.0" ;; esac
+          mkdir -p "$to" && echo "the licence of $file" >"$to/${file##*/}"
+        done
+        mkdir -p "$build/package/ruby-$1/bin"
+        cat >"$build/package/ruby-$1/bin/ruby" <<RUBY
+        #!/bin/sh
+        case "\\$*" in *"script/release links "*) echo "links refused"; exit ${FAKE_LINKS:-0} ;; *) exit ${FAKE_RUN:-0} ;; esac
+        RUBY
+        chmod 755 "$build/package/ruby-$1/bin/ruby"
+      SH
+      FileUtils.chmod(0o755, [ File.join(bin, "uname"), File.join(bin, "git"), File.join(dir, "package") ])
+      Open3.capture2e({ "PATH" => "#{bin}:#{ENV["PATH"]}", "MACOSX_DEPLOYMENT_TARGET" => "14.0", **env }, Rails.root.join("script/release-ruby").to_s, File.join(dir, "out"))
+    end
+
+    # What `otool -l` prints of a file, cut to what the check reads.
+    def load_commands(*libraries, oldest: "14.0", command: "LC_LOAD_DYLIB")
+      loads = libraries.map { "      cmd #{command}\n  cmdsize 56\n         name #{it} (offset 24)\n" }
+      loads.unshift("      cmd LC_ID_DYLIB\n  cmdsize 56\n         name /opt/built/here.dylib (offset 24)\n", "      cmd LC_BUILD_VERSION\n platform 1\n    minos #{oldest}\n      sdk 15.5\n")
+      loads.each_with_index.map { |text, at| "Load command #{at}\n#{text}" }.join
+    end
+
     def call_release(argv, env: ENV_VARS, git: FakeGit.new, clock: clock(0), sleeper: ->(_) { })
       Release.main(argv, env, out: @out, err: @err, git:, clock:, sleeper:)
     end

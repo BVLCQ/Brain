@@ -13,7 +13,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
   setup do
     @forgejo = YAML.safe_load_file(Rails.root.join(".forgejo/workflows/install.yml")).dig("jobs", "install-ubuntu")
     jobs = YAML.safe_load_file(Rails.root.join(".github/workflows/install.yml"))["jobs"]
-    @github, @release, @windows = jobs.values_at("install-macos", "release-linux", "install-windows")
+    @github, @intel, @release, @windows = jobs.values_at("install-macos", "install-macos-intel", "release-linux", "install-windows")
   end
 
   test "Forgejo builds with the installer's own mise pins, verified by SHA-256" do
@@ -58,6 +58,21 @@ class InstallWorkflowTest < ActiveSupport::TestCase
     assert_includes install["run"], 'BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist"'
     assert_includes install["run"], "env PATH=/usr/bin:/bin:/usr/sbin:/sbin"
     assert_operator install["run"].index('"command -v node"'), :<, install["run"].index("sh script/install")
+  end
+
+  test "GitHub builds Intel's Ruby and tarball, and installs them twice with no compiler and none of the build's Ruby" do
+    build = step(@intel, "Build the Ruby and the release tarball from this commit")
+    install = step(@intel, "Install on a clean runner, then again")
+
+    assert_equal "macos-15-intel", @intel["runs-on"]
+    assert_equal "14.0", build.dig("env", "MACOSX_DEPLOYMENT_TARGET")
+    assert_match(%r{script/release-ruby "\$RUNNER_TEMP/brain-dist".*script/release build --platform macos-x86_64 .*script/release checksums}m, build["run"])
+    assert build["run"].strip.end_with?('rm -rf "$RUNNER_TEMP/brain-build-ruby"'), "the build's Ruby must be gone before the install"
+    assert_equal [ "/nonexistent", "/nonexistent", "1" ], install["env"].values_at("CC", "CXX", "BRAIN_INSTALL_NO_OPEN")
+    assert_match(%r{for _ in 1 2; do\n +env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://\$RUNNER_TEMP/brain-dist" sh script/install\n}, install["run"])
+    assert_includes install["run"], "/brain-app/ruby/"
+    assert_no_match(/brain\.log|install-\*|set -x/, @intel["steps"].map { it["run"] }.join("\n"), "the mirror's logs are public")
+    assert_empty @intel["steps"].select { it.key?("continue-on-error") }
   end
 
   test "Windows installs in a WSL2 Ubuntu of its own, from a release built elsewhere, never on WSL 1" do
@@ -152,6 +167,7 @@ class InstallWorkflowTest < ActiveSupport::TestCase
 
       %w[script/install script/release lib/brain/** lib/tasks/install.rake config/** app/controllers/setup/** app/views/setup/**
          script/evidence/** test/evidence/install-wizard.json].each { assert_includes paths, it, path }
+      assert_equal events.include?("schedule"), paths.include?("script/release-ruby"), "Intel's Ruby is built on GitHub alone"
     end
   end
 

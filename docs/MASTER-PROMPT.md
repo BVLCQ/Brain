@@ -338,10 +338,10 @@ stop when: every task is merged and ticked, and the report is merged; or an OWNE
 ### Phase 5: Memory
 
 ```text
-/goal Complete Phase 5 of Brain 3 (P5-01 to P5-11) exactly as docs/plan/phases/phase-5-memory.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/05-memory.md.
+/goal Complete Phase 5 of Brain 3 (P5-01 to P5-12) exactly as docs/plan/phases/phase-5-memory.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/05-memory.md.
 verify: the phase's Exit is shown with real output: on a clean machine, choosing local memory in the wizard reaches "memória pronta" with no terminal; recall answers from the UI, the tools and the coding agents' hook, each part labelled by leg, with "não consta" when nothing grounds an answer; the decider (P5-08) decides duplicate merges locally on MLX on Apple Silicon and through a hosted provider on Linux and WSL2, and without a decider the merges are proposals; the eval is green; hindsight's suite passes with the extension on and off; docs/reports/phase-5.md is merged; bin/ci is green on main.
 constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md and spec/05. Tests never need Hindsight: they use recorded fixtures. Live memory work uses bin/memory-dev only (Compose project brain-dev, on loopback, at a free port). Never use, stop or kill the owner's Hindsight containers. LM Studio on port 1234 serves embeddings for development only: never stop it, and never load or unload its models. Hosted providers go through Outbound and require https; choosing a cloud memory provider is the consent, with no typed "ok" (P-10; the hosted decider keeps its typed consent); switching providers clears the previous vendor's key. Decider models and packages are pinned (never floating branches, runtime installs or trust_remote_code), and keys never pass through argv. Inventing memory is the one unforgivable error. Brain 3 ships complete (N-13). One PR per scope, at most four in flight (A-16), and the pipeline merges. Use the bakery demo only.
-boundaries: P5-01 to P5-11.
+boundaries: P5-01 to P5-12.
 stop when: every task is merged and ticked, and the report is merged; or an OWNER item blocks every remaining task. In that case, say in PT-BR what he must do.
 ```
 

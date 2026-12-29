@@ -139,6 +139,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P5-09 | Medidor de custo | custo do mês por operação |
 | P5-10 | Tela de Memória e avaliação | casos L-14 e avaliação verdes |
 | P5-11 | Relatório da fase 5 | números de recall e tempos de instalação |
+| P5-12 | Memória no Mac com processador Intel | só o que funciona nele é oferecido, com o porquê |
 
 ## Fase 6 — Portas
 

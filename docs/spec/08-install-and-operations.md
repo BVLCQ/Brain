@@ -34,11 +34,14 @@ idempotent: running it again checks and repairs.
    - Native Windows is refused with the WSL2 guide (B-05).
    - Under WSL2 it prepares the Windows side as well (§3).
 2. Install **mise** if it is missing (into `~/.local/bin`), then the pinned **Ruby**. mise installs a precompiled
-   Ruby where one exists. P0-04 proves which platforms get a precompiled Ruby and what happens elsewhere.
+   Ruby where one exists. P0-04 proves which platforms get a precompiled Ruby and what happens elsewhere. An Intel Mac
+   has none in mise: there no mise is installed, and Ruby is a file of the release (step 3), unpacked into
+   `<app folder>/ruby/<pin>/` once its SHA-256 matches (P8-11). The processor decides, not the shell: Apple Silicon under
+   Rosetta gets Apple Silicon's. An Intel Mac older than macOS 14 is refused in plain words.
 3. Install the **release**: the per-platform release tarball with prebuilt `vendor/bundle` and precompiled assets
    ([ADR-0008](../adr/0008-packaging-and-distribution.md)), verified by SHA-256, so that no compiler runs on the user's
    machine. Each GitHub Release carries (P8-01, `script/release`, `.github/workflows/release.yml`):
-   - `brain-<version>-<platform>.tar.gz` for `macos-arm64`, `linux-x86_64` and `linux-arm64`, each holding one
+   - `brain-<version>-<platform>.tar.gz` for `macos-arm64`, `macos-x86_64`, `linux-x86_64` and `linux-arm64`, each holding one
      top-level directory, `brain-<version>-<platform>/`. Inside: `app/`, `bin/`, `config/`, `db/`, `extensions/`,
      `lib/`, `public/` with the precompiled `public/assets/`, `vendor/bundle/` (production gems only, `.gem` caches
      and compiler logs stripped), `.bundle/config` (`BUNDLE_DEPLOYMENT`, `BUNDLE_PATH: vendor/bundle`,
@@ -46,6 +49,7 @@ idempotent: running it again checks and repairs.
      `.ruby-version`, `LICENSE` and `CHANGELOG.md` (Novidades reads it, §5). Never the tests, the docs, `script/`, the workflows, `storage/`, `tmp/`, `log/`,
      a key, `config/credentials.yml.enc` or an `.env` file: the installer makes the instance's own credentials (step
      4). Start it through `bin/rails`, never `vendor/bundle/bin/*`, whose binstubs hold the builder's paths.
+   - `ruby-<pin>-macos-x86_64.tar.gz`, the Ruby an Intel Mac installs (`script/release-ruby`), with the licences of what is in it;
    - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset, `CHANGELOG.md` included (P8-05);
    - `SHA256SUMS.sig`, which `release.yml` signs with `script/release sign` (B-18, §5);
    - `SIZES.json`, each tarball's compressed and unpacked size, also shown as a table in the release notes.
@@ -776,7 +780,7 @@ them, the live job's steps, how the last update ended, and Novidades.
 | Platform | Status |
 |---|---|
 | macOS 14+ arm64 (Apple silicon) | supported; the tarball is built on `macos-15` with `MACOSX_DEPLOYMENT_TARGET=14.0` |
-| macOS 14+ x86_64 (Intel) | a follow-up (P8-11): mise has no precompiled Intel macOS Ruby ([ADR-0008](../adr/0008-packaging-and-distribution.md), Amendment) |
+| macOS 14+ x86_64 (Intel) | supported; the tarball and its Ruby are built on `macos-15-intel` with `MACOSX_DEPLOYMENT_TARGET=14.0`, with no JIT ([ADR-0008](../adr/0008-packaging-and-distribution.md), P8-11 Amendment). GitHub ends that runner on 2027-11-29 (Q-147) |
 | Linux glibc 2.35+ (x86_64, arm64), Ubuntu 22.04/24.04 and Debian 12 first | supported; the tarballs are built on `ubuntu-22.04` and `ubuntu-22.04-arm`, so glibc 2.35 is the baseline |
 | Windows 11 + WSL2 (Ubuntu) | supported through WSL2 (B-05); the Windows browser opens the app |
 | native Windows | not supported; the installer explains WSL2 (Q-11: WSL2 is the Windows path) |
@@ -790,11 +794,11 @@ CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
 - after the merge, on the public GitHub mirror:
   - the tests on `macos-latest`;
   - the tests and the clean install on Windows with WSL2 (N-10, Q-11);
-  - the **macOS clean install** (B-06);
+  - the **macOS clean install** (B-06), on Apple Silicon and on Intel;
   - the release workflow, which builds the per-platform artifacts on a version tag, smokes each one with no
     compiler, and publishes them; a dispatch builds and smokes without publishing.
 
-Each **clean-install job** runs `script/install` to a healthy `/up`, with no Node within its reach. On Ubuntu and under WSL2
+Each **clean-install job** but Intel's, which installs twice and stops there, does what follows. It runs `script/install` to a healthy `/up`, with no Node within its reach. On Ubuntu and under WSL2
 there is no compiler either; a Mac runner has Apple's in `/usr/bin`, which cannot go, so there `CC` and `CXX` point nowhere. It
 then installs again, which must keep the key and the port, and the link the installer hands the browser goes through the
 whole setup. On macOS and under WSL2, Brain must then be running as the system's login service. Last, Brain is stopped and the window's

@@ -15,7 +15,7 @@ class InstallerTest < ActiveSupport::TestCase
   VERSION = Brain::Constants::VERSION
   RUBY_PIN = Rails.root.join("mise.toml").read[/^ruby\s*=\s*"([^"]+)"/, 1]
   LABEL = "app.brain3.default"
-  REAL_TOOLS = %w[sh cat mkdir rm mv cp ln chmod touch tar gzip sed grep tr date head tail cut sleep mktemp dirname nohup env sha256sum shasum ps].freeze
+  REAL_TOOLS = %w[sh cat mkdir rm mv cp ln chmod touch tar gzip sed grep tr date head tail cut sleep mktemp dirname nohup env find sha256sum shasum ps].freeze
   MACHINES = {
     linux: { "FAKE_UNAME_S" => "Linux", "FAKE_UNAME_M" => "x86_64", "FAKE_UNAME_R" => "6.8.0-49-generic" },
     linux_arm: { "FAKE_UNAME_S" => "Linux", "FAKE_UNAME_M" => "aarch64", "FAKE_UNAME_R" => "6.8.0-49-generic" },
@@ -370,16 +370,126 @@ class InstallerTest < ActiveSupport::TestCase
 
     assert result.ok?, result.output
     assert_equal "versions/brain-#{VERSION}-macos-arm64", @home.join(".local/share/brain-app/current").readlink.to_s
+    assert_not @home.join(".local/share/brain-app/ruby").exist?, "it took Intel's Ruby"
   end
 
-  test "refuses an Intel Mac in plain words, before downloading or compiling anything" do
+  # An old Homebrew's, in /usr/local: under Rosetta it runs, and would look for an Intel Ruby.
+  test "leaves an Intel mise on an Apple Silicon Mac alone, and fetches its own" do
+    fake = @root.join("fake-mise.tar.gz").tap { it.write("not mise") }
+    { "macos-arm64" => false, "macos-x64" => true }.each do |build, fetched|
+      stub @home.join(".local/bin/mise"), @home.join(".local/bin/mise").read.lines.drop(1).join.sub(/2026\.10\.8 \S+/, "2026.10.8 #{build}")
+
+      result = install(:rosetta, "FAKE_MISE_TARBALL" => fake.to_s)
+
+      assert_equal !fetched, result.ok?, result.output
+      assert_equal fetched, calls("curl").any? { it.end_with?("/mise-v2026.10.8-macos-arm64.tar.gz") }, build
+    end
+  end
+
+  test "installs on an Intel Mac with the Ruby the release carries, and neither mise nor a compiler" do
+    result = install(:intel_mac)
+
+    assert result.ok?, result.output
+    app = @home.join(".local/share/brain-app")
+    ruby = app.join("ruby/#{RUBY_PIN}")
+    assert_equal "versions/brain-#{VERSION}-macos-x86_64", app.join("current").readlink.to_s
+    assert_equal [ ruby ], app.join("ruby").children, "something was left beside the Ruby"
+    assert_includes @home.join("Library/LaunchAgents/#{LABEL}.plist").read, "<string>#{ruby}/bin/ruby</string>"
+    assert_includes @home.join(".local/bin/brain3").read, "#{ruby}/bin/ruby"
+    assert_equal "x86_64", status_file(@home.join("Library/Logs/Brain"))["arch"]
+    assert_empty calls("mise")
+    assert_not_includes result.stdout, "Instalar o mise"
+
+    FileUtils.rm_rf(@home.join("Library/Logs/Brain"))
+    assert install(:intel_mac).ok?
+    assert_equal 1, calls("curl").count { it.end_with?("/ruby-#{RUBY_PIN}-macos-x86_64.tar.gz") }, "the Ruby in place was downloaded again"
+  end
+
+  test "refuses an Intel Ruby that does not match SHA256SUMS, or that the release does not carry, and leaves none" do
+    sums = @releases.join("SHA256SUMS")
+    whole = sums.read
+    line = /^\h{64}(  ruby-\S+\n)/
+    { whole.sub(line) { "#{"0" * 64}#{$1}" } => "não confere com o SHA-256", whole.sub(line, "") => "não traz o Ruby #{RUBY_PIN}" }.each do |list, words|
+      sums.write(list)
+
+      result = install(:intel_mac)
+
+      refute result.ok?
+      assert_includes result.stdout, "«Instalar o Ruby»"
+      assert_includes result.stdout, words
+      assert_empty @home.join(".local/share/brain-app").glob("ruby/*")
+      assert_not @home.join(".local/share/brain-app/current").exist?
+    end
+  end
+
+  test "refuses an Intel Ruby that opens with no Ruby in it, and leaves nothing of it" do
+    sums = @releases.join("SHA256SUMS")
+    sums.write(sums.read.lines.grep_v(/  ruby-/).push(intel_ruby(@root.join("stage"), program: "irb")).join)
+
     result = install(:intel_mac)
 
     refute result.ok?
+    assert_includes result.stdout, "«Instalar o Ruby»"
+    assert_includes result.stdout, "o pacote ruby-#{RUBY_PIN}-macos-x86_64.tar.gz não abriu como um Ruby"
+    assert_empty @home.join(".local/share/brain-app/ruby").children
+  end
+
+  # Two installs at once: the other one ends while this one unpacks, and its Brain already runs from both folders.
+  test "keeps the version and the Ruby that another install put in place while this one was unpacking" do
+    app = @home.join(".local/share/brain-app")
+    release = "brain-#{VERSION}-macos-x86_64"
+    folders = { release => app.join("versions/#{release}"), "ruby-#{RUBY_PIN}" => app.join("ruby/#{RUBY_PIN}") }
+    @root.join("stage/#{release}/.brain-sha256").write("#{Digest::SHA256.file(@releases.join("#{release}.tar.gz")).hexdigest}\n")
+    tar = tool("tar")
+    @bin.join("tar").delete
+    stub @bin.join("tar"), <<~SH
+      #{tar} "$@" || exit
+      case "$2" in
+        #{folders.map { |name, folder| %(*/#{name}*) + ") mkdir -p '#{folder.dirname}'; cp -R '#{@root}/stage/#{name}' '#{folder}'; touch '#{folder}/theirs' ;;" }.join("\n  ")}
+      esac
+    SH
+
+    result = install(:intel_mac)
+
+    assert result.ok?, result.output
+    folders.each_value do |folder|
+      assert folder.join("theirs").exist?, "#{folder} was taken from under the other install's Brain"
+      assert_equal [ folder ], folder.dirname.children, "something was left beside it"
+    end
+  end
+
+  test "clears what a killed install left half unpacked a day ago, and never what another one may be unpacking" do
+    ruby = @home.join(".local/share/brain-app/ruby")
+    left, live = %w[.unpack.left .unpack.live].map { |name| ruby.join(name).tap { it.join("ruby-#{RUBY_PIN}/bin").mkpath } }
+    File.utime(2.days.ago.to_time, 2.days.ago.to_time, left)
+    File.utime(1.hour.ago.to_time, 1.hour.ago.to_time, live)
+
+    assert install(:intel_mac).ok?
+    assert_equal [ live, ruby.join(RUBY_PIN) ], ruby.children.sort
+
+    File.utime(2.days.ago.to_time, 2.days.ago.to_time, live)
+    assert install(:intel_mac).ok?
+    assert_equal [ ruby.join(RUBY_PIN) ], ruby.children, "a Ruby already in place skipped the clearing"
+  end
+
+  test "refuses an Intel Mac older than macOS 14 before anything downloads, and takes 14 itself" do
+    result = install(:intel_mac, "FAKE_MACOS" => "13.7.8")
+
+    refute result.ok?
     assert_includes result.stdout, "«Conferir o sistema»"
-    assert_includes result.stdout, "Este Mac tem processador Intel, e o Brain 3 ainda não instala em Macs Intel."
+    assert_includes result.stdout, "O Brain precisa do macOS 14 ou mais novo, e este Mac tem o macOS 13.7.8."
     assert_empty calls("curl")
-    assert_empty calls("mise")
+    assert install(:intel_mac, "FAKE_MACOS" => "14.0").ok?
+  end
+
+  test "refuses a processor it has no package for, on either system, before anything downloads" do
+    { mac: "ppc64", linux: "riscv64" }.each do |machine, processor|
+      result = install(machine, "FAKE_UNAME_M" => processor)
+
+      refute result.ok?
+      assert_includes result.stdout, "O Brain não instala neste processador (#{processor})"
+    end
+    assert_empty calls("curl")
   end
 
   test "refuses native Windows with the way to WSL2" do
@@ -1279,6 +1389,7 @@ class InstallerTest < ActiveSupport::TestCase
       stub @bin.join("sysctl"), <<~SH
         case "$2" in sysctl.proc_translated) echo "${FAKE_TRANSLATED:-0}" ;; hw.optional.arm64) echo "${FAKE_TRANSLATED:-0}" ;; *) exit 1 ;; esac
       SH
+      stub @bin.join("sw_vers"), %(echo "${FAKE_MACOS:-15.7.3}")
       stub @bin.join("id"), <<~SH
         if [ "$1" = -un ]; then echo "${FAKE_USER:-marina-demo}"; else exec #{real_id} "$@"; fi
       SH
@@ -1362,7 +1473,7 @@ class InstallerTest < ActiveSupport::TestCase
     # One tarball per platform, each a fake app whose bin/rails records how it was called and plays its part.
     def build_release(knows_names: true)
       stage = @root.join("stage")
-      sums = %w[macos-arm64 linux-x86_64 linux-arm64].map do |platform|
+      sums = %w[macos-arm64 macos-x86_64 linux-x86_64 linux-arm64].map do |platform|
         name = "brain-#{VERSION}-#{platform}"
         dir = stage.join(name).tap(&:mkpath)
         dir.join("mise.toml").write(%([tools]\nruby = "#{RUBY_PIN}"\n))
@@ -1431,6 +1542,16 @@ class InstallerTest < ActiveSupport::TestCase
         system({ "COPYFILE_DISABLE" => "1" }, "tar", "-czf", tarball.to_s, "-C", stage.to_s, name, exception: true)
         "#{Digest::SHA256.file(tarball).hexdigest}  #{tarball.basename}\n"
       end
-      @releases.join("SHA256SUMS").write(sums.join)
+      @releases.join("SHA256SUMS").write((sums << intel_ruby(stage)).join)
+    end
+
+    # Intel's Ruby, as script/release-ruby packs it: the same stand-in the fake mise gives the others.
+    def intel_ruby(stage, program: "ruby")
+      FileUtils.rm_rf(stage.join("ruby-#{RUBY_PIN}"))
+      FileUtils.mkdir_p(stage.join("ruby-#{RUBY_PIN}/bin"))
+      FileUtils.cp(@ruby.join("bin/ruby"), stage.join("ruby-#{RUBY_PIN}/bin/#{program}"))
+      tarball = @releases.join("ruby-#{RUBY_PIN}-macos-x86_64.tar.gz")
+      system({ "COPYFILE_DISABLE" => "1" }, "tar", "-czf", tarball.to_s, "-C", stage.to_s, "ruby-#{RUBY_PIN}", exception: true)
+      "#{Digest::SHA256.file(tarball).hexdigest}  #{tarball.basename}\n"
     end
 end

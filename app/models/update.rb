@@ -33,11 +33,13 @@ module Update
 
     def state = State.new(directory.join(SOURCE_FILE))
 
-    # The package's platform in the release's names (P8-01), or nil where no package is published (an Intel Mac, P8-11).
+    # The package's platform in the release's names (P8-01, P8-11). An update brings no Ruby: a release that pins another
+    # one is the installer's (Brain::Updater::Package).
     def platform(kind = Brain::Platform.current.kind, cpu: RbConfig::CONFIG["host_cpu"])
       arm = cpu.start_with?("arm64", "aarch64")
       case kind
       when "apple_silicon" then "macos-arm64"
+      when "intel_mac" then "macos-x86_64"
       when "linux", "wsl2" then arm ? "linux-arm64" : "linux-x86_64"
       end
     end

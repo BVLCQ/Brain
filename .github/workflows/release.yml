@@ -8,7 +8,10 @@
 #
 # Ruby comes from mise's precompiled build, never setup-ruby: the tarball's compiled gems must match the Ruby the
 # installer puts on the user's machine (install-spike gotcha 1). mise itself is pinned, so a new mise release cannot
-# change a build. Nothing is cached: a tag build must not restore anything another run wrote.
+# change a build. An Intel Mac has no precompiled Ruby in mise, so its job builds one from the same recipes
+# (script/release-ruby, P8-11), makes and smokes its tarball with that archive unpacked, and the release carries it for the
+# installer. GitHub's `macos-15` images, Intel's with them, end on 2027-11-29, with days off from 2027-11-01: before that,
+# what becomes of Intel Macs is the owner's (Q-147), or every release stops at this job. Nothing is cached: a tag build must not restore anything another run wrote.
 name: Release
 
 on:
@@ -27,15 +30,20 @@ jobs:
   build:
     name: build (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.timeout || 45 }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # macOS 14 and later (spec/08 §8). Intel macOS is P8-11 (ADR-0008 amendment).
+          # macOS 14 and later (spec/08 §8).
           - platform: macos-arm64
             runner: macos-15
             macosx-deployment-target: "14.0"
+          # Ruby is compiled first, and Intel's runners are the slowest ones.
+          - platform: macos-x86_64
+            runner: macos-15-intel
+            macosx-deployment-target: "14.0"
+            timeout: 90
           # Ubuntu 22.04's glibc 2.35 is the Linux baseline, so 22.04, 24.04 and Debian 12 all run the tarball.
           - platform: linux-x86_64
             runner: ubuntu-22.04
@@ -48,12 +56,24 @@ jobs:
           persist-credentials: false
 
       - name: Set up the pinned Ruby through mise
+        if: matrix.platform != 'macos-x86_64'
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         env:
           MISE_RUBY_COMPILE: "false"
         with:
           version: 2026.10.8
           cache: false
+
+      - name: Build the Ruby an Intel Mac installs, and use it from here on
+        if: matrix.platform == 'macos-x86_64'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macosx-deployment-target }}
+        run: |
+          set -euo pipefail
+          script/release-ruby dist
+          mkdir "$RUNNER_TEMP/brain-ruby"
+          tar -xzf dist/ruby-*-macos-x86_64.tar.gz -C "$RUNNER_TEMP/brain-ruby" --strip-components 1
+          echo "$RUNNER_TEMP/brain-ruby/bin" >> "$GITHUB_PATH"
 
       - name: Build the release tarball
         env:
@@ -103,7 +123,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: brain-${{ matrix.platform }}
-          path: dist/brain-*.tar.gz
+          path: |
+            dist/brain-*.tar.gz
+            dist/ruby-*.tar.gz
           if-no-files-found: error
           retention-days: 14
 
@@ -140,7 +162,9 @@ jobs:
         run: |
           set -euo pipefail
           count="$(find dist -maxdepth 1 -name 'brain-*.tar.gz' | wc -l | tr -d ' ')"
-          if [ "$count" != "3" ]; then echo "expected 3 tarballs, found $count"; exit 1; fi
+          if [ "$count" != "4" ]; then echo "expected 4 tarballs, found $count"; exit 1; fi
+          rubies="$(find dist -maxdepth 1 -name 'ruby-*-macos-x86_64.tar.gz' | wc -l | tr -d ' ')"
+          if [ "$rubies" != "1" ]; then echo "expected Intel's Ruby, found $rubies"; exit 1; fi
           mkdir -p notes
           cp CHANGELOG.md dist/CHANGELOG.md
           script/release sizes dist > notes/sizes.md
@@ -192,7 +216,9 @@ jobs:
         run: |
           set -euo pipefail
           count="$(find dist -maxdepth 1 -name 'brain-*.tar.gz' | wc -l | tr -d ' ')"
-          if [ "$count" != "3" ]; then echo "expected 3 tarballs, found $count"; exit 1; fi
+          if [ "$count" != "4" ]; then echo "expected 4 tarballs, found $count"; exit 1; fi
+          rubies="$(find dist -maxdepth 1 -name 'ruby-*-macos-x86_64.tar.gz' | wc -l | tr -d ' ')"
+          if [ "$rubies" != "1" ]; then echo "expected Intel's Ruby, found $rubies"; exit 1; fi
           (cd dist && shasum -a 256 -c SHA256SUMS)
 
       - name: Create the draft release
@@ -207,7 +233,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS
+        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/ruby-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS
 
       - name: Publish the release
         env:

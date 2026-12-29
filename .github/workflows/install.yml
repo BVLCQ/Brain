@@ -1,5 +1,5 @@
-# The clean installs on the public mirror (B-06, N-10, A-12, ADR-0009 §5): `script/install` on a clean macOS runner, and
-# in a clean Ubuntu under WSL2 on a Windows runner, as a plain user. After the merge, when a push to `main` touches what
+# The clean installs on the public mirror (B-06, N-10, A-12, ADR-0009 §5): `script/install` on a clean macOS runner, on
+# Apple Silicon and on Intel, and in a clean Ubuntu under WSL2 on a Windows runner, as a plain user. After the merge, when a push to `main` touches what
 # an install is made of, weekly, and on dispatch. A red run comes back as a Forgejo issue and blocks the next release,
 # never a merge. The clean install on Linux itself is Forgejo's, on every PR.
 #
@@ -13,7 +13,7 @@
 # Then a browser goes through the setup as a newcomer does (P8-08, script/evidence/install-wizard): the installer runs
 # again, which checks and repairs, and the link it hands the browser opens the wizard. The log, the pictures and the
 # video are the run's artifact. Anyone can read them here, so they are first checked for the sign-in code and the
-# instance's key, and a run with either keeps nothing.
+# instance's key, and a run with either keeps nothing. Intel's job stops at the install: what follows is the same there.
 name: Install
 
 on:
@@ -22,6 +22,7 @@ on:
     paths:
       - script/install
       - script/release
+      - script/release-ruby
       - lib/brain/**
       - lib/tasks/install.rake
       - config/**
@@ -108,6 +109,51 @@ jobs:
           path: tmp/install-evidence
           if-no-files-found: error
           retention-days: 14
+
+  # An Intel Mac (P8-11): the Ruby is the release's own, built here as release.yml builds it, and gone from the build's
+  # folder before the install, which must take it from the release. The runner ends with release.yml's (Q-147).
+  # No merge waits for it. A release does: script/release refuses to tag while an Install run on main is unfinished or red.
+  # The time limit is a guess, to bring down once a real run shows how long the Ruby takes.
+  install-macos-intel:
+    name: install-macos-intel
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the Ruby and the release tarball from this commit
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "14.0"
+        run: |
+          set -euo pipefail
+          script/release-ruby "$RUNNER_TEMP/brain-dist"
+          mkdir "$RUNNER_TEMP/brain-build-ruby"
+          tar -xzf "$RUNNER_TEMP"/brain-dist/ruby-*-macos-x86_64.tar.gz -C "$RUNNER_TEMP/brain-build-ruby" --strip-components 1
+          export PATH="$RUNNER_TEMP/brain-build-ruby/bin:$PATH"
+          script/release build --platform macos-x86_64 --out "$RUNNER_TEMP/brain-dist"
+          script/release checksums "$RUNNER_TEMP/brain-dist"
+          rm -rf "$RUNNER_TEMP/brain-build-ruby"
+
+      - name: Install on a clean runner, then again
+        env:
+          BRAIN_INSTALL_NO_OPEN: "1"
+          CC: /nonexistent
+          CXX: /nonexistent
+        run: |
+          set -euo pipefail
+          # script/install waits for /up itself and exits non-zero when the app is not healthy.
+          for _ in 1 2; do
+            env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist" sh script/install
+          done
+          grep -q "/brain-app/ruby/" "$HOME/Library/LaunchAgents/app.brain3.default.plist"
+
+      # The run's status has no home folder, user name or environment in it, so anyone may read it here.
+      - name: Where it stopped
+        if: failure()
+        run: cat "$HOME/Library/Logs/Brain/last-install.txt"
 
   # The release the Windows job installs, built where release.yml builds it, so no compiler ever enters the WSL2 Ubuntu.
   release-linux:

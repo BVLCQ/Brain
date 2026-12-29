@@ -8,6 +8,8 @@
 #   script/release build --platform P --out DIR [--tag vX.Y.Z]
 #   script/release checksums DIR                        SHA256SUMS of every file in DIR, for `shasum -a 256 -c`
 #   script/release sizes DIR                            SIZES.json, and the same as a Markdown table on stdout
+#   script/release links DIR                            refuse a compiled file in DIR that loads a library outside macOS's
+#                                                       own, or needs a newer macOS than MACOSX_DEPLOYMENT_TARGET
 #   script/release sign DIR                             SHA256SUMS.sig, the Ed25519 signature of DIR/SHA256SUMS (base64),
 #                                                       with the private key in the file BRAIN_RELEASE_SIGNING_KEY names
 #
@@ -41,7 +43,7 @@ module Release
   class Error < StandardError; end
 
   ROOT = File.expand_path("..", __dir__)
-  PLATFORMS = %w[macos-arm64 linux-x86_64 linux-arm64].freeze
+  PLATFORMS = %w[macos-arm64 macos-x86_64 linux-x86_64 linux-arm64].freeze
   VERSION_SHAPE = /\A3\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\z/
   MIRROR = "BVLCQ/Brain"
   MIRROR_GIT = "https://github.com/#{MIRROR}.git".freeze
@@ -71,6 +73,10 @@ module Release
     %r{\Avendor/bundle/ruby/[^/]+/cache/},      # the downloaded .gem files
     %r{/(gem_make\.out|mkmf\.log)\z}            # compiler logs, with the builder's paths
   ].freeze
+
+  # What a file compiled for macOS starts with: one architecture, or several in one file.
+  MACH_O = [ "\xCF\xFA\xED\xFE".b, "\xCA\xFE\xBA\xBE".b ].freeze
+  SYSTEM_LIBRARY = %r{\A/(usr/lib|System/Library)/}
 
   class << self
     def version_error(version, constant:)
@@ -124,6 +130,19 @@ module Release
       raise Error, "the staged release holds files that must not ship: #{strays.first(5).join(', ')}" if strays.any?
     end
 
+    # Every compiled file loads only libraries that come with macOS, and runs on `target`, the oldest macOS a release
+    # supports. The smoke on the runner cannot tell: Homebrew's libraries are there, and on Intel they are in /usr/local,
+    # where the compiler looks without being told; the user's Mac has none.
+    def check_links(dir, target: ENV["MACOSX_DEPLOYMENT_TARGET"], otool: method(:otool))
+      compiled = Dir.glob("**/*", File::FNM_DOTMATCH, base: dir).select { mach_o?(File.join(dir, it)) }
+      raise Error, "#{dir} holds no compiled file for macOS." if compiled.empty?
+
+      problems = compiled.flat_map { |path| link_problems(otool.call(File.join(dir, path)), target).map { "#{path} #{it}" } }
+      raise Error, "compiled files that would not load on another Mac: #{problems.first(5).join('; ')}" if problems.any?
+
+      compiled.size
+    end
+
     def build(platform:, out:, root: ROOT, tag: nil, host: host_platform)
       check_platform(platform)
       raise Error, "this machine is #{host || 'unsupported'}: build #{platform} on a #{platform} machine (the Ruby ABI rule)." unless host == platform
@@ -144,6 +163,7 @@ module Release
         precompile(stage)
         prune(stage)
         audit(stage)
+        check_links(stage) if platform.start_with?("macos-")
         tarball = File.join(File.expand_path(out), artifact_name(version, platform))
         sh({ "COPYFILE_DISABLE" => "1" }, "tar", "-czf", tarball, "-C", tmp, name)
         tarball
@@ -203,6 +223,9 @@ module Release
       when "sizes"
         out.print write_sizes(directory(argv[1]))
         0
+      when "links"
+        out.puts "release: #{check_links(directory(argv[1]), target: env["MACOSX_DEPLOYMENT_TARGET"])} compiled files load only what macOS has"
+        0
       when "sign"
         sign(directory(argv[1]), env["BRAIN_RELEASE_SIGNING_KEY"])
         out.puts "release: wrote #{File.join(argv[1], 'SHA256SUMS.sig')}"
@@ -235,6 +258,30 @@ module Release
         raise Error, "build needs --platform and --out." unless options[:platform] && options[:out]
 
         options
+      end
+
+      def mach_o?(path)
+        File.file?(path) && !File.symlink?(path) && MACH_O.include?(File.binread(path, 4))
+      end
+
+      def link_problems(commands, target)
+        commands.split(/^Load command \d+$/).filter_map do |command|
+          case command[/^\s*cmd (\S+)$/, 1]
+          when "LC_LOAD_DYLIB", "LC_LOAD_WEAK_DYLIB", "LC_REEXPORT_DYLIB", "LC_LAZY_LOAD_DYLIB", "LC_LOAD_UPWARD_DYLIB"
+            library = command[/^\s*name (.+) \(offset \d+\)$/, 1]
+            "loads #{library}" unless SYSTEM_LIBRARY.match?(library.to_s)
+          when "LC_BUILD_VERSION", "LC_VERSION_MIN_MACOSX"
+            oldest = command[/^\s*(?:minos|version) (\S+)$/, 1]
+            "needs macOS #{oldest}" if !target.to_s.empty? && Gem::Version.new(oldest) > Gem::Version.new(target)
+          end
+        end
+      end
+
+      def otool(path)
+        out, status = Open3.capture2e("otool", "-arch", "all", "-l", path)
+        raise Error, "otool failed on #{path}." unless status.success?
+
+        out
       end
 
       def directory(dir)

@@ -5,12 +5,13 @@
 #   curl -fsSL https://raw.githubusercontent.com/BVLCQ/Brain/main/script/install | sh
 #
 # Steps, each logged with its start, end, command, exit code and the tail of its stderr (B-06):
-#   1. the OS, the architecture and WSL; native Windows, WSL 1 and an Intel Mac are refused in plain words
-#      (an Intel Mac until P8-11: never a Ruby compile, ADR-0008 Amendment);
-#   2. mise, into ~/.local/bin when missing, pinned and verified by SHA-256;
+#   1. the OS, the architecture and WSL; native Windows, WSL 1 and an Intel Mac older than macOS 14 are refused in
+#      plain words;
+#   2. mise, into ~/.local/bin when missing, pinned and verified by SHA-256 (not on an Intel Mac, see 4);
 #   3. the release: the platform's tarball from GitHub Releases, verified against SHA256SUMS, unpacked beside the
 #      other versions under the app folder; `current` points at it just before step 8, once 4-7 are done;
-#   4. the Ruby the release's mise.toml pins, precompiled only (MISE_RUBY_COMPILE=false);
+#   4. the Ruby the release's mise.toml pins, precompiled only: mise's (MISE_RUBY_COMPILE=false), or on an Intel Mac,
+#      for which mise has none, the one the release carries, into <app folder>/ruby/<pin> (P8-11, script/release-ruby);
 #   5. the data directory, its master.key and credentials (ADR-0004), kept when they work;
 #   6. port 8790 or the next free one, recorded in <data>/port (B-10), chosen with the running Brain stopped, before
 #      anything of the data moves;
@@ -277,8 +278,12 @@ detect_system() {
     if [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
       ARCH=arm64
     else
-      err "Este Mac tem processador Intel, e o Brain 3 ainda não instala em Macs Intel. Nada foi instalado; o suporte a eles está a caminho."
-      return 1
+      # Many Intel Macs stop at an older macOS, where the package's programs do not load.
+      _ds_macos=$(sw_vers -productVersion 2>/dev/null)
+      if [ -n "$_ds_macos" ] && ! version_at_least "$_ds_macos" 14.0; then
+        err "O Brain precisa do macOS 14 ou mais novo, e este Mac tem o macOS $_ds_macos. Nada foi instalado."
+        return 1
+      fi
     fi
   fi
   WSL=0
@@ -328,8 +333,12 @@ version_at_least() {
 }
 
 # Is this mise at least the pinned version? An older one might compile Ruby, and a pin bump must not keep reusing it.
+# Nor an Intel one on Apple Silicon (an old Homebrew's, in /usr/local): it runs through Rosetta and looks for an Intel Ruby.
 mise_current() {
-  [ -x "$1" ] && version_at_least "$("$1" --version 2>/dev/null | sed -e 's/^mise //' -e 's/ .*//')" "$MISE_VERSION"
+  [ -x "$1" ] || return 1
+  _mv_says=$("$1" --version 2>/dev/null)
+  case "$PLATFORM $_mv_says" in "macos-arm64 "*" macos-x64"*) return 1 ;; esac
+  version_at_least "$(printf '%s\n' "$_mv_says" | sed -e 's/^mise //' -e 's/ .*//')" "$MISE_VERSION"
 }
 
 # The installer's own mise in ~/.local/bin first, then another one on PATH, each only at the pinned version or newer, so
@@ -412,7 +421,7 @@ fetch_release() {
   _fr_dir="$APP_DIR/versions/$RELEASE_NAME"
   RELEASE_DIR=$_fr_dir
   mkdir -p "$APP_DIR/versions" || return 1
-  if [ -f "$_fr_dir/.brain-sha256" ] && [ "$(cat "$_fr_dir/.brain-sha256")" = "$_fr_sum" ] && [ -f "$_fr_dir/bin/rails" ]; then
+  if release_in_place "$_fr_sum"; then
     printf 'versão %s já instalada em %s\n' "$RELEASE_VERSION" "$_fr_dir"
   else
     download "$TMP_WORK/$_fr_file" "$_fr_base/$_fr_file" || { err "não consegui baixar $_fr_file de $_fr_base"; return 1; }
@@ -424,9 +433,16 @@ fetch_release() {
       return 1
     fi
     printf '%s\n' "$_fr_sum" >"$_fr_unpack/$RELEASE_NAME/.brain-sha256"
-    rm -rf "$_fr_dir" && mv "$_fr_unpack/$RELEASE_NAME" "$_fr_dir" && rm -rf "$_fr_unpack" || return 1
+    # Asked again: another install may have finished meanwhile, and the Brain it started runs from that folder.
+    release_in_place "$_fr_sum" || { rm -rf "$_fr_dir" && mv "$_fr_unpack/$RELEASE_NAME" "$_fr_dir"; } || return 1
+    rm -rf "$_fr_unpack"
     printf 'versão %s instalada em %s\n' "$RELEASE_VERSION" "$_fr_dir"
   fi
+}
+
+# Whether the version's folder is there, whole and from the package with this SHA-256.
+release_in_place() {
+  [ -f "$RELEASE_DIR/.brain-sha256" ] && [ "$(cat "$RELEASE_DIR/.brain-sha256")" = "$1" ] && [ -f "$RELEASE_DIR/bin/rails" ]
 }
 
 # `current` moves only once the new version's Ruby is in place, the running Brain is stopped and the databases and the
@@ -442,11 +458,46 @@ switch_current() {
 install_ruby() {
   _ir_pin=$(sed -n 's/^ruby[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$RELEASE_DIR/mise.toml" 2>/dev/null | head -n 1)
   [ -n "$_ir_pin" ] || { err "o mise.toml da versão não fixa o Ruby"; return 1; }
+  if [ "$PLATFORM" = macos-x86_64 ]; then
+    unpack_own_ruby "$_ir_pin"
+    return
+  fi
   # From the app folder, where no mise.toml asks to be trusted; precompiled only, never a compile.
   (cd "$APP_DIR" && MISE_RUBY_COMPILE=false MISE_YES=1 "$MISE" install "ruby@$_ir_pin") || return 1
   RUBY_DIR=$(cd "$APP_DIR" && "$MISE" where "ruby@$_ir_pin") || return 1
   [ -x "$RUBY_DIR/bin/ruby" ] || { err "o mise não deixou um Ruby $_ir_pin em $RUBY_DIR"; return 1; }
   printf 'ruby %s em %s\n' "$_ir_pin" "$RUBY_DIR"
+}
+
+# An Intel Mac's Ruby is a file of the release, in its SHA256SUMS like the package. It stays outside versions/, where an
+# update prunes: the login service names it by its path.
+unpack_own_ruby() {
+  RUBY_DIR="$APP_DIR/ruby/$1"
+  # What a killed install left half unpacked. Only a day old: a newer one may be another install's, at work now.
+  if [ -d "$APP_DIR/ruby" ]; then
+    find "$APP_DIR/ruby" -maxdepth 1 -name '.unpack.*' -mmin +1440 -exec rm -rf {} + || printf 'não consegui apagar sobras em %s\n' "$APP_DIR/ruby"
+  fi
+  if [ -x "$RUBY_DIR/bin/ruby" ]; then
+    printf 'ruby %s já instalado em %s\n' "$1" "$RUBY_DIR"
+    return 0
+  fi
+  _ur_base=$(release_base)
+  _ur_file="ruby-$1-$PLATFORM.tar.gz"
+  _ur_line=$(grep -E "^[0-9a-fA-F]{64}  $(printf '%s' "$_ur_file" | sed 's/\./\\./g')\$" "$TMP_WORK/SHA256SUMS" | tail -n 1)
+  [ -n "$_ur_line" ] || { err "a versão em $_ur_base não traz o Ruby $1 para $PLATFORM"; return 1; }
+  _ur_sum=$(printf '%s' "${_ur_line%%  *}" | tr 'A-F' 'a-f')
+  download "$TMP_WORK/$_ur_file" "$_ur_base/$_ur_file" || { err "não consegui baixar $_ur_file de $_ur_base"; return 1; }
+  sha256_matches "$TMP_WORK/$_ur_file" "$_ur_sum" || { err "o pacote $_ur_file não confere com o SHA-256 do SHA256SUMS: recusei."; return 1; }
+  mkdir -p "$APP_DIR/ruby" && _ur_unpack=$(mktemp -d "$APP_DIR/ruby/.unpack.XXXXXX") || return 1
+  if ! tar -xzf "$TMP_WORK/$_ur_file" -C "$_ur_unpack" || [ ! -x "$_ur_unpack/ruby-$1/bin/ruby" ]; then
+    rm -rf "$_ur_unpack"
+    err "o pacote $_ur_file não abriu como um Ruby"
+    return 1
+  fi
+  # Asked again: another install may have finished meanwhile, and the Brain it started runs from that Ruby.
+  [ -x "$RUBY_DIR/bin/ruby" ] || { rm -rf "$RUBY_DIR" && mv "$_ur_unpack/ruby-$1" "$RUBY_DIR"; } || return 1
+  rm -rf "$_ur_unpack"
+  printf 'ruby %s em %s\n' "$1" "$RUBY_DIR"
 }
 
 # --- 5. the data directory and its keys ----------------------------------------------------------------------------
@@ -1124,7 +1175,8 @@ main() {
   fi
   DATA_DIR=${BRAIN_DATA_DIR:-$STANDARD_DATA_DIR}
 
-  run_step "Instalar o mise" ensure_mise
+  # mise is here for its Ruby alone, and it has none for an Intel Mac.
+  [ "$PLATFORM" = macos-x86_64 ] || run_step "Instalar o mise" ensure_mise
   run_step "Baixar o Brain" fetch_release
   run_step "Instalar o Ruby" install_ruby
   run_step "Preparar a pasta de dados" prepare_data_dir

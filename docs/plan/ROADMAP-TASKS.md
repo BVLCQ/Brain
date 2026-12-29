@@ -160,6 +160,7 @@ How to change it:
 | P5-10i | 5 | The eval, live: `bin/rails memory:eval` against a development Hindsight, and the recordings P5-10d lacks (the 10 questions of P0-05 whose answers were not kept, and some that nothing answers); recording needs `bge-m3` loaded in LM Studio by the owner ([checklist](checklists/P5-10.md)) | test | — | P5-10d | — |
 | P5-10j | 5 | Recall says "Não consta" when the banks hold no answer: the knowledge bank is asked only when the memory leg answered or the question asks for a document, the same in the router, the CLI, the MCP tool, the hook, the recall test and /ask ([checklist](checklists/P5-10.md)) | model | — | P5-10i | K-04, ADR-0013 |
 | P5-11 | 5 | Report | docs | — | P5-10b P5-10c P5-10d P5-10e P5-10f P5-10h P5-10g | — |
+| P5-12 | 5 | Memória on an Intel Mac, where LM Studio does not exist: the setup and Configurações offer only what works there, and say why ([checklist](checklists/P5-12.md)) | UI | Sim — cfg-memoria C, wz-memoria F | P5-04 P5-10a | N-10, H-07 |
 | P6-01a | 6 | Google through the agent, part A: the `google` extension — the probe that reads the agent's Google tools' inputs (not the connector's name), the owner's tool list per door (calendar, drive, docs), availability with reason and the Conexões screen ([checklist](checklists/P6-01.md); part B is P6-01b) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01b | 6 | Google through the agent, part B: the door run end to end — the approved payload handed over exactly, the result stored as data, the Drive read-back compared with the payload, `falhou` with a retry, a refused tool recorded (its table ships alone, first) ([checklist](checklists/P6-01.md); part C is P6-01c) | code | — | P6-01a P4-12 | J-01, J-03, J-05, F-08 |
 | P6-01c | 6 | Google through the agent, part C: the egress register for door runs and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01a P6-01b P4-12 | J-01, J-03, J-05, F-08 |
@@ -240,8 +241,8 @@ How to change it:
 | P8-08 | 8 | [Clean-install CI](checklists/P8-08.md) | code | — | P8-04a | B-06 |
 | P8-09 | 8 | OWNER: user 2 acceptance | owner | — | P8-04k P8-04l P8-08 | A-06, L-03 |
 | P8-10 | 8 | Report | docs | — | P8-09 | — |
-| P8-11 | 8 | Intel macOS release | code | — | P8-01 P8-02 | B-08 |
-| P8-12 | 8 | First release run | code | — | P8-01 | B-08, B-18 |
+| P8-11 | 8 | [Intel macOS release](checklists/P8-11.md) | code | — | P8-01 P8-02 | B-08 |
+| P8-12 | 8 | First release run ([checklist](checklists/P8-12.md)) | code | — | P8-01 | B-08, B-18 |
 | P8-13 | 8 | The phone, part 1: the tables — `devices` (a phone, its pairing and when it was taken away) and `events.device_id` ([checklist](checklists/P8-13.md)) | migration | — | P8-03 P4-12 | N-14, C-06 |
 | P8-14 | 8 | The phone, part 2: the Core's door — the second loopback port, the exact address, pairing, the device's session, and the extension point `phone_way` ([checklist](checklists/P8-14.md); ADR-0035) | code | — | P8-13 | N-14, B-01, N-01, N-02 |
 | P8-15 | 8 | The phone, part 3: what it may do, "Faça no computador", and its name in History ([checklist](checklists/P8-15.md)) | code | — | P8-14 | N-14, Q-144, D-10, D-11, L-02 |

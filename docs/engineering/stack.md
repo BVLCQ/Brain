@@ -92,7 +92,12 @@ never used.
 - **When you start a phase**, check ruby-lang.org ("The current stable version is …") and rubygems.org for a newer
   stable Ruby or Rails. If there is one, its upgrade PR comes before the phase's first task.
 - **Patch and security releases** land as soon as they ship. The weekly `deps.yml` job files one dependency issue,
-  which ships as its own scope. A Ruby patch is a bump in `mise.toml` and `.ruby-version`.
+  which ships as its own scope. A Ruby patch is a bump in `mise.toml` and `.ruby-version`, and in
+  `RECIPES_COMMIT` of `script/release-ruby`, to a commit whose recipes know that Ruby (an Intel Mac's, P8-11).
+  **Moving `RECIPES_COMMIT` alone reaches no Mac that has Brain already**: the installer keeps a Ruby in place by its
+  version. If the change can wait, ship it with the next Ruby patch. If it cannot (a hole in the OpenSSL inside), give the
+  folder in `unpack_own_ruby` (`script/install`) a new name in the same PR, `ruby/<pin>-2/`, and say in the version's notes
+  that an Intel Mac has to run the installer again, since an update brings no Ruby.
 - **A new Ruby minor** (Ruby ships one every December) lands once every native gem Brain ships has a precompiled
   build for it on each install platform. Until then, installing would need a compiler, which B-03 forbids. On
   2026-11-30, for example, `sqlite3` 2.10.2 has native builds only for Ruby `>= 3.2, < 4.1.dev`, while Ruby
