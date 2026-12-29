@@ -1,0 +1,48 @@
+<%# The draft's preview (P7-06f): a throwaway Brain in a process of its own (Demo), which this page starts, enters and closes. With no `draft`, one whose
+    draft is gone from the disk, which he may still enter and close. %>
+<% scope, demo_scope, standing = "configurations.extension_requests.show.preview", "setup.steps.demo", preview.standing %>
+<div id="draft-preview" class="flex flex-col gap-3" data-draft-preview="<%= standing %>">
+  <div role="status" class="flex flex-col gap-1 text-sm">
+    <% if preview.gone? && !@closed %><p class="wrap-anywhere" data-draft-preview-gone><%= t("#{scope}.gone", name: preview.name) %></p><% end %>
+    <% case standing
+       when "another" %>
+      <p><%= t("demo.refusals.another") %></p>
+    <% when "preparing" %>
+      <p><span class="loading loading-spinner loading-xs align-middle" aria-hidden="true"></span> <%= t("#{demo_scope}.preparing.#{preview.step || "start"}") %></p>
+      <p class="text-muted"><%= t("#{scope}.meanwhile") %></p>
+    <% when "closing" %>
+      <p><span class="loading loading-spinner loading-xs align-middle" aria-hidden="true"></span> <%= t("#{demo_scope}.closing") %></p>
+    <% when "ready" %>
+      <p><%= t("#{scope}.ready", time: demo_end(preview.demo)) %></p>
+      <p class="text-muted"><%= t("#{demo_scope}.blocked") %></p>
+    <% when "failed" %>
+      <p><%= t("#{demo_scope}.failed.#{preview.step || "start"}") %></p>
+    <% when "ended" %>
+      <p><%= t("#{demo_scope}.ended") %></p>
+    <% else %>
+      <p><%= t("#{scope}.what") %></p>
+    <% end %>
+    <% if preview.outdated? %><p class="text-warning" data-draft-preview-before><%= t("#{scope}.before") %></p><% end %>
+    <% if draft && standing.in?(%w[ none failed ended ]) && !preview.openable? %>
+      <p class="text-muted" data-draft-preview-why>
+        <% if !draft.reading.ok? %><%= t("#{scope}.waits") %>
+        <% elsif draft.missing.any? %><%= t("extensions.refusals.draft_preview_missing", names: draft.missing.to_sentence) %>
+        <% else %><%= t("#{scope}.unavailable") %><% end %>
+      </p>
+    <% end %>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <% if standing == "ready" %>
+      <%# In a tab of its own, outside Turbo: what it answers sends that tab on to the preview (Setup::DemoEntriesController). %>
+      <%= hotkey_button_to t("#{scope}.enter"), setup_demo_entry_path, key: "p", params: { return_to: draft_page }, class: "btn btn-sm btn-primary", data: { command: "demo-enter" },
+        form: { class: "contents", target: "_blank", rel: "noopener", data: { turbo: false } } %>
+    <% elsif preview.openable? %>
+      <%= hotkey_button_to t("#{scope}.open.#{standing}"), settings_extension_draft_preview_path(draft), key: "p", params: { shown: draft.reading.package.digest },
+        class: "btn btn-sm", data: { command: "draft-preview" }, form: { class: "contents" } %>
+    <% end %>
+    <% if preview.closable? %>
+      <%= hotkey_button_to t("#{demo_scope}.close.#{preview.closing}"), settings_extension_draft_preview_path(preview.name), method: :delete, key: "x", id: "draft-preview-close",
+        class: "btn btn-sm btn-ghost", data: { command: "draft-preview-close" }, form: { class: "contents" } %>
+    <% end %>
+  </div>
+</div>

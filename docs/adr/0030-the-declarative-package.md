@@ -397,7 +397,6 @@ StandardError` does not catch.
     - A press on a page drawn before the extension was turned off goes back to that page and says it is off. The address is worked out from who or what the button asked of, never taken from the request. Removed or not loaded, nothing knows the command any more, and the answer is the bare "not found".
     - A `create` is not offered: it would open a form with a field filled in, and no extension asks for one yet (the evidence rule).
     - *Fallback:* the button for every extension with such a reading, whether it names the page or not; or none, and the report asked for on `/relatorios` alone.
-
 71. **The export of an extension's records is one of J-03's, and has all of them twice** (P7-06e; J-03, R14). J-03 says what an export is: Markdown and a rich page, in his folder, the one before kept. The pick draws "JSONL"; the ruling wins, as in ADR-0029 item 2. A table for each type is for reading. The records whole, as JSON, are in the same two files, for a table
     folds what a program would need: a field only an older version had, a nested reading. It is built from the rows; the package only lends its words. What nobody sees in a text (a direction mark, U+2028, U+0085) leaves the table and is written as its escape in the JSON, so nothing is lost in silence. A formula is plain text in both. It is made in memory, so past 20 MB it refuses.
     It is his in person, and never goes to Drive: it carries what commands keep from agents (Brain's own readings), and a package's skill could otherwise have an agent take the whole set out.
@@ -410,6 +409,14 @@ StandardError` does not catch.
 74. **What was shown is what leaves, and a crash leaves nothing without a button** (P7-06e). The export is outside any transaction, and takes time; so the fingerprint and the records' state are looked at again inside the transaction that removes. The folder goes after the commit, and a process that died between them would leave a folder with no row, listed and off, that no Remover… reaches. A note
     (`extension-leaving-<name>.json`, with the digest) is written before the commit and deleted when nothing of the folder is left. A start reads it before the packages, and touches nothing in the packages' folder when the row is there. The folder leaves its place whole and is then deleted, and a copy half deleted has no fingerprint of Brain's any more; so the note names it before the first file goes. Without that it would pass for a folder he had changed, and be kept for good with a false reason.
     - *Fallback:* Saúde lists the folder, with a control that deletes it.
+75. **The page's preview of a draft is the demo of Boas-vindas with the draft in it** (P7-06f; N-03, P-17, beside item 65). So it is one at a time with that demo, ends by itself after 4 hours, survives a double press and has none of his data, keys, memory or agents, by the rules that are there already.
+    What is its own:
+    - It opens the files the page said were sound, by their digest, and the texts laid in it are the ones read for that press, never the folder's again. When the draft is another by then, nothing opens and the page says so. A change after it opened is told beside it, and it stays as it was.
+    - It ends with the Brain that opened it, stopped, restarted or killed: its program holds the end of a pipe of that process, as the command's preview does (item 52). The bakery's own demo outlives a restart; a stranger's package does not.
+    - Only he opens, enters or closes it, on the page. Another demo that is open is his to close, there too. Deleting the draft closes its preview, and the dialog says so. One whose draft is gone from the disk keeps its place on the page, to enter and close.
+    - An extension that needs one he installed, and not only what ships with Brain, has no preview, and the page names what it lacks.
+    - *Fallback:* a preview for each draft, with a limit on how many, or one that outlives a restart.
+
 
 ## Consequences
 

@@ -387,7 +387,7 @@ conversa" (B-13):
   home, scratch and log. Its programs start with none of the owner's Brain's environment, only the few variables
   `Brain::Demo::Environment` names, so no key, token, data folder, memory server or agent of his reaches it.
 - **It ends** when he closes it, after four hours, when it stops by itself or when its program is told to end; the folder is then
-  deleted. It outlives a restart of the owner's Brain, but under systemd, which ends all a service
+  deleted. But for a draft's preview (below), it outlives a restart of the owner's Brain, but under systemd, which ends all a service
   started: the next start then deletes it. If its program is killed, the demo's Brain ends with it.
 - **Only a proven folder is deleted**: the name, a real folder of this user closed to the others, and a mark inside with that name
   and that folder's inode. One in use never is: two locks, which the system drops when their processes die, say so, never a pid.
@@ -407,6 +407,7 @@ conversa" (B-13):
 - **A preview of an extension** (`brain extensions preview`, [`11`](11-extensions.md) §10) is this demo with one step more,
   `package`: the package that was judged, in the demo's own folder, turned on after the bakery is there. Besides the
   bakery's, a demo has only it and the official extensions it requires. It has a name of its own, so it is neither the card's demo nor closed by it, and it ends with its command.
+  One opened on Criar com seu agente (P7-06f) is the card's demo with the draft on: one or the other at a time, and either page enters and closes it. Unlike the bakery's own, it ends with the Brain that opened it, stopped, restarted or killed.
 - **The card**, "Ver a demo", is the last on Boas-vindas, but in a demo and in the preview. With no demo it has Escolher, and Continuar
   opens one. Then it says where the demo stands (`Demo#state`), and its buttons follow: the step it is at, with Cancelar (`x`); ready,
   until when it lives, with Abrir a demo (the card's letter) and Fechar e apagar (`x`); closing; the step it failed on, or that it

@@ -6,7 +6,8 @@
 #   brain-demo supervise <folder>                    the whole life of one demo, in the folder Brain made for it, whose lock
 #                                                    it holds on descriptor 3 (Brain::Demo::Supervisor)
 #   brain-demo preview <folder>                      the same, of one that ends too when its standard input does: the preview of an
-#                                                    extension, whose command holds the other end (Brain::Cli::ExtensionKit)
+#                                                    extension, whose command (Brain::Cli::ExtensionKit), or the Brain whose page
+#                                                    opened it (Demo), holds the other end
 #   brain-demo rails <command>                       one of the demo's own programs, on the supervisor's leash
 #   brain-demo sweep <temporary folder> <whose>      deletes what this Brain's demos left when they were cut short
 #

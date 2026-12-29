@@ -1,4 +1,4 @@
-# A package his agent is making (P7-06d, spec/11 §10, ADR-0030 items 63 to 65): a folder of `<data>/extensions-drafts/`, by the extension's name. The agent
+# A package his agent is making (P7-06d, spec/11 §10, ADR-0030 items 63 to 65 and 75): a folder of `<data>/extensions-drafts/`, by the extension's name. The agent
 # writes it with its own tools, where `brain extensions new --draft` put it; Brain reads it and never loads it, and Criar com seu agente shows
 # what it reads. What installs one is what installs any folder of his (Extension::Offer).
 #
@@ -150,8 +150,23 @@ class Extension::Draft
 
   def installed_version = row.version
 
+  # What it needs that does not ship with Brain, though he has it here: a preview has not.
+  def missing
+    reading.ok? ? reading.package.manifest.requires.keys.reject { Rails.root.join(Brain::Extensions::OFFICIAL, it).directory? } : []
+  end
+
+  # The demo with this draft turned on in it, in a process of its own (Demo): the files the page said were sound (`shown`, their digest), and no others.
+  def preview(shown:)
+    self.class.refuse_others
+    Declarative.refuse :draft_not_sound, why: reading.refusal unless reading.ok?
+    Declarative.refuse :draft_preview_moved unless reading.package.digest == shown
+    Declarative.refuse :draft_preview_missing, names: missing.to_sentence if missing.any?
+
+    Demo.open(package: reading.package)
+  end
+
   # Takes it away for good: the files he was shown (`shown`, their stamp), and no others. It leaves its place first, so what is judged is what goes, and
-  # what does not go comes back to the list, by another name when the agent wrote one of its own there meanwhile.
+  # what does not go comes back to the list, by another name when the agent wrote one of its own there meanwhile. Its preview goes with it.
   def remove(shown:)
     self.class.refuse_others
     aside = path.dirname.join("#{LEAVING}#{name}-#{SecureRandom.hex(8)}")
@@ -162,6 +177,8 @@ class Extension::Draft
   rescue SystemCallError => error
     Rails.error.report(error, handled: true)
     put_back(aside, :draft_stuck)
+  else
+    Demo.current&.then { it.close if it.previewed_name == name }
   end
 
   private

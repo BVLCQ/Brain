@@ -1,7 +1,7 @@
 require "test_helper"
 require "support/draft_fixtures"
 
-# A draft of his agent's (P7-06d, ADR-0030 items 63 to 65): where it is, what its files say now, and what only he does with it.
+# A draft of his agent's (P7-06d, P7-06f, ADR-0030 items 63 to 65 and 75): where it is, what its files say now, and what only he does with it.
 class Extension::DraftTest < ActiveSupport::TestCase
   include DraftFixtures
 
@@ -211,9 +211,83 @@ class Extension::DraftTest < ActiveSupport::TestCase
     end
   end
 
+  test "opens the preview of the texts that were judged, one at a time, and a double press opens one" do
+    with_drafts do
+      2.times { preview_now }
+      assert_equal %w[ preview ], @spawned, "the kind that ends with this Brain"
+      previewed = Demo.current.previewed
+      assert_equal draft_now.reading.package.digest, Demo.current.previewed_digest
+      assert_equal 0o600, previewed.join("extension.yml").stat.mode & 0o777
+      assert previewed.to_s.start_with?(@base.to_s)
+
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      assert_match(/só uma abre por vez/, assert_raises(Brain::Error::Validation) { preview_now }.message)
+      assert_equal 1, @spawned.size
+
+      let_go
+      demo_folders.each { FileUtils.rm_rf(it.path) }
+      demo_ready
+      assert_match(/só uma abre por vez/, assert_raises(Brain::Error::Validation) { preview_now }.message, "the bakery's own demo is not it either")
+      assert_equal %w[ preview supervise ], @spawned
+    end
+  end
+
+  test "previews the files he was shown, and never what the agent wrote after they were read" do
+    with_drafts do
+      shown = draft_now.reading.package.digest
+      read = draft_now.tap(&:reading)
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      assert_equal :draft_preview_moved, assert_raises(Brain::Extensions::Refused) { in_person { draft_now.preview(shown:) } }.reason
+      assert_equal :draft_preview_moved, assert_raises(Brain::Extensions::Refused) { in_person { draft_now.preview(shown: nil) } }.reason
+      assert_empty @spawned
+
+      in_person { read.preview(shown:) }
+      assert_match(/^version: "?1\.0\.0/, Demo.current.previewed.join("extension.yml").read)
+    end
+  end
+
+  test "says where the preview stands, at its draft, at another and at one that is gone" do
+    with_drafts do
+      other = draft("encomendas_demo") { write_package("encomendas_demo") }
+      at = ->(draft) { Extension::Draft::Preview.new(draft).then { [ it.standing, it.openable?, it.closable? ] } }
+      assert_equal [ "none", true, false ], at.(draft)
+      preview_now
+      assert_equal [ [ "preparing", false, true ], [ "another", false, true ] ], [ at.(draft_now), at.(other) ]
+      assert_equal [ "none", false, false ], at.(nil), "at no draft, while its own is there"
+
+      FileUtils.rm_rf(drafts.join("pedidos_demo"))
+      gone = Extension::Draft::Preview.new(nil)
+      assert_equal [ "preparing", true, true, "pedidos_demo" ], [ gone.standing, gone.gone?, gone.closable?, gone.name ]
+
+      draft
+      let_go
+      assert_equal [ [ "failed", true, true ], [ "none", true, false ] ], [ at.(draft_now), at.(other) ], "what one left when it died stands in nobody's way"
+      demo_ready
+      assert_equal [ "another", false, true ], at.(draft_now), "the bakery's own"
+      assert_not_equal Extension::Draft::Preview.new(draft_now).mark, demo_ready(ends_at: 2.hours.from_now).then { Extension::Draft::Preview.new(draft_now).mark }, "another one as ready as the last"
+      in_person { Demo.current.close }
+      assert_equal [ "closing", false, false ], at.(draft_now)
+    end
+  end
+
+  test "opens no preview of one that is not sound, nor of one that needs what a demo has not" do
+    with_drafts do
+      draft { write_records(manifest: { "requires" => { "forno_demo" => ">=1" } }) }
+      write_package("forno_demo")
+      read_packages
+      assert_equal %w[ forno_demo ], draft_now.missing, draft_now.reading.refusal
+      assert_equal :draft_preview_missing, assert_raises(Brain::Extensions::Refused) { preview_now }.reason
+
+      edit_draft { "nada" }
+      assert_equal :draft_not_sound, assert_raises(Brain::Extensions::Refused) { in_person { draft_now.preview(shown: "") } }.reason
+      assert_empty @spawned
+    end
+  end
+
   test "takes away the files he was shown, and no others, following no link" do
     with_drafts do
       wrote = draft
+      preview_now
       outside = @packages.join("diario").tap { it.write("do dono") }
       wrote.path.join("atalho").make_symlink(outside)
       shown = wrote.stamp
@@ -223,6 +297,7 @@ class Extension::DraftTest < ActiveSupport::TestCase
 
       in_person { wrote.remove(shown: stamp_now) }
       assert_empty drafts.children
+      assert_equal "closing", Demo.current.state
       assert_equal "do dono", outside.read
     end
   end
@@ -309,24 +384,26 @@ class Extension::DraftTest < ActiveSupport::TestCase
     end
   end
 
-  test "is installed and taken away by him alone, in person" do
+  test "is previewed, installed and taken away by him alone, in person" do
     with_drafts do
       wrote = draft
       { agent: {}, unattended: {}, owner: { via: "cli" } }.each do |who, more|
         acting_as(who) do
           Current.set(presence: Current.presence, **more) do
-            [ -> { wrote.remove(shown: wrote.stamp) }, -> { Extension::Offer.take(wrote.path.to_s) } ].each { |act| assert_raises(Brain::Error::ForbiddenPresence, who.to_s) { act.call } }
+            [ -> { wrote.preview(shown: wrote.reading.package.digest) }, -> { wrote.remove(shown: wrote.stamp) }, -> { Extension::Offer.take(wrote.path.to_s) } ].each { |act| assert_raises(Brain::Error::ForbiddenPresence, who.to_s) { act.call } }
           end
         end
       end
       acting_as(:agent) { Current.set(quote: "pode apagar") { assert_raises(Brain::Error::ForbiddenPresence) { wrote.remove(shown: wrote.stamp) } } }
       assert_predicate wrote.path, :directory?
+      assert_empty @spawned
     end
   end
 
   private
     def draft_now = Extension::Draft.find("pedidos_demo") || draft
     def stamp_now = draft_now.stamp
+    def preview_now = in_person { draft_now.then { |now| now.preview(shown: now.reading.package.digest) } }
 
     # How many entries were looked at meanwhile.
     def looked_at

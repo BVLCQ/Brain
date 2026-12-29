@@ -1,0 +1,29 @@
+{
+  "name": "P7-06f-mobile",
+  "description": "The same on a phone. Abrir prévia at a draft on Criar com seu agente: before it, getting ready, ready, the draft's deletion that takes it along, and closed.",
+  "seed": "On the head server's checkout, with public/assets built (bin/rails assets:precompile; bin/rails assets:clobber at the end) and the server stopped: bin/rails demo:reset; with BRAIN_DATA_DIR=$PWD/storage, bin/brain extensions new vitrine_demo --draft; then start the server. It opens a real preview, which takes up to a few minutes, and closes it: no brain-demo-* folder is left in the temporary folder.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes/criar"},
+    {"wait_for": "[data-draft-preview=none] [data-command=draft-preview]"},
+    {"screenshot": "p7-06f-abrir"},
+    {"click": "[data-command=draft-preview]"},
+    {"wait_for": "[data-draft-preview=preparing]", "timeout": 20000},
+    {"screenshot": "p7-06f-preparando"},
+    {"wait_for": "[data-draft-preview=ready]", "timeout": 300000},
+    {"expect_text": "ou até o seu Brain parar"},
+    {"screenshot": "p7-06f-pronta"},
+    {"goto": "/configuracoes/extensoes/criar/rascunhos/vitrine_demo/apagar/confirmar"},
+    {"wait_for": "dialog#draft-removal[open] [data-draft-preview-goes]"},
+    {"screenshot": "p7-06f-apagar"},
+    {"goto": "/configuracao/inicio"},
+    {"wait_for": "#demo-standing"},
+    {"expect_text": "A demonstração está pronta"},
+    {"goto": "/configuracoes/extensoes/criar"},
+    {"click": "#draft-preview-close"},
+    {"wait_for": "[data-draft-preview=none]", "timeout": 60000},
+    {"screenshot": "p7-06f-fechada"}
+  ]
+}

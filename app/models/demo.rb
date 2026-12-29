@@ -10,10 +10,19 @@ class Demo
   # The installed release, or a checkout with its assets built: a demo runs in production mode.
   class_attribute :availability, default: -> { !Rails.configuration.x.preview && Rails.public_path.join("assets").directory? }
 
-  # Starts bin/brain-demo in a group of its own, with only the environment named and, for a supervisor, its folder's lock.
-  class_attribute :spawner, default: ->(argv, env:, log: File::NULL, lock: nil) {
-    Process.detach(Process.spawn(env, *argv, chdir: Rails.root.to_s, unsetenv_others: true, close_others: true, pgroup: true,
-      in: File::NULL, out: [ log.to_s, File::WRONLY | File::CREAT | File::APPEND, 0o600 ], err: [ :child, :out ], **(lock ? { Brain::Demo::Leash::LOCK_FD => lock } : {})))
+  # Starts bin/brain-demo in a group of its own, with only the environment named and, for a supervisor, its folder's lock. One that is `held` reads the
+  # end of a pipe this process keeps open and never writes in, so it is told when this process ends, however it does.
+  class_attribute :spawner, default: ->(argv, env:, log: File::NULL, lock: nil, held: false) {
+    input, kept = IO.pipe if held
+    begin
+      program = Process.detach(Process.spawn(env, *argv, chdir: Rails.root.to_s, unsetenv_others: true, close_others: true, pgroup: true,
+        in: input || File::NULL, out: [ log.to_s, File::WRONLY | File::CREAT | File::APPEND, 0o600 ], err: [ :child, :out ], **(lock ? { Brain::Demo::Leash::LOCK_FD => lock } : {})))
+      Thread.new(kept) { |pipe| program.join && pipe.close } if held
+      program
+    ensure
+      input&.close
+      kept&.close unless program
+    end
   }
 
   class << self
@@ -44,12 +53,18 @@ class Demo
       found.find(&:running?) || found.find(&:held?) || found.find(&:state)
     end
 
-    # The demo that runs, or a new one: pressed twice, or from two tabs, it opens one.
-    def open
+    # The demo that runs, or a new one: pressed twice, or from two tabs, it opens one. With `package`, a draft's (Extension::Draft), it is the
+    # preview of that: another demo that runs is not it, and is his to close. What is a stranger's ends with this Brain, however that ends.
+    def open(package: nil)
       refuse_unless_owner
       raise Brain::Error::Validation.new(I18n.t("demo.refusals.unavailable"), field: "base") unless available?
 
-      one_at_a_time { all.find(&:running?) || start }
+      one_at_a_time do
+        running = all.find(&:running?)
+        raise Brain::Error::Validation.new(I18n.t("demo.refusals.another"), field: "base") if running && package && running.previewed_digest != package.digest
+
+        running || start(package)
+      end
     end
 
     # Deletes what demos cut short left, in a process of its own (bin/brain-demo). Brain asks it at each start.
@@ -77,15 +92,24 @@ class Demo
 
       def program = [ RbConfig.ruby, Rails.root.join("bin/brain-demo").to_s ]
 
-      def start
+      def start(package)
         folder, lock = Brain::Demo::Folder.create(base: base.call, key:)
-        spawner.call([ *program, "supervise", folder.path.to_s ], env: Brain::Demo::Environment.supervisor(folder), log: folder.log, lock:)
+        lay_out(package, folder.package.join(package.name)) if package
+        spawner.call([ *program, package ? "preview" : "supervise", folder.path.to_s ], env: Brain::Demo::Environment.supervisor(folder), log: folder.log, lock:, held: package.present?)
         new(folder)
       rescue SystemCallError => error
         Rails.error.report(error, handled: true)
         raise Brain::Error::Validation.new(I18n.t("demo.refusals.no_room"), field: "base")
       ensure
         lock&.close
+      end
+
+      # The texts that were judged, never the draft's folder again.
+      def lay_out(package, into)
+        package.files.each do |path, text|
+          into.join(path).dirname.mkpath(mode: 0o700)
+          File.write(into.join(path), text, mode: File::WRONLY | File::CREAT | File::EXCL, perm: 0o600)
+        end
       end
   end
 
@@ -94,6 +118,10 @@ class Demo
   end
 
   delegate :held?, :previewed, to: :@folder
+
+  # Whose preview it is, and of which files; nil in a demo of the bakery alone.
+  def previewed_name = previewed&.basename&.to_s
+  def previewed_digest = previewed&.then { Extension::Shelf.digest_at(it) }
 
   # `preparing`, `ready` or `closing` while a process of it lives. Once none does, whatever ended it (a full disk, kill -9, the
   # computer) and whether or not it could say so: `failed` when it never got ready, `ended` when it was ready and died, and nil

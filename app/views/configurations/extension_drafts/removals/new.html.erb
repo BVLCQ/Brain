@@ -5,6 +5,7 @@
   <% if @draft %>
     <p class="text-sm"><%= t("configurations.extension_drafts.removals.new.text") %></p>
     <% if @draft.more? %><p class="text-sm" data-draft-more><%= t("configurations.extension_drafts.removals.new.more") %></p><% end %>
+    <% if @preview.own? && @preview.standing.in?(%w[ preparing ready ]) %><p class="text-sm" data-draft-preview-goes><%= t("configurations.extension_drafts.removals.new.preview") %></p><% end %>
     <% if @standing != "new" %><p class="text-sm" data-draft-stays><%= t("configurations.extension_drafts.removals.new.installed") %></p><% end %>
     <%= form_with url: settings_extension_draft_removal_path(@draft), method: :post, class: "contents" do %>
       <%= hidden_field_tag :shown, @draft.stamp, id: nil %>

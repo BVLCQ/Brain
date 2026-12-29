@@ -1,11 +1,11 @@
 require "application_system_test_case"
 require "support/draft_fixtures"
 
-# Criar com seu agente at a draft (P7-06d; the owner's pick A of `ext-criar`) in a real browser: each control by its key and by the mouse, what
-# he is at while his agent writes, in both themes and on a phone.
+# Criar com seu agente at a draft (P7-06d, P7-06f; the owner's pick A of `ext-criar`) in a real browser: each control by its key and by the mouse, what
+# he is at while his agent writes, in both themes and on a phone. The preview is a stand-in: no program is started.
 module DraftsInBrowser
   extend ActiveSupport::Concern
-  include DraftFixtures, PackageFixtures::InBrowser
+  include DraftFixtures, PackageFixtures::InBrowser, TextFit
 
   included do
     setup do
@@ -36,11 +36,28 @@ module DraftsInBrowser
         assert_selector "dialog#draft-removal[open]"
         assert_sound("removal")
       end
+      visit page_of
+      find("[data-command=draft-preview]").click
+      assert_selector "[data-draft-preview=preparing]"
+      demo_ready
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      %w[ light dark ].each do |scheme|
+        emulate_color_scheme(scheme)
+        visit page_of
+        assert_selector "[data-draft-preview=ready] [data-draft-preview-before]"
+        with_wide_letters { assert_sound("ready") }
+      end
+      find("#draft-preview-close").click
+      assert_selector "[data-draft-preview=closing]"
+      let_go
+      assert_selector "[data-draft-preview=none]"
+      demo_ready
       edit_draft { "nada" }
       %w[ light dark ].each do |scheme|
         emulate_color_scheme(scheme)
         visit page_of
         assert_selector "[data-draft-reading=refused]"
+        assert_selector "[data-draft-preview=another]"
         assert_sound("refused")
       end
     end
@@ -118,10 +135,19 @@ class ExtensionDraftsSystemTest < ApplicationSystemTestCase
     wait_until("another look") { asked.call == 2 }
   end
 
-  test "all by keyboard: installs, explains publishing and asks for another" do
+  test "all by keyboard: opens the preview, closes it, installs, explains publishing and asks for another" do
     draft("encomendas_demo") { write_package("encomendas_demo") }
     draft
     visit page_of
+    press("p")
+    assert_selector "[data-draft-preview=preparing]"
+    demo_ready
+    assert_selector "[data-draft-preview=ready] [data-command=demo-enter]"
+    press("x")
+    assert_selector "[data-draft-preview=closing]"
+    let_go
+    assert_selector "[data-draft-preview=none]"
+
     press("i")
     assert_selector "dialog#extension-offer[open]"
     press(:escape)

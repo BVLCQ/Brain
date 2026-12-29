@@ -219,7 +219,7 @@ Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e
 setup, the import's own step has `i` (Importar do Brain 2).
 
 Extensões has `n` (Criar com seu agente) and `m` (Abrir o modo desenvolvedor), and Criar com seu agente (P7-04) has `c` (Copiar o pedido). At a draft (P7-06d) it has
-also `i` (Instalar como local, or Atualizar a instalada), `u` (Publicar no catálogo…, whose dialog has `c`),
+also `p` (Abrir prévia, or Entrar na prévia; P7-06f), `x` (Cancelar or Fechar e apagar the preview, or the demo in its way), `i` (Instalar como local, or Atualizar a instalada), `u` (Publicar no catálogo…, whose dialog has `c`),
 `n` (Pedir outra) and `d` (Apagar o rascunho…). From one of the drafts, when there are more, j/k and ↵ walk them.
 
 Agentes (P4-08, the owner's pick C) has, on the agent its detail shows, `o` (Conectar), `p` (Testar agora) and `d`

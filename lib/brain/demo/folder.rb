@@ -76,9 +76,14 @@ module Brain
       def programs = path.join("bin")
       def log = path.join("log")
 
-      # The one package this demo previews, copied in before it starts (Brain::Cli::ExtensionKit): `package/<name>/`, or nothing.
+      # The one package this demo previews, copied in before it starts (Brain::Cli::ExtensionKit, ::Demo): `package/<name>/`, or nothing, also once the
+      # folder is on its way out.
       def package = path.join("package")
-      def previewed = package.directory? ? package.children.first : nil
+      def previewed
+        package.children.first if package.directory?
+      rescue SystemCallError
+        nil
+      end
 
       # Why this is not a demo's folder, or nil when it is one.
       def problem

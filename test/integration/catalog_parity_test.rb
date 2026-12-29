@@ -80,7 +80,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/backup#update configurations/backup_reveals#create configurations/restores#create configurations/restores#destroy configurations/imports#create configurations/import_keys#create configurations/import_copies#destroy
     configurations/extension_store_readings#create configurations/extensions/installations#create
     configurations/extension_offers#create configurations/extension_offers/installations#create
-    configurations/extension_drafts/removals#create configurations/extensions/removals#create
+    configurations/extension_drafts/previews#create configurations/extension_drafts/previews#destroy configurations/extension_drafts/removals#create configurations/extensions/removals#create
     configurations/extensions/networks#create configurations/extensions/networks#destroy configurations/extensions/credentials#update configurations/extensions/credentials#destroy
     documents/rereadings#create documents/reveals#create configurations/uninstalls#create setup/introductions#create setup/answers#create setup/skips#create setup/agents#create setup/extension_choices#create setup/source_choices#create setup/trees#create setup/plan_drafts#create setup/plan_drafts#update setup/plan_drafts#destroy
     setup/plan_draft_acceptances#create setup/login_starts#update setup/machine_checks#create

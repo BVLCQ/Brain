@@ -1,5 +1,5 @@
 <%# Criar com seu agente (the owner's pick A of `ext-criar`, "Quatro quadros"). With no draft, its first state: the request in the first card, the
-    one he is at, and what each of the others will be. At a draft of his agent's (P7-06d), what its files say now, and the
+    one he is at, and what each of the others will be. At a draft of his agent's (P7-06d), what its files say now, its preview (P7-06f), and the
     install, by the dialog of any package nobody checked. The page asks often whether they changed, and draws itself again as a live update
     does, so what he writes and a dialog he has open stay. No command is on screen, nor where the drafts are (L-07). %>
 <% content_for :title, t("configurations.extension_requests.show.title") %>
@@ -15,6 +15,7 @@
 
   <% here = if @draft.nil? then :ask
     elsif @standing == "installed" then :install
+    elsif @reading.ok? && @preview.own? && @preview.standing != "closing" then :preview
     else :validate
     end %>
   <ol class="grid gap-4 md:grid-cols-2">
@@ -24,7 +25,9 @@
           <h2 class="text-lg font-semibold"><%= t("configurations.extension_requests.show.#{step}.title") %></h2>
           <% if step == :ask %>
             <%= render "configurations/extension_requests/ask", request: @request, first: @draft.nil? %>
-          <% elsif @draft && step != :preview %>
+          <% elsif step == :preview && (@draft || @preview.standing != "none") %>
+            <%= render "configurations/extension_requests/preview", draft: @draft, preview: @preview %>
+          <% elsif @draft %>
             <%= render "configurations/extension_requests/#{step}", draft: @draft, reading: @reading %>
           <% else %>
             <p class="grow-0 text-sm"><%= t("configurations.extension_requests.show.#{step}.text") %></p>

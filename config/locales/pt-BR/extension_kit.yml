@@ -2,12 +2,15 @@
 pt-BR:
   extensions:
     refusals:
-      draft_owner: "Só o dono, na página do Brain, instala ou apaga um rascunho."
+      draft_owner: "Só o dono, na página do Brain, abre a prévia de um rascunho, instala ou apaga."
       draft_gone: "Esse rascunho não está mais aqui. Nada foi feito."
       draft_changing: "Os arquivos do rascunho mudaram enquanto o Brain os lia. Ele confere de novo em instantes."
       draft_moved: "O rascunho mudou depois que você abriu a tela, então nada foi apagado. Veja como ele está e apague de novo se quiser."
       draft_stuck: "O Brain não conseguiu apagar o rascunho todo, e o que sobrou dele continua na lista. Veja se alguma pasta dele é só de leitura, ou se outro programa está com os arquivos abertos, e tente de novo."
       draft_set_aside: "O seu agente escreveu outro rascunho %{name} enquanto o Brain apagava este. O que não foi apagado está na lista como %{kept}."
+      draft_not_sound: "A prévia não abriu, porque o rascunho não passou na validação. %{why}"
+      draft_preview_moved: "O rascunho mudou depois que esta página o conferiu, então a prévia não abriu. Veja como ele está e abra de novo se quiser."
+      draft_preview_missing: "A prévia só tem o que vem com o Brain, e esta extensão precisa de: %{names}."
   configurations:
     extension_drafts:
       publications:
@@ -29,6 +32,7 @@ pt-BR:
           title: "Apagar o rascunho %{name}?"
           text: "O Brain apaga os arquivos que o seu agente escreveu neste rascunho. Não dá para desfazer."
           more: "Há mais arquivos do que o Brain olhou. Eles também vão, mesmo se mudarem depois de você abrir esta tela."
+          preview: "A prévia dele, que está aberta, fecha junto."
           installed: "A extensão que você instalou a partir dele fica como está, com os registros dela. Só não dá mais para atualizá-la por aqui."
           submit: "Apagar o rascunho"
         create:
@@ -70,6 +74,18 @@ pt-BR:
         preview:
           title: "3. Prévia"
           text: "O seu agente abre um Brain descartável com a padaria demo e a sua extensão ligada, sem tocar os seus dados, e passa o link para você experimentar. Ela some quando a prévia termina."
+          what: "Um Brain descartável, em outra aba, com a padaria demo e esta extensão ligada. Nada dele toca os seus dados."
+          waits: "Dá para abrir quando a validação passar."
+          gone: "O rascunho %{name} não está mais aqui. Esta é a prévia dele, como ele era quando ela abriu."
+          unavailable: "Este Brain não consegue abrir a prévia: falta a parte dela que vem com a instalação."
+          meanwhile: "Pode levar alguns minutos. Dá para sair desta página e voltar depois."
+          ready: "A prévia está pronta. Ela vive até %{time}, ou até o seu Brain parar, e depois se apaga sozinha."
+          before: "O rascunho mudou depois que você abriu esta prévia. Para ver como ele está agora, feche-a e abra outra."
+          enter: "Entrar na prévia"
+          open:
+            none: "Abrir prévia"
+            failed: "Tentar de novo"
+            ended: "Abrir outra prévia"
         install:
           title: "4. Instalar ou publicar"
           text: "Quando o agente escreve num rascunho do Brain, ele aparece aqui, e quem instala é você: aperte Instalar como local, leia o que a extensão pede e confirme. Uma pasta de outro lugar se instala em Extensões › Instaladas, em “Instalar de uma pasta ou de um endereço Git”. Publicar no catálogo é opcional, e é você quem decide."

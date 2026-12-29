@@ -197,6 +197,26 @@ class DemoTest < ActiveSupport::TestCase
     assert_equal before, picture_of(@owner)
   end
 
+  test "tells what it holds that this process ended, however it did, and not before" do
+    born, told = @owner.join("born"), @owner.join("told")
+    program = [ RbConfig.ruby, "-e", "File.write(ARGV[0], ''); $stdin.read; File.write(ARGV[1], '')", born.to_s, told.to_s ]
+    brain = fork do
+      @spawner.call(program, env: {}, held: true)
+      GC.start
+      sleep
+    end
+    wait_until("the program") { born.exist? }
+    sleep 0.5
+    assert_not told.exist?
+    Process.kill("KILL", brain)
+    Process.wait(brain)
+    brain = nil
+    wait_until("the end") { told.exist? }
+  ensure
+    # One that failed before that leaves no process behind, which would hold this one's output open.
+    Process.kill("KILL", brain) && Process.wait(brain) if brain
+  end
+
   private
     def as_owner(&) = acting_as(:owner, &)
     def let_go = @locks.each(&:close)

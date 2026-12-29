@@ -16,7 +16,7 @@ Rodam no terminal do computador do dono, sem um Brain aberto, e nenhum lê nem g
 
 **Um rascunho do Brain** é o melhor lugar: com `--draft` depois do nome, o `new` cria a pasta onde o Brain guarda os rascunhos e responde com o
 endereço dela, e o `validate` e o `preview` a acham pelo nome (`{{comando}} extensions validate nome_da_extensao --draft`). O dono acompanha cada
-mudança em Configurações › Extensões › Criar com seu agente, e é ali que ele instala ou apaga. Cabem 10 rascunhos. Escreva só
+mudança em Configurações › Extensões › Criar com seu agente, e é ali que ele abre a prévia, instala ou apaga. Cabem 10 rascunhos. Escreva só
 dentro da pasta do seu, e em nada mais dos dados do Brain.
 
 O `preview` fica aberto até ser interrompido (ou por 4 horas): rode-o em segundo plano, abra o link num navegador e termine o comando

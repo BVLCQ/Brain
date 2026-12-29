@@ -2,7 +2,7 @@ require "test_helper"
 require "support/mcp_calls"
 require "support/draft_fixtures"
 
-# Criar com seu agente at a draft of the agent's (P7-06d; the owner's pick A of `ext-criar`): what its files say now, its install
+# Criar com seu agente at a draft of the agent's (P7-06d, P7-06f; the owner's pick A of `ext-criar`): what its files say now, its preview, its install
 # by the one way there is, publishing explained, and taking it away.
 class ExtensionDraftsTest < ActionDispatch::IntegrationTest
   include DraftFixtures, McpCalls
@@ -32,6 +32,7 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
         assert_select "li", 5
         assert_select "[data-draft-read-at]", text: /Conferido às 14:32:05, nos arquivos daquele momento/
       end
+      assert_select "[data-step=preview] button[aria-keyshortcuts=p]", text: "Abrir prévia"
       assert_select "[data-step=install] button[aria-keyshortcuts=i]", text: "Instalar como local"
       assert_select "[data-step=install] a[aria-keyshortcuts=n]", text: "Pedir outra"
       assert_select "[data-step=install] a[aria-keyshortcuts=d]", text: "Apagar o rascunho…"
@@ -63,14 +64,14 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "says the first problem of one that does not validate, as text, and gives no install" do
+  test "says the first problem of one that does not validate, as text, and gives neither preview nor install" do
     with_drafts do
       draft { write_records(files: { "<img src=x onerror=1>.txt" => "x" }) }
       get at("pedidos_demo")
       assert_select "[data-step=validate][aria-current=step] [data-draft-refusal]", text: /<img src=x/
       assert_select "main img", 0
       assert_select "[data-step=validate] li", 0
-      assert_select "button[aria-keyshortcuts=i]", 0
+      assert_select "button[aria-keyshortcuts=p], button[aria-keyshortcuts=i]", 0
       assert_select "a[aria-keyshortcuts=d]"
 
       write_records and read_packages
@@ -80,7 +81,7 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "is asked whether to draw itself again, by what the disk says, and writes nothing" do
+  test "is asked whether to draw itself again, by what the disk and the preview say, and writes nothing" do
     with_drafts do
       draft
       get at("pedidos_demo")
@@ -89,7 +90,10 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
       before = signature
       assert_equal before, signature
       edit_draft { it.sub("1.0.0", "1.1.0") }
-      assert_not_equal before, signature
+      after = signature
+      assert_not_equal before, after
+      demo_ready
+      assert_not_equal after, signature
       assert_no_difference(-> { Event.count }) { get at("pedidos_demo") }
     end
   end
@@ -163,6 +167,7 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
       get at("pedidos_demo")
       assert_select "[data-draft-refused]", text: "Você já instalou a versão 1.0.0 a partir deste rascunho, e a instalada fica como está."
       assert_no_match(/não é igual a ele/, response.body)
+      get "#{PAGE}?pedir=outra"
       assert_select "[data-step=preview] p", text: /\AO seu agente abre um Brain descartável/
     end
   end
@@ -225,6 +230,106 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "opens one preview of it, says where it stands, that it is of an earlier state, and closes it" do
+    with_drafts do
+      draft
+      2.times { open_preview }
+      assert_redirected_to at("pedidos_demo")
+      assert_equal %w[ preview ], @spawned
+      get at("pedidos_demo")
+      assert_select "[data-step=preview][aria-current=step] [data-draft-preview=preparing] button[aria-keyshortcuts=x]", text: "Cancelar"
+      demo_says(state: "preparing", step: "package")
+      get at("pedidos_demo")
+      assert_select "[data-draft-preview]", text: /colocando a extensão da prévia/
+      get "/configuracao/inicio"
+      assert_select "#demo-standing", text: /colocando a extensão da prévia/
+
+      demo_ready
+      get at("pedidos_demo")
+      assert_select "[data-draft-preview=ready] form[target=_blank] button[aria-keyshortcuts=p]", text: "Entrar na prévia"
+      assert_select "[data-draft-preview-before]", 0
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      get at("pedidos_demo")
+      assert_select "[data-draft-preview-before]", text: /mudou depois que você abriu esta prévia/
+      edit_draft { "nada" }
+      get at("pedidos_demo")
+      assert_select "[data-draft-reading=refused]"
+      assert_select "[data-draft-preview=ready] [data-draft-preview-before]"
+
+      draft("encomendas_demo") { write_package("encomendas_demo") }
+      get at("encomendas_demo")
+      assert_select "[data-draft-preview=another]", text: /só uma abre por vez/
+      open_preview("encomendas_demo")
+      assert_match(/só uma abre por vez/, flash[:alert])
+      get new_settings_extension_draft_removal_path("encomendas_demo")
+      assert_select "[data-draft-preview-goes]", 0
+      get new_settings_extension_draft_removal_path("pedidos_demo")
+      assert_select "[data-draft-preview-goes]", text: "A prévia dele, que está aberta, fecha junto."
+      delete preview_of("encomendas_demo")
+      assert_equal "closing", Demo.current.state
+      get at("encomendas_demo")
+      assert_select "button[aria-keyshortcuts=x]", 0
+    end
+  end
+
+  test "says why there is no preview, how one ended, and comes back here when it is entered too late" do
+    with_drafts do
+      draft
+      Demo.availability = -> { false }
+      get at("pedidos_demo")
+      assert_select "[data-draft-preview=none]", text: /falta a parte dela que vem com a instalação/
+      assert_select "button[aria-keyshortcuts=p]", 0
+
+      Demo.availability = -> { true }
+      { { state: "preparing", step: "package" } => [ "failed", "Tentar de novo" ], { state: "ready", port: 20_123, ends_at: 1.hour.from_now.to_i } => [ "ended", "Abrir outra prévia" ] }.each do |said, (state, button)|
+        open_preview
+        demo_says(**said)
+        let_go
+        get at("pedidos_demo")
+        assert_select "[data-draft-preview=#{state}] button[aria-keyshortcuts=p]", text: button
+        demo_folders.each { FileUtils.rm_rf(it.path) }
+      end
+      post setup_demo_entry_path, params: { return_to: at("pedidos_demo") }
+      assert_redirected_to at("pedidos_demo")
+      post setup_demo_entry_path, params: { return_to: "https://forno-demo.example/" }
+      assert_redirected_to "/configuracao/inicio"
+    end
+  end
+
+  test "opens the files the page said were sound, and says so when they are others by then" do
+    with_drafts do
+      draft
+      get at("pedidos_demo")
+      shown = css_select("[data-step=preview] input[name=shown]").sole["value"]
+      edit_draft { it.sub("1.0.0", "1.1.0") }
+      [ shown, nil ].each do |digest|
+        post preview_of("pedidos_demo"), params: { shown: digest }.compact
+        assert_redirected_to at("pedidos_demo")
+        assert_match(/mudou depois que esta página o conferiu, então a prévia não abriu/, flash[:alert])
+      end
+      assert_empty @spawned
+    end
+  end
+
+  test "keeps the preview at hand when its draft is gone from the disk, and closes it" do
+    with_drafts do
+      draft
+      open_preview
+      demo_ready
+      FileUtils.rm_rf(drafts.join("pedidos_demo"))
+      [ at("pedidos_demo"), "#{PAGE}?pedir=outra" ].each do |page|
+        get page
+        assert_select "[data-draft-preview=ready]", text: /O rascunho pedidos_demo não está mais aqui. Esta é a prévia dele, como ele era/
+        assert_select "button[aria-keyshortcuts=p]", text: "Entrar na prévia"
+        assert_select "button[aria-keyshortcuts=x]", text: "Fechar e apagar"
+        assert_select "[data-command=draft-preview]", 0
+      end
+      delete preview_of("pedidos_demo")
+      assert_redirected_to at("pedidos_demo")
+      assert_equal "closing", Demo.current.state
+    end
+  end
+
   test "explains publishing and gives the request to copy, and asks nothing of anybody" do
     with_drafts do
       draft
@@ -267,18 +372,28 @@ class ExtensionDraftsTest < ActionDispatch::IntegrationTest
       reset!
       [ [ :write, nil ], [ :relay, "pode instalar" ] ].each do |scope, quote|
         headers = { "Authorization" => "Bearer #{mcp_token(scope)}", "Accept" => "application/json" }
-        [ [ :post, "#{PAGE}/rascunhos/pedidos_demo/apagar" ], [ :post, "/configuracoes/extensoes/de-fora" ] ].each do |verb, path|
+        [ [ :post, preview_of("pedidos_demo") ], [ :delete, preview_of("pedidos_demo") ], [ :post, "#{PAGE}/rascunhos/pedidos_demo/apagar" ], [ :post, "/configuracoes/extensoes/de-fora" ] ].each do |verb, path|
           public_send(verb, "#{path}.json", params: { rascunho: "pedidos_demo", quote: }.compact, headers:, as: :json)
           assert_includes [ 401, 403, 404 ], response.status, "#{verb} #{path}"
         end
       end
       assert_predicate drafts.join("pedidos_demo"), :directory?
+      assert_empty @spawned
       assert_not Extension.exists?(name: "pedidos_demo")
+
+      demo_ready
+      %i[ write relay ].each do |scope|
+        delete "#{preview_of("pedidos_demo")}.json", headers: { "Authorization" => "Bearer #{mcp_token(scope)}", "Accept" => "application/json" }
+        assert_includes [ 401, 403, 404 ], response.status
+      end
+      assert_equal "ready", Demo.current.state, "nor closes the one he opened"
     end
   end
 
   private
     def at(name) = "#{PAGE}?rascunho=#{name}"
+    def open_preview(name = "pedidos_demo") = post(preview_of(name), params: { shown: Extension::Draft.find(name).reading.package.digest })
+    def preview_of(name) = "#{PAGE}/rascunhos/#{name}/previa"
 
     def signature
       get "#{PAGE}.json", params: { rascunho: "pedidos_demo" }

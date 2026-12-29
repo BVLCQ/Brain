@@ -779,7 +779,7 @@ Official extensions ship in the release and update with it.
 
 ## 10. The agent kit
 
-Built by P7-04 and P7-06d ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030-the-declarative-package.md) items 50 to 53 and 63 to 65).
+Built by P7-04, P7-06d and P7-06f ([checklist](../plan/checklists/P7-04.md), [ADR-0030](../adr/0030-the-declarative-package.md) items 50 to 53, 63 to 65 and 75).
 
 - **The skill `brain-extension`** (`app/mcp/prompts/brain-extension.md`) is a prompt of `/mcp` and a file of the installed skill, as every
   other (F-07). It says how to go from what the owner described to a package: agree, skeleton, files, validate, preview, hand over. It
@@ -802,13 +802,14 @@ Built by P7-04 and P7-06d ([checklist](../plan/checklists/P7-04.md), [ADR-0030](
 - **Configurações › Extensões › Criar com seu agente** (`/configuracoes/extensoes/criar`, `n` on Extensões; the owner's pick A of
   `ext-criar`) has the four steps and the request, to change and copy (`c`). With a draft it is at the last one that changed, by its own address (`?rascunho=`), and lists them when there are more.
   - **Validação**: what the files say at that moment, by the rules of `validate` and what this Brain has installed, with the time. The page asks every 3 seconds
-    whether a file changed (by the disk's own marks, opening none, up to 200 entries of a draft, the nearest first), and is drawn again as a live update is: an open dialog, what he wrote and where he is stay.
-  - **Prévia**: the agent opens it and gives him the link. Abrir prévia, on the page, is P7-06f.
+    whether a file, or the preview, changed (by the disk's own marks, opening none, up to 200 entries of a draft, the nearest first), and is drawn again as a live update is: an open dialog, what he wrote and where he is stay.
+  - **Abrir prévia** (`p`; P7-06f): the demo of [`08`](08-install-and-operations.md) §4 with the files the page said were sound, and no others: when they changed meanwhile, nothing opens and the page says so. One demo at a time, whichever page opened it; 4 hours at most; and it ends with the Brain that opened it. The card says
+    where it stands, with Entrar na prévia (`p`) and Cancelar or Fechar e apagar (`x`), and that the preview is of an earlier state once the draft changed. Without a draft that validates there is none, nor for one that needs an extension that does not ship with Brain. When the draft is gone from the disk, its preview is still there to enter and close.
   - **Instalar como local** (`i`), Atualizar a instalada when the draft is another version of it, or Instalar de novo when it is the same and its installed copy is gone or changed: the dialog and the second press of §9, over this page. What is installed is what the dialog showed.
   - **Publicar no catálogo…** (`u`), once installed: says what becomes public and copies a request for his agent. Brain sends nothing and opens no account.
-  - **Pedir outra** (`n`) goes back to the request, and **Apagar o rascunho…** (`d`) deletes the files its dialog was of, for good; the installed extension stays. With more files than
+  - **Pedir outra** (`n`) goes back to the request, and **Apagar o rascunho…** (`d`) deletes the files its dialog was of, for good, and closes its preview; the installed extension stays. With more files than
     those 200 the dialog says that the others go too, changed or not. What the disk did not let go, or a crash left halfway, is back in the list.
-  - Installing and deleting are the owner's, on the page: an agent, relaying him or not, is refused.
+  - Opening and closing a preview, installing and deleting are the owner's, on the page: an agent, relaying him or not, is refused.
 - Publishing is optional and the owner's to decide: the agent opens the pull request on `brain-extensions` when he asks, and it merges
   when validation is green.
 

@@ -213,6 +213,7 @@ Rails.application.routes.draw do
     # What he does with a draft of the agent's (P7-06d), but installing it, which is an offer's (extension_offers).
     resources :extension_drafts, only: [], path: "extensoes/criar/rascunhos", param: :name, constraints: { name: /[a-z][a-z0-9_]{1,39}/ } do
       scope module: :extension_drafts do
+        resource :preview, only: %i[ create destroy ], path: "previa"
         resource :publication, only: :new, path: "publicar", path_names: { new: "confirmar" }
         resource :removal, only: %i[ new create ], path: "apagar", path_names: { new: "confirmar" }
       end
