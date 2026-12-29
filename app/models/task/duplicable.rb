@@ -12,6 +12,8 @@ module Task::Duplicable
 
   MERGED_FIELDS = %w[ title link ].freeze
   DUE_FIELDS = %w[ due_on due_suggested due_reason ].freeze
+  # How many changes a refused undo names.
+  NAMED_CHANGES = 3
 
   # The decider's verdict on a pair, or nil and why there is none (no decider on, or one that did not decide), with what it
   # was asked about. `asked_nobody` says there was no decider to ask.
@@ -22,7 +24,8 @@ module Task::Duplicable
   included do
     acts :merged, as: :owner_act, decided: true,
       undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(from: self, reason: event.undo_reason, **provenance) }
-    acts :unmerged, as: :owner_act, undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).merge(into: self, **provenance) }
+    acts :unmerged, as: :owner_act,
+      undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).merge(into: self, **Task::PairSince.said_in(event), **provenance) }
     acts :not_duplicate, as: :fact, undo: ->(event, **provenance) { retract_not_duplicate(event.particulars["other"], **provenance) }
     acts :not_duplicate_retracted, as: :fact,
       undo: ->(event, **provenance) { not_duplicate(event.particulars["other"], reason: event.particulars["reason"], **provenance) }
@@ -41,6 +44,18 @@ module Task::Duplicable
 
       parts = Task::MergeParts.of(candidates)
       candidates.to_h { [ it.id, parts.whole(it) ] }.compact
+    end
+
+    def part_actions = Task::MergeParts::OWN
+
+    # The merges, and the undos of one, whose duplicate is not as they left it: Desfazer would find nothing to take apart, or to join.
+    def undo_held_up(events, ignoring: []) = Task::PairSince.held_up(events, ignoring:)
+
+    # Says what became of the duplicate since, and so what to take back first.
+    def refuse_undo_of(event, ignoring: [])
+      if undo_held_up([ event ], ignoring:).any? && (changes = Task::PairSince.changes(event)).any?
+        event.refuse_undo_with(:pair_changed, record: event.particulars["from"], changes: changes.first(NAMED_CHANGES), more: [ changes.size - NAMED_CHANGES, 0 ].max)
+      end
     end
 
     # Tasks like one about to be opened, best first: the open ones and those closed (not dropped) in the last 30 days.
@@ -161,7 +176,7 @@ module Task::Duplicable
   def unmerge(from: duplicate_of, reason: nil, prov: nil, source: nil, occurred_on: nil)
     require_merge_voice(:unmerged)
     keep = duplicate_of
-    merging = keep && keep.events.where(action: "task_merged").order(id: :desc).find { it.particulars["from"] == code }
+    merging = keep && Task::MergeHistory.between(self, keep).last_standing
     refuse_to(:unmerged, :not_merged) unless merged? && merging
     refuse_to(:unmerged, :merged_elsewhere, into: from.code, now: keep.code) unless from == keep
     drop = events.where(action: "task_dropped").order(:id).last

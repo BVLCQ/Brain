@@ -193,7 +193,7 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
       assert_select "[data-gate-preview] li", text: /O banco de memória é exportado antes \(#{stored} documentos\)/
       assert_select "[data-gate-preview] li", text: /\AO servidor reinicia: a memória fica fora do ar por alguns minutos\.\z/
       assert_select "[data-gate-preview] li", text: /\ASe a atualização falhar, o Brain volta à versão anterior e restaura/
-      assert_select "[data-gate-warning]", text: /\A#{Regexp.escape(I18n.t("commands.irreversible.memory.update"))}\z/
+      assert_select "[data-gate-warning]", text: /\A#{Regexp.escape(I18n.t("configurations.memory_updates.gates.no_way_back"))}\z/
       assert_select "[data-command=gate-submit][aria-keyshortcuts=a]"
     end
     assert_select "[data-gate-error]", { count: 0 }, "the first dialog shows no refusal"

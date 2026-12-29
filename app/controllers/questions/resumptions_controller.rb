@@ -2,11 +2,12 @@
 # agent's session resumes with the answer, under Brain's restriction, when the question's run holds a session (Question
 # #resume). An open question is answered first (\"liberar sempre\" on a permission question grants its rule); an answered
 # one resumes with the answer it has. Through the `confirm` gate, in person or relayed; never an agent alone, never
-# Auto-sync. The run's card follows the session live on the question's page.
+# Auto-sync. The run's card follows the session live on the question's page. Its undo takes the job out of the queue and the answer
+# back, and is refused once the session began: the agent has the answer by then, and each change it makes has its own undo.
 class Questions::ResumptionsController < ApplicationController
   include ReviewWrites
 
-  command "questions.resume", on: :create, kind: :owner_act, gate: :confirm, irreversible: true, ui: true,
+  command "questions.resume", on: :create, kind: :owner_act, gate: :confirm, inverse: "events.undo", ui: true,
     params: { answer: { type: :string, max: Question::TEXT_MAX }, **Brain::Commands::Declaration::PROVENANCE },
     example: { answer: "caio-demo" }
 

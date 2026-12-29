@@ -350,6 +350,8 @@ pt-BR:
         owner_event: "%{code} (evento %{event})"
         owner_event_alone: "o evento %{event}"
         part_of_merge: "%{action}: isto faz parte da unificação de duas tarefas e só se desfaz com ela: %{changes}. Nada mudou: desfaça aquele evento, e as duas voltam juntas"
+        pair_changed: "%{action}: %{code} mudou depois disso, e desfazer agora deixaria a unificação pela metade: %{changes}. Nada mudou: desfaça antes cada mudança, da mais nova para a mais antiga, e depois isto"
+        run_started: "%{action}: o job já saiu da fila (começou, terminou ou foi cancelado), e desfazer só tira o que ainda espera a vez; nada mudou. O que falta dele para em runs.cancel, e o que ele já fez se desfaz por conta própria, onde há como"
         superseded: "%{action}: o registro mudou depois disso; desfazer escreveria por cima da mudança mais nova"
         still_leaving: "%{action}: o arquivo de %{code} ainda está saindo do lugar; nada mudou, tente de novo em um instante"
         coming_back: "%{action}: o arquivo de %{code} já está sendo devolvido ao lugar por outro desfazer; nada mudou"
@@ -419,6 +421,8 @@ pt-BR:
         already_undone: "Isto já foi desfeito."
         door: "%{why} Nada foi desfeito."
         part_of_merge: "Isto faz parte da unificação de duas tarefas: %{changes}. Nada mudou: desfaça essa linha, e as duas voltam juntas."
+        pair_changed: "%{code} mudou depois disto, e desfazer agora deixaria a unificação pela metade: %{changes}. Nada mudou: em Atividade, desfaça antes cada mudança, da mais nova para a mais antiga, e depois isto."
+        run_started: "O job já saiu da fila: começou, terminou ou foi cancelado. Nada mudou: se ele ainda está rodando, use Cancelar o job, que o para antes do próximo passo."
         superseded: "Isto mudou depois: desfaça primeiro o que veio depois."
         still_leaving: "O arquivo ainda está saindo do lugar. Nada mudou: espere um instante e desfaça de novo."
         coming_back: "Isto já está sendo desfeito: o arquivo está voltando ao lugar dele."
@@ -4115,10 +4119,8 @@ pt-BR:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
         mode_set: "ligar o modo completo com outro provedor para o LLM, com outra chave ou com outro endereço próprio, apaga a chave que havia, e ela não volta (H-06): para voltar, cole-a de novo"
         provider_set: "trocar o provedor, o endereço próprio ou a chave, apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo"
-        rebuild: "os bancos foram apagados e reescritos com o que o Brain tem; o que só o servidor tinha, e o custo do LLM no modo completo, não voltam"
         models_sync: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez"
         models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
-        update: "a imagem que o servidor rodava fica na máquina e o banco de memória fica guardado como arquivo na pasta de dados, mas voltar atrás perderia o que foi escrito na memória depois da atualização: é a restauração do dono, não um desfazer"
       runs:
         retry: "a nova tentativa roda de novo o passo que parou; o que ele fizer tem o seu próprio desfazer"
         resume: "retomar roda o job do passo em que parou; o que cada passo fizer tem o seu próprio desfazer"
@@ -4279,9 +4281,9 @@ pt-BR:
         provider_set: "Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
         slot_test: "Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o slot tem um (o decisor não passa por ele), e roda a prova que o slot realmente tem. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele."
         sync: "Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele."
-        rebuild: "Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). É do dono: um agente só repassa a fala dele."
+        rebuild: "Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). O events.undo o tira da fila enquanto o job não começa; depois, o que só o servidor tinha não volta. É do dono: um agente só repassa a fala dele."
         repair: "Repara a memória: roda o reparo que o diagnóstico do runtime nomeia e a sequência de verificação, num job ao vivo. Reparar nunca instala. Um job de memória por vez."
-        update: "Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. Não tem Desfazer. É do dono: um agente só repassa a fala dele."
+        update: "Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. O events.undo o tira da fila enquanto o job não começa; depois, a versão anterior não volta pelo Brain. É do dono: um agente só repassa a fala dele."
       runs:
         show: "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro."
         retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo. Conectar ou testar um agente, testar uma conexão, conferir este computador e importar só o dono refaz, na sessão dele."
@@ -5077,6 +5079,7 @@ pt-BR:
         exported_first: "O banco de memória é exportado antes (%{memory} documentos) e a base de conhecimento fica no Brain (%{knowledge})."
         restart: "O servidor reinicia: a memória fica fora do ar por alguns minutos."
         restore_promise: "Se a atualização falhar, o Brain volta à versão anterior e restaura o banco de memória do arquivo e a base de conhecimento do que ele guarda, refazendo os vetores com o provedor de embeddings configurado."
+        no_way_back: "Desfazer tira o job da fila enquanto ele não começa. Depois, não há volta: a imagem que o servidor rodava fica na máquina e o banco de memória fica guardado como arquivo na pasta de dados, mas voltar atrás perderia o que foi escrito na memória depois da atualização. É uma restauração sua, não um desfazer."
         # A server too old to start (issue 406): no copy can be made, so an empty memory starts beside the old one.
         renewal:
           act: "Começar uma memória vazia na versão fixada desta versão do Brain, porque a antiga não liga"
@@ -5099,6 +5102,7 @@ pt-BR:
           one: "Apaga o banco de conhecimento e manda 1 documento de novo."
           other: "Apaga o banco de conhecimento e manda %{count} documentos de novo."
         rebuild_cost: "Custo estimado: %{cost}"
+        no_way_back: "Desfazer tira o job da fila enquanto ele não começa. Depois, não há volta: o que só o servidor tinha, e o custo do LLM no modo completo, não voltam."
       show:
         title: "Reconstruir os dois bancos?"
         sends:

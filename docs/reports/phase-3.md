@@ -95,9 +95,9 @@ Início was 37–38 ms with 79 queries at the end of Phase 2, and is still insid
 | Undoing the first of two merges of one task | A merged into B, reopened, then merged into C: Desfazer on B's line undid C's merge, and B kept what it got | fixed: it is refused and nothing changes |
 | Undoing a close that unblocked another task | the other one kept the note "desbloqueada (TASK-… fechada)" while it was blocked again | fixed: the note goes with the close |
 | ↵ twice, or held, on Concluir | this PR's own: once the form opened on its first field, the second ↵ closed the task with nothing said | fixed: in a dialog's field, ↵ submits only after another key, a press or some text |
-| Reabrir on a unified duplicate | the task that stayed keeps what the merge gave it, and the merge's line still offers a Desfazer, which refuses without saying why. Desfazer on "Reabriu …" and then on the merge's line takes both back (clicked on the demo). Merged into a third task after that Reabrir, the first merge cannot be undone any more, not even once the second is | open: P3-16d |
-| Two merges in a chain | A merged into B, then B into C, with the second undone, leaves the first impossible to undo ("o registro mudou depois disso") | open: P3-16d |
-| Three commands say "irreversible" and offer Desfazer | on `questions.resume`, `memory.update` and `memory.rebuild` the toast cancels the queued run, which the catalog does not say | open: P3-16d |
+| Reabrir on a unified duplicate | the task that stayed keeps what the merge gave it, and the merge's line still offers a Desfazer, which refuses without saying why. Desfazer on "Reabriu …" and then on the merge's line took both back (clicked on the demo). Merged into a third task after that Reabrir, the first merge could not be undone any more, not even once the second was | fixed in P3-16d |
+| Two merges in a chain | A merged into B, then B into C, with the second undone, leaves the first impossible to undo ("o registro mudou depois disso") | fixed in P3-16d |
+| Three commands say "irreversible" and offer Desfazer | on `questions.resume`, `memory.update` and `memory.rebuild` the toast cancels the queued run, which the catalog does not say | fixed in P3-16d |
 
 The suites themselves had holes: two official extensions were in no parity check, no read was asked of any presence but the owner, and a
 refusal for the wrong reason passed as the right one. The [checklist](../plan/checklists/P3-16.md) lists each one.

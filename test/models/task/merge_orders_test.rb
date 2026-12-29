@@ -1,9 +1,10 @@
 require "test_helper"
 
 # Merge, drop, reopen, close, a change of status and Desfazer, in orders nobody would think to write, by a fixed seed. What each
-# task should be is kept here by the operation that was made, never read from the events: an undo gives back what was before.
+# task should be is kept here by the operation that was made, never read from the events: an undo gives back what was before. What is
+# offered is done, never refused, and wherever a walk stops, undoing the newest change that stands, again and again, ends where it began.
 class Task::MergeOrdersTest < ActiveSupport::TestCase
-  WALKS, STEPS = 24, 14
+  WALKS, STEPS = 36, 14
   # A task's status, what it duplicates, the merge that ended it, and the status it had when it ended.
   State = Data.define(:status, :into, :merge, :had) do
     def self.open(status) = new(status:, into: nil, merge: nil, had: nil)
@@ -16,18 +17,64 @@ class Task::MergeOrdersTest < ActiveSupport::TestCase
     %w[ task_merged task_unmerged task_dropped task_reopened task_closed ].each { assert_operator @undone[it], :>, 3, "#{it}: too few undone to say anything" }
   end
 
+  test "takes every walk back to where it began, the newest change first, with nothing of any task lost" do
+    changes, @undone = 0, Hash.new(0)
+    WALKS.times do |seed|
+      ActiveRecord::Base.transaction(requires_new: true) do
+        walk(seed)
+        changes += unwind
+        assert_equal @origin, whole_state, @log.join("\n")
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    assert_operator changes, :>, WALKS * 3
+  end
+
   private
+    # Desfazer on the newest change it is offered for, until there is none.
+    def unwind
+      steps = 0
+
+      while (newest = offered.select { change?(it) }.last)
+        @log << "unwind #{newest.id} #{newest.action} #{newest.code}"
+        acting_as(:owner) { newest.undo }
+        steps += 1
+      end
+
+      steps
+    end
+
+    def offered
+      states = Event.undo_states(events)
+      events.select { states[it.id] == :undoable }
+    end
+
+    # A change, or the redo of one: what an undo took back is no change to undo.
+    def change?(event) = event.undoes_event.nil? || !change?(event.undoes_event)
+
+    # All a merge may touch: the fields, the people, the blocks and the notes people wrote. Of the status, that the task is open: one he
+    # reopened himself is "aberta", and stays so.
+    def whole_state
+      @tasks.map do |task|
+        [ task.reload.attributes.except("updated_at", "status"), task.open?, task.people.reload.map(&:slug).sort, task.blocked_by.reload.map(&:code).sort, task.unblocks.reload.map(&:code).sort,
+          task.notes.reload.reject { it.author == "system" }.map(&:body) ]
+      end
+    end
+
     def walk(seed)
       @random, @log, @before = Random.new(seed), [ "seed #{seed}" ], {}
       @tasks = tasks(:cardapio, :forno, :das).each(&:reload)
       acting_as(:owner) { @tasks.each { |task| task.edit(status: other_status(task)) } }
+      acting_as(:owner) { tasks(:forno_novo).add_blocker(@tasks.first) } # what a merge carries over, and has to give back
+      @tasks.second.update!(link: "https://exemplo.test/das")
       @floor = Event.maximum(:id)
+      @origin = whole_state
       @states = @tasks.to_h { [ it.id, State.open(it.reload.status) ] }
 
       STEPS.times do
         last, was = Event.maximum(:id), @states.dup
-        states = Event.undo_states(events)
-        undoable = events.select { states[it.id] == :undoable }
+        undoable = offered
         undoable.any? && @random.rand < 0.5 ? undo(undoable.sample(random: @random)) : act
         events.each { @before[it.id] = was if it.id > last }
         check
@@ -43,7 +90,7 @@ class Task::MergeOrdersTest < ActiveSupport::TestCase
       ended = State.new(status: "descartada", into: nil, merge: nil, had: task.status)
       @states[task.id] = acting_as(:owner) do
         case act
-        when :merge then task.merge(into: other).then { ended.with(into: other.code, merge: last_merge) }
+        when :merge then task.merge(into: other, title: ("Título de #{@log.size}" if @random.rand < 0.3)).then { ended.with(into: other.code, merge: last_merge) }
         when :drop then task.drop(reason: "não vai ser feita").then { ended }
         when :drop_as_duplicate then task.drop(reason: "é a mesma", duplicate_of: other).then { ended.with(into: other.code) }
         when :close then task.close(how: "feita").then { ended.with(status: "fechada") }
@@ -53,7 +100,6 @@ class Task::MergeOrdersTest < ActiveSupport::TestCase
       end
     end
 
-    # An undo refused changes nothing, and #check holds it to that.
     def undo(event)
       @log << "undo #{event.id} #{event.action} #{event.code}"
       code = event.particulars["from"] || event.code
@@ -69,7 +115,7 @@ class Task::MergeOrdersTest < ActiveSupport::TestCase
         else @before[event.id][id]
         end
     rescue Brain::Error::Validation => error
-      @log << "refused: #{error.message}"
+      flunk "offered, and refused: #{error.message}\n#{@log.join("\n")}"
     end
 
     def check

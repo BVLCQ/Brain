@@ -99,7 +99,7 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   says where they are. The next export deletes the archives of the updates that succeeded before the last one; a failed
   run's stay. The command is `memory.update` (P5-10h, spec/05 §7), behind a confirm gate whose ticket binds the plan the
   owner read — the image there, the pin, the documents Brain keeps per bank, the restart and the restore promise — and
-  irreversible, with its reason. The starter (`Memory::SetupJobs.update`) refuses, before a run exists, where there is no
+  undone only while its job waits in the queue: after that there is no way back in Brain, and the dialog says why (P3-16d). The starter (`Memory::SetupJobs.update`) refuses, before a run exists, where there is no
   update to make (the state's image compared with the file's pin, never `current_image`), where the server does not answer
   (`reach!`), and while a memory job runs; the gate asks these before its own transaction, since no call that leaves the
   machine runs inside one, so the page shows the refusal in words with no dialog.
@@ -613,7 +613,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   its place; memory off, or nothing that can cost, reads zero. The card loads on its own into the screen, so the
   page never waits for the server. There is no cap and nothing blocks (H-01).
 - **Servidor** shows the version, "atualizar" (the command `memory.update`, P5-10h: behind a confirmation whose ticket
-  binds the two images and the counts Brain keeps, and marked irreversible with its reason — the image and the archives
+  binds the two images and the counts Brain keeps, and says that Desfazer only takes the job out of the queue — once it began, the image and the archives
   stay, and going back is the owner's restore; export the bank first via
   `POST /v1/default/banks/{id}/transfer/export`, then roll back via `transfer/import?mode=restore` on failure;
   `GET /export` exports only the bank template) and "reparar". Where there is nothing to update, the server is down or

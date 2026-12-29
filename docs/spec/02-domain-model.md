@@ -135,7 +135,18 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     that name the merge. It is read from the events (`Task::MergeParts`), so the older ones answer the same: the drop is the
     merge's when it comes right after it, or when it undoes the reopening that took that one back, whatever he did in between.
     A drop he made later is his, with its own Desfazer, and the merge's undo then gives back the status that drop took.
-    A merge's undo is of that merge only: once the duplicate is a duplicate of another task, it is refused (`validation`).
+    A merge's undo is of that merge only, by what that merge wrote, and needs the duplicate as it left it.
+  - **What counts for a part counts for its act (P3-16d).** Once a merge is undone, the drop it made stands in nobody's way: with A
+    merged into B and B into C, undoing the second opens the first. Whether an undo stands is read on the record of the event
+    it undid, and not on the other records it wrote on (the duplicate, a note on a blocked task). A change that an undo of something
+    older took the record back past stands in nobody's way either (his own drop of a duplicate, once the merge is undone).
+  - **Another record can be in the way** (`undo_held_up`, asked of the model). Desfazer is not offered on a merge whose
+    duplicate he reopened since, or merged into a third task, nor on the undo of a merge whose duplicate changed since. One asked for
+    all the same is refused (`validation`, `pair_changed`) naming what to take back first, the newest first, and after that it goes
+    (`Task::PairSince`). `Task::MergeOrdersTest` holds it by walks of a fixed seed: what is offered is done, and the newest first leads
+    back to the start with no part of a task lost.
+  - **The undo of a job's start takes it out of the queue, and no more**: once it began, ended or was canceled, it is refused in words
+    that name Cancelar o job (`run_started`).
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
     undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts
     allow, with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an

@@ -66,6 +66,8 @@ fallback.
    ADR-0003's exception ("unless marked `irreversible` with a reason"), applied where the app's own update already
    applied it (B-08, B-16). The job's cancel stays on its card, and a *failed* update restores by itself inside the step
    that failed: that is the act keeping its promise, not an undo.
+   *Since P3-16d (ADR-0003's amendment), the command's undo takes the job out of the queue, as the toast always did, and this
+   reason is said by the dialog: the update that began is what has no way back.*
    - *Fallback:* Q-48 B — a "Voltar à versão anterior" command of its own, with its gate, refused if anything was
      written since.
 8. **The gate binds the plan the owner read, and asks before anything else.** What the ticket carries is the plan, not

@@ -356,6 +356,23 @@ class RunTest < ActiveSupport::TestCase
     assert_equal run.events.find_by(action: "run_launched"), run.events.find_by(action: "run_canceled").undoes_event
   end
 
+  # Desfazer takes a job out of the queue; one that began, ended or was canceled is past it, and it says so.
+  test "refuses to undo a start once the run left the queue, and says where it stops" do
+    { began: ->(run) { run.execute_now }, canceled: ->(run) { run.cancel } }.each do |name, past|
+      run = start(:demo)
+      launched = run.events.find_by(action: "run_launched")
+      assert_equal :undoable, launched.undo_state, name
+      acting_as(:owner) { past.(run) }
+
+      assert_nil launched.undo_state, name
+      count = Event.count
+      refusal = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { launched.undo } }
+      assert_equal count, Event.count
+      assert_equal :run_started, refusal.key, name
+      assert_match(/\Arun_launched: o job já saiu da fila .* runs\.cancel/, refusal.message, name)
+    end
+  end
+
   test "words an unexpected error for the owner and reports it, never showing its own message" do
     run = start(:test_fact, arguments: { error: "two" })
 

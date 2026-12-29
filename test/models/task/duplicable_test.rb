@@ -205,7 +205,9 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     error = assert_no_difference -> { Event.count } do
       assert_raises(Brain::Error::Validation) { acting_as(:owner) { first.events.find_by!(action: "task_merged").undo } }
     end
-    assert_equal "task_unmerged: #{dup.code} já não está unificada em TASK-0901, e sim em TASK-0904", error.message
+    again, reopened = second.events.find_by!(action: "task_merged"), dup.events.find_by!(action: "task_reopened")
+    assert_equal "task_merged: #{dup.code} mudou depois disso, e desfazer agora deixaria a unificação pela metade: TASK-0904 (task_merged, evento #{again.id}), " \
+      "#{dup.code} (task_reopened, evento #{reopened.id}). Nada mudou: desfaça antes cada mudança, da mais nova para a mais antiga, e depois isto", error.message
     assert_equal [ second, held ], [ dup.reload.duplicate_of, [ first, second ].map { [ it.reload.attributes, it.notes.pluck(:body) ] } ]
 
     acting_as(:owner) { second.events.find_by!(action: "task_merged").undo }

@@ -32,7 +32,7 @@ class Run < ApplicationRecord
   has_many :steps, -> { order(:position) }, class_name: "Run::Step", inverse_of: :run
 
   # The run's own verbs are facts (ADR-0003): whether its starter may start, retry, resume or cancel it is judged first,
-  # by its kind's class (authorize_for). Undoing a start cancels the run. A step that failed while the run went on
+  # by its kind's class (authorize_for). Undoing a start cancels the run while it waits its turn (`refuse_undo_of`). A step that failed while the run went on
   # (an isolated kind) is the journal's, like a step's start and end.
   acts :launched, as: :fact, undo: ->(_event, **provenance) { cancel(**provenance) }
   # What he did with what an import left (P9-01d), and not the job's own.
@@ -150,6 +150,11 @@ class Run < ApplicationRecord
       if (words = definition.busy(arguments, but:))
         raise Brain::Error::Validation.new(words, field: "run")
       end
+    end
+
+    # Desfazer takes a run out of the queue, and no more: once it began, what its steps did is theirs to undo.
+    def refuse_undo_of(event, ignoring: [])
+      event.refuse_undo_with(:run_started) if event.action.run_launched? && event.superseded?(ignoring:)
     end
 
     def title_of(kind)

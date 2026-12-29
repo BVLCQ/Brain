@@ -399,3 +399,15 @@ presses the fix.
    overruled: the three acts ask for the literal yes again, from a relay alone. Decisions, documents, proposals and questions keep their reasons.
 2. **"Liberar sempre" covers the whole program (D-13)**, as built.
 3. **What an agent may bring in his name gets its limit (D-14)**: Consequences, item 4, built by P4-16.
+
+## Amendment (P3-16d, interpretation, 2026-12-29)
+
+What the catalog, the CLI, MCP and the toast say of an undo is one thing. The interpretation, which the owner can overrule:
+
+1. **A command that starts a job is undone by `events.undo`, which takes the job out of the queue** (the P3-06 amendment, item 3).
+   `questions.resume`, `memory.update` and `memory.rebuild` said `irreversible` while the toast offered Desfazer and did just that. Once
+   the job began, the undo is refused, naming Cancelar o job. What has no way back after that (a wiped bank, the server's
+   version before, Q-48 A) is said by the gate's dialog before he confirms, and by the command's summary. If overruled: the three are
+   irreversible again and their toast has no button, so a press by mistake is taken back on the job's page.
+2. **Desfazer on a merge never works around what he did to the duplicate since.** It says which changes to take back first, and then it
+   goes. If overruled: the undo of a merge whose duplicate he reopened gives back only what the task that stays had taken.

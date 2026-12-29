@@ -1,7 +1,8 @@
 # The memory server's Atualizar (P5-10h, spec/05 §1 and §7; Q-47 A): behind the confirm gate, so the owner reads two
 # versions before his memory server restarts, and the ticket binds what he read (the plan below), so an image or a bank
-# that changed since the dialog asks again. The act has no undo: the image the server ran stays on the machine and the
-# archive stays in the data folder, and going back is the owner's restore, not an undo (Q-48 A).
+# that changed since the dialog asks again. Its undo takes the job out of the queue, and is refused once it began: the
+# image the server ran stays on the machine and the archive stays in the data folder, and going back is the owner's
+# restore, not an undo (Q-48 A), which the dialog says.
 #
 # Where there is no update to make, the starter's own refusal is said on the page and no dialog opens (ADR-0003 #60
 # item 3): `prepare_gated_act` asks the starter before the gate's transaction, on every call, so the words are the
@@ -20,7 +21,7 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
   # its own (`prepare_gated_act`), and the plan, the act and its approval are held in that one.
   skip_around_action :hold_gate
 
-  command "memory.update", on: :create, kind: :owner_act, ui: true, gate: :confirm, irreversible: true, params: {}, example: {}
+  command "memory.update", on: :create, kind: :owner_act, ui: true, gate: :confirm, inverse: "events.undo", params: {}, example: {}
 
   def create
     run = Memory::SetupJobs.update(way: @way)
@@ -96,9 +97,9 @@ class Configurations::MemoryUpdatesController < Configurations::BaseController
       end
     end
 
-    # Why there is no way back in the UI, said over the plan (Q-48 A): the catalog's own reason.
+    # Why there is no way back in the UI once the job began, said over the plan (Q-48 A).
     def gate_warning
-      Gate::Line.say(renewal? ? "configurations.memory_updates.gates.renewal.warning" : "commands.irreversible.memory.update")
+      Gate::Line.say(renewal? ? "configurations.memory_updates.gates.renewal.warning" : "configurations.memory_updates.gates.no_way_back")
     end
 
     def renewal?

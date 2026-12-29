@@ -39,7 +39,7 @@ pt-BR:
       questions:
         ask: "Abre uma pergunta ao dono (ASK), com opções e contexto; a mesma pergunta aberta não se repete."
         applied: "Registra como a resposta do dono foi aplicada."
-        resume: "Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora."
+        resume: "Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora. O events.undo tira o job da fila e a resposta de volta enquanto a sessão não começa; depois, runs.cancel a para, e cada mudança do agente se desfaz por conta própria."
     no_ui:
       review:
         queue: "o dono lê a mesma fila na página Revisão"
@@ -49,7 +49,6 @@ pt-BR:
     irreversible:
       questions:
         applied: "o registro diz o que foi feito com a resposta; cada mudança feita tem o próprio Desfazer"
-        resume: "a sessão do agente roda na hora: cancele o andamento enquanto roda, e cada mudança dele tem o próprio Desfazer"
   runs:
     kinds:
       question_resume:

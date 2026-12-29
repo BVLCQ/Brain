@@ -437,6 +437,47 @@ class EventUndoTest < ActionDispatch::IntegrationTest
       "Nada mudou: desfaça aquele evento, e as duas voltam juntas" ], response.parsed_body["error"].values_at("code", "message")
   end
 
+  # Reabrir on a unified duplicate, and then a merge into a third task: what the page offers is what Desfazer does.
+  test "offers no Desfazer on a merge whose duplicate changed since, and names what to take back first" do
+    get dev_session_path
+    acting_as(:owner) { tasks(:cardapio).merge(into: tasks(:forno)) }
+    merge = tasks(:forno).events.find_by!(action: "task_merged")
+    acting_as(:owner) { tasks(:cardapio).reload.reopen }
+    acting_as(:owner) { tasks(:cardapio).merge(into: tasks(:das)) }
+
+    get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(merge)}", text: /Unificou TASK-0908 em TASK-0901/ do
+      assert_select "form", count: 0
+    end
+
+    assert_no_difference("Event.count") { post event_undo_path(merge), headers: { "Referer" => tasks_url } }
+    follow_redirect!
+    assert_select "#toasts .alert-error span", text: "TASK-0908 mudou depois disto, e desfazer agora deixaria a unificação pela metade: Você unificou TASK-0908 em TASK-0904; Você reabriu TASK-0908. " \
+      "Nada mudou: em Atividade, desfaça antes cada mudança, da mais nova para a mais antiga, e depois isto."
+
+    [ tasks(:das).events.find_by!(action: "task_merged"), tasks(:cardapio).events.find_by!(action: "task_reopened"), merge ].each do |event|
+      post event_undo_path(event), headers: { "Referer" => tasks_url }
+      follow_redirect!
+      assert_select "#toasts .alert-error", { count: 0 }, event.action
+    end
+    assert_equal [ "fazendo", nil ], [ tasks(:cardapio).reload.status, tasks(:cardapio).duplicate_of ]
+  end
+
+  test "says the job left the queue to a Desfazer that comes late, on the page and to an agent" do
+    get dev_session_path
+    run = acting_as(:owner) { Run.start(:demo) }
+    launched = run.events.find_by!(action: "run_launched")
+    acting_as(:owner) { run.execute_now }
+
+    assert_no_difference("Event.count") { post event_undo_path(launched), headers: { "Referer" => tasks_url } }
+    follow_redirect!
+    assert_select "#toasts .alert-error span", text: /\AO job já saiu da fila: começou, terminou ou foi cancelado\. Nada mudou:/
+
+    post event_undo_path(launched, format: :json), params: {}.to_json, headers: { "Content-Type" => "application/json" }
+    assert_equal "validation", response.parsed_body.dig("error", "code")
+    assert_match(/runs\.cancel/, response.parsed_body.dig("error", "message"))
+  end
+
   test "offers Desfazer on the drop of an accepted proposal, on a pair merged and reopened before" do
     get dev_session_path
     acting_as(:owner) { tasks(:cardapio).merge(into: tasks(:forno)) }

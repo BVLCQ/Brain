@@ -388,7 +388,7 @@ Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e 
 
 ### `brain_memory.rebuild`
 
-Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). É do dono: um agente só repassa a fala dele.
+Reconstrói os dois bancos: apaga o que o servidor tem e manda tudo de novo, com o digest do que o dono confirmou na prévia (o custo confirmado é o custo pago; um corpus que mudou é recusado). O events.undo o tira da fila enquanto o job não começa; depois, o que só o servidor tinha não volta. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -436,7 +436,7 @@ Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e a
 
 ### `brain_memory.update`
 
-Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. Não tem Desfazer. É do dono: um agente só repassa a fala dele.
+Atualiza o servidor de memória para a imagem fixada nesta versão do Brain: guarda um arquivo do banco de memória antes, baixa a imagem, recria o servidor e confere os documentos; se algo falhar, volta à versão anterior e restaura o banco do arquivo. O events.undo o tira da fila enquanto o job não começa; depois, a versão anterior não volta pelo Brain. É do dono: um agente só repassa a fala dele.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
@@ -744,7 +744,7 @@ Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o d
 
 ### `brain_review.resume`
 
-Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora.
+Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora. O events.undo tira o job da fila e a resposta de volta enquanto a sessão não começa; depois, runs.cancel a para, e cada mudança do agente se desfaz por conta própria.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: só com a aprovação do dono; uma rodada automática: não pode
