@@ -11,6 +11,7 @@
     <p class="text-sm"><%= theirs(card.summary) %></p>
     <p class="grow-0 text-xs" data-store-asks><span class="text-muted"><%= t("configurations.extension_stores.card.asks") %></span> <%= store_asks(card) %></p>
     <div class="card-actions mt-1 items-center">
+      <% if card.newer %><%= render "configurations/extensions/update", name: card.name, title: card.title, newer: card.version, place: nil %><% end %>
       <% if card.installed %>
         <%= link_to t("configurations.extension_stores.card.installed"), settings_extensions_path(anchor: "extension-#{card.name}"), class: "btn btn-sm btn-ghost", data: { command: "store-open" },
           aria: { label: t("configurations.extension_stores.card.installed_of", title: card.title) } %>

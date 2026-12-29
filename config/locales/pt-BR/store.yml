@@ -5,6 +5,7 @@ pt-BR:
     actions:
       extension_installed: "instalou %{record}"
       extension_reinstalled: "instalou %{record} de novo"
+      extension_updated: "atualizou %{record}"
     variants:
       extension_installed:
         from:
@@ -44,6 +45,11 @@ pt-BR:
       offer_wide: "Esse repositório tem pastas demais para o Brain procurar a extensão. Baixe o repositório e instale a pasta da que você quer."
       offer_disk: "O disco recusou a gravação do que o Brain leu, e nada foi instalado. Confira o espaço livre neste computador e tente de novo."
       offer_no_place: "O Brain não sabe de onde esta extensão veio. Escreva o endereço da pasta ou do repositório dela."
+      offer_same: "Nada a atualizar: o que há lá agora é o que você já tem."
+      offer_older: "Nada a atualizar: o catálogo tem a versão %{version}, que não é mais nova que a sua, %{had}."
+      offer_other: "Nada a atualizar: o que há lá agora é outra extensão, “%{title}”. Para instalá-la, escreva o endereço dela."
+      update_breaks: "Nada foi mudado: com esta versão, %{title} deixaria de funcionar. %{why} A que você tem continua em uso."
+      update_needs: "Nada foi mudado: esta versão precisa de %{titles}, que não está em uso. Ligue antes, e leia a versão de novo. A que você tem continua em uso."
       offer_moved: "Nada foi instalado: algo mudou depois que você abriu a tela. Leia a pasta ou o endereço de novo."
       offer_gone: "O Brain não guarda mais essa leitura, que vale por uma hora. Leia a pasta ou o endereço de novo."
   configurations:
@@ -174,6 +180,9 @@ pt-BR:
         "off": "%{title} instalada, ainda desligada. Leia antes de ligar."
         again_on: "%{title} instalada de novo, e ligada, como você a deixou."
         again_off: "%{title} instalada de novo, e desligada, como você a deixou."
+        updated_on: "%{title} atualizada. Ela continua ligada."
+        updated_off: "%{title} atualizada. Ela continua desligada."
+        updated_asks: "%{title} atualizada, e continua ligada. Falta você ler o que ela pede a mais."
       set_aside: "A pasta que estava lá não era mais a que foi instalada: o Brain a guardou em %{path}, e não a apaga."
     extension_offers:
       form:
@@ -184,7 +193,7 @@ pt-BR:
         hint: "Escreva o endereço inteiro da pasta da extensão, ou o endereço https do repositório público dela. O Brain lê os arquivos e mostra o que ela pede; nada é instalado antes de você ler e apertar Instalar. Com um endereço https, o site dele fica sabendo o endereço da sua conexão e qual repositório você pediu. Ela entra como local, não listada."
       show:
         title: "Instalar %{title} · v%{version} · local, não listada"
-        unlisted: "Local, não listada: ninguém conferiu esta extensão. Ela não veio do catálogo, então pode ser que ninguém avise você de um problema nela. Se o catálogo retirar uma extensão com este mesmo nome, o Brain desliga esta também. Ela não se atualiza sozinha. Confie nela só se você confia em quem a fez."
+        unlisted: "Local, não listada: ninguém conferiu esta extensão. Ela não veio do catálogo, então pode ser que ninguém avise você de um problema nela. Se o catálogo retirar uma extensão com este mesmo nome, o Brain desliga esta também. Ela não se atualiza sozinha: você a atualiza em Instaladas. Confie nela só se você confia em quem a fez."
         namesake: "O catálogo tem outra extensão com este mesmo nome, e esta não é ela."
         from_folder: "Da pasta %{path}, neste computador."
         from_git: "Do repositório %{url}."
@@ -199,9 +208,61 @@ pt-BR:
           one: "Registros dela, e os que já estão guardados com este nome, ditos no aviso:"
           other: "Registros dela, de %{count} tipos, e os que já estão guardados com este nome, ditos no aviso:"
         writes_nothing: "Nada: ela não guarda registros."
+        from_catalog: "Do catálogo, que aponta para o repositório %{url}."
         checks_folder: "O que está escrito aqui saiu dos próprios arquivos dela, lidos uma vez. São esses que o Brain instala, mesmo que a pasta mude agora. Ele copia os arquivos, e não muda nem apaga a sua pasta. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
         checks_git: "O que está escrito aqui saiu dos próprios arquivos dela, neste commit, o mais novo quando o Brain leu ou o que você já tinha. São esses que ele instala, mesmo que o repositório mude agora. A extensão é feita só de arquivos de texto, e nenhum programa dela roda. Isso não diz se ela é boa, nem se faz bem o que promete."
+      update:
+        title: "Atualizar %{title} · v%{had} → v%{version}"
+        label: "O que muda com esta versão"
+        unknown: "A versão que você tem não está carregada, então o Brain não sabe dizer o que muda. Leia tudo o que esta pede, abaixo."
+        more: "Pede mais do que a que você tem:"
+        nothing_more: "Não pede nada além do que a que você tem já pede."
+        less: "Deixa de pedir:"
+        asks:
+          hosts: "conectar-se a %{what}, só depois do seu “ok” em Ver a rede"
+          credential: "uma chave sua para %{what}"
+          routines: "rodar sozinha no Auto-sync: %{what}"
+          needs: "precisar de %{what}"
+        skills:
+          one: "um texto que seus agentes seguem, novo ou mudado: %{names}. Nenhum agente o recebe até você ler e aceitar."
+          other: "textos que seus agentes seguem, novos ou mudados: %{names}. Nenhum agente os recebe até você ler e aceitar."
+        skills_gone:
+          one: "a skill %{names}. A cópia dela na pasta de um agente sai quando você apertar Conectar em Agentes."
+          other: "as skills %{names}. As cópias delas na pasta de um agente saem quando você apertar Conectar em Agentes."
+        type_new: "guardar um tipo novo de registro: %{label}."
+        type_back:
+          one: "Há 1 guardado de antes, que ela volta a mostrar."
+          other: "Há %{count} guardados de antes, que ela volta a mostrar."
+        records: "O que você já guardou nela fica, e nada é apagado:"
+        type_gone:
+          zero: "%{label}: esta versão não tem mais este tipo, e você não tem nenhum registro dele."
+          one: "%{label}: esta versão não tem mais este tipo. O seu 1 registro continua guardado inteiro, mas nenhuma tela o mostra e nada o muda enquanto ela não voltar a ter o tipo."
+          other: "%{label}: esta versão não tem mais este tipo. Os seus %{count} registros continuam guardados inteiros, mas nenhuma tela os mostra e nada os muda enquanto ela não voltar a ter o tipo."
+        type_changed:
+          zero: "%{label}, de que você ainda não tem nenhum registro."
+          one: "%{label}, de que você tem 1 registro."
+          other: "%{label}, de que você tem %{count} registros."
+        fields_gone: "Deixa de mostrar %{names}, e o que está escrito ali fica guardado."
+        fields_other: "Campos que mudam: %{names}. O que já está escrito continua como está, mas um registro só pode ser mudado depois se couber na forma nova."
+        states_gone: "Etapas que deixam de existir: %{names}. Um registro que está em uma delas não sai mais dela."
+        type_older: "É de uma forma mais antiga que a sua: os registros que a sua versão escreveu ficam só para leitura."
+        network_ends: "A rede dela se fecha: o seu “ok” era para outros endereços. Para abrir de novo, dê o seu “ok” em Ver a rede."
+        key_going: "A chave que você deu para %{hosts} é apagada, porque esta versão não a pede."
+        not_newer: "Atenção: o número desta versão, %{version}, não é maior que o da sua, %{had}. Pode ser uma volta atrás."
+        stays_on: "Ela continua ligada. O que ela lê a mais, e uma skill mudada, só valem depois que você aceitar, na tela que se abre em seguida."
+        stays_off: "Ela continua desligada. Ao ligar, você lê tudo o que ela pede antes."
+        no_way_back: "Atualizar não tem Desfazer: o Brain não guarda a versão de antes, e ela pode não entender o que esta escrever."
+        submit: "Atualizar"
+        submitting: "Atualizando…"
     extensions:
+      update:
+        newer: "Atualizar para v%{version}"
+        newer_of: "Atualizar “%{title}” para v%{version}"
+        folder: "Ler a pasta de novo"
+        git: "Procurar versão nova"
+        of:
+          folder: "Ler de novo a pasta de “%{title}”, para atualizar"
+          git: "Procurar uma versão nova de “%{title}” no repositório dela"
       fix:
         reinstall: "Instalar de novo"
       index:

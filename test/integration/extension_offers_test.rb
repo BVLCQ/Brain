@@ -245,6 +245,83 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "updates one of the catalog from its card: says first what it asks more, then installs that, and opens what is left to accept" do
+    admit { write_connected("pedidos_demo", reads: %w[ tasks people ]) }
+    in_store do
+      install(@index["pedidos_demo"])
+      acting_as(:owner) { Extension.turn_on("pedidos_demo", reads: %w[ pedidos_demo@tasks pedidos_demo@people ]) }
+      get LIST_PAGE
+      assert_select "[data-extension=pedidos_demo] [data-command=extension-update]", 0
+
+      admit { write_connected("pedidos_demo", hosts: %w[ outra.forno-demo.example ], reads: %w[ tasks transcripts ], version: "1.1.0") }
+      acting_as(:owner) { Extension::Catalog.read_now }
+      [ LIST_PAGE, "#{LIST_PAGE}/loja" ].each do |page|
+        get page
+        assert_select "form[action='#{OFFERS}'] input[name=newer][value=pedidos_demo]", 1
+        assert_select "form[action='#{OFFERS}'] button[data-command=extension-update]", text: "Atualizar para v1.1.0"
+      end
+      assert_equal "1.0.0", Extension.find_by!(name: "pedidos_demo").version, "looking updates nothing"
+
+      post OFFERS, params: { newer: "pedidos_demo" }
+      follow_redirect!
+      assert_select "dialog#extension-offer" do
+        assert_select "h2", text: "Atualizar “Demo pedidos_demo” · v1.0.0 → v1.1.0"
+        assert_select "[data-offer-unlisted]", 0
+        assert_select "[data-offer-place]", text: /\ADo catálogo, que aponta para o repositório #{REPO}\. commit \h{40} · digest \h{12}\z/
+        assert_select "[data-update-more] li:first-child", text: "Atenção, lê o que é mais seu: as transcrições das reuniões"
+        assert_select "[data-update-more] li", text: "conectar-se a “outra.forno-demo.example”, só depois do seu “ok” em Ver a rede"
+        assert_select "[data-update-less] li", text: "Lê pessoas"
+        assert_select "[data-update-stays]", text: /Ela continua ligada\. O que ela lê a mais/
+        assert_select "[data-store-box]", 4
+        assert_select "input[name=turn_on]", 0
+        assert_select "button[type=submit]", text: /\AAtualizar/
+      end
+
+      press
+      assert_redirected_to %r{/pedidos_demo/ligar/confirmar}
+      assert_equal "“Demo pedidos_demo” atualizada, e continua ligada. Falta você ler o que ela pede a mais.", flash[:notice]
+      follow_redirect!
+      assert_select "[data-extension-reads-shown]", text: /as transcrições das reuniões/
+      assert_equal [ true, "1.1.0", %w[ transcripts ] ], Extension.find_by!(name: "pedidos_demo").then { [ it.enabled, it.version, it.reads_to_accept ] }
+      get LIST_PAGE
+      assert_select "[data-extension=pedidos_demo] [data-command=extension-update]", 0
+      get "/atividade"
+      assert_select "body", text: /Atualizou uma extensão/
+    end
+  end
+
+  test "reads his folder again from its card, says what becomes of his records, and that there is nothing new" do
+    folder = his { write_records }
+    in_store do
+      read(folder)
+      follow_redirect!
+      press
+      turn_on_package
+      acting_as(:owner) { add_order({ "recado" => "sem sal" }) }
+      get LIST_PAGE
+      assert_select "[data-extension=pedidos_demo] button[data-command=extension-update]", text: "Ler a pasta de novo"
+      post OFFERS, params: { newer: "pedidos_demo" }
+      assert_response :unprocessable_entity
+      assert_select "[data-extension=pedidos_demo] [data-update-refusal][role=alert]", text: "Nada a atualizar: o que há lá agora é o que você já tem."
+      assert_select "[data-offer-refusal], #extension-source[aria-invalid]", 0
+
+      his { write_records(records: records_with(fields: { "recado" => nil }, states: %w[ recebido producao pronto ], moves: RECORDS["pedido"]["moves"].except("entregar"), computed: nil), commands: COMMANDS.except("entregar")) }
+      post OFFERS, params: { newer: "pedidos_demo" }
+      follow_redirect!
+      assert_select "[data-offer-unlisted]", 1
+      assert_select "[data-update-nothing-more]", 1
+      assert_select "[data-update-records] li .b-theirs", { count: 3 }, "the package's words, marked as somebody else's"
+      assert_select "[data-update-records] li", text: "“Pedido”, de que você tem 1 registro. Deixa de mostrar “Recado”, e o que está escrito ali fica guardado. Etapas que deixam de existir: “Retirado”. Um registro que está em uma delas não sai mais dela."
+      assert_select "[data-update-older]", text: /não é maior que o da sua, 1\.0\.0/
+      press
+      assert_redirected_to LIST_PAGE
+      assert_equal "“Demo pedidos_demo” atualizada. Ela continua ligada.", flash[:notice]
+      assert_equal "sem sal", ExtensionRecord.sole.document["recado"]
+      get "/atividade"
+      assert_no_match folder.to_s, response.body
+    end
+  end
+
   test "an agent has no way in, and its own page's badge says where an extension came from" do
     folder = his { write_screens }
     in_store do

@@ -64,6 +64,28 @@ module OffersInBrowser
       assert_selector "#toasts", text: "“Demo pedidos_demo” instalada e ligada."
       assert_selector "article[data-extension=pedidos_demo] [data-extension-origin=local]"
     end
+
+    test "updates one from its card: what it asks more and what becomes of his records first, then what is left to accept" do
+      folder = his { write_records }
+      in_person { Extension::Offer.take(folder.to_s).then { it.installation(shown: it.shown).call } }
+      turn_on_package
+      acting_as(:owner) { add_order({ "recado" => "sem sal" }) }
+      his { write_records(records: records_with(fields: { "recado" => nil }), manifest: { "version" => "1.1.0", "reads" => %w[ transcripts ] }) }
+      %w[ light dark ].each do |scheme|
+        emulate_color_scheme(scheme)
+        visit settings_extensions_path
+        within("article[data-extension=pedidos_demo]") { click_on "Ler de novo a pasta de “Demo pedidos_demo”, para atualizar" }
+        assert_selector "dialog#extension-offer[open] [data-update-more]", text: "as transcrições das reuniões"
+        assert_selector "[data-update-records]", text: "“Pedido”, de que você tem 1 registro. Deixa de mostrar “Recado”"
+        assert_no_axe_violations
+        assert_equal 0, evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+      end
+      within("dialog#extension-offer") { click_on "Atualizar" }
+      assert_selector "dialog#extension-activation[open] [data-extension-reads-shown]", text: "as transcrições das reuniões"
+      within("dialog#extension-activation") { find("[data-command=extension-confirm]").click }
+      assert_selector "article[data-extension=pedidos_demo] [data-extension-state=on]"
+      assert_empty Extension.find_by!(name: "pedidos_demo").reads_to_accept
+    end
   end
 
   private

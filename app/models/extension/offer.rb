@@ -28,6 +28,20 @@ class Extension::Offer
       keep(place["from"] == "git" ? Repository.new(place["url"], commit: extension.pinned_commit) : Folder.new(place["path"]))
     end
 
+    # Another version of one he has, from where he has it (P7-06c): the catalog, the folder as it is now, or the commit its repository is at now.
+    def newer(name)
+      refuse_others
+      extension = Extension.find_by(name:, kind: "declarative")
+      Declarative.refuse :offer_no_place unless extension&.place && extension.content_digest
+
+      place = extension.place
+      source = { "catalog" => -> { Listed.new(extension) }, "folder" => -> { Folder.new(place["path"]) }, "git" => -> { Repository.new(place["url"]) } }.fetch(place["from"]).call
+      keep(source) do |found, digest|
+        Declarative.refuse :offer_other, title: found unless found == name
+        Declarative.refuse :offer_same if digest == extension.content_digest && !extension.reinstallable?(digest, place:)
+      end
+    end
+
     def find(token)
       held = file(token).read if TOKEN.match?(token.to_s) && folder && fresh?(file(token).path)
       new(token, held) if held.present?
@@ -53,13 +67,15 @@ class Extension::Offer
 
     # All that a package is and asks for, as its own files say it: one list for the dialog, for its fingerprint, and for what is held to it.
     def facts_of(package)
-      { **Extension::Catalog::Index.said_by(package), "digest" => package.digest, "records" => package.types.map { package.texts.dig("records", it.name, "name") || it.name }, "doubts" => package.doubts.map(&:message) }
+      { **Extension::Catalog::Index.said_by(package), "digest" => package.digest, "records" => package.types.map { package.texts.dig("records", it.name, "name") || it.name }, "doubts" => package.doubts.map(&:message),
+        "types" => Extension::Difference.forms_of(package), "skills" => Extension::Skills.texts_of(package) }
     end
 
     private
       def keep(source)
         texts = sound(source.texts)
-        held = { "place" => source.place, "commit" => source.commit, "inside" => source.inside, "passed" => source.passed, "texts" => texts, "facts" => { "name" => name_in(texts), "digest" => Declarative::Package.digest_of(texts) } }
+        held = { "place" => source.place, "commit" => source.commit, "inside" => source.inside, "passed" => source.passed, "entry" => source.try(:entry), "texts" => texts, "facts" => { "name" => name_in(texts), "digest" => Declarative::Package.digest_of(texts) } }.compact
+        yield held["facts"]["name"], held["facts"]["digest"] if block_given?
         held["facts"] = facts_of(new(nil, held).installation.look)
 
         SecureRandom.hex(16).then do |token|
@@ -117,16 +133,18 @@ class Extension::Offer
   # The files beside it, at the top of its repository, that are no part of it and are not installed (Extension::Commit::BESIDE).
   def passed = @held["passed"].to_a
   def git? = place["from"] == "git"
+  # The catalog's entry of it, when that is where it came from.
+  def entry = @held["entry"]
 
   # As the store's cards say what one of the catalog asks for.
   def card
     @card ||= Extension::Store::Card.new(**facts.slice("name", "title", "summary", "version", "category", "digest", "asks", "requires_brain").symbolize_keys,
-      author: nil, repo: place["url"], sha: commit, shown:, installed: row.present? && !again?, again: again?)
+      author: entry&.dig("repo")&.split("/")&.at(3), repo: entry ? entry["repo"] : place["url"], sha: commit, shown:, installed: row.present? && !again? && !update?, again: again?, newer: nil)
   end
 
   # Of all the dialog says, his press has this back: what would become of one he has already, whether the catalog has another, and what is
   # kept under the name too.
-  def shown = Digest::SHA256.hexdigest(JSON.generate([ @held.except("texts"), again?, back_on?, namesake?, kept&.shown ]))
+  def shown = Digest::SHA256.hexdigest(JSON.generate([ @held.except("texts"), again?, back_on?, namesake?, kept&.shown, difference&.shown ]))
 
   # What a removed one of the name left, which this one would find.
   def kept = Extension::Kept.of(name, place)
@@ -135,11 +153,24 @@ class Extension::Offer
   def again? = row&.reinstallable?(facts["digest"], place:) || false
   def back_on? = again? && row.enabled
 
+  # Whether it takes the place of another version of one that came from the same place, and what that changes.
+  def update? = row&.updatable?(facts["digest"], place:) || false
+  def difference = (Extension::Difference.new(row, had, facts) if update?)
+  # The version he has, as it says it; and whether he has it on.
+  def had_version = row.version
+  def on? = row&.enabled || false
+  # Whether what he has is of this version already, by its number, or of a later one: a folder or a repository may go back.
+  def not_newer? = !row.newer?(facts["version"])
+
   # Whether the catalog has another by this name: this one is not it.
   def namesake? = Extension::Catalog.entry(name).then { it.present? && it["digest"] != facts["digest"] }
 
-  def installation(...) = Installation.new(self, ...)
+  def installation(...) = (update? ? Replacement : Installation).new(self, ...)
 
   private
-    def row = @row ||= Extension.find_by(name:)
+    # What he has is asked each time, since it may have changed between the dialog and the step that goes by it.
+    def row = Extension.uncached { Extension.find_by(name:) }
+
+    # What the version he has says of itself; nil when it is not loaded.
+    def had = Brain::Extensions.registry.packages[name]&.then { self.class.facts_of(it) if it.digest == row.content_digest }
 end

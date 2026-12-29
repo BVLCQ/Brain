@@ -1,0 +1,5 @@
+<%# The press that reads where one he has came from again and shows what another version changes (P7-06c). Of the catalog's it is there while the last
+    reading had a newer one; nobody knows of a folder's or a repository's before it is read. %>
+<%= button_to newer ? t("configurations.extensions.update.newer", version: newer) : t("configurations.extensions.update.#{place}"), settings_extension_offers_path, params: { newer: name },
+  class: class_names("btn", newer ? "btn-sm btn-primary" : "btn-xs"), form_class: "contents", aria: { label: newer ? t("configurations.extensions.update.newer_of", title:, version: newer) : t("configurations.extensions.update.of.#{place}", title:) },
+  data: { command: "extension-update", turbo_submits_with: t("configurations.extension_offers.form.reading") } %>

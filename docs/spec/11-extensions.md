@@ -714,8 +714,8 @@ Official extensions ship in the release and update with it.
   by category: each one's switch, state, chain, doors' consent, pending Revisão items and errors, every error with
   the control that fixes it: Tentar de novo, Saúde or Atualização), the dialogs that show first what turning one on
   (pick A of `ext-cadeia`) or off (pick B of `ext-desligar`) does when it does more than switch that one, developer
-  mode's switch (§8), **Ver a rede** on the card of an extension with hosts of its own (P7-03b: a dialog with the hosts, his typed yes and the key), **Instalar de uma pasta ou de um endereço Git** (P7-06b, below), and **Loja**.
-  Update to a new pin and removal with an export (P7-06c) come after.
+  mode's switch (§8), **Ver a rede** on the card of an extension with hosts of its own (P7-03b: a dialog with the hosts, his typed yes and the key), **Instalar de uma pasta ou de um endereço Git** (P7-06b, below), **Atualizar** (P7-06c, below) and **Loja**.
+  Removal with an export (P7-06e) comes after.
 - **Loja** (P7-06; the owner's pick A of `ext-loja`, "Cartões com capacidades"; `/configuracoes/extensoes/loja`): the catalog's extensions as the index was last read, and when; then
   the officials, which ship with Brain and are only turned on. Search and one category at a time. A card has the author's words in quotation
   marks, the author's login, the version and what it asks for, as the validator wrote it. An entry by the name of an official or a native extension is not shown. Opening the page asks nothing of the network: with nothing
@@ -751,6 +751,16 @@ Official extensions ship in the release and update with it.
     where that one came from, it says where it came from, that this one will be able to read and change them, and the press needs a box he ticks; without it, nothing is installed. The count and the place are in the fingerprint his press has back. Nothing else of a removed one goes to the next of its name.
   - **What a repository may cost**: 60 seconds for all of it, 32 MB, 50,000 objects; names of 255 bytes; 2,000 folders at one level and 3,000 in all, each looked into once.
   - **Instalar de novo**, on the card of one that broke, reads the place it came from again: the folder as it is now, or the repository at the commit he has. One of the same name from anywhere else, the catalog included, does not take its place, nor its switch and key.
+- **Updating** (P7-06c; Q-74, R3; [ADR-0030](../adr/0030-the-declarative-package.md) items 60 to 62) is his act, in person, and never happens by itself. An extension is updated only from where it came.
+  1. On its card, in Instaladas and in Loja, **Atualizar para vX** when the index, as it was last read, has a higher version; **Ler a pasta de novo** or **Procurar versão nova** on one of his own, since nobody knows of a new version before the place is read. The press reads the catalog and the commit of its entry, the folder as it is now, or the
+     commit the repository is at now. With the same files, a version of the catalog's that is not higher, a name on the removed list, or another extension there, it says so on the card and nothing changes.
+  2. The dialog says from which version to which, and **what it asks for that the one he has does not**, what he wrote or said to somebody first: reads, hosts, key, routines, needs, skills whose text is new or another, types of record. Or that it asks nothing more. Then what it asks no more, and what becomes of his records: by type, how many he has, and
+     whether the type, a field or a state is gone, or a field is of another form or came to be required. Then the four boxes, as for an install. When the version he has is not loaded, it says that what changes is not known.
+  3. The second press has back the fingerprint of all of it, with the version he has, its switch and those counts, and installs those very texts by steps 4 and 5 of an install. For one of the catalog's the catalog is read again, and its entry must be the one that was shown.
+  - **It stays on**, or off. Its key and what he had accepted stay for what both versions ask. What is more waits: a read gets nothing and a skill goes to nobody until he accepts them, in the dialog that opens next. Another host, or a key for another, closes its network until his typed yes (§6, R4); a yes, once dropped, does not come back with a later version.
+  - **It is refused**, and the one he has goes on, when it would break an extension that depends on it, or needs, while it is on, one that is off. The refusal names it.
+  - **Records** of the version before are read as they were, and an update deletes none. Those of a type it has no more are kept, for reading alone, and no screen shows them.
+  - A failure puts everything back; one cut by a kill is put back by the next start. The folder of the version before is deleted when it is as it was admitted, and set aside when it has something else in it. It has no Desfazer, and Atividade says why.
 
 ## 10. The agent kit
 

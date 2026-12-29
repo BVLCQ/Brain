@@ -46,6 +46,16 @@ module Extension::Catalog
       look
     end
 
+    # What the catalog has of a name this moment, for his press that is about to bring it in: with either file unread, or the name removed or not there,
+    # nothing comes. The block has the names that went off with the reading, whatever comes of it.
+    def entry_now(name)
+      read_now.then { |off| yield off if block_given? }
+      raise Brain::Extensions::Refused.new(:install_unread, field: "name", extension: name) if error
+
+      refuse_listed(name)
+      entry(name) || raise(Brain::Extensions::Refused.new(:install_unlisted, field: "name", extension: name))
+    end
+
     # Of these extensions, those the last good list removed, each with the catalog's reason, or nil when it gave none that can be
     # shown. Never an official, which leaves by a release of Brain's, nor a native, which nobody distributes.
     def removed_among(names)

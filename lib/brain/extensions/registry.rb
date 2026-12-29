@@ -79,6 +79,16 @@ module Brain
         @view_resolvers = nil
       end
 
+      # The same registry with one extension taken out, as a copy: what another version of it is judged against, and what holds that version
+      # in its place, while this one goes on answering (Extension::Shelf.exchange).
+      def without(name) = dup.tap { it.forget(name) }
+
+      def initialize_copy(other)
+        super
+        @manifests, @engines, @packages, @shipped, @broken = [ @manifests, @engines, @packages, @shipped, @broken ].map(&:dup)
+        @entries = @entries.transform_values(&:dup)
+      end
+
       def manifest(name)
         @manifests[name.to_s]
       end

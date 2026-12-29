@@ -205,9 +205,10 @@ How to change it:
 | P7-05 | 7 | The catalog repository ([checklist](checklists/P7-05.md)) | code | — | P7-03a | N-04, R2, R15 |
 | P7-06 | 7 | The store: the catalog, its search and categories, and installing from it at the pinned commit ([checklist](checklists/P7-06.md)) | UI | Sim — ext-loja A, ext-instalar A | P7-05 P3-14 | N-04, R2, R3 |
 | P7-06b | 7 | The store, part b: installing a declarative extension from a local folder or a Git URL, marked "local, não listada" ([checklist](checklists/P7-06.md)) | UI | Sim — ext-loja A, ext-instalar A | P7-06 | N-04, R3, R14 |
-| P7-06c | 7 | The store, part c: updating to a new pin (it stays on, and its changed skill waits for the owner's yes: built in P7-01b, Q-74), and removing, with an export offered ([checklist](checklists/P7-06.md)) | UI | Sim — ext-loja A, ext-instalar A | P7-06b | N-04, R3, R14, R15 |
+| P7-06c | 7 | The store, part c: updating to a new pin, from the catalog, the folder or the Git address it came from (it stays on, and its changed skill waits for the owner's yes: built in P7-01b, Q-74) ([checklist](checklists/P7-06.md)) | UI | Sim — ext-loja A, ext-instalar A | P7-06b | N-04, R3, R14, R15 |
+| P7-06e | 7 | The store, part e: removing an extension on the page, with what depends on it when he says so, and the export of its records offered first; the export offered too before an update that drops a type of record ([checklist](checklists/P7-06.md)) | UI | Sim — ext-instaladas B, ext-loja A | P7-06c | N-04, N-07, R14 |
 | P7-06d | 7 | The store, part d: Criar com seu agente follows the agent's draft, from its validation to its install as a local extension ([checklist](checklists/P7-04.md)) | UI | Sim — ext-criar A | P7-04 P7-06b | N-03, F-07 |
-| P7-07 | 7 | End to end and the report | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f P7-01g P7-02 P7-02b P7-03a P7-03b P7-04 P7-05 P7-06 P7-06b P7-06c P7-06d | N-08, N-10 |
+| P7-07 | 7 | End to end and the report | code | — | P7-01a P7-01b P7-01c P7-01d P7-01e P7-01f P7-01g P7-02 P7-02b P7-03a P7-03b P7-04 P7-05 P7-06 P7-06b P7-06c P7-06d P7-06e | N-08, N-10 |
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |

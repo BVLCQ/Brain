@@ -65,6 +65,28 @@ module Extension::Shelf
       AutoSync.define
     end
 
+    # The same for another version of one that is loaded: a registry with it in the old one's place takes the place of today's, whole, so whoever is
+    # reading a page meanwhile finds one version or the other. One that does not register raises, and today's stays.
+    def exchange(package)
+      Brain::Extensions.registry = registry.without(package.name).tap { |fresh| fresh.broken.delete(package.name); fresh.add_package(package) }
+      AutoSync.define
+    end
+
+    # An update that died between its two renames (a kill, a power cut) left in the packages' folder something else than what the row admits, and what it
+    # admits set aside: each start puts that back before anything reads the folder, and what was in its place is set aside. With nothing set aside, nothing is asked.
+    def mend
+      return unless root && kept.directory? && ENV["BRAIN_CORE_ONLY"] != "1" && Extension.table_exists? && astray.any?
+
+      Brain::NativeExtensions.exclusively(LOCK, wait: true) do
+        astray.each do |name, aside|
+          set_aside(name) if there?(name)
+          bring_back(aside, name)
+        end
+      end
+    rescue StandardError => error
+      Rails.error.report(error, handled: true)
+    end
+
     # A removed package's folder leaves its place whole, once whoever is installing has ended, and is deleted when it is what was admitted
     # (`digest`), loaded or not. It is looked at once it is out, so nothing put in it meanwhile goes with it. One that does not go stays listed, off.
     def take_away(name, digest)
@@ -125,6 +147,14 @@ module Extension::Shelf
     end
 
     private
+      # The packages whose folder is not what their row admits, each with the folder set aside that is.
+      def astray
+        Extension.uncached { Extension.where(kind: "declarative").where.not(content_digest: nil).pluck(:name, :content_digest) }.reject { |name, digest| digest_of(name) == digest }.filter_map do |name, digest|
+          aside = asides.reverse.find { it.basename.to_s[ASIDE, 1] == name && digest_at(it) == digest }
+          [ name, aside ] if aside
+        end
+      end
+
       def root = Declarative.root
       def registry = Brain::Extensions.registry
       # On the same disk as the packages, and no folder of theirs, which a start reads.

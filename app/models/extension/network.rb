@@ -31,11 +31,21 @@ module Extension::Network
 
   # What he says yes to; nil when it asks for no host.
   def network
-    { extension: name, origin: kind, hosts: manifest.egress.sort, credential: manifest.credential } if manifest&.egress.present?
+    declared_network(manifest.egress, manifest.credential) if manifest
   end
 
   def network_fingerprint = network && Approval.digest(network)
   def network_allowed? = network_fingerprint.present? && network_fingerprint == network_yes
+
+  # Whether his yes is to other hosts, or to a key for another, than these.
+  def network_ends_with?(hosts, credential) = network_yes.present? && network_yes != declared_network(hosts, credential)&.then { Approval.digest(it) }
+
+  # What another version's declaration does to what he gave: a yes to another one ends here, by an event, so it does not count again when a
+  # later version goes back to the hosts it was for; and the key of a host that is not asked for goes.
+  def settle_network(prov: nil, source: nil)
+    close_network(prov:, source:) if manifest && network_ends_with?(manifest.egress, manifest.credential)
+    clear_stray_keys
+  end
 
   # Where his yes stands; nil with no host asked for. `changed`: it was to another declaration than today's. With no manifest to read
   # (a native that is off, a package left out of this start) nothing opens, and what he gave still stands: `kept`, his yes, which
@@ -120,6 +130,8 @@ module Extension::Network
   end
 
   private
+    def declared_network(hosts, credential) = ({ extension: name, origin: kind, hosts: hosts.sort, credential: } if hosts.present?)
+
     def own_keys = Credential.of_extension(name)
     def key_prefix = "extension.#{name}."
     def key_name = "#{key_prefix}#{key_host}"

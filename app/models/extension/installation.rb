@@ -41,17 +41,14 @@ class Extension::Installation
   # What it reads, as the dialog showed it: the entry is that one, and the package was held to it.
   def reads = @entry["asks"]["reads"].to_a.map { "#{@name}@#{it}" }
 
-  # Whether he had it already.
+  # Whether he had it already, and whether it was as another version.
   def again? = @again
+  def update? = false
 
   private
     # What he was shown, as it stands now.
     def current_entry
-      @turned_off = Extension::Catalog.read_now
-      refuse :install_unread if Extension::Catalog.error
-
-      Extension::Catalog.refuse_listed(@name)
-      @entry = Extension::Catalog.entry(@name) || refuse(:install_unlisted, extension: @name)
+      @entry = Extension::Catalog.entry_now(@name) { @turned_off = it }
       refuse_moved
       @entry
     end
@@ -109,9 +106,9 @@ class Extension::Installation
     end
 
     def judged(folder)
-      package = Declarative::Package.read(folder, reserved: Declarative::Reserved.new(registry), known: Declarative.known)
+      package = Declarative::Package.read(folder, reserved: Declarative::Reserved.new(against), known:)
       refuse :install_digest unless package.digest == digest
-      if (why = Declarative::Loader.new(registry, folder.dirname).misfit(package))
+      if (why = Declarative::Loader.new(against, folder.dirname).misfit(package))
         refuse :install_unfit, why:
       end
       package
@@ -119,6 +116,10 @@ class Extension::Installation
 
     # The package, when it says of itself all that the entry he was shown says of it.
     def told(package) = Extension::Catalog::Index.says?(@entry, package) ? package : refuse(:install_differs)
+
+    # What it has to hold together with, and whether he has it already.
+    def against = registry
+    def known = Declarative.known
 
     def digest = @entry["digest"]
     def same_loaded = registry.packages[@name]&.then { it if it.digest == digest }

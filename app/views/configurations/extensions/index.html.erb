@@ -40,5 +40,5 @@
   </section>
 </div>
 
-<%= render "configurations/extension_offers/form", refusal: @offer_refusal, source: @offer_source %>
+<%= render "configurations/extension_offers/form", refusal: (@offer_refusal unless @offer_refused_card), source: @offer_source %>
 <%= render "configurations/extensions/developer_mode", on: @developer_mode %>

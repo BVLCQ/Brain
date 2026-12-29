@@ -20,7 +20,9 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
     name = @installation.call.name
     activation = Extension::Activation.new(name)
 
-    if @installation.again?
+    if @installation.update?
+      updated(name, activation)
+    elsif @installation.again?
       go_back(Brain::Extensions.on?(name) ? :again_on : :again_off, name)
     elsif params[:turn_on] == "1" && activation.by_itself?
       Extension.turn_on(name, reads: @installation.reads)
@@ -34,6 +36,15 @@ class Configurations::Extensions::InstallationsController < Configurations::Base
     def installation = Extension::Installation.new(params[:extension_name], shown: params[:shown], takes_records: takes_records?)
     def takes_records? = params[:take_records] == "1"
     def back = settings_extension_store_path
+
+    # One that is on stays on. What it asks for beyond what he had accepted has the dialog that shows it, at once.
+    def updated(name, activation)
+      if activation.asks_again?
+        redirect_to new_settings_extension_activation_path(name, return_to: back), status: :see_other, notice: said(:updated_asks, name)
+      else
+        go_back(activation.on? ? :updated_on : :updated_off, name)
+      end
+    end
 
     def go_back(outcome, name) = redirect_to(back, status: :see_other, notice: said(outcome, name))
 

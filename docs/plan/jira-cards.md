@@ -180,7 +180,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P7-05 | Repositório do catálogo | entrada válida entra sozinha; removida desliga |
 | P7-06 | Loja de extensões | instala no commit fixado, mostrando o que a extensão faz |
 | P7-06b | Extensão de uma pasta ou de um endereço Git | instala marcada como local, não listada |
-| P7-06c | Atualizar e remover extensões | atualiza sem perder o sim dado; remove oferecendo a exportação |
+| P7-06c | Atualizar uma extensão instalada | atualiza sem perder o sim dado; o que ela pede a mais espera por ele |
+| P7-06e | Remover uma extensão | remove oferecendo antes a exportação dos registros |
 | P7-06d | Acompanhar na tela a extensão que o agente cria | validação, prévia e instalação na mesma página |
 | P7-07 | Ponta a ponta e relatório | agente cria, publica e instala uma extensão nos três sistemas |
 

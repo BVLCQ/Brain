@@ -380,6 +380,7 @@ pt-BR:
         memory_setup_mental_models_refreshed: "a página escrita de novo substitui a anterior, e o que o LLM custou não volta"
         extension_removed: "a linha instalada sai; a extensão se instala de novo pelo catálogo, e os registros dela ficaram"
         extension_reinstalled: "você já a tinha, e o que ela substituiu não funcionava; desfazer levaria junto o que você tinha configurado nela"
+        extension_updated: "o Brain não guarda a versão de antes, e ela pode não entender o que a nova escreveu"
         area_added: "uma área nunca é removida: o apelido dela é o código que os outros guardam"
         profile_created: "esta edição escreveu o perfil, que sempre tem um nome; edite-o para mudar o que ele diz"
         person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"

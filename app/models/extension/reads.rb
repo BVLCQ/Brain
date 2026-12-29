@@ -4,7 +4,8 @@
 module Extension::Reads
   extend ActiveSupport::Concern
 
-  ACCEPTS = %w[ extension_enabled extension_reads_accepted ].freeze
+  # An update keeps of them what the new version still reads: one it dropped is asked again if it comes back.
+  ACCEPTS = %w[ extension_enabled extension_reads_accepted extension_updated ].freeze
 
   included do
     acts :reads_accepted, as: :owner_act, irreversible: "he read what it reads; turning the extension off stops it"

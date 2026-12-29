@@ -1,0 +1,29 @@
+{
+  "name": "P7-06c",
+  "description": "Updating an extension on Instaladas: the button on the card of one that came from a folder; the dialog that says from which version to which, what it asks more, what it asks no more and what becomes of his records; the dialog that has what is left to accept; the card on, as it was; and the same press again, with nothing new.",
+  "seed": "On the head server's checkout, with the server stopped: bin/rails demo:reset, then bin/rails runner test/evidence/P7-06c-seed.rb. It writes a package of the bakery in /tmp/forno-demo, installs it from there and turns it on, keeps two records in it, and writes its next version in the same folder. Then start the server. The scenario updates it, so run both again before the other one. No Git address and no catalog is read: that would ask a real host.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/extensoes#extension-vitrine_demo"},
+    {"wait_for": "article[data-extension=vitrine_demo] [data-command=extension-update]"},
+    {"screenshot": "p7-06c-cartao"},
+    {"click": "article[data-extension=vitrine_demo] [data-command=extension-update]"},
+    {"wait_for": "dialog#extension-offer[open]"},
+    {"expect_text": "Pede mais do que a que você tem"},
+    {"expect_text": "de que você tem 2 registros"},
+    {"screenshot": "p7-06c-dialogo"},
+    {"click": "dialog#extension-offer [data-command=store-confirm]"},
+    {"wait_for": "dialog#extension-activation[open] [data-extension-reads-shown]"},
+    {"screenshot": "p7-06c-aceitar"},
+    {"click": "dialog#extension-activation [data-command=extension-confirm]"},
+    {"wait_for": "#toasts:has-text('Você aceitou')"},
+    {"wait_for": "article[data-extension=vitrine_demo]:not(:has([data-extension-error])) [data-extension-state=on]"},
+    {"screenshot": "p7-06c-atualizada"},
+    {"click": "article[data-extension=vitrine_demo] [data-command=extension-update]"},
+    {"wait_for": "[data-update-refusal]"},
+    {"expect_text": "o que há lá agora é o que você já tem"},
+    {"screenshot": "p7-06c-nada-novo"}
+  ]
+}

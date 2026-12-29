@@ -3,7 +3,10 @@
 <%= render template: "configurations/extensions/index" %>
 
 <%= render layout: "application/dialog", locals: { id: "extension-offer", width: "sm:max-w-3xl", back: settings_extensions_path,
-  title: @card ? gate_line(Gate::Line.say("configurations.extension_offers.show.title", title: Gate::Line.theirs(@card.title), version: Gate::Line.id(@card.version))) : t("configurations.extension_stores.install.title_gone") } do %>
+  title: if @card.nil? then t("configurations.extension_stores.install.title_gone")
+    elsif @difference then gate_line(Gate::Line.say("configurations.extension_offers.update.title", title: Gate::Line.theirs(@card.title), had: Gate::Line.id(@offer.had_version), version: Gate::Line.id(@card.version)))
+    else gate_line(Gate::Line.say("configurations.extension_offers.show.title", title: Gate::Line.theirs(@card.title), version: Gate::Line.id(@card.version)))
+    end } do %>
   <% if @card.nil? %>
     <div role="status" class="alert alert-soft alert-warning text-sm"><span><%= t("extensions.refusals.offer_gone") %></span></div>
     <%= render "application/dialog_actions", back: settings_extensions_path %>
@@ -11,10 +14,13 @@
     <div role="status" class="alert alert-soft alert-success text-sm"><span><%= t("configurations.extension_stores.install.already") %></span></div>
     <%= render "application/dialog_actions", back: settings_extensions_path %>
   <% else %>
-    <div role="note" class="alert alert-soft alert-warning text-sm" data-offer-unlisted><span><%= t("configurations.extension_offers.show.unlisted") %><% if @namesake %> <%= t("configurations.extension_offers.show.namesake") %><% end %></span></div>
+    <% unless @offer.entry %><div role="note" class="alert alert-soft alert-warning text-sm" data-offer-unlisted><span><%= t("configurations.extension_offers.show.unlisted") %><% if @namesake %> <%= t("configurations.extension_offers.show.namesake") %><% end %></span></div><% end %>
     <p class="text-sm"><%= theirs(@card.summary) %></p>
     <p class="text-xs text-muted wrap-anywhere" data-offer-place>
-      <% if @offer.git? %>
+      <% if @offer.entry %>
+        <%= t("configurations.extension_offers.show.from_catalog", url: @card.repo) %>
+        <span class="font-mono" data-store-pin><%= t("configurations.extension_offers.show.pin", sha: @offer.commit, digest: @card.digest.delete_prefix("sha256:").first(12)) %></span>
+      <% elsif @offer.git? %>
         <%= t("configurations.extension_offers.show.from_git", url: @offer.place["url"]) %><% if @offer.inside %> <%= t("configurations.extension_offers.show.inside", folder: @offer.inside) %><% end %>
         <span class="font-mono" data-store-pin><%= t("configurations.extension_offers.show.pin", sha: @offer.commit, digest: @card.digest.delete_prefix("sha256:").first(12)) %></span>
       <% else %>
@@ -25,20 +31,24 @@
 
     <% if @offer.passed.any? %><p class="text-xs text-muted wrap-anywhere" data-offer-passed><%= t("configurations.extension_offers.show.passed", files: @offer.passed.to_sentence) %></p><% end %>
 
+    <%= render "configurations/extension_offers/difference", difference: @difference, offer: @offer if @difference %>
     <%= render "configurations/extensions/installations/boxes", card: @card,
       writes: @offer.records.any? ? safe_join([ t(@kept.nil? || @kept.same_place? ? "configurations.extension_offers.show.writes" : "configurations.extension_offers.show.writes_kept", count: @offer.records.size), " ", safe_join(@offer.records.map { theirs(it) }, ", "), "." ]) : t("configurations.extension_offers.show.writes_nothing") %>
 
     <% if @offer.doubts.any? %><%= render "configurations/extensions/doubts", doubts: @offer.doubts, on: false %><% end %>
     <% if store_needs(@card) %><p class="text-sm"><%= t("configurations.extension_stores.install.needs", what: store_needs(@card)) %></p><% end %>
     <% if @card.again %><p class="text-sm wrap-anywhere" data-store-again><%= t(@back_on ? "configurations.extension_stores.install.again_on" : "configurations.extension_stores.install.again_off") %><% if @aside %> <%= t("configurations.extension_stores.install.again_aside", path: Extension::Shelf.written(Extension::Shelf.kept)) %><% end %></p><% end %>
-    <p class="text-xs text-muted" data-store-checks><%= t(@offer.git? ? "configurations.extension_offers.show.checks_git" : "configurations.extension_offers.show.checks_folder") %></p>
+    <p class="text-xs text-muted" data-store-checks><%= t(@offer.git? || @offer.entry ? "configurations.extension_offers.show.checks_git" : "configurations.extension_offers.show.checks_folder") %></p>
 
     <%= form_with url: settings_extension_offer_installation_path(@offer), method: :post, class: "contents" do %>
       <%= hidden_field_tag :shown, @card.shown, id: nil %>
-      <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? %>
+      <%= hidden_field_tag :turn_on, "1", id: nil if @card.at_once? && !@difference %>
       <%= render "configurations/extensions/installations/kept", kept: @kept if @kept %>
-      <%= render "application/dialog_actions", back: settings_extensions_path, command: "store-confirm", data: { turbo_submits_with: t("configurations.extension_stores.install.submitting") },
-        submit: @card.again ? t("configurations.extension_stores.install.submit_again") : t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit") %>
+      <%= render "application/dialog_actions", back: settings_extensions_path, command: "store-confirm", data: { turbo_submits_with: t(@difference ? "configurations.extension_offers.update.submitting" : "configurations.extension_stores.install.submitting") },
+        submit: if @difference then t("configurations.extension_offers.update.submit")
+          elsif @card.again then t("configurations.extension_stores.install.submit_again")
+          else t(@card.at_once? ? "configurations.extension_stores.install.submit_on" : "configurations.extension_stores.install.submit")
+          end %>
     <% end %>
   <% end %>
 <% end %>

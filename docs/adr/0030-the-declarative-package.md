@@ -348,9 +348,23 @@ StandardError` does not catch.
     and files that begin with `.git`. Each a plain file, by that very name. They are not read nor installed, are no part of the digest, and an offer's dialog says which there are. Anything else, a link or a program by one of these names, and the same names in the package's own folder (or in a folder of his) are refused as before. The public catalog admits none of these today: its validator has
     to pass over the same names before its layout and its digest, and to take `.` as the folder.
     - *Fallback:* the layout as it was, and the author moves the package to a folder of its own.
+60. **One is updated from where it came, by his two presses, and by nothing else** (P7-06c; N-04, R2, R3). The first press reads the place: the catalog's two files and the commit its entry has; the folder as it is now; or the commit the repository is at now, where Instalar de novo reads the one he has. What was read waits as an
+    offer (item 54), and the second press installs those very texts; for one of the catalog's it reads the catalog again (item 47), and the entry has to be the one of the dialog. The catalog's is an update only with a higher version, since the catalog takes a new pin only with one; a lower one would be a way back to a version with a known fault. A folder or a repository of his is taken
+    with any number, and the dialog says when it is not higher. The same name in another place is another extension (item 57). Instaladas and Loja show **Atualizar para** by the last reading of the index, with no request. An official is updated with Brain, a native on Modo desenvolvedor, and a package he copied into the packages' folder has no place to be read from.
+    - *Fallback:* the day's reading updates by itself those that ask nothing more.
+61. **An update says what changes, and his press accepts no more than before** (P7-06c; Q-74, R6, R8, R14). The dialog compares what the two versions say of themselves: what is asked beyond, first; what is asked no more; the types of record that are new, gone or of another form, with how many he has. It is all in the fingerprint his press has back, with the version he has and its switch. Then:
+    - It stays on. Reads it did not have are of nothing until he accepts them, and a skill of another text goes to no agent until he reads it; the dialog that asks for both opens right after. A routine or a type of record is said, and runs or writes from then on, as after an install.
+    - What he had accepted counts for the version that asked for it. A read that is dropped is asked again if it comes back. With other hosts, or a key for another, his yes to the network ends by an event, and not only by its fingerprint: a third version with the hosts of the first would bring it back to life. A key that is not asked for goes.
+    - Records are not touched. One of a type that is gone is read-only, and no screen shows it; a field that is gone stays in the document; one of another form is read as it is and changed only when the whole of it fits; one written by a newer `schema_version` is read-only.
+    - A guess of the lint refuses it, as one about to come in (item 26), even while the version he has goes on with a warning.
+    - *Fallback:* the update waits, whole, until he accepts all it asks.
+62. **The version he has works until the last step** (P7-06c; R2). The new one is judged against everything but the old one. So is whoever depends on it: one whose range or link it would break stops the update, and so does, while it is on, a need that is off. The row, its event, the two folders and what is loaded change in one transaction, and go back together. The
+    registry is changed by putting another in its place, so no page finds the extension gone in between. A kill between the renames leaves the old folder set aside, by the fingerprint the row still has: the next start puts it back before it reads any package. There is no Desfazer: the old version is not kept, and what the new one wrote may be of a form it does not know.
+    - *Fallback:* the version before is kept for a day, and Desfazer brings it back while the new one wrote nothing.
 
 ## Consequences
 
+- A restore of a copy made before an update brings back the row of the version before, while the packages' folder has the new one: that one is left out as not what was admitted, and its card has Instalar de novo (item 49).
 - A package the catalog removed leaves its skill in the agents' folders until the next Conectar (item 10); Saúde's drift says so.
 - Whoever can write in the data folder can change a package that is on, and its other files are read at the next start; its skill waits
   for the owner (item 10).

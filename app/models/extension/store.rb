@@ -4,8 +4,9 @@
 class Extension::Store
   # One entry of the catalog. `installed` is whether he has one of that name, wherever it came from; the very same files with no row are what
   # an install that died left, and are still to install. `again` is one he has whose folder went away or changed (Extension::Installable).
+  # `newer` is whether the entry is a newer version of one that he has from the catalog.
   # `shown` is the fingerprint of all the entry says, which his press has back.
-  Card = Data.define(:name, :title, :summary, :version, :author, :category, :repo, :sha, :digest, :asks, :requires_brain, :shown, :installed, :again) do
+  Card = Data.define(:name, :title, :summary, :version, :author, :category, :repo, :sha, :digest, :asks, :requires_brain, :shown, :installed, :again, :newer) do
     # What it asks for, by kind, as the catalog wrote it from its manifest.
     def of(kind) = Array(asks[kind])
 
@@ -39,7 +40,7 @@ class Extension::Store
       Extension::Catalog.entries.reject { taken.include?(it["name"]) }.map do |entry|
         row = rows[entry["name"]]
         again = row&.reinstallable?(entry["digest"]) || false
-        card_of(entry, again:, installed: !again && (row.present? || ![ nil, entry["digest"] ].include?(registry.packages[entry["name"]]&.digest)))
+        card_of(entry, again:, newer: (!again && row&.newer_listed).present?, installed: !again && (row.present? || ![ nil, entry["digest"] ].include?(registry.packages[entry["name"]]&.digest)))
       end
     end
 

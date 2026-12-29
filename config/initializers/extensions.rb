@@ -16,6 +16,7 @@ end
 # judged against the Core's texts (the names it may not take) and refused in them. Auto-sync's round is defined again, with the
 # routines the packages brought.
 Rails.application.config.after_initialize do
+  Extension::Shelf.mend
   Brain::NativeExtensions.tell_refused
   Brain::Extensions::Declarative.register(Brain::Extensions.registry)
   AutoSync.define

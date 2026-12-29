@@ -214,6 +214,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
           -> { catalog_has(title: hostile("store.title"), summary: hostile("store.summary"), asks: %w[ reads hosts routines skills requires ].index_with { [ hostile("store.#{it}") ] }) && settings_extension_store_path },
           new_settings_extension_installation_path("encomendas_demo"),
           -> { settings_extension_offer_path(offer_waits(title: hostile("offer.title"), summary: hostile("offer.summary"), records: [ hostile("offer.records") ], asks: %w[ reads hosts routines skills requires ].index_with { [ hostile("offer.#{it}") ] })) },
+          -> { another_version_listed && settings_extensions_path }, -> { settings_extension_offer_path(another_version_waits) },
           new_settings_extension_activation_path("git_repos"), new_settings_extension_deactivation_path("opportunities"), activity_path,
           -> { Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__google__#{hostile("connections_probes.tools")}", "inputs" => [] } ]) && settings_connections_path },
           -> { a_memory_that_failed && "/configuracao/memoria" },
@@ -225,6 +226,21 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
 
     # A plan with a block still ahead, whose card has the calendar's presses and names the block (P6-02e): one was asked for, and
     # nobody knows whether it went in.
+    # The catalog's own, and a newer version of it there (P7-06c).
+    def another_version_listed
+      loaded = Brain::Extensions.registry.packages.fetch("pedidos_demo")
+      Extension.find_by!(name: "pedidos_demo").update_columns(source: "catalog", version: "1.0.0", content_digest: loaded.digest, pinned_commit: "ab" * 20)
+      catalog_has(name: "pedidos_demo", version: "2.0.0", title: hostile("update.title"))
+    end
+
+    # Its words are all its own: what it asks more, and the new names of what his records are.
+    def another_version_waits
+      entry = another_version_listed
+      types = %w[ pedido novo ].index_with { { "label" => hostile("update.#{it}"), "version" => 1, "fields" => { "outro" => { "label" => hostile("update.field"), "required" => true, "form" => "x" } }, "states" => {} } }
+      offer_waits(held: { "place" => Extension::Installable::CATALOG, "entry" => entry }, name: "pedidos_demo", version: "2.0.0", digest: entry["digest"], title: hostile("update.title"), skills: { hostile("update.skill") => "x" }, types:,
+        asks: %w[ reads hosts credential routines skills requires requires_capability ].index_with { [ hostile("update.#{it}") ] })
+    end
+
     def a_plan_for_his_calendar
       from = Current.time.tomorrow.change(hour: 8)
       block = { number: 1, task: "TASK-0901", starts_at: from.utc.iso8601, ends_at: (from + 45.minutes).utc.iso8601, moved: true }

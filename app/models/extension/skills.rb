@@ -67,6 +67,9 @@ class Extension::Skills
       Offer.new(extension: package.name, title: package.manifest.title, origin: "declarative", prompts: package.skills.map { sent(it) }).token
     end
 
+    # The fingerprint of each skill's text, by name.
+    def texts_of(package) = package.skills.to_h { [ it.name, Digest::SHA256.hexdigest(it.to_h.slice(*SENT).compact.to_json) ] }
+
     # The skills of the extensions that ship with Brain and are on, by extension: what the catalog answers `brain skill
     # install` with, by name. With `tokens`, only those he said yes to.
     def official(tokens = nil)

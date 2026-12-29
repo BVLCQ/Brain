@@ -20,6 +20,29 @@ module ExtensionStoreHelper
   def store_words(words) = words.map { "“#{it}”" }.to_sentence.presence
   def store_needs(card) = (card.of("requires") + card.of("requires_capability")).map { Brain::Extensions.registry.manifest(it) ? Brain::Extensions.registry.shown_title(it) : "“#{it}”" }.to_sentence.presence
 
+  # What another version of one asks for that the other does not (Extension::Difference), a line for each kind, what he wrote or said to somebody first.
+  def update_asks(asks)
+    sensitive, reads = asks["reads"].to_a.partition { Extension::Permissions.sensitive?(it) }
+    lines = [ (t("extensions.permissions.sensitive", scopes: Extension::Permissions.names_of(sensitive)) if sensitive.any?), (t("extensions.permissions.reads", scopes: store_reads(reads)) if reads.any?) ]
+    lines += %w[ hosts credential routines ].filter_map { |kind| t(kind, scope: "configurations.extension_offers.update.asks", what: store_words(asks[kind])) if asks[kind] }
+    needs = asks["requires"].to_a + asks["requires_capability"].to_a
+    lines << t("configurations.extension_offers.update.asks.needs", what: store_words(needs)) if needs.any?
+    lines.compact
+  end
+
+  # What becomes of his records of a type that another version changed or has no more. The words for it and its fields are the package's.
+  def update_records(type)
+    label, words = Gate::Line.theirs(type.label), ->(names) { Gate::Line.sentence(names.map { Gate::Line.theirs(it) }) }
+    return gate_line(Gate::Line.say("configurations.extension_offers.update.type_gone", label:, count: type.count)) if type.change == "gone"
+
+    parts = [ Gate::Line.say("configurations.extension_offers.update.type_changed", label:, count: type.count) ]
+    parts << Gate::Line.say("configurations.extension_offers.update.fields_gone", names: words[type.gone]) if type.gone.any?
+    parts << Gate::Line.say("configurations.extension_offers.update.fields_other", names: words[type.other]) if type.other.any?
+    parts << Gate::Line.say("configurations.extension_offers.update.states_gone", names: words[type.states]) if type.states.any?
+    parts << Gate::Line.say("configurations.extension_offers.update.type_older") if type.older
+    gate_line(Gate::Line.join(parts, " "))
+  end
+
   # Where the extension that kept the records came from (Extension::Kept).
   def kept_from(place)
     case place&.fetch("from", nil)

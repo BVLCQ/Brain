@@ -35,6 +35,18 @@ module Brain
           (unmet([ package ]).presence || clash([ package ]) || cycle([ package ]))&.fetch(package.name)
         end
 
+        # Of those loaded, the first that would not hold together with `package` in the place of the version it had, as { name => why }: one that asks
+        # for a range it is out of, or has a link to records it has no more. Nil when all of them would.
+        def broken_by(package)
+          resolver = resolver([ package ])
+          @registry.manifests.each do |manifest|
+            why = refusal { resolver.check_one(manifest.name) }&.message
+            why ||= @registry.packages[manifest.name]&.then { lost_link(it, [ it, package ]) }
+            return { manifest.name => why } if why
+          end
+          nil
+        end
+
         # Loads one now, or leaves it out with its reason, as a start would.
         def register(package)
           attempt(package.name) do
