@@ -1,0 +1,5 @@
+<%# The way back of a line of the Resumo he left as it is: Brain asks about it again or, once it is as Brain left it, may keep it in step again. %>
+<% named = { line: line.label, code: one_pager.code } %>
+<% words, label = line.resumed? ? [ t("opportunity_drive.page.actions.resume_line"), t("opportunity_drive.page.actions.resume_line_one", **named) ] : [ t("opportunity_drive.page.actions.bring_line_back"), t("opportunity_drive.page.actions.bring_line_back_one", **named) ] %>
+<%= hotkey_button_to words, extension_command_path("opportunity_drive/bring_line_back"), key: nil, method: :post, params: { code: one_pager.code, line: line.row },
+  class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: }, data: { command: "drive-line-back" } %>

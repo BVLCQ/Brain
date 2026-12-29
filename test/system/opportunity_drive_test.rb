@@ -180,12 +180,15 @@ class OpportunityDriveTest < ApplicationSystemTestCase
     visit "/portfolio/pastas/OPP-0091"
     find_button("Deixar como está a linha Problema do Resumo de OPP-0091").send_keys :enter
     assert_selector "[data-one-pager-left] li", text: "Problema"
+    assert_selector "[data-refocus-target=landing]:focus", text: "One-pager"
     assert_no_selector "[data-one-pager-apart] li", text: "Problema:"
     assert_selector "[data-one-pager-apart] li", text: "Sugestão:"
     each_theme { assert_selector "[data-one-pager-left] li", text: "Problema" }
 
-    click_button "Voltar a perguntar da linha Problema do Resumo de OPP-0091"
+    visit "/portfolio/pastas"
+    find_button("Voltar a perguntar da linha Problema do Resumo de OPP-0091").send_keys :enter
     assert_selector "[data-one-pager-apart] li", text: "Problema:"
+    assert_selector "[data-refocus-target=landing]:focus", text: "One-pager"
     assert_no_selector "[data-one-pager-left]"
   end
 

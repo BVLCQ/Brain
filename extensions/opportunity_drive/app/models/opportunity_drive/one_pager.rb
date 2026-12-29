@@ -56,16 +56,20 @@ module OpportunityDrive
       { page:, code:, title:, head: summary.head, body: summary.body, look: linked.present? } if page.there? && mine && (linked.nil? || page.in_doubt)
     end
 
-    # The lines of the Resumo that are his now: each with its label, why, what Brain has for it, what he can do, the digest of all that, and whether he left it as it is, so that
+    # The lines of the Resumo that are his now: each with its label, why (the reason, and in words), what Brain has for it, what he can do, the digest of all that, and whether he left it as it is, so that
     # nothing more is asked of him about it.
-    Apart = Data.define(:row, :label, :why, :text, :way, :digest, :left)
+    Apart = Data.define(:row, :label, :reason, :why, :text, :way, :digest, :left) do
+      # As Brain left it again, after he left it as it is: it is not written until he says so.
+      def resumed? = reason == "resumed"
+    end
+
     def apart
       page.apart.filter_map do |row, why|
         _, label, _, text = syncing&.payload.to_h["rows"]&.assoc(row)
         next unless label
 
         digest = Brain::Extensions::OnePagers.question(page, row, text)
-        Apart.new(row:, label:, why: why.words, text:, way: way(row, why.reason), digest:, left: @around.left[[ code, row ]] == digest)
+        Apart.new(row:, label:, reason: why.reason, why: why.words, text:, way: way(row, why.reason), digest:, left: @around.left[[ code, row ]] == digest)
       end
     end
     def asked = apart.reject(&:left)

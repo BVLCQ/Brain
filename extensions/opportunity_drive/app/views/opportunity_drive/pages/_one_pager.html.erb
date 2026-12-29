@@ -1,7 +1,8 @@
 <%# An opportunity's one-pager, in its folder: whose it is, the form that asks for one (what goes is read in its gate), what changed in its Resumo and which lines are his now, each with what he can do, the ones he left as they are, and the way back of the one Brain made. %>
 <% if one_pager.offered? || one_pager.there? || one_pager.mine || one_pager.note %>
-  <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-one-pager="<%= one_pager.unsure ? "unsure" : (one_pager.linked ? "linked" : one_pager.state) %>">
-    <p class="font-medium"><%= t("opportunity_drive.page.one_pager.title") %>
+  <div class="flex w-full flex-col items-start gap-2 rounded-field bg-base-200 p-3" data-one-pager="<%= one_pager.unsure ? "unsure" : (one_pager.linked ? "linked" : one_pager.state) %>"
+    data-controller="refocus" data-action="turbo:render@document->refocus#land">
+    <p class="font-medium" tabindex="-1" data-refocus-target="landing"><%= t("opportunity_drive.page.one_pager.title") %>
       <% if one_pager.url %><%= link_to t("opportunity_drive.page.actions.open"), one_pager.url, class: "link font-normal", target: "_blank", rel: "noopener noreferrer", aria: { label: t("opportunity_drive.page.actions.open_page", code: one_pager.code) } %><% end %></p>
     <% if one_pager.note %>
       <p data-one-pager-note><%= t(one_pager.note, scope: "opportunity_drive.page.one_pager.notes") %></p>
@@ -15,31 +16,34 @@
     <% if one_pager.syncing&.changes&.any? %>
       <p data-one-pager-changes><%= t("opportunity_drive.page.one_pager.changes", rows: one_pager.syncing.changes.map(&:first).to_sentence) %></p>
     <% end %>
-    <% if one_pager.asked.any? %>
-      <div class="flex w-full flex-col gap-1" data-one-pager-apart>
-        <p><%= t("opportunity_drive.page.one_pager.apart.title") %></p>
-        <% one_pager.asked.group_by(&:way).each do |way, lines| %>
-          <ul class="list-disc pl-5">
-            <% lines.each do |line| %>
-              <li><span class="font-medium"><%= line.label %></span>: <%= line.why %>. <%= t("opportunity_drive.page.one_pager.apart.brain") %> <span class="whitespace-pre-line break-words"><%= line.text %></span>
-                <%= hotkey_button_to t("opportunity_drive.page.actions.leave_line"), extension_command_path("opportunity_drive/leave_line"), key: nil, method: :post, params: { code: one_pager.code, line: line.row, digest: line.digest },
-                  class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.leave_line_one", line: line.label, code: one_pager.code) }, data: { command: "drive-line-leave" } %></li>
+    <% if one_pager.apart.any? %>
+      <div class="flex w-full flex-col gap-2" data-action="turbo:submit-start->refocus#expect">
+        <% if one_pager.asked.any? %>
+          <div class="flex w-full flex-col gap-1" data-one-pager-apart>
+            <p><%= t("opportunity_drive.page.one_pager.apart.title") %></p>
+            <% one_pager.asked.group_by(&:way).each do |way, lines| %>
+              <ul class="list-disc pl-5">
+                <% lines.each do |line| %>
+                  <li><span class="font-medium"><%= line.label %></span>: <%= line.why %>. <%= t("opportunity_drive.page.one_pager.apart.brain") %> <span class="whitespace-pre-line break-words"><%= line.text %></span>
+                    <div class="flex flex-wrap gap-2">
+                      <% if line.resumed? %><%= render "opportunity_drive/pages/line_back", one_pager:, line: %><% end %>
+                      <%= hotkey_button_to t("opportunity_drive.page.actions.leave_line"), extension_command_path("opportunity_drive/leave_line"), key: nil, method: :post, params: { code: one_pager.code, line: line.row, digest: line.digest },
+                        class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.leave_line_one", line: line.label, code: one_pager.code) }, data: { command: "drive-line-leave" } %>
+                    </div></li>
+                <% end %>
+              </ul>
+              <p class="text-muted"><%= way %></p>
             <% end %>
-          </ul>
-          <p class="text-muted"><%= way %></p>
+          </div>
         <% end %>
-      </div>
-    <% end %>
-    <% if one_pager.left.any? %>
-      <div class="flex w-full flex-col gap-1" data-one-pager-left>
-        <p class="text-muted"><%= t("opportunity_drive.page.one_pager.left") %></p>
-        <ul class="list-disc pl-5">
-          <% one_pager.left.each do |line| %>
-            <li><span class="font-medium"><%= line.label %></span>
-              <%= hotkey_button_to t("opportunity_drive.page.actions.bring_line_back"), extension_command_path("opportunity_drive/bring_line_back"), key: nil, method: :post, params: { code: one_pager.code, line: line.row },
-                class: "btn btn-sm h-auto min-h-8 py-1", aria: { label: t("opportunity_drive.page.actions.bring_line_back_one", line: line.label, code: one_pager.code) }, data: { command: "drive-line-back" } %></li>
-          <% end %>
-        </ul>
+        <% if one_pager.left.any? %>
+          <div class="flex w-full flex-col gap-1" data-one-pager-left>
+            <p class="text-muted"><%= t("opportunity_drive.page.one_pager.left") %></p>
+            <ul class="list-disc pl-5">
+              <% one_pager.left.each do |line| %><li><span class="font-medium"><%= line.label %></span> <%= render "opportunity_drive/pages/line_back", one_pager:, line: %></li><% end %>
+            </ul>
+          </div>
+        <% end %>
       </div>
     <% end %>
     <% unless page.trouble || page.sending? %>

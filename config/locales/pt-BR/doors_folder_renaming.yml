@@ -55,11 +55,13 @@ pt-BR:
         names_unconfirmed: "O nome é o que você pediu, mas o agente não confirmou que foi ele quem o mudou, e o Brain não sabe quem foi."
         names_already: "O nome já era o que você pediu quando o agente olhou. O Brain não mudou nada."
   activities:
+    missing:
+      label: "sem nome"
     actions:
       door_setting_folder_rename_asked: "pediu para mudar o nome da pasta de %{code} no Drive"
       door_setting_folder_rename_back_asked: "pediu de volta o nome de antes da pasta de %{code} no Drive"
-      door_setting_line_left: "deixou como está uma linha do Resumo de %{code} no Drive"
-      door_setting_line_brought_back: "pediu para o Brain voltar a perguntar de uma linha do Resumo de %{code} no Drive"
+      door_setting_line_left: "deixou como está a linha %{label} do Resumo de %{code} no Drive"
+      door_setting_line_brought_back: "pediu para o Brain voltar a cuidar da linha %{label} do Resumo de %{code} no Drive"
   events:
     undo:
       elsewhere:

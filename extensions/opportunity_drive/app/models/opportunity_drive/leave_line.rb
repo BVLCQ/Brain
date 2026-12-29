@@ -7,7 +7,7 @@ module OpportunityDrive
       line = one_pager.asked.find { it.row == params["line"] } || Entry.refuse(:opportunity_page_line_not_asked)
       Entry.refuse(:opportunity_page_line_changed) unless line.digest == params["digest"]
 
-      Brain::Extensions::OnePagers.leave!(Entry::DOOR, code: one_pager.code, line: line.row, question: line.digest)
+      Brain::Extensions::OnePagers.leave!(Entry::DOOR, page: one_pager.page, code: one_pager.code, line: line.row, label: line.label, question: line.digest)
       { "code" => one_pager.code, "line" => line.row, "left" => true }
     end
   end

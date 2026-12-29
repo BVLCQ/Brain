@@ -43,8 +43,9 @@ class DoorSetting < ApplicationRecord
     elsewhere: ->(events) { events.to_h { [ it.id, :told ] } }
 
   # A line of its Resumo that is his, and that he leaves as it is (Deixar como está), so that Brain asks no more about it; and asked about again (Voltar a perguntar).
-  acts :line_left, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { bring_line_back(*event.particulars.values_at("code", "line"), prov:, source:) }
-  acts :line_brought_back, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { leave_line(*event.particulars.values_at("code", "line", "question"), prov:, source:) }
+  # The undo of the first gives back the answer that stood before it, if there was one.
+  acts :line_left, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { take_answer_back(event, prov:, source:) }
+  acts :line_brought_back, as: :owner_act, beside: true, undo: ->(event, prov: nil, source: nil, **) { leave_line(*event.particulars.values_at("code", "line"), event.particulars, prov:, source:) }
 
   # His yes to the copy of a record's document in its folder's Fontes (Doors::Copy::Sending).
   acts :copy_asked, :copy_trash_asked, as: :door, beside: true, irreversible: "Drive only changes with another yes: the copy's own Desfazer, on the extension's page",
@@ -314,25 +315,35 @@ class DoorSetting < ApplicationRecord
       .select { |_, event| event.action == "door_setting_closing_put_aside" }
   end
 
-  # `line` is the key of a line of the Resumo, and `question` the digest of what the page asked about it (Doors::OnePager::Standing#question): another one is asked.
-  # Left once, and brought back once, however many tabs say it: what the request read before the transaction is no answer.
-  def leave_line(code, line, question, prov: nil, source: nil)
+  # What an answer on a line of the Resumo has: the `question` it answers, the digest of what the page asked about it (Doors::OnePager::Standing#question), the one it was asked while his
+  # (`kept`), for a line that came back to what Brain left, and its `label`.
+  ANSWER = %w[ question kept label ].freeze
+
+  # `line` is the key of the line. Left once, and brought back once, however many tabs say it: what the request read before the transaction is no answer.
+  def leave_line(code, line, answer, prov: nil, source: nil)
     transaction do
-      track_event :line_left, prov:, source:, particulars: { door:, code:, line:, question: } unless self.class.uncached { lines_left }[[ code, line ]] == question
+      before, answer = self.class.uncached { lines_left }[[ code, line ]], answer.slice(*ANSWER).compact
+      track_event :line_left, prov:, source:, particulars: { door:, code:, line:, **answer, before: }.compact unless before.to_h["question"] == answer["question"]
     end
   end
 
   def bring_line_back(code, line, prov: nil, source: nil)
     transaction do
-      question = self.class.uncached { lines_left }[[ code, line ]]
-      track_event :line_brought_back, prov:, source:, particulars: { door:, code:, line:, question: } if question
+      answer = self.class.uncached { lines_left }[[ code, line ]]
+      track_event :line_brought_back, prov:, source:, particulars: { door:, code:, line:, **answer } if answer
     end
   end
 
-  # What he left as it is: the question of each, by the record's code and the line. Only his last word on a line counts.
+  # The undo of `line_left`: what he had answered before it stands again.
+  def take_answer_back(event, prov: nil, source: nil)
+    code, line, before = event.particulars.values_at("code", "line", "before")
+    before ? leave_line(code, line, before, prov:, source:) : bring_line_back(code, line, prov:, source:)
+  end
+
+  # What he left as it is: his answer on each, by the record's code and the line. Only his last word on a line counts.
   def lines_left
     events.where(action: %w[ door_setting_line_left door_setting_line_brought_back ]).order(:id).index_by { it.particulars.values_at("code", "line") }
-      .select { |_, event| event.action == "door_setting_line_left" }.transform_values { it.particulars["question"] }
+      .select { |_, event| event.action == "door_setting_line_left" }.transform_values { it.particulars.slice(*ANSWER) }
   end
 
   # The same, to its one-pager, made in the record's folder, its Resumo kept in step, or put in the trash (Doors::OnePager::Sending).

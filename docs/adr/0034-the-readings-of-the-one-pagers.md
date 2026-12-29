@@ -73,9 +73,11 @@ own readings ([ADR-0033](0033-the-readings-of-the-opportunities-folders.md) item
    - *Fallback:* `Fontes` made with the folder.
 15. **He may leave a line that is his as it is, and Brain asks no more about it** (Deixar como está, P6-06j). It takes the line off the card's list, whatever the reason it is his, and it is his word alone: nothing goes to Drive, no run starts, and it is no yes to one.
    What is kept is the digest of what he was asked: the Doc, the line, the text Brain had for it, why it was his, and the look that first found it his. When Brain's text or the reason is another, he is asked again; when both are again the ones he answered, his answer holds, if it is his last on that line.
-   A line that was Brain's again in between, or that is in another Doc, is a new question. The press names the digest of what the page showed, so a page left open while the line changed is refused, in words, and leaves nothing. Desfazer and Voltar a perguntar are the same act.
-   What he changes in the document in a line he left is not a new question: Brain keeps no text of his, so it cannot tell. The lines that are his stay out of Revisão: one is found only by a look he asked for, whose outcome names it on the same card.
-   - *Fallback:* a change in Brain ends his answer for good, also when the text comes back.
+   A line that was Brain's again in between, or that is in another Doc, is a new question. The press names the digest of what the page showed, so a page left open while the line changed is refused, in words, and leaves nothing. Voltar a perguntar takes his answer back. So does Desfazer, which gives back the answer that stood before, if there was one.
+   **A line he left stays his when it is as Brain left it again** (a comment resolved, an edit he took back), if his answer still stood then. J-05 has Brain keep the Resumo in sync, and he took this line out of that in so many words, about this very text; nothing he did in the document says the contrary. So Brain asks once more, Voltar a atualizar or
+   Deixar como está, and writes nothing in it, whatever he says yes to beside it, until he says Voltar a atualizar. From then on each change waits for his yes, as for any line. If his answer had ended (Brain's text or the reason had changed, and he had not answered again), the line is Brain's again as item 11 says.
+   What he changes in the document in a line he left is not a new question: Brain keeps no text of his, so it cannot tell. The lines that are his stay out of Revisão: one is found only by a look he asked for, and is on the same card. The outcome of a look names a line he left as left, and asks nothing about it.
+   - *Fallback:* a change in Brain ends his answer for good, also when the text comes back; and a line that is as Brain left it again is kept in step again, with his yes to each change, and no question.
 
 ## Consequences
 

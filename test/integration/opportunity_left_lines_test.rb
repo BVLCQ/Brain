@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Deixar como está (P6-06j, J-05, ADR-0034 item 11): a line of the Resumo that is his stays his, and Brain asks no more about it while its text in Brain, and why it is his, are the
+# Deixar como está (P6-06j, J-05, ADR-0034 item 15): a line of the Resumo that is his stays his, and Brain asks no more about it while its text in Brain, and why it is his, are the
 # ones he answered. The agent, the Drive and its Docs are fake.
 class OpportunityLeftLinesTest < ActionDispatch::IntegrationTest
   include FakeOnePagers
@@ -91,6 +91,86 @@ class OpportunityLeftLinesTest < ActionDispatch::IntegrationTest
     assert_equal [ [ "problema" ], 1 ], [ asked_lines, recorded(BACK) ]
     undo BACK
     assert_equal [ [ "problema" ], 2 ], [ left_lines, recorded(LEFT) ]
+  end
+
+  test "the undo of a second answer gives back the first, whose own undo then asks again" do
+    leave
+    change problem: "ninguém anota"
+    leave
+    assert_equal [ "problema" ], left_lines
+    undo LEFT
+    assert_equal [ "problema" ], asked_lines
+    change problem: "os pedidos se perdem"
+    assert_equal [ "problema" ], left_lines, "the first answer stands again"
+
+    first = Event.where(action: LEFT).first
+    assert_equal :undoable, first.undo_state
+    assert_difference(-> { recorded(BACK) }) { acting_as(:owner) { first.undo } }
+    assert_equal [ [ "problema" ], nil ], [ asked_lines, first.reload.then { it.undo_state if it.undo_state == :undoable } ]
+  end
+
+  test "a left line stands in no way of the undo of the folder he chose" do
+    acting_as(:owner) { drive_door.set_root("outra-pasta-da-padaria-demo") }
+    chosen = Event.where(action: "door_setting_root_changed").last
+    acting_as(:owner) { drive_door.leave_line(CODE, "problema", { "question" => "a" * 64, "label" => "Problema" }) }
+    assert_equal :undoable, chosen.undo_state
+    acting_as(:owner) { chosen.undo }
+    assert_equal FakeDrive::ROOT, drive_door.root
+  end
+
+  test "the history calls the line by its name, and an old undo of it too" do
+    leave
+    press "bring_line_back"
+    lines = [ LEFT, BACK ].map { ApplicationController.helpers.activity_what(Event.where(action: it).last) }
+    assert_equal [ "deixou como está a linha Problema do Resumo de #{CODE} no Drive", "pediu para o Brain voltar a cuidar da linha Problema do Resumo de #{CODE} no Drive" ], lines
+  end
+
+  test "the look after he left it names it as left, and asks nothing about it" do
+    leave
+    sync
+    assert_match "Você deixou como está: Problema.", outcome
+    assert_no_match "veja o que fazer", outcome
+
+    body.type_in "brain:sugestao", "MINHA "
+    sync
+    assert_match(/Sugestão \(o texto mudou no documento\)\. Em Pastas no Drive, veja o que fazer com as que esperam você\. Você deixou como está: Problema\./, outcome)
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager-last]", /Você deixou como está: Problema/
+  end
+
+  test "a line he left that is as Brain left it again is asked about once more, and not written before he says so" do
+    commented_and_left
+    drive[docs.keys.sole].delete("marks")
+    sync
+    assert_equal [ [ "problema" ], "resumed" ], [ asked_lines, shown["apart"].sole["reason"] ]
+    get "/portfolio/pastas/#{CODE}"
+    assert_select "[data-one-pager-apart] li", /está de novo como o Brain a deixou/
+    assert_equal [ "Voltar a atualizar", "Deixar como está" ], css_select("[data-one-pager-apart] li button").map { it.text.strip }
+
+    # Neither with a yes to the others, nor after he leaves it once more, nor when Brain's text changes then.
+    change suggestion: "um caderno"
+    sync
+    leave
+    assert_equal [ "problema" ], left_lines
+    change problem: "ainda outro"
+    assert_equal [ "problema" ], asked_lines
+    sync
+    assert_equal [ "um caderno", "os pedidos se perdem" ], %w[ sugestao problema ].map { body.in_range("brain:#{it}") }
+
+    press "bring_line_back"
+    assert_empty shown["apart"]
+    sync
+    assert_equal "ainda outro", body.in_range("brain:problema")
+  end
+
+  test "a line he edits after it came back is another question" do
+    commented_and_left
+    drive[docs.keys.sole].delete("marks")
+    sync
+    leave
+    body.type_in "brain:problema", "MEU "
+    sync
+    assert_equal [ [ "problema" ], "edited" ], [ asked_lines, shown["apart"].sole["reason"] ]
   end
 
   test "a left line is never written, whatever else goes" do
@@ -194,7 +274,7 @@ class OpportunityLeftLinesTest < ActionDispatch::IntegrationTest
 
   test "keeps no text of his line, nor of Brain's, in what it records" do
     leave
-    assert_equal %w[ code door line question ], Event.where(action: LEFT).sole.particulars.keys.sort
+    assert_equal %w[ code door label line question ], Event.where(action: LEFT).sole.particulars.keys.sort
     assert_no_match(/MEU|pedidos/, Event.where(action: LEFT).sole.attributes.to_json)
   end
 
@@ -205,10 +285,25 @@ class OpportunityLeftLinesTest < ActionDispatch::IntegrationTest
     def asked_lines = shown["apart"].reject { it["left"] }.pluck("row")
     def left_lines = shown["apart"].select { it["left"] }.pluck("row")
     def digest = shown["apart"].find { it["row"] == "problema" }&.fetch("digest")
+    def outcome = sends.last.reload.steps.sole.message
     def recorded(action) = Event.where(action:).count
     def ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
     def change(**columns) = Opportunities::Opportunity.find_by!(code: CODE).update_columns(columns)
     def copy_it_to_another_tab = drive[docs.keys.sole]["other_tab"] = [ "brain:problema" ]
+    # Brain's text on Drive with a comment on it, and another in Brain: he leaves the line because of the comment.
+    def commented_and_left
+      change problem: body.in_range("brain:problema")
+      sync
+      change problem: "os pedidos se perdem"
+      sync
+      assert_equal [ [], "os pedidos se perdem" ], [ shown["apart"], body.in_range("brain:problema") ]
+      drive[docs.keys.sole]["marks"] = { "brain:problema" => { comments: 1 } }
+      change problem: "ninguém anota"
+      sync
+      assert_equal "remarked", shown["apart"].sole["reason"]
+      leave
+    end
+
     def leave(read = digest) = press("leave_line", digest: read)
     def undo(action) = acting_as(:owner) { Event.where(action:).last.undo }
 

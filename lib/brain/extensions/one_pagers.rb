@@ -14,7 +14,7 @@ module Brain
       end
 
       # Why a line is his: the reason (`edited`, `misplaced`, `unmarked` or `remarked`), and the same in words. He may leave it as it is, and Brain asks no more about it while
-      # its text in Brain, and why it is his, are the same (`question`, `left`).
+      # its text in Brain, and why it is his, are the same (`question`, `left`). One that is then as Brain left it again is `resumed`: Brain leaves it alone until he says otherwise.
       Why = Data.define(:reason, :words)
 
       ADDRESS = "https://docs.google.com/document/d/%s/edit"
@@ -61,18 +61,22 @@ module Brain
 
         # Each record's one-pager, by the record's code: of those the door ever had to do with.
         def pages(door)
-          setting_of(door)
-          ::Doors::OnePager::Standing.all(door).transform_values do |known|
-            Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, unsettled: known.unsettled?, in_doubt: known.in_doubt?,
-              apart: known.apart.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), known:)
+          left = setting_of(door).lines_left
+          ::Doors::OnePager::Standing.all(door).to_h do |code, known|
+            his = known.apart.merge(known.resumed(code, left).transform_values { ::Doors::OnePager::RESUMED })
+            [ code, Page.new(state: known.state, id: known.id, mine: known.mine?, unsure: known.unsure?, detailed: known.detail.present?, same: known.same?, writable: known.writable?, unsettled: known.unsettled?, in_doubt: known.in_doubt?,
+              apart: his.transform_values { Why.new(reason: it, words: ::I18n.t(it, scope: "doors.one_pager.apart")) }, seen_at: known.seen_at, url: (format(ADDRESS, known.id) if known.there? || known.empty?), known:) ]
           end
         end
 
-        # What identifies a line that is his, with the text Brain has for it now; the ones he left as they are, `{ [code, line] => question }`; and his word to leave one, or to be
-        # asked about it again: for the extension's own command, in the voice of whoever called it. Nothing goes to Drive.
+        # What identifies a line that is his, with the text Brain has for it now; the ones he left as they are, `{ [code, line] => question }`; and his word to leave one (`label` is
+        # what the history calls it), or to be asked about it again: for the extension's own command, in the voice of whoever called it. Nothing goes to Drive.
         def question(page, line, now) = page.known.question(line, now)
-        def left(door) = setting_of(door).lines_left
-        def leave!(door, code:, line:, question:) = as_told(door) { |setting, told| setting.leave_line(code, line, question, **told) }
+        def left(door) = setting_of(door).lines_left.transform_values { it["question"] }
+        def leave!(door, page:, code:, line:, label:, question:)
+          answer = { "question" => question, "kept" => page.known.resumed(code, setting_of(door).lines_left)[line], "label" => layout.plain(label) }
+          as_told(door) { |setting, told| setting.leave_line(code, line, answer, **told) }
+        end
         def bring_back!(door, code:, line:) = as_told(door) { |setting, told| setting.bring_line_back(code, line, **told) }
 
         # The last send of each record's one-pager, by the record's code.
@@ -98,7 +102,7 @@ module Brain
             return unless named
 
             rows = [ [ ::Doors::OnePager::TITLE, ::I18n.t("doors.one_pager.layout.title"), named["title"] ], *tables.flatten(1) ].filter_map { |key, label, now| [ key, label, known.lines[key], now ] if known.lines[key] }
-            watched = rows.select { |key, _, left, now| look || left == [ now ] || known.apart.key?(key) }.map(&:first)
+            watched = rows.select { |key, _, left, now| look || left == [ now ] || page.apart.key?(key) }.map(&:first)
 
             { "kind" => ::Doors::OnePager::KIND, "act" => ::Doors::OnePager::SYNC, "agent" => agent, **known.place, "code" => code, "doc" => known.id, "rows" => rows, "watched" => watched }.compact
           end

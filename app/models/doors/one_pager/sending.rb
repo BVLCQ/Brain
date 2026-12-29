@@ -199,10 +199,17 @@ class Doors::OnePager::Sending < Doors::Sending
       [ *(words(:rows_in, rows: labels(into)) if into.any?), *(words(:rows_out, rows: labels(out)) if out.any?), *not_as_left(lines) ].join(" ")
     end
 
-    # Of these lines, those that are his now, and those nobody could read, each with why.
+    # Of these lines, those that are his now, and those nobody could read, each with why; the ones he left as they are ask nothing of him.
     def not_as_left(lines)
       his, unread = lines.select { |_, found| found.in?(Doors::OnePager::APART) }, lines.select { |_, found| found == Doors::OnePager::UNREAD }
-      [ *(words(:rows_apart, rows: named(his)) if his.any?), *(words(:rows_unread, rows: named(unread)) if unread.any?) ]
+      answered, asked = his.partition { |key, _| answered?(key) }.map(&:to_h)
+      [ *(words(:rows_apart, rows: named(asked)) if asked.any?), *(words(:rows_left, rows: labels(answered)) if answered.any?), *(words(:rows_unread, rows: named(unread)) if unread.any?) ]
+    end
+
+    # Whether what he is asked of a line that is his now is what he answered by leaving it as it is.
+    def answered?(key)
+      answer = DoorSetting.find_by!(door: @door).lines_left[[ @payload["code"], key ]] or return false
+      known.then { it.apart.key?(key) && it.question(key, @payload["rows"].assoc(key)[3]) == answer["question"] }
     end
 
     def labels(lines) = lines.keys.map { label_of(it) }.to_sentence

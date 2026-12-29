@@ -7,8 +7,8 @@ class Doors::OnePager::Standing
 
   # What Brain wrote in a Doc: the payload it came from, the text it left in each line of the Resumo, by its key, the ones it was sent to put there since
   # and no look read, and the lines that are his now, with why (Doors::OnePager::APART).
-  # `since` has, of each line that is his, the look that first found it so.
-  Written = Struct.new(:content, :lines, :sent, :apart, :since, keyword_init: true) do
+  # `since` has, of each line that is his, the look that first found it so; `was`, of each that is Brain's again, what he was asked of it when it came back.
+  Written = Struct.new(:doc, :content, :lines, :sent, :apart, :since, :was, keyword_init: true) do
     def text
       title, head, body, detail = content.values_at(*Doors::OnePager::CONTENT)
       head, body = [ head, body ].map { |table| table.map { |key, label, _| [ key, label, lines[key] ] } }
@@ -21,13 +21,18 @@ class Doors::OnePager::Standing
 
       sent.delete(key)
       if found.is_a?(Integer)
+        was[key] = question(key, now) if apart.key?(key)
         lines[key] = [ *left, now ][found]
         [ apart, since ].each { it.delete(key) }
       else
+        was.delete(key)
         since[key] ||= look
         apart[key] = found
       end
     end
+
+    # What identifies what he is asked of a line, with the text Brain has for it now: another text, another reason, another Doc, or a line that was Brain's again in between, is another question.
+    def question(key, now) = Approval.digest([ doc, key, since[key] || was[key], apart[key] || Doors::OnePager::RESUMED, now ])
   end
 
   class << self
@@ -72,8 +77,10 @@ class Doors::OnePager::Standing
   def lines = there? && mine? && texted?(id) && @written[id] ? @written[id].lines.to_h { |key, text| [ key, [ text, @written[id].sent[key] ].compact.uniq ] } : {}
   # The lines of it that are his now, and why.
   def apart = lines.any? ? @written[id].apart : {}
-  # What identifies what he is asked of one of them, with the text Brain has for it now: another text, another reason, another Doc, or a line that was Brain's again in between, is another question.
-  def question(key, now) = @written[id].then { Approval.digest([ id, key, it.since[key], it.apart[key], now ]) }
+  def question(key, now) = @written[id].question(key, now)
+  # The lines that are as Brain left them again, and were his when he left them as they are (`left`, DoorSetting#lines_left): each with what he was asked then. They stay so until he says
+  # that Brain may take them up again.
+  def resumed(code, left) = lines.any? ? @written[id].was.select { |key, was| left[[ code, key ]].to_h.values_at("question", "kept").include?(was) } : {}
   # Whether Brain was sent to change the Resumo and no look says since if it did.
   def in_doubt? = lines.values.any?(&:many?)
   # Whether a look ever saw a text in this Doc: one that is empty since then was emptied by somebody, and is his.
@@ -134,6 +141,6 @@ class Doors::OnePager::Standing
       return unless @created.include?(doc)
 
       lines = (payload["head"] + payload["body"]).to_h { |key, _, text| [ key, text ] }
-      @written[doc] = Written.new(content: payload.slice(*Doors::OnePager::CONTENT), lines: { Doors::OnePager::TITLE => payload["title"], **lines }, sent: {}, apart: {}, since: {})
+      @written[doc] = Written.new(doc:, content: payload.slice(*Doors::OnePager::CONTENT), lines: { Doors::OnePager::TITLE => payload["title"], **lines }, sent: {}, apart: {}, since: {}, was: {})
     end
 end

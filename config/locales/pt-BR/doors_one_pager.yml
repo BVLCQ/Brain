@@ -122,6 +122,7 @@ pt-BR:
         misplaced: "está fora do lugar, com outro nome ao lado, repetida, ou com mais texto na célula"
         unmarked: "a marca do Brain saiu do documento"
         remarked: "tem comentário ou sugestão"
+        resumed: "está de novo como o Brain a deixou"
         unread: "o agente não conseguiu lê-la, ou dizer se há comentário nela"
       layout:
         title: "Título"
@@ -207,7 +208,8 @@ pt-BR:
         rows_first: "O Brain mandou atualizar o Resumo e não sabe se ele mudou. Confira o Resumo antes, em Pastas no Drive, e peça de novo. Nada foi ao Drive."
         rows_synced: "O seu agente diz que o Resumo está como você aprovou."
         rows_checked: "O seu agente conferiu o Resumo, e com este pedido o Brain não escreveu nada."
-        rows_apart: "Estas linhas não estão como o Brain as deixou: %{rows}. Em Pastas no Drive, veja o que fazer com cada uma."
+        rows_apart: "Estas linhas não estão como o Brain as deixou: %{rows}. Em Pastas no Drive, veja o que fazer com as que esperam você."
+        rows_left: "Você deixou como está: %{rows}. O Brain não escreveu aí."
         rows_unread: "Ninguém conseguiu conferir estas linhas: %{rows}. Confira o Resumo de novo."
         rows_in: "Estas linhas estão como você aprovou: %{rows}."
         rows_out: "Estas continuam como antes: %{rows}. Para elas, aprove de novo."

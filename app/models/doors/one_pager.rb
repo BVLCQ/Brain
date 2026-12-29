@@ -40,6 +40,8 @@ module Doors::OnePager
   # Why a line of the Resumo is his now, by a look. `UNREAD` is none of these: nobody knows.
   APART = %w[ edited misplaced unmarked remarked ].freeze
   UNREAD = "unread"
+  # Why Brain leaves alone a line that is as it left it: he left that very line as it is, while it was his, and has not said since that Brain may take it up again.
+  RESUMED = "resumed"
   DOCS_MAX = 50
   # What the Docs API calls a state of a Doc's text, and nothing reads but the agent that compares it.
   REVISION = /\A[[:graph:]]{1,200}\z/
