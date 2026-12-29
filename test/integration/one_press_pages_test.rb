@@ -236,7 +236,8 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     # Its words are all its own: what it asks more, and the new names of what his records are.
     def another_version_waits
       entry = another_version_listed
-      types = %w[ pedido novo ].index_with { { "label" => hostile("update.#{it}"), "version" => 1, "fields" => { "outro" => { "label" => hostile("update.field"), "required" => true, "form" => "x" } }, "states" => {} } }
+      agents = { "create" => %w[ outro ], "revise" => [], "read" => true, "ways" => [ [ nil, "novo" ], %w[ novo fim ] ], "back" => [] }
+      types = %w[ pedido novo ].index_with { { "label" => hostile("update.#{it}"), "version" => 1, "prefix" => "PDX", "his" => [], "agents" => agents, "fields" => { "outro" => { "label" => hostile("update.field"), "required" => true, "form" => "x" } }, "states" => { "novo" => hostile("update.state"), "fim" => hostile("update.end") } } }
       offer_waits(held: { "place" => Extension::Installable::CATALOG, "entry" => entry }, name: "pedidos_demo", version: "2.0.0", digest: entry["digest"], title: hostile("update.title"), skills: { hostile("update.skill") => "x" }, types:,
         asks: %w[ reads hosts credential routines skills requires requires_capability ].index_with { [ hostile("update.#{it}") ] })
     end

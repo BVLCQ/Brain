@@ -14,15 +14,7 @@ class Extension::Offer::Replacement < Extension::Offer::Installation
       super.tap do |package|
         dependent, why = Declarative::Loader.new(against, folder.dirname).broken_by(package)&.first
         refuse :update_breaks, title: against.shown_title(dependent), why: why if dependent
-        refuse_off(package)
       end
-    end
-
-    # One that is on stays on, so what it comes to need has to be on already: turning it on is asked apart.
-    def refuse_off(package)
-      on = Extension.on.pluck(:name)
-      off = Brain::Extensions::Resolver.new([ *against.manifests, package.manifest ]).chain(@name, on: on - [ @name ]) - [ @name ] if on.include?(@name)
-      refuse :update_needs, titles: off.map { against.shown_title(it) }.to_sentence if off.present?
     end
 
     def place(texts)
@@ -37,7 +29,7 @@ class Extension::Offer::Replacement < Extension::Offer::Installation
           Extension::Shelf.put(folder, @name)
           Extension::Shelf.exchange(package)
         end
-        drop_the_old(had)
+        drop_copies had, digest
       rescue StandardError
         unless placed && Event.exists?(placed)
           take_back(folder)
@@ -45,14 +37,6 @@ class Extension::Offer::Replacement < Extension::Offer::Installation
         end
         raise
       end
-    end
-
-    # What Brain put there goes; a folder with something of his in it stays where it was set aside, and he is told where.
-    def drop_the_old(had)
-      return unless @set_aside && Extension::Shelf.digest_at(@set_aside) == had
-
-      FileUtils.rm_rf(@set_aside)
-      @set_aside = nil
     end
 
     # What was loaded is loaded again, with its words, which the new one's may have taken the place of.

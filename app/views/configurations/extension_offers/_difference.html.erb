@@ -1,13 +1,15 @@
 <%# What another version of one he has changes, before the four boxes that say all it asks for (P7-06c, ADR-0030 item 61): what it asks for beyond the
-    one he has, first and by itself; what it asks no more; what becomes of his records; and what the press does and does not. %>
+    one he has, first and by itself, and first of that what agents may now do that only he did; what it asks no more; what becomes of his records; and what the press does and does not. %>
 <% scope = "configurations.extension_offers.update" %>
 <section class="flex flex-col gap-2 rounded-box border p-3 text-sm <%= difference.asks_more? ? "border-warning/50" : "border-base-300" %>" data-update-difference aria-label="<%= t("#{scope}.label") %>">
   <% if !difference.known? %>
     <p data-update-unknown><%= t("#{scope}.unknown") %></p>
+    <% if difference.freed.any? %><ul class="ml-5 list-disc" data-update-freed><% update_freed(difference.freed).each do |line| %><li class="wrap-anywhere"><%= line %></li><% end %></ul><% end %>
   <% elsif difference.asks_more? %>
     <div data-update-more>
       <p class="font-medium"><%= t("#{scope}.more") %></p>
       <ul class="ml-5 list-disc">
+        <% update_freed(difference.freed).each do |line| %><li class="wrap-anywhere" data-update-freed><%= line %></li><% end %>
         <% update_asks(difference.more).each do |line| %><li class="wrap-anywhere"><%= line %></li><% end %>
         <% if difference.skills.any? %><li><%= t("#{scope}.skills", names: store_words(difference.skills), count: difference.skills.size) %></li><% end %>
         <% difference.types.select { it.change == "new" }.each do |type| %><li><%= gate_line(Gate::Line.say("configurations.extension_offers.update.type_new", label: Gate::Line.theirs(type.label))) %><% if type.count.positive? %> <%= t("#{scope}.type_back", count: type.count) %><% end %></li><% end %>
@@ -21,7 +23,7 @@
     <div data-update-less>
       <p class="font-medium"><%= t("#{scope}.less") %></p>
       <ul class="ml-5 list-disc">
-        <% update_asks(difference.less).each do |line| %><li class="wrap-anywhere"><%= line %></li><% end %>
+        <% update_drops(difference.less).each do |line| %><li class="wrap-anywhere"><%= line %></li><% end %>
         <% if difference.skills_gone.any? %><li><%= t("#{scope}.skills_gone", names: store_words(difference.skills_gone), count: difference.skills_gone.size) %></li><% end %>
       </ul>
     </div>

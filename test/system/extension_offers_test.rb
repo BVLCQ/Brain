@@ -78,7 +78,7 @@ module OffersInBrowser
         assert_selector "dialog#extension-offer[open] [data-update-more]", text: "as transcrições das reuniões"
         assert_selector "[data-update-records]", text: "“Pedido”, de que você tem 1 registro. Deixa de mostrar “Recado”"
         assert_no_axe_violations
-        assert_equal 0, evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        assert_operator evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0, "nothing runs off the side"
       end
       within("dialog#extension-offer") { click_on "Atualizar" }
       assert_selector "dialog#extension-activation[open] [data-extension-reads-shown]", text: "as transcrições das reuniões"

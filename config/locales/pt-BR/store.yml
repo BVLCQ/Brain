@@ -49,7 +49,7 @@ pt-BR:
       offer_older: "Nada a atualizar: o catálogo tem a versão %{version}, que não é mais nova que a sua, %{had}."
       offer_other: "Nada a atualizar: o que há lá agora é outra extensão, “%{title}”. Para instalá-la, escreva o endereço dela."
       update_breaks: "Nada foi mudado: com esta versão, %{title} deixaria de funcionar. %{why} A que você tem continua em uso."
-      update_needs: "Nada foi mudado: esta versão precisa de %{titles}, que não está em uso. Ligue antes, e leia a versão de novo. A que você tem continua em uso."
+      update_needs: "Nada foi mudado: esta versão precisa de %{titles}, que não está em uso. Ligue antes, e tente de novo."
       offer_moved: "Nada foi instalado: algo mudou depois que você abriu a tela. Leia a pasta ou o endereço de novo."
       offer_gone: "O Brain não guarda mais essa leitura, que vale por uma hora. Leia a pasta ou o endereço de novo."
   configurations:
@@ -214,7 +214,7 @@ pt-BR:
       update:
         title: "Atualizar %{title} · v%{had} → v%{version}"
         label: "O que muda com esta versão"
-        unknown: "A versão que você tem não está carregada, então o Brain não sabe dizer o que muda. Leia tudo o que esta pede, abaixo."
+        unknown: "A versão que você tem não está carregada, então o Brain não sabe dizer o que muda. Leia tudo o que esta pede."
         more: "Pede mais do que a que você tem:"
         nothing_more: "Não pede nada além do que a que você tem já pede."
         less: "Deixa de pedir:"
@@ -223,6 +223,20 @@ pt-BR:
           credential: "uma chave sua para %{what}"
           routines: "rodar sozinha no Auto-sync: %{what}"
           needs: "precisar de %{what}"
+        drops:
+          reads: "ler %{scopes}"
+          hosts: "conectar-se a %{what}"
+          credential: "a sua chave para %{what}"
+          routines: "rodar sozinha no Auto-sync: %{what}"
+          needs: "precisar de %{what}"
+        agents:
+          his: "seus agentes podem mudar a etapa de %{label} sem o seu “ok”, onde hoje só você muda: %{ways}."
+          ways: "seus agentes podem mudar a etapa de %{label} sem o seu “ok”: %{ways}."
+          way: "de %{from} para %{to}"
+          start: "um registro novo já começa em %{to}"
+          read: "seus agentes podem ler os registros de %{label}."
+          create: "seus agentes podem criar registros de %{label} sem o seu “ok”."
+          fields: "seus agentes podem escrever em %{names}, de %{label}, sem o seu “ok”."
         skills:
           one: "um texto que seus agentes seguem, novo ou mudado: %{names}. Nenhum agente o recebe até você ler e aceitar."
           other: "textos que seus agentes seguem, novos ou mudados: %{names}. Nenhum agente os recebe até você ler e aceitar."
@@ -246,6 +260,7 @@ pt-BR:
         fields_other: "Campos que mudam: %{names}. O que já está escrito continua como está, mas um registro só pode ser mudado depois se couber na forma nova."
         states_gone: "Etapas que deixam de existir: %{names}. Um registro que está em uma delas não sai mais dela."
         type_older: "É de uma forma mais antiga que a sua: os registros que a sua versão escreveu ficam só para leitura."
+        prefix: "O código dos novos passa a começar com %{is}. Os de antes continuam com %{was}, e o Ir para… ainda os acha."
         network_ends: "A rede dela se fecha: o seu “ok” era para outros endereços. Para abrir de novo, dê o seu “ok” em Ver a rede."
         key_going: "A chave que você deu para %{hosts} é apagada, porque esta versão não a pede."
         not_newer: "Atenção: o número desta versão, %{version}, não é maior que o da sua, %{had}. Pode ser uma volta atrás."

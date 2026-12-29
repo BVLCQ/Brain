@@ -34,6 +34,7 @@ module Brain
 
         def start = states.first
         def names = @moves.keys
+        def all = @moves.values
         def [](name) = @moves[name]
         # Whether no move leaves it: what is there is done with.
         def ended?(state) = @moves.values.none? { it.from.include?(state) }

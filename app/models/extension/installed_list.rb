@@ -18,7 +18,7 @@ class Extension::InstalledList
     end
 
     def switchable?
-      errors.none? { %i[ update package reinstall reread catalog ].include?(it.fix) }
+      errors.none? { %i[ update package reinstall reread newer catalog ].include?(it.fix) }
     end
   end
 
@@ -26,7 +26,7 @@ class Extension::InstalledList
   Link = Data.define(:name, :title, :on)
 
   # An error in plain words, and what fixes it: turning the extension on again, reading its skills again (`skills`), accepting what it reads (`reads`), Saúde,
-  # updating Brain, turning it off by its own switch (`turn_off`), installing it again from the catalog (`reinstall`) or from the place of his it came from (`reread`), or what no button here can repair: the package's own folder (`package`) and the catalog's removal (`catalog`).
+  # updating Brain, turning it off by its own switch (`turn_off`), installing it again from the catalog (`reinstall`) or from the place of his it came from (`reread`), its newer version, by the card's own button (`newer`), or what no button here can repair: the package's own folder (`package`) and the catalog's removal (`catalog`).
   Error = Data.define(:message, :fix)
 
   # `review_queue` is the shell's, when the page has one: the queue is scanned once a page.
@@ -118,6 +118,7 @@ class Extension::InstalledList
     def fix_of(name, row)
       if again.include?(name) then :reinstall
       elsif row&.his_place? then :reread
+      elsif row&.newer_listed then :newer
       else :package
       end
     end

@@ -28,16 +28,15 @@ module Extension::Installable
   # Whether it came from a place of his own, where it can be read again.
   def his_place? = LOCAL.include?(source) && place.present?
 
-  # Whether the package of this `digest` that is at `place` may take the place of what he has: one he installed from there, whose folder went away or is
-  # not as it was admitted. One of anywhere else would have his switch, his key and his yes by its name alone. While what was admitted is loaded all the same, only those very files come back: others are an update.
+  # Whether the package of this `digest` that is at `place` comes back as what he has: the very files he installed from there, whose folder went away or is
+  # not as it was admitted. Others are another version, broken as his may be, and that is an update. One of anywhere else would have his switch, his key and his yes by its name alone.
   def reinstallable?(digest, place: CATALOG)
-    kind == "declarative" && self.place == place && content_digest.present? && [ nil, digest ].include?(Brain::Extensions.registry.packages[name]&.digest) &&
-      Extension::Shelf.digest_of(name) != content_digest
+    kind == "declarative" && content_digest.present? && content_digest == digest && self.place == place && Extension::Shelf.digest_of(name) != content_digest
   end
 
-  # Whether the package of this `digest` that is at `place` is another version of what he has, from where he has it (P7-06c, ADR-0030 item 60). One that broke comes back by `reinstallable?`.
+  # Whether the package of this `digest` that is at `place` is another version of what he has, from where he has it, loaded or not (P7-06c, ADR-0030 item 60).
   def updatable?(digest, place:)
-    kind == "declarative" && content_digest.present? && content_digest != digest && self.place == place && !reinstallable?(digest, place:)
+    kind == "declarative" && content_digest.present? && content_digest != digest && self.place == place
   end
 
   # The version the catalog had at the last reading, when it is newer than his; nil with none, or when his came from elsewhere.
@@ -48,9 +47,12 @@ module Extension::Installable
 
   def newer?(other) = Gem::Version.new(other) > Gem::Version.new(version)
 
-  # The package is `package`, as it was judged. What he had set stays, when he had it already. The block has the event.
+  # The package is `package`, as it was judged. What he had set stays, when he had it already: only by the very files he has, since what he
+  # accepted was of them, and another version settles it (`update_to`). The block has the event.
   def install(package, commit:, place: CATALOG, prov: nil, source: nil)
     again = persisted?
+    raise Brain::Extensions::Refused.new(:install_already, extension: name) if again && content_digest != package.digest
+
     transaction do
       update!(kind: "declarative", source: place["from"], version: package.manifest.version, pinned_commit: commit, content_digest: package.digest, last_error: nil)
       particulars = { extension: name, version:, commit:, digest: content_digest, **place }.compact
@@ -64,9 +66,11 @@ module Extension::Installable
   def update_to(package, commit:, place:, prov: nil, source: nil)
     transaction do
       lock!
-      before = { from_version: version, from_commit: pinned_commit, from_digest: content_digest, reads: accepted_reads.to_a & package.manifest.reads }
+      skills = Extension::Skills.token(package).then { it if self.class.accepted_skills([ name ])[name] == it }
+      before = { from_version: version, from_commit: pinned_commit, from_digest: content_digest }
+      stands = { reads: accepted_reads.to_a & package.manifest.reads, skills: }
       update!(version: package.manifest.version, pinned_commit: commit, content_digest: package.digest, last_error: nil)
-      yield track_event(:updated, prov:, source:, particulars: { extension: name, version:, commit:, digest: content_digest, **before, **place }.compact)
+      yield track_event(:updated, prov:, source:, particulars: { extension: name, version:, commit:, digest: content_digest, **before, **place }.compact.merge(stands))
       settle_network(prov:, source:)
     end
   end

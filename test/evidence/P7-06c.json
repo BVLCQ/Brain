@@ -12,6 +12,7 @@
     {"click": "article[data-extension=vitrine_demo] [data-command=extension-update]"},
     {"wait_for": "dialog#extension-offer[open]"},
     {"expect_text": "Pede mais do que a que você tem"},
+    {"expect_text": "onde hoje só você muda"},
     {"expect_text": "de que você tem 2 registros"},
     {"screenshot": "p7-06c-dialogo"},
     {"click": "dialog#extension-offer [data-command=store-confirm]"},

@@ -165,7 +165,7 @@ class Extension::OfferRepositoryTest < ActiveSupport::TestCase
       read_packages
       publish { write_records(manifest: { "version" => "2.0.0" }) }
       newer = take(URL)
-      assert_equal [ "2.0.0", true, true ], [ newer.facts["version"], newer.again?, newer.back_on? ], "the address he writes again is read as it is now, and the dialog says it"
+      assert_equal [ "2.0.0", false, true, true ], [ newer.facts["version"], newer.again?, newer.update?, newer.on? ], "the address he writes again is read as it is now: another version, which is an update"
 
       git!(repository(URL), "config", "uploadpack.allowAnySHA1InWant", "true")
       offer = in_person { Extension::Offer.again("pedidos_demo") }

@@ -26,8 +26,8 @@ module Extension::Switchable
     scope :off, -> { where(enabled: false) }
   end
 
-  # Each keeps the fingerprint of the skills he was shown, if any.
-  ACCEPTS = %w[ extension_enabled extension_skills_accepted ].freeze
+  # Each keeps the fingerprint of the skills he was shown, if any; an update keeps it only while the new version's are the same (P7-06c).
+  ACCEPTS = %w[ extension_enabled extension_skills_accepted extension_updated ].freeze
   SWITCHES = %w[ extension_enabled extension_disabled extension_removed ].freeze
 
   class_methods do

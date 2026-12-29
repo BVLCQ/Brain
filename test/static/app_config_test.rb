@@ -9,6 +9,13 @@ class AppConfigTest < ActiveSupport::TestCase
     assert_equal "brain", Brain::Constants::SWITCHED_MCP_SERVER_NAME
   end
 
+  # ADR-0030 item 62: an update that a kill cut leaves the old folder set aside, and a package is read where it is. The reload's block
+  # has no start to mend.
+  test "puts back at a start what an update left half done before it reads any package" do
+    start = Rails.root.join("config/initializers/extensions.rb").read[/^Rails\.application\.config\.after_initialize do\n.*?^end$/m]
+    assert_equal %w[ Extension::Shelf.mend Brain::Extensions::Declarative.register ], start.scan(/^  (Extension::Shelf\.mend|Brain::Extensions::Declarative\.register)\b/).flatten
+  end
+
   # ADR-0006 §2: originals sit on the Disk service at <data dir>/files, beside the databases (ADR-0008 §4).
   test "roots the local Disk service at the data directory's files folder" do
     data_dir = ENV.delete("BRAIN_DATA_DIR")

@@ -1,7 +1,7 @@
 # Removing an extension (N-07, spec/11 §5.6): refused while installed extensions depend on it, unless the owner removes
 # them with it ("remover os dois"), dependents first. The installed row goes, with its key and his yes to its network, and once that is told the folder of
 # each package that was installed, loaded or not (Extension::Shelf.take_away): the extension's records stay (R14), and offering their export before
-# removal is the Extensões screen's (P7-06c). A folder he put there himself has no fingerprint, and stays where he put it.
+# removal is the Extensões screen's (P7-06e). A folder he put there himself has no fingerprint, and stays where he put it.
 module Extension::Removable
   extend ActiveSupport::Concern
 

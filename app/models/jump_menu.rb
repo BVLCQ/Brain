@@ -86,7 +86,7 @@ class JumpMenu
     def exact_code
       if (code = Codes.parse(@query)) && (record = coded(code))
         [ record_result(record, :exact_code) ]
-      elsif code && (result = extension_record(code))
+      elsif (result = code ? extension_record(code) : former_record)
         [ result ]
       else
         []
@@ -95,8 +95,8 @@ class JumpMenu
 
     # An extension's record by its exact code, on or off: off, it says only that its area is off (O-05), read from its
     # table by name, as nothing of the extension runs then (spec/11 §3).
-    def extension_record(code)
-      if (type = extension_record_type(Codes.split(code).first)) && (path = record_path(type, code))
+    def extension_record(code, type = extension_record_type(Codes.split(code).first))
+      if type && (path = record_path(type, code))
         if Brain::Extensions.on?(type.extension)
           if (record = type.attributes[:model].constantize.find_by(code:))
             Result.new(kind: :record, code:, title: record.try(:title).to_s, path:, reason: :exact_code)
@@ -105,6 +105,13 @@ class JumpMenu
           Result.new(kind: :area_off, code:, title: Brain::Extensions.registry.shown_title(type.extension), path:, reason: :area_off)
         end
       end
+    end
+
+    # A package's record whose code begins as its type's codes began in another version (P7-06c): the letters are nobody's now.
+    def former_record
+      code, extension, kind = ExtensionRecord.where(code: @query.strip.upcase).pick(:code, :extension, :record_type)
+      type = Brain::Extensions.registry.entries(:record_type).find { it.extension == extension && it.key == kind && it.declared? } if code
+      extension_record(code, type) if type
     end
 
     def extension_record_type(sequence)

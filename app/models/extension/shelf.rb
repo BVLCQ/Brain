@@ -116,6 +116,14 @@ module Extension::Shelf
       raise
     end
 
+    # What is set aside of a package goes when it is Brain's own copy, by one of these fingerprints, one that a kill left before included: a start would
+    # put it over a folder he changed since (`mend`). One with something of his in it stays.
+    def drop_copies(name, digests)
+      asides.select { it.basename.to_s[ASIDE, 1] == name && digests.include?(digest_at(it)) }.each { FileUtils.rm_rf(it) }
+    rescue SystemCallError => error
+      Rails.error.report(error, handled: true, context: { extension: name })
+    end
+
     def bring_back(aside, name) = (File.rename(aside, root.join(name)) if aside.exist? && !there?(name))
 
     # The folders that are set aside now, and those that these events, of a removal, left there.

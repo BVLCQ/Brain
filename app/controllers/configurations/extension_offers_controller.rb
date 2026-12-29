@@ -20,7 +20,7 @@ class Configurations::ExtensionOffersController < Configurations::BaseController
     @offer = Extension::Offer.find(params[:token])
     @card = @offer&.card
     @back_on, @namesake, @kept, @difference = @offer&.back_on?, @offer&.namesake?, @offer&.kept, @offer&.difference
-    @aside = @card&.again && Extension::Shelf.there?(@card.name)
+    @aside = @offer&.sets_aside?
   end
 
   private

@@ -24,7 +24,7 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
       assert_equal [ "catalog", "1.1.0", second["sha"], second["digest"], true ], mine.then { [ it.source, it.version, it.pinned_commit, it.content_digest, it.enabled ] }
       event = mine.events.order(:id).last
       assert_equal [ "extension_updated", "owner", { "extension" => "pedidos_demo", "version" => "1.1.0", "commit" => second["sha"], "digest" => second["digest"], "from_version" => "1.0.0", "from_commit" => first["sha"],
-        "from_digest" => first["digest"], "reads" => [], "from" => "catalog" } ], [ event.action, event.presence, event.particulars ]
+        "from_digest" => first["digest"], "reads" => [], "skills" => nil, "from" => "catalog" } ], [ event.action, event.presence, event.particulars ]
       assert_equal [ second["digest"] ] * 2, [ Extension::Shelf.digest_of("pedidos_demo"), registry.packages["pedidos_demo"].digest ]
       assert_empty kept.children, "the version before was Brain's own copy"
       assert_equal "Heitor", order.reload.reading["fields"]["cliente"]
@@ -185,6 +185,83 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
     end
   end
 
+  test "a skill he accepted once is not given to agents when a later version has it again, whatever came between" do
+    write = ->(version, body) { his { body ? write_package(manifest: { "version" => version }, body:) : write_records(manifest: { "version" => version }) } }
+    { "without it" => nil, "with another, not read" => "Leia os pedidos e avise." }.each do |between, body|
+      folder = write.("1.0.0", "Leia os pedidos.")
+      in_store do
+        press(take(folder))
+        turn_on_package
+        write.("1.1.0", "Leia os pedidos.")
+        press(newer)
+        assert_equal [ 1, 0 ], [ offered_skills, Extension::Skills.unread.size ], "the very same text stands"
+
+        write.("2.0.0", body)
+        press(newer)
+        assert_equal 0, offered_skills, between
+        write.("3.0.0", "Leia os pedidos.")
+        assert_equal %w[ pedidosdemo ], newer.difference.skills, between
+        press(newer)
+        assert_equal [ 0, 1, true ], [ offered_skills, Extension::Skills.unread.size, Extension::Activation.new("pedidos_demo").asks_again? ], between
+        turn_on_package
+        assert_equal 1, offered_skills, "until he reads it"
+        acting_as(:owner) { mine.remove }
+        FileUtils.rm_rf(@packages.join("pedidos_demo"))
+      end
+    end
+  end
+
+  test "another version is an update when the one he has broke too: its hosts, its key, its reads and its skill are asked again" do
+    write = ->(version, host, reads, body) { his { write_package(manifest: { "version" => version, "reads" => reads, "egress" => [ host ], "credential" => host }, body:) } }
+    [ :again, :newer ].each do |way|
+      folder = write.("1.0.0", "api.forno-demo.example", %w[ tasks people ], "Leia os pedidos.")
+      in_store do
+        press(take(folder))
+        acting_as(:owner) { Extension.turn_on("pedidos_demo", reads: %w[ pedidos_demo@tasks pedidos_demo@people ], skills: Extension::Activation.new("pedidos_demo").skills.map(&:token)) }
+        in_person { mine.allow_network && mine.give_key("chave-demo") } # secret-scan: allow
+        FileUtils.rm_rf(@packages.join("pedidos_demo"))
+        read_packages
+
+        write.("2.0.0", "outra.forno-demo.example", %w[ tasks ], "Leia os pedidos e avise.")
+        offer = in_person { Extension::Offer.public_send(way, "pedidos_demo") }
+        assert_equal [ true, false, false, true, %w[ api.forno-demo.example ] ], [ offer.update?, offer.again?, offer.difference.known?, offer.difference.network_ends?, offer.difference.key_going ], way
+        press(offer)
+        assert_equal [ "2.0.0", true, 0, "asked", 0 ], [ mine.version, mine.enabled, Credential.of_extension("pedidos_demo").count, mine.network_state, offered_skills ], way
+
+        write.("3.0.0", "api.forno-demo.example", %w[ tasks people ], "Leia os pedidos.")
+        press(newer)
+        assert_equal [ false, false, %w[ people ], 0 ], [ mine.network_allowed?, mine.key?, mine.reads_to_accept, offered_skills ], way
+        package = registry.packages["pedidos_demo"]
+        write.("4.0.0", "api.forno-demo.example", [], "Leia.")
+        fourth = Brain::Extensions::Declarative::Package.read(folder, reserved: Brain::Extensions::Declarative::Reserved.new(registry.without("pedidos_demo")))
+        assert_raises(Brain::Extensions::Refused, "no version comes in as the one he has") { acting_as(:owner) { mine.install(fourth, commit: nil, place: mine.place) } }
+        assert_equal package.digest, mine.content_digest
+        acting_as(:owner) { mine.remove }
+        FileUtils.rm_rf(@packages.join("pedidos_demo"))
+      end
+    end
+  end
+
+  test "installs a broken one of the catalog's again only as it was: a newer version there is an update, with its dialog" do
+    first = admit
+    in_store do
+      install(first)
+      turn_on_package
+      FileUtils.rm_rf(@packages.join("pedidos_demo"))
+      read_packages
+      card = ->(list) { acting_as(:owner) { list.find { it.name == "pedidos_demo" } } }
+      assert_equal [ true, nil, %i[ reinstall ] ], [ card.(Extension::Store.cards).again, card.(Extension::InstalledList.new.cards).newer, card.(Extension::InstalledList.new.cards).errors.map(&:fix) ]
+
+      second = admit { write_records(manifest: { "version" => "1.1.0" }) }
+      acting_as(:owner) { Extension::Catalog.read_now }
+      assert_equal [ false, true, true ], card.(Extension::Store.cards).then { [ it.again, it.newer, it.installed ] }
+      assert_equal [ "1.1.0", %i[ newer ], false ], card.(Extension::InstalledList.new.cards).then { [ it.newer, it.errors.map(&:fix), it.switchable? ] }
+      assert_equal :install_already, refused { install(second) }.reason
+      press(newer)
+      assert_equal [ "1.1.0", true, second["digest"] ], [ mine.version, mine.enabled, registry.packages["pedidos_demo"].digest ]
+    end
+  end
+
   test "says what becomes of his records, and leaves every one of them as it was" do
     folder = his { write_records(records: { **RECORDS, "nota" => { "prefix" => "NTA", "schema_version" => 2, "title" => "texto", "fields" => { "texto" => { "type" => "text", "required" => true } } } }) }
     in_store do
@@ -212,6 +289,78 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
     end
   end
 
+  test "says what agents may do without him from now on, first of all what only he did, and the fingerprint has it" do
+    pedido = RECORDS["pedido"]
+    fewer = COMMANDS.slice("create", "revise", "move", "devolver", "entregar").merge("create" => { "act" => "create", "record" => "pedido", "fields" => %w[ cliente ] }, "revise" => { "act" => "revise", "record" => "pedido", "fields" => pedido["fields"].keys - %w[ pago ] })
+    write = ->(version, moves: {}, states: pedido["states"], commands: fewer) { his { write_records(records: records_with(moves: pedido["moves"].merge(moves).compact, states:), commands:, manifest: { "version" => version }) } }
+    folder = write.("1.0.0")
+    in_store do
+      press(take(folder))
+      write.("2.0.0")
+      assert_equal [ [], false ], newer.difference.then { [ it.freed, it.asks_more? ] }
+      same = newer.shown
+
+      free = ->(**changes) { write.("2.0.0", **changes) && newer.difference.then { |difference| assert(difference.asks_more?) && difference.freed.sole } }
+      gate = free.(moves: { "entregar" => { "from" => %w[ pronto ], "to" => "retirado" } })
+      assert_equal [ "Pedido", [ %w[ Pronto Retirado ] ], [] ], [ gate.label, gate.his, gate.ways ]
+      assert_not_equal same, newer.shown
+      other = free.(moves: { "entregar" => nil, "levar" => { "from" => %w[ pronto recebido ], "to" => "retirado" } }, commands: fewer.except("entregar").merge("levar" => { "act" => "move", "record" => "pedido", "move" => "levar" }))
+      assert_equal [ [ %w[ Pronto Retirado ] ], [ %w[ Recebido Retirado ] ] ], [ other.his, other.ways ], "by another name, and a way there was not"
+      start = free.(states: %w[ retirado recebido producao pronto ])
+      assert_equal [ [ [ nil, "Retirado" ] ], [] ], [ start.his, start.ways ], "a new one begins where only he took one"
+
+      undone = free.(moves: { "devolver" => nil }, commands: fewer.except("devolver"))
+      assert_equal [ [ %w[ Producao Recebido ] ], [] ], [ undone.his, undone.ways ], "an undo goes back by it, and nothing keeps it for him any more"
+
+      taken = free.(commands: fewer.merge("revise" => COMMANDS["revise"], "show" => COMMANDS["show"]))
+      assert_equal [ %w[ Pago ], true, false ], [ taken.fields, taken.read, taken.create ]
+      write.("2.0.0", moves: { "comecar" => { "from" => %w[ recebido ], "to" => "producao", "gate" => "owner" } })
+      assert_empty newer.difference.freed, "a gate more frees nothing"
+
+      registry.forget("pedidos_demo")
+      assert_empty newer.difference.freed, "with no record of his there is nothing to say"
+    end
+  end
+
+  test "with nothing to compare with, says all that agents may do with the records he has" do
+    folder = his { write_records }
+    in_store do
+      press(take(folder))
+      turn_on_package
+      acting_as(:owner) { add_order }
+      his { write_package(manifest: { "version" => "2.0.0" }) }
+      press(newer)
+      his { write_records(manifest: { "version" => "3.0.0" }) }
+      back = newer.difference.freed.sole
+      assert_equal [ true, true, [], %w[ Recebido Producao ] ], [ back.create, back.read, back.his, back.ways.first ], "a type that comes back"
+      registry.forget("pedidos_demo")
+      said = newer
+      assert_equal back.to_h, said.difference.freed.sole.to_h
+      shown = said.shown
+      ExtensionRecord.sole.delete
+      assert_not_equal shown, said.shown
+    end
+  end
+
+  test "says when the codes of new records begin another way" do
+    folder = his { write_screens }
+    in_store do
+      press(take(folder))
+      turn_on_package
+      acting_as(:owner) { add_order }
+      his { write_screens(records: { "pedido" => RECORDS["pedido"].merge("prefix" => "PDX") }, manifest: { "version" => "2.0.0" }) }
+      assert_equal [ [ "other", %w[ PED PDX ] ] ], newer.difference.types.map { [ it.change, it.prefix ] }
+      press(newer)
+      assert_equal "PDX-0001", acting_as(:owner) { add_order.code }
+      found = ->(text) { JumpMenu.new(text).results.select { it.reason == :exact_code }.map { [ it.code, it.path ] } }
+      assert_equal [ [ [ "PED-0001", "/pedidos_demo/PED-0001" ] ] ] * 2, [ found.(" ped-0001 "), found.("PED-0001") ]
+      assert_equal [ [ "PDX-0001", "/pedidos_demo/PDX-0001" ] ], found.("PDX-0001")
+      assert_empty found.("PED-0002")
+      acting_as(:owner) { mine.turn_off }
+      assert_equal [ :area_off, "PED-0001" ], JumpMenu.new("PED-0001").results.first.then { [ it.kind, it.code ] }, "off, as any other of its records"
+    end
+  end
+
   test "a version that breaks who depends on it, or needs what is off, waits, and the one he has goes on" do
     folder = his { write_records }
     in_store do
@@ -231,6 +380,8 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
       his { write_records(manifest: { "version" => "1.1.0", "requires" => { "slack" => ">=1.0" } }) }
       assert_equal :update_needs, refused { newer }.reason
       assert_equal "1.0.0", registry.packages["pedidos_demo"].manifest.version
+      registry.forget("pedidos_demo")
+      assert_equal :update_needs, refused { newer }.reason, "his switch is on, loaded or not"
       acting_as(:owner) { mine.turn_off }
       assert newer.update?, "off, its chain is asked when he turns it on"
     end
@@ -282,6 +433,35 @@ class Extension::ReplacementTest < ActiveSupport::TestCase
       leave_a_note
       Extension::Shelf.mend
       assert @packages.join("pedidos_demo/anotacoes.txt").exist?, "with nothing to put back, a folder he changed stays"
+    end
+  end
+
+  test "keeps no copy of its own once an update ended, so a start never puts one over a folder he changed" do
+    folder = his { write_records }
+    in_store do
+      press(take(folder))
+      first = Extension::Shelf.set_aside("pedidos_demo")
+      FileUtils.cp_r(first, @packages.join("pedidos_demo")) # what a kill after an older update left
+      his { write_records(manifest: { "version" => "2.0.0" }) }
+      press(newer)
+      assert_empty kept.children
+      second = kept.join("outra_demo-20261201-101112000-ab12").tap { FileUtils.cp_r(@packages.join("pedidos_demo"), it) }
+      kept.join("pedidos_demo-20261201-101112001-ab12").tap(&:mkpath).join("anotacoes.txt").write("dele")
+      his { write_records }
+      press(newer)
+      FileUtils.cp_r(second, kept.join("pedidos_demo-20261201-101112000-ab12"))
+      his { write_records(manifest: { "version" => "2.0.0" }) }
+      press(newer)
+      assert_equal %w[ outra_demo-20261201-101112000-ab12 pedidos_demo-20261201-101112001-ab12 ], kept.children.map { it.basename.to_s }.sort
+      leave_a_note
+      Extension::Shelf.mend
+      assert @packages.join("pedidos_demo/anotacoes.txt").exist?
+
+      FileUtils.cp_r(second, kept.join("pedidos_demo-20261201-101112000-ab12"))
+      press(in_person { Extension::Offer.again("pedidos_demo") })
+      leave_a_note
+      Extension::Shelf.mend
+      assert @packages.join("pedidos_demo/anotacoes.txt").exist?, "nor once it was installed again"
     end
   end
 

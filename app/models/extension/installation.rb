@@ -92,10 +92,17 @@ class Extension::Installation
           Extension::Shelf.put(folder, @name)
         end
         Extension::Shelf.load(package) unless here
+        drop_copies digest
       rescue StandardError
         take_back(folder) unless placed && Event.exists?(placed)
         raise
       end
+    end
+
+    # Brain's own copies go once the step is done. The one that was set aside is told to him only while it is there, with something of his in it.
+    def drop_copies(*digests)
+      Extension::Shelf.drop_copies(@name, digests)
+      @set_aside = nil unless @set_aside&.exist?
     end
 
     # As it was before: the folder that came out of its place, and the one that was there in it again.
@@ -111,7 +118,16 @@ class Extension::Installation
       if (why = Declarative::Loader.new(against, folder.dirname).misfit(package))
         refuse :install_unfit, why:
       end
+      refuse_off(package)
       package
+    end
+
+    # One whose switch is on comes back on, loaded or not until now, so what it needs has to be on already: turning it on is asked apart.
+    def refuse_off(package)
+      return unless Extension.uncached { Extension.exists?(name: @name, enabled: true) }
+
+      off = Brain::Extensions::Resolver.new([ *against.manifests.reject { it.name == @name }, package.manifest ]).chain(@name, on: Extension.on.pluck(:name) - [ @name ]) - [ @name ]
+      refuse :update_needs, titles: off.map { against.shown_title(it) }.to_sentence if off.any?
     end
 
     # The package, when it says of itself all that the entry he was shown says of it.

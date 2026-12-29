@@ -37,7 +37,8 @@
 
     <% if @offer.doubts.any? %><%= render "configurations/extensions/doubts", doubts: @offer.doubts, on: false %><% end %>
     <% if store_needs(@card) %><p class="text-sm"><%= t("configurations.extension_stores.install.needs", what: store_needs(@card)) %></p><% end %>
-    <% if @card.again %><p class="text-sm wrap-anywhere" data-store-again><%= t(@back_on ? "configurations.extension_stores.install.again_on" : "configurations.extension_stores.install.again_off") %><% if @aside %> <%= t("configurations.extension_stores.install.again_aside", path: Extension::Shelf.written(Extension::Shelf.kept)) %><% end %></p><% end %>
+    <% if @card.again %><p class="text-sm wrap-anywhere" data-store-again><%= t(@back_on ? "configurations.extension_stores.install.again_on" : "configurations.extension_stores.install.again_off") %></p><% end %>
+    <% if @aside %><p class="text-sm wrap-anywhere" data-store-aside><%= t("configurations.extension_stores.install.again_aside", path: Extension::Shelf.written(Extension::Shelf.kept)) %></p><% end %>
     <p class="text-xs text-muted" data-store-checks><%= t(@offer.git? || @offer.entry ? "configurations.extension_offers.show.checks_git" : "configurations.extension_offers.show.checks_folder") %></p>
 
     <%= form_with url: settings_extension_offer_installation_path(@offer), method: :post, class: "contents" do %>

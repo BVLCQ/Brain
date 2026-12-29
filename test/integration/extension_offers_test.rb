@@ -232,7 +232,8 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_select "[data-extension=pedidos_demo] form[action='#{OFFERS}'] input[name=again][value=pedidos_demo]"
       post OFFERS, params: { again: "pedidos_demo" }
       follow_redirect!
-      assert_select "[data-store-again]", text: /Ela volta ligada, como você a deixou, .* A pasta de agora não se perde/
+      assert_select "[data-store-again]", text: /Ela volta ligada, como você a deixou/
+      assert_select "[data-store-aside]", text: /\AA pasta de agora não se perde/
       press
       assert_match(/\A“Demo pedidos_demo” instalada de novo, e ligada, como você a deixou\. A pasta que estava lá/, flash[:notice])
 
@@ -270,7 +271,7 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
         assert_select "[data-offer-place]", text: /\ADo catálogo, que aponta para o repositório #{REPO}\. commit \h{40} · digest \h{12}\z/
         assert_select "[data-update-more] li:first-child", text: "Atenção, lê o que é mais seu: as transcrições das reuniões"
         assert_select "[data-update-more] li", text: "conectar-se a “outra.forno-demo.example”, só depois do seu “ok” em Ver a rede"
-        assert_select "[data-update-less] li", text: "Lê pessoas"
+        assert_select "[data-update-less] li", text: "ler pessoas"
         assert_select "[data-update-stays]", text: /Ela continua ligada\. O que ela lê a mais/
         assert_select "[data-store-box]", 4
         assert_select "input[name=turn_on]", 0
@@ -319,6 +320,33 @@ class ExtensionOffersTest < ActionDispatch::IntegrationTest
       assert_equal "sem sal", ExtensionRecord.sole.document["recado"]
       get "/atividade"
       assert_no_match folder.to_s, response.body
+    end
+  end
+
+  test "says first what agents may do without him with the new version, and that new codes begin another way" do
+    folder = his { write_records(commands: COMMANDS.slice("create", "comecar", "entregar", "move")) }
+    in_store do
+      read(folder)
+      follow_redirect!
+      press
+      turn_on_package
+      acting_as(:owner) { add_order }
+      free = RECORDS["pedido"]["moves"].merge("entregar" => { "from" => %w[ pronto ], "to" => "retirado" })
+      his { write_records(records: { "pedido" => records_with(moves: free)["pedido"].merge("prefix" => "PDX") }, commands: COMMANDS.slice("create", "comecar", "entregar", "move", "show", "revise"), manifest: { "version" => "2.0.0" }) }
+      leave_a_note
+      post OFFERS, params: { newer: "pedidos_demo" }
+      follow_redirect!
+      assert_select "[data-update-more] li:first-child[data-update-freed]", text: "seus agentes podem mudar a etapa de “Pedido” sem o seu “ok”, onde hoje só você muda: de “Pronto” para “Retirado”."
+      assert_select "[data-update-freed]", text: "seus agentes podem ler os registros de “Pedido”."
+      assert_select "[data-update-freed]", text: /\Aseus agentes podem escrever em .*“Pago”.*, de “Pedido”, sem o seu “ok”\.\z/
+      assert_select "[data-update-freed] .b-theirs", minimum: 6
+      assert_select "[data-update-records] li", text: /O código dos novos passa a começar com PDX\. Os de antes continuam com PED, e o Ir para… ainda os acha\./
+      assert_select "[data-store-aside]", 1
+
+      Brain::Extensions.registry.forget("pedidos_demo")
+      post OFFERS, params: { newer: "pedidos_demo" }
+      follow_redirect!
+      assert_select "[data-update-unknown] + [data-update-freed] li", text: "seus agentes podem criar registros de “Pedido” sem o seu “ok”."
     end
   end
 

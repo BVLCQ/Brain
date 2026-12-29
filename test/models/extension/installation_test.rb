@@ -247,29 +247,32 @@ class Extension::InstallationTest < ActiveSupport::TestCase
     end
   end
 
-  test "one installed again from a newer entry reads and reaches nothing more than he had said yes to" do
-    entry = admit { write_connected("pedidos_demo", reads: %w[ tasks ]) }
+  test "one that is on comes back only while what it needs is on" do
+    entry = admit { write_records(manifest: { "requires" => { "slack" => ">=1.0" } }) }
     in_store do
+      acting_as(:owner) { Extension.turn_on("slack") }
       install(entry)
-      acting_as(:owner) { Extension.turn_on("pedidos_demo", reads: %w[ pedidos_demo@tasks ]) }
-      extension = Extension.find_by!(name: "pedidos_demo")
-      in_person { extension.allow_network }
-      assert extension.network_allowed?
-      leave_a_note
+      turn_on_package
+      FileUtils.rm_rf(@packages.join("pedidos_demo"))
       read_packages
-      install(admit { write_connected("pedidos_demo", hosts: %w[ outra.forno-demo.example ], reads: %w[ tasks transcripts ]) })
-      extension = Extension.find_by!(name: "pedidos_demo")
-      assert_equal [ true, %w[ transcripts ], false ], [ extension.enabled, extension.reads_to_accept, extension.network_allowed? ]
+      acting_as(:owner) { Extension.find_by!(name: "slack").turn_off }
+      assert_equal :update_needs, refused(entry).reason
+      assert_not @packages.join("pedidos_demo").exist?
+      acting_as(:owner) { Extension.turn_on("slack") }
+      install(entry)
+      assert Brain::Extensions.on?("pedidos_demo")
     end
   end
 
-  test "takes the place of nothing the catalog did not install, nor of one that is loaded and has another version there" do
+  test "takes the place of nothing the catalog did not install, nor of one that has another version there, broken or not" do
     entry = admit
     in_store do
       install(entry)
       leave_a_note
       catalog_answers entries: [ newer = entry.merge("sha" => "b" * 40, "digest" => "sha256:#{"c" * 64}") ]
       assert_equal :install_already, refused(newer).reason, "an update, which is asked apart"
+      read_packages
+      assert_equal :install_already, refused(newer).reason, "with its own dialog, though nothing of it is loaded"
       catalog_answers
       assert @packages.join("pedidos_demo/anotacoes.txt").exist?
       @packages.join("pedidos_demo/anotacoes.txt").delete

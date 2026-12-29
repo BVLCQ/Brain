@@ -30,6 +30,28 @@ module ExtensionStoreHelper
     lines.compact
   end
 
+  # And what it asks no more, which waits for no yes.
+  def update_drops(asks)
+    lines = asks["reads"] ? [ t("configurations.extension_offers.update.drops.reads", scopes: store_reads(asks["reads"])) ] : []
+    needs = asks["requires"].to_a + asks["requires_capability"].to_a
+    lines += { **asks.slice("hosts", "credential", "routines"), "needs" => needs.presence }.compact.map { |kind, what| t(kind, scope: "configurations.extension_offers.update.drops", what: store_words(what)) }
+  end
+
+  # What agents may do from now on with no yes of his (Extension::Difference::Freed), what only he did before all.
+  def update_freed(freed)
+    theirs = ->(names) { Gate::Line.sentence(names.map { Gate::Line.theirs(it) }) }
+    ways = ->(pairs) { Gate::Line.sentence(pairs.map { |from, to| from ? Gate::Line.say("configurations.extension_offers.update.agents.way", from: Gate::Line.theirs(from), to: Gate::Line.theirs(to)) : Gate::Line.say("configurations.extension_offers.update.agents.start", to: Gate::Line.theirs(to)) }) }
+    his, rest = freed.select { it.his.any? }.map { Gate::Line.say("configurations.extension_offers.update.agents.his", label: Gate::Line.theirs(it.label), ways: ways[it.his]) }, []
+    freed.each do |type|
+      label = Gate::Line.theirs(type.label)
+      rest << Gate::Line.say("configurations.extension_offers.update.agents.read", label:) if type.read
+      rest << Gate::Line.say("configurations.extension_offers.update.agents.create", label:) if type.create
+      rest << Gate::Line.say("configurations.extension_offers.update.agents.fields", label:, names: theirs[type.fields]) if type.fields.any?
+      rest << Gate::Line.say("configurations.extension_offers.update.agents.ways", label:, ways: ways[type.ways]) if type.ways.any?
+    end
+    (his + rest).map { gate_line(it) }
+  end
+
   # What becomes of his records of a type that another version changed or has no more. The words for it and its fields are the package's.
   def update_records(type)
     label, words = Gate::Line.theirs(type.label), ->(names) { Gate::Line.sentence(names.map { Gate::Line.theirs(it) }) }
@@ -40,6 +62,7 @@ module ExtensionStoreHelper
     parts << Gate::Line.say("configurations.extension_offers.update.fields_other", names: words[type.other]) if type.other.any?
     parts << Gate::Line.say("configurations.extension_offers.update.states_gone", names: words[type.states]) if type.states.any?
     parts << Gate::Line.say("configurations.extension_offers.update.type_older") if type.older
+    parts << Gate::Line.say("configurations.extension_offers.update.prefix", was: Gate::Line.id(type.prefix.first), is: Gate::Line.id(type.prefix.last)) if type.prefix
     gate_line(Gate::Line.join(parts, " "))
   end
 

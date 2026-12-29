@@ -159,6 +159,8 @@ class Extension::Offer
   # The version he has, as it says it; and whether he has it on.
   def had_version = row.version
   def on? = row&.enabled || false
+  # Whether the folder that is there now is set aside, with what it has that Brain did not put there.
+  def sets_aside? = (again? || update?) && Extension::Shelf.there?(name) && Extension::Shelf.digest_of(name) != row.content_digest
   # Whether what he has is of this version already, by its number, or of a later one: a folder or a repository may go back.
   def not_newer? = !row.newer?(facts["version"])
 
