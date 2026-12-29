@@ -603,7 +603,30 @@ stop_service() {
   esac
 }
 
+# The lock every start of Brain takes, by the icon or by the installed window (Brain::Launcher::Service#alone), held from
+# before the stop until Brain answers: a press in between would bring the old Brain back on its port, or over db:prepare.
+# It is this shell's descriptor 9, so it goes with the installer, however that one ends, and leaves nothing behind. A
+# start that is on its way ends first: it holds the lock for two minutes at most. A disk with no locks holds nothing back.
+hold_starts() {
+  ( : >>"$DATA_DIR/tmp/start.lock" ) 2>/dev/null || return 0
+  exec 9>>"$DATA_DIR/tmp/start.lock"
+  "$RUBY_DIR/bin/ruby" --disable-gems -e '
+    lock = File.for_fd(9, "a", autoclose: false)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ARGV[0].to_i
+    begin
+      until lock.flock(File::LOCK_EX | File::LOCK_NB)
+        exit 1 if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        sleep 0.2
+      end
+    rescue SystemCallError
+      exit 0
+    end' "${BRAIN_INSTALL_START_WAIT:-130}" && return 0
+  err "o Brain está sendo ligado ou desinstalado agora; espere um pouco e tente de novo. Nada foi mudado nos seus dados."
+  return 1
+}
+
 stop_brain() {
+  hold_starts || return 1
   SERVICE=$(service_manager)
   name_service || return 1
   if service_untold; then
@@ -821,7 +844,8 @@ write_systemd_unit() {
 }
 
 # With no service manager to talk to, Brain starts now, detached, and the icon starts it later (P8-03).
-# Its environment is the service's and nothing of the installer's shell, as under launchd or systemd.
+# Its environment is the service's and nothing of the installer's shell, as under launchd or systemd; nor has it the
+# installer's hold on the starts, which it would keep for as long as it runs.
 start_detached() {
   (
     cd "$APP_DIR/current" || exit 1
@@ -830,7 +854,7 @@ start_detached() {
     while IFS= read -r _sd_line; do
       set -- "$@" "$_sd_line"
     done <"$TMP_WORK/service.env"
-    nohup env -i "$@" "$RUBY_DIR/bin/ruby" bin/rails server >>"$DATA_DIR/log/brain.log" 2>&1 </dev/null &
+    nohup env -i "$@" "$RUBY_DIR/bin/ruby" bin/rails server >>"$DATA_DIR/log/brain.log" 2>&1 </dev/null 9>&- &
   )
 }
 
@@ -1115,6 +1139,7 @@ main() {
   run_step "Registrar o serviço de login" register_service
   run_step "Instalar o ícone e o comando" install_launcher
   run_step "Esperar o Brain responder" wait_up
+  exec 9>&-
   if [ "${BRAIN_INSTALL_NO_OPEN:-}" = 1 ]; then
     log "navegador: não abri (BRAIN_INSTALL_NO_OPEN=1)"
   else

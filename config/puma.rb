@@ -30,6 +30,7 @@
 # lib/brain/updater/reconciliation.rb says how). What it cannot settle by renames is refused with a clean exit, so the
 # service manager does not start it again and again; `brain open` then explains an update's in plain words.
 # The demo runs the owner's release from a data folder of its own, so none of it is the demo's to settle.
+installed_in = nil
 if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty? && ENV["BRAIN_DEMO"] != "1"
   require_relative "../lib/brain/updater/reconciliation"
   require_relative "../lib/brain/updater/restore/reconciliation"
@@ -63,6 +64,7 @@ if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty? && ENV
       # This Puma runs a version `current` no longer names (the switch went back): the service starts the one it names.
       exit 75 if result.changed? && File.realpath(File.join(app_dir, "current")) != release
     end
+    installed_in = app_dir
   end
 end
 
@@ -89,3 +91,19 @@ plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# The installed window's way to start a stopped Brain (Brain::Launcher::StartLink, spec/08 §3), registered each time the
+# installed Brain starts: an update inside Brain runs no step of the installer. On a thread of its own, since the system's
+# tools take their time, and a refusal changes nothing else. A release that `current` does not name registers nothing.
+if installed_in
+  after_booted do
+    Thread.new do
+      next unless File.realpath(File.join(installed_in, "current")) == File.realpath(File.expand_path("..", __dir__))
+
+      instance = Brain::Launcher::Instance.new(env: ENV.to_h.merge("BRAIN_APP_DIR" => installed_in))
+      Brain::Launcher::StartLink.new(instance, runner: Brain::Launcher::Runner.new).register
+    rescue StandardError => error
+      warn "brain: the window's address was not registered (#{error.class}: #{error.message})"
+    end
+  end
+end

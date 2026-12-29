@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../support/fake_launcher_runner"
 
 # The installable app (Q-12, spec/08 §3; P8-03): Rails' manifest and service worker, and the offline page the worker
 # keeps. All three answer without a session, because a browser fetches the manifest with no cookies and the worker
@@ -58,6 +59,45 @@ class InstallableAppTest < ActionDispatch::IntegrationTest
     assert_select "nav", count: 0
     assert_select "aside", count: 0
     assert_no_match(/Forno|Marina|TASK-|GOAL-/, response.body)
+  end
+
+  # B-19: whoever uses the window alone starts Brain from it (P8-03b).
+  test "offers to start Brain where this computer knows the address, by a link the worker's page can hold" do
+    @health_machine.start_address = "brain-abcdefghijkl"
+    get offline_path
+
+    assert_select "a[href='brain-abcdefghijkl:'][autofocus][target=start]", text: "Ligar o Brain", count: 1
+    assert_select "iframe[name=start][hidden]", count: 1
+    assert_match(/frame-src brain-abcdefghijkl:(;|\z)/, response.headers["Content-Security-Policy"])
+    assert_select "p", /O navegador pode perguntar se deve abrir outro programa/
+    assert_select "p", /abra o Brain pelo ícone que veio com a instalação/
+    assert_select "meta[http-equiv=refresh][content='5']"
+    assert_select "main script, main button, main form", count: 0
+
+    get pwa_service_worker_path(format: :js)
+    assert_includes response.body, %(const CACHE = "brain-offline-#{Brain::Constants::VERSION}-brain-abcdefghijkl"), "the window would keep the page it had"
+  end
+
+  test "offers no press where nothing would answer it: a checkout, the demo, an install the system refused" do
+    get offline_path
+
+    assert_select "main a, iframe", count: 0
+    assert_match(/frame-src 'none'/, response.headers["Content-Security-Policy"])
+    assert_select "p", /Abra o Brain pelo ícone do app/
+  end
+
+  test "looks for the address in this Brain's own data folder, never in the installed one's" do
+    Dir.mktmpdir("brain-window-") do |dir|
+      machine = Health::Machine.new
+      machine.define_singleton_method(:data_dir) { Pathname(dir) }
+      assert_nil machine.start_address
+
+      instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => dir }, home: Pathname(dir))
+      link = Brain::Launcher::StartLink.new(instance, runner: FakeLauncherRunner.new { |argv| argv[1] == "query" ? "#{link.desktop_entry.basename}\n" : true })
+      link.register
+      assert_equal link.address, machine.start_address
+      assert_match(/\Abrain-/, machine.start_address)
+    end
   end
 
   test "shows the same offline page to the owner: it has no shell to show" do

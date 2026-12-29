@@ -27,6 +27,7 @@ module Brain
           health               as verificações de Saúde
           auth login           autoriza este terminal pelo navegador (--name NOME, --no-browser)
           open                 abre o Brain, como o ícone do app
+          start                liga o serviço do Brain e não abre nada (o que a janela instalada chama)
           icon install         instala o ícone do app
           mcp                  ponte MCP por stdio, para agentes que não falam HTTP
           extensions new NOME        cria a pasta de uma extensão nova (--in PASTA, ou --draft)

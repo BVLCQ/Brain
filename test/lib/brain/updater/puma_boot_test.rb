@@ -123,7 +123,65 @@ class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
     assert_equal before, @job.read
   end
 
+  # An update inside Brain runs no step of the installer, so an older install gets the window's address here (P8-03b).
+  test "the installed Brain registers the window's address each time it starts, with its own folders" do
+    link = with_puma(@installation.app_dir.join("current").realpath) { |link| wait_for { link.address } }
+
+    assert_match(/\Abrain-[a-p]{12}\z/, link.address)
+    assert_includes link.program.read, "BRAIN_APP_DIR='#{@installation.app_dir}'" if @installation.app_dir.realpath == @installation.app_dir
+    assert_includes link.program.read, "/current/bin/brain' start"
+  end
+
+  test "a release that is not the one in use, and a demo, register none" do
+    with_puma(@folder) { |link| assert_not link.root.exist? }
+    with_puma(@installation.app_dir.join("current").realpath, "BRAIN_DEMO" => "1") { |link| assert_not link.root.exist? }
+  end
+
+  test "starts, and registers none, where current names a folder that is gone" do
+    release = @installation.app_dir.join("current").realpath
+    @installation.app_dir.join("current").delete
+    @installation.app_dir.join("current").make_symlink(@installation.root.join("gone"))
+
+    with_puma(release) { |link| assert_not link.root.exist? }
+  end
+
   private
+    # The real Puma on a free port with an empty app and the release's own config, on a home and a PATH where the system's
+    # tools are stand-ins. It is up when it says so, a moment after its hooks ran.
+    def with_puma(folder, env = {})
+      equip(folder)
+      bin, home = %w[ tools home ].map { @installation.root.join(it).tap(&:mkpath) }
+      { "lsregister" => "exit 0", "xdg-mime" => %([ "$1" = default ] && echo "$2" >"$HOME/default"; [ "$1" = query ] && cat "$HOME/default"; exit 0),
+        "update-desktop-database" => "exit 0", "powershell.exe" => "exit 0" }.each do |name, body|
+        bin.join(name).tap { it.write("#!/bin/sh\n#{body}\n") }.chmod(0o755)
+      end
+      folder.join("probe.ru").write("run ->(_) { [ 200, {}, [] ] }\n")
+      environment = { "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => @installation.data_dir.to_s, "HOME" => home.to_s, "PORT" => "0", "LANG" => "C.UTF-8",
+        "PATH" => "#{bin}:/usr/bin:/bin", "BUNDLE_GEMFILE" => Rails.root.join("Gemfile").to_s, "BUNDLE_PATH" => ENV["BUNDLE_PATH"], "GEM_HOME" => ENV["GEM_HOME"] }.compact.merge(env)
+      preload = Rails.root.join("lib/brain/launcher").then { |lib| %w[ instance runner start_link ].flat_map { |name| [ "-r", lib.join(name).to_s ] } }
+      out = @installation.root.join("puma.out")
+      pid = Process.spawn(environment, RbConfig.ruby, "-rbundler/setup", *preload, Gem.bin_path("puma", "puma"), "-C", folder.join("config/puma.rb").to_s, folder.join("probe.ru").to_s,
+        unsetenv_others: true, chdir: folder.to_s, in: File::NULL, out: out.to_s, err: [ :child, :out ])
+      wait_for { out.read.include?("Listening on") } or flunk out.read
+      sleep 0.5
+      instance = Brain::Launcher::Instance.new(env: environment, home:)
+      Brain::Launcher::StartLink.new(instance, runner: Brain::Launcher::Runner.new).tap { yield it }
+    ensure
+      if pid
+        Process.kill("TERM", pid)
+        Process.wait(pid)
+      end
+    end
+
+    def wait_for(seconds: 15)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+      until (found = yield)
+        return if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        sleep 0.1
+      end
+      found
+    end
+
     # A release folder that holds the real config/puma.rb and the updater's library, as an unpacked release does.
     def equip(folder)
       FileUtils.mkdir_p(folder.join("config"))

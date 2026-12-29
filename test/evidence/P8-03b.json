@@ -1,0 +1,17 @@
+{
+  "name": "P8-03b",
+  "description": "\"O Brain está parado\" where this computer knows the window's address: \"Ligar o Brain\", with the focus on it, and what to expect after the press.",
+  "seed": "A development server is no installed Brain, so its page has no press until an address is written beside its databases. On a Mac, with nothing told to the system: bin/rails runner 'took = Class.new { def run(*, **) = Brain::Launcher::Runner::Result.new(ok: true, out: \"\", code: 0) }.new; Brain::Launcher::StartLink.new(Brain::Launcher::Instance.new(env: { \"BRAIN_DATA_DIR\" => Rails.root.join(\"storage\").to_s }), runner: took).register'. Delete storage/start-link afterwards.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    { "goto": "/parado" },
+    { "expect_text": "O Brain está parado" },
+    { "expect_text": "Ligar o Brain" },
+    { "wait_for": "a[href^='brain-']:focus" },
+    { "expect_text": "O navegador pode perguntar se deve abrir outro programa" },
+    { "expect_text": "Se em um minuto nada mudar, abra o Brain pelo ícone que veio com a instalação" },
+    { "screenshot": "p8-03b-parado" }
+  ]
+}

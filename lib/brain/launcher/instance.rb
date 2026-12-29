@@ -133,7 +133,8 @@ module Brain
       end
 
       def launchd_plist(name = label) = home.join("Library/LaunchAgents/#{name}.plist")
-      def systemd_unit(name = label) = Pathname(present(env["XDG_CONFIG_HOME"]) || home.join(".config")).join("systemd/user/#{name}.service")
+      def systemd_unit(name = label) = config_home.join("systemd/user/#{name}.service")
+      def config_home = Pathname(present(env["XDG_CONFIG_HOME"]) || home.join(".config"))
 
       def log_file = data_dir.join("log/brain.log")
 

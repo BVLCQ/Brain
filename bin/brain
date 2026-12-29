@@ -5,7 +5,7 @@
 # library only: it never loads Rails or Bundler, so it starts fast and needs nothing installed beside Ruby.
 #
 # Every command comes from the catalog Brain serves (`GET /commands.json`); the CLI adds only its own subcommands
-# (commands, health, auth login, open, icon install, mcp, skill install, extensions). Output is the JSON envelope by default, `--md` for a person
+# (commands, health, auth login, open, start, icon install, mcp, skill install, extensions). Output is the JSON envelope by default, `--md` for a person
 # and `--quiet` for `data` alone, and the exit code follows `error.code` (Brain::Cli::Failure::EXIT_CODES). The token is
 # read from the config, BRAIN_TOKEN or a file only its owner reads, never from the command line, and never printed.
 #
@@ -24,6 +24,7 @@ require_relative "../lib/brain/launcher/handoff"
 require_relative "../lib/brain/launcher/mac_browsers"
 require_relative "../lib/brain/launcher/opener"
 require_relative "../lib/brain/launcher/icon"
+require_relative "../lib/brain/launcher/start_link"
 require_relative "../lib/brain/auth_login"
 require_relative "../lib/brain/cli/failure"
 require_relative "../lib/brain/cli/terminal"
@@ -44,7 +45,7 @@ module BrainCli
   MCP_BRIDGE = File.expand_path("../lib/brain/mcp_bridge.rb", __dir__)
 
   # Subcommands of the CLI's own, which no catalog lists. `probe` is the Phase 0 spike's name for `probes`.
-  BUILT_IN = %w[ commands health auth open icon mcp skill extensions ].freeze
+  BUILT_IN = %w[ commands health auth open start icon mcp skill extensions ].freeze
   ALIASES = { "probe" => "probes" }.freeze
 
   EXTENSION_NAME = /\A[a-z][a-z0-9_]{1,39}\z/
@@ -203,6 +204,7 @@ module BrainCli
       when "health" then words == [ "health" ] ? run_call(args, [ "health", "checks", *rest.drop(1) ]) : run_call(args, rest)
       when "auth" then words == [ "auth", "login" ] ? run_auth_login(args, rest.drop(2)) : usage
       when "open" then words == [ "open" ] ? run_open(rest.drop(1)) : usage
+      when "start" then words == [ "start" ] && rest.size == 1 ? run_start : usage
       when "icon" then words == [ "icon", "install" ] && rest.size == 2 ? run_icon_install : usage
       when "mcp" then words == [ "mcp" ] && rest.size == 1 ? run_mcp(args) : usage
       when "extensions" then run_extensions(args, rest.drop(1))
@@ -334,7 +336,30 @@ module BrainCli
     runner = Brain::Launcher::Runner.new
     service = Brain::Launcher::Service.new(instance, runner:, up: -> { up?(instance.base_url) })
     Brain::Launcher::Opener.new(instance, runner:, service:, update_check: options.fetch(:update_check, true), focus: options.fetch(:focus, true),
-      up_timeout: seconds("BRAIN_OPEN_UP_TIMEOUT", 120), code_wait: seconds("BRAIN_OPEN_CODE_WAIT", 120)).call
+      up_timeout: seconds("BRAIN_OPEN_UP_TIMEOUT", 120), code_wait: seconds("BRAIN_OPEN_CODE_WAIT", 120)).call.tap { register_with_windows(instance, runner) }
+  end
+
+  # What the installed window's address runs (spec/08 §3, Brain::Launcher::StartLink): this Brain's service, and nothing
+  # else. It says nothing on a screen, since any site may call the address; the icon is what explains.
+  def run_start
+    instance = Brain::Launcher::Instance.new
+    runner = Brain::Launcher::Runner.new
+    link = Brain::Launcher::StartLink.new(instance, runner:)
+    service = Brain::Launcher::Service.new(instance, runner:, up: -> { up?(instance.base_url) })
+    return 0 if service.start_once(timeout: seconds("BRAIN_OPEN_UP_TIMEOUT", 120)) { link.address }
+
+    warn "#{Time.now.strftime("%Y-%m-%dT%H:%M:%S%z")} a janela pediu o Brain e ele não foi ligado: " +
+      (service.updating? ? "uma atualização ou uma restauração está em curso." : "o serviço não ligou, ou o endereço da janela já não vale.")
+    1
+  end
+
+  # Under WSL2 the service may not reach Windows, so a Brain updated there may still have no address (StartLink): the icon,
+  # which Windows itself runs, gives it one.
+  def register_with_windows(instance, runner)
+    link = Brain::Launcher::StartLink.new(instance, runner:) if instance.wsl? && instance.service_env_path.file?
+    link.register if link && !link.address
+  rescue Brain::Launcher::StartLink::Error, SystemCallError
+    nil
   end
 
   # `brain auth login` (spec/03 §3, P4-01): a token for this terminal, by the owner's click on Autorizar. The address
@@ -383,10 +408,23 @@ module BrainCli
     else
       warn "aviso: já existe um #{File.basename(outcome.path.to_s.tr("\\", "/"))} que não é do Brain 3; deixei-o como está, e o Brain 3 abre pelo comando #{Brain::Launcher::Instance::COMMAND} open."
     end
+    register_start_link
     0
   rescue Brain::Launcher::Icon::Error, SystemCallError => e
     warn Terminal.clean(e.message)
     1
+  end
+
+  # The same step's second half: the window's own way to start Brain. Without it Brain works, and its icon starts it.
+  def register_start_link
+    link = Brain::Launcher::StartLink.new(Brain::Launcher::Instance.new, runner: Brain::Launcher::Runner.new)
+    if link.register
+      puts "endereço da janela: #{link.address}"
+    else
+      puts "endereço da janela: o sistema não o aceitou; com o Brain parado, quem o liga é o ícone"
+    end
+  rescue Brain::Launcher::StartLink::Error, SystemCallError => e
+    puts "endereço da janela: não registrado (#{Terminal.clean(e.message)}); com o Brain parado, quem o liga é o ícone"
   end
 
   # `brain skill install --agent <agent> [--force]` (F-07): the agent skill, from the files the MCP prompts are served

@@ -55,9 +55,31 @@ module Brain
       end
 
       # true once /up answers, starting the service first when it does not; false when it never answers in `timeout`, and
-      # while an update or a restore runs: a Brain started then would open the databases it is switching (spec/08 §5).
+      # while an update or a restore runs: a Brain started then would open the databases it is switching (spec/08 §5). One that
+      # is starting already, by the window's address or another click, is waited for and not started twice.
       def ensure_running(timeout:)
-        up? || (!updating? && start && wait_up(timeout))
+        up? || (!updating? && alone { |mine| (!mine || start) && wait_up(timeout) })
+      end
+
+      # What the window's address does (StartLink): starts Brain and returns, once /up answers where nothing but this process
+      # keeps a second start from being a second Brain. The block says, with the lock held, whether the address still stands:
+      # Desinstalar takes it back first. true when Brain runs or is starting.
+      def start_once(timeout:)
+        up? || alone { |mine| !mine || (!updating? && yield && start && (!@detached || wait_up(timeout))) }
+      end
+
+      # One start at a time, and none while Desinstalar or script/install works (its hold_starts takes this lock too): yields
+      # whether the lock is ours, waiting for it `wait` seconds at most. It goes with the process that holds it; where the disk
+      # refuses the file or has no locks, nothing is held back.
+      def alone(wait: 0)
+        lock = start_lock
+        deadline = @clock.call + wait
+        until (mine = lock.nil? || take(lock)) || @clock.call >= deadline
+          @sleeper.call(0.2)
+        end
+        yield mine ? true : false
+      ensure
+        lock&.close
       end
 
       # Stops the service as script/install's stop_brain does: through the service manager, then a Brain that runs without
@@ -248,8 +270,24 @@ module Brain
           end
         end
 
+        def take(lock)
+          lock.flock(File::LOCK_EX | File::LOCK_NB)
+        rescue SystemCallError
+          true
+        end
+
+        def start_lock
+          return unless @instance.data_dir.directory?
+
+          @instance.data_dir.join("tmp").mkpath
+          File.open(@instance.data_dir.join("tmp/start.lock"), File::RDWR | File::CREAT, 0o600)
+        rescue SystemCallError
+          nil
+        end
+
         # As script/install's start_detached: `env -i` in effect, the recorded environment and HOME only.
         def start_detached
+          @detached = true
           if (environment = self.environment) && @instance.current_dir.join("bin/rails").file?
             @runner.spawn_detached(RbConfig.ruby, "bin/rails", "server", env: environment.merge("HOME" => @instance.home.to_s),
               unsetenv_others: true, chdir: @instance.current_dir, log: @instance.log_file)

@@ -1,6 +1,7 @@
 require "test_helper"
 require "open3"
 require "socket"
+require_relative "../support/fake_launcher_runner"
 
 # `bin/brain open` run for real, as the icon runs it, against a fake machine: a temporary HOME, a PATH of stubs only (no
 # real browser, service manager or osascript is reachable), and a Brain stand-in on an ephemeral loopback port, recorded
@@ -63,6 +64,40 @@ class BrainOpenTest < ActiveSupport::TestCase
     assert_operator elapsed, :<, 12, "brain open waited for the update check, which takes 20 s"
   end
 
+  # What the installed window's address runs (B-19, P8-03b): Brain, and no browser and no code.
+  test "brain start starts a stopped Brain, opens nothing and mints no code, and is quiet when it runs" do
+    @server.close
+    port = @data.join("port").read.strip
+    current = @app.join("current").tap { it.join("bin").mkpath }
+    current.join("bin/rails").write(<<~RUBY)
+      require "socket"
+      File.open("#{@state}/started", "a") { it.puts Process.pid }
+      server = TCPServer.new("127.0.0.1", Integer(ENV.fetch("PORT")))
+      loop { client = server.accept; client.gets; client.write("HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"); client.close }
+    RUBY
+    @data.join("service.env").tap { it.write("PATH=/usr/bin:/bin\nPORT=#{port}\n") }.chmod(0o600)
+    @data.join("log").mkpath
+
+    _out, err, status = brain_start
+    assert_equal 1, status.exitstatus, "with no address registered there is nobody to start it for"
+    assert_match(/a janela pediu o Brain e ele não foi ligado/, err)
+    assert_not @state.join("started").exist?
+
+    register_address
+    3.times do
+      out, err, status = brain_start
+      assert status.success?, err
+      assert_equal [ "", "" ], [ out, err ]
+    end
+
+    assert_equal 1, @state.join("started").readlines.size, "one Brain, however often it is asked"
+    assert_not @data.join("launch-code").exist?
+    assert_empty @state.glob("{osascript,xdg-open,wslview}.argv")
+    assert_equal 1, brain_start("brain-abc:").last.exitstatus, "it takes no argument"
+  ensure
+    @state.join("started").then { |file| file.exist? && file.readlines.each { |pid| Process.kill("KILL", Integer(pid)) } }
+  end
+
   test "talks to the Brain on the port the installer recorded when no address is given" do
     _stdout, _stderr, _status = Open3.capture3({ "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_TOKEN" => "um-token" },
       RbConfig.ruby, CLI, "probe", "list", unsetenv_others: true, chdir: @root.to_s)
@@ -70,12 +105,68 @@ class BrainOpenTest < ActiveSupport::TestCase
     assert_includes Array.new(@requests.size) { @requests.pop }, "GET /commands.json"
   end
 
+  test "icon install registers the window's address, says so, and is no failure where the system takes none" do
+    @app.join("current/public").mkpath
+    stub "lsregister", %(printf '%s\\n' "$*" >>"$FAKE_STATE/lsregister.argv"; [ ! -e "$FAKE_STATE/refuses" ])
+    stub "xdg-mime", %([ ! -e "$FAKE_STATE/refuses" ] || exit 1; [ "$1" = default ] && printf '%s\\n' "$2" >"$FAKE_STATE/default"; [ "$1" = query ] && cat "$FAKE_STATE/default"; exit 0)
+    stub "update-desktop-database", "exit 0"
+
+    out, err, status = icon_install
+    assert status.success?, err
+    assert_match(/^endereço da janela: brain-[a-p]{12}$/, out)
+    assert_includes out, address_file.readlines(chomp: true).first
+
+    FileUtils.rm_rf(@data.join("start-link"))
+    @state.join("refuses").write("")
+    out, err, status = icon_install
+    assert status.success?, err
+    assert_match(/^endereço da janela: o sistema não o aceitou/, out)
+    assert_not address_file.exist?
+  end
+
+  test "under WSL2 the icon gives Windows the window's address when it has none, and asks nothing of it again" do
+    @data.join("service.env").tap { it.write("PORT=1\n") }.chmod(0o600)
+
+    2.times { in_wsl("open", "--no-update-check") }
+
+    assert_equal [ address_file.readlines(chomp: true).first ], @state.join("key").readlines(chomp: true)
+  end
+
   private
+    def icon_install
+      env = { "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s, "FAKE_STATE" => @state.to_s, "LANG" => "en_US.UTF-8" }
+      Open3.capture3(env, RbConfig.ruby, CLI, "icon", "install", unsetenv_others: true, chdir: @root.to_s)
+    end
+
     def brain_open(env = {}, update_check: false)
       env = { "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s,
               "FAKE_STATE" => @state.to_s, "DISPLAY" => ":0", "LANG" => "en_US.UTF-8" }.merge(env)
       args = update_check ? [ "open" ] : [ "open", "--no-update-check" ]
       Open3.capture3(env, RbConfig.ruby, CLI, *args, unsetenv_others: true, chdir: @root.to_s)
+    end
+
+    # As under WSL2, whatever computer this is: Windows takes what PowerShell is given, and says nothing.
+    def in_wsl(*args)
+      stub "powershell.exe", %(cat >/dev/null; [ -z "$BRAIN3_ADDRESS" ] || printf '%s\\n' "$BRAIN3_ADDRESS" >>"$FAKE_STATE/key")
+      stub "wslpath", %(for path; do :; done; printf '%s\\n' "$path")
+      env = { "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s, "FAKE_STATE" => @state.to_s,
+              "WSL_DISTRO_NAME" => "Ubuntu", "LANG" => "en_US.UTF-8", "BRAIN_OPEN_CODE_WAIT" => "1" }
+      Open3.capture3(env, RbConfig.ruby, "-e", 'RbConfig::CONFIG["host_os"] = "linux-gnu"; load ARGV.shift; exit BrainCli.run(ARGV)', CLI, *args,
+        unsetenv_others: true, chdir: @root.to_s)
+    end
+
+    def address_file = @data.join("start-link/address")
+
+    def brain_start(*args)
+      env = { "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s, "FAKE_STATE" => @state.to_s,
+              "DISPLAY" => ":0", "LANG" => "en_US.UTF-8", "BRAIN_OPEN_UP_TIMEOUT" => "20" }
+      Open3.capture3(env, RbConfig.ruby, CLI, "start", *args, unsetenv_others: true, chdir: @root.to_s)
+    end
+
+    def register_address
+      instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s }, home: @home)
+      link = Brain::Launcher::StartLink.new(instance, runner: FakeLauncherRunner.new { |argv| argv[1] == "query" ? "#{link.desktop_entry.basename}\n" : true })
+      assert link.register
     end
 
     # A Brain that answers /up and nothing else.

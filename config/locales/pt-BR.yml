@@ -45,6 +45,10 @@ pt-BR:
     show:
       title: "O Brain está parado"
       body: "Abra o Brain pelo ícone do app para ligá-lo de novo. Esta página volta sozinha quando ele responder."
+      start_here: "Ligue-o por aqui. Quando ele responder, esta janela volta sozinha para onde você estava."
+      start: "Ligar o Brain"
+      expect: "O navegador pode perguntar se deve abrir outro programa: aceite, é ele que liga o Brain. Depois, espere alguns segundos."
+      otherwise: "Se em um minuto nada mudar, abra o Brain pelo ícone que veio com a instalação: ele liga o Brain e diz o que houve. Durante uma atualização ou uma restauração, é só esperar: o Brain volta sozinho no fim."
   sessions:
     arriving:
       title: "Abrindo o Brain"

@@ -40,6 +40,68 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
     assert_equal [ "disable", "daemon-reload", "stop" ], @runner.commands("systemctl").map { it.argv[2] }
   end
 
+  # The window's address starts Brain (StartLink): a press while the removal runs must find nothing to start.
+  test "takes the window's address back before the service goes, and lets no start in until it is done" do
+    link = Brain::Launcher::StartLink.new(instance, runner: FakeLauncherRunner.new { |argv| argv[1] == "query" ? "#{link.desktop_entry.basename}\n" : true })
+    link.register
+    assert link.address
+    test = self
+    unit = @unit
+    home = @home
+    seen = []
+    runner = FakeLauncherRunner.new do |argv|
+      if argv[0] == "systemctl"
+        pressed = FakeLauncherRunner.new { true }
+        other = Brain::Launcher::Instance.new(env: {}, home:, host_os: "linux-gnu", kernel_release: "6.8")
+        Brain::Launcher::Service.new(other, runner: pressed, up: -> { false }).alone { |mine| seen << [ argv[2], link.address, mine ] }
+        test.assert_empty pressed.calls
+      end
+      true
+    end
+
+    uninstaller(runner).call(items: %w[ service ])
+
+    assert_equal [ [ "disable", nil, false ], [ "daemon-reload", nil, false ], [ "stop", nil, false ] ], seen
+    assert_not unit.exist?
+    assert_not link.root.exist?
+    assert_not link.desktop_entry.exist?
+  end
+
+  test "waits a few seconds for a start that is on its way" do
+    lock = File.open(@data.join("tmp").tap(&:mkpath).join("start.lock"), File::RDWR | File::CREAT)
+    lock.flock(File::LOCK_EX)
+    held = true
+    ending = Thread.new { sleep 0.5; held = false; lock.close }
+    seen = []
+
+    uninstaller(FakeLauncherRunner.new { seen << held }).call(items: %w[ service ])
+
+    ending.join
+    assert_not_empty seen
+    assert_not_includes seen, true, "it began to remove while Brain was starting"
+  end
+
+  test "removes the service where the folder of the window's entry takes no change" do
+    link = Brain::Launcher::StartLink.new(instance, runner: FakeLauncherRunner.new { |argv| argv[1] == "query" ? "#{link.desktop_entry.basename}\n" : true })
+    link.register
+    link.desktop_entry.dirname.chmod(0o500)
+
+    assert_equal %w[ service ], uninstaller.call(items: %w[ service ])
+    assert_not @unit.exist?
+    assert_not link.root.exist?, "what the entry runs is gone, so what is left of it starts nothing"
+  ensure
+    link&.desktop_entry&.dirname&.chmod(0o700)
+  end
+
+  test "leaves the window's address while the service stays" do
+    link = Brain::Launcher::StartLink.new(instance, runner: FakeLauncherRunner.new { |argv| argv[1] == "query" ? "#{link.desktop_entry.basename}\n" : true })
+    link.register
+
+    uninstaller.call(items: %w[ icon ])
+
+    assert link.address
+  end
+
   test "leaves a brain command and an icon that are not Brain 3's" do
     @bin.join("brain").write("#!/bin/sh\nexec ~/Brain2/brain \"$@\"\n")
     @desktop.write("[Desktop Entry]\nName=Brain\n")

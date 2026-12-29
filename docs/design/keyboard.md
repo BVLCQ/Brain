@@ -300,6 +300,9 @@ control (P-01), over this table and over `E-forms-map`. A page may not reuse a g
 - **Mobile is mouse and touch only** (E-21). `navigable_list` and `keycaps` do not load on mobile (Fizzy's
   `shouldLoad` pattern). Controls stay, keys go.
 
+- **A page with no script** ("O Brain está parado", which the service worker keeps) has no hotkeys and declares none. Its one control takes
+  the focus when the page loads, so **Enter** presses it.
+
 ## 5. Tests (M-02)
 
 1. **Every key has a visible control.** On every page of the demo, at the desktop viewport, every element with

@@ -71,7 +71,7 @@ module RoutePages
     "sources/readings#show" => "what the agent reads and from when, as a command (spec/07 §7, `sources.list`): JSON for agents, which answers an HTML request 406; the owner reads Fontes on Configurações",
     "reviews/queues#show" => "the queue as the agent reads it, with the answered questions step 0 applies (spec/07 §4, `review.queue`): JSON for agents, which answers an HTML request 406; the owner reads Revisão",
     "people/resolutions#show" => "who a name is, as a command (spec/03 §5, `people.resolve`): JSON for agents, which answers an HTML request 406; the owner reads Pessoas",
-    "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",
+    "offline#show" => "the service worker's page while the service is down: no session, no shell, no hotkeys (its one link takes the focus); installable_app_test covers it",
     "configurations/extensions/installations#new" => "the dialog that installs an extension of the catalog (P7-06), open over Loja, which takes the keys while it is open; extension_store_test checks it with axe in both themes",
     "configurations/extension_offers#show" => "the dialog that installs what came from a folder or a Git address (P7-06b), open over Extensões, which takes the keys while it is open; extension_offers_test checks it with axe in both themes",
     "configurations/extension_drafts/publications#new" => "what publishing is and the request to copy (P7-06d), open over Criar com seu agente at a draft, which takes the keys while it is open; extension_drafts_test checks it with axe in both themes",

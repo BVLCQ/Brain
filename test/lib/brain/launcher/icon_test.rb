@@ -140,7 +140,8 @@ class Brain::Launcher::IconTest < ActiveSupport::TestCase
     assert_equal %w[ powershell.exe -NoProfile -NonInteractive -Command - ], shortcut.argv
     assert_equal({ "BRAIN3_LNK" => "C:\\Users\\demo\\Desktop\\Brain 3.lnk", "BRAIN3_ICON" => "C:\\Users\\demo\\AppData\\Local\\Brain 3\\brain3.ico",
       "BRAIN3_MARK" => "Abre o Brain 3", "BRAIN3_ARGS" => "-d Ubuntu -e #{@home}/.local/bin/brain3 open",
-      "WSLENV" => "WT_SESSION:BRAIN3_LNK:BRAIN3_ICON:BRAIN3_MARK:BRAIN3_ARGS" }, shortcut.env)
+      "WSLENV" => "WT_SESSION:BRAIN3_LNK:BRAIN3_ICON:BRAIN3_MARK:BRAIN3_ARGS",
+      "PATH" => Brain::Launcher::DesktopTools::WINDOWS_TOOLS }, shortcut.env)
     assert_includes shortcut.stdin, "Join-Path $env:SystemRoot 'System32\\wsl.exe'"
     assert_includes shortcut.stdin, "$link.WindowStyle = 7"
     assert_not_includes shortcut.stdin, "Ubuntu", "a value reached the script instead of the environment"

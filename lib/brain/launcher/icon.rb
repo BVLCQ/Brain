@@ -2,8 +2,7 @@
 
 require "fileutils"
 require "pathname"
-require "securerandom"
-require_relative "../constants"
+require_relative "desktop_tools"
 
 module Brain
   module Launcher
@@ -17,7 +16,9 @@ module Brain
     # Named Brain 3 until the switch (B-10), so it never takes the place of Brain 2's own `Brain.app`. Each carries a mark
     # of its own, and an icon of the same name without the mark is left alone and reported, as Brain 2's launcher did.
     class Icon
-      Error = Class.new(StandardError)
+      include DesktopTools
+
+      Error = DesktopTools::Error
 
       BUNDLE_ID = "app.brain3.launcher"
       DESKTOP_MARK = "X-Brain3-Launcher=true"
@@ -69,22 +70,9 @@ module Brain
           if target.exist? && !ours_on_macos?(target)
             Outcome.new(path: target, installed: false)
           else
-            draft = target.dirname.join(".#{target.basename}.#{SecureRandom.hex(4)}")
-            contents = draft.join("Contents")
-            contents.join("MacOS").mkpath
-            contents.join("Resources").mkpath
-            contents.join("Info.plist").write(info_plist)
-            contents.join("MacOS", Instance::COMMAND).write(mac_launcher)
-            contents.join("MacOS", Instance::COMMAND).chmod(0o755)
-            contents.join("Resources/brain3.icns").binwrite(self.class.icns(ICON_PNG.binread))
-            FileUtils.rm_rf(target)
-            File.rename(draft, target)
-            # Finder reads the icon again when the bundle's date changes.
-            FileUtils.touch(target)
+            write_bundle(target, plist: info_plist, executable: Instance::COMMAND, script: mac_launcher, icns: self.class.icns(ICON_PNG.binread))
             Outcome.new(path: target, installed: true)
           end
-        ensure
-          FileUtils.rm_rf(draft) if draft&.exist?
         end
 
         def ours_on_macos?(target)
@@ -93,24 +81,7 @@ module Brain
         end
 
         def info_plist
-          entries = {
-            "CFBundleName" => Instance::NAME, "CFBundleDisplayName" => Instance::NAME, "CFBundleIdentifier" => BUNDLE_ID,
-            "CFBundleExecutable" => Instance::COMMAND, "CFBundleIconFile" => "brain3", "CFBundlePackageType" => "APPL",
-            "CFBundleShortVersionString" => Constants::VERSION, "CFBundleVersion" => Constants::VERSION,
-            "LSMinimumSystemVersion" => "14.0", "LSApplicationCategoryType" => "public.app-category.productivity"
-          }
-
-          <<~PLIST
-            <?xml version="1.0" encoding="UTF-8"?>
-            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-            <plist version="1.0">
-            <dict>
-            #{entries.map { |key, value| "  <key>#{key}</key>\n  <string>#{xml(value)}</string>" }.join("\n")}
-              <key>NSHighResolutionCapable</key>
-              <true/>
-            </dict>
-            </plist>
-          PLIST
+          bundle_plist({ "CFBundleIdentifier" => BUNDLE_ID, "CFBundleExecutable" => Instance::COMMAND, "LSApplicationCategoryType" => "public.app-category.productivity" })
         end
 
         # What the click runs. A failure says so in a dialog, with the log, as Brain 2's icon did, and with the last line
@@ -146,11 +117,7 @@ module Brain
           if target.exist? && !target.read.include?(DESKTOP_MARK)
             Outcome.new(path: target, installed: false)
           else
-            target.dirname.mkpath
-            draft = target.sub_ext(".#{SecureRandom.hex(4)}.partial")
-            draft.write(desktop_file)
-            draft.chmod(0o644)
-            File.rename(draft, target)
+            write_desktop_entry(target, desktop_file)
             Outcome.new(path: target, installed: true)
           end
         end
@@ -173,7 +140,7 @@ module Brain
 
         # --- Windows through WSL2 --------------------------------------------------------------------------------------
 
-        # PowerShell makes the shortcut; every value reaches it through the environment (WSLENV), none inside the script.
+        # PowerShell makes the shortcut.
         SHORTCUT_SCRIPT = <<~PS1
           $ErrorActionPreference = 'Stop'
           $shell = New-Object -ComObject WScript.Shell
@@ -211,45 +178,11 @@ module Brain
           Outcome.new(path: shortcut, installed: result.ok?)
         end
 
-        def distribution
-          @instance.env["WSL_DISTRO_NAME"].to_s.then { it.empty? ? raise(Error, "não sei o nome desta distribuição do WSL") : it }
-        end
-
-        def powershell(script, env: {})
-          shared = [ @instance.env["WSLENV"], *env.keys ].compact.reject(&:empty?).join(":")
-          @runner.run("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "-", stdin: script,
-            env: env.merge("WSLENV" => shared), timeout: 60)
-        end
-
         def wslpath(*args)
           result = @runner.run("wslpath", *args)
           raise Error, "o wslpath não converteu #{args.last}" unless result.ok?
 
           result.out.strip
-        end
-
-        # --- quoting ---------------------------------------------------------------------------------------------------
-
-        def xml(value) = value.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub('"', "&quot;")
-
-        def sh(value) = "'#{value.to_s.gsub("'") { %q('\\'') }}'"
-
-        # The Desktop Entry spec: a string value escapes the backslash, and a quoted Exec argument escapes ", `, $ and \.
-        def desktop_string(value)
-          raise Error, "um caminho com quebra de linha não cabe num .desktop" if value.to_s.match?(/[\r\n]/)
-
-          value.to_s.gsub("\\") { "\\\\" }
-        end
-
-        def desktop_quote(value)
-          quoted = value.to_s.gsub(/[\\"`$]/) { "\\#{it}" }.gsub("%", "%%")
-          %("#{desktop_string(quoted)}")
-        end
-
-        def windows_quote(value)
-          raise Error, "um caminho com aspas não cabe no atalho do Windows" if value.to_s.include?('"')
-
-          value.to_s.match?(/\s/) ? %("#{value}") : value.to_s
         end
     end
   end

@@ -3,7 +3,7 @@
 # a test sets the one it breaks.
 class FakeHealthMachine
   attr_accessor :data_dir, :data_folder, :data_dir_usual, :installed, :mode, :writable, :free_bytes, :zone_source, :zone_name, :service,
-    :service_enables, :log_file, :install_status_file, :login_start, :system_name, :quick_checks, :search_damaged, :search_standing
+    :service_enables, :log_file, :install_status_file, :login_start, :system_name, :quick_checks, :search_damaged, :search_standing, :start_address
   attr_reader :reindexed, :enabled, :copies, :order
 
   def initialize(data_dir: Pathname(Dir.mktmpdir("brain-health-")))

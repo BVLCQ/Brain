@@ -246,6 +246,76 @@ class InstallerTest < ActiveSupport::TestCase
     end
   end
 
+  # P8-03b: a press in the installed window, or a click on the icon, in the middle of a reinstall brought the old Brain back on
+  # its port, or over db:prepare. Each press here is the launcher's own, with a service manager that takes any start.
+  test "lets neither the icon nor the window start Brain from the stop to the answer, and both once it is done" do
+    assert install(:linux).ok?
+    assert_equal({ window: true, icon: true }, press)
+
+    result = install(:linux, "FAKE_PRESS" => press_script)
+
+    assert result.ok?, result.output
+    assert_equal [ "brain:install:storage window=false icon=false", "db:prepare window=false icon=false", "icon window=false icon=false" ],
+      @state.join("pressed").readlines(chomp: true).drop(1)
+    assert_equal({ window: true, icon: true }, press)
+  end
+
+  test "leaves both ways to start Brain after an install that failed, and after one that was killed" do
+    data = @home.join(".local/share/brain")
+    assert install(:linux).ok?
+    assert_not install(:linux, "FAKE_DB_FAIL" => "1").ok?
+    assert_equal({ window: true, icon: true }, press)
+
+    data.join("production.sqlite3").write("rows")
+    data.join("production_cache.sqlite3-wal").write("rows")
+    pid = Process.spawn(install_env(:linux, "FAKE_DB_MOVE_HANG" => "1"), "sh", SCRIPT, unsetenv_others: true, chdir: @root.to_s,
+      pgroup: true, in: File::NULL, out: File::NULL, err: File::NULL)
+    waited = 0
+    until @state.join("hanging").exist?
+      sleep 0.05
+      flunk "the fake move task never reached its pause" if (waited += 0.05) > 120
+    end
+    assert_equal({ window: false, icon: false }, press)
+    Process.kill("KILL", -pid)
+    Process.wait(pid)
+    pid = nil
+
+    assert_equal({ window: true, icon: true }, press)
+  ensure
+    Process.kill("KILL", -pid) if pid && (Process.getpgid(pid) rescue nil)
+  end
+
+  test "waits for a start that is on its way before it stops Brain, and changes nothing when that one never ends" do
+    data = @home.join(".local/share/brain")
+    assert install(:linux).ok?
+    @state.join("systemctl.log").delete
+    File.open(data.join("tmp/start.lock"), File::RDWR | File::CREAT) do |lock|
+      lock.flock(File::LOCK_EX)
+      result = install(:linux, "BRAIN_INSTALL_START_WAIT" => "1")
+
+      assert_not result.ok?
+      assert_includes result.stdout, "✗ A instalação parou no passo «Parar o Brain em execução»."
+      assert_includes result.stdout, "o Brain está sendo ligado ou desinstalado agora"
+      assert_not_includes calls("systemctl"), "--user stop #{LABEL}.service"
+
+      ending = Thread.new { sleep 1; lock.flock(File::LOCK_UN) }
+      assert install(:linux).ok?
+      ending.join
+    end
+  end
+
+  # Both outlive it, and would hold the lock for as long as they run.
+  test "keeps the lock to itself: neither the Brain it starts detached nor the browser it opens has any of it" do
+    assert install(:linux_arm, "FAKE_NO_SYSTEMD" => "1", "BRAIN_INSTALL_NO_OPEN" => nil).ok?
+
+    waited = 0
+    sleep 0.05 until calls("rails").any? { it.start_with?("server|") } || (waited += 0.05) > 20
+    assert calls("brain").any? { it.start_with?("open ") }
+    assert_not @state.join("server-lock").exist?
+    assert_not @state.join("open-lock").exist?
+    assert_equal({ window: true, icon: true }, press)
+  end
+
   # Brain 2: the INÍCIO/FIM markers and last-install.txt of test_install_log.py.
   test "logs every step with its start, end, command and exit code, and records the run's status" do
     result = install(:linux)
@@ -1154,6 +1224,35 @@ class InstallerTest < ActiveSupport::TestCase
       dir.join("last-install.txt").readlines(chomp: true).to_h { it.split("=", 2) }
     end
 
+    # A press in the window and a click on the icon, with nothing answering /up: whether each of them started Brain.
+    def press
+      Open3.capture2e({ "HOME" => @home.to_s, "FAKE_STATE" => @state.to_s }, press_script, "now")
+      @state.join("pressed").readlines(chomp: true).last[/window=(\w+) icon=(\w+)/]
+      { window: $1 == "true", icon: $2 == "true" }
+    end
+
+    def press_script
+      @root.join("press").tap do |path|
+        path.write(<<~RUBY)
+          #!#{RbConfig.ruby} --disable-gems
+          %w[ instance runner service ].each { require "#{Rails.root.join("lib/brain/launcher")}/\#{it}" }
+          instance = Brain::Launcher::Instance.new(env: {}, home: ENV.fetch("HOME"), host_os: "linux-gnu", kernel_release: "6.8.0")
+          started = lambda do |&press|
+            starts = []
+            runner = Object.new
+            runner.define_singleton_method(:run) { |*argv, **| starts << argv if argv.include?("start"); Brain::Launcher::Runner::Result.new(ok: true, out: "", code: 0) }
+            runner.define_singleton_method(:spawn_detached) { |*argv, **| starts << argv; true }
+            press.call(Brain::Launcher::Service.new(instance, runner:, up: -> { false }, clock: (0..).each.method(:next), sleeper: ->(_) { }))
+            starts.any?
+          end
+          window = started.call { it.start_once(timeout: 0) { "brain-abcdefghijkl" } }
+          icon = started.call { it.ensure_running(timeout: 0) }
+          File.write(File.join(ENV.fetch("FAKE_STATE"), "pressed"), "\#{ARGV[0]} window=\#{window} icon=\#{icon}\n", mode: "a")
+        RUBY
+        path.chmod(0o755)
+      end.to_s
+    end
+
     def tool(name)
       ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map { File.join(it, name) }.find { File.executable?(it) }
     end
@@ -1208,7 +1307,8 @@ class InstallerTest < ActiveSupport::TestCase
           where) echo "$FAKE_RUBY" ;;
         esac
       SH
-      stub @ruby.join("bin/ruby"), 'exec /bin/sh "$@"'
+      # The release's programs are shell here; a line of Ruby the installer writes itself is Ruby.
+      stub @ruby.join("bin/ruby"), %([ "$1" = --disable-gems ] && exec '#{RbConfig.ruby}' "$@"; exec /bin/sh "$@")
       # Each service by its name: a service of the default name keeps the plain file names, any other adds its own.
       stub @bin.join("launchctl"), <<~'SH'
         printf '%s\n' "$*" >>"$FAKE_STATE/launchctl.log"
@@ -1271,6 +1371,7 @@ class InstallerTest < ActiveSupport::TestCase
         # The detached server starts with `env -i`, so the fake app finds its state by path, not by FAKE_STATE.
         stub dir.join("bin/rails"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
           printf '%s|%s|%s|%s|%s|%s|%s|%s\\n' "$*" "$RAILS_ENV" "$BRAIN_DATA_DIR" "$BOOTSNAP_CACHE_DIR" "$BRAIN_PREVIEW" "$BRAIN_PREVIEW_HOSTS" "$LEAK_PROBE" "$BRAIN_DEMO" >>"$FAKE_STATE/rails.log"
+          case "$1" in brain:install:storage | db:prepare) [ -z "$FAKE_PRESS" ] || "$FAKE_PRESS" "$1" ;; esac
           case "$1" in
             brain:install:credentials)
               if [ -f "$BRAIN_DATA_DIR/master.key" ]; then echo kept; exit 0; fi
@@ -1312,12 +1413,16 @@ class InstallerTest < ActiveSupport::TestCase
                 exit 1
               fi
               [ -e "$BRAIN_DATA_DIR/storage/production.sqlite3" ] || : >"$BRAIN_DATA_DIR/storage/production.sqlite3" ;;
-            server) [ -f "$FAKE_STATE/never-up" ] || printf '%s' "$PORT" >"$FAKE_STATE/up" ;;
+            server)
+              if (: >&9) 2>/dev/null; then touch "$FAKE_STATE/server-lock"; fi
+              [ -f "$FAKE_STATE/never-up" ] || printf '%s' "$PORT" >"$FAKE_STATE/up" ;;
           esac
         SH
         # The release's CLI, run by the brain3 command with the service's Ruby: it records what the installer asked of it.
         stub dir.join("bin/brain"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
           printf '%s|%s|%s\\n' "$*" "$BRAIN_DATA_DIR" "$BRAIN_APP_DIR" >>"$FAKE_STATE/brain.log"
+          [ "$1" = icon ] && [ -n "$FAKE_PRESS" ] && "$FAKE_PRESS" icon
+          if [ "$1" = open ] && (: >&9) 2>/dev/null; then touch "$FAKE_STATE/open-lock"; fi
           [ "$1" = open ] && [ -n "$FAKE_OPEN_FAIL" ] && exit 1
           [ "$1" = icon ] && [ -n "$FAKE_ICON_FAIL" ] && { echo "o Windows recusou o atalho" >&2; exit 1; }
           exit 0

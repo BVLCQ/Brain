@@ -186,7 +186,71 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     end
   end
 
+  # What the window's address presses (B-19): any site may call it, as many times as it likes.
+  test "starts Brain once for the window, and does nothing for one that runs, that is starting, or whose address is gone" do
+    write_service_env("PORT=8790\n")
+    runner = FakeLauncherRunner.new
+
+    assert service(runner, up: true).start_once(timeout: 5) { flunk "it asked about a Brain that runs" }
+    assert_not service(runner, up: false, clock: ticking).start_once(timeout: 5) { nil }
+    assert_empty runner.spawned
+
+    up = [ false, true ]
+    assert service(runner, up: -> { up.shift }).start_once(timeout: 5) { "brain-abc" }
+    assert_empty up, "the lock is all that keeps a second Brain away, so it is held until this one answers"
+    assert_equal 1, runner.spawned.size
+
+    service(runner, up: false).alone do |mine|
+      assert mine
+      assert service(runner, up: false, clock: ticking).start_once(timeout: 5) { "brain-abc" }, "another start is on its way"
+      up = [ false, true ]
+      assert service(runner, up: -> { up.shift }).ensure_running(timeout: 5), "the icon waits for it"
+    end
+    assert_equal 1, runner.spawned.size, "a second Brain was started beside the first"
+  end
+
+  # A home on a network disk may have no locks at all (ENOLCK).
+  test "starts Brain for the icon and the window where the disk has no locks" do
+    write_service_env("PORT=8790\n")
+    without_locks = Module.new { def flock(_) = raise(Errno::ENOLCK) }
+    [ ->(service) { service.ensure_running(timeout: 5) }, ->(service) { service.start_once(timeout: 5) { "brain-abc" } } ].each do |press|
+      runner = FakeLauncherRunner.new
+      up = [ false, true ]
+      service = service(runner, up: -> { up.shift })
+      open_lock = service.method(:start_lock)
+      service.define_singleton_method(:start_lock) { open_lock.call.extend(without_locks) }
+
+      assert press.call(service)
+      assert_equal 1, runner.spawned.size
+    end
+  end
+
+  test "starts nothing for the window while an update or a restore holds Brain closed" do
+    write_service_env("PORT=8790\n")
+    runner = FakeLauncherRunner.new
+    { Brain::Updater::Job => "update", Brain::Updater::Restore::Job => Brain::Updater::Restore::Job::DIRECTORY }.each do |kind, folder|
+      job = kind.new(@data.join(folder))
+      job.start({ "version" => "3.0.1" })
+
+      assert_not service(runner, up: false, clock: ticking).start_once(timeout: 0) { "brain-abc" }, folder
+      assert_empty runner.spawned, folder
+      job.finish(:succeeded)
+    end
+  end
+
+  test "returns as soon as the service manager took the start, which it never doubles" do
+    unit = @home.join(".config/systemd/user/app.brain3.default.service").tap { it.dirname.mkpath }
+    unit.write(LoginService.file(@data, macos: false))
+    runner = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
+
+    assert service(runner, up: false, clock: ticking).start_once(timeout: 5) { "brain-abc" }
+    assert_equal [ "--user", "start", "app.brain3.default.service" ], runner.commands("systemctl").last.argv.drop(1)
+  end
+
   private
+    # A second goes by at each look, so a wait that should not be there ends, and fails.
+    def ticking = (-1..).each.then { |seconds| -> { seconds.next } }
+
     def service(runner, up:, os: "linux-gnu", clock: -> { 0 })
       probe = up.respond_to?(:call) ? up : -> { up }
       instance = Brain::Launcher::Instance.new(env: {}, home: @home, host_os: os, kernel_release: "6.8.0")

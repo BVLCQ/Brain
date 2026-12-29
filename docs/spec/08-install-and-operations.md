@@ -213,9 +213,9 @@ no native shell, and there is nothing to package per platform.
   512 px, also the favicon and the `apple-touch-icon` Safari reads), `display: standalone`, and `/` as its `start_url`, `scope` and `id`. It sets no colours.
 - The service worker caches nothing of the owner's. It keeps only the offline page, "O Brain está parado" (`/parado`),
   and the stylesheets that page links, and shows it only when a page cannot reach the service at all: every answer the
-  service gives, a 401 included, passes through. The page points the way back through the icon and asks for the page
-  again every five seconds, so the window comes back by itself once the icon has started Brain. Each release names a
-  new cache and drops the old one.
+  service gives, a 401 included, passes through. The page says how to start Brain (**The window starts Brain**, below) and asks
+  for the page again every five seconds, so the window comes back by itself once Brain is up. Each release names a
+  new cache and drops the old one, and so does a computer that gains or loses the window's address.
 - The manifest, the service worker and `/parado` answer without a session. A browser fetches the manifest without
   cookies, the worker fetches the offline page the same way, and an installed window with its own cookie store has no
   session yet when it reads them. None of them shows anything of the owner's.
@@ -236,10 +236,43 @@ no native shell, and there is nothing to package per platform.
   and Edge's web apps by their start URL (`CrAppModeShortcutURL` in `~/Applications/Chrome Apps.localized/` and
   `Edge Apps.localized/`), and Safari's by its bundle ID and name, and opens the session link in that app.
 - **One icon is enough (B-19).** The owner's session outlives the browser: 400 days from the last answer that changed it. So the installed
-  window opens signed in by its own icon, and the installer's icon is for who uses a tab, and for a Brain that is stopped.
+  window opens signed in by its own icon, and starts Brain when it is stopped. The installer's icon is for who uses a tab, and the
+  way out when the window's own does not work: it also says why Brain does not open.
 - The installed window must keep the owner signed in. Chrome's and Edge's web apps share the browser profile's cookies.
   Safari gives an installed app its own cookie store, so `brain open` hands that window its own one-time link. Each
   browser's install, and the window's session after it, is checked by hand on a real machine (P8-03's checklist).
+
+**The window starts Brain (B-19, P8-03b).** "O Brain está parado" has one control, **"Ligar o Brain"**: a plain link to an address
+that this computer's system hands to a program of Brain's (`Brain::Launcher::StartLink`; the readings are in
+[ADR-0008](../adr/0008-packaging-and-distribution.md)'s P8-03b Amendment). The page is served with nothing behind it and the worker keeps no script,
+so a link is all it can have. It takes the focus, so Enter presses it.
+
+- **The address** is `brain-` and 12 letters made from the data folder's place (and, under WSL2, the distribution's name): two data
+  folders have two, and each window starts its own Brain.
+- **What the press runs** is `brain start`: this Brain's service, started as the icon starts it (step 1), and nothing else. It opens no
+  tab or window and mints no code. Any site may call the address, so the program reads nothing of what comes with it, and none of it reaches a
+  path, a log line or another command. It does nothing when Brain answers, when another start is on its way (the icon and the window share one
+  lock, `<data>/tmp/start.lock`), and while an update, a restore, an import (§5) or a reinstall holds Brain closed. It shows nothing on the screen: a
+  failure is a line in `<data>/log/launcher.log`, and the page sends him to the icon, which explains.
+- **A reinstall holds that lock too**, from before `script/install` stops Brain until Brain answers (`hold_starts`): a press or a click on the
+  icon in between would bring the old Brain back, on the port the installer is choosing or over `db:prepare`. The window waits on its page, and
+  the icon waits for Brain up to its two minutes. The lock is a descriptor of the installer's own shell, so it goes with the installer, however
+  that ends, and never locks him out: after one that failed or was killed, the icon and the window start Brain as before. A start that is
+  on its way ends before the installer stops Brain; if it does not in 130 seconds, the installer says so and changes nothing. A disk
+  with no locks (some network homes) holds nothing back, for anyone.
+- **Where it is registered**, in the user's own account and with no `sudo`. Everything is in `<data>/start-link/`:
+  - macOS: a small `Brain 3.app` there, told to Launch Services (`lsregister`), with no Dock icon. It is not the icon's app;
+  - Linux: `~/.local/share/applications/<address>.desktop`, hidden from the menus, made the address' default with `xdg-mime`;
+  - Windows (WSL2): `HKCU\Software\Classes\<address>`, which runs `wsl.exe -d <distribution> -e <data>/start-link/start`.
+- **When:** at the installer's step «Instalar o ícone e o comando», a second run included, and each time the installed Brain starts, since an update
+  inside Brain runs no step of the installer. Under WSL2 the service may not reach Windows: then the icon registers it at its next click.
+- **The page offers the press only where it was registered** (`<data>/start-link/address`, written last). In a checkout, in the demo, in the
+  preview and where the system refused, it has the words it had: open Brain by the icon. An installed window learns of the change the next time it
+  opens with Brain up.
+- **After the press** the browser may ask whether to open another program. The words under the control say so, that Brain takes some
+  seconds, that during an update or a restore he only waits, and that the installer's icon is the way out if a minute goes by.
+  The link opens in a frame nobody sees: in the page itself the press would end the five-second refresh, and he would stay on
+  "parado" with Brain up.
 
 ## 4. The setup wizard (B-13)
 
@@ -804,6 +837,10 @@ text: what a picture or the video shows is not searched. The browser has no addr
     that Brain is not certain, and where the versions are, to be deleted by hand.
   - While the service's file cannot be read, nothing is removed at all, and the page asks for a reinstall first, which writes
     that file again: the system could start this Brain over deleted data. The uninstaller refuses by itself too.
+  - With the service goes the address by which the installed window starts Brain (§3), before anything else: this folder's own, its line in the
+    user's `mimeapps.list` included, and never another's. What the disk does not let go of stays, starts nothing, and stops nothing of the
+    removal. No start of this Brain gets in until the removal is done. The installed window
+    itself is the browser's, and he removes it there.
   - It removes only what carries Brain 3's mark, so Brain 2's `brain` stays. The data folder goes only when its exact
     name is typed (spaces around it aside), and never when it is the home folder, one above it, or one right under
     the root.

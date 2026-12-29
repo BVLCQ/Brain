@@ -1,7 +1,8 @@
 // Brain's service worker (Q-12, spec/08 §3). It keeps nothing of the owner's: only the page "O Brain está parado" and
 // the stylesheets that page links, and it shows that page only when a page cannot reach the service at all. Every answer
-// the service gives, a 401 included, passes through as it is. A new release names a new cache, and the old one goes.
-const CACHE = "brain-offline-<%= Brain::Constants::VERSION %>"
+// the service gives, a 401 included, passes through as it is. A new release names a new cache, and so does a page that gains
+// or loses its way to start Brain (its address on this computer); the old one goes.
+const CACHE = "brain-offline-<%= [ Brain::Constants::VERSION, Health::Checks.machine.start_address ].compact.join("-") %>"
 const OFFLINE = "<%= offline_path %>"
 
 self.addEventListener("install", (event) => {

@@ -285,6 +285,11 @@ and the usage fold do:
     and its offline page `/parado` (Q-12). A browser fetches the manifest without cookies, the service worker fetches
     the offline page the same way, and an installed window with its own cookie store has no session yet. The owner guard
     lists `/parado` as public and names the two PWA routes as outside, so the sweep still covers every other page.
+  - **The window's address** (B-19, P8-03b) is a way in from the system, not over HTTP: `brain-` and 12 letters, which any site or program on
+    the computer may call. All it does is start this Brain's service ([`08`](08-install-and-operations.md) §3). It carries no
+    parameter, gives no session, mints no code and answers nothing, and the program behind it reads none of its arguments. `/parado` names it without a
+    session; it is made from the data folder's place, and tells nobody the place. That page's policy lets it frame that
+    address and no other.
   - `GET /dev/session` signs in as the demo owner in development and test only. `dev_routes_test` proves the
     production route set has no `/dev` route.
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`

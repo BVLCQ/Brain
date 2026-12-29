@@ -157,3 +157,46 @@ Brain installed last took the other's service, and one loaded with its file gone
    it there. The refusal says what ends it: a restart, and before it the file to delete, when there is one.
 6. **A version that knows only the default name** (asked for by `BRAIN_VERSION`) is told by its own launcher's code, and gets the default name, or no service where
    another folder has it; the service this folder had by its own name goes, since that launcher cannot stop it. *Fallback:* the installer refuses to put it beside another Brain.
+
+## Amendment (P8-03b, interpretation, 2026-12-29): the installed window starts a stopped Brain
+
+The owner ruled that one icon is enough, and that the window must start a stopped Brain too (B-19). The window is the browser's, and with
+Brain stopped it has one page, from the worker's cache.
+
+1. **An address the system hands to a program**, pressed by a plain link. *Not taken:*
+   - *Socket activation* (launchd's `Sockets`, systemd's `.socket`), where the first connection would start Brain with no press. A stopped Brain
+     could not stay stopped: an open tab, the window's own refresh, an agent or `/up` would wake it, against his "Iniciar com o sistema" off
+     and under an update, a restore or Desinstalar, all of which count on a closed port. It also needs launchd's C call to take the socket,
+     and does nothing for WSL2 without systemd. *Fallback:* none.
+   - *A small program that is always up and starts the other*: one more service to install, update and stop, with the same question of who
+     starts it.
+   - *A browser extension with native messaging*: an install per browser, and Safari's is an app of its own.
+2. **On macOS a second app, not the icon's.** Both are shell scripts in a bundle. Launch Services starts such a bundle for an address and sends the
+   address in an Apple Event, which a shell script never receives: it simply opens. So the icon's app could not tell a press in the window from a
+   click on the icon, and would open a tab and mint a code. For the same reason nothing of the address can reach Brain there. This is a reading,
+   not seen on a Mac yet: the clean-install job (P8-03c) is the first to call it. *Fallback:* an
+   AppleScript applet with `on open location`, which receives the address and must be told to forget it.
+3. **The program behind the address ignores its arguments** on every system, since it cannot count on receiving none: the `%u` that
+   openers look for hands the address over, and GLib appends it to a command with no place for it (`gdesktopappinfo.c`).
+4. **The address has letters alone.** xdg-open 1.1.3, which Ubuntu 22.04 and 24.04 have, takes `brain3-…:` for a file's name when no desktop is
+   around it (its test for a scheme knows no digits), and stops at an `Exec` whose program is between quotes. Both were seen in an `ubuntu:24.04`
+   container. So the address begins with `brain-`, which takes nothing of Brain 2's (B-10), as it registered none, and has nothing to rename at the
+   switch; and a path with nothing to escape goes bare in `Exec`.
+5. **One address per data folder, made from its place**, not from the login service's name: a folder that was only updated still has the default
+   name (#383), and two could share it. Windows is one for all its distributions, so there the distribution's name goes in too.
+6. **Registered at every start of the installed Brain**, not only by the installer: the updater that brings an older install to this version is
+   the old version's own, and runs no step of the installer. It is the same act each time, so it repairs too. *Fallback:* the updater
+   does it, from the version after this one.
+7. **What browsers do with it.** Chromium asks before it opens a program, and does nothing at all with an address the system does not know
+   (seen: a line in the console). Firefox has an error page for one (not seen here). Chromium keeps its question open while the page
+   refreshes, and accepting it brings the window back: the review of P8-03b saw it in a real Chromium 156. Firefox keeps its own open by its
+   source (`ContentDispatchChooser`), which was not seen. A press in the page itself ends the page's refresh in Chromium, which was
+   measured, so it goes to a hidden frame, where Firefox's error should stay as well (not seen). A snap browser's request passes snapd's own
+   check, which lets through any address that `xdg-mime` has a program for. Safari's question, and what a refresh does to it, was not seen.
+8. **Silent.** It shows no dialog when it fails, since any site may call it: the page has the words, and the icon says why.
+9. **A reinstall holds the starts back by the same lock**, and not by a mark. `script/install` is no job of the updater's, so nothing told the icon or
+   the window that it had stopped Brain. *Not taken:* removing the address' record at the stop, which leaves the icon's click with the
+   same hole, and the window with no way to start Brain after an installer that died; and a file that says "installing", which outlives a killed
+   installer. The shell opens the file and a line of the pinned Ruby locks its descriptor, since macOS has no `flock` command. What the installer leaves
+   running (Brain with no service manager, the browser) is not given the descriptor. The icon of a version from before this one takes no lock, so the
+   install that brings this version cannot hold that one back; every later one does. *Fallback:* the record's removal.

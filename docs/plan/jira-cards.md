@@ -196,6 +196,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-01 | Build de release por plataforma | release gerada para todas as plataformas |
 | P8-02 | Instalador de um comando | instala sem compilador e sem sudo; passos no log |
 | P8-03 | Ícone do app, "abrir" e app instalável (PWA) | foca o Brain aberto; checa atualização ao clicar |
+| P8-03b | A janela instalada liga o Brain parado | com o Brain parado, "Ligar o Brain" o liga e a janela volta sozinha |
+| P8-03c | A instalação limpa prova o endereço da janela | macOS, Ubuntu e Windows (WSL2) param o Brain e o ligam pelo endereço |
 | P8-04a | Assistente: moldura, primeiro uso, Boas-vindas e Você e sua rotina | sem dono, abre no assistente; o dono é criado uma vez |
 | P8-04b | Assistente: Sobre você, e pular vira tarefa | pular cria uma tarefa só; cartão na Visão geral |
 | P8-04c | Assistente: Seu agente e O que você quer usar | a cadeia de extensões liga junta |

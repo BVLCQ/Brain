@@ -7,13 +7,15 @@ require "securerandom"
 require_relative "instance"
 require_relative "icon"
 require_relative "service"
+require_relative "start_link"
 
 module Brain
   module Launcher
     # Desinstalar (spec/08 §9; Configurações › Instância): takes off the machine what script/install put there, each item
     # only when the owner ticked it, and only what carries Brain 3's mark, so Brain 2's names and another program's stay:
     #
-    # - `service`: the login service, unregistered and stopped;
+    # - `service`: the login service, unregistered and stopped, and before it the address by which the installed window starts
+    #   Brain (StartLink): a press during the removal would bring it back;
     # - `icon`: Brain 3.app, the brain3.desktop entry, or the Windows shortcut;
     # - `command`: ~/.local/bin/brain3, and ~/.local/bin/brain when it is Brain 3's;
     # - `versions`: the app folder, with every version and `current`.
@@ -43,6 +45,9 @@ module Brain
           if ($shell.CreateShortcut($path).Description -eq $env:BRAIN3_MARK) { Remove-Item -LiteralPath $path }
         }
       PS1
+
+      # Seconds given to a start already on its way: Brain answers by then, since its page asked for this.
+      START_WAIT = 5
 
       # The owner's request, one-time, his alone (0600) and good for TICKET_TTL seconds.
       TICKET = "tmp/uninstall-ticket.json"
@@ -116,16 +121,8 @@ module Brain
 
         # Asked before anything goes: the service's file, which says whose it is, is the first to go.
         staying = self.class.staying(@instance)
-        stop_detached if items.include?("service") && staying["service"]
-        items -= staying.keys
-
-        removed = []
-        removed << "service" if items.include?("service") && remove_service
-        removed << "icon" if items.include?("icon") && remove_icon
-        removed << "command" if items.include?("command") && remove_commands
-        removed << "data" if delete_data && remove_data
-        removed << "versions" if items.include?("versions") && remove_versions
-        removed
+        StartLink.new(@instance, runner: @runner).unregister if items.include?("service")
+        service.alone(wait: START_WAIT) { remove(items, staying, delete_data) }
       end
 
       def check!(items, delete_data, confirmation)
@@ -139,6 +136,19 @@ module Brain
       end
 
       private
+        def remove(items, staying, delete_data)
+          stop_detached if items.include?("service") && staying["service"]
+          items -= staying.keys
+
+          removed = []
+          removed << "service" if items.include?("service") && remove_service
+          removed << "icon" if items.include?("icon") && remove_icon
+          removed << "command" if items.include?("command") && remove_commands
+          removed << "data" if delete_data && remove_data
+          removed << "versions" if items.include?("versions") && remove_versions
+          removed
+        end
+
         # Every file that names this folder, not only the one it goes by: one left would open Brain at login over data that are
         # gone. The files go first, so a stop that also ends this process leaves nothing to start Brain again.
         def remove_service

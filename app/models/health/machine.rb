@@ -177,6 +177,12 @@ class Health::Machine
     Brain::Launcher::LoginStart.new(launcher, runner:) if installed?
   end
 
+  # The address by which the installed window starts this Brain when it is stopped (Brain::Launcher::StartLink), read from this
+  # Brain's own data folder: nil in a checkout, in the demo and where the system took none, since only an install writes it.
+  def start_address
+    Brain::Launcher::StartLink.new(Brain::Launcher::Instance.new(env: ENV.to_h.merge("BRAIN_DATA_DIR" => data_dir.to_s)), runner:).address
+  end
+
   # Brain's own log: the installed Brain's, or the checkout's for its environment.
   def log_file
     installed? ? data_dir.join("log/brain.log") : Rails.root.join("log/#{Rails.env}.log")
