@@ -67,7 +67,7 @@ One public API serves official, declarative and native local extensions. An exte
 Every extension has an `extension.yml`. The validator generates the capability summary from it, so a summary cannot
 disagree with what the extension does.
 
-The one below is what `opportunity_drive` declares once all its parts are built; today's has the folders and the making of the one-pagers (P6-06a, P6-06b, P6-06c), the copies of the documents (P6-06e), the closing of the folders (P6-06f), and their new names (P6-06i).
+The one below is what `opportunity_drive` declares once all its parts are built; today's has the folders and the making of the one-pagers (P6-06a, P6-06b, P6-06c), the copies of the documents (P6-06e), the closing of the folders (P6-06f), their new names (P6-06i), and the history of each opportunity in its one-pager (P6-06g).
 
 ```yaml
 name: opportunity_drive
@@ -146,7 +146,8 @@ answer), `Brain::Extensions::ImportRecord`
 (the frozen Brain 2 record an import entry receives), `Brain::Extensions.request` (the extension's one way to a
 host) and `Brain::Extensions::Refused`. An extension reads the Core
 through it too: `Brain::Extensions.on?` (whether an extension is on), `Brain::Extensions.find_record` (another
-extension's record by its code, as the frozen fields its manifest exports, or nothing while that extension is off; `find_records`, many at once, in one query per type),
+extension's record by its code, as the frozen fields its manifest exports, or nothing while that extension is off; `find_records`, many at once, in one query per type), `Brain::Extensions.histories` (what happened to many of them, the oldest first, as frozen events: only the ones that extension's manifest exports, with
+what Brain 2 recorded told as those by the record type's `retell`),
 `Brain::Extensions.records` (every record of another extension's type, `processes.process`, the same way, or none
 while it is off), `Brain::Extensions.minutes` (a duration as people type it) and `Brain::Extensions.duration` (minutes as people type them back, for a form), `Brain::Extensions.code` (a code in its
 current form, from any accepted form, legacy ones included), `Brain::Extensions::Areas` (slugs from
@@ -166,7 +167,7 @@ read in words, never as JSON. Since P6-06a a folder on his Drive goes the same w
 payload, worked out by the Core from what it knows, `folders` and `last` what stands there and how the last send went, `root` and `set_root` the folder the
 door works in, which he alone names; `trouble`, `digest` and `send_out` are the ones of the calendar. His yes that stays (P6-06b) is `standing`, `standing_payload`, `let` and `stop`, and its routine calls `make_missing`,
 which asks the extension which records may have a folder and does the rest by itself. The folder of a record that ended is closed through `Brain::Extensions::Closings` (P6-06f): `of_each` answers, for the records the extension says ended and how, what his next yes would do, its way back and whether he put it aside, and `put_aside!` and `bring_back!` record that. Its new name after the title changed goes through `Brain::Extensions::Renames` (P6-06i): `of_each` answers, for the titles the extension gives, what his next press would rename, whose the names of now are, and the way back; the names Brain gave need no yes apart, and one somebody else gave does. A record's one-pager (P6-06c) is `Brain::Extensions::OnePagers`: `making` takes the
-rows of its two tables and the Detalhamento and answers the payload, laid out and spelled by the Core, `trashing` the one Brain made, `syncing` the Resumos to keep in step, many at once, `changes` the lines one of them would write, `pages` and `last` what stands there (a page is handed back whole to `syncing`, `trashing`, `question` and `leave!`), `question` the digest of what he is asked of a line that is his, `left` the ones he left as they are, and `leave!` and `bring_back!` record that (P6-06j), and `Brain::Extensions::Docs.of_each` the links of many records; the refusal of a relay's yes carries the text he has to be shown. The copies of a record's documents (P6-06e) are `Brain::Extensions::DriveCopies`: `of_each` takes the originals of many records, by their codes, and answers which may go and what stands of each copy, `making` and `trashing` the payload of one, and `last` how the last send went; which originals are documents is the Core's to say. `brain2_import` alone also calls
+rows of its two tables and the Detalhamento and answers the payload, laid out and spelled by the Core (`addresses` answers where the one-pagers of the codes it names are), `trashing` the one Brain made, `syncing` the Resumos to keep in step, many at once, `changes` the lines one of them would write, `pages` and `last` what stands there (a page is handed back whole to `syncing`, `trashing`, `question` and `leave!`), `question` the digest of what he is asked of a line that is his, `left` the ones he left as they are, and `leave!` and `bring_back!` record that (P6-06j), and `Brain::Extensions::Docs.of_each` the links of many records; the refusal of a relay's yes carries the text he has to be shown. The copies of a record's documents (P6-06e) are `Brain::Extensions::DriveCopies`: `of_each` takes the originals of many records, by their codes, and answers which may go and what stands of each copy, `making` and `trashing` the payload of one, and `last` how the last send went; which originals are documents is the Core's to say. `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)); an extension's import entry uses its
 `source` (what a Brain 2 path is here), `number` (a value that does not read is blank and named in the report), `on?` (what Brain 2 takes for a yes),
 `known` (a person or an area that is not found stops the import by the record and the field) and `refuse_broken`. Since P4-07 part B,
@@ -378,8 +379,8 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
    | it never lowers a Core gate: it speaks as `extension`, never with the owner's, a relay's or the system's voice, so every owner act and the structural gate send it to `gate_required`, and an Auto-sync run to `forbidden_presence` (R7, D-10); the catalog refuses a command named outside the extension (`command_foreign`) and a door without `exact_payload` (`door_gate`) | `Current.voice`, `Autonomy::Policy`, `Points#command` |
    | it never approves (R7) | `Autonomy::Policy`'s approving row, from `Approval.grant` and `withdraw` |
 
-   It reads another extension's records only as `find_record` and `records` show them: the fields that extension
-   exports, and nothing while it is off.
+   It reads another extension's records only as `find_record` and `records` show them, and their history as `histories` does: the fields and
+   the events that extension exports, and nothing while it is off.
 5. **Doors belong to the Core.** The extension declares the door. The Core starts the restricted agent with only
    that door's tools, keeps closing tools out of Auto-sync, writes the egress register, stores the result as data and
    handles failure ([`06`](06-doors.md) §2).

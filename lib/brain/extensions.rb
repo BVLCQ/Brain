@@ -68,11 +68,15 @@ module Brain
       def find_record(code) = find_records([ code ]).values.first
 
       # Many of them at once, each under its code in the current form, in one query per type: what a page that names one on every row reads.
-      def find_records(codes)
-        codes.filter_map { ::Codes.parse(it) }.uniq.group_by { registry.record_type_with_prefix(::Codes.split(it).first) }.reduce({}) do |found, (entry, same)|
-          next found unless entry && !entry.declared? && on?(entry.extension)
+      def find_records(codes) = owned(codes).flat_map { |entry, records| records.map { [ it.code, exported(entry, it) ] } }.to_h
 
-          found.merge(entry.attributes[:model].constantize.where(code: same).to_h { [ it.code, exported(entry, it) ] })
+      # What happened to each of many records, under its code in the current form, in the order it was recorded, in one query more than `find_records`: frozen
+      # Events, of the ones that extension's manifest exports (`exports.events`) and no other. What Brain 2 recorded reads as Brain's own (Record.retell).
+      def histories(codes)
+        owned(codes).reduce({}) do |found, (entry, records)|
+          shown = registry.manifest(entry.extension).exports["events"].to_a
+          events = ::Event.where(eventable: records).order(:id).group_by(&:eventable_id)
+          found.merge(records.to_h { |record| [ record.code, events[record.id].to_a.flat_map { told(record.class, it) }.select { it.action.in?(shown) }.freeze ] })
         end
       end
 
@@ -329,6 +333,20 @@ module Brain
 
         def monotonic
           Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        end
+
+        # The records of these codes, of the types of the extensions that are on, by the type's entry.
+        def owned(codes)
+          codes.filter_map { ::Codes.parse(it) }.uniq.group_by { registry.record_type_with_prefix(::Codes.split(it).first) }
+            .select { |entry, _| entry && !entry.declared? && on?(entry.extension) }.map { |entry, same| [ entry, entry.attributes[:model].constantize.where(code: same).to_a ] }
+        end
+
+        # An event of a record as an extension reads it: one of Brain 2's may be two of Brain's.
+        def told(model, event)
+          seen = Event.from(event)
+          return [ seen ] unless seen.action.start_with?("v2_")
+
+          model.retell(event).map { |action, particulars| seen.with(action:, particulars: JSON.parse(particulars.to_json, freeze: true)) }
         end
 
         # A frozen hash of the fields the record type's manifest exports.

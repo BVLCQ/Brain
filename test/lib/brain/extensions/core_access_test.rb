@@ -34,7 +34,31 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     assert_empty Brain::Extensions.find_records([])
   end
 
+  test "tells the history of many records at once, the oldest first, in the events their manifest exports and no other" do
+    acting_as(:owner) do
+      extensions(:opportunities).turn_on
+      Opportunities::Opportunity.find_by!(code: "OPP-0091").then { it.rename("Encomendas") && it.change_status("priorizada") }
+    end
+    Event.create!(action: "opportunity_whispered", eventable: Opportunities::Opportunity.find_by!(code: "OPP-0091"), occurred_on: Current.today, presence: "owner", actor_kind: "owner")
+
+    told = Brain::Extensions.histories([ "opp-91", "OPP-0092", "OPP-0404", "TASK-0901", nil ])
+    assert_equal({ "OPP-0091" => %w[ opportunity_renamed opportunity_status_changed ], "OPP-0092" => [] }, told.transform_values { |events| events.map(&:action) })
+    assert_equal({ "before" => "Encomendas de Natal por mensagem", "after" => "Encomendas" }, told["OPP-0091"].first.particulars)
+    assert told["OPP-0091"].first.particulars.frozen?
+  end
+
+  test "tells what Brain 2 recorded of a record in the events Brain would have recorded" do
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+    { "updated" => { "by" => "owner", "data" => { "title" => "Senha", "people_add" => [ "marina-demo" ], "note" => "vale" } }, "status" => { "by" => "owner", "data" => { "status" => "triagem", "reason" => "x" } }, "closed" => { "data" => {} } }.each do |type, v2|
+      Event.create!(action: "v2_opportunity_#{type}", eventable: Opportunities::Opportunity.find_by!(code: "OPP-0091"), particulars: { "v2" => v2 }, occurred_on: Current.today, presence: "owner", actor_kind: "import")
+    end
+
+    assert_equal [ [ "opportunity_renamed", { "after" => "Senha" } ], [ "opportunity_revised", { "after" => { "people" => [ "marina-demo" ] }, "note" => "vale" } ],
+      [ "opportunity_status_changed", { "after" => "triagem", "reason" => "x" } ] ], Brain::Extensions.histories(%w[ OPP-0091 ])["OPP-0091"].map { [ it.action, it.particulars ] }
+  end
+
   test "finds nothing of an extension that is off" do
+    assert_empty Brain::Extensions.histories(%w[ OPP-0091 ])
     assert_nil Brain::Extensions.find_record("PROC-0091")
     assert_empty Brain::Extensions.find_records(%w[ PROC-0091 ])
     assert_empty Brain::Extensions.records("processes.process")

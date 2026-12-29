@@ -47,6 +47,10 @@ module Brain
           Brain::Extensions.speaking_for(self) { super }
         end
 
+        # An event Brain 2 recorded of such a record (`v2_…`), as the events Brain would have recorded, each `[action, particulars]`, for whoever reads the record's history
+        # (Brain::Extensions.histories). None, for a type that does not say.
+        def retell(_event) = []
+
         # Whether the owner accepted, after that event, the proposal that says this and nothing else (D-11).
         def owner_agreed?(sentence, since:)
           ::Proposal.agreement(sentence)&.id.to_i > since

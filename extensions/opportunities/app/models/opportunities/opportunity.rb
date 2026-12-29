@@ -76,6 +76,9 @@ module Opportunities
         title = value.to_s.strip
         title.present? && !title.match?(LINE_BREAK) ? title : raise(refusal(verb, :title_invalid, field: :title))
       end
+
+      # What Brain 2 recorded of one, for its history (Brain::Extensions.histories).
+      def retell(event) = Opportunity::Retold.events(event)
     end
 
     # Brain 2's `opportunity update`: what changed goes in the event, before and after. The plan nodes come only from

@@ -9,14 +9,7 @@ module Opportunities
     Entry = Data.define(:on, :verb, :detail, :who, :prov, :source)
     Node = Data.define(:code, :title)
 
-    # Brain 2's event types (docs/reference/v2/A-event-types.md, 56–61) as the verbs of Brain's own events; any other
-    # reads as "other".
-    V2 = "v2_opportunity_"
-    V2_VERBS = { "added" => "added", "updated" => "revised", "status" => "status_changed", "scored" => "scored", "evidence" => "evidenced",
-      "promoted" => "promoted" }.freeze
     VERBS = %w[ added revised renamed status_changed scored evidenced promoted ].freeze
-    # Brain 2's names for the fields Brain names otherwise (Opportunities::Importer).
-    V2_FIELDS = { "people_add" => "people" }.freeze
 
     attr_reader :opportunity
 
@@ -92,7 +85,7 @@ module Opportunities
       events.sort_by(&:id).filter_map do |event|
         case event.action
         when "opportunity_added", "opportunity_status_changed" then event.particulars["reason"]
-        when "#{V2}status" then event.particulars.dig("v2", "data", "reason")
+        when "#{Opportunity::Retold::V2}status" then event.particulars.dig("v2", "data", "reason")
         end.presence
       end.last
     end
@@ -103,8 +96,8 @@ module Opportunities
       end
 
       def verb_of(event)
-        if event.action.start_with?(V2)
-          V2_VERBS.fetch(event.action.delete_prefix(V2), "other")
+        if retold.brain2?(event)
+          retold.verb(event)
         else
           event.action.delete_prefix("opportunity_").presence_in(VERBS) || "other"
         end
@@ -112,26 +105,11 @@ module Opportunities
 
       # The note and the reason a Brain 2 event carries, which are written nowhere else.
       def said_in_brain2(event)
-        event.particulars.dig("v2", "data").to_h.values_at("note", "reason").compact_blank if event.action.start_with?(V2)
+        retold.data(event).values_at("note", "reason").compact_blank if retold.brain2?(event)
       end
 
-      # A Brain 2 event's data in the shape of Brain's own particulars, so one reading serves both.
-      def particulars_of(event)
-        if event.action.start_with?(V2)
-          data = event.particulars.dig("v2", "data") || {}
-          case event.action.delete_prefix(V2)
-          when "added" then { "after" => data.slice("status") }
-          when "updated" then { "after" => data.transform_keys { V2_FIELDS.fetch(it, it) } }
-          when "status" then { "after" => data["status"] }
-          when "scored" then { "after" => data.slice("impact", "confidence", "ease") }
-          when "evidence" then { "evidence" => data["source"] }
-          when "promoted" then { "node" => data.values_at("deliverable", "project", "goal").compact_blank.first }
-          else {}
-          end
-        else
-          event.particulars
-        end
-      end
+      def particulars_of(event) = retold.brain2?(event) ? retold.particulars(event) : event.particulars
+      def retold = Opportunity::Retold
 
       def node(code)
         if code.present?
