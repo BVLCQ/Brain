@@ -201,8 +201,8 @@ class ExtensionRecordTest < ActiveSupport::TestCase
       assert_equal [ { "cliente" => "Heitor", "paes" => 400, "canal" => "balcao" }, 1, false ], @reading.values_at("fields", "schema_version", "read_only")
 
       acting_as(:owner) do
-        assert_match "'endereco'", assert_unwritten(Brain::Error::Validation) { change({ "paes" => 300 }) }.message
-        assert_match "'paes'", assert_unwritten(Brain::Error::Validation) { change({ "endereco" => "Rua A" }) }.message
+        assert_match "“Endereco”", assert_unwritten(Brain::Error::Validation) { change({ "paes" => 300 }) }.message
+        assert_match "“Paes”", assert_unwritten(Brain::Error::Validation) { change({ "endereco" => "Rua A" }) }.message
         change({ "endereco" => "Rua A", "paes" => 300 })
         assert_equal [ 2, "Sem açúcar" ], [ @record.reload.schema_version, @record.document["recado"] ]
 
@@ -220,9 +220,9 @@ class ExtensionRecordTest < ActiveSupport::TestCase
 
     on do
       acting_as(:owner) do
-        assert_match "'paes'", assert_unwritten(Brain::Error::Validation) { change({ "cliente" => "Marina" }, taken: %w[ cliente ]) }.message
-        assert_match "'canal'", assert_unwritten(Brain::Error::Validation) { change({ "paes" => 6 }) }.message
-        assert_match "'canal'", assert_unwritten(Brain::Error::Validation) { change({ "canal" => "carta", "paes" => 6 }, taken: %w[ paes ]) }.message
+        assert_match "“Paes”", assert_unwritten(Brain::Error::Validation) { change({ "cliente" => "Marina" }, taken: %w[ cliente ]) }.message
+        assert_match "“Canal”", assert_unwritten(Brain::Error::Validation) { change({ "paes" => 6 }) }.message
+        assert_match "“Canal”", assert_unwritten(Brain::Error::Validation) { change({ "canal" => "carta", "paes" => 6 }, taken: %w[ paes ]) }.message
         change({ "paes" => 6 }, taken: %w[ paes ])
         assert_equal({ "cliente" => "Heitor", "canal" => "balcao", "paes" => 6 }, @record.reload.document)
       end

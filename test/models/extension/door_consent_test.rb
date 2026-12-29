@@ -85,11 +85,11 @@ class Extension::DoorConsentTest < ActiveSupport::TestCase
   end
 
   test "lists the extension's door on Portas only while the extension is on, after the Core's" do
-    assert_equal DoorSetting::LISTED, DoorSetting.listed.map(&:door)
+    assert_equal DoorSetting::DOORS, DoorSetting.listed.map(&:door)
 
     acting_as(:owner) { Extension.turn_on("batches") }
 
-    assert_equal DoorSetting::LISTED + %w[ batch_board ], DoorSetting.listed.map(&:door)
+    assert_equal DoorSetting::DOORS + %w[ batch_board ], DoorSetting.listed.map(&:door)
     door = DoorSetting.listed.last
     assert_equal [ "batches", "Quadro de fornadas", "Publica as fornadas do dia no quadro da loja." ], [ door.extension, door.title, door.purpose ]
   end
