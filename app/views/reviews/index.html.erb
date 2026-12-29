@@ -4,7 +4,7 @@
     door's offers "Ver payload", which opens it in place, never a one-click accept). The proposals carry a box for the
     batch accept (D-08): Space ticks the focused one, and the bar above accepts the ticked ones (s) or all of them (t),
     through one dialog that approves each item on its own. j/k walk the queue, which starts on the open item, and ↵ opens
-    an item; the open item's keys answer while it is the selected one. %>
+    an item, as a click anywhere on its row does (b-press-whole); the open item's keys answer while it is the selected one. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: reviews_purpose(@total) %>
 
@@ -61,23 +61,23 @@
         <% @entries.each do |entry| %>
           <% item = entry.item %>
           <% if entry == @open %>
-            <li id="review-<%= item.code %>" class="rounded-box data-selected:outline-2 data-selected:outline-primary" tabindex="-1" aria-current="true"
+            <li id="review-<%= item.code %>" class="rounded-box border border-primary/40 bg-base-200 px-3 py-2 data-selected:border-primary data-selected:outline data-selected:outline-primary" tabindex="-1" aria-current="true"
               data-review="<%= item.code %>" data-navigable-list-target="item start">
-              <div class="flex gap-3">
+              <div class="flex gap-2">
                 <%= render "reviews/batch_box", item: %>
                 <div class="min-w-0 flex-1">
-                  <%= render "reviews/item", entry:, heading: :h2, data: { open: true }, actions: true,
+                  <%= render "reviews/item", entry:, heading: :h2, framed: false, data: { open: true }, actions: true,
                     link: (entry.path && item.kind != "ask") && [ { "export" => t(".open_export"), "proposal" => t(".open_proposal") }.fetch(item.kind) { t(".open") }, entry.path ] %>
                 </div>
               </div>
             </li>
           <% else %>
-            <li id="review-<%= item.code %>" class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2 data-selected:bg-base-200"
+            <li id="review-<%= item.code %>" class="b-press-whole flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2 hover:border-base-content/40 hover:shadow-sm data-selected:bg-base-200"
               tabindex="-1" data-review="<%= item.code %>" data-navigable-list-target="item">
               <%= render "reviews/batch_box", item: %>
               <span class="badge badge-soft badge-sm text-xs"><%= review_kind(item) %></span>
               <span class="font-mono text-xs"><%= item.code %></span>
-              <%= link_to item.title.plain, review_open_path(item, filter: @filter), class: "link link-hover min-w-32 flex-1 truncate" %>
+              <%= link_to item.title.plain, review_open_path(item, filter: @filter), class: "link link-hover min-w-32 flex-1 truncate", data: { press_whole: true } %>
               <%= render "reviews/row_action", entry:, filter: @filter %>
             </li>
           <% end %>

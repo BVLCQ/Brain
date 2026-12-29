@@ -27,12 +27,12 @@
       <% if rest.any? %>
         <ul class="flex flex-col">
           <% rest.each do |need| %>
-            <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-need="<%= need.item.code %>">
+            <li class="b-press-whole flex flex-wrap items-center gap-2 border-t border-line-soft py-2 hover:bg-base-200" data-need="<%= need.item.code %>">
               <span class="badge badge-ghost badge-sm text-xs"><%= review_kind(need.item) %></span>
               <% if need.path %>
                 <%= record_code(need.item.code, need.item.title.plain) %>
               <% end %>
-              <%= link_to need.item.title.plain, review_item_path(need.item), class: "link link-hover min-w-32 flex-1 truncate" %>
+              <%= link_to need.item.title.plain, review_item_path(need.item), class: "link link-hover min-w-32 flex-1 truncate", data: { press_whole: true } %>
               <%= render "reviews/row_action", entry: need %>
             </li>
           <% end %>

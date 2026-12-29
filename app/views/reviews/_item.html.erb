@@ -3,11 +3,11 @@
     evidence, and its gate (the effect, a door's exact text, a question's options). `actions` adds the decision itself
     (reviews/_actions, P3-08), `on_page` when the item is on its own page; `link` is the [label, path] the item ends
     with, if any; `data` adds the page's own attributes; `settled` (a proposal no longer open) drops the age, the gate's
-    rule and the decision, which speak of an open item. %>
+    rule and the decision, which speak of an open item; `framed: false` where the row that holds it is the card. %>
 <% item = entry.item %>
 <% settled = local_assigns.fetch(:settled, false) %>
 <% deciding = local_assigns[:actions] && !settled %>
-<%= tag.article class: "flex flex-col gap-2 rounded-box border border-primary/40 bg-base-200 p-3",
+<%= tag.article class: class_names("flex flex-col gap-2", "rounded-box border border-primary/40 bg-base-200 p-3": local_assigns.fetch(:framed, true)),
   data: { review_item: item.code, gate: item.gate, **local_assigns.fetch(:data, {}) } do %>
   <div class="flex flex-wrap items-center gap-2">
     <span class="<%= class_names("badge badge-soft badge-sm text-xs", review_kind_badge(item)) %>"><%= review_kind(item) %></span>

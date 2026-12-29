@@ -32,6 +32,36 @@ class ReviewsTest < ApplicationSystemTestCase
     assert_selector "article[data-review-item=PROP-0901] input[name=effort]"
   end
 
+  test "opens an item by a press anywhere on its row, and only ticks its circle by a press on it or beside it" do
+    visit reviews_path
+    row = find("li[data-review=PROP-0902]")
+    box = row.find("[data-batch-box]")
+    press_at(box, dx: 14)
+    assert box.checked?
+    assert_selector "li[aria-current=true][data-review=PROP-0901]"
+
+    press_at(row, dx: (row.rect.width / 2) - 3)
+    assert_selector "li[aria-current=true][data-review=PROP-0902] article"
+
+    visit root_path
+    needed = find("[data-need=ASK-0901]:not(article)")
+    press_at(needed.find(".badge"))
+    assert_current_path "/revisao/ASK-0901"
+  end
+
+  test "keeps the open item one card, its circle and its kind under those of the other rows" do
+    visit reviews_path
+    circle, kind = find("li[data-review=PROP-0902] [data-batch-box]").rect.x, find("li[data-review=PROP-0904] .badge").rect.x
+    assert_in_delta kind, find("li[data-review=PROP-0902] .badge").rect.x, 1
+
+    click_link "Incluir a vitrine nova no projeto da reforma"
+    within("li[aria-current=true][data-review=PROP-0902]") do
+      assert_in_delta circle, find("[data-batch-box]").rect.x, 1
+      assert_in_delta kind, first(".badge").rect.x, 1
+      assert_equal "0px", find("article").style("border-top-width")["border-top-width"]
+    end
+  end
+
   test "filters the queue to questions and opens the question's conversation" do
     visit reviews_path
     within("[data-review-filters]") { click_link "Perguntas" }
@@ -116,6 +146,12 @@ class ReviewsTest < ApplicationSystemTestCase
       end
     end
   end
+
+  private
+    # A press of the mouse at the middle of an element, or `dx` beside it, on whatever is there.
+    def press_at(element, dx: 0)
+      page.driver.browser.action.move_to(element.native, dx.to_i, 0).click.perform
+    end
 end
 
 class ReviewsMobileTest < MobileSystemTestCase

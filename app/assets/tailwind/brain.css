@@ -47,6 +47,23 @@
     @apply rounded-field border border-l-4 border-base-content/55 bg-base-100 px-3 py-2 wrap-anywhere text-base-content;
   }
 
+  /* A row whose one link (data-press-whole) answers a press anywhere on it (Revisão, Precisa de você); its box, its buttons and its other
+     links stay their own, above it. */
+  .b-press-whole {
+    position: relative;
+
+    & [data-press-whole]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    & :is(a, button, label):not([data-press-whole]) {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
   /* A box that scrolls shows a shade at the edge that has more to read: the covers scroll with the text, over the shades,
      which stay (a gate's preview and payload). */
   .b-more {

@@ -184,6 +184,9 @@ the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific nee
   slot below.
 - **Boards** (Tarefas, Oportunidades): columns are `b-board` and `b-column`. A column header is a section label (the
   one place uppercase is allowed); cards inside are daisyUI `card`s with sentence-case titles.
+- **A row that opens one thing opens it anywhere** (`b-press-whole`: Revisão, Precisa de você): its one link takes a press on the whole row, and its
+  circle, its buttons and its other links keep their own. Under the mouse, a card on the page's ground gains a stronger edge and a
+  shadow; it never takes `base-200`, which is the ground's own colour.
 - **Narrow screens** (E-21): below 900 px the sidebar goes off-canvas, boards scroll horizontally (a filtered board
   opens on its first column with cards), and so does the row of Configurações' sections, which opens on the current one. Below
   1024 px Tarefas' board, a package's board, the tables of a report and that row fade at the side that has more (`b-more-x`, with the `strip` controller, #396). A
