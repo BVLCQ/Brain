@@ -69,9 +69,11 @@ class ExtensionKitTest < ActiveSupport::TestCase
   end
 
   test "judges a package in a process of its own: what it is and what it asks, or the rule it breaks" do
-    said = brain("extensions", "validate", Rails.root.join("samples/encomendas").to_s)
+    # A copy of his own: CI's checkout is open to anybody, which the validation refuses.
+    sample = @base.join("encomendas").tap { FileUtils.cp_r(Rails.root.join("samples/encomendas"), it) && FileUtils.chmod_R("go-w", it) }
+    said = brain("extensions", "validate", sample.to_s)
     assert_equal [ "encomendas", "/encomendas", [ "Guarda só os registros dela (ENC-)", "Roda 1 rotina" ] ], said["data"].values_at("name", "page", "asks")
-    assert_equal Brain::Extensions::Declarative::Package.read(Rails.root.join("samples/encomendas"), reserved: Struct.new(:none) { def method_missing(*) = false; def respond_to_missing?(*) = true }.new).digest, said.dig("data", "digest")
+    assert_equal Brain::Extensions::Declarative::Package.read(sample, reserved: Struct.new(:none) { def method_missing(*) = false; def respond_to_missing?(*) = true }.new).digest, said.dig("data", "digest")
 
     ran = @base.join("rodou")
     folder = write_package("hostil_demo", files: { "Gemfile" => "File.write(#{ran.to_s.inspect}, 'x')", ".bundle/config" => "x", "config/environment.rb" => "File.write(#{ran.to_s.inspect}, 'x')" })
