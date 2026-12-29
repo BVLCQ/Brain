@@ -32,6 +32,15 @@ module SetupMemory
       acting_as(:owner) { MemorySetup.current.configure(mode:) }
     end
 
+    # As on an Intel Mac, for the browser's server too, which answers in threads of its own.
+    def intel_mac
+      here = Brain::Platform.current
+      Brain::Platform.instance_variable_set(:@current, Brain::Platform.new("intel_mac"))
+      yield
+    ensure
+      Brain::Platform.instance_variable_set(:@current, here)
+    end
+
     # A memory job as it would be after a while: its status, and the words of the step it failed on.
     def memory_run(status, kind: :memory_install, message: I18n.t("memory.runtime.failures.runtime_stopped"))
       acting_as(:owner) { Run.start(kind) }.tap do |run|

@@ -1,0 +1,17 @@
+{
+  "name": "P5-12-restored",
+  "description": "Memória on an Intel Mac for a Brain restored from a computer that made the vectors itself: Configurações, the setup, and memory off by his press.",
+  "seed": "Serve the head with `ruby test/evidence/P5-12-server.rb 3204`, which answers as on an Intel Mac. In the checkout, after `bin/rails demo:reset`, before each capture: bin/rails runner 'ActiveJob::Base.queue_adapter = :test; Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { Extension.turn_on(\"hindsight\") unless Extension.on.exists?(name: \"hindsight\"); Run.where(kind: Setup::MemoryChoice::JOBS).find_each { it.cancel unless it.finished? } }; MemorySetup.destroy_all; MemorySetup.create!(mode: \"embed\"); Credential.where(\"key LIKE ?\", \"memory.%\").destroy_all' It leaves the choice another computer made, as a restore brings it: embed, with the vectors made there.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/memoria"},
+    {"wait_for": "[data-memory-unsupported]"},
+    {"screenshot": "p5-12-restaurado-config"},
+    {"goto": "/configuracao/memoria"},
+    {"wait_for": "[data-memory-install=unsupported]"},
+    {"screenshot": "p5-12-restaurado-setup"}
+  ]
+}

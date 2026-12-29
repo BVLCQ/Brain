@@ -65,8 +65,15 @@ class MemorySetup::Leaving
     def own_words
       case @mode
       when "none" then t("modes.none")
-      when "embed" then any? ? t("modes.embed.out", parts: listed) : vectors_here
+      when "embed" then embed
       else full
+      end
+    end
+
+    def embed
+      if any? then t("modes.embed.out", parts: listed)
+      elsif MemorySetup.unsupported("embeddings", @setup.provider_of("embeddings")) then t("modes.embed.unchosen")
+      else vectors_here
       end
     end
 

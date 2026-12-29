@@ -40,6 +40,10 @@ class MemorySetup < ApplicationRecord
     end
   end
 
+  # What runs nowhere on an Intel Mac, and why, in the one sentence every page, command and job says (P5-12): LM Studio, which
+  # makes the local vectors, does not support it, nor does MLX, the local decider's.
+  NOT_ON_INTEL = { "embeddings" => "memory.runtime.problems.embeddings_unsupported", "decider" => "memory.runtime.failures.decider_unsupported" }.freeze
+
   # A name, model or endpoint goes to a file the memory container reads, one variable per line.
   CONTROL = /[[:cntrl:]\u2028\u2029]/
 
@@ -54,7 +58,19 @@ class MemorySetup < ApplicationRecord
   class << self
     # The setup in force: the saved one, or the defaults memory runs on with none saved.
     def current
-      order(:id).first || new
+      order(:id).first || new(mode: starting_mode)
+    end
+
+    # The mode before he chooses: `none` where the default one's vectors cannot be made, since a cloud is his to choose (P-10).
+    def starting_mode
+      unsupported("embeddings", Catalog::DEFAULTS["embeddings"]) ? "none" : Memory::DEFAULT_MODE
+    end
+
+    # Why this computer cannot run this provider of the slot, in his words, or nil.
+    def unsupported(slot, provider, platform: Brain::Platform.current)
+      if platform.intel_mac? && Catalog.vendor(slot, provider)&.then { it.local && it.name == "local" }
+        I18n.t(NOT_ON_INTEL.fetch(slot.to_s))
+      end
     end
 
     def credential_key(slot)
@@ -120,6 +136,12 @@ class MemorySetup < ApplicationRecord
   # Whether this mode calls the slot, with whatever provider he gives it.
   def runs_in_mode?(slot, mode: self.mode)
     SLOT_MODES[slot.to_s].include?(mode)
+  end
+
+  # Why memory as he chose it cannot run on this computer, or nil: vectors made here, where nothing makes them. Such a choice comes
+  # with a Brain restored from another computer; it stays as it is until he makes another (Configurable).
+  def unsupported(platform: Brain::Platform.current)
+    self.class.unsupported("embeddings", provider_of("embeddings"), platform:) if runs?("embeddings")
   end
 
   def egress(mode: self.mode)

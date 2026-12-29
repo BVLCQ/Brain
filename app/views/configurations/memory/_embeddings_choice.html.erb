@@ -1,0 +1,8 @@
+<%# The provider of the vectors, chosen with the mode where this computer cannot make them (P5-12): the clouds, and the local one in
+    its place, off, with the reason that `why` names on the page. An address of his own asks for more than this form has: Provedores
+    says so. Choosing is the consent (P-10), said by the form around it. %>
+<p class="text-sm"><%= t(".sends", what: t("memory_setup.sends.embeddings")) %></p>
+<%= form.select :embeddings_provider, MemorySetup::Catalog.vendors("embeddings").reject(&:custom?).map { [ memory_provider_label("embeddings", it.name), it.name ] },
+  { prompt: t(".provider"), disabled: "local" }, required: true, class: "select select-sm w-full", aria: { label: t(".provider"), describedby: why } %>
+<%= form.password_field :embeddings_secret, value: nil, autocomplete: "off", maxlength: 4_000,
+  class: "input input-sm w-full", placeholder: t(".key"), "aria-label": t(".key") %>

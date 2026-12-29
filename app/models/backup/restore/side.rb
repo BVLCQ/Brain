@@ -129,7 +129,7 @@ class Backup::Restore::Side
       return unless row || memory_keys.any? || Brain::Extensions.registry.memory_providers.any? { extensions.dig("extension:#{it.extension}", "on") }
 
       saved = row.to_h.slice(*MemorySetup::KEPT).transform_values { it.is_a?(String) && it.start_with?("{") ? bag(it) : it }
-      { "on" => true, **MemorySetup.new(saved).attributes.slice(*MemorySetup::KEPT), "keys" => memory_keys.transform_values { self.class.mark_of(it) } }
+      { "on" => true, **MemorySetup.new("mode" => MemorySetup.starting_mode, **saved).attributes.slice(*MemorySetup::KEPT), "keys" => memory_keys.transform_values { self.class.mark_of(it) } }
     end
 
     # One that is no more opens nothing, on or off, so it is no opening.

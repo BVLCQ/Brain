@@ -25,8 +25,9 @@ class Memory::SetupJobs
     # What he changed of memory while its extension was off, after that event: a key pasted alone waits for the server that holds the one
     # before it (#393). It goes there as the extension comes back, as the system, for the change was his and whoever turns it on only
     # lets it through. Refused while a memory job is at work, and the extension stays off: what waits is never left behind.
+    # A choice this computer cannot run has nothing to apply: the job starts with the next one he makes (P5-12).
     def apply_missed(after:)
-      if server_started? && Memory.mode != "none" && Event.where(action: "memory_setup_changed", id: after.succ..).exists?
+      if server_started? && Memory.mode != "none" && MemorySetup.current.unsupported.nil? && Event.where(action: "memory_setup_changed", id: after.succ..).exists?
         Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil) { Run.start(:memory_apply, prov: "sistema") }
       end
     end
@@ -103,7 +104,7 @@ class Memory::SetupJobs
       Memory::Renewal.due? ? :renewal : raise
     end
 
-    # Whether there is an update to make, refused in words when there is none: the owner present, memory on, a server
+    # Whether there is an update to make, refused in words when there is none: the owner present, memory on and able to run here, a server
     # this Brain started, and an image that is not the one this Brain pins. The image is compared with the file's pin,
     # never with `current_image`: the server stays on the image it runs until Atualizar brings the pin. Asks the machine and the server nothing, so a queued job performs nothing on a test's machine and a
     # gate may ask it inside its transaction.
@@ -114,6 +115,8 @@ class Memory::SetupJobs
         raise Brain::Error::GateRequired, I18n.t("memory.update.owner_required")
       elsif Memory.provider.nil?
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.nothing_to_update"), field: "mode")
+      elsif (problem = MemorySetup.current.unsupported)
+        raise Brain::Error::Validation.new(problem, field: "mode")
       elsif (image = Memory::Runtime.new.state.image).blank?
         raise Brain::Error::Validation.new(I18n.t("configurations.memory_setup_jobs.server_never_started"), field: "server")
       elsif Memory::Runtime.new.unfinished?

@@ -11,11 +11,14 @@ class Configurations::MemoryModesController < Configurations::BaseController
   command "memory.mode_set", on: :update, kind: :owner_act, ui: true, irreversible: true,
     params: { mode: { type: :string, required: true, enum: MemorySetup::MODES },
       provider: { type: :string, max: 60 }, secret: { type: :secret, max: 4_000 },
-      base_url: { type: :string, max: 2_000 }, model: { type: :string, max: 200 } },
+      base_url: { type: :string, max: 2_000 }, model: { type: :string, max: 200 },
+      embeddings_provider: { type: :string, max: 60 }, embeddings_secret: { type: :secret, max: 4_000 } },
     example: { mode: "embed" }
 
+  before_action :refuse_stray_keys
+
   def update
-    setup = change_memory(mode: params[:mode], slots: llm_choice)
+    setup = change_memory(mode: params[:mode], slots: { **llm_choice, **embeddings_choice })
     summary = t("configurations.memory_modes.update.done.#{setup.mode}", provider: told_provider(setup, "llm"), leaving: setup.leaving, server: setup.leaving.server, job: told_next(setup)).strip
 
     respond_to do |format|
@@ -25,6 +28,16 @@ class Configurations::MemoryModesController < Configurations::BaseController
   end
 
   private
+    # A key that would go nowhere is said, never dropped: outside full mode there is no LLM to use one, and a key of the vectors is some
+    # provider's. An empty field of the form is no key.
+    def refuse_stray_keys
+      if params[:secret].present? && params[:mode] != "full"
+        raise Brain::Error::Validation.new(t("configurations.memory_modes.update.llm_key_only_full"), field: "secret")
+      elsif params[:embeddings_secret].present? && params[:embeddings_provider].blank?
+        raise Brain::Error::Validation.new(t("configurations.memory_modes.update.embeddings_key_of_whom"), field: "embeddings_provider")
+      end
+    end
+
     # Full mode carries the LLM slot's choice: its provider, a pasted key (blank keeps the one kept, and rides
     # `secret`, a filtered parameter, like the key form's), and, for a custom provider, its endpoint and model.
     # Another mode carries no slot choice: leaving full leaves the LLM.
@@ -34,5 +47,11 @@ class Configurations::MemoryModesController < Configurations::BaseController
       choice = params.permit(:provider, :secret, :base_url, :model).to_h.compact_blank
       choice["key"] = choice.delete("secret") if choice["secret"]
       { "llm" => choice }
+    end
+
+    # The provider of the vectors, chosen with the mode where this computer cannot make them (P5-12). Left out, it stays.
+    def embeddings_choice
+      choice = { "provider" => params[:embeddings_provider], "key" => params[:embeddings_secret] }.compact_blank
+      choice.any? ? { "embeddings" => choice } : {}
     end
 end

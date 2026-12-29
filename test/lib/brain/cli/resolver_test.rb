@@ -145,6 +145,38 @@ class Brain::Cli::ResolverTest < ActiveSupport::TestCase
     assert_usage(/passa de/) { @resolver.resolve(%w[ settings credential-set llm ], stdin: StringIO.new("x" * 10_001)) }
   end
 
+  # Two secrets and one line (P5-12): which one it was, nobody can tell, and a wrong guess replaces a key that never comes back.
+  test "takes each of a command's many secrets by its name, whatever the order" do
+    { "embeddings_secret=chave-demo-b\nsecret=chave=demo-a==\n" => { "secret" => "chave=demo-a==", "embeddings_secret" => "chave-demo-b" },
+      "embeddings-secret=chave-demo-b" => { "embeddings_secret" => "chave-demo-b" },
+      "\r\nsecret=chave-demo-a\r\n\n" => { "secret" => "chave-demo-a" },
+      "\n \n" => {} }.each do |lines, secrets|
+      call = mode_set(lines)
+      assert_equal({ "mode" => "full", **secrets }, call.params, lines)
+      assert_equal secrets.keys.sort, call.shown_params.select { |_, shown| shown == "(segredo)" }.keys.sort, lines
+    end
+  end
+
+  test "refuses a line that names none of a command's many secrets, one named twice or an empty one, and never says the line" do
+    { "chave-demo-a" => /linha 1 da entrada padrão não diz/, "secret=chave-demo-b\nchave-demo-a" => /linha 2 da entrada padrão não diz/,
+      "llm=chave-demo-a" => /linha 1 da entrada padrão não diz/, "mode=chave-demo-a" => /linha 1 da entrada padrão não diz/, "chave-demo-a=secret" => /linha 1 da entrada padrão não diz/,
+      "secret=chave-demo-a\nsecret=chave-demo-b" => /segredo secret veio mais de uma vez/, "embeddings_secret= " => /segredo embeddings_secret veio vazio/ }.each do |lines, message|
+      failure = assert_raises(Failure, lines) { mode_set(lines) }
+      assert_equal "usage", failure.code
+      assert_match message, failure.message
+      assert_no_match(/chave-demo/, failure.message)
+    end
+    assert_match(/secret=… ou embeddings_secret=…/, assert_raises(Failure) { mode_set("chave-demo-a") }.message)
+  end
+
+  # Whoever reads the command's text learns how its keys travel, and a command that gains a second secret has to say it.
+  test "says in the text of each command with many secrets how each is named" do
+    many = @resolver.entries.select { @resolver.secrets(it).many? }
+
+    assert_equal %w[ memory.mode_set ], many.pluck("name")
+    many.each { |entry| @resolver.secrets(entry).each { assert_includes entry["summary"], "#{it}=" } }
+  end
+
   test "leaves a secret out of the example the help prints" do
     entry = @resolver.find("settings.credential_set")
 
@@ -152,6 +184,8 @@ class Brain::Cli::ResolverTest < ActiveSupport::TestCase
   end
 
   private
+    def mode_set(lines) = @resolver.resolve(%w[ memory mode-set full ], stdin: StringIO.new(lines))
+
     def resolve(*tokens)
       @resolver.resolve(tokens)
     end

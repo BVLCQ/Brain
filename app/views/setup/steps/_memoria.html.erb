@@ -8,7 +8,7 @@
 <% if @memory.chosen? %>
   <%= render "configurations/memory/tiles", overview: @overview, status: "setup/steps/memory_status" %>
 <% else %>
-  <p class="text-sm" data-memory-unchosen><%= t("setup.memory.choose") %></p>
+  <p class="text-sm" data-memory-unchosen><%= t(MemorySetup.starting_mode == "none" ? "setup.memory.choose_cloud" : "setup.memory.choose") %></p>
 <% end %>
 
 <% if (other = @memory.other_job) %>

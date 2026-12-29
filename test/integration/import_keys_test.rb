@@ -187,6 +187,23 @@ class ImportKeysTest < ActionDispatch::IntegrationTest
     assert_not Credential.exists?
   end
 
+  # LM Studio does not run there (P5-12): his Brain 2's local vectors never come, and the keys do.
+  test "brings to an Intel Mac the keys and never the local vectors of his file" do
+    Brain::Platform.as("intel_mac") do
+      write_keys "#{LLM}=#{VALUE}\n#{EMBEDDINGS}=#{VALUE}\n", memory: "llm_provider = \"fireworks\"\nembeddings_provider = \"local\"\n"
+      open_gate
+      confirm
+      assert_redirected_to PAGE
+      assert_equal [ "none", "fireworks", nil, nil ], MemorySetup.sole.then { [ it.mode, it.provider_of("llm"), it.providers["embeddings"], it.unsupported ] }
+      assert_equal "memory.llm", Credential.sole.key
+
+      write_keys "#{EMBEDDINGS}=#{VALUE}\n"
+      open_gate
+      confirm
+      assert_equal [ "none", "openai" ], MemorySetup.sole.then { [ it.mode, it.provider_of("embeddings") ] }
+    end
+  end
+
   test "keeps a key of his own address from another one, though both are his" do
     acting_as(:owner) { MemorySetup.current.configure(mode: "none", slots: { "embeddings" => { "provider" => "custom", "base_url" => "https://a.example.com/v1", "model" => "m" } }) }
     { "https://b.example.com/v1" => 0, "https://a.example.com/v1" => 1 }.each do |url, gates|

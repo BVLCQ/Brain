@@ -13,6 +13,9 @@
 # Silicon is refused it, and so is every machine while the decider's lock pins no package (Memory::Runtime::Mlx.pinned?):
 # Brain installs nothing it has not pinned. Chosen, it is installed by its live job, which Saúde offers.
 #
+# Local embeddings are refused where LM Studio does not run (MemorySetup.unsupported, P5-12), however they are asked for: by name,
+# or by a mode that would run them. A Brain restored there with them keeps them, and may change anything else meanwhile.
+#
 # Switching a slot's provider, or a custom endpoint's host, clears the slot's key unless a new one comes with the
 # change, so a key never reaches another vendor. Full mode needs the LLM slot's own key, and only that one: an
 # embeddings, reranker or decider key does not open it.
@@ -33,27 +36,29 @@ module MemorySetup::Configurable
     acts :changed, as: :owner_act, irreversible: "the previous vendor's key is cleared, so going back takes the key again"
   end
 
-  # `slots` maps a slot (`llm`, `embeddings`, `reranker`, `decider`) to its choice: `provider`; for a custom one its
+  # `mode` left out stays, and is no choice of one (`mode_chosen?`). `slots` maps a slot (`llm`, `embeddings`, `reranker`, `decider`) to its choice: `provider`; for a custom one its
   # `base_url`; `model`; and `key`, which replaces the slot's key (blank keeps it). `models` replaces the models per
   # operation; left out, they stay, unless the LLM's provider changes. `consent` is what the owner typed to consent to a
   # hosted decider. `mental_models` turns the mental models on or off (P5-07, Brain 2's `mental_models = true`): full
   # mode only, since every refresh spends the LLM's key; left out, it stays, and leaving full mode turns it off. Returns
   # the setup.
-  def configure(mode: self.mode, slots: {}, models: nil, consent: nil, mental_models: nil)
+  def configure(mode: nil, slots: {}, models: nil, consent: nil, mental_models: nil)
     Autonomy::Policy.authorize("owner_act", action: "memory_setup_changed")
 
     choices = choices_from(slots)
     was_local_decider = provider_of("decider") == "local"
-    target = target_of(mode, choices, models)
+    target = target_of(mode || self.mode, choices, models)
+    by_default = mode.nil? && target.mode == "none" && !mode_chosen?
     switched = MemorySetup::Catalog.slots.select { switched?(target, it) }
     keys = choices.transform_values { it["key"].to_s.strip }.compact_blank
 
+    refuse_unsupported_embeddings(target, choices)
     refuse_mental_models_outside_full(target, mental_models)
     target.mental_models = target.mode == "full" && (mental_models.nil? ? self.mental_models : mental_models == true)
     refuse_invalid(target)
     refuse_unsafe(target, keys)
     refuse_full_without_llm_key(target, keys, switched)
-    refuse_local_decider(target)
+    refuse_local_decider(target) unless restored_local_decider?(choices)
     refuse_untyped_consent(target, switched, consent)
 
     transaction do
@@ -62,12 +67,18 @@ module MemorySetup::Configurable
       consents = consent_to(target, switched)
       cleared = replace_keys(switched, keys)
       update!(target.attributes.slice(*CHOSEN).merge("consents" => consents))
-      track_event :changed, particulars: { before:, after: summary, keys_set: keys.keys.sort, keys_cleared: cleared }
+      track_event :changed, particulars: { before:, after: summary, keys_set: keys.keys.sort, keys_cleared: cleared, mode_by_default: by_default || nil }.compact
     end
 
     stop_local_decider_server(was_local_decider)
 
     self
+  end
+
+  # Whether the mode is his. Where the start is `none` (MemorySetup.starting_mode), a provider or a key saved before any mode leaves it
+  # there, and that `none` is not "no memory, as he chose": each such change says so in its event, until one that brings a mode.
+  def mode_chosen?
+    persisted? && (mode != "none" || !events.where(action: "memory_setup_changed").order(:id).last&.particulars&.key?("mode_by_default"))
   end
 
   # As it stands in the Brain that left, with its keys as they are stored, encrypted: one never meets another provider. The
@@ -151,6 +162,14 @@ module MemorySetup::Configurable
       [ target.provider_of(slot), target.hosts_of(slot) ] != [ provider_of(slot), hosts_of(slot) ]
     end
 
+    def refuse_unsupported_embeddings(target, choices)
+      asked = choices.dig("embeddings", "provider")
+      as_it_was = unsupported && target.mode == mode && asked.nil?
+      problem = MemorySetup.unsupported("embeddings", asked) || (target.unsupported unless as_it_was)
+
+      refuse_change :providers, problem if problem
+    end
+
     def refuse_mental_models_outside_full(target, mental_models)
       if mental_models == true && target.mode != "full"
         refuse_change :mental_models, I18n.t("memory_setup.refusals.mental_models_full_only")
@@ -194,6 +213,11 @@ module MemorySetup::Configurable
           refuse_change :providers, I18n.t("memory_setup.refusals.decider_local_unpinned")
         end
       end
+    end
+
+    # On an Intel Mac, one that came with a restored Brain keeps nobody from the way out he is told of (P5-12): it runs nowhere there.
+    def restored_local_decider?(choices)
+      MemorySetup.unsupported("decider", provider_of("decider")).present? && choices.dig("decider", "provider").nil?
     end
 
     # The owner types the word: in person, in `consent`; through an agent relaying him, as his own quoted words, which

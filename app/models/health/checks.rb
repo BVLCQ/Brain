@@ -315,7 +315,9 @@ module Health::Checks
       end
     elsif (problem = watch["problem"]).present?
       # A repair is what already failed there: the way out is on Memória (#406). The watch names LM Studio off before the server.
-      if problem.in?(%w[ server_unhealthy server_stopped ]) && Memory::Renewal.seen_to_fail?
+      if problem == "embeddings_unsupported"
+        finding :memory, "aviso", :unsupported, problem: I18n.t(problem, scope: "memory.runtime.problems"), link: "memory"
+      elsif problem.in?(%w[ server_unhealthy server_stopped ]) && Memory::Renewal.seen_to_fail?
         finding :memory, "aviso", :too_old, link: "memory"
       else
         finding :memory, "aviso", :problem, problem: I18n.t(problem, scope: "memory.runtime.problems", default: ""), fix: "memory"

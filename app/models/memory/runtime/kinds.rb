@@ -163,9 +163,11 @@ module Memory::Runtime::Kinds
     end
   end
 
-  # Each is an owner act, and one memory or decider job works at a time (ADR-0020 item 3).
+  # Each is an owner act, and one memory or decider job works at a time (ADR-0020 item 3). The server's are refused, new or taken
+  # up again, where his choice cannot run (P5-12): before the first step, so nothing downloads.
   def define_job(name, &)
-    Run.define(name, as: :owner_act, alone: ->(_arguments, but) { Memory::SetupJobs.busy(but:) }, &)
+    server = names.include?(name.to_s)
+    Run.define(name, as: :owner_act, alone: ->(_arguments, but) { (MemorySetup.current.unsupported if server) || Memory::SetupJobs.busy(but:) }, &)
   end
 
   # With the last one passed, a memory started over is settled, whichever job checked it (#406).

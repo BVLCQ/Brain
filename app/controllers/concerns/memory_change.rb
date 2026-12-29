@@ -6,11 +6,12 @@ module MemoryChange
   extend ActiveSupport::Concern
 
   private
-    def change_memory(mode: MemorySetup.current.mode, slots: {})
-      Memory::SetupJobs.refuse_when_busy unless mode == "none"
+    # `mode` left out is no choice of one (MemorySetup#mode_chosen?).
+    def change_memory(mode: nil, slots: {})
+      Memory::SetupJobs.refuse_when_busy unless (mode || MemorySetup.current.mode) == "none"
 
       MemorySetup.current.configure(mode:, slots:).tap do |setup|
-        @applying = setup.mode != "none" && (Memory::SetupJobs.server_started? || Setup::Step.address(params[:return_to]).nil?)
+        @applying = setup.mode != "none" && setup.unsupported.nil? && (Memory::SetupJobs.server_started? || Setup::Step.address(params[:return_to]).nil?)
         Memory::SetupJobs.apply if @applying
       end
     end
@@ -30,14 +31,15 @@ module MemoryChange
       slots.any? { Memory::EnvFile.new.holds_key_of?(it) }.tap { |held| Memory::SetupJobs.refuse_when_busy if held }
     end
 
-    def apply_memory_key = (Memory::SetupJobs.apply if Memory::SetupJobs.server_started?)
+    # Where his choice cannot run (P5-12) the key waits for the one he makes next, which starts the job.
+    def apply_memory_key = (Memory::SetupJobs.apply if Memory::SetupJobs.server_started? && MemorySetup.current.unsupported.nil?)
 
-    # Said of a key saved that the server here does not have yet, as its extension is off; nil of any other.
+    # Said of a key saved that the server here does not have yet, as his choice cannot run here or its extension is off; nil of any other.
     def told_waiting(slot)
       holder = Brain::Extensions.registry.memory_providers.find { Memory::EnvFile.new(provider: it).holds_key_of?(slot) }
 
       if holder && Memory::SetupJobs.server_started?
-        t("configurations.memory_keys.waiting", extension: Brain::Extensions.registry.manifest(holder.extension).title)
+        MemorySetup.current.unsupported || t("configurations.memory_keys.waiting", extension: Brain::Extensions.registry.manifest(holder.extension).title)
       end
     end
 
@@ -51,6 +53,7 @@ module MemoryChange
     # What happens next, for the notice: the job that applies it, or the install he has still to press for.
     def told_next(setup)
       if @applying then t("configurations.memory_modes.update.applying")
+      elsif setup.unsupported then setup.unsupported
       elsif setup.mode != "none" then t("setup.memory.install_next")
       end
     end

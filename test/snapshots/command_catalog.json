@@ -2461,7 +2461,7 @@
       "owner": "core",
       "method": "PATCH",
       "path": "/configuracoes/memoria/modo",
-      "summary": "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele — a chave vai pelo stdin, nunca por flag. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.",
+      "summary": "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele. O provedor dos embeddings pode vir junto, com a chave dele, e tem de ser da nuvem num Mac com processador Intel, onde os vetores locais são recusados. As chaves vão pelo stdin, nunca por flag, cada uma numa linha que começa pelo nome dela: secret=… para o LLM, embeddings_secret=… para os embeddings; uma linha sem nome é recusada. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
@@ -2499,6 +2499,15 @@
           "model": {
             "type": "string",
             "maxLength": 200
+          },
+          "embeddings_provider": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "embeddings_secret": {
+            "type": "string",
+            "maxLength": 4000,
+            "writeOnly": true
           }
         },
         "required": [
@@ -2507,7 +2516,7 @@
         "additionalProperties": false
       },
       "inverse": null,
-      "irreversible": "ligar o modo completo com outro provedor para o LLM, com outra chave ou com outro endereço próprio, apaga a chave que havia, e ela não volta (H-06): para voltar, cole-a de novo",
+      "irreversible": "ligar o modo completo com outro provedor para o LLM, com outra chave ou com outro endereço próprio, apaga a chave que havia, e ela não volta (H-06); o provedor dos embeddings, dado junto, faz o mesmo com a chave dele. Para voltar, cole-a de novo",
       "example": {
         "mode": "embed"
       },

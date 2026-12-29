@@ -63,6 +63,35 @@ class SetupMemoryTest < ApplicationSystemTestCase
     assert_selector "[data-memory-install=under_way]"
   end
 
+  # P5-12: the control that is off is reached by Tab and says why; the cloud is chosen by the keyboard, and the install follows.
+  test "on an Intel Mac, reads why the local vectors are off and turns embed on with a cloud's, by the keyboard" do
+    intel_mac do
+      visit PATH
+      assert_no_axe_violations
+      page.execute_script("document.querySelector('[data-memory-mode=none] [data-command=memory-mode]').focus()")
+      press :tab
+      off = page.evaluate_script("document.activeElement.dataset.memoryLocal")
+      assert_equal "off", off
+      assert_equal I18n.t("memory.runtime.problems.embeddings_unsupported"), page.driver.browser.switch_to.active_element.then { page.evaluate_script("document.getElementById(document.activeElement.getAttribute('aria-describedby')).textContent") }
+      press :enter
+      assert_selector "[data-memory-unchosen]"
+
+      press :tab
+      press :enter
+      assert_selector "[data-memory-embed][open]"
+      assert_no_axe_violations
+      press :tab
+      assert_equal "embeddings_provider", page.evaluate_script("document.activeElement.name")
+      press "o"
+      press :tab
+      press "chave-vetores-demo-0091"
+      until_answered { press :enter }
+      assert_selector "[data-memory-install=waiting] [aria-keyshortcuts=i]"
+      assert_no_axe_violations
+    end
+    assert_equal [ "embed", "openai" ], MemorySetup.current.then { [ it.mode, it.provider_of("embeddings") ] }
+  end
+
   private
     def press(*keys)
       action = page.driver.browser.action
@@ -72,6 +101,46 @@ end
 
 class SetupMemoryMobileTest < MobileSystemTestCase
   include ActiveJob::TestHelper, SetupMemory
+
+  test "fits a phone on an Intel Mac, with each form open and with a restored choice, on both screens" do
+    reduce_motion
+    intel_mac do
+      visit dev_session_path
+      [ nil, "embed" ].each do |restored|
+        MemorySetup.create!(mode: restored) if restored
+        [ PATH, settings_memory_path ].each do |path|
+          visit path
+          assert_selector "[data-memory-unsupported]", count: restored ? 1 : 0
+          assert_selector "#memory_status_tiles[complete]" unless path == PATH
+          %w[ embed full ].each do |mode|
+            find("[data-memory-mode=#{mode}] summary").click
+            assert_selector "[data-memory-mode=#{mode}] details[open]"
+          end
+          assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), path
+          assert_no_axe_violations
+        end
+      end
+    end
+  end
+
+  # The tiles that ask the server come when it answers, seconds later when it is slow, and under his finger: what is below them stays where it was.
+  test "moves nothing on Memória when the server's tiles arrive" do
+    visit dev_session_path
+    [ -> { choose "none" }, -> { choose "embed" } ].each do |choice|
+      choice.call
+      visit settings_memory_path
+      assert_selector "#memory_status_tiles[complete]"
+      assert_equal [ 0, 2 ], page.evaluate_async_script(<<~JS)
+        const done = arguments[0], modes = document.querySelector("[data-memory-modes]"), frame = document.getElementById("memory_status_tiles")
+        const arrived = modes.getBoundingClientRect().top
+        fetch(location.href).then((page) => page.text()).then((html) => {
+          const waiting = new DOMParser().parseFromString(html, "text/html").getElementById("memory_status_tiles")
+          frame.replaceChildren(...waiting.children)
+          done([ Math.round(modes.getBoundingClientRect().top - arrived), frame.children.length ])
+        })
+      JS
+    end
+  end
 
   test "fits a phone in every state, the diagnosis open too" do
     reduce_motion

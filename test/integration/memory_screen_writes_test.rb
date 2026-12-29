@@ -48,6 +48,48 @@ class MemoryScreenWritesTest < ActionDispatch::IntegrationTest
     assert_match "memory_setup_consented", setup.events.order(:id).last(2).first.action
   end
 
+  # On any computer (P5-12): the page asks it only where the vectors cannot be made here, and an agent may name it anywhere.
+  test "takes the vectors' provider and its key with the mode, and keeps the one he has when it is left out" do
+    sign_in_as_owner
+    log = capture_log { patch settings_memory_mode_path, params: { mode: "embed", embeddings_provider: "cohere", embeddings_secret: "chave-vetores-demo-0010" } } # secret-scan: allow
+    assert_equal [ "embed", "cohere" ], MemorySetup.current.then { [ it.mode, it.provider_of("embeddings") ] }
+    assert MemorySetup.current.consents["embeddings"].present?
+    assert_equal "chave-vetores-demo-0010", Credential.find_by!(key: "memory.embeddings").value
+    assert_no_match "chave-vetores-demo-0010", [ log, response.body, *Event.last(3).map { it.particulars.to_json }, Run.last.arguments.to_json ].join
+
+    patch settings_memory_mode_path, params: { mode: "none" }
+    assert_equal [ "none", "cohere" ], MemorySetup.current.then { [ it.mode, it.provider_of("embeddings") ] }
+    assert Credential.exists?(key: "memory.embeddings")
+  end
+
+  test "refuses a key that the mode would not use, or that is of no provider, and saves nothing" do
+    sign_in_as_owner
+    { { mode: "embed", secret: "chave-solta-demo-0111" } => /só entra no modo completo/, # secret-scan: allow
+      { mode: "none", secret: "chave-solta-demo-0111" } => /só entra no modo completo/, # secret-scan: allow
+      { mode: "embed", embeddings_secret: "chave-solta-demo-0111" } => /de que provedor é a chave dos embeddings/, # secret-scan: allow
+      { mode: "full", provider: "openai", secret: "chave-solta-demo-0111", embeddings_secret: "chave-solta-demo-0112" } => /de que provedor é a chave dos embeddings/ }.each do |asked, words| # secret-scan: allow
+      patch settings_memory_mode_path, params: asked
+      assert_response :see_other
+      assert_match words, flash[:alert]
+
+      patch settings_memory_mode_path(format: :json), params: asked.to_json, headers: { "Content-Type" => "application/json" }
+      assert_response :unprocessable_entity
+      assert_match words, response.parsed_body.dig("error", "message")
+    end
+    assert_equal 0, Credential.where("key LIKE 'memory.%'").count
+    assert_empty Run.where(kind: "memory_apply")
+
+    patch settings_memory_mode_path, params: { mode: "embed", secret: " ", embeddings_secret: "" }
+    assert_redirected_to settings_memory_path, "an empty field is no key"
+  end
+
+  test "keeps each of full mode's two keys for its own part" do
+    sign_in_as_owner
+    patch settings_memory_mode_path, params: { mode: "full", provider: "openai", secret: "chave-llm-demo-0113", embeddings_provider: "openai", embeddings_secret: "chave-vetores-demo-0114" } # secret-scan: allow
+    assert_redirected_to settings_memory_path
+    assert_equal({ "memory.embeddings" => "chave-vetores-demo-0114", "memory.llm" => "chave-llm-demo-0113" }, Credential.where("key LIKE 'memory.%'").to_h { [ it.key, it.value ] })
+  end
+
   test "says memory is off with mode none, and starts no job where nothing applies" do
     choose_hosted_llm
     sign_in_as_owner

@@ -143,3 +143,32 @@ fallback.
     empty server under a record that named the old one. So the record follows the container Docker shows, at the cost of one listing at
     each look, which also finds what no job of Brain's put there.
     - *Fallback:* the pin on a copy of the old volumes, and the empty memory only if that does not start.
+
+## Amendment (P5-12, interpretation, 2026-12-29)
+
+16. **On an Intel Mac, only the local embeddings are missing, and only they are off.** LM Studio does not support that processor; OrbStack and
+    the Hindsight image do, by their own pages ([checklist](../plan/checklists/P5-12.md)). So embed and full stay, with the vectors of a cloud, asked for
+    in the same act as the mode, since the mode alone would run what is not there. An address of his own stays too, in Provedores:
+    what serves it is his. The mode before he chooses is `none`: no cloud is chosen for him (P-10).
+    - *Fallback:* memory `none` only.
+17. **A choice this computer cannot run stops the jobs, never the choice.** A restore brings what he had, and changing it for him would lose
+    it for the day the data goes back. So the restore is not refused, the choice stays, no job of the server starts, is retried or is resumed,
+    and each page says the two ways out. He may change the other parts meanwhile, or a refusal over the vectors would keep him from the way out.
+    - *Fallback:* a restore there turns memory to `none`, and says so.
+18. **A local decider that came with such a Brain does not hold him either.** It is refused when asked for, as before (H-07), but standing there
+    from another computer it no longer refuses every other change on an Intel Mac. Elsewhere that refusal is as it was.
+    - *Fallback:* he turns the decider off first.
+19. **Only a Mac known to have an Intel processor is one.** A Ruby built for Intel also runs on Apple Silicon (Rosetta), so macOS is asked, as
+    `script/install` does, and such a Mac is Apple Silicon for all of Brain, its updates included. One that does not answer is refused nothing: an
+    offer that fails at the install is said there, while a refusal by mistake has no way round.
+    - *Fallback:* a Mac that does not answer is treated as Intel.
+20. **`memory.mode_set` takes the embeddings' provider and key on any computer.** The form shows them only where they are needed; a command
+    that exists on one machine alone would make the contract depend on where it is read.
+    - *Fallback:* two commands, the provider first and then the mode.
+21. **`none` that nobody chose is told apart by the event.** On an Intel Mac a provider or an imported key saved first leaves the mode at
+    `none`, and the setup would call that "Desligada, como você escolheu". The change says in its event that it brought no mode
+    (`mode_by_default`), until one does; a row whose events say nothing is his choice. It needs no column.
+    - *Fallback:* a column of its own, in a migration.
+22. **A line of the standard input names its secret when a command has more than one.** By place, one piped key went to the first secret, so the
+    embeddings' key replaced the LLM's, which never comes back. A command with one secret is as it was (spec/03 §4).
+    - *Fallback:* one secret in each command: the embeddings' key by `settings.credential_set` alone.

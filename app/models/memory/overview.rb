@@ -62,6 +62,7 @@ class Memory::Overview
     case
     when Memory.mode == "none" then Server.new(:off, I18n.t("configurations.memory.server.off"), I18n.t("configurations.memory.server.off_note"))
     when Memory.provider.nil? then Server.new(:unprovided, I18n.t("configurations.memory.server.unprovided"), I18n.t("configurations.memory.server.unprovided_note"))
+    when setup.unsupported then Server.new(:down, I18n.t("configurations.memory.server.down"), I18n.t("configurations.memory.server.unsupported_note"))
     else
       begin
         Memory::Runtime.new.check("health")

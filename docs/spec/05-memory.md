@@ -139,7 +139,8 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
   with (§3), and what the watch found. `Brain::Extensions.memory_server_url` gives the
   provider's client the port.
 - **LM Studio** runs only when the embeddings slot is local. One that already serves `bge-m3` is used as it is: Brain
-  never stops its server, unloads a model or restarts it.
+  never stops its server, unloads a model or restarts it. It does not support Intel Macs: there nothing of it is downloaded or
+  started, whoever asks (§3).
 - **Full mode** adds `compose.full.yaml`, where Hindsight checks the LLM's key as it starts: a refused key leaves it
   unhealthy, and the `server` step says so.
 - **Watch** (`Services::Watch`, every 5 minutes, as the system): silent when all is well (no job, no event); Brain's
@@ -235,7 +236,7 @@ The **failure causes** each have a plain message and an action:
 | Setup | Leaves the machine | Notes |
 |---|---|---|
 | none | nothing | /ask uses search, then the document, then the original |
-| embed (default) | nothing with local embeddings (LM Studio on loopback); vault text to the provider with cloud embeddings | no LLM |
+| embed (default, but on an Intel Mac) | nothing with local embeddings (LM Studio on loopback); vault text to the provider with cloud embeddings | no LLM |
 | full | vault text to the LLM provider, with the owner's key; also to the embeddings provider if cloud | monthly cost meter, no cap |
 
 - **One place says what leaves** (`MemorySetup::Leaving`, #407; [ADR-0027](../adr/0027-the-readings-of-the-memoria-screen.md) item 12),
@@ -274,6 +275,19 @@ The **failure causes** each have a plain message and an action:
   - reranker: `1.3.0-slim` omits `torch`/`sentence-transformers`, so Brain sets `HINDSIGHT_API_RERANKER_PROVIDER=rrf` by default (leaving it unset crashes startup; verified in P0-05). Local `hs-rerank-1` (pt/es/en) is available only with the full `1.3.0` image (~2.0 GB compressed) or a remote reranker slot.
   - keyword search: Hindsight's native backend uses an English dictionary by default, so Brain sets
     `HINDSIGHT_API_TEXT_SEARCH_EXTENSION_NATIVE_LANGUAGE=portuguese` (proven in P0-05: 7/13 vs 5/13 BM25 hits over `simple`, with `bge-m3` covering accentless queries for 13/13 hybrid top-1).
+- **On an Intel Mac** (P5-12, [ADR-0027](../adr/0027-the-readings-of-the-memoria-screen.md) items 16 to 22) LM Studio does not run, so memory is `none`, or
+  has its embeddings from a cloud provider or from an address of the owner's. OrbStack and the Hindsight image do run there.
+  - One rule, `MemorySetup.unsupported`, is read by both screens, the commands and the jobs. The mode before he chooses is `none`.
+  - The local choice stays in its place, off, with the reason beside it; embed and full ask for the embeddings' provider and key with the
+    mode (`memory.mode_set`'s `embeddings_provider` and `embeddings_secret`, which any computer takes). A key the act would not use is
+    refused, never dropped: `secret` outside full mode, `embeddings_secret` with no provider.
+  - A provider or a key saved before any mode leaves the mode `none`, and that is no choice: the setup's step still asks.
+  - Every request for local embeddings (page, CLI, MCP, a job new, retried or resumed) is refused with one sentence. Brain 2's
+    import never brings them.
+  - A Brain restored there with local embeddings keeps the choice, its keys and its data. Memory stands still, no job starts, and
+    Memória, the setup, Saúde and the sidebar say so and name the two ways out. He may change anything else meanwhile.
+  - Only a Mac known to have an Intel processor counts. An Intel Ruby on Apple Silicon (Rosetta) is Apple Silicon, and a Mac that
+    does not say what it has is refused nothing.
 - There is a **model per operation**: the owner picks the model and the reasoning effort for retain, reflect,
   consolidation, mental models and the default (H-07). These are the options Brain 2 2.62 already exposed.
 - **Owner presence and `base_url` safety.** Changing memory setup, slot providers or `base_url` requires owner

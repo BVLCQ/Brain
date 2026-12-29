@@ -259,7 +259,9 @@ A code the CLI does not know (a newer Brain's) exits 1.
 - The CLI never prints a secret and never accepts secrets as CLI flags (`--key`, etc.). A param the catalog declares a
   secret (the schema's `writeOnly`, type `secret` in a declaration) is never a flag nor an argument: the CLI reads it
   from its standard input, one line, and `--dry-run` shows it only as "(segredo)". `brain settings credential-set llm`
-  sets the LLM slot's key that way (P3-13).
+  sets the LLM slot's key that way (P3-13). A command with more than one secret (`memory mode-set`) takes each on a line that starts
+  with its name, `secret=…` or `embeddings_secret=…`, in any order. A line with no name, a name given twice or an empty one is refused before
+  anything is sent, and the refusal never says the line (P5-12). The command's text says the names.
 - Before printing untrusted text (briefs, notes, logs, file snippets) in `--md` or terminal views, the CLI strips ANSI/ESC control sequences while keeping tabs, newlines and UTF-8 text: whole CSI, OSC, DCS, SOS, PM and APC sequences and two-character escapes, a lone ESC, C0 controls but tab and newline (carriage return included), DEL, C1 controls (U+0085 among them), U+2028, U+2029 and the bidirectional marks, embeddings, overrides and isolates (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), and every other character a reader cannot see (`Brain::Invisible`, #80). A field's value is folded onto its line in `--md`, so no text can pass for a line of its own.
 
 ## 5. MCP

@@ -528,6 +528,7 @@ pt-BR:
         decider_holder_changed: "O processo que segurava a trava do decisor saiu ou mudou enquanto o Brain parava, e nada foi sinalizado. Tente de novo."
         decider_stop_failed: "O decisor local não parou: ele segue rodando, com o modelo na memória. Tente de novo pela Saúde, ou reinicie o Mac."
       problems:
+        embeddings_unsupported: "O LM Studio, que faz os vetores da memória neste computador, não funciona em Mac com processador Intel. Escolha um provedor da nuvem para os embeddings, ou deixe a memória em “nenhuma”."
         runtime_missing: "O ambiente de contêineres não está instalado: a memória não roda."
         runtime_stopped: "O ambiente de contêineres está desligado: a memória não responde."
         server_missing: "O servidor de memória ainda não foi instalado."
@@ -785,6 +786,7 @@ pt-BR:
         embed:
           here: "nada sai: os vetores ficam nesta máquina (LM Studio, bge-m3)"
           own: "nada sai: os vetores ficam nesta máquina, no endereço que você deu"
+          unchosen: "sem LLM: os vetores da busca são feitos por um provedor da nuvem, que você escolhe"
           out: "sem LLM, mas sai texto desta máquina: %{parts}"
         full:
           here: "nada sai: o LLM do endereço que você deu roda nesta máquina"
@@ -2070,6 +2072,7 @@ pt-BR:
         ok: "O servidor de memória respondeu na última olhada do Brain (a cada 5 minutos)."
         "off": "A memória está desligada, ou nenhuma extensão de memória está ligada: não há servidor para olhar."
         too_old: "O servidor de memória é de uma versão antiga e não ligou, nem reparado. Em Memória, “Atualizar” mostra a saída, que não apaga a memória antiga."
+        unsupported: "%{problem} Até lá a memória fica parada, e nada do que está aqui se perde."
         off_with_server: "A memória está desligada, ou nenhuma extensão de memória está ligada. %{server}"
         unchecked: "O Brain ainda não olhou o servidor de memória; ele olha a cada 5 minutos."
         problem: "%{problem} O conserto inicia um job ao vivo, com cada passo à vista."
@@ -3431,6 +3434,7 @@ pt-BR:
             "on": "memória ligada"
             "off": "memória desligada"
             unprovided: "memória sem provedor ligado"
+            unsupported: "memória parada neste Mac"
           agent:
             connected: "agente: %{name}"
             missing: "nenhum agente conectado"
@@ -4185,7 +4189,7 @@ pt-BR:
         repos_fetch: "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir do último commit visto"
       memory:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
-        mode_set: "ligar o modo completo com outro provedor para o LLM, com outra chave ou com outro endereço próprio, apaga a chave que havia, e ela não volta (H-06): para voltar, cole-a de novo"
+        mode_set: "ligar o modo completo com outro provedor para o LLM, com outra chave ou com outro endereço próprio, apaga a chave que havia, e ela não volta (H-06); o provedor dos embeddings, dado junto, faz o mesmo com a chave dele. Para voltar, cole-a de novo"
         provider_set: "trocar o provedor, o endereço próprio ou a chave, apaga a chave anterior, e ela não volta (H-06): para voltar, cole-a de novo"
         models_sync: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez"
         models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
@@ -4353,7 +4357,7 @@ pt-BR:
         model_show: "Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar."
         models_sync: "Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele."
         models_refresh: "Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele."
-        mode_set: "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele — a chave vai pelo stdin, nunca por flag. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
+        mode_set: "Muda o modo da memória (nenhuma, embed ou completo); no completo, com o provedor do LLM e a chave dele. O provedor dos embeddings pode vir junto, com a chave dele, e tem de ser da nuvem num Mac com processador Intel, onde os vetores locais são recusados. As chaves vão pelo stdin, nunca por flag, cada uma numa linha que começa pelo nome dela: secret=… para o LLM, embeddings_secret=… para os embeddings; uma linha sem nome é recusada. Escolher um provedor na nuvem é o consentimento (P-10). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
         provider_set: "Muda o provedor de um slot (llm, embeddings, reranker, decider), com o modelo e a chave dele — a chave vai pelo stdin, nunca por flag. Trocar apaga a chave anterior (H-06). O que muda no servidor aplica no job ao vivo. É do dono: um agente só repassa a fala dele."
         slot_test: "Faz a prova de um slot da memória num job ao vivo: o servidor responde onde o slot tem um (o decisor não passa por ele), e roda a prova que o slot realmente tem. Um slot que o modo não roda é recusado. Um job de memória por vez. É do dono: um agente só repassa a fala dele."
         sync: "Sincroniza os bancos agora: envia o que mudou (pela assinatura do conteúdo) e apaga o que saiu, num job ao vivo com a memória ligada. É do dono: um agente só repassa a fala dele."
@@ -5038,12 +5042,19 @@ pt-BR:
         documents_none_note: "o que o Brain guarda nos bancos aparece aqui"
         documents_note: "%{memory} na memória · %{knowledge} no conhecimento"
         cost: "Custo do mês"
+        server: "Servidor"
         loading: "lendo o servidor…"
       mode:
         title: "Modo"
         current: "atual"
         use: "Usar %{mode}"
         choose: "Escolher…"
+        local: "Vetores neste computador"
+        unsupported: "Até lá a memória fica parada, e nada do que está aqui se perde."
+        cloud:
+          choose: "Escolher provedor…"
+          title: "Embed com vetores da nuvem: o que sai e para onde"
+          apply: "Ligar o embed"
         full:
           title: "Modo completo: o que sai e para onde"
           sends: "Com um provedor fora desta máquina, sai para ele %{what}, com a sua chave."
@@ -5053,6 +5064,10 @@ pt-BR:
           custom: "endereço próprio"
           key: "Chave do provedor"
           apply: "Ligar o modo completo"
+      embeddings_choice:
+        sends: "Vai para o provedor dos embeddings %{what}, com a sua chave."
+        provider: "Provedor dos embeddings"
+        key: "Chave do provedor dos embeddings"
       slots:
         title: "Provedores"
         columns:
@@ -5085,6 +5100,7 @@ pt-BR:
         key_save: "Trocar"
         key_placeholder: "Chave (só para nuvem)"
         provider_field: "Provedor de %{slot}"
+        provider_prompt: "Escolha um provedor"
         test: "Testar"
         change: "Trocar provedor"
         badges:
@@ -5106,6 +5122,7 @@ pt-BR:
         up_note: "respondeu à checagem"
         down: "fora do ar"
         down_note: "não respondeu; Saúde conserta"
+        unsupported_note: "os vetores escolhidos não rodam neste Mac; veja “Modo”"
       recall_test:
         title: "Testar a recuperação"
         "off": "A memória está desligada: o teste percorre só os registros."
@@ -5147,6 +5164,8 @@ pt-BR:
     memory_modes:
       update:
         applying: "O servidor está sendo aplicado no job ao lado."
+        llm_key_only_full: "A chave do LLM só entra no modo completo. Nada foi guardado."
+        embeddings_key_of_whom: "Falta dizer de que provedor é a chave dos embeddings. Nada foi guardado."
         done:
           none: "Memória no modo nenhuma: as respostas usam a busca, os documentos e os originais. %{server}"
           embed: "Memória no modo embed. %{leaving} %{job}"

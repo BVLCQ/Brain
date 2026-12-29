@@ -92,6 +92,8 @@ class Configurations::Overview
 
       if mode == "none"
         [ "desligado", summary(:memory, :off) ]
+      elsif (problem = MemorySetup.current.unsupported)
+        [ "aviso", problem ]
       elsif Memory.provider
         [ "ok", summary(:memory, :on, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
       else

@@ -1,0 +1,30 @@
+{
+  "name": "P5-12-mobile",
+  "description": "P5-12 at a phone's width (390): the same steps.",
+  "seed": "Serve the head with `ruby test/evidence/P5-12-server.rb 3204`, which answers as on an Intel Mac. In the checkout, after `bin/rails demo:reset`, before each capture: bin/rails runner 'ActiveJob::Base.queue_adapter = :test; Current.set(presence: \"owner\", actor_kind: \"owner\", actor_name: \"dono (demonstração)\") { Extension.turn_on(\"hindsight\") unless Extension.on.exists?(name: \"hindsight\"); Run.where(kind: Setup::MemoryChoice::JOBS).find_each { it.cancel unless it.finished? } }; MemorySetup.destroy_all; Credential.where(\"key LIKE ?\", \"memory.%\").destroy_all' It leaves the memory extension on, with no mode chosen, no key and no job. No job runs in that server. The key typed is made up. Never press Instalar a memória.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracao/memoria"},
+    {"wait_for": "[data-memory-unchosen]"},
+    {"expect_text": "não funciona em Mac com processador Intel"},
+    {"screenshot": "p5-12-mobile-setup-escolher"},
+    {"click": "[data-memory-embed] summary"},
+    {"select": "[data-memory-embed-form] select", "value": "openai"},
+    {"fill": "[data-memory-embed-form] input[type=password]", "value": "chave-demo-0001"},
+    {"screenshot": "p5-12-mobile-setup-provedor"},
+    {"goto": "/configuracoes/memoria"},
+    {"wait_for": "[data-memory-local=off]"},
+    {"screenshot": "p5-12-mobile-config"},
+    {"goto": "/configuracao/memoria"},
+    {"click": "[data-memory-embed] summary"},
+    {"select": "[data-memory-embed-form] select", "value": "openai"},
+    {"fill": "[data-memory-embed-form] input[type=password]", "value": "chave-demo-0001"},
+    {"click": "[data-memory-embed-form] [data-command=memory-mode]"},
+    {"wait_for": "[data-memory-install=waiting]"},
+    {"expect_text": "Sai texto desta máquina para openai"},
+    {"screenshot": "p5-12-mobile-setup-instalar"}
+  ]
+}

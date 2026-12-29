@@ -179,14 +179,15 @@ class Memory::Runtime
     @setup.runs?("embeddings") && @setup.provider_of("embeddings") == "local"
   end
 
+  # Nothing of LM Studio is downloaded or started where it does not run (P5-12).
   def install_lm_studio
-    if local_embeddings? && !lm_studio.serving_model? && !lm_studio.installed?
+    if lm_studio_wanted? && !lm_studio.serving_model? && !lm_studio.installed?
       lm_studio.install
     end
   end
 
   def download_model(again: false)
-    if local_embeddings? && (again || (!lm_studio.serving_model? && !lm_studio.downloaded?))
+    if lm_studio_wanted? && (again || (!lm_studio.serving_model? && !lm_studio.downloaded?))
       raise Run::Failure, I18n.t("memory.runtime.failures.lm_studio_missing") unless lm_studio.installed?
 
       lm_studio.download
@@ -194,7 +195,7 @@ class Memory::Runtime
   end
 
   def start_lm_studio
-    if local_embeddings? && !lm_studio.serving?
+    if lm_studio_wanted? && !lm_studio.serving?
       raise Run::Failure, I18n.t("memory.runtime.failures.lm_studio_missing") unless lm_studio.installed?
 
       lm_studio.start
@@ -205,7 +206,8 @@ class Memory::Runtime
   # What keeps the vectors a server here needs to start, and to answer, from being made on this computer: a key of
   # `memory.runtime.problems`, or nil. One ask of LM Studio, listed as local in the egress register.
   def embeddings_problem
-    if local_embeddings?
+    if unsupported then "embeddings_unsupported"
+    elsif local_embeddings?
       models = lm_studio.served_models
       if models.nil? then lm_studio.installed? ? "lm_studio_stopped" : "lm_studio_missing"
       elsif models.exclude?(LmStudio::MODEL) then "model_missing"
@@ -419,8 +421,10 @@ class Memory::Runtime
 
   # What is wrong now, if anything, and the job that fixes it. Reads Docker and LM Studio; changes nothing. Reparar, the memory
   # server's own, leaves the decider to Saúde.
+  # A choice this computer cannot run comes first: no job mends it, only he, on Memória (P5-12).
   def diagnose(decider: true)
-    if !container_runtime.installed? then Diagnosis.new(problem: "runtime_missing", repair: "install")
+    if unsupported then Diagnosis.new(problem: "embeddings_unsupported", repair: nil)
+    elsif !container_runtime.installed? then Diagnosis.new(problem: "runtime_missing", repair: "install")
     elsif !container_runtime.running? then Diagnosis.new(problem: "runtime_stopped", repair: "start_runtime")
     else diagnose_server(decider:)
     end
@@ -429,6 +433,15 @@ class Memory::Runtime
   end
 
   private
+    # Why his choice cannot run on this machine, or nil.
+    def unsupported = @setup.unsupported(platform: machine.platform)
+
+    def lm_studio_wanted?
+      raise Run::Failure, unsupported if unsupported
+
+      local_embeddings?
+    end
+
     def environment
       { "PATH" => path, "HOME" => machine.home.to_s, "LANG" => "en_US.UTF-8" }
     end

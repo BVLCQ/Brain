@@ -85,6 +85,7 @@ pt-BR:
           unchosen: "Nenhum modo escolhido."
           "off": "Desligada, como você escolheu: a busca usa os seus registros e documentos."
           waiting: "Escolhida, mas ainda não instalada neste computador."
+          unsupported: "A escolhida não roda neste Mac, que tem processador Intel."
           under_way: "O job da memória está em andamento."
           interrupted: "O job da memória parou no meio."
           failed: "O último job da memória parou num erro."

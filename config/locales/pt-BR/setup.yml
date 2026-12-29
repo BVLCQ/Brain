@@ -311,10 +311,12 @@ pt-BR:
       others: "O Brain só sabe sondar o conector do Google. Os outros, confira no próprio agente."
     memory:
       choose: "Escolha um modo. Para começar, o recomendado é embed, com os vetores feitos aqui: o Brain encontra pelo sentido, neste computador e de graça."
+      choose_cloud: "Escolha um modo. Neste Mac a memória funciona com os vetores feitos por um provedor da nuvem, que recebe o texto. Sem ela, o Brain continua achando pelas palavras."
       standing: "Memória"
       standings:
         "off": "desligada"
         waiting: "não instalada"
+        unsupported: "não roda aqui"
         under_way: "em andamento"
         interrupted: "parou no meio"
         failed: "com erro"
@@ -340,6 +342,7 @@ pt-BR:
         states:
           "off": "Nada a instalar: a busca usa os seus registros e documentos. Dá para ligar a memória depois, aqui ou em Configurações › Memória."
           waiting: "A memória foi escolhida, mas ainda não está neste computador."
+          unsupported: "Nada a instalar por enquanto: a memória que você escolheu não roda neste Mac. O motivo e as saídas estão em “Modo”, acima."
           under_way: "Pode continuar: o job segue enquanto você avança."
           interrupted: "O job parou no meio, e o Brain não o retoma sozinho. Continue de onde parou."
           canceled: "O último job da memória foi cancelado, e ela pode não estar pronta. O que já foi feito não se repete."
@@ -348,6 +351,7 @@ pt-BR:
       missing:
         unchosen: "Escolha um modo, ou pule este passo"
         waiting: "Instale a memória, ou pule este passo"
+        unsupported: "Escolha um provedor da nuvem ou o modo “nenhuma”, ou pule este passo"
       refusals:
         nothing_to_install: "Escolha antes o modo embed ou o completo: sem um deles, não há o que instalar."
         outdated: "O servidor de memória deste computador é de outra versão. Use “Atualizar” em Configurações › Memória, que troca a versão, e diz antes o que fica guardado."

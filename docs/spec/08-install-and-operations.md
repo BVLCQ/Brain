@@ -399,6 +399,7 @@ conversa" (B-13):
 
 - `memoria` is there only while a memory extension is on. It is Configurações › Memória's own cards (mode, providers, keys, what
   leaves the machine), with the same commands; `return_to` brings him back, a refusal too. No mode is his before he picks one.
+- On an Intel Mac it offers no memory, or the cloud's embeddings, with the local ones off and why (spec/05 §3, P5-12).
 - Until this computer has had the server, a change made here is only saved, and Instalar a memória puts it to work. From then on,
   and always on Memória, a change starts the job that applies it. A change while a memory job runs is refused before anything is saved.
 - Instalar is the owner's press on this page, never a command: the system may ask for his password. It is a live job, one at a time.

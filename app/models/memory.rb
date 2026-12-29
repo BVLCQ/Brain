@@ -1,7 +1,7 @@
 # The memory contract's Core side (spec/05, N-02): the router, the sync that feeds the banks, and the one memory provider
 # that is on. Memory is derived data: the database is the truth, and the banks can always be rebuilt from it (H-02).
 module Memory
-  # With no setup saved, memory runs in its default mode.
+  # With no setup saved, memory runs in its default mode, where its vectors can be made (MemorySetup.starting_mode).
   DEFAULT_MODE = "embed"
 
   # The longest question Brain is asked, in characters: a question, not a document.
@@ -13,7 +13,7 @@ module Memory
     end
 
     def mode
-      MemorySetup.order(:id).pick(:mode) || DEFAULT_MODE
+      MemorySetup.order(:id).pick(:mode) || MemorySetup.starting_mode
     end
 
     # The registered provider of the one memory extension that is on (spec/11 §3), or nil with none on, or with memory

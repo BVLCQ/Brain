@@ -294,6 +294,40 @@ class BrainCommandsTest < ActiveSupport::TestCase
     end
   end
 
+  # P5-12's review: one line piped to a command with two keys replaced the LLM's with the embeddings', with ok:true.
+  test "gives a piped key only to the secret it names, and with no name leaves every key as it was" do
+    extensions(:hindsight).update!(enabled: true)
+    acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { llm: { provider: "anthropic", key: "chave-llm-demo-0101" } }) } # secret-scan: allow
+    env = { "BRAIN_TOKEN" => @token }
+    keys = -> { Credential.where("key LIKE 'memory.%'").order(:key).map { [ it.key, it.value ] } }
+
+    with_server do |url|
+      env["BRAIN_URL"] = url
+      set = ->(mode, stdin) { brain("memory", "mode-set", mode, "--embeddings-provider", "openai", "--quote", "pode trocar", env:, stdin:) }
+
+      %w[ full embed ].each do |mode|
+        refused = set.call(mode, "chave-vetores-demo-0102\n")
+        assert_refusal "usage", 1, refused
+        assert_not_includes refused.drop(1).join, "chave-vetores-demo-0102"
+      end
+      assert_equal [ [ "memory.llm", "chave-llm-demo-0101" ] ], keys.call
+      assert_equal [ "full", "local" ], MemorySetup.current.then { [ it.mode, it.provider_of("embeddings") ] }
+      assert_empty Run.where(kind: "memory_apply")
+
+      status, out, err = set.call("full", "embeddings_secret=chave-vetores-demo-0102\n")
+      assert status.success?, out + err
+      assert_not_includes out + err, "chave-vetores-demo-0102"
+      assert_equal [ [ "memory.embeddings", "chave-vetores-demo-0102" ], [ "memory.llm", "chave-llm-demo-0101" ] ], keys.call
+      assert_equal [ "anthropic", "openai" ], MemorySetup.current.then { [ it.provider_of("llm"), it.provider_of("embeddings") ] }
+
+      # One secret: its line is the key, as ever.
+      Run.where(kind: "memory_apply").update_all(status: "cancelado")
+      status, out, err = brain("settings", "credential-set", "embeddings", "--quote", "pode trocar", env:, stdin: "chave-vetores-demo-0103\n")
+      assert status.success?, out + err
+      assert_equal "chave-vetores-demo-0103", Credential.find_by!(key: "memory.embeddings").value
+    end
+  end
+
   test "reads the token from a file only its owner reads, or from stdin" do
     with_server do |url|
       file = File.join(@home, "token")

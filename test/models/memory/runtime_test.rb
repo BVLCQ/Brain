@@ -102,6 +102,25 @@ class Memory::RuntimeTest < ActiveSupport::TestCase
     assert_empty @machine.data_dir.join("tmp/installers").glob("*.{dmg,sh}"), "no installer is left behind"
   end
 
+  # P5-12: the runtime has a build for it, and LM Studio has none, so the vectors are a cloud's and nothing of LM Studio is asked for.
+  test "installs on a clean Intel Mac with OrbStack's own build for it, and nothing of LM Studio" do
+    @machine.platform_kind = "intel_mac"
+    clean_mac
+    image = "https://cdn-updates.orbstack.dev/amd64/OrbStack_demo.dmg"
+    Memory::Runtime::Installer.pins = Memory::Runtime::Installer.pins.merge("orbstack_amd64" => pin("orbstack_amd64", image, bytes: ORBSTACK_IMAGE.bytesize))
+    stub_request(:get, image).to_return(body: ORBSTACK_IMAGE)
+    acting_as(:owner) { MemorySetup.current.configure(mode: "embed", slots: { embeddings: { provider: "openai", key: "chave-vetores-demo-0081" } }) } # secret-scan: allow
+    run = start(:memory_install)
+
+    run.execute_now
+
+    assert run.reload.succeeded?, run.steps.map { [ it.key, it.message ] }.inspect
+    assert_requested :get, image, times: 1
+    assert_not_requested :get, "https://lmstudio.ai/install.sh"
+    assert_not_requested :get, Memory::Runtime::LmStudio::MODELS_URL
+    assert_empty @machine.commands_matching(/lms|no-modify-path/)
+  end
+
   test "refuses an OrbStack whose app is not signed by OrbStack's team, and copies nothing" do
     clean_mac
     @machine.answer(%r{codesign --display}, "Identifier=dev.kdrag0n.MacVirt\nTeamIdentifier=ABCDE12345\n")

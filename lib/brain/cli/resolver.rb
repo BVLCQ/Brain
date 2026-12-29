@@ -18,7 +18,8 @@ module Brain
     #   flag, an object is JSON. A flag the schema does not list is refused here, as Brain would.
     # - A GET carries its params in the query; any other method in a JSON body, beside the relayed `quote`.
     # - A secret param (the schema's `writeOnly`, M-05) is never a flag nor an argument, where the shell's history and
-    #   any `ps` would see it: it is read from the standard input, one line (spec/03 §4).
+    #   any `ps` would see it: it is read from the standard input, one line (spec/03 §4). A command with more than one
+    #   takes each on a line that starts with its name (`secret=…`), and refuses a line that does not.
     #
     # Plain Ruby, no Rails: bin/brain loads it with the standard library alone.
     class Resolver
@@ -203,7 +204,7 @@ module Brain
           raise Failure.new("usage", "O parâmetro #{field} é segredo: ele vem pela entrada padrão, nunca na linha de comando.")
         end
 
-        # Each secret, one line of the standard input, without its line break; none when nothing comes in.
+        # The secret, one line of the standard input, without its line break; none when nothing comes in.
         def read_secrets(entry, params, stdin)
           names = secrets(entry)
           return if names.empty? || stdin.nil?
@@ -211,7 +212,31 @@ module Brain
           text = stdin.read(SECRET_LIMIT + 1).to_s
           raise Failure.new("usage", "O segredo da entrada padrão passa de #{SECRET_LIMIT} caracteres.") if text.length > SECRET_LIMIT
 
-          names.zip(text.split(/\r?\n/)).each { |field, value| params[field] = value if value.to_s.strip != "" }
+          lines = text.split(/\r?\n/)
+          if names.size > 1
+            params.merge!(named_secrets(names, lines))
+          elsif lines.first.to_s.strip != ""
+            params[names.first] = lines.first
+          end
+        end
+
+        # Which of many secrets a line is, only the line can say: guessed by its place, one key would replace another, which never
+        # comes back (P5-12). A refusal never says the line, which may be the key itself.
+        def named_secrets(names, lines)
+          lines.each.with_index(1).with_object({}) do |(line, number), given|
+            next if line.strip.empty?
+
+            name, value = line.split("=", 2)
+            field = name.strip.tr("-", "_")
+            unless value && names.include?(field)
+              raise Failure.new("usage", "A linha #{number} da entrada padrão não diz de qual segredo é. Este comando tem mais de um: cada linha " \
+                "começa pelo nome dele, assim: #{names.map { "#{it}=…" }.join(" ou ")}. Nada foi enviado.")
+            end
+            raise Failure.new("usage", "O segredo #{field} veio mais de uma vez na entrada padrão. Nada foi enviado.") if given.key?(field)
+            raise Failure.new("usage", "O segredo #{field} veio vazio na entrada padrão. Nada foi enviado.") if value.strip.empty?
+
+            given[field] = value
+          end
         end
 
         # A missing secret says where it comes from: on a terminal nothing is read, so the owner pipes it in or redirects

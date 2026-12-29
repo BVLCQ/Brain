@@ -256,7 +256,8 @@ agora), as on Agentes, and the live job's `t`, `c` and `x`; a stage folded away 
 the switches are reached by Tab. Conectores e fontes has `s` (Sondar as ferramentas, as on Conexões, while Google is on and an agent
 can answer) and the live job's `t`, `c` and `x`; its ticks, fields and links are reached by Tab. Memória has
 `i` (Instalar a memória) or `p` (Reparar, when the server does not answer), the live job's `t`, `c` and `x`, and `d` (Copiar
-diagnóstico) on the failure's card; the modes and the providers are reached by Tab, as on Configurações › Memória. On
+diagnóstico) on the failure's card; the modes and the providers are reached by Tab, as on Configurações › Memória. On an Intel
+Mac, Vetores neste computador is off there, still reached by Tab, and a screen reader reads why (P5-12). On
 Você e sua rotina, Acrescentar turno is ↵ in its fields and each Tirar is reached by Tab, as on Rotina. While Brain has no
 owner, `q` on every page of the shell presses Continuar a configuração, in the sidebar's foot: the key that leaves the setup
 comes back to it, so no page may use `q` for something else. Pronto (P8-04k) has these alone: its ⌘↵ is Abrir o Brain, and its links are reached by Tab.

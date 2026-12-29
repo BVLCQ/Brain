@@ -19,7 +19,7 @@ class Setup::MemoryChoice
 
   # Whether he chose: memory has a default mode, which is no choice of his.
   def chosen?
-    setup.persisted?
+    setup.mode_chosen?
   end
 
   def off?
@@ -46,6 +46,7 @@ class Setup::MemoryChoice
       if under_way? then :under_way
       elsif !chosen? then :unchosen
       elsif off? then :off
+      elsif setup.unsupported then :unsupported
       elsif run&.interrupted? then :interrupted
       elsif run&.failed? then :failed
       elsif run&.canceled? then :canceled
@@ -113,6 +114,7 @@ class Setup::MemoryChoice
     unless chosen? && !off?
       raise Brain::Error::Validation.new(I18n.t("setup.memory.refusals.nothing_to_install"), field: "mode")
     end
+    raise Brain::Error::Validation.new(setup.unsupported, field: "mode") if setup.unsupported
     raise Brain::Error::Validation.new(I18n.t("setup.memory.refusals.outdated"), field: "mode") if outdated?
 
     Run.start(:memory_install)
