@@ -85,6 +85,7 @@ class Decisions::SupersessionsController < ApplicationController
     end
 
     def refused_form(error)
+      @record || set_decision # a refusal of the params comes before it is loaded (Commandable)
       supersede_form(values: submitted(:create)).refused(error)
     end
 end

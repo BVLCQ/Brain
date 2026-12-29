@@ -45,6 +45,7 @@ module Formable
     end
 
     # What the owner's form shows for a refusal; anything else is what the command layer says (Commandable).
+    # `refused_form` loads the record its form is about: the params are judged before a controller's own callbacks.
     def refuse_command(error)
       return render_not_found(error) if error.is_a?(ActiveRecord::RecordNotFound) && !form_post?
 

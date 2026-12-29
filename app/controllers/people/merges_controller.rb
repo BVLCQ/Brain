@@ -49,6 +49,7 @@ class People::MergesController < ApplicationController
     end
 
     def refused_form(error)
+      @record || set_person # a refusal of the params comes before it is loaded (Commandable)
       merge_form(values: submitted(:create)).refused(error)
     end
 end

@@ -599,6 +599,35 @@ class FormsTest < ActionDispatch::IntegrationTest
     assert_includes [ 401, 403 ], response.status
   end
 
+  # -- a text over its limit, which is refused before the form's record is loaded ----------------------------------------
+  test "puts the form back, with what he typed, when a text is over its limit" do
+    long = "forno " * 400
+
+    {
+      task_closure_path("TASK-0901") => [ :post, { task: { how: long } }, "Como foi" ],
+      person_merge_path("caio-demo") => [ :post, { merge: { into: "heitor-demo", why: long } }, "Caio-demo" ],
+      person_aliases_path("caio-demo") => [ :patch, { aliases: { add: Array.new(51) { "Caio-demo #{it}" }.join(", ") } }, "Caio-demo" ],
+      decision_supersession_path("DEC-0903") => [ :post, { supersession: { title: long, rationale: "o forno novo" } }, "DEC-0903" ]
+    }.each do |path, (verb, params, words)|
+      assert_no_difference -> { Event.count }, path do
+        public_send verb, path, params:
+      end
+
+      assert_response :unprocessable_content, path
+      assert_select "dialog form[action=?]", path do
+        assert_select "[data-field-error]", { minimum: 1 }, path
+      end
+      assert_select "dialog", { text: /#{words}/ }, path
+      assert_match params.values.first.values.first.first(20), response.body
+    end
+  end
+
+  test "answers a text over its limit for a record nobody has as any address nobody has" do
+    post task_closure_path("TASK-9999"), params: { task: { how: "forno " * 400 } }
+
+    assert_response :not_found
+  end
+
   private
     def sign_in_as_owner
       get dev_session_path

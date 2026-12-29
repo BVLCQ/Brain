@@ -62,6 +62,7 @@ class People::AliasesController < ApplicationController
     end
 
     def refused_form(error)
+      @record || set_person # a refusal of the params comes before it is loaded (Commandable)
       aliases_form(values: submitted(:update)).refused(error)
     end
 end

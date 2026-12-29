@@ -49,6 +49,7 @@ class Tasks::ClosuresController < ApplicationController
     end
 
     def refused_form(error)
+      @task || set_task # a refusal of the params comes before it is loaded (Commandable)
       close_form(values: submitted(:create)).refused(error)
     end
 end
