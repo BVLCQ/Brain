@@ -46,6 +46,9 @@ pt-BR:
       title: "O Brain está parado"
       body: "Abra o Brain pelo ícone do app para ligá-lo de novo. Esta página volta sozinha quando ele responder."
   sessions:
+    arriving:
+      title: "Abrindo o Brain"
+      body: "Abrindo o Brain…"
     required:
       title: "Entre pelo ícone do Brain"
       body: "Para usar o Brain, abra-o pelo ícone do app. Cada entrada vale uma vez; se esta já foi usada, abra o Brain de novo."

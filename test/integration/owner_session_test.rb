@@ -27,6 +27,20 @@ class OwnerSessionTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "opens its own address once more before it spends the code, when the browser comes from elsewhere" do
+    code = LaunchCode.mint
+    get new_session_path(code:, to: "update"), headers: { "Sec-Fetch-Site" => "cross-site" }
+
+    assert_response :success
+    assert_dom "meta[http-equiv=refresh][content=?]", "0;url=#{new_session_path(code:, to: "update")}"
+    assert_equal [ "no-store", "no-referrer" ], response.headers.values_at("cache-control", "referrer-policy")
+    get command_probes_path
+    assert_response :unauthorized
+
+    get new_session_path(code:, to: "update"), headers: { "Sec-Fetch-Site" => "same-origin" }
+    assert_redirected_to settings_update_path
+  end
+
   test "sends the owner to Atualização when the launcher says so, and to nowhere else it names" do
     get new_session_path(code: LaunchCode.mint, to: "update")
     assert_redirected_to settings_update_path

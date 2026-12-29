@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<%# Gone at once: it opens this same address again, now from Brain itself, so the owner's cookie goes with what follows. %>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="refresh" content="0;url=<%= request.fullpath %>">
+    <title><%= t(".title") %></title>
+  </head>
+  <body>
+    <p><%= t(".body") %></p>
+  </body>
+</html>

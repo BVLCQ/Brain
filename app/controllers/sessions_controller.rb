@@ -2,6 +2,7 @@
 # exchange answers a GET.
 class SessionsController < ApplicationController
   allow_unauthenticated_access
+  before_action :arrive_from_brain, only: :create
 
   def create
     redeemed = LaunchCode.redeem(params[:code])
@@ -18,6 +19,16 @@ class SessionsController < ApplicationController
   end
 
   private
+    # A browser that comes from elsewhere (under WSL2, from the launcher's page, a file) sends no SameSite=Strict cookie, not even the one
+    # this answer would set, with the redirect that follows. So the page opens itself once more, from Brain, before the code is spent.
+    def arrive_from_brain
+      if request.headers["Sec-Fetch-Site"] == "cross-site"
+        no_store
+        response.headers["referrer-policy"] = "no-referrer"
+        render :arriving, layout: false, formats: :html
+      end
+    end
+
     # A new session starts empty, but for the step of the setup he saw last in this browser: a step's key and nothing else.
     def keeping_setup_step
       step = session[Setup::BaseController::LAST_STEP]

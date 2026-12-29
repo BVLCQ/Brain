@@ -255,6 +255,9 @@ and the usage fold do:
     WSL2 the opener gets the path of a 0600 page in the data folder that redirects to the link. On Linux it goes on
     `xdg-open`'s command line, because a snap browser cannot read the data folder (spec/08 §3). A code no browser
     redeemed is deleted with its page after 120 seconds ([`08`](08-install-and-operations.md) §3).
+  - What comes from that page is cross-site, and a browser sends no `SameSite=Strict` cookie with the redirect after it, not even
+    the one just set: the owner would meet the sign-in page. So `/session/new` answers a cross-site arrival (`Sec-Fetch-Site`) with a page
+    that opens the same address again, now from Brain, and only then is the code spent.
   - The session is Rails's encrypted cookie session, sent back only when the request changed it (`ChangedSessionStore`,
     #104), and it gives the request the presence `owner` (L-02). JSON
     actions also accept an agent's bearer token. A page without either answers 401 with a pointer to the app icon.
