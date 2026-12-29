@@ -15,6 +15,9 @@ class DoorSetting < ApplicationRecord
   # In the fingerprint's place, a consent the owner walked away from: no declaration has it.
   LEFT_BEHIND = "left behind"
 
+  # The Google service a tool of the connector is of, by the name the vendor gives it.
+  SERVICES = { "Google_Calendar__" => "google_calendar", "Google_Drive__" => "google_drive", "Google_Docs__" => "google_docs" }.freeze
+
   acts :enabled, as: :owner_act, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
   acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_back_on(prov:, source:) }
 
@@ -97,6 +100,18 @@ class DoorSetting < ApplicationRecord
   # Core's — a door run of theirs hands the runner its own tools (P6-01) — and none for one that runs on this machine.
   def tools
     entry&.attributes&.fetch(:tools)
+  end
+
+  # What the agent reaches by those tools, each once: a Google service, or `other`. None for a door that runs on this machine.
+  def services = Array(tools).map { |tool| SERVICES.find { |name, _| tool.to_s.include?(name) }&.last || "other" }.uniq
+
+  # Where its sends go, and by whom, in words: no host, since Brain opens no connection to it (ADR-0007).
+  def route
+    return if services.empty?
+
+    agent = Doors::AgentRun.agent
+    I18n.t(agent ? "by" : "by_none", scope: "configurations.doors.show.route", agent: agent&.name,
+      services: services.map { I18n.t(it, scope: "configurations.doors.show.services") }.to_sentence)
   end
 
   # The declaration the consent carries the fingerprint of (reading 18): what the registry registers for the door —

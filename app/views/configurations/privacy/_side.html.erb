@@ -1,0 +1,31 @@
+<%# One side of Privacidade's two: what stays on this machine (`here`) or what goes (`outside`). `data-purposes` and `data-hosts` are the
+    policy's own words, which the privacy suite reads against the policy; beside them, each host is said on the page. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-<%= side %>" data-privacy-side="<%= side %>">
+  <div class="card-body gap-3">
+    <h2 id="privacy-<%= side %>" class="text-lg font-semibold"><%= t("configurations.privacy.show.sides.#{side}") %></h2>
+    <% if places.any? %>
+      <ul class="flex flex-col">
+        <% places.each do |place| %>
+          <li class="flex min-w-0 flex-col gap-1 border-t border-base-300 py-3 first:border-t-0 first:pt-0" data-place="<%= place.key %>"
+              data-purposes="<%= place.purposes.join(" ") %>" data-hosts="<%= place.hosts.join(" ") %>">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="min-w-0 font-medium wrap-anywhere"><%= place.theirs ? theirs(place.name) : place.name %></h3>
+              <span class="<%= class_names("badge badge-sm badge-soft", side == "here" ? "badge-success" : "badge-warning") %>"><%= t("configurations.privacy.show.sides.badge.#{side}") %></span>
+            </div>
+            <p class="text-sm text-muted"><%= place.goes %></p>
+            <% if place.folder %><p class="text-xs text-muted wrap-anywhere"><%= t("configurations.privacy.show.places.folder.named") %> <%= theirs(place.folder) %></p><% end %>
+            <% if place.where %><p class="text-xs text-muted"><%= place.where %></p><% end %>
+            <% if place.hosts == [ Outbound::Reach::ANY ] %>
+              <p class="text-xs text-muted"><%= t("configurations.privacy.show.places.any_host") %></p>
+            <% elsif place.hosts.any? && side == "outside" %>
+              <p class="font-mono text-xs text-muted wrap-anywhere"><%= place.hosts.join(" · ") %></p>
+            <% end %>
+            <p class="text-xs text-muted"><%= [ place.by, (t("configurations.privacy.show.calls", count: place.count) if place.count) ].compact.join(" · ") %></p>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("configurations.privacy.show.sides.empty.#{side}") %></p>
+    <% end %>
+  </div>
+</section>

@@ -5665,6 +5665,14 @@ pt-BR:
           zero: "nenhum destino"
           one: "1 destino"
           other: "%{count} destinos"
+        services:
+          google_calendar: "Google Agenda"
+          google_drive: "Google Drive"
+          google_docs: "Google Docs"
+          other: "outras ferramentas do conector"
+        route:
+          by: "%{services}, pelo conector do agente %{agent}"
+          by_none: "%{services}, pelo conector do seu agente. Nenhum agente conectado pode usar as portas agora"
         "on": "ligada"
         "off": "desligada"
         void: "espera a sua autorização"
@@ -5716,6 +5724,101 @@ pt-BR:
           zero: "O Brain não mandou nada para fora desta máquina nos últimos 30 dias."
           one: "1 envio do Brain para fora desta máquina nos últimos 30 dias."
           other: "%{count} envios do Brain para fora desta máquina nos últimos 30 dias."
+        stayed:
+          zero: "E nenhuma chamada a programas desta máquina."
+          one: "E 1 chamada a um programa desta máquina."
+          other: "E %{count} chamadas a programas desta máquina."
+        sides:
+          here: "Fica nesta máquina"
+          outside: "Sai da máquina"
+          badge:
+            here: "local"
+            outside: "sai"
+          empty:
+            here: "No exemplo, o Brain não se conecta a nenhum programa."
+            outside: "No exemplo, o Brain não se conecta a lugar nenhum."
+        calls:
+          zero: "nenhuma chamada em 30 dias"
+          one: "1 chamada em 30 dias"
+          other: "%{count} chamadas em 30 dias"
+        places:
+          any_host: "O endereço que você digitar."
+          updates:
+            name: "Versões novas do Brain"
+            goes: "Pergunta se há versão nova e baixa a que você mandar instalar. Não leva nada seu."
+            by: "Todo dia, sem você ligar"
+          installers:
+            name: "Instalação da memória"
+            goes: "Baixa os programas que a memória usa. Não leva nada seu."
+            by: "Só quando você manda instalar"
+          catalog:
+            name: "Catálogo de extensões"
+            goes: "Baixa a lista pública de extensões. Não diz quais você tem."
+            by: "Quando você procura na loja e, com uma extensão que não veio com o Brain, todo dia"
+          package:
+            name: "Extensão que você instala"
+            goes: "Baixa os arquivos da extensão do repositório dela. Não leva nada seu."
+            by: "Só quando você manda instalar ou atualizar"
+          repository:
+            name: "Repositório que você indica"
+            goes: "Baixa a extensão do endereço que você digitou na loja. Não leva nada seu."
+            by: "Só quando você digita um"
+          models:
+            name: "Lista de modelos"
+            goes: "Pergunta ao provedor da memória quais modelos ele tem. Não leva texto seu."
+            by: "Aberto pela sua escolha do provedor, em Memória"
+          memory:
+            goes: "Vai %{what}."
+            by: "Aberto pela sua escolha do provedor, em Memória. O que o servidor de memória manda sozinho não entra nesta conta"
+            decider: "Aberto pelo seu ok, em Memória"
+            off: "Aberto pela sua escolha do provedor, em Memória, mas a extensão de memória está desligada: ninguém usa agora"
+          extension:
+            goes: "Vai o que a extensão mandar, e cada chamada fica no registro."
+            by: "Aberto pelo seu ok aos endereços dela"
+          door:
+            by: "Aberto por você, em Portas"
+          computer:
+            name: "Programas desta máquina"
+            goes: "A memória, os modelos que rodam aqui e o que mais atende neste computador."
+            by: "Sempre pode: não passa pela internet"
+          exports:
+            name: "Exportações"
+            goes: "Os arquivos dos relatórios e dos objetivos que você exporta."
+          goal:
+            name: "Exportações de %{code}"
+            goes: "Os arquivos deste objetivo, que tem uma pasta própria."
+          backup:
+            name: "Cópias de segurança"
+            goes: "O banco de dados e os documentos inteiros, a cada backup."
+          folder:
+            named: "Pasta:"
+            own: "Na pasta de dados do Brain"
+            his: "Numa pasta que você escolheu. O Brain conhece alguns serviços de nuvem, não todos: se um deles copia esta pasta, os arquivos saem"
+            synced: "Quem leva é o %{service}, que copia esta pasta para fora. O Brain não vê esses envios"
+        by_others:
+          title: "O que sai sem passar pelo Brain"
+          lead: "O registro abaixo tem só as chamadas do Brain e o que ele entrega ao seu agente por uma porta. Outros programas desta máquina também se conectam, e o Brain não vê:"
+          memory: "O servidor de memória: no modo completo ele manda os textos sozinho ao provedor que você escolheu, e no modo embed também, se os vetores forem feitos fora."
+          agents: "O seu agente de código: o que ele lê, no Brain também, vai para a empresa que o faz. É o conector dele que leva ao Google o que você aprova numa porta, e que lê as fontes."
+          repositories: "O git: busca as novidades dos repositórios que você acompanha, no endereço que cada um já tem."
+          programs: "Os programas que a memória usa, como o Docker e o LM Studio: baixam as próprias partes quando são instalados ou atualizados."
+        consents:
+          title: "Consentimentos"
+          none: "Nenhum ainda. Quando você liga uma porta, escolhe um provedor de memória de fora ou permite a rede de uma extensão, isso aparece aqui."
+          change: "Mudar"
+          change_of: "Mudar o consentimento de %{what}"
+          door: "você ligou a porta"
+          standing: "o sim que você deixou valendo"
+          memory: "você escolheu um provedor de fora"
+          typed: "você digitou ok"
+          network: "você digitou ok aos endereços"
+        networks:
+          title: "Extensões e rede"
+          rule: "Uma extensão só se conecta pelo Brain aos endereços que declara, e só depois do seu ok. Uma extensão nativa, do modo desenvolvedor, também pode se conectar sozinha."
+          none: "Nenhuma extensão ligada pede rede."
+          "off":
+            one: "Mais 1 extensão desligada pede rede: para ela não vai nada."
+            other: "Mais %{count} extensões desligadas pedem rede: para elas não vai nada."
         memory: "O que a memória envia"
         by_server: "Quem manda esse texto para %{names} é o próprio servidor de memória, e não o Brain: esses envios não aparecem no registro abaixo."
         by_itself: "O que o próprio servidor de memória manda para fora desta máquina não passa pelo Brain: esses envios não aparecem no registro abaixo."

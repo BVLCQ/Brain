@@ -105,6 +105,14 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     assert_not policy.allows?("memory.models_catalog")
   end
 
+  test "lets the models catalog reach only the hosts of the slots that are open" do
+    MemorySetup.create!(mode: "embed", providers: { "embeddings" => "openai", "llm" => "anthropic" }, consents: { "embeddings" => "2026-12-14T10:00:00-03:00", "llm" => "2026-12-14T10:00:00-03:00" })
+    refusal = ->(host) { policy.refusal_for("memory.models_catalog", Outbound::Destination.new(URI("https://#{host}/v1/models"))) }
+
+    assert_nil refusal.("api.openai.com")
+    %w[ api.anthropic.com forno-demo.com ].each { assert_equal :purpose_off, refusal.(it), it }
+  end
+
   # P-07: the feedback door is gone, and a row of it that somebody made by hand opens nothing.
   test "knows no purpose of the dropped feedback door" do
     DoorSetting.new(door: "feedback", enabled: true).save!(validate: false)

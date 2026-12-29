@@ -1,4 +1,4 @@
-# Privacidade (H-06): what memory sends out as set, and the egress register, the newest calls first; and, while a native
+# Privacidade (H-06): each place Brain may send something to (Configurations::Privacy), what memory sends out as set, and the egress register, the newest calls first; and, while a native
 # local extension's code runs in Brain, that the guarantees are suspended (N-06). The register's read face is here too
 # (P6-01c, reading 17): `settings.egress` answers it JSON-only for the CLI and the MCP, F-03's grouped read, with no
 # control on the page — the owner's face is this page and Conexões › Google.
@@ -21,7 +21,7 @@ class Configurations::PrivacyController < Configurations::BaseController
     @leaving = MemorySetup.current.leaving
     @server_here = Memory::ServerSetup.new.here?
     @entries = recent
-    @remote_count = EgressEntry.remote.allowed.where(created_at: 30.days.ago..).count
+    @page = Configurations::Privacy.new
     @running = Extension::Natives.running
   end
 

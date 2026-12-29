@@ -1,11 +1,21 @@
-<%# Privacidade (H-06): "garantias suspensas" while a native local extension's code runs (N-06), what memory sends out as
-    it is set, then the egress register, newest first. The register keeps
+<%# Privacidade (H-06), the owner's pick B of `cfg-privacidade` ("Fica aqui · Sai daqui"): "garantias suspensas" while a native local
+    extension's code runs (N-06); each place Brain may send something to, on the side it is on (Configurations::Privacy); what memory
+    sends out as it is set; what passes by no register; the yeses he gave and the extensions with a network of their own; then the
+    egress register, newest first. The register keeps
     no content: when, the purpose, the host, whether it left the machine, the size and the kind of data. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 <%= render "configurations/extensions/suspended", names: @running, link: true %>
 
-<p class="text-sm" data-privacy-summary><%= t(".left", count: @remote_count) %></p>
+<div class="flex flex-col gap-1">
+  <p class="text-sm" data-privacy-summary><%= t(".left", count: @page.left) %></p>
+  <p class="text-xs text-muted" data-privacy-stayed><%= t(".stayed", count: @page.stayed) %></p>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-2">
+  <%= render "configurations/privacy/side", side: "here", places: @page.here %>
+  <%= render "configurations/privacy/side", side: "outside", places: @page.outside %>
+</div>
 
 <section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-memory">
   <div class="card-body gap-3">
@@ -19,6 +29,60 @@
     <% end %>
   </div>
 </section>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-by-others">
+  <div class="card-body gap-3">
+    <h2 id="privacy-by-others" class="text-lg font-semibold"><%= t(".by_others.title") %></h2>
+    <p class="text-sm"><%= t(".by_others.lead") %></p>
+    <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
+      <% %w[ memory agents repositories programs ].each do |who| %><li data-privacy-other="<%= who %>"><%= t(".by_others.#{who}") %></li><% end %>
+    </ul>
+  </div>
+</section>
+
+<div class="grid gap-4 lg:grid-cols-2">
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-consents">
+    <div class="card-body gap-3">
+      <h2 id="privacy-consents" class="text-lg font-semibold"><%= t(".consents.title") %></h2>
+      <% if @page.consents.any? %>
+        <ul class="flex flex-col">
+          <% @page.consents.each do |consent| %>
+            <li class="flex flex-wrap items-center gap-2 border-t border-base-300 py-2 text-sm first:border-t-0" data-consent="<%= consent.page.join("-") %>">
+              <span class="min-w-0 flex-1 wrap-anywhere"><%= consent.theirs ? theirs(consent.what) : consent.what %>
+                <span class="block text-xs text-muted"><%= [ consent.how, (settings_time(consent.at) if consent.at) ].compact.join(" · ") %></span></span>
+              <%= link_to t(".consents.change"), privacy_consent_path(consent), class: "btn btn-ghost btn-xs", aria: { label: t(".consents.change_of", what: consent.what) } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-muted"><%= t(".consents.none") %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-networks">
+    <div class="card-body gap-3">
+      <h2 id="privacy-networks" class="text-lg font-semibold"><%= t(".networks.title") %></h2>
+      <p class="text-sm"><%= t(".networks.rule") %></p>
+      <% if @page.networks.any? %>
+        <ul class="flex flex-col">
+          <% @page.networks.each do |network| %>
+            <li class="flex flex-wrap items-center gap-2 border-t border-base-300 py-2 text-sm first:border-t-0" data-network="<%= network.name %>">
+              <span class="min-w-0 flex-1 wrap-anywhere"><%= network.official ? network.title : theirs(network.title) %>:
+                <%= t(network.state, scope: "configurations.extensions.card.networks") %>
+                <span class="block font-mono text-xs text-muted"><%= network.hosts.join(" · ") %></span></span>
+              <%= link_to t("configurations.extensions.card.network_open"), settings_extension_network_path(network.name), class: "btn btn-ghost btn-xs",
+                    aria: { label: t("configurations.extensions.card.network_open_of", title: network.title) } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-muted"><%= t(".networks.none") %></p>
+      <% end %>
+      <% if @page.networks_off.positive? %><p class="text-xs text-muted" data-networks-off><%= t(".networks.off", count: @page.networks_off) %></p><% end %>
+    </div>
+  </section>
+</div>
 
 <section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-register">
   <div class="card-body gap-3">

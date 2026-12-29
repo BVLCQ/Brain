@@ -185,7 +185,7 @@ and the usage fold do:
     link-local, `fc00::/7`, `*.local`); anything else needs `https`.
   - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes, but for an installer's, a release's, the catalog's, a package's and an extension's own purpose. A `remote` one
     goes only when its setting is on: a memory slot needs memory on and the owner's choice of that slot (the choice is the consent, P-10)
-    ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
+    ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` reaches only the hosts of the slots that are open.
     `door.github` is gone with the feedback door (P-07). `memory.server` never goes to a remote host, in any mode and whatever
     the consents: it is the Hindsight container on this machine, and only the slots behind it may leave, each by its
     own rule. `install.runtime` (P5-01) reaches only the memory runtime's pinned installers' hosts
@@ -223,9 +223,16 @@ and the usage fold do:
 - The privacy suite (`test/privacy/`) and the test helper's guard run the whole suite with real connections off: a
   request answers from a WebMock stub or a VCR cassette, or goes for real only to loopback outside a cassette, and
   every test starts from that rule again. With every door off and memory `none`, no purpose reaches a remote host.
-- The **Privacidade** screen shows the policy and the register in plain words.
-- What the owner's coding agent sends to its own provider is outside Brain, and the Privacidade screen says so in
-  one sentence.
+- The **Privacidade** screen shows the policy and the register in plain words (P6-08, the pick B of `cfg-privacidade`):
+  - *Fica nesta máquina* and *Sai da máquina* list each destination with what goes, who opened it, its hosts and how many calls went in 30
+    days. Brain's own calls are read from the policy by `Outbound::Reach`, which asks `refusal_for` about each host the settings name, so an
+    allowed destination that is not on the page, or the reverse, turns `test/privacy/destinations_test.rb` red, in each memory mode, door
+    state and extension state. A door the agent carries is listed while it is open, by the services its tools reach and with no host; a folder
+    his exports or copies go to is on the side its service puts it, when Brain knows the service.
+  - One card says what goes without passing by Brain, and so by no register: the memory server (P-18), what the owner's coding agent sends to
+    its own provider and its connector, `git fetch`, and the programs the memory uses.
+  - The yeses he gave (doors, memory providers, extensions' hosts, the one that stays) and the extensions with a network of their own are
+    listed with the way to the one page that edits each.
 
 ## 8. Security (local)
 

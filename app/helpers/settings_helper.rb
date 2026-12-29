@@ -63,6 +63,18 @@ module SettingsHelper
     end
   end
 
+  # Where a yes of his is taken back (Configurations::Privacy): the one page that edits it.
+  def privacy_consent_path(consent)
+    kind, name = consent.page
+
+    case kind
+    when :memory then settings_memory_path
+    when :network then settings_extension_network_path(name)
+    when :door then DoorSetting.page(name)&.path || settings_doors_path(porta: name)
+    else settings_doors_path(porta: name)
+    end
+  end
+
   # When the next Auto-sync round starts, in words (Rotina): today, tomorrow or the weekday, the time, and whether it is
   # the default (before the first shift); a round due now is a catch-up of a missed time. With none coming, why.
   def settings_next_auto_sync(next_round, enabled:)

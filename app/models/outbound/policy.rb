@@ -8,7 +8,7 @@
 #   mode, as `embed` runs no LLM (spec/05 §3); memory `none` sends nothing out. The decider's consent is the owner's
 #   typed "ok" to its hosted provider (P5-08, spec/05 §3: P-10 does not cover it), and the decider speaks `https`
 #   only, a local network included; a local decider on this machine is loopback, which always goes;
-# - the models catalog: memory on, with at least one slot open;
+# - the models catalog: memory on, and the hosts of the slots that are open;
 # - `memory.server`: never. It is the Hindsight container Brain runs on loopback, so a remote memory server is refused
 #   in every mode, whatever the consents; only the slots behind it (LLM, embeddings…) may leave, each by its own rule.
 #
@@ -93,7 +93,34 @@ class Outbound::Policy
     end
   end
 
+  # The addresses the settings name for a purpose, open or not: what Outbound::Reach asks `refusal_for` about.
+  def addresses_of(purpose)
+    case purpose
+    when CATALOG then [ URI(Extension::Catalog::Source.url) ]
+    when REPOSITORY then [ Outbound::Reach::SOMEWHERE ]
+    when *UPDATES then [ URI(Update::Source.url), *https(hosts_of(purpose)) ]
+    else https(hosts_of(purpose))
+    end
+  rescue URI::InvalidURIError
+    []
+  end
+
   private
+    def hosts_of(purpose)
+      case purpose
+      when *MEMORY_SLOTS.keys then memory_setup.hosts_of(MEMORY_SLOTS.fetch(purpose))
+      when "memory.models_catalog" then MEMORY_SLOTS.values.select { slot_open?(it) }.flat_map { memory_setup.hosts_of(it) }
+      when *UPDATES then Update::Source.hosts
+      when *INSTALLS then Memory::Runtime::Installer.hosts
+      when PACKAGE then Extension::Commit::HOSTS
+      when Outbound::EXTENSION_PURPOSE then Extension.on.find_by(name: purpose.delete_prefix("extension."))&.network.to_h[:hosts].to_a
+      else []
+      end
+    end
+
+    # `hostname=` puts the brackets an IPv6 address needs.
+    def https(hosts) = hosts.uniq.map { |host| URI("https://host/").tap { it.hostname = host } }
+
     def extension_refusal(purpose, destination)
       extension = Extension.on.find_by(name: purpose.delete_prefix("extension."))
       network = extension&.network
@@ -111,20 +138,11 @@ class Outbound::Policy
 
     # A memory slot's calls go only to the provider the owner chose for it: the consent names it.
     def chosen_host?(purpose, destination)
-      if (slot = MEMORY_SLOTS[purpose])
-        memory_setup.hosts_of(slot).include?(destination.host)
-      elsif UPDATES.include?(purpose)
-        Update::Source.hosts.include?(destination.host)
-      elsif INSTALLS.include?(purpose)
-        Memory::Runtime::Installer.hosts.include?(destination.host)
-      elsif purpose == CATALOG
-        Extension::Catalog::Source.at?(destination.uri)
-      elsif purpose == PACKAGE
-        Extension::Commit::HOSTS.include?(destination.host) && destination.uri.port == URI::HTTPS.default_port
-      elsif purpose == REPOSITORY
-        Brain::Extensions::Manifest::HOST.match?(destination.host) && destination.uri.port == URI::HTTPS.default_port
-      else
-        true
+      case purpose
+      when CATALOG then Extension::Catalog::Source.at?(destination.uri)
+      when REPOSITORY then Brain::Extensions::Manifest::HOST.match?(destination.host) && destination.uri.port == URI::HTTPS.default_port
+      when PACKAGE then hosts_of(purpose).include?(destination.host) && destination.uri.port == URI::HTTPS.default_port
+      else hosts_of(purpose).include?(destination.host)
       end
     end
 
