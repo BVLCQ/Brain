@@ -121,7 +121,7 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
       assert_response :success
       tools = JSON.parse(response.body).dig("result", "tools").index_by { it["name"] }
       assert_equal %w[ describe create list ], tools["brain_probes"].dig("inputSchema", "properties", "action", "enum")
-      assert_equal [ false, true ], tools.values_at("brain_probes", "brain_health").map { it.dig("annotations", "readOnlyHint") }
+      assert_equal [ false, true ], tools.values_at("brain_probes", "brain_overview").map { it.dig("annotations", "readOnlyHint") }
 
       mcp_rpc("tools/call", { name: "brain_probes", arguments: { action: "list" } }, id: 3)
       assert_response :success
