@@ -220,7 +220,7 @@ Relatório de conferência), `i` (Voltar para Instância) and ⌘↵ (Conferir e
 setup, the import's own step has `i` (Importar do Brain 2).
 
 The import's third tab, A troca e a volta (P9-03a, the owner's pick A of `imp-troca`), has `s` on the three pages, and the report `u` (Usar o Brain 3…). On it: ⌘↵ (Usar o
-Brain 3, or Parar o Brain 2 de novo, or Trocar assim mesmo), `n` (Importar de novo), `g` (Ir para o relatório), `v` (Voltar para o Brain 2) and `b` (Abrir Backup); the live job keeps `t`, `c` and `x`. Instância has
+Brain 3, or Parar o Brain 2 de novo, or Trocar assim mesmo), `n` (Importar de novo), `g` (Ir para o relatório), `v` (Voltar para o Brain 2, once there is something to put back) and `b` (Abrir Backup); the live job keeps `t`, `c` and `x`. Instância has
 `v` (Ver a troca e a volta) while something of Brain 2's is kept.
 
 Extensões has `n` (Criar com seu agente) and `m` (Abrir o modo desenvolvedor), and Criar com seu agente (P7-04) has `c` (Copiar o pedido). At a draft (P7-06d) it has

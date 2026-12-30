@@ -17,6 +17,7 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-switch-held=no_report]", text: /Primeiro importe e confira/
     assert_select "[data-command=brain2-switch]", 0
     assert_select "[data-switch-back] button[disabled]", text: "Voltar para o Brain 2"
+    assert_select "[aria-keyshortcuts][disabled]", 0, "a key presses only what works"
     assert_select "[data-switch-standing]", 0
     assert_empty @machine.calls, "nothing of this computer is read to draw it"
   end
@@ -42,9 +43,11 @@ class ImportSwitchPagesTest < ActionDispatch::IntegrationTest
     assert_select "#run_#{jobs.sole.id} li", 3
     assert_select "#run_#{jobs.sole.id}", text: /Pode sair desta tela/
     assert_select "[data-switch-back] button[disabled]"
+    assert_select "[aria-keyshortcuts][disabled]", 0
 
     switch!(jobs.sole)
     visit
+    assert_select "[data-switch-back] button[aria-keyshortcuts=v]:not([disabled])"
     assert_select "[data-switch-standing=alone]", text: /Só o Brain 3.*Guardado à parte: 3 rotinas e 1 linha da agenda.*Auto-sync deste Brain está desligado/m
     assert_select "[data-switch-use]", 0
     assert_select "#run_#{jobs.sole.id} li[data-state=feito]", 3

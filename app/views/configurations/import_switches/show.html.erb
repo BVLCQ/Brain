@@ -40,8 +40,8 @@
         </ol>
         <p class="text-sm text-muted"><%= t(".not_yet") %></p>
         <div class="flex flex-wrap items-center gap-2">
-          <%= hotkey_button_to (@standing.switched? ? t(".submit_again") : t(".submit")), settings_instance_import_switch_path, key: "mod+enter", class: "btn btn-primary", disabled: @busy,
-            form: { class: "contents" }, data: { command: "brain2-switch" } %>
+          <%= hotkey_button_to (@standing.switched? ? t(".submit_again") : t(".submit")), settings_instance_import_switch_path, key: ("mod+enter" unless @busy), class: "btn btn-primary", disabled: @busy,
+            form: { class: "contents" }, data: { command: ("brain2-switch" unless @busy) } %>
           <span class="text-xs text-muted"><%= t(".submit_note") %></span>
         </div>
       <% end %>
@@ -52,11 +52,13 @@
 <section class="card border border-base-300 bg-base-100" aria-labelledby="switch-back" data-switch-back>
   <div class="card-body gap-3">
     <h2 id="switch-back" class="font-semibold"><%= t(".back") %></h2>
+    <%# A button that does nothing yet has no key. %>
     <% back = @standing.open? && @standing.state != "unread" %>
+    <% works = back && !@busy %>
     <p class="text-sm"><%= if !back then t(".back_before") elsif @busy then t(".back_busy") else t(".back_open") end %></p>
     <p class="text-sm text-muted"><%= t(".back_keeps") %></p>
     <div class="flex flex-wrap items-center gap-2">
-      <%= hotkey_button_to t(".back_submit"), settings_instance_import_switch_path, method: :delete, key: "v", class: "btn", disabled: !back || @busy, form: { class: "contents" }, data: { command: "brain2-back" } %>
+      <%= hotkey_button_to t(".back_submit"), settings_instance_import_switch_path, method: :delete, key: ("v" if works), class: "btn", disabled: !works, form: { class: "contents" }, data: { command: ("brain2-back" if works) } %>
       <%= hotkey_link_to t(".backup_open"), settings_backup_path, key: "b", class: "btn btn-ghost" %>
     </div>
   </div>
