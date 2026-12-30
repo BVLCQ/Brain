@@ -337,7 +337,7 @@ module Commandable
     # Rails answers an error by its cause too, so a view that broke on a refusal, or a fault in the rescue of one, comes to
     # `render_error` as the refusal it hides. Rails' own question of who answers an error writes a line of the log.
     def rescue_with_handler(exception)
-      @fault = (exception if rescue_handlers.none? { |name, _| exception.is_a?(name.constantize) })
+      @fault = (exception unless exception.class.ancestors.map(&:name).intersect?(rescue_handlers.map(&:first)))
       super
     end
 

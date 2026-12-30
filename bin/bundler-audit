@@ -62,7 +62,7 @@ module GemAudit
 
       # What git answers of the copy itself, and never of a repository around it; nil when it cannot.
       def git(database, *command)
-        said, _, status = Open3.capture3("git", "--git-dir", File.join(database.path, ".git"), "--work-tree", database.path.to_s, *command)
+        said, _, status = Open3.capture3("git", "--git-dir", File.join(database.path, ".git"), "--work-tree", database.path.to_s, *command, close_others: true)
         said if status.success?
       end
 
