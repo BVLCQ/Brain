@@ -50,9 +50,10 @@ class PlanningTree
     @goals ||= begin
       goals = (goal ? Goal.where(id: goal) : Goal.all).includes(:progress_declarations, projects: [ :owner, :deliverables, :progress_declarations ]).sort_by(&:code_number)
       files = self.class.file_counts(goals.flat_map(&:plan_deliverables))
+      movement = Project::Movement.new(goals.flat_map(&:projects))
 
       goals.map do |goal|
-        projects = goal.projects_in_order.map { project_node(it, files) }
+        projects = goal.projects_in_order.map { project_node(it, files, movement) }
         GoalNode.new(id: goal.code, title: goal.title, status: goal.status, horizon: goal.horizon_on, progress: goal.progress,
           declared: self.class.declared(goal), health: Health.worst(projects.map { [ it.id, it.health ] }) || Health.new(level: "em-dia", reason: ""),
           projects:)
@@ -70,11 +71,11 @@ class PlanningTree
   end
 
   private
-    def project_node(project, files)
-      last = project.last_activity_on
+    def project_node(project, files, movement)
+      last = movement.last_activity_on(project)
 
       ProjectNode.new(id: project.code, title: project.title, status: project.status, owner: project.owner&.slug, progress: project.progress,
-        declared: self.class.declared(project), health: project.health(last), late: project.late_deliverables.map(&:code),
+        declared: self.class.declared(project), health: project.health(last, movement:), late: project.late_deliverables.map(&:code),
         next_due: self.class.next_due(project), last_activity: last,
         deliverables: project.plan_deliverables.map { self.class.deliverable_node(it, file_count: files.fetch(it.code, 0)) })
     end

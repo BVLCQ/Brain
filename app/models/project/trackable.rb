@@ -11,8 +11,8 @@ module Project::Trackable
 
   # The first rule that holds, in Brain 2's order: not active; every deliverable done; a deliverable late; a task of
   # the owner's late; nothing moved for too long; a deliverable due soon; on track. A reader that already knows the last
-  # activity passes it.
-  def health(last = last_activity_on)
+  # activity passes it, and one that reads many projects passes what they share (Project::Movement).
+  def health(last = last_activity_on, movement: Project::Movement.new([ self ]))
     today = Current.today
 
     if status != "ativo"
@@ -21,9 +21,9 @@ module Project::Trackable
       health_of "concluido", :complete
     elsif (late = pending_deliverables.select(&:late?).min_by(&:due_on))
       health_of "em-risco", :deliverable_late, code: late.code, days: late.days_late, title: late.title
-    elsif (task = owners_late_tasks.max_by(&:days_late))
+    elsif (task = movement.owners_late_tasks(self).max_by(&:days_late))
       health_of "em-risco", :task_late, code: task.code, days: task.days_late
-    elsif stuck?(idle = last && (today - last).to_i)
+    elsif stuck?(idle = last && (today - last).to_i, movement)
       idle ? health_of("travado", :idle, days: idle) : health_of("travado", :no_activity)
     elsif (soon = pending_deliverables.select { it.due_on && it.due_in <= SOON_DAYS }.min_by(&:due_on))
       soon.due_in.zero? ? health_of("atencao", :due_today, code: soon.code) : health_of("atencao", :due_soon, code: soon.code, days: soon.due_in)
@@ -42,15 +42,9 @@ module Project::Trackable
     pending_deliverables.select(&:due_on).min_by(&:due_on)
   end
 
-  # The last day something happened in the project: its tasks (and their deliverables'), decisions, documents, wins,
-  # and deliverables marked.
+  # The last day something happened in the project (Project::Movement).
   def last_activity_on
-    [
-      tasks.maximum(:opened_on), Event.where(eventable_type: "Task", eventable_id: tasks.select(:id)).maximum(:occurred_on),
-      decisions.maximum(:decided_on), Artifact.of_project(code).maximum(:occurred_on),
-      Event.where(eventable_type: "Deliverable", eventable_id: deliverables.select(:id), action: "deliverable_marked").maximum(:occurred_on),
-      wins_in_project.maximum(:delivered_on)
-    ].compact.max
+    Project::Movement.new([ self ]).last_activity_on(self)
   end
 
   # The wins in the project: on it, on one of its deliverables, or on one of its tasks.
@@ -68,17 +62,7 @@ module Project::Trackable
       plan_deliverables.select(&:pending?)
     end
 
-    # Brain 2 counts the tasks whose owner is the Brain's owner, whatever their list; before the owner's record exists
-    # (a fresh install) there are none.
-    def owners_late_tasks
-      if (owner = Person.find_by(owner: true))
-        tasks.where(owner:).late.order(:code).to_a
-      else
-        []
-      end
-    end
-
-    def stuck?(idle)
-      (idle.nil? || idle > STALE_DAYS) && (pending_deliverables.any? || tasks.active.exists?)
+    def stuck?(idle, movement)
+      (idle.nil? || idle > STALE_DAYS) && (pending_deliverables.any? || movement.open_task?(self))
     end
 end

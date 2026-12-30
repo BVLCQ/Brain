@@ -63,4 +63,44 @@ class PlanningTreeTest < ActiveSupport::TestCase
 
     assert_equal before, queries_in { PlanningTree.new.to_h }
   end
+
+  test "asks the database no more as projects grow, and says of each what the project says alone" do
+    moved = {}
+    grow = ->(goals) do
+      goals.times do |n|
+        goal = Goal.create!(code: "GOAL-#{200 + Goal.count}", title: "Abrir a loja #{n}", status: "ativo", why: "crescer")
+        3.times do |place|
+          project = goal.projects.create!(code: "PROJ-#{200 + Project.count}", title: "Loja #{n}.#{place}", status: "ativo")
+          moved[project.code] = Date.new(2026, 11, 2 + place + (3 * n))
+          acting_as(:owner) { move(project, on: moved[project.code], by: %i[ task decision win_task win_deliverable mark ].at((n + place) % 5)) }
+        end
+      end
+    end
+    grow.(1)
+    few = queries_in { PlanningTree.new.to_h }
+    grow.(4)
+    shared = moved.keys.last(2)
+    artifacts(:planta).update_columns(project_codes: shared, occurred_on: Date.new(2026, 12, 1))
+    shared.each { moved[it] = Date.new(2026, 12, 1) }
+
+    assert_equal few, queries_in { PlanningTree.new.to_h }
+    nodes = PlanningTree.new.goals.flat_map(&:projects)
+    assert_equal 19, nodes.size
+    Project.find_each do |project|
+      assert_equal [ project.last_activity_on, project.health ], nodes.find { it.id == project.code }.then { [ it.last_activity, it.health ] }, project.code
+    end
+    assert_equal moved, nodes.to_h { [ it.id, it.last_activity ] }.slice(*moved.keys)
+  end
+
+  private
+    def move(project, on:, by:)
+      deliverable = project.add_deliverable(title: "Forno da loja")
+      case by
+      when :task then Task.open(title: "Comprar o forno da #{project.code}", project: project.code, not_duplicate_of: Task.pluck(:code), occurred_on: on)
+      when :decision then Decision.make(title: "Alugar o ponto da #{project.code}", decided_by: "eu", project: project.code, occurred_on: on)
+      when :win_task then Win.record(title: "Ponto da #{project.code} achado", ref: Task.open(title: "Achar o ponto da #{project.code}", project: project.code, not_duplicate_of: Task.pluck(:code), occurred_on: on - 1).code, occurred_on: on)
+      when :win_deliverable then Win.record(title: "Forno da #{project.code} pago", ref: deliverable.code, occurred_on: on)
+      when :mark then deliverable.mark("feito", occurred_on: on)
+      end
+    end
 end
