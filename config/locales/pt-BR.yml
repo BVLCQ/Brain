@@ -613,7 +613,8 @@ pt-BR:
     update:
       owner_required: "Atualizar o servidor de memória exige você presente: peça pela tela Memória."
     record:
-      task: "%{title} · %{status}%{due} · dono %{owner}"
+      task: "%{title} · %{status}%{parked}%{due} · dono %{owner}"
+      parked: ' · em "Depois"'
       due: " · vence %{on}"
       overdue: "%{title} · atrasada (vence %{on}) · dono %{owner}"
       decision: "%{title} · %{status} · %{on}"

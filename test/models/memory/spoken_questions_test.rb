@@ -116,7 +116,7 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     "o que que falta pagar" => %w[ TASK-7003 TASK-7002 TASK-7004 ],
     "O ALUGUEL JÁ VENCEU" => %w[ TASK-7002 ],
     "aluguel tá pra vencer quando" => %w[ TASK-7002 ],
-    "quando vence o alugel" => [],
+    "quando vence o alugel" => %w[ TASK-7002 ],
     "que que tá atrazado" => LATE,
     "o que a marina-demo tá devendo pra mim que já venceu" => %w[ TASK-7007 ],
     "me vê as pendências do caio-demo" => %w[ TASK-0903 ],
@@ -189,7 +189,7 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     "o que ficou pra trás e tá atrasado" => LATE,
     "vcs tem algum prazo apertado" => LATE,
     "me atualiza das pendências" => LATE,
-    "quando vence o contratto" => [],
+    "quando vence o contratto" => %w[ TASK-7005 TASK-7006 PROJ-93.1 ],
     "o que tá travado, bloqueado" => LATE,
     "quais prazos eu perdi" => MINE_LATE,
     "dezembro tá cheio, o que vence" => LATE
@@ -203,10 +203,10 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     "tirando o que é meu, o que mais tá atrasado" => %w[ TASK-7007 ],
     "o que tá atrasado menos o gás" => %w[ TASK-7007 TASK-0908 ],
     "sem contar a marina-demo, quem tá atrasado" => MINE_LATE,
-    "quais prazos não dependem de mim" => LATE,
+    "quais prazos não dependem de mim" => %w[ TASK-7007 TASK-0903 TASK-7003 ],
     "o que a marina-demo ainda não entregou e já venceu" => %w[ TASK-7007 ],
     "o que eu não fiz e tá atrasado" => MINE_LATE,
-    "o que ainda não venceu pra mim" => MINE_LATE,
+    "o que ainda não venceu pra mim" => %w[ TASK-0901 TASK-7002 TASK-7004 ],
     "a marina-demo não tem nada atrasado não" => %w[ TASK-7007 ],
     "além do cardápio, o que tá atrasado" => %w[ TASK-7007 TASK-7013 ],
     "exceto eu, quem tá com tarefa atrasada" => %w[ TASK-7007 ],
@@ -235,7 +235,7 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     "quais prazos a Sicrana perdeu" => [],
     "o que o Sicrano ainda não entregou e tá atrasado" => [],
     "quando vence o contato" => [],
-    "quando vence o contrrato" => [],
+    "quando vence o contrrato" => %w[ TASK-7005 TASK-7006 PROJ-93.1 ],
     "o aluguel da loja não venceu ainda" => %w[ TASK-7002 ]
   }.freeze
 
@@ -253,10 +253,10 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     "qualquer coisa atrasada que não o gás" => %w[ TASK-7007 TASK-0908 ],
     "pula o cardápio, o que tá vencido" => %w[ TASK-7007 TASK-7013 ],
     "o que mais tá atrasado, fora o gás" => %w[ TASK-7007 TASK-0908 ],
-    "não me fala do alvará, o que mais tá atrasado" => LATE,
+    "não me fala do alvará, o que mais tá atrasado" => %w[ TASK-7013 TASK-0908 ],
     "quais contas vencem que não é a de luz" => %w[ TASK-7014 ],
     "não contando o cardápio, o que tá atrasado" => %w[ TASK-7007 TASK-7013 ],
-    "o que tá atrasado que não tem a ver com o alvará" => LATE,
+    "o que tá atrasado que não tem a ver com o alvará" => %w[ TASK-7013 TASK-0908 ],
     "o que vence que não seja a NF 42" => LATE,
     "sem o gás, o que tá atrasado" => %w[ TASK-7007 TASK-0908 ],
     "o gás não, o que mais tá atrasado" => %w[ TASK-7007 TASK-0908 ],
@@ -295,15 +295,15 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
 
   test "tells a no to whose it is from a no to the state, and drops who is named when it cannot tell" do
     others = %w[ TASK-7007 ]
-    assert_answers "a Marina-demo não terminou o quê?" => %w[ TASK-7007 ], "o que ainda não venceu para mim?" => MINE_LATE,
+    assert_answers "a Marina-demo não terminou o quê?" => MARINA, "o que ainda não venceu para mim?" => %w[ TASK-0901 TASK-7002 TASK-7004 ],
       "o que ainda não recebi da Marina-demo e está atrasado?" => others, "o que não foi feito pela Marina-demo e está atrasado?" => others,
       "o que não tem da Marina-demo atrasado?" => others, "não sei o que a Marina-demo tem pendente" => MARINA,
       "o que está atrasado que não é meu mas da Marina-demo?" => others, "quais tarefas atrasadas são da Marina-demo e não minhas?" => others,
       "quais tarefas atrasadas são minhas e não da Marina-demo?" => MINE_LATE, "quem não é a Marina-demo e está atrasado?" => MINE_LATE,
-      "o que está atrasado que não depende da Marina-demo?" => LATE, "o que está atrasado que não é só da Marina-demo?" => LATE,
+      "o que está atrasado que não depende da Marina-demo?" => MINE_LATE, "o que está atrasado que não é só da Marina-demo?" => LATE,
       "o que está atrasado e não foi a Marina-demo que pediu?" => LATE, "o gás não é meu, está atrasado?" => %w[ TASK-7013 ],
       "o que está atrasado que não é da Marina-demo nem o gás?" => %w[ TASK-0908 ], "o que está atrasado e não é nem meu nem da Marina-demo?" => [],
-      "o que está atrasado que não tem a ver com a Marina-demo?" => LATE, "o que está atrasado e não está na minha mão?" => others,
+      "o que está atrasado que não tem a ver com a Marina-demo?" => MINE_LATE, "o que está atrasado e não está na minha mão?" => others,
       "o que está atrasado na minha mão?" => MINE_LATE, "nem eu nem a Marina-demo entregamos, o que está atrasado?" => LATE, "quando vence o contrato que não é do Fulano Moleiro-demo?" => %w[ TASK-7006 PROJ-93.1 ],
       "o que não foi entregue da Marina-demo e está atrasado?" => others,
       "o que não ficou com a Marina-demo e está atrasado?" => MINE_LATE
@@ -316,14 +316,15 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
       "o que está atrasado com exceção da Marina-demo?" => MINE_LATE, "além da Marina-demo quem está atrasado?" => MINE_LATE,
       "tirando a Marina-demo, quando vence o alvará?" => [], "tirando a reforma, o que está pendente?" => LATE,
       "além do cardápio, o que está pendente?" => %w[ TASK-7007 TASK-7013 ],
-      "fora isso o que a Marina-demo tem atrasado?" => %w[ TASK-7007 ], "o que está fora do prazo com a Marina-demo?" => MARINA,
+      "fora isso o que a Marina-demo tem atrasado?" => %w[ TASK-7007 ], "o que está fora do prazo com a Marina-demo?" => %w[ TASK-7007 ],
       "o que tem pelo menos da Marina-demo atrasado?" => %w[ TASK-7007 ], "a Marina-demo está tirando o alvará atrasado?" => %w[ TASK-7007 ],
       "o que está atrasado sem as da Marina-demo?" => MINE_LATE, "tira as da Marina-demo, o que está atrasado?" => MINE_LATE,
       "a Marina-demo tira o alvará hoje, está atrasado?" => %w[ TASK-7007 ], "o que está atrasado ignorando as minhas?" => %w[ TASK-7007 ]
     assert_answers "tirando a Marina-demo, o gás está atrasado?" => %w[ TASK-7013 ], "o que não foi feito pela Marina-demo nem pelo Caio-demo e está atrasado?" => %w[ TASK-7007 ]
     assert_answers "tirando a Marina-demo, a, o que está atrasado?" => %w[ TASK-7013 TASK-0908 ], "tirando a Marina-demo, o, gás está atrasado?" => %w[ TASK-7013 ]
     assert_empty Memory::Question.new("tirando a Marina-demo, o que está atrasado?").people
-    assert_equal [ people(:marina_demo) ], Memory::Question.new("o que não depende da Marina-demo e está atrasado?").people
+    assert_empty Memory::Question.new("o que não depende da Marina-demo e está atrasado?").people
+    assert_equal [ people(:marina_demo) ], Memory::Question.new("o que não é só da Marina-demo e está atrasado?").people
   end
 
   test "a workplace narrows nothing, unless it goes on to another name or he keeps something in an area of that name" do
@@ -338,11 +339,15 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
     assert_answers "o que está atrasado na cozinha?" => %w[ TASK-7031 ]
   end
 
-  test "gives the general list when a no is near a thing and it cannot tell what it denies" do
-    assert_answers "o que está atrasado que não envolve o gás?" => LATE, "o que está atrasado e não inclui o gás?" => LATE, "o que está atrasado que não tem o gás?" => LATE,
-      "quem não tem nada com o gás está atrasado?" => LATE, "não quero saber do gás, o que mais está atrasado?" => LATE, "mas não é o gás que está atrasado?" => LATE,
-      "o que está atrasado, o gás não?" => %w[ TASK-7007 TASK-0908 ], "não é o aluguel, o que mais vence?" => LATE, "o que não paguei do gás e está atrasado?" => %w[ TASK-7013 ],
-      "não esquece o aluguel, quando vence?" => %w[ TASK-7002 ], "o que está atrasado que não tem nada a ver com o gás?" => LATE
+  test "leaves out of a list the thing its records have nothing to do with, and not what a no only speaks of" do
+    others = %w[ TASK-7007 TASK-0908 ]
+    assert_answers "o que está atrasado que não envolve o gás?" => others, "o que está atrasado e não inclui o gás?" => others, "o que está atrasado que não tem o gás?" => others,
+      "quem não tem nada com o gás está atrasado?" => others, "não quero saber do gás, o que mais está atrasado?" => others, "mas não é o gás que está atrasado?" => LATE,
+      "o que está atrasado, o gás não?" => others, "não é o aluguel, o que mais vence?" => LATE, "o que não paguei do gás e está atrasado?" => %w[ TASK-7013 ],
+      "não esquece o aluguel, quando vence?" => %w[ TASK-7002 ], "o que está atrasado que não tem nada a ver com o gás?" => others,
+      "o que está atrasado que não faz parte do cardápio?" => %w[ TASK-7007 TASK-7013 ], "o que está atrasado que não é relacionado ao gás?" => others,
+      "o que está atrasado que não vai depender da Marina-demo?" => MINE_LATE, "o que está atrasado e não esquece o gás?" => LATE,
+      "o que está atrasado que não posso adiar por causa do gás?" => LATE, "o que está pendente e não precisa da Marina-demo nem do gás?" => %w[ TASK-0908 ]
   end
 
   test "says what somebody has to deliver, with somebody unknown beside them too" do
@@ -358,10 +363,162 @@ class Memory::SpokenQuestionsTest < ActiveSupport::TestCase
       "quando vence a escala dos feriados?" => %w[ TASK-7024 ]
   end
 
+  # Issue #421, line by line, each with the question beside it that must keep its answer.
+  ON_TIME = %w[ TASK-0903 TASK-0901 TASK-7003 ].freeze
+
+  test "reads a no before a word of state as the other state, in a list" do
+    assert_answers "Quais tarefas não estão atrasadas?" => ON_TIME, "quais tarefas estão atrasadas?" => LATE,
+      "o que não está pendente?" => %w[ TASK-0906 ], "o que está pendente?" => LATE, "o que ainda não foi concluído?" => LATE,
+      "quais tarefas pendentes não estão vencidas?" => ON_TIME, "o que não tá pendente nem atrasado" => %w[ TASK-0906 ], "me mostra as tarefas não atrasadas" => ON_TIME,
+      "quais tarefas da Marina-demo não estão atrasadas?" => %w[ TASK-7003 ], "o que não está atrasado com a Marina-demo?" => %w[ TASK-7003 ],
+      "quais contas não estão atrasadas?" => %w[ TASK-7003 TASK-7014 ], "o que está sem atraso?" => ON_TIME, "o que está atrasado e não está concluído?" => LATE,
+      "O QUE NÃO ESTÁ ATRASADO" => ON_TIME, "o que na\u0303o esta\u0301 atrasado" => ON_TIME
+    assert_answers "a Marina-demo não está atrasada?" => %w[ TASK-7007 ], "as tarefas da Marina-demo não estão atrasadas?" => %w[ TASK-7007 ], "o alvará não está atrasado?" => %w[ TASK-7007 ], "por que o alvará não está atrasado?" => %w[ TASK-7007 ],
+      "não tem nada pendente?" => LATE, "a Marina-demo não tem pendências?" => MARINA, "quais tarefas não estão tão atrasadas?" => LATE,
+      "o gás não está atrasado, o que mais está atrasado?" => %w[ TASK-7007 TASK-0908 ]
+  end
+
+  test "lists what is not late with what has no date last, and only what is not late" do
+    Task.where.not(code: "TASK-0902").where(due_on: Current.today..).update_all(due_on: "2026-12-13")
+    Task.find_by!(code: "TASK-0901").update_columns(due_on: Current.today)
+    cited = leg("quais tarefas não estão atrasadas?").map(&:code)
+    assert_equal [ "TASK-0901", %w[ TASK-0902 TASK-0904 ] ], [ cited.first, cited.drop(1).sort ]
+    assert_answers "a reforma não está atrasada?" => %w[ PROJ-91 ], "o que não está atrasado na vitrine?" => %w[ PROJ-91.4 ],
+      "o que não está atrasado na precificação?" => [], "o que não está pendente na reforma?" => %w[ PROJ-91.1 ], "qual o status da reforma?" => %w[ PROJ-91 ]
+  end
+
+  test "knows it cannot tell who is not late, what is not due by a day, nor what has no date" do
+    assert_answers "quem não está atrasado?" => [], "quem da equipe ainda não está atrasado?" => [], "o que não vence hoje?" => [], "o que não está bloqueado?" => [], "quais tarefas não têm prazo?" => [], "o que está sem prazo?" => [],
+      "o que está atrasado e não está pendente?" => [], "quais tarefas concluídas não estão atrasadas?" => []
+    assert_answers "quem está atrasado?" => LATE, "o que vence hoje?" => LATE, "o aluguel não vence hoje?" => %w[ TASK-7002 ]
+  end
+
+  test "reads not on time as late, and not done yet as open, of whoever it names" do
+    assert_answers "O que a Marina-demo não entregou no prazo?" => %w[ TASK-7007 ], "o que não foi entregue dentro do prazo?" => LATE, "não sei o que está no prazo da Marina-demo" => MARINA, "quais os prazos da Marina-demo?" => MARINA,
+      "o que a Marina-demo ainda não terminou?" => MARINA, "o que o Caio-demo não entregou?" => %w[ TASK-0903 ], "o que eu ainda não fiz?" => MINE,
+      "o que a marina-demo ainda não entregou e já venceu?" => %w[ TASK-7007 ], "o que não fizemos na reunião da Marina-demo?" => %w[ TASK-7007 ], "o que não terminou bem na reunião?" => []
+  end
+
+  # Known: a task closed after its date was not delivered on time either, and Brain does not tell it here.
+  test "tells no task closed late of what was not delivered on time" do
+    Task.find_by!(code: "TASK-0906").update_columns(due_on: "2026-12-01")
+    assert_answers "o que eu não entreguei no prazo?" => MINE_LATE
+  end
+
+  test "reads what somebody has to do as what is open of theirs, and not how a thing is done" do
+    assert_answers "o que a Marina-demo precisa entregar?" => MARINA, "o que o Caio-demo tem que entregar?" => %w[ TASK-0903 ], "o que o Caio-demo precisa fazer?" => %w[ TASK-0903 ],
+      "o que o Fulano deve terminar?" => %w[ TASK-7005 TASK-7006 ], "o que eu tenho que entregar?" => MINE, "o que eu preciso fazer hoje?" => MINE,
+      "o que eu preciso fazer para renovar o alvará?" => [], "o que precisa fazer para fermentar o centeio?" => [], "quem precisa entregar?" => []
+    assert_not_predicate Memory::Question.new("o que eu preciso fazer para renovar o alvará?"), :record?
+  end
+
+  test "leaves out what a sentence of its own turns down before what else he asks, and tells no list that may have it" do
+    assert_answers "Não quero saber da Marina-demo, o que mais está pendente?" => MINE_LATE, "não quero saber do gás nem do alvará, o que mais está atrasado?" => %w[ TASK-0908 ],
+      "não paguei o gás, o que mais está atrasado?" => %w[ TASK-7007 TASK-0908 ], "não esquece do gás, o que mais está atrasado?" => LATE
+    # Known: with no "mais" Brain cannot tell what he does not want from what he only speaks of.
+    assert_answers "não me fala do alvará, o que está atrasado?" => [], "não quero saber da TASK-0908, o que está atrasado?" => [],
+      "não consigo abrir o Jira, o que está atrasado?" => LATE, "não esquece do gás, o que está atrasado?" => LATE
+  end
+
+  test "leaves out a code, with what is of the project or goal it names, and answers the one he asks about" do
+    assert_answers "Tirando a TASK-0908, o que está atrasado?" => %w[ TASK-7007 TASK-7013 ], "Tirando a TASK-0901, o que está atrasado?" => LATE,
+      "tirando a TASK-0908 e a TASK-7007, o que está atrasado?" => %w[ TASK-7013 ], "o que está atrasado que não é a TASK-0908?" => %w[ TASK-7007 TASK-7013 ],
+      "não quero a TASK-0908, o que mais está atrasado?" => %w[ TASK-7007 TASK-7013 ], "o que está atrasado, menos o A-0908?" => %w[ TASK-7007 TASK-7013 ],
+      "tirando a TASK-0908, quando vence a TASK-0903?" => %w[ TASK-0903 ], "quando vence a TASK-0908?" => %w[ TASK-0908 ],
+      "não é a TASK-0901 que vence amanhã?" => %w[ TASK-0901 ], "a TASK-0901 não é minha, quando vence?" => %w[ TASK-0901 ], "tirando a TASK-9999, o que está atrasado?" => LATE
+
+    Task.where(code: "TASK-0901").update_all(due_on: "2026-12-01", project_id: projects(:reforma).id, deliverable_id: deliverables(:forno_instalado).id)
+    assert_answers "o que vence?" => %w[ TASK-0901 TASK-7007 TASK-7013 ], "tirando o PROJ-91, o que vence?" => LATE, "tirando a GOAL-91, o que vence?" => %w[ TASK-7007 TASK-7013 TASK-7003 ],
+      "sem a PROJ-91.3, o que vence?" => LATE, "sem a PROJ-91.1, o que vence?" => %w[ TASK-0901 TASK-7007 TASK-7013 ]
+  end
+
+  test "reads a page that lists his tasks as everything" do
+    assert_answers "o que está atrasado na tela de Tarefas?" => LATE, "Na página Tarefas, o que está atrasado?" => LATE, "o que está pendente na aba do Planejamento?" => LATE,
+      "o que está atrasado na tela do forno?" => []
+    # Known: the leg reads tasks and the plan, and these pages hold something else, so late tasks would be no answer.
+    assert_answers "o que está atrasado no Portfólio?" => [], "o que está atrasado na tela de Pessoas?" => []
+  end
+
+  test "reads the workplace he tells of in his profile" do
+    Profile.create!(name: "Você (demo)", about: "Compro farinha no Moinho Sul.\nTrabalho no hospital da vila e, aos sábados, trabalho na Clínica Aurora. Já não trabalho na farmácia.")
+    assert_answers "o que está atrasado no hospital?" => LATE, "o que está atrasado na Clínica Aurora?" => LATE, "o que está atrasado no hospital novo?" => [],
+      "o que está atrasado no Moinho Sul?" => [], "o que está atrasado na farmácia?" => []
+
+    Task.create!(title: "Pintar o hospital", code: "TASK-7031", owner: people(:voce), due_on: "2026-12-13", opened_on: "2026-12-01")
+    assert_answers "o que está atrasado no hospital?" => %w[ TASK-7031 ]
+  end
+
+  # Known: the words for a place where one works never end, so one the profile does not tell of is a thing Brain does not have.
+  test "gives nothing for a place nobody told Brain he works at" do
+    assert_answers "o que está atrasado no hospital?" => []
+  end
+
+  test "takes whoever it says has something for somebody, however the name is written" do
+    assert_answers "zuleica-demo tem algo atrasado?" => [], "o que a zuleica tem atrasado?" => [], "zuleica silva tem algo atrasado?" => [], "me diz se zuleica precisa resolver algo pendente" => []
+    assert_answers "marina-demo tem algo atrasado?" => %w[ TASK-7007 ], "hoje tem algo atrasado?" => LATE, "a gente tem algo atrasado?" => LATE, "padaria tem algo atrasado?" => LATE,
+      "o alvará tem algo atrasado?" => %w[ TASK-7007 ], "o que exatamente tem pendente?" => LATE, "que conta tem vencida?" => LATE
+    # Known: said with nothing around it that tells, a name in small letters is like any other word.
+    assert_answers "tarefas atrasadas zuleica" => LATE
+  end
+
+  test "answers for the person it knows beside somebody it does not" do
+    assert_answers "Quais as pendências da Marina-demo e do contador?" => MARINA, "quais as pendências do contador e da Marina-demo?" => MARINA, "quais as pendências do contador?" => [],
+      "quais as pendências da Marina-demo, do contador e do Caio-demo?" => [ "TASK-7007", "TASK-0903", "TASK-7003" ],
+      "quais as pendências da Marina-demo e do alvará?" => %w[ TASK-7007 ], "quais as pendências da Marina-demo no contador?" => []
+    # Known: beside a thing Brain has, it still asks for what is of both.
+    assert_answers "quais as pendências da reforma e da Marina-demo?" => []
+  end
+
+  test "puts right in the thing only the slips that make no other word" do
+    assert_answers "quando vence o alugel?" => %w[ TASK-7002 ], "O CONTRATTO VENCE QUANDO" => %w[ TASK-7005 TASK-7006 PROJ-93.1 ], "quando vence a contta de luz?" => %w[ TASK-7003 ],
+      "quando vence o contato?" => [], "quando vence o Contratto?" => []
+    # Known: any other slip of a letter may be another word, and other words for the same thing never end.
+    assert_answers "quando vence o contarto?" => [], "quando vence o aluguer?" => [], "quando vence a nota 42?" => []
+
+    Task.create!(title: "Pagar a cantina Contratto", code: "TASK-7032", owner: people(:voce), status: "fechada", opened_on: "2026-12-01")
+    Task.create!(title: "Separar o caroço", code: "TASK-7033", owner: people(:voce), due_on: "2026-12-29", opened_on: "2026-12-01")
+    assert_answers "quando vence o contratto?" => [], "quando vence o carroço?" => [], "quando vence o caroço?" => %w[ TASK-7033 ]
+  end
+
+  test "answers for the one thing parked that he names, says where it is, and never calls it late" do
+    Task.create!(title: "Assinar o seguro do forno", code: "TASK-7034", owner: people(:voce), due_on: "2026-12-05", opened_on: "2026-12-01", parked: true)
+    Task.create!(title: "Revisar o contrato antigo", code: "TASK-7035", owner: people(:voce), due_on: "2026-12-05", opened_on: "2026-12-01", parked: true)
+    line = 'Assinar o seguro do forno · aberta · em "Depois" · vence 2026-12-05 · dono voce'
+    [ "quando vence o seguro do forno?", "o seguro do forno está atrasado?", "qual o status do seguro do forno?", "e a TASK-7034?" ].each { assert_equal [ line ], leg(it).map(&:excerpt), it }
+
+    assert_answers "o que está atrasado?" => LATE, "o que está atrasado no seguro?" => [], "o que vence?" => LATE, "quais tarefas de seguro estão pendentes?" => [],
+      "quais tarefas não estão atrasadas?" => ON_TIME, "quando vence o contrato?" => %w[ TASK-7005 TASK-7006 PROJ-93.1 ], "quando vence o contrato antigo?" => %w[ TASK-7035 ], "e o Você (demo), o seguro?" => MINE_LATE
+  end
+
+  # The work is counted in calls, and not in time: what a long question adds is for its words, not for its words on each record.
+  test "a long question works no more on each record than a short one" do
+    long = "o que vence #{(1..300).map { |n| n.digits(26).map { |digit| ("a".ord + digit).chr }.join.then { "pal#{it}" } }.join(" ")}?"
+    assert_operator long.size, :<=, 2000
+    short = "quando vence o aluguel?"
+    [ short, long ].each { leg(it) } # What is loaded and remembered once is no work of a question.
+    few = [ calls(short), calls(long) ]
+    now = Time.current
+    Task.insert_all!((1..200).map do |n|
+      { code: "TASK-#{8000 + n}", title: "Conferir a bandeja #{n}", owner_id: people(:voce).id, due_on: "2027-01-10", status: "aberta", list: "mine", priority: "normal",
+        opened_on: "2026-12-01", prov: "declarado", source: "painel", parked: false, created_at: now, updated_at: now }
+    end)
+    short_more, long_more = [ calls(short), calls(long) ].zip(few).map { |many, before| many - before }
+
+    assert_operator long_more, :<, short_more * 2
+  end
+
   private
+    def leg(text) = Memory::RecordLeg.new(Memory::Question.new(text)).parts
+
+    def calls(text)
+      count = 0
+      TracePoint.new(:call, :c_call) { count += 1 }.enable { leg(text) }
+      count
+    end
+
     def assert_answers(table)
       wrong = table.filter_map do |text, expected|
-        cited = Memory::RecordLeg.new(Memory::Question.new(text)).parts.map(&:code)
+        cited = leg(text).map(&:code)
         "#{text}\n  expected #{expected.inspect}\n  cited    #{cited.inspect}" unless cited == expected
       end
       assert_empty wrong, "#{wrong.size} of #{table.size}\n#{wrong.join("\n")}"

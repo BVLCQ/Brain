@@ -1,6 +1,6 @@
 # A text as its words, in order: each as written, folded (`folded`), and where one begins anew after a mark or a pause.
 class Memory::Question::Words
-  TOKEN = /\p{Word}+(?:-\p{Word}+)*/
+  TOKEN = /\p{Word}+(?:-\p{Word}+)*(?:(?<=\d)\.\d+)?/
 
   delegate :[], :size, :each_index, to: :@words
   attr_reader :folded

@@ -2,7 +2,7 @@
 
 **Status:** accepted (interpretation of K-04, I-07, spec/05 §4 and §6, spec/11 §4, P5-05). The owner may overrule any
 item; each names its fallback. **Amended** on 2026-12-28 with what P5-10i measured live (items 1, 5 and 7), and with
-P5-10j's rule for the knowledge bank (item 5).
+P5-10j's rule for the knowledge bank (item 5), and on 2026-12-30 with what a "não" denies (item 8, issue 421).
 
 ## Context
 
@@ -190,3 +190,31 @@ answers, and their wrong citations from 29 to 25. The options measured are in th
 
 *Fallback:* ask the knowledge bank only for a question that asks for a document. It abstains on the same 4 and cites 21 fewer wrong
 documents over the 25 (the playbook, which answers none of them), and no guide answers unless he names one. Or, the other way, ask it always, as before.
+
+## Amendment (2026-12-30, issue 421): item 8, what a "não" denies and what is said to be unknown
+
+Item 8 gave the general list whenever a "não" was not certain, so the answer to "o que não depende da Marina-demo?" had Marina-demo's task in it.
+What he says he does not want is now never in the answer, or there is no answer. Where item 8 says otherwise, this stands:
+
+- **A "não" before a word of state, in a list, asks for the others:** "não estão atrasadas" is what is open and not late, "não está
+  pendente" what is done, "não foi concluído" what is open. Asked of one thing, or as "as tarefas não estão atrasadas?", it only asks whether
+  it is. Brain gives nothing for what it cannot tell by its records: who is not late (he may have another that is), what does not fall due by a
+  day, what is not blocked, what has no date.
+- **"Não" and what a record does, right before a name or a thing, leaves it out:** "que não depende da Marina-demo", "que não envolve o gás",
+  "que não tem a ver com o alvará". So does a sentence of its own before "o que mais" ("não quero saber do gás, o que mais…"). With no "mais", it may be
+  only small talk: the general list is given when it has nothing of what he named, else nothing.
+- **A code after "tirando" is left out**, with the tasks of that project, goal or deliverable.
+- **"Não entregou no prazo" and "fora do prazo" are late. "Não terminou", "precisa entregar" and "tem que fazer"** ask what is open, of a person
+  named or, when the question ends there, of him. Said of nobody they ask how a thing is done, and are no question of state.
+- **Whoever is said to have something is somebody**, in small letters and with no article too ("fulana tem algo atrasado?"). Beside a person
+  Brain knows ("da Marina-demo e do contador"), a name nothing has takes nothing from the known one's lines.
+- **The thing itself has two slips put right**, which make no other Portuguese word: a consonant doubled where the language doubles none
+  ("contratto"), and "ge" for "gue" ("alugel"). They are, only when a title has the word so written and none, open or closed, has it as typed.
+- **A page that lists his tasks** ("na tela de Tarefas") **and the place his profile says he works at** ("Trabalho no hospital") narrow nothing.
+- **What is parked is in no list, and answers for the one thing he names**, after what is not parked, said to be in "Depois" and never late.
+
+**Known to be missed**, each with its case in `test/models/memory/spoken_questions_test.rb`: other words for a thing ("a nota 42" for "NF 42"), its other
+slips, a workplace nobody told Brain of, "no Portfólio" (the leg reads no opportunities), a name in small letters that nothing brings in, and a task
+closed after its date. Each would need a list of words that never ends, or a guess.
+
+*Fallback:* the general list after a "não" that is not certain, as before.

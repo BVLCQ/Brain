@@ -66,7 +66,7 @@ class Memory::RecordLegTest < ActiveSupport::TestCase
 
   test "answers nothing when no task is of all that is asked about" do
     [ "quando vence o aluguel do Caio-demo?", "quando vence o orçamento da vitrine do Caio-demo?", "quando vence o orçamento da Marina-demo?",
-      "quando venceu o aluguel?", "quando vence a fermentação de centeio?" ].each { assert_empty parts_for(it), it }
+      "quando venceu o aluguel?", "quando vence a fermentação de trigo?" ].each { assert_empty parts_for(it), it }
   end
 
   test "reads a name in capitals as the thing asked about, never as a small word" do

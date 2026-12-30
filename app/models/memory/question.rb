@@ -77,11 +77,15 @@ class Memory::Question
     codes.any? || people.any? || state?
   end
 
-  def state? = state.any?
+  def state? = state.any? || (state.to_do? && (named.any? || (state.to_do_last? && own?)))
 
-  # What it asks of the records: which are late, whether one is, when one is due, which are done, or how the open ones are.
+  # It denies a state in a way Brain cannot read, so no list is its answer (issue #421).
+  def unsure? = state.unsure?
+
+  # What it asks of the records: which are late, whether one is, which are not, when one is due, which are done, or how the open ones are.
   def asks
     if state.late? then list? || subject.empty? ? :which_late : :late
+    elsif state.on_time? && !state.done? then :on_time
     elsif state.due? then :due
     elsif state.done? then :done
     else :open
@@ -106,16 +110,22 @@ class Memory::Question
     @subject ||= Subject.new(words, named: names.places, held:, list: list?, left_out: left_out.places)
   end
 
-  # Whether a record of this title and owner is of all that the question asks about: the thing, and whoever it is of. One with
-  # no owner, as a deliverable, is the owner's.
-  def about?(title, owner = nil)
-    subject.in?(title) && of?(title, owner) && !leaves_out?(title, owner)
+  # It asks of one thing it names, late or parked or not, and for no list.
+  def one_thing? = state? && !list? && !subject.empty?
+
+  # Whether a record is of all that the question asks about: the thing, and whoever it is of. One with no owner, as a deliverable
+  # whose project has none, is the owner's.
+  def about?(record)
+    subject.in?(record.title) && of?(record.title, owner_of(record)) && !leaves_out?(record)
   end
 
-  # Whether it says to leave out what has this title and owner. Of one thing, "o gás não é meu" only says something of it.
-  def leaves_out?(title, owner = nil)
-    left_out.items.any? { (list? || !it.denied) && it.of?(title, owner || self.owner) }
+  # Whether it says to leave this record out. Of one thing, "o gás não é meu" only says something of it.
+  def leaves_out?(record)
+    left_out.items.any? { (list? || !it.denied) && of_item?(record, it) }
   end
+
+  # Whether it speaks of this record as of something he may not want.
+  def doubts?(record) = left_out.doubted.any? { of_item?(record, it) }
 
   def leaves_out_any? = left_out.items.any?
 
@@ -130,7 +140,7 @@ class Memory::Question
     def classify
       @document = DOCUMENT.match?(folded) && (!state? || SAID_IN.match?(folded))
 
-      if (@codes = existing(named_codes)).any?
+      if (@codes = existing(named_codes.values.uniq)).any? && (@codes -= codes_left_out).any?
         @why = :code
       elsif state?
         @why = :state
@@ -140,18 +150,26 @@ class Memory::Question
       end
     end
 
-    # Each code the question names, once, in its current form. A bare one-letter code (G1) counts only in a short
-    # question or one with the words of state; written with a dash (A-0146) it always counts.
+    # Each code the question names, in its current form, by how it is written there. A bare one-letter code (G1) counts only in a
+    # short question or one with the words of state; written with a dash (A-0146) it always counts.
     def named_codes
       short = text.split.size <= SHORT
 
-      text.scan(CODE_TOKEN).filter_map do |prefix, dash, number|
+      @named_codes ||= text.scan(CODE_TOKEN).filter_map do |prefix, dash, number|
         bare = prefix.size == 1 && dash.empty?
         next if bare && !(short || state?)
 
-        Codes.parse(bare && prefix.upcase.in?(%w[ G P ]) ? "#{prefix}#{number}" : "#{prefix}-#{number}")
-      end.uniq.select { RECORDS.key?(Codes.split(it).first.split("-").first) }
+        code = Codes.parse(bare && prefix.upcase.in?(%w[ G P ]) ? "#{prefix}#{number}" : "#{prefix}-#{number}")
+        [ Folding.fold("#{prefix}#{dash}#{number}"), code ] if code && RECORDS.key?(Codes.split(code).first.split("-").first)
+      end.to_h
     end
+
+    # The codes it only says to leave out: "tirando a TASK-0901, …".
+    def codes_left_out
+      words.each_index.group_by { named_codes[words.folded[it]] }.filter_map { |code, places| code if code && places.all? { left_out_at?(it) } }
+    end
+
+    def left_out_at?(place) = left_out.places.include?(place) && (list? || left_out.items.none? { it.denied })
 
     def existing(codes)
       codes.select { record_for(it) }
@@ -192,7 +210,7 @@ class Memory::Question
     def meant = @meant ||= Spelling.right(text, held:)
     def folded = @folded ||= Folding.fold(meant)
 
-    def state = @state ||= State.new(folded)
+    def state = @state ||= State.new(folded, list: list?)
 
     def words = @words ||= Words.new(meant.gsub(Subject::PUT_ASIDE, "tirando \\1").gsub(Subject::WITH_HIM, "comigo").gsub(Subject::ASIDE, " , "))
 
@@ -203,10 +221,13 @@ class Memory::Question
     def left_out = @left_out ||= LeftOut.new(words, references: names.references, list: list?)
 
     # Those it asks for, without those it leaves out or names in doubt.
-    def named = names.references.reject { left_out.include?(it) }
+    def named = @named ||= names.references.reject { left_out.include?(it) }
 
     # With somebody else named, "meu" says whose the thing is no more: "quando o Caio-demo entrega o meu orçamento?".
-    def own? = named.empty? && !left_out.owner? && OWN.match?(told_to_him? ? folded.sub(TO_ME, " ") : folded)
+    def own?
+      return @own if defined?(@own)
+      @own = named.empty? && !left_out.owner? && OWN.match?(told_to_him? ? folded.sub(TO_ME, " ") : folded)
+    end
 
     def told_to_him?
       before = folded[TO_ME] && $~.pre_match
@@ -221,7 +242,23 @@ class Memory::Question
       end
     end
 
+    # What it leaves out by a code is that record, and what is of that project, goal or deliverable.
+    def of_item?(record, item)
+      if (codes = item.things.filter_map { named_codes[it.first] }).any?
+        nodes = coded_nodes(codes)
+        record.code.in?(codes) || record.try(:deliverable_id).in?(nodes[:deliverables]) || (record.is_a?(Project) ? record.id : record.try(:project_id)).in?(nodes[:projects])
+      else
+        item.of?(held.forms_in(record.title), owner_of(record) || owner)
+      end
+    end
+
+    def coded_nodes(codes)
+      (@coded_nodes ||= {})[codes] ||= { deliverables: Deliverable.where(code: codes).ids,
+        projects: Project.where(code: codes).or(Project.where(goal: Goal.where(code: codes))).ids }
+    end
+
     def owner = @owner ||= Person.find_by(owner: true)
+    def owner_of(record) = record.is_a?(Deliverable) ? record.project.owner : record.try(:owner)
 
     def plan_nodes
       Goal.order(:id).to_a + Project.order(:id).to_a

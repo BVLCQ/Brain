@@ -4,7 +4,9 @@
 # - Asked of one thing, a word brought in by an article or a preposition is of it ("o aluguel", "do forno"), with those that go on
 #   from it ("o plano B"). With none brought in, each word is ("aluguel atrasado?").
 # - Asked for a list, only what is named on purpose is: by a preposition ("na reforma"), or by "quais" or an article when Brain holds
-#   something of that name ("quais contas"). A name nothing has, after an article ("o que a Fulana tem pendente?"), is somebody.
+#   something of that name ("quais contas"). A name nothing has, after an article ("o que a Fulana tem pendente?"), is somebody, as is
+#   whoever it says has something, however written ("fulana tem algo atrasado?"). Beside a person Brain knows ("da Marina-demo e do
+#   contador"), a name nothing has takes nothing from theirs.
 # - What it leaves out (LeftOut) is not of it, nor is where he works (Workplace) when it asks for a list or names something more.
 #
 # A record is of the thing when its title has **every** one of those words, whatever its accents, its case and its plural. Any other
@@ -53,6 +55,8 @@ class Memory::Question::Subject
     primeiro primeira outro outra mesmo mesma tal mi mis su sus ].to_set.freeze
   # "tem algo de urgente", "o que tem de novo": no thing named on purpose.
   SOME = %w[ algo coisa coisas que tem tudo nada mais nadie ].to_set.freeze
+
+  HAVING = %w[ tem tinha deve devem precisa precisam ].to_set.freeze
 
   # A name in capitals spelled as a small word ("o DAS", "a OS 42", "o IR"), with the words before it that no small word takes.
   NAMED_AS_WORDS = { "das" => %w[ o do no ao um ], "ir" => %w[ o do no ao um ], "os" => %w[ a da na uma ] }.freeze
@@ -128,15 +132,19 @@ class Memory::Question::Subject
   attr_reader :workplace
 
   def empty? = @about.empty?
+  def said_any? = @said.any?
 
-  def in?(title) = found_in(title) == @about.size
-  def mostly_in?(title) = found_in(title) * 2 > @about.size
+  def in?(title) = @about.all? { @held.forms_in(title).intersect?(it) }
+  def mostly_in?(title) = @about.count { @held.forms_in(title).intersect?(it) } * 2 > @about.size
 
   # Of these records, those that also have the words said in passing, each counted only when one of them has it. None when none does.
   def closest(records)
-    titles = records.to_h { [ it, self.class.title_forms(it.title) ] }
-    close = @said.reduce(records) { |left, forms| left.select { titles[it].intersect?(forms) }.presence || left }
-    close if @said.any? { |forms| close.any? { titles[it].intersect?(forms) } }
+    return if @said.empty?
+
+    has = records.reduce(Set.new) { |all, record| all.merge(@held.forms_in(record.title)) }
+    @said.uniq.select { has.intersect?(it) }.presence&.reduce(records) do |left, forms|
+      left.select { @held.forms_in(it.title).intersect?(forms) }.presence || left
+    end
   end
 
   private
@@ -145,8 +153,10 @@ class Memory::Question::Subject
     end
 
     def on_purpose?(place)
+      return false if beside_somebody?(place)
+
       case brought_by(place)
-      when :preposition then true
+      when :preposition, :having then true
       when :article then !@list || (@words.capital?(place) && @named.empty?) || @held.include?(@words[place])
       when :which then !@list || @held.include?(@words[place])
       end
@@ -156,7 +166,7 @@ class Memory::Question::Subject
     # it: "na padaria", "a loja", and not "na loja do centro" or "a loja nova".
     def workplaces
       @workplaces ||= @words.each_index.each_with_object(Set.new) do |place, places|
-        next if places.include?(place) || !says?(place) || !brought_by(place).in?(%i[ preposition article ])
+        next if places.include?(place) || !says?(place) || !brought_by(place).in?(%i[ preposition article having ])
 
         ending = place
         while (further = work.ending(ending) || (work.ending(ending + 1) if of?(ending)))
@@ -178,7 +188,12 @@ class Memory::Question::Subject
     # A word that goes on from one brought in ("a farinha integral", "NF 42") is brought in with it; after a person's name, only when
     # written as more of that name. "Está" is no "esta".
     def brought_by(place, word = place)
+      (@brought ||= {}).fetch([ place, word ]) { |known| @brought[known] = bringing(place, word) }
+    end
+
+    def bringing(place, word)
       before = place - 1
+      return :having if having.include?(place)
       return if place.zero? || @words.apart?(place)
       return (:preposition if @words.capital?(word)) if @named.include?(before)
       return brought_by(before) if says?(before)
@@ -195,13 +210,38 @@ class Memory::Question::Subject
       end
     end
 
+    # The places of whoever it says has something: "fulana tem algo atrasado?", "o que a fulana tem pendente?", "me diz se fulana tem…".
+    def having
+      @having ||= @words.each_index.each_with_object(Set.new) do |verb, places|
+        next if !@list || !HAVING.include?(@words.folded[verb]) || @words.folded[verb - 1].end_with?("mente")
+
+        from = verb
+        from -= 1 while from.positive? && !@words.apart?(from) && says?(from - 1)
+        places.merge(from...verb) if from < verb && begins?(from)
+      end
+    end
+
+    def begins?(place)
+      return true if place.zero? || @words.apart?(place)
+
+      before = @words.folded[place - 1]
+      ARTICLES.include?(before) || before == "se" || (before == "que" && place > 1 && @words.folded[place - 2].in?(%w[ o do no ]))
+    end
+
+    # "Da Marina-demo e do contador", "do contador e da Marina-demo": somebody else, of whom Brain holds nothing.
+    def beside_somebody?(place)
+      return false if !@list || @named.empty? || @held.include?(@words[place]) || !brought_in_by?(place - 1)
+
+      joining = @words.folded[place - 1]
+      (joined_by_and?(place - 2) && @named.include?(place - 3)) ||
+        (joined_by_and?(place + 1) && @words.folded[place + 2]&.first == joining.first && brought_in_by?(place + 2) && @named.include?(place + 3))
+    end
+
+    def brought_in_by?(place) = place.positive? && [ JOINED, BARE, ARTICLES ].any? { it.include?(@words.folded[place]) }
+    def joined_by_and?(place) = place.positive? && @words.folded[place] == "e" && @words[place].match?(/\Ae\z/i) && !@words.apart?(place) && !@words.apart?(place + 1)
+
     # "para resolver", "a pagar": what is to be done, and no thing.
     def infinitive?(place) = @words.folded[place].match?(/\A\p{L}{2,}[aei]r\z/)
 
     def forms_of(place) = self.class.forms(@words[place]).to_set
-
-    def found_in(title)
-      has = self.class.title_forms(title)
-      @about.count { has.intersect?(it) }
-    end
 end

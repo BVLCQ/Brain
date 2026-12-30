@@ -87,7 +87,7 @@ class Memory::QuestionsOfStateTest < ActiveSupport::TestCase
       "a farinha de trigo está atrasada?" => [],
       "quando vence a farinha de trigo?" => [],
       "a farinha de trigo está concluída?" => %w[ TASK-0906 ],
-      "o centeio está atrasado?" => [],
+      "o centeio está atrasado?" => %w[ TASK-0905 ],
       "quando vence a segunda parcela?" => [],
       "quando vence a entrega?" => []
     },
